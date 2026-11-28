@@ -130,6 +130,132 @@ export const SUPABASE_AUTH_UNUSED_STUBS: Record<string, string> = {
   './lib/web3/ethereum': resolve(__dirname, 'src/lib/supabase-stubs/auth-web3.ts'),
 };
 
+/**
+ * Méthodes de GoTrueClient (`supabase.auth`) jamais appelées par Kinetic, qui
+ * ne se connecte que par lien magique (signInWithOtp + exchangeCodeForSession)
+ * ou OAuth (signInWithOAuth) : mot de passe, inscription, MFA, passkeys, SSO,
+ * Web3, serveur OAuth, liaison d'identités, vérification locale des JWT…
+ * Une classe n'est pas élaguée par Rollup : au build, le corps de chacune est
+ * remplacé par une erreur explicite (~6 KiB gzip de moins), et les fonctions
+ * d'aide qu'elles seules utilisaient disparaissent avec. Le nom reste : les
+ * `this._verify.bind(this)` du constructeur fonctionnent toujours.
+ * Pour en réactiver une : la retirer de cette liste.
+ * tests/unit/supabase-auth-stubs.test.ts vérifie que Kinetic ne les appelle pas.
+ */
+export const GOTRUE_UNUSED_METHODS = [
+  // Connexions non proposées
+  'signUp',
+  'signInAnonymously',
+  'signInWithPassword',
+  'signInWithIdToken',
+  'signInWithSSO',
+  'signInWithWeb3',
+  'signInWithEthereum',
+  'signInWithSolana',
+  'signInWithPasskey',
+  'registerPasskey',
+  'verifyOtp',
+  'resend',
+  'resetPasswordForEmail',
+  'reauthenticate',
+  '_reauthenticate',
+  'updateUser',
+  '_updateUser',
+  // Liaison d'identités
+  'getUserIdentities',
+  'linkIdentity',
+  'linkIdentityOAuth',
+  'linkIdentityIdToken',
+  'unlinkIdentity',
+  // Vérification locale des JWT (getClaims)
+  'getClaims',
+  'fetchJwk',
+  // auth.mfa
+  '_enroll',
+  '_challenge',
+  '_verify',
+  '_unenroll',
+  '_challengeAndVerify',
+  '_listFactors',
+  '_getAuthenticatorAssuranceLevel',
+  // auth.oauth (Kinetic n'est pas un serveur OAuth)
+  '_getAuthorizationDetails',
+  '_approveAuthorization',
+  '_denyAuthorization',
+  '_listOAuthGrants',
+  '_revokeOAuthGrant',
+  // auth.passkey
+  '_startPasskeyRegistration',
+  '_verifyPasskeyRegistration',
+  '_startPasskeyAuthentication',
+  '_verifyPasskeyAuthentication',
+  '_listPasskeys',
+  '_updatePasskey',
+  '_deletePasskey',
+] as const;
+
+/** Nœud ESTree tel que le rend `parseAst` (positions `start` / `end` dans le source). */
+interface AstNode {
+  type: string;
+  start: number;
+  end: number;
+  [key: string]: unknown;
+}
+
+function isAstNode(value: unknown): value is AstNode {
+  return typeof value === 'object' && value !== null && typeof (value as AstNode).type === 'string';
+}
+
+/**
+ * Remplace le corps des méthodes de classe nommées `names` par
+ * `{ throw new Error(…) }`. `missing` liste celles qui n'ont pas été trouvées
+ * (nouvelle version de la bibliothèque : le build échoue plutôt que d'élaguer
+ * en aveugle).
+ */
+export function stubClassMethods(
+  code: string,
+  ast: unknown,
+  names: readonly string[],
+  label: string,
+): { code: string; missing: string[] } {
+  const wanted = new Set(names);
+  const bodies: { name: string; start: number; end: number }[] = [];
+  const visit = (node: unknown): void => {
+    if (Array.isArray(node)) {
+      for (const child of node) visit(child);
+      return;
+    }
+    if (!isAstNode(node)) return;
+    const key = node['key'];
+    const value = node['value'];
+    if (
+      node.type === 'MethodDefinition' &&
+      node['kind'] === 'method' &&
+      isAstNode(key) &&
+      key.type === 'Identifier' &&
+      typeof key['name'] === 'string' &&
+      wanted.has(key['name']) &&
+      isAstNode(value) &&
+      isAstNode(value['body'])
+    ) {
+      const body = value['body'];
+      bodies.push({ name: key['name'], start: body.start, end: body.end });
+      return;
+    }
+    for (const [k, child] of Object.entries(node)) {
+      if (k !== 'type' && typeof child === 'object') visit(child);
+    }
+  };
+  visit(ast);
+  let out = code;
+  for (const b of [...bodies].sort((x, y) => y.start - x.start)) {
+    const message = JSON.stringify(`${label}.${b.name} n'est pas inclus dans Kinetic`);
+    out = `${out.slice(0, b.start)}{ throw new Error(${message}); }${out.slice(b.end)}`;
+  }
+  const found = new Set(bodies.map((b) => b.name));
+  return { code: out, missing: names.filter((n) => !found.has(n)) };
+}
+
 function stubUnusedSupabaseAuth(): Plugin {
   return {
     name: 'stub-unused-supabase-auth',
@@ -138,6 +264,59 @@ function stubUnusedSupabaseAuth(): Plugin {
     resolveId(source, importer) {
       if (!importer || !/[\\/]@supabase[\\/]auth-js[\\/]/.test(importer)) return null;
       return SUPABASE_AUTH_UNUSED_STUBS[source.replace(/\.js$/, '')] ?? null;
+    },
+    transform(code, id) {
+      if (!/[\\/]@supabase[\\/]auth-js[\\/]dist[\\/]module[\\/]GoTrueClient\.js$/.test(id)) {
+        return null;
+      }
+      const result = stubClassMethods(code, this.parse(code), GOTRUE_UNUSED_METHODS, 'auth');
+      if (result.missing.length > 0) {
+        this.error(
+          `GoTrueClient : méthodes introuvables (${result.missing.join(', ')}). ` +
+            'Mettre à jour GOTRUE_UNUSED_METHODS (vite.config.ts).',
+        );
+      }
+      return { code: result.code, map: null };
+    },
+  };
+}
+
+/**
+ * Plugins Capacitor appelés uniquement dans l'app native (derrière
+ * `Capacitor.isNativePlatform()`) : leur implémentation web (`./web` importé
+ * par `dist/esm/index.js`) n'est jamais chargée sur téléphone, ni appelée sur
+ * le web. Remplacée au build par des classes vides (src/lib/capacitor-stubs/web.ts).
+ * Ne PAS y ajouter un plugin utilisé sur le web (ex. @capacitor/browser).
+ */
+export const CAPACITOR_NATIVE_ONLY_PLUGINS = [
+  '@capacitor/camera',
+  '@capacitor/filesystem',
+  '@capacitor/share',
+  '@capacitor/haptics',
+  '@capacitor/splash-screen',
+  '@capacitor/app',
+  '@capacitor/local-notifications',
+  '@capacitor-mlkit/barcode-scanning', // Android seulement (lib/barcode-camera.ts)
+] as const;
+const CAPACITOR_WEB_STUB = resolve(__dirname, 'src/lib/capacitor-stubs/web.ts');
+
+/** Chemin du remplaçant pour `source` importé par `importer`, sinon null. */
+export function capacitorWebStub(source: string, importer: string | undefined): string | null {
+  if (source !== './web' || !importer) return null;
+  const match = importer.match(/[\\/](@[a-z-]+)[\\/]([a-z-]+)[\\/]dist[\\/]esm[\\/]index\.js$/);
+  const plugin = match ? `${match[1]}/${match[2]}` : '';
+  return (CAPACITOR_NATIVE_ONLY_PLUGINS as readonly string[]).includes(plugin)
+    ? CAPACITOR_WEB_STUB
+    : null;
+}
+
+function stubNativeOnlyCapacitorWeb(): Plugin {
+  return {
+    name: 'stub-native-only-capacitor-web',
+    apply: 'build',
+    enforce: 'pre',
+    resolveId(source, importer) {
+      return capacitorWebStub(source, importer);
     },
   };
 }
@@ -192,7 +371,12 @@ export const LAZY_TRAINING_MODULES = [
 ];
 
 export default defineConfig({
-  plugins: [compactPageHtml(), stubUnusedSupabaseAuth(), injectSwVersion()],
+  plugins: [
+    compactPageHtml(),
+    stubUnusedSupabaseAuth(),
+    stubNativeOnlyCapacitorWeb(),
+    injectSwVersion(),
+  ],
 
   resolve: {
     alias: {

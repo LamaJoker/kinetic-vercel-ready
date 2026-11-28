@@ -49,6 +49,8 @@ export const BUDGETS = {
   // Tout le JS, écrans chargés à la demande compris. Le démarrage est tenu par
   // initialJsGzip ; ce plafond évite seulement une dérive globale (relevé de 250 à
   // 350 KiB : les écrans à la demande sont dans l'app et ne ralentissent pas l'ouverture).
+  // Avant de le relever : chercher des économies (docs/architecture/code-quality.md,
+  // section « Budget des bundles »).
   totalJsGzip: 350 * 1024,
   totalTemplatesGzip: 100 * 1024, // 100 KiB gzip de gabarits de pages (.txt)
   totalCssGzip: 30 * 1024, // 30 KiB gzip pour tout le CSS
@@ -81,6 +83,16 @@ export function initialJsFiles(indexHtml) {
  */
 export function compilerLeftovers(relPaths) {
   return relPaths.filter((rel) => /\.(ts|map|tsbuildinfo)$/.test(rel) || rel.startsWith('src/'));
+}
+
+/**
+ * Les `n` plus gros fichiers JS (gzip), du plus lourd au plus léger : par où
+ * commencer quand un budget se rapproche de son plafond.
+ * @param {{ rel: string, gz: number, raw: number, initial: boolean }[]} entries
+ * @param {number} n
+ */
+export function largestJs(entries, n = 10) {
+  return [...entries].sort((a, b) => b.gz - a.gz || a.rel.localeCompare(b.rel)).slice(0, n);
 }
 
 const PALETTE = {
@@ -138,6 +150,8 @@ function main() {
   let totalTemplatesGzip = 0;
   let totalCssGzip = 0;
   let allOk = true;
+  /** @type {{ rel: string, gz: number, raw: number, initial: boolean }[]} */
+  const jsEntries = [];
 
   console.log(`\n${PALETTE.dim}=== Bundle audit ===${PALETTE.reset}\n`);
 
@@ -166,6 +180,7 @@ function main() {
     );
 
     if (f.endsWith('.js')) {
+      jsEntries.push({ rel, gz, raw: st.size, initial: initial.has(rel) });
       totalJsGzip += gz;
       if (initial.has(rel)) initialJsGzip += gz;
       if (st.size > BUDGETS.singleJsRaw) {
@@ -202,6 +217,15 @@ function main() {
   }
 
   console.log(`\n${PALETTE.dim}* = chargé au démarrage (index.html)${PALETTE.reset}\n`);
+  console.log('10 plus gros fichiers JS (gzip) :');
+  largestJs(jsEntries, 10).forEach((e, i) => {
+    const share = ((e.gz / Math.max(totalJsGzip, 1)) * 100).toFixed(1);
+    console.log(
+      `  ${String(i + 1).padStart(2)}. ${e.initial ? '*' : ' '} ${e.rel.padEnd(56)} ` +
+        `gz=${fmt(e.gz).padStart(10)}  raw=${fmt(e.raw).padStart(10)}  ${share.padStart(4)} % du total`,
+    );
+  });
+  console.log('');
   allOk = check('Total dist', totalSize, BUDGETS.totalDist) && allOk;
   allOk = check('JS initial gzip', initialJsGzip, BUDGETS.initialJsGzip) && allOk;
   allOk = check('Total JS gzip', totalJsGzip, BUDGETS.totalJsGzip) && allOk;

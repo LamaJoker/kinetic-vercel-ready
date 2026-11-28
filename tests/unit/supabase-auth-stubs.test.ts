@@ -1,11 +1,16 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import GoTrueAdminApi from '../../apps/web/src/lib/supabase-stubs/auth-admin';
 import * as webauthnStub from '../../apps/web/src/lib/supabase-stubs/auth-webauthn';
 import * as web3Stub from '../../apps/web/src/lib/supabase-stubs/auth-web3';
-import { SUPABASE_AUTH_UNUSED_STUBS } from '../../apps/web/vite.config';
+import { parseAst } from 'vite';
+import {
+  GOTRUE_UNUSED_METHODS,
+  SUPABASE_AUTH_UNUSED_STUBS,
+  stubClassMethods,
+} from '../../apps/web/vite.config';
 
 const require = createRequire(join(process.cwd(), 'apps/web/package.json'));
 const authDir = join(dirname(require.resolve('@supabase/auth-js/package.json')), 'dist/module');
@@ -61,5 +66,108 @@ describe('supabase-stubs (auth-js) : comportement', () => {
     expect(() => new webauthnStub.WebAuthnApi({}).register()).toThrow(/WebAuthn/);
     expect(() => webauthnStub.webAuthnAbortService.createNewAbortSignal()).toThrow(/WebAuthn/);
     expect(() => web3Stub.getAddress('0x0')).toThrow(/Web3/);
+  });
+});
+
+describe('GoTrueClient : méthodes inutilisées vidées au build', () => {
+  it('chaque méthode listée existe dans GoTrueClient (sinon le build échoue)', () => {
+    const { code, missing } = stubClassMethods(
+      goTrueSource,
+      parseAst(goTrueSource),
+      GOTRUE_UNUSED_METHODS,
+      'auth',
+    );
+    expect(missing).toEqual([]);
+    expect(() => parseAst(code)).not.toThrow();
+    expect(code.length).toBeLessThan(goTrueSource.length);
+    // Ce dont Kinetic se sert reste intact.
+    for (const kept of [
+      'signInWithOtp',
+      'signInWithOAuth',
+      'exchangeCodeForSession',
+      'getSession',
+      'getUser',
+      'setSession',
+      'refreshSession',
+      'signOut',
+      'onAuthStateChange',
+    ]) {
+      expect(code, kept).not.toContain(`auth.${kept} n'est pas inclus`);
+    }
+  });
+
+  it("Kinetic n'appelle aucune de ces méthodes (ni auth.mfa / oauth / passkey)", () => {
+    const roots = ['apps/web/src', 'packages/adapter-web/src', 'packages/core/src'];
+    const files: string[] = [];
+    const walk = (dir: string): void => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name);
+        if (entry.isDirectory()) {
+          if (entry.name !== 'supabase-stubs') walk(full);
+        } else if (entry.name.endsWith('.ts')) files.push(full);
+      }
+    };
+    for (const root of roots) walk(join(process.cwd(), root));
+    const publicNames = GOTRUE_UNUSED_METHODS.filter((m) => !m.startsWith('_'));
+    const pattern = new RegExp(
+      `\\.(${publicNames.join('|')})\\s*\\(|\\.auth\\s*\\.\\s*(mfa|oauth|passkey)\\b`,
+    );
+    for (const file of files) {
+      expect(readFileSync(file, 'utf8'), file).not.toMatch(pattern);
+    }
+  });
+
+  it('aucune méthode conservée de GoTrueClient ne passe par une méthode vidée', () => {
+    // Garde-fou de mise à jour : si une future version de supabase-js faisait
+    // appeler `this.getClaims()` par getSession (par ex.), la connexion casserait
+    // seulement en production. Seul le constructeur y touche (`.bind(this)`).
+    const stubbed = new Set<string>(GOTRUE_UNUSED_METHODS);
+    const offenders: string[] = [];
+    const visit = (node: unknown): void => {
+      if (Array.isArray(node)) {
+        node.forEach(visit);
+        return;
+      }
+      if (typeof node !== 'object' || node === null) return;
+      const n = node as { type?: unknown; kind?: unknown; key?: { name?: unknown } };
+      const name = n.key?.name;
+      if (n.type === 'MethodDefinition' && typeof name === 'string') {
+        if (n.kind === 'constructor' || stubbed.has(name)) return;
+        const { start, end } = node as { start: number; end: number };
+        for (const m of goTrueSource.slice(start, end).matchAll(/this\.(\w+)\b/g)) {
+          if (stubbed.has(m[1]!)) offenders.push(`${name} -> ${m[1]!}`);
+        }
+        return;
+      }
+      for (const [k, child] of Object.entries(node)) {
+        if (k !== 'type' && typeof child === 'object') visit(child);
+      }
+    };
+    visit(parseAst(goTrueSource));
+    expect(offenders).toEqual([]);
+  });
+
+  it('remplace le corps des seules méthodes nommées (getters intacts)', () => {
+    const src = [
+      'class A {',
+      '  async keep(x) { return x; }',
+      '  async drop(x) { if (x) { return 1; } return 2; }',
+      '  get drop2() { return 1; }',
+      '  other() { this.drop(); }',
+      '}',
+    ].join('\n');
+    const { code, missing } = stubClassMethods(
+      src,
+      parseAst(src),
+      ['drop', 'drop2', 'absent'],
+      'x',
+    );
+    expect(missing).toEqual(['drop2', 'absent']);
+    expect(code).toContain('async keep(x) { return x; }');
+    expect(code).toContain(
+      `async drop(x) { throw new Error("x.drop n'est pas inclus dans Kinetic"); }`,
+    );
+    expect(code).toContain('get drop2() { return 1; }');
+    expect(code).toContain('other() { this.drop(); }');
   });
 });

@@ -51,6 +51,40 @@ synchro, core) est mesurée, elle.
   durcies et documentées dans `security.md`. Les supprimer est une décision serveur
   (tables et RPC liées). Elle n'est pas prise ici.
 
+## Budget des bundles (`scripts/check-bundle-size.mjs`)
+
+Seuils (gzip) : JS initial ≤ 130 KiB (ce que paie chaque ouverture de l'app), total JS
+≤ 350 KiB (écrans chargés à la demande compris, plus `sw.js`), gabarits de pages
+(`.txt`) ≤ 100 KiB, CSS ≤ 30 KiB, tout `dist` ≤ 3 MiB. Le script affiche aussi les
+10 plus gros fichiers JS : c'est par eux qu'il faut commencer quand un seuil approche.
+
+Novembre 2026, le total était plein (349,7 / 350). Économies réelles, sans changement
+visible, plutôt que relever le seuil :
+
+| Économie                                                                                                                                                                                                                    | Total JS      | JS initial    |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ------------- |
+| Méthodes de `supabase.auth` jamais appelées (mot de passe, inscription, MFA, passkeys, SSO, Web3, serveur OAuth, liaison d'identités, `getClaims`) vidées au build : `GOTRUE_UNUSED_METHODS` dans `apps/web/vite.config.ts` | −5,8 KiB      | −5,6 KiB      |
+| Implémentations web des plugins Capacitor utilisés seulement dans l'app native (photo, fichiers, partage, vibrations, écran de lancement, cycle de vie, notifications, codes-barres) : `CAPACITOR_NATIVE_ONLY_PLUGINS`      | −8,9 KiB      | 0             |
+| **Résultat mesuré par le script**                                                                                                                                                                                           | 349,7 → 334,5 | 124,4 → 118,7 |
+
+Garde-fous : le build échoue si une méthode listée disparaît de GoTrueClient (mise à jour
+de supabase-js) ; `tests/unit/supabase-auth-stubs.test.ts` vérifie que l'app n'appelle
+aucune de ces méthodes ; `tests/unit/capacitor-stubs.test.ts` vérifie que chaque fichier
+qui utilise un de ces plugins teste `Capacitor.isNativePlatform()`. Pour réutiliser une
+fonction retirée : l'enlever de la liste correspondante.
+
+Pistes examinées et écartées : fusion automatique des petits lots
+(`experimentalMinChunkSize` : le JS initial passait à 133-137 KiB), minification
+terser (nouvelle dépendance), cible ES plus récente (déjà `es2022`, rien à gagner),
+autotest iOS (activé à l'exécution par un fichier déposé par la CI dans le build de
+production : il doit rester), données (glossaire, consignes, noms français) : déjà
+bien compressées par gzip, gain de quelques centaines d'octets pour beaucoup de risque.
+
+Le seuil du total reste 350 KiB : la marge retrouvée (environ 15 KiB) couvre plusieurs
+écrans. S'il faut le relever un jour, le faire après avoir cherché des économies, avec
+la raison en commentaire dans `BUDGETS` : le total compte les écrans à la demande, qui
+ne ralentissent pas l'ouverture ; celle-ci reste tenue par le seuil du JS initial.
+
 ## QA-14 : duplications (plan, non migré)
 
 Mesure : 113 `dispatchEvent(new CustomEvent(STORAGE_KEYS.EVENT_NOTIFY, …))` dans 33
