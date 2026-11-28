@@ -9,10 +9,10 @@
  * FIX #7 : Le timer de 10s est stocké et annulé (destroy()) pour éviter les
  *   mutations de state sur un composant démonté.
  *
- * FIX APK about:blank : Sur Capacitor, callbackUrl() pointe désormais vers
- *   /auth-callback HTTPS (et non plus le custom scheme com.lamajoker.kinetic://).
- *   Chrome Custom Tabs ne peut pas naviguer vers un custom scheme après OAuth →
- *   about:blank. Le flow corrigé :
+ * App native : si VITE_PUBLIC_SITE_URL (HTTPS) est défini au build, callbackUrl()
+ *   pointe vers <site>/auth-callback?from=apk ; sinon directement vers le lien
+ *   profond com.lamajoker.kinetic://auth-callback (cette page n'intervient pas).
+ *   Le flow via cette page :
  *     1. Google/Supabase redirige vers https://…/auth-callback (HTTPS, OK dans CTab)
  *     2. Cette page parse les tokens
  *     3. Si on est dans un WebView Capacitor → hand-off vers le deep link APK
@@ -20,29 +20,64 @@
  *        afin que l'APK prenne la main (Intent filter Android)
  *     4. Sinon (web) → naviguer vers /
  */
-import { supabase } from '@kinetic/adapters-web';
+import { Capacitor } from '@capacitor/core';
+import { APP_AUTH_CALLBACK_DEEP_LINK, supabase } from '@kinetic/adapters-web';
+import {
+  decodeOAuthParam,
+  recallOAuthProvider,
+  rememberOAuthProvider,
+} from '../lib/oauth-feedback';
+import { oauthFailureMessage } from '../lib/oauth-messages';
 
-/** Détecte si on est dans un WebView Capacitor (APK Android/iOS) */
-const _isCapacitor =
-  typeof window !== 'undefined' && !!(window as unknown as Record<string, unknown>)['Capacitor'];
+/**
+ * Vrai seulement dans la WebView de l'app installée. PAS `window.Capacitor` :
+ * `@capacitor/core` crée ce global aussi sur le web (et dans le navigateur du
+ * téléphone qui affiche cette page) — on raterait le relais vers l'app et on
+ * tenterait l'échange sans verifier (« PKCE code verifier not found »).
+ */
+function _isNativeApp(): boolean {
+  try {
+    return Capacitor.isNativePlatform();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Navigateur Android (Chrome, Custom Tabs) : seul à comprendre les adresses
+ * `intent://`. Sur iPhone (SFSafariViewController), une telle adresse afficherait
+ * « Safari ne peut pas ouvrir la page, adresse non valide ».
+ */
+function _isAndroidBrowser(): boolean {
+  try {
+    return /Android/i.test(navigator.userAgent);
+  } catch {
+    return false;
+  }
+}
+
+/** Message d'échec en français, avec ce qu'il faut vérifier. */
+function _failure(detail: string): string {
+  return oauthFailureMessage(recallOAuthProvider(), detail);
+}
 
 /**
  * Détecte si la page a été ouverte depuis l'APK via OAuth.
  *
- * `_isCapacitor` ne suffit PAS : la page /auth-callback tourne dans Chrome
+ * `_isNativeApp()` ne suffit PAS : la page /auth-callback tourne dans Chrome
  * Custom Tabs (le navigateur lancé par Browser.open), pas dans la WebView de
  * l'APK → `window.Capacitor` est undefined ici → on raterait le hand-off.
  *
  * Solution : signInWithOAuth/Email passe `?from=apk` dans l'URL de callback.
- * Si on voit ce marqueur, on déclenche le deep link même si _isCapacitor est
+ * Si on voit ce marqueur, on déclenche le deep link même si _isNativeApp() est
  * faux (cas normal : page chargée dans Chrome, pas dans l'APK).
  */
 function _shouldHandoffToApk(): boolean {
   try {
     const params = new URLSearchParams(window.location.search);
-    return params.get('from') === 'apk' || _isCapacitor;
+    return params.get('from') === 'apk' || _isNativeApp();
   } catch {
-    return _isCapacitor;
+    return _isNativeApp();
   }
 }
 
@@ -87,6 +122,9 @@ export function authCallback() {
     _pendingTokens: null as { accessToken: string; refreshToken: string } | null,
     /** Code PKCE gardé pour le fallback "Continuer sur le web" */
     _pendingCode: '' as string,
+    /** Bouton de l'écran d'erreur : /login sur le web, retour dans l'app en relais. */
+    retryHref: '/login',
+    retryLabel: 'Réessayer la connexion',
     _timeoutId: null as ReturnType<typeof setTimeout> | null,
     _subscription: null as { unsubscribe: () => void } | null,
 
@@ -111,7 +149,19 @@ export function authCallback() {
           hashParams.get('error') ??
           queryParams.get('error');
         if (errorDesc) {
-          this.error = decodeURIComponent(errorDesc.replace(/\+/g, ' '));
+          const detail = decodeOAuthParam(errorDesc);
+          this.error = _failure(detail);
+          rememberOAuthProvider(null);
+          if (_shouldHandoffToApk() && !_isNativeApp()) {
+            // Navigateur du téléphone ouvert par l'app : c'est l'app qui attend le
+            // retour. On lui renvoie l'échec (message, fermeture du navigateur,
+            // écran de connexion) plutôt que /login dans ce navigateur.
+            this.retryHref = `${APP_AUTH_CALLBACK_DEEP_LINK}?error_description=${encodeURIComponent(detail)}`;
+            this.retryLabel = 'Revenir dans Kinetic';
+            this._tryAutoOpenApk(this.retryHref);
+          }
+          // Ne pas laisser le code d'erreur dans l'adresse (rechargement, partage).
+          window.history.replaceState({}, '', '/auth-callback');
           return;
         }
 
@@ -160,7 +210,7 @@ export function authCallback() {
 
         // PKCE flow : ?code= → échange contre une session
         if (code) {
-          if (handoffApk && !_isCapacitor) {
+          if (handoffApk && !_isNativeApp()) {
             // On est dans Chrome Custom Tabs (pas dans la WebView APK).
             // Le verifier PKCE est dans la WebView APK, pas ici → on NE peut PAS
             // appeler exchangeCodeForSession ici (→ "PKCE code verifier not found").
@@ -233,15 +283,16 @@ export function authCallback() {
         this._timeoutId = setTimeout(() => {
           this._cleanup();
           this.error =
-            'Délai dépassé — aucun token reçu. Vérifie la config Supabase (Redirect URLs) ou clique à nouveau sur le lien magique.';
+            "La connexion n'a pas abouti : aucun code de connexion reçu en 10 s. Vérifie dans Supabase que cette adresse figure dans Authentication → URL Configuration → Redirect URLs, puis relance la connexion.";
         }, 10_000);
       } catch (e) {
         this._cleanup();
         // Log explicite pour DevTools : sans ça, certaines erreurs disparaissent
         // dans le silence du try/catch et le user voit juste "Connexion en cours"
         // figé sans aucun indice.
-        console.error('[auth-callback] init() failed:', e);
-        this.error = e instanceof Error ? e.message : 'Erreur de connexion';
+        // Message seul (jamais d'URL ni de jeton dans la console).
+        console.error('[auth-callback] init() failed:', e instanceof Error ? e.message : e);
+        this.error = _failure(e instanceof Error ? e.message : 'erreur inconnue');
       }
     },
 
@@ -275,6 +326,8 @@ export function authCallback() {
       // Strat 2 : Android intent URL — décode le deep link et reformule
       // au format intent: que Chrome traite spécialement (ouverture native
       // garantie si le package est trouvé, sinon fallback URL preserve le state).
+      // Android seulement : sur iPhone, Safari refuse `intent://`.
+      if (!_isAndroidBrowser()) return;
       try {
         // deepLink = "com.lamajoker.kinetic://auth-callback#access_token=..."
         const match = deepLink.match(/^com\.lamajoker\.kinetic:\/\/(.+)$/);
@@ -319,7 +372,7 @@ export function authCallback() {
           this._navigateHome();
         }
       } catch (err) {
-        this.error = err instanceof Error ? err.message : 'Erreur de session';
+        this.error = _failure(err instanceof Error ? err.message : 'erreur de session');
       }
     },
 
@@ -337,6 +390,7 @@ export function authCallback() {
     },
 
     _navigateHome(): void {
+      rememberOAuthProvider(null);
       // Effacer le hash OAuth de la barre d'adresse proprement AVANT de naviguer
       // → évite une boucle si l'utilisateur fait "retour arrière"
       window.history.replaceState({}, '', '/');

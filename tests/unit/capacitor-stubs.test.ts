@@ -28,6 +28,8 @@ describe('capacitor-stubs : implémentations web des plugins natifs seulement', 
 
   it('ne touche ni aux autres plugins, ni aux autres imports', () => {
     expect(capacitorWebStub('./web', pluginIndex('@capacitor/browser'))).toBeNull();
+    // Connexion GitHub / Google : Browser.open / Browser.close doivent rester réels.
+    expect(CAPACITOR_NATIVE_ONLY_PLUGINS as readonly string[]).not.toContain('@capacitor/browser');
     expect(capacitorWebStub('./web', pluginIndex('@capgo/capacitor-health'))).toBeNull();
     expect(capacitorWebStub('./definitions', pluginIndex('@capacitor/camera'))).toBeNull();
     expect(capacitorWebStub('./web', undefined)).toBeNull();

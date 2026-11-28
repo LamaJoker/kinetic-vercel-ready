@@ -495,20 +495,18 @@ describe('handleOAuthCallback', () => {
     expect(log).toContain('verify err');
   });
 
-  it('retries exchangeCodeForSession with code when first URL attempt fails', async () => {
+  it('exchanges the bare code exactly once (auth-js wipes the verifier after any attempt)', async () => {
     const { handleOAuthCallback } = await import('../../apps/web/src/lib/mobile.js');
     const supabase = makeSupabaseMock();
-    supabase.auth.exchangeCodeForSession
-      .mockResolvedValueOnce({ error: { message: 'invalid url format' } }) // first fails
-      .mockResolvedValueOnce({ error: null }); // retry succeeds
 
     const url = 'com.lamajoker.kinetic://callback?code=pkce-code-123';
     await handleOAuthCallback(supabase as any, url);
 
-    expect(supabase.auth.exchangeCodeForSession).toHaveBeenCalledTimes(2);
+    expect(supabase.auth.exchangeCodeForSession).toHaveBeenCalledTimes(1);
+    expect(supabase.auth.exchangeCodeForSession).toHaveBeenCalledWith('pkce-code-123');
   });
 
-  it('logs final error when both exchangeCodeForSession attempts fail', async () => {
+  it('logs final error and does not retry when exchangeCodeForSession fails', async () => {
     const fakeLS = makeFakeLocalStorage();
     vi.stubGlobal('localStorage', fakeLS);
 
@@ -521,7 +519,7 @@ describe('handleOAuthCallback', () => {
     const url = 'com.lamajoker.kinetic://callback?code=pkce-code-123';
     await handleOAuthCallback(supabase as any, url);
 
-    expect(supabase.auth.exchangeCodeForSession).toHaveBeenCalledTimes(2);
+    expect(supabase.auth.exchangeCodeForSession).toHaveBeenCalledTimes(1);
     const log = fakeLS.getItem('kinetic:auth-debug') ?? '';
     expect(log).toContain('exchange err final');
   });

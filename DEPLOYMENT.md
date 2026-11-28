@@ -36,6 +36,8 @@ Copier `env.example` → `.env.local` (local) et configurer dans Vercel (product
 ```
 VITE_SUPABASE_URL=https://xxxxx.supabase.co
 VITE_SUPABASE_ANON_KEY=eyJ...
+# Facultatif, apps Android / iOS : relais de connexion par https://<site>/auth-callback?from=apk
+VITE_PUBLIC_SITE_URL=https://kinetic.example.com
 ```
 
 **Sans ces vars, Kinetic fonctionne en mode guest** (stockage IndexedDB local uniquement). C'est le fallback prévu — utile pour démos ou usage privé.
@@ -116,6 +118,29 @@ Dashboard Supabase → Authentication → Providers :
 Pour chaque provider, **Redirect URL** = `https://<votre-domaine-vercel>/auth-callback` (l'ancien `/auth/callback` reste servi pour compatibilité).
 
 En dev, ajouter aussi `http://localhost:3000/auth-callback` dans les URLs autorisées (Authentication → URL Configuration).
+
+#### Connexion GitHub / Google
+
+Si « la connexion via GitHub ne marche pas », vérifier dans l'ordre :
+
+**Côté GitHub** (Settings → Developer settings → OAuth Apps → l'app Kinetic) :
+
+- **Authorization callback URL** = `https://<projet>.supabase.co/auth/v1/callback` (l'adresse de Supabase, PAS celle du site ni de l'app).
+- Recopier le **Client ID** et générer un **Client Secret**.
+
+**Côté Supabase** :
+
+- _Authentication → Providers → GitHub_ : activé, avec le Client ID et le Client Secret de l'OAuth App (idem pour Google avec le client OAuth Google Cloud, dont l'URI de redirection autorisée est aussi `https://<projet>.supabase.co/auth/v1/callback`).
+- _Authentication → URL Configuration → Site URL_ : `https://<site>` (domaine de production). Supabase y renvoie toute adresse de retour non autorisée — symptôme typique : on revient sur le site au lieu de l'app.
+- _Authentication → URL Configuration → Redirect URLs_ :
+  - `https://<site>/auth-callback` (web)
+  - `https://<site>/auth-callback?from=apk` (app installée, quand `VITE_PUBLIC_SITE_URL` est défini au build ; ou `https://<site>/auth-callback**` pour couvrir les paramètres)
+  - `com.lamajoker.kinetic://auth-callback` (app installée Android / iPhone, retour direct par lien profond)
+  - en dev : `http://localhost:3000/auth-callback`
+
+**Côté build des apps** (`.github/workflows/apps.yml`, `ios-test.yml`) : secret ou variable de dépôt `VITE_PUBLIC_SITE_URL` = `https://<site>` (facultatif). Absent, l'app demande à Supabase de revenir directement sur `com.lamajoker.kinetic://auth-callback` ; jamais sur `https://localhost` ou `capacitor://localhost` (adresses internes de l'app, refusées par Supabase).
+
+**Messages d'erreur** : l'écran de retour (web) ou la notification (app) affiche « La connexion GitHub n'a pas abouti : … » avec la cause (fournisseur non activé, adresse de retour non autorisée, demande expirée, accès refusé…). Le journal _Profil → Diagnostic auth_ de l'app montre les étapes, codes et jetons masqués (`***`).
 
 ### 4. Edge Functions
 

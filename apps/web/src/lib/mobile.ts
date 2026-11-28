@@ -7,6 +7,12 @@ import { createDeepLinkGate, firstLaunchUrl, parseDeepLink } from './deep-link';
 import { currentHistoryIdx } from './nav-motion';
 import { pageBackground } from './palette';
 import { notify } from './notify';
+import {
+  decodeOAuthParam,
+  recallOAuthProvider,
+  redactAuthUrl,
+  rememberOAuthProvider,
+} from './oauth-feedback';
 
 // Structural type — avoids SupabaseClient generic-mismatch errors when
 // supabase-js adds new class generics (e.g. ClientOptions in 2.105+).
@@ -27,9 +33,8 @@ const DEBUG_KEY = STORAGE_KEYS.AUTH_DEBUG;
  * Stocke un message de debug dans localStorage.
  *
  * Activé EN PRODUCTION pour diagnostiquer les bugs OAuth APK chez les vrais
- * utilisateurs. Le log ne contient JAMAIS de tokens (URLs sont tronquées 200
- * chars max et les tokens vivent dans le hash après le `#`, donc invisible
- * dans les premiers 200 chars d'une URL Supabase typique). Le log est lisible
+ * utilisateurs. Le log ne contient JAMAIS de jeton ni de code : chaque URL passe
+ * par redactAuthUrl (valeurs remplacées par « *** »). Le log est lisible
  * dans Profil → Diagnostic auth, à effacer après diagnostic.
  */
 function debugLog(msg: string): void {
@@ -129,23 +134,26 @@ export async function initMobile(): Promise<void> {
     // (appUrlOpen ne se déclenche PAS dans ce cas)
     const launch = await CapApp.getLaunchUrl();
     if (launch?.url) {
-      debugLog(`launchUrl: ${launch.url.slice(0, 200)}`);
+      debugLog(`launchUrl: ${redactAuthUrl(launch.url).slice(0, 200)}`);
       if (parseDeepLink(launch.url)) {
         // Après un rechargement de la page, le même lien revient : ne pas rejouer l'action.
         if (firstLaunchUrl(launch.url, sessionMemory())) handleDeepLink(launch.url);
       } else if (launch.url.startsWith('com.lamajoker.kinetic://')) {
-        if (supabase) {
-          await handleOAuthCallback(supabase, launch.url);
-          return;
-        } else {
+        if (!supabase) {
           debugLog('launchUrl: supabase=null !');
+        } else if (firstLaunchUrl(launch.url, sessionMemory())) {
+          // Un code PKCE ne s'échange qu'une fois : après un rechargement de la
+          // page, le même lien de lancement revient et ne doit pas être rejoué.
+          // Pas de `return` : les écouteurs ci-dessous (retour arrière, liens
+          // suivants) doivent être posés même après un lancement par lien.
+          await handleOAuthCallback(supabase, launch.url);
         }
       }
     }
 
     // ── Cas 2 : app en ARRIÈRE-PLAN → deep link reçu ───────────────────
     CapApp.addListener('appUrlOpen', async ({ url }) => {
-      debugLog(`appUrlOpen: ${url.slice(0, 200)}`);
+      debugLog(`appUrlOpen: ${redactAuthUrl(url).slice(0, 200)}`);
       if (handleDeepLink(url)) return;
       if (!url.startsWith('com.lamajoker.kinetic://')) return;
       if (supabase) await handleOAuthCallback(supabase, url);
@@ -176,19 +184,71 @@ export async function initMobile(): Promise<void> {
 }
 
 /**
- * handleOAuthCallback — extrait le token de l'URL et établit la session.
- * Implicit flow (mobile) : tokens dans le hash → setSession()
- * PKCE flow : ?code= → exchangeCodeForSession()
- * M8 FIX : paramètre supabase correctement typé (était `any`)
+ * Liens de retour avec code ou jetons déjà pris en charge dans ce contexte JS :
+ * sur iOS, le même lien arrive à froid par getLaunchUrl ET par appUrlOpen, et
+ * la page /auth-callback?from=apk peut l'envoyer deux fois (ouverture
+ * automatique puis bouton). Un code PKCE ne s'échange qu'une fois — le second
+ * échange échouerait et afficherait une erreur alors que la connexion a réussi.
+ */
+const handledCallbacks = new Set<string>();
+
+/**
+ * Liens d'erreur (?error_description=…) : un doublon immédiat (lancement à
+ * froid) est ignoré, mais la même erreur lors d'un nouvel essai, plus tard,
+ * doit de nouveau être signalée (sinon : aucun message, navigateur resté ouvert).
+ */
+const errorCallbackGate = createDeepLinkGate(5000, () => Date.now());
+
+/** Retour avec code PKCE ou jetons : à ne jamais traiter deux fois. */
+function carriesCredential(url: string): boolean {
+  return /[?#&](?:code|access_token)=/.test(url);
+}
+
+/** Ferme la vue navigateur (SFSafariViewController, Custom Tab) ; sans effet si déjà fermée. */
+async function closeAuthBrowser(): Promise<void> {
+  try {
+    const { Browser } = await import('@capacitor/browser');
+    await Browser.close();
+  } catch {
+    /* déjà fermée ou plugin indisponible */
+  }
+}
+
+/** Signale l'échec à l'utilisateur (toast) avec ce qu'il faut vérifier. */
+async function reportOAuthFailure(detail: string): Promise<void> {
+  try {
+    // Chargé seulement en cas d'échec (hors du lot de démarrage).
+    const { oauthFailureMessage } = await import('./oauth-messages');
+    notify('error', oauthFailureMessage(recallOAuthProvider(), detail));
+  } catch {
+    /* ignore */
+  }
+}
+
+/**
+ * handleOAuthCallback — établit la session à partir du lien de retour
+ * (com.lamajoker.kinetic://auth-callback?code=… ou #access_token=…).
+ * PKCE : ?code= → exchangeCodeForSession(code), UNE seule fois : auth-js
+ *   efface le verifier après toute tentative, même ratée (un 2e essai
+ *   échouerait toujours avec « code verifier not found »).
+ * Jetons dans le hash (relais de la page /auth-callback) → setSession().
+ * Erreur (?error_description=) → message clair, retour à l'écran de connexion.
  */
 export async function handleOAuthCallback(supabase: SupabaseAuthLike, url: string): Promise<void> {
+  if (carriesCredential(url) ? handledCallbacks.has(url) : !errorCallbackGate(url)) {
+    debugLog('callback déjà traité — ignoré');
+    await closeAuthBrowser();
+    return;
+  }
+  if (carriesCredential(url)) handledCallbacks.add(url);
+  let failed = false;
   try {
-    debugLog(`handleOAuthCallback start: ${url.slice(0, 150)}`);
+    debugLog(`handleOAuthCallback start: ${redactAuthUrl(url).slice(0, 150)}`);
 
     const normalized = url.replace(/^com\.lamajoker\.kinetic:\/\//, 'https://app/');
     const parsed = new URL(normalized);
 
-    // Hash params : #access_token=XXX (implicit flow)
+    // Hash params : #access_token=XXX (relais de /auth-callback)
     const hashParams = new URLSearchParams(parsed.hash.replace(/^#/, ''));
     const accessToken = hashParams.get('access_token') ?? parsed.searchParams.get('access_token');
     const refreshToken =
@@ -197,33 +257,31 @@ export async function handleOAuthCallback(supabase: SupabaseAuthLike, url: strin
     // Query params : ?code=XXX (PKCE flow)
     const code = parsed.searchParams.get('code');
 
-    // Erreurs Supabase éventuelles : on les notifie à l'utilisateur via le
-    // store toast, sinon le retour de Chrome Custom Tabs ferme et on reste
-    // sur le dashboard sans aucun feedback (utilisateur pense que ça marche).
+    // Erreurs Supabase / GitHub / Google : notifiées à l'utilisateur, sinon le
+    // navigateur se ferme et il reste sans aucun retour (il croit que ça marche).
     const errorDesc =
-      hashParams.get('error_description') ?? parsed.searchParams.get('error_description');
+      hashParams.get('error_description') ??
+      parsed.searchParams.get('error_description') ??
+      hashParams.get('error') ??
+      parsed.searchParams.get('error');
     if (errorDesc) {
-      const decoded = decodeURIComponent(errorDesc.replace(/\+/g, ' '));
-      debugLog(`OAuth error from provider: ${decoded}`);
-      try {
-        notify('error', `Connexion refusée : ${decoded}`);
-      } catch {
-        /* ignore */
-      }
-    }
-
-    if (accessToken && refreshToken) {
+      const decoded = decodeOAuthParam(errorDesc);
+      debugLog(`OAuth error from provider: ${decoded.slice(0, 200)}`);
+      failed = true;
+      await reportOAuthFailure(decoded);
+    } else if (accessToken && refreshToken) {
       debugLog(`setSession (tokenLen=${accessToken.length}/${refreshToken.length})`);
       const { data, error } = await supabase.auth.setSession({
         access_token: accessToken,
         refresh_token: refreshToken,
       });
-      if (error) debugLog(`setSession err: ${error.message}`);
-      else debugLog(`setSession OK uid=${data?.user?.id?.slice(0, 8) ?? 'none'}`);
+      if (error) {
+        debugLog(`setSession err: ${error.message}`);
+        failed = true;
+        await reportOAuthFailure(error.message);
+      } else debugLog(`setSession OK uid=${data?.user?.id?.slice(0, 8) ?? 'none'}`);
 
       // Vérification : la session est-elle bien persistée et lisible immédiatement ?
-      // Si non, le redirect /  échouera silencieusement (auth store ne trouve rien
-      // dans localStorage à la réinitialisation post-reload).
       try {
         const {
           data: { session: verify },
@@ -234,49 +292,43 @@ export async function handleOAuthCallback(supabase: SupabaseAuthLike, url: strin
       }
     } else if (code) {
       debugLog(`exchangeCodeForSession`);
-      let { error } = await supabase.auth.exchangeCodeForSession(url);
+      const { error } = await supabase.auth.exchangeCodeForSession(code);
       if (error) {
-        debugLog(`exchange(url) err: ${error.message} → retry with code`);
-        ({ error } = await supabase.auth.exchangeCodeForSession(code));
-      }
-      if (error) debugLog(`exchange err final: ${error.message}`);
-      else debugLog(`exchange OK`);
+        debugLog(`exchange err final: ${error.message}`);
+        failed = true;
+        await reportOAuthFailure(error.message);
+      } else debugLog(`exchange OK`);
     } else {
-      debugLog(`no token/code in URL — hash="${parsed.hash.slice(0, 80)}"`);
+      debugLog(`no token/code in URL`);
     }
   } catch (err) {
     debugLog(`callback exception: ${String(err).slice(0, 200)}`);
+    failed = true;
+    await reportOAuthFailure(err instanceof Error ? err.message : String(err));
   } finally {
-    try {
-      const { Browser } = await import('@capacitor/browser');
-      await Browser.close();
-    } catch {
-      /* ignore */
-    }
+    // Ferme la vue navigateur (SFSafariViewController sur iOS ; sans effet si
+    // déjà fermée — Android la ferme en revenant à l'app).
+    await closeAuthBrowser();
+    // Connexion terminée : le fournisseur ne doit pas nommer un échec suivant
+    // (lien e-mail, autre fournisseur).
+    rememberOAuthProvider(null);
 
-    // BUG FIX (8 mai 2026) : on PRÉFÈRE la navigation SPA au reload complet.
-    //   `window.location.href = '/'` recharge toute la page et reset le JS
-    //   context. Le nouveau Supabase client doit alors lire localStorage pour
-    //   retrouver la session — mais sur Capacitor WebView, le timing entre
-    //   setSession() et le flush localStorage n'est PAS garanti. Résultat
-    //   observé : reload trop tôt → nouvelle instance Supabase voit pas la
-    //   session → user vu comme déconnecté → écran login réapparaît.
-    //
-    //   Avec SPA nav, on garde le client Supabase en mémoire (avec session
-    //   définie via setSession), le auth store reçoit l'event SIGNED_IN
-    //   d'onAuthStateChange et met à jour this.user → dashboard se rend.
-    debugLog(`SPA-nav to /`);
+    // Navigation SPA plutôt que rechargement complet : le client Supabase garde
+    // en mémoire la session tout juste posée (le flush localStorage de la
+    // WebView n'est pas garanti avant un rechargement).
+    const target = failed ? '/login' : '/';
+    debugLog(`SPA-nav to ${target}`);
     try {
-      window.history.replaceState({}, '', '/');
+      window.history.replaceState({}, '', target);
       window.dispatchEvent(new PopStateEvent('popstate'));
       // Notifier les stores Alpine pour reload (les deps doivent passer en
       // mode HybridStorage maintenant que l'utilisateur est authentifié).
-      window.dispatchEvent(new CustomEvent(STORAGE_KEYS.EVENT_AUTH_CHANGED));
+      if (!failed) window.dispatchEvent(new CustomEvent(STORAGE_KEYS.EVENT_AUTH_CHANGED));
     } catch (e) {
       debugLog(`SPA-nav err, fallback hard reload: ${String(e).slice(0, 80)}`);
       // Bases IndexedDB fermées avant la navigation pleine page (sync.md § 4.11 bis).
       await closeAllLocalDatabases();
-      window.location.href = '/';
+      window.location.href = target;
     }
   }
 }

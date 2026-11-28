@@ -58,6 +58,10 @@ export {
   signInWithGoogle,
   signOut,
   callbackUrl,
+  resolveCallbackUrl,
+  isNativeApp,
+  isPublicHttpsUrl,
+  APP_AUTH_CALLBACK_DEEP_LINK,
 } from './supabase/auth.js';
 export type { AuthUser } from './supabase/auth.js';
 export type { Database, Json } from './supabase/database.types.js';

@@ -1,6 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './database.types.js';
-import { closeAllLocalDatabases } from '../sync/connections.js';
 
 const SUPABASE_URL = import.meta.env['VITE_SUPABASE_URL'] as string | undefined;
 const SUPABASE_ANON_KEY = import.meta.env['VITE_SUPABASE_ANON_KEY'] as string | undefined;
@@ -33,52 +32,91 @@ if (typeof SUPABASE_ANON_KEY === 'string' && SUPABASE_ANON_KEY.length > 20 && !i
 /** Clé de stockage de la session Supabase (option `storageKey` du client). */
 export const AUTH_STORAGE_KEY = 'kinetic-auth';
 
-/** Détecte Capacitor (APK Android / iOS) */
-const isCapacitor =
-  typeof window !== 'undefined' && !!(window as unknown as Record<string, unknown>)['Capacitor'];
+/**
+ * Vrai dans l'application installée (APK Android, app iOS), faux sur le web.
+ * Évalué à l'appel : `window.Capacitor` existe AUSSI sur le web dès que
+ * `@capacitor/core` est chargé (il crée ce global) — seul `isNativePlatform()`
+ * distingue l'app native d'un navigateur.
+ */
+export function isNativeApp(): boolean {
+  if (typeof window === 'undefined') return false;
+  const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+  try {
+    return typeof cap?.isNativePlatform === 'function' && cap.isNativePlatform() === true;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * URL publique canonique de l'app (configurée via env var).
  * Évite que `window.location.origin` capture une URL Vercel preview/branch
  * (ex: kinetic-vercel-ready-eckiemzif-…vercel.app) au lieu de l'alias prod.
- * Si non définie → fallback sur l'origin courante (dev/local).
+ * N'est utilisée que dans l'app native (voir resolveCallbackUrl).
  */
-const PUBLIC_SITE_URL = (import.meta.env['VITE_PUBLIC_SITE_URL'] as string | undefined)?.replace(
-  /\/+$/,
-  '',
-);
+const PUBLIC_SITE_URL = import.meta.env['VITE_PUBLIC_SITE_URL'] as string | undefined;
+
+/**
+ * Lien profond de retour vers l'app installée (schéma déclaré dans
+ * AndroidManifest.xml et Info.plist). À autoriser dans Supabase
+ * (Authentication → URL Configuration → Redirect URLs).
+ */
+export const APP_AUTH_CALLBACK_DEEP_LINK = 'com.lamajoker.kinetic://auth-callback';
+
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '0.0.0.0', '[::1]', '::1']);
+
+/**
+ * Vrai si `url` est une adresse HTTPS publique, joignable depuis le navigateur
+ * du téléphone : jamais `https://localhost` (Android), `capacitor://localhost`
+ * (iOS), `file://` ni `http://`.
+ */
+export function isPublicHttpsUrl(url: string | undefined | null): boolean {
+  if (!url) return false;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase();
+    return !LOCAL_HOSTS.has(host) && !host.endsWith('.localhost');
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Adresse de retour OAuth / lien magique (fonction pure, testée).
+ *
+ * - Web : `<origine courante>/auth-callback`. CRITIQUE : PAS l'URL publique,
+ *   sinon le verifier PKCE est stocké sur le domaine A, l'OAuth redirige vers le
+ *   domaine B et l'échange échoue (« PKCE code verifier not found »).
+ * - App native avec une URL publique HTTPS : `<site>/auth-callback?from=apk`.
+ *   Cette page (ouverte dans le navigateur du téléphone) renvoie le `?code=` à
+ *   l'app par le lien profond ; l'app fait l'échange avec SON verifier.
+ * - App native sans URL publique valide : directement le lien profond
+ *   `com.lamajoker.kinetic://auth-callback`. Avant, on retombait sur l'origine
+ *   de la WebView (`https://localhost`, `capacitor://localhost`) : adresse
+ *   refusée par Supabase ou injoignable, l'app n'était jamais rappelée.
+ */
+export function resolveCallbackUrl(opts: {
+  native: boolean;
+  origin: string;
+  siteUrl?: string | undefined;
+}): string {
+  if (!opts.native) return `${opts.origin}/auth-callback`;
+  const site = opts.siteUrl?.trim().replace(/\/+$/, '');
+  if (site && isPublicHttpsUrl(site)) return `${site}/auth-callback?from=apk`;
+  return APP_AUTH_CALLBACK_DEEP_LINK;
+}
 
 /**
  * URL de callback selon l'environnement (exportée pour diagnostic).
- *
- * Sur Capacitor (Android/iOS) : on utilise l'URL HTTPS /auth-callback,
- * PAS le deep link custom scheme directement. Pourquoi :
- *   Chrome Custom Tabs (utilisé par signInWithOAuth) ne peut pas naviguer
- *   vers un custom scheme (com.lamajoker.kinetic://…) après le redirect OAuth
- *   → Google/Supabase redirige dessus → Chrome affiche about:blank.
- *
- * Solution : Supabase redirige vers /auth-callback (HTTPS, ouvrable dans
- * Chrome Custom Tabs). Cette page extrait les tokens et fait ensuite
- *   window.location.href = 'com.lamajoker.kinetic://auth-callback#tokens…'
- * pour hand-off vers l'APK via l'Intent filter Android.
- *
- * BUG FIX (mai 2026) : on AJOUTE `?from=apk` quand on lance le flow depuis
- * l'APK. La page /auth-callback (qui tourne sur Vercel dans Chrome Custom Tabs)
- * ne peut PAS détecter via `window.Capacitor` qu'elle a été ouverte depuis
- * l'APK — elle est dans le navigateur Chrome standalone. Le marqueur dans
- * l'URL est le seul moyen fiable de savoir qu'il faut faire le hand-off.
+ * `capacitor` : forcer le mode app native ou web ; par défaut, détection réelle.
  */
 export function callbackUrl(opts: { capacitor?: boolean } = {}): string {
-  // CRITIQUE : sur web on DOIT utiliser window.location.origin (pas PUBLIC_SITE_URL),
-  // sinon le verifier PKCE est stocké sur le domaine A, l'OAuth redirige vers le
-  // domaine B, et le localStorage cross-origin n'est pas partagé → "PKCE code
-  // verifier not found in storage". PUBLIC_SITE_URL n'est utilisé QUE pour Capacitor
-  // (APK Android), où window.location est `https://localhost` (inutilisable).
-  const base = opts.capacitor
-    ? (PUBLIC_SITE_URL ?? window.location.origin)
-    : window.location.origin;
-  const url = `${base}/auth-callback`;
-  return opts.capacitor ? `${url}?from=apk` : url;
+  return resolveCallbackUrl({
+    native: opts.capacitor ?? isNativeApp(),
+    origin: typeof window !== 'undefined' ? window.location.origin : '',
+    siteUrl: PUBLIC_SITE_URL,
+  });
 }
 
 /**
@@ -180,52 +218,36 @@ export async function signInWithEmail(email: string): Promise<void> {
   if (!supabase) throw new Error('Supabase non configuré');
   const { error } = await supabase.auth.signInWithOtp({
     email,
-    options: { emailRedirectTo: callbackUrl({ capacitor: isCapacitor }) },
+    options: { emailRedirectTo: callbackUrl() },
   });
   if (error) throw new Error(error.message);
 }
 
 /**
  * OAuth avec support Capacitor.
- * Sur mobile : ouvre un vrai navigateur (Chrome Custom Tabs) via @capacitor/browser
- * pour contourner le blocage Google/GitHub dans les WebViews.
+ * Sur mobile : ouvre un vrai navigateur (Chrome Custom Tabs, SFSafariViewController)
+ * via @capacitor/browser pour contourner le blocage Google/GitHub dans les WebViews.
+ * Le retour arrive par le lien profond : handleOAuthCallback (apps/web/src/lib/mobile.ts)
+ * échange le code UNE fois, ferme le navigateur puis affiche l'app. Pas d'écouteur
+ * `browserFinished` : il rechargeait la page pendant ou juste après l'échange.
  */
 async function signInWithOAuth(provider: 'google' | 'github'): Promise<void> {
   if (!supabase) throw new Error('Supabase non configuré');
+  const native = isNativeApp();
 
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider,
     options: {
-      redirectTo: callbackUrl({ capacitor: isCapacitor }),
-      skipBrowserRedirect: isCapacitor, // on gère la redirection nous-mêmes sur mobile
+      redirectTo: callbackUrl({ capacitor: native }),
+      skipBrowserRedirect: native, // on gère la redirection nous-mêmes sur mobile
     },
   });
 
   if (error) throw new Error(error.message);
 
-  // Sur Capacitor, ouvrir l'URL OAuth dans un vrai navigateur (Chrome Custom Tabs)
   // windowName omis intentionnellement — '_self' forcerait la WebView au lieu du Custom Tab
-  if (isCapacitor && data.url) {
+  if (native && data.url) {
     const { Browser } = await import('@capacitor/browser');
-
-    // H2 FIX: stocker le handle pour supprimer le listener après le premier appel
-    // (évite l'accumulation de listeners sur chaque tentative OAuth)
-    const listenerHandle = await Browser.addListener('browserFinished', async () => {
-      await listenerHandle.remove();
-      try {
-        const {
-          data: { session },
-        } = await supabase!.auth.getSession();
-        if (session) {
-          // Bases IndexedDB fermées avant la navigation pleine page (sync.md § 4.11 bis).
-          await closeAllLocalDatabases();
-          window.location.replace('/');
-        }
-      } catch {
-        /* ignore */
-      }
-    });
-
     await Browser.open({ url: data.url });
   }
 }

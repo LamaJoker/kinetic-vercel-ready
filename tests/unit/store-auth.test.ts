@@ -387,12 +387,26 @@ describe('authStore', () => {
       expect(store._diagCallbackUrl()).toBe('https://example.com/callback');
     });
 
-    it('passes capacitor=true when window.Capacitor is present', () => {
-      (window as unknown as Record<string, unknown>)['Capacitor'] = {};
+    it('passes capacitor=true when running in the native app (isNativePlatform)', () => {
+      (window as unknown as Record<string, unknown>)['Capacitor'] = {
+        isNativePlatform: () => true,
+      };
       const result = store._diagCallbackUrl();
       delete (window as unknown as Record<string, unknown>)['Capacitor'];
       expect(result).toBe('https://example.com/callback');
       expect(mockCallbackUrl).toHaveBeenCalledWith({ capacitor: true });
+    });
+
+    it('passes capacitor=false on the web even if @capacitor/core created window.Capacitor', () => {
+      (window as unknown as Record<string, unknown>)['Capacitor'] = {
+        isNativePlatform: () => false,
+      };
+      store._diagCallbackUrl();
+      (window as unknown as Record<string, unknown>)['Capacitor'] = {};
+      store._diagCallbackUrl();
+      delete (window as unknown as Record<string, unknown>)['Capacitor'];
+      expect(mockCallbackUrl).toHaveBeenNthCalledWith(1, { capacitor: false });
+      expect(mockCallbackUrl).toHaveBeenNthCalledWith(2, { capacitor: false });
     });
 
     it('returns "(erreur)" when callbackUrl throws', () => {

@@ -31,6 +31,7 @@ import { isValidEmail } from '../lib/security.js';
 import { flushAndResetDeps, resetDeps, pendingAfterFlush } from '../deps';
 import { avatarText as computeAvatarText } from '../lib/avatar.js';
 import { fullReload } from '../lib/full-reload';
+import { rememberOAuthProvider } from '../lib/oauth-feedback';
 
 // FIX #4 : Log explicite plutôt que dégradation silencieuse
 const SUPABASE_URL = import.meta.env['VITE_SUPABASE_URL'] as string | undefined;
@@ -207,6 +208,7 @@ export function authStore() {
 
       try {
         authRateLimiter.recordMagicLink(email);
+        rememberOAuthProvider(null); // un échec du lien ne doit pas être attribué à GitHub/Google
         await signInWithEmail(email);
         this.magicLinkSent = true;
       } catch (err) {
@@ -222,6 +224,7 @@ export function authStore() {
       }
       try {
         authRateLimiter.recordOAuth();
+        rememberOAuthProvider('github');
         await signInWithGitHub();
       } catch (err) {
         this.error = err instanceof Error ? err.message : 'Erreur GitHub';
@@ -236,6 +239,7 @@ export function authStore() {
       }
       try {
         authRateLimiter.recordOAuth();
+        rememberOAuthProvider('google');
         await signInWithGoogle();
       } catch (err) {
         this.error = err instanceof Error ? err.message : 'Erreur Google';
@@ -290,13 +294,15 @@ export function authStore() {
       this._authSubscription = null;
     },
 
-    /** Diagnostic : URL de callback qui sera envoyée à Supabase (avec ?from=apk si APK) */
+    /** Diagnostic : adresse de retour envoyée à Supabase (lien profond ou ?from=apk dans l'app) */
     _diagCallbackUrl(): string {
       try {
-        const isCap =
-          typeof window !== 'undefined' &&
-          !!(window as unknown as Record<string, unknown>)['Capacitor'];
-        return callbackUrl({ capacitor: isCap });
+        // `window.Capacitor` existe aussi sur le web : seul isNativePlatform() fait foi.
+        const cap =
+          typeof window !== 'undefined'
+            ? (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor
+            : undefined;
+        return callbackUrl({ capacitor: cap?.isNativePlatform?.() === true });
       } catch {
         return '(erreur)';
       }

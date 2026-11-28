@@ -147,6 +147,59 @@ describe('GoTrueClient : méthodes inutilisées vidées au build', () => {
     expect(offenders).toEqual([]);
   });
 
+  it('le parcours OAuth / PKCE / lien magique reste entier, y compris en interne', () => {
+    // Méthodes (publiques et internes) traversées par : signInWithOAuth →
+    // _handleProviderSignIn → _getUrlForProvider (code_challenge PKCE),
+    // signInWithOtp (lien magique), exchangeCodeForSession → _exchangeCodeForSession,
+    // initialize → _initialize → _isPKCECallback / _getSessionFromURL, setSession,
+    // getSession, refreshSession, onAuthStateChange.
+    const oauthPath = [
+      'signInWithOAuth',
+      '_handleProviderSignIn',
+      '_getUrlForProvider',
+      'signInWithOtp',
+      'exchangeCodeForSession',
+      '_exchangeCodeForSession',
+      'initialize',
+      '_initialize',
+      '_isPKCECallback',
+      '_getSessionFromURL',
+      '_isImplicitGrantCallback',
+      'setSession',
+      '_setSession',
+      'getSession',
+      '_useSession',
+      '__loadSession',
+      '_saveSession',
+      '_removeSession',
+      '_callRefreshToken',
+      '_refreshAccessToken',
+      'refreshSession',
+      'onAuthStateChange',
+      '_notifyAllSubscribers',
+      'getUser',
+      '_getUser',
+      'signOut',
+      '_acquireLock',
+    ];
+    const stubbed = new Set<string>(GOTRUE_UNUSED_METHODS);
+    for (const name of oauthPath) {
+      expect(stubbed.has(name), name).toBe(false);
+      // La méthode existe toujours dans cette version de GoTrueClient.
+      expect(goTrueSource, name).toMatch(new RegExp(`\\n\\s+(?:async\\s+)?${name}\\(`));
+    }
+    const { code } = stubClassMethods(
+      goTrueSource,
+      parseAst(goTrueSource),
+      GOTRUE_UNUSED_METHODS,
+      'auth',
+    );
+    for (const name of oauthPath) expect(code, name).not.toContain(`auth.${name} n'est pas inclus`);
+    // Le défi PKCE vient de lib/helpers (jamais remplacé par une coquille).
+    expect(goTrueSource).toMatch(/getCodeChallengeAndMethod[^;]*from '\.\/lib\/helpers'/s);
+    expect(Object.keys(SUPABASE_AUTH_UNUSED_STUBS)).not.toContain('./lib/helpers');
+  });
+
   it('remplace le corps des seules méthodes nommées (getters intacts)', () => {
     const src = [
       'class A {',

@@ -216,6 +216,7 @@ export const STORAGE_KEYS = {
   SCHEMA_VERSION: 'kinetic:schema-version' as const,
   SCHEMA_MIGRATION_LOCK: 'kinetic:schema-migration' as const,
   AUTH_DEBUG: 'kinetic:auth-debug' as const, // localStorage, diagnostic OAuth APK
+  OAUTH_PROVIDER: 'kinetic:oauth-provider' as const, // sessionStorage, fournisseur de la connexion en cours (message d'échec)
   ERRORS: 'kinetic:errors' as const, // localStorage, buffer d'erreurs runtime
 
   // ─── Événements DOM (CustomEvent names) ────────────────────────
