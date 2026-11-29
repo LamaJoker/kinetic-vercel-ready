@@ -91,6 +91,11 @@ import {
   parseGymModePref,
   type GymView,
   currentBodyweightKg,
+  previousSetsFor,
+  previousSetAt,
+  exerciseHistory,
+  historyDateLabel,
+  type ExerciseHistory,
 } from '@kinetic/core';
 import { UuidGenerator } from '@kinetic/adapters-web';
 import { getDeps } from '../deps';
@@ -111,7 +116,7 @@ import {
   saveTemplates,
 } from '../lib/training/storage';
 import { estimateE1rmKg } from '../lib/training/rpe';
-import { createDerivedCache } from '../lib/derived-cache';
+import { createDerivedCache, localDayKey } from '../lib/derived-cache';
 import { rawOf } from '../lib/reactive-raw';
 import { notifyWriteFailed } from '../lib/write-errors';
 import { bestE1rmByExercise, mergeTimedBest, prWithCurrent } from '../lib/pr-index';
@@ -318,6 +323,22 @@ function _readGymMode(): boolean {
   }
 }
 
+/** Feuille « Historique » d'un exercice, prête à afficher. */
+interface HistoryView {
+  title: string;
+  stats: Array<{ label: string; value: string; sub: string }>;
+  rows: Array<{
+    id: string;
+    date: string;
+    sets: string;
+    trend: string;
+    cls: string;
+    /** `img` avec son nom, ou rien (plus ancienne séance : pas de variation). */
+    role: 'img' | null;
+    aria: string | null;
+  }>;
+}
+
 function sessionsCacheVersion(sessions: readonly WorkoutSession[]): string {
   const last = sessions.at(-1);
   return `${sessions.length}:${last?.id ?? ''}:${last?.startedAt ?? ''}:${last?.endedAt ?? ''}`;
@@ -479,6 +500,8 @@ export function seances() {
 
     // ─── Consignes d'exécution ───────────────────────────────
     cuesFor: null as string | null,
+    /** Feuille « Historique » ouverte : id de l'exercice. */
+    exHistoryFor: null as string | null,
 
     /** Ouvre/ferme le panneau de consignes d'un exercice. */
     toggleCues(exerciseId: string): void {
@@ -2098,6 +2121,145 @@ export function seances() {
     lastTimeLabel(exerciseId: string): string {
       const last = this.lastTime(exerciseId);
       return last ? `Dernière fois · ${formatSetsShort(last.sets)}` : '';
+    },
+
+    // ─── Précédent (série n de la dernière fois) et feuille Historique ─────
+
+    /**
+     * Séries de travail de la dernière séance de l'exercice (hors séance en cours),
+     * calculées une fois par exercice et par historique (séances BRUTES, cf. pr-index).
+     */
+    _previousSets(exerciseId: string): SetEntry[] {
+      const history = rawOf(this.sessions);
+      const excludeSessionId = this.currentSession?.id;
+      return records.get(`prev:${exerciseId}`, [history, excludeSessionId], () =>
+        previousSetsFor(history, exerciseId, { excludeSessionId }),
+      );
+    },
+
+    /** « 80×8 » : série n (0 = 1re de travail) de la dernière fois ; vide s'il y en avait moins. */
+    previousLabel(exerciseId: string, workIndex: number): string {
+      const set = previousSetAt(this._previousSets(exerciseId), workIndex);
+      return set ? formatSetShort(set) : '';
+    },
+
+    /** « Préc. 80×8 » dans la ligne de la série n déjà faite (vide sans précédent). */
+    previousHint(exerciseId: string, workIndex: number): string {
+      const label = this.previousLabel(exerciseId, workIndex);
+      return label ? `Préc. ${label}` : '';
+    },
+
+    /** Raccourci « Précédent » de la saisie : série de travail avec un précédent. */
+    draftPreviousShown(entry: SessionExerciseEntry): boolean {
+      return !this.draftWarmup && this.draftPreviousLabel(entry) !== '';
+    },
+
+    /** « Précédent » de la prochaine série de travail. */
+    draftPreviousLabel(entry: SessionExerciseEntry): string {
+      return this.previousLabel(entry.exerciseId, workSetsOf(entry.sets).length);
+    },
+
+    /** Recopie la série correspondante de la dernière fois dans la saisie (sans valider). */
+    usePrevious(entry: SessionExerciseEntry): void {
+      const n = workSetsOf(entry.sets).length;
+      const set = previousSetAt(this._previousSets(entry.exerciseId), n);
+      if (!set) return;
+      this.draftWarmup = false;
+      if (this.isTimed(entry.exerciseId)) this._fillTimedDraft(entry.exerciseId, set);
+      else {
+        this.draft.weightKg = set.weightKg;
+        this.draft.reps = set.reps;
+      }
+      hapticLight();
+    },
+
+    openHistory(exerciseId: string): void {
+      this.exHistoryFor = exerciseId;
+      hapticLight();
+    },
+
+    historyAria(exerciseId: string): string {
+      return `Historique de ${this.exerciseName(exerciseId)}`;
+    },
+
+    exHistoryEmpty(): boolean {
+      return (this.exHistory?.rows.length ?? 0) === 0;
+    },
+
+    closeHistory(): void {
+      this.exHistoryFor = null;
+    },
+
+    /** Bilan de l'exercice de la feuille ouverte (mémoïsé, séances brutes). */
+    _exHistory(exerciseId: string): ExerciseHistory<SetEntry> {
+      const history = rawOf(this.sessions);
+      const excludeSessionId = this.currentSession?.id;
+      return records.get(`hist:${exerciseId}`, [history, excludeSessionId], () =>
+        exerciseHistory(history, exerciseId, { excludeSessionId, limit: 5 }),
+      );
+    },
+
+    /** Contenu formaté de la feuille « Historique » (null : fermée). */
+    get exHistory(): HistoryView | null {
+      const id = this.exHistoryFor;
+      if (!id) return null;
+      // Lu par plusieurs liaisons : formaté une fois par exercice et par historique
+      // (et par jour : « Aujourd'hui », « Hier » sont relatifs).
+      const deps = [
+        rawOf(this.sessions),
+        this.currentSession?.id,
+        rawOf(this.exercises),
+        localDayKey(),
+      ];
+      return records.get(`view:${id}`, deps, () => this._exHistoryView(id));
+    },
+
+    _exHistoryView(id: string): HistoryView {
+      const h = this._exHistory(id);
+      const kg = (v: number): string =>
+        `${v.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} kg`;
+      const stats: Array<{ label: string; value: string; sub: string }> = [];
+      if (h.best) {
+        const e1 = h.best.e1rmKg > 0 ? `e1RM ${kg(h.best.e1rmKg)} · ` : '';
+        stats.push({
+          label: 'Meilleure série',
+          value: formatSetShort(h.best.set),
+          sub: e1 + historyDateLabel(h.best.startedAt),
+        });
+      }
+      if (h.heaviest) {
+        stats.push({
+          label: 'Plus lourd',
+          value: kg(h.heaviest.set.weightKg),
+          sub: historyDateLabel(h.heaviest.startedAt),
+        });
+      }
+      if (h.bestVolume) {
+        stats.push({
+          label: 'Meilleur volume',
+          value: kg(Math.round(h.bestVolume.volumeKg)),
+          sub: historyDateLabel(h.bestVolume.startedAt),
+        });
+      }
+      const TREND = {
+        up: ['↑', 'text-kinetic-neon', 'En hausse'],
+        down: ['↓', 'text-kinetic-electric', 'En baisse'],
+        same: ['=', 'text-gray-500', 'Stable'],
+      } as const;
+      const rows = h.recent.map((r) => {
+        const [trend, cls, aria] = r.trend ? TREND[r.trend] : ['', '', ''];
+        const warm = r.warmups > 0 ? ` · +${plural(r.warmups, 'échauffement')}` : '';
+        return {
+          id: r.sessionId,
+          date: historyDateLabel(r.startedAt),
+          sets: r.label + warm,
+          trend,
+          cls,
+          role: aria ? ('img' as const) : null,
+          aria: aria ? `${aria} par rapport à la séance d’avant` : null,
+        };
+      });
+      return { title: `Historique · ${this.exerciseName(id)}`, stats, rows };
     },
 
     /**

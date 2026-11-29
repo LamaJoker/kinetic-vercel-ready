@@ -355,6 +355,7 @@ export const LAZY_CORE_MODULES = [
   'domain/interval-timer.domain', // minuteurs HIIT (page Minuteurs)
   'domain/gym-mode.domain', // mode salle grand format (Séances)
   'domain/past-session.domain', // séance passée ajoutée / déplacée (Séances)
+  'domain/exercise-history.domain', // « Précédent » et feuille Historique (Séances)
   'domain/first-run-tour.domain', // visite de première utilisation (accueil, à la demande)
   // règles de fusion de la synchro (premier conflit, réconciliation : lib/sync-merge.ts)
   'sync/domain-merge',

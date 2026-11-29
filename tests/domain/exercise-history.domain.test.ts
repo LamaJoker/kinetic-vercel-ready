@@ -1,0 +1,206 @@
+import { describe, it, expect } from 'vitest';
+import {
+  exerciseHistory,
+  historyDateLabel,
+  previousSetAt,
+  previousSetsFor,
+} from '../../packages/core/src/index.js';
+
+interface S {
+  weightKg: number;
+  reps: number;
+  kind?: 'work' | 'warmup';
+  durationSec?: number;
+  distanceM?: number;
+}
+const w = (weightKg: number, reps: number, kind?: 'warmup'): S => ({
+  weightKg,
+  reps,
+  ...(kind ? { kind } : {}),
+});
+const sess = (
+  id: string,
+  startedAt: string,
+  entries: Array<{ exerciseId: string; sets: S[]; supersetId?: string }>,
+) => ({ id, startedAt, entries });
+
+describe('previousSetsFor', () => {
+  // Ordre de stockage ≠ ordre des dates : « s0 » est une séance passée ajoutée après coup.
+  const sessions = [
+    sess('s1', '2026-11-10T10:00:00Z', [{ exerciseId: 'bp', sets: [w(75, 8), w(75, 8)] }]),
+    sess('s2', '2026-11-20T10:00:00Z', [
+      { exerciseId: 'bp', sets: [w(40, 10, 'warmup'), w(80, 8), w(80, 8), w(82.5, 6)] },
+    ]),
+    sess('s0', '2026-11-25T10:00:00Z', [{ exerciseId: 'sq', sets: [w(100, 5)] }]),
+    sess('cur', '2026-11-29T10:00:00Z', [{ exerciseId: 'bp', sets: [w(85, 5)] }]),
+  ];
+
+  it('dernière séance par date, séance en cours exclue, échauffements retirés', () => {
+    const prev = previousSetsFor(sessions, 'bp', { excludeSessionId: 'cur' });
+    expect(prev.map((s) => s.weightKg)).toEqual([80, 80, 82.5]);
+  });
+
+  it('séance passée ajoutée récemment : prise selon sa date de séance', () => {
+    const late = [
+      ...sessions,
+      sess('p', '2026-11-22T10:00:00Z', [{ exerciseId: 'bp', sets: [w(90, 3)] }]),
+    ];
+    expect(previousSetsFor(late, 'bp', { excludeSessionId: 'cur' })).toEqual([w(90, 3)]);
+    // Avant une date (séance passée en cours de saisie) : seulement ce qui précède.
+    expect(previousSetsFor(late, 'bp', { beforeMs: Date.parse('2026-11-15T00:00:00Z') })).toEqual([
+      w(75, 8),
+      w(75, 8),
+    ]);
+  });
+
+  it('série n : rien si la dernière fois en avait moins', () => {
+    const prev = previousSetsFor(sessions, 'bp', { excludeSessionId: 'cur' });
+    expect(previousSetAt(prev, 2)).toEqual(w(82.5, 6));
+    expect(previousSetAt(prev, 3)).toBeNull();
+    expect(previousSetsFor(sessions, 'dl')).toEqual([]);
+  });
+
+  it('séance avec seulement des échauffements : ignorée', () => {
+    const s = [
+      ...sessions,
+      sess('wu', '2026-11-28T10:00:00Z', [{ exerciseId: 'bp', sets: [w(40, 10, 'warmup')] }]),
+    ];
+    expect(previousSetsFor(s, 'bp', { excludeSessionId: 'cur' })).toHaveLength(3);
+  });
+
+  it('séance du jour déjà terminée : c’est elle « la dernière fois »', () => {
+    const today = [
+      ...sessions,
+      sess('matin', '2026-11-29T07:00:00Z', [{ exerciseId: 'bp', sets: [w(60, 12)] }]),
+    ];
+    expect(previousSetsFor(today, 'bp', { excludeSessionId: 'cur' })).toEqual([w(60, 12)]);
+  });
+
+  it('superset / exercice en deux entrées : séries réunies', () => {
+    const s = [
+      sess('a', '2026-11-01T10:00:00Z', [
+        { exerciseId: 'bp', sets: [w(60, 10)], supersetId: 'x' },
+        { exerciseId: 'row', sets: [w(50, 10)], supersetId: 'x' },
+        { exerciseId: 'bp', sets: [w(62.5, 8)] },
+      ]),
+    ];
+    expect(previousSetsFor(s, 'bp')).toEqual([w(60, 10), w(62.5, 8)]);
+  });
+});
+
+describe('exerciseHistory', () => {
+  const sessions = [
+    sess('s1', '2026-10-01T10:00:00Z', [{ exerciseId: 'bp', sets: [w(70, 8), w(70, 8)] }]),
+    sess('s3', '2026-10-15T10:00:00Z', [{ exerciseId: 'bp', sets: [w(75, 8), w(72.5, 8)] }]),
+    sess('s2', '2026-10-08T10:00:00Z', [
+      { exerciseId: 'bp', sets: [w(90, 1, 'warmup'), w(75, 8)] },
+    ]),
+    sess('s4', '2026-10-22T10:00:00Z', [{ exerciseId: 'bp', sets: [w(75, 8)] }]),
+    sess('s5', '2026-10-29T10:00:00Z', [{ exerciseId: 'bp', sets: [w(77.5, 6), w(77.5, 6)] }]),
+    sess('s6', '2026-11-05T10:00:00Z', [{ exerciseId: 'bp', sets: [w(80, 5)] }]),
+    sess('cur', '2026-11-29T10:00:00Z', [{ exerciseId: 'bp', sets: [w(120, 1)] }]),
+  ];
+  const h = exerciseHistory(sessions, 'bp', { excludeSessionId: 'cur' });
+
+  it('records hors séance en cours et hors échauffements', () => {
+    expect(h.timed).toBe(false);
+    expect(h.count).toBe(6);
+    // e1RM : 75×8 = 95 ; 80×5 ≈ 93,3 ; 77,5×6 = 93. L'échauffement à 90 kg ne compte pas.
+    expect(h.best?.set).toEqual(w(75, 8));
+    expect(h.best?.startedAt).toBe('2026-10-08T10:00:00Z'); // première fois à égalité
+    expect(h.best?.e1rmKg).toBeCloseTo(95);
+    expect(h.heaviest?.set.weightKg).toBe(80);
+    expect(h.bestVolume).toEqual({ volumeKg: 1180, startedAt: '2026-10-15T10:00:00Z' });
+  });
+
+  it('5 dernières séances, de la plus récente, avec la variation', () => {
+    expect(h.recent.map((r) => r.sessionId)).toEqual(['s6', 's5', 's4', 's3', 's2']);
+    expect(h.recent[0]?.label).toBe('80×5');
+    expect(h.recent[1]?.label).toBe('77,5×6 · 77,5×6');
+    expect(h.recent.map((r) => r.trend)).toEqual(['up', 'down', 'same', 'same', 'up']);
+    expect(h.recent[4]?.warmups).toBe(1);
+    expect(exerciseHistory(sessions, 'bp', { limit: 2 }).recent).toHaveLength(2);
+    // La plus ancienne de tout l'historique n'a pas de variation.
+    expect(exerciseHistory(sessions, 'bp', { limit: 10 }).recent.at(-1)?.trend).toBeNull();
+  });
+
+  it('état vide', () => {
+    const e = exerciseHistory(sessions, 'dl');
+    expect(e).toEqual({
+      timed: false,
+      count: 0,
+      best: null,
+      heaviest: null,
+      bestVolume: null,
+      recent: [],
+    });
+  });
+
+  it('chronométré : durée / distance, sans tonnage', () => {
+    const t = [
+      sess('a', '2026-11-01T10:00:00Z', [
+        { exerciseId: 'plank', sets: [{ weightKg: 0, reps: 0, durationSec: 60 }] },
+      ]),
+      sess('b', '2026-11-08T10:00:00Z', [
+        {
+          exerciseId: 'plank',
+          sets: [
+            { weightKg: 10, reps: 0, durationSec: 45 },
+            { weightKg: 0, reps: 0, durationSec: 90 },
+          ],
+        },
+      ]),
+    ];
+    const r = exerciseHistory(t, 'plank');
+    expect(r.timed).toBe(true);
+    expect(r.best?.set.durationSec).toBe(90);
+    expect(r.best?.e1rmKg).toBe(0);
+    expect(r.heaviest?.set.weightKg).toBe(10);
+    expect(r.bestVolume).toBeNull();
+    expect(r.recent[0]?.label).toBe('10×0:45 · 1:30');
+    expect(r.recent[0]?.trend).toBe('up');
+    const walk = [
+      sess('a', '2026-11-01T10:00:00Z', [
+        { exerciseId: 'fw', sets: [{ weightKg: 32, reps: 0, distanceM: 40 }] },
+      ]),
+      sess('b', '2026-11-08T10:00:00Z', [
+        { exerciseId: 'fw', sets: [{ weightKg: 32, reps: 0, distanceM: 30 }] },
+      ]),
+    ];
+    const f = exerciseHistory(walk, 'fw');
+    expect(f.best?.set.distanceM).toBe(40);
+    expect(f.recent[0]?.trend).toBe('down');
+  });
+
+  it('poids du corps (0 kg) : meilleure série et variation aux reps', () => {
+    const dips = [
+      sess('a', '2026-11-01T10:00:00Z', [{ exerciseId: 'dips', sets: [w(0, 10), w(0, 9)] }]),
+      sess('b', '2026-11-08T10:00:00Z', [{ exerciseId: 'dips', sets: [w(0, 12), w(0, 10)] }]),
+      sess('c', '2026-11-15T10:00:00Z', [{ exerciseId: 'dips', sets: [w(0, 11)] }]),
+    ];
+    const d = exerciseHistory(dips, 'dips');
+    expect(d.best?.set).toEqual(w(0, 12));
+    expect(d.best?.startedAt).toBe('2026-11-08T10:00:00Z');
+    expect(d.best?.e1rmKg).toBe(0);
+    expect(d.heaviest).toBeNull();
+    expect(d.bestVolume).toBeNull();
+    expect(d.recent.map((r) => r.trend)).toEqual(['down', 'up', null]);
+  });
+
+  it('ignore les dates invalides', () => {
+    const bad = [sess('x', 'pas une date', [{ exerciseId: 'bp', sets: [w(200, 1)] }])];
+    expect(exerciseHistory(bad, 'bp').count).toBe(0);
+  });
+});
+
+describe('historyDateLabel', () => {
+  const now = new Date(2026, 10, 29, 18, 0);
+  it('relatif puis date courte à la française', () => {
+    expect(historyDateLabel(new Date(2026, 10, 29, 7).toISOString(), now)).toBe('Aujourd’hui');
+    expect(historyDateLabel(new Date(2026, 10, 28, 23).toISOString(), now)).toBe('Hier');
+    expect(historyDateLabel(new Date(2026, 10, 25, 9).toISOString(), now)).toBe('Il y a 4 j');
+    expect(historyDateLabel(new Date(2026, 10, 12, 9).toISOString(), now)).toBe('12 nov.');
+    expect(historyDateLabel(new Date(2025, 1, 3, 9).toISOString(), now)).toBe('3 févr. 2025');
+    expect(historyDateLabel('nope', now)).toBe('');
+  });
+});

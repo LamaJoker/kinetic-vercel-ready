@@ -734,12 +734,32 @@
                 </div>
               </div>
 
-              <!-- La dernière fois (séries de travail de la dernière séance) -->
-              <p
-                x-show="lastTimeLabel(entry.exerciseId)"
-                class="mt-1 truncate text-xs text-gray-500 tabular-nums"
-                x-text="lastTimeLabel(entry.exerciseId)"
-              ></p>
+              <!-- La dernière fois + feuille Historique de l'exercice -->
+              <div class="mt-1 flex items-center gap-2">
+                <p
+                  class="min-w-0 flex-1 truncate text-xs text-gray-500 tabular-nums"
+                  x-text="lastTimeLabel(entry.exerciseId)"
+                ></p>
+                <button
+                  type="button"
+                  class="k-link text-sm"
+                  @click="openHistory(entry.exerciseId)"
+                  :aria-label="historyAria(entry.exerciseId)"
+                >
+                  <svg
+                    class="h-4 w-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2" />
+                  </svg>
+                  Historique
+                </button>
+              </div>
 
               <!-- Plateau détecté (séances passées) : encart discret, pistes au toucher -->
               <template x-if="plateauLabel(entry.exerciseId)">
@@ -1160,7 +1180,7 @@
                           ></span>
                           <span
                             x-show="!isTimedEntrySet(s)"
-                            class="flex min-w-0 items-baseline gap-1 tabular-nums text-white"
+                            class="flex min-w-0 flex-wrap items-baseline gap-x-1 tabular-nums text-white"
                           >
                             <span
                               class="text-lg font-semibold"
@@ -1174,10 +1194,14 @@
                               class="ml-1.5 self-center text-[11px] font-bold text-kinetic-electric"
                               >PR</span
                             >
+                            <span
+                              class="ml-auto whitespace-nowrap text-xs text-gray-500"
+                              x-text="previousHint(entry.exerciseId, i)"
+                            ></span>
                           </span>
                           <span
                             x-show="isTimedEntrySet(s)"
-                            class="flex min-w-0 items-baseline gap-1 tabular-nums text-white"
+                            class="flex min-w-0 flex-wrap items-baseline gap-x-1 tabular-nums text-white"
                           >
                             <span
                               class="text-base font-semibold leading-tight"
@@ -1188,6 +1212,10 @@
                               class="ml-1.5 self-center text-[11px] font-bold text-kinetic-electric"
                               >PR</span
                             >
+                            <span
+                              class="ml-auto whitespace-nowrap text-xs text-gray-500"
+                              x-text="previousHint(entry.exerciseId, i)"
+                            ></span>
                           </span>
                           <span
                             class="text-right text-sm tabular-nums text-gray-400"
@@ -1350,6 +1378,18 @@
 
                   <!-- Raccourcis : même chose que la dernière fois, échauffement -->
                   <div class="mb-2.5 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      x-show="draftPreviousShown(entry)"
+                      @click="usePrevious(entry)"
+                      class="k-pill bg-kinetic-raised"
+                    >
+                      Précédent
+                      <span
+                        class="tabular-nums opacity-70"
+                        x-text="draftPreviousLabel(entry)"
+                      ></span>
+                    </button>
                     <button
                       type="button"
                       x-show="sameAsLastLabel(entry) && !draftWarmup"
@@ -2984,6 +3024,47 @@
             Annuler
           </button>
         </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- ── Historique d'un exercice (séance en cours) ──────────────────────── -->
+  <template x-if="exHistory">
+    <div class="k-backdrop" @click.self="closeHistory()" @keydown.escape.window="closeHistory()">
+      <div class="k-sheet" role="dialog" aria-modal="true" aria-labelledby="exh-title">
+        <h3
+          id="exh-title"
+          class="font-display text-xl font-bold text-white text-center"
+          x-text="exHistory.title"
+        ></h3>
+        <p x-show="exHistoryEmpty()" class="k-empty mt-4">Première fois sur cet exercice</p>
+        <div class="mt-4 grid grid-cols-3 gap-2">
+          <template x-for="s in exHistory.stats" :key="s.label">
+            <div class="rounded-xl bg-kinetic-elevated px-2.5 py-2">
+              <p class="text-xs text-gray-500" x-text="s.label"></p>
+              <p class="k-stat text-base" x-text="s.value"></p>
+              <p class="text-[11px] text-gray-500" x-text="s.sub"></p>
+            </div>
+          </template>
+        </div>
+        <ol x-show="!exHistoryEmpty()" class="k-list mt-4" aria-label="Dernières séances">
+          <template x-for="r in exHistory.rows" :key="r.id">
+            <li class="k-row">
+              <span class="min-w-0 flex-1">
+                <span class="block text-xs text-gray-500" x-text="r.date"></span>
+                <span class="block text-white tabular-nums" x-text="r.sets"></span>
+              </span>
+              <span
+                class="font-bold"
+                :class="r.cls"
+                :role="r.role"
+                :aria-label="r.aria"
+                x-text="r.trend"
+              ></span>
+            </li>
+          </template>
+        </ol>
+        <button type="button" class="k-btn-primary mt-5" @click="closeHistory()">Fermer</button>
       </div>
     </div>
   </template>
