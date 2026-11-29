@@ -149,6 +149,19 @@ def check_crashes(it):
             problems.append(f"application bloquée (ANR) au parcours {it + 1} : {line[:300]}")
 
 
+# Sur l'émulateur, les services Google Play redémarrent parfois juste après une
+# installation ; Android tue alors les apps qui utilisent un de leurs fournisseurs
+# (polices) : « Killing <pid>:com.lamajoker.kinetic/... depends on provider ... in dying
+# proc ». Ce n'est pas un plantage de l'app : le parcours est rejoué (une fois).
+SYSTEM_KILL = re.compile(r"Killing \d+:" + re.escape(PKG) + r"/\S+ \(adj [^)]*\): (.*dying proc.*)")
+
+
+def system_kill_cause():
+    log = adb("logcat", "-d", *BUFFERS, "-v", "brief", quiet=True, timeout=60)
+    m = SYSTEM_KILL.search(log or "")
+    return m.group(1)[:200] if m else None
+
+
 def run_once(it):
     prefix = f"{it}-" if it else ""
     for name in ("kinetic-autotest-step.json", "kinetic-autotest-ack.json"):
@@ -214,6 +227,11 @@ def run_once(it):
             shot(f"{prefix}{seen:02d}-{name}")
             write_app_file("kinetic-autotest-ack.json", {"step": seen})
         if not app_running():
+            cause = system_kill_cause()
+            if cause:
+                # Arrêt décidé par Android (pas un plantage de l'app) : le parcours est rejoué.
+                print(f"  app arrêtée par le système : {cause}", flush=True)
+                return "system-kill"
             problems.append(f"l'application s'est arrêtée pendant le parcours {it + 1} "
                             f"(dernière étape {seen}/{len(ROUTES)})")
             break
@@ -248,7 +266,13 @@ def main():
         if APK:
             print(f"--- installation neuve n° {it + 1}", flush=True)
             install_fresh()
-        run_once(it)
+        if run_once(it) == "system-kill":
+            print(f"--- parcours {it + 1} rejoué (arrêt dû au système)", flush=True)
+            if APK:
+                install_fresh()
+            if run_once(it) == "system-kill":
+                problems.append(f"parcours {it + 1} : app arrêtée deux fois par le système "
+                                "(services Google Play de l'émulateur)")
 
 
 try:
