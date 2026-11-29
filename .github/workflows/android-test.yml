@@ -73,7 +73,15 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace
-          ls -la app/build/outputs/apk/debug/
+
+      # Libère la mémoire avant l'émulateur : le démon Kotlin de Gradle reste en vie après
+      # la compilation (plusieurs Go) et l'émulateur devenait injoignable faute de mémoire.
+      - name: Free memory before emulator
+        run: |
+          pkill -f KotlinCompileDaemon || true
+          pkill -f GradleDaemon || true
+          free -m
+          ls -la apps/web/android/app/build/outputs/apk/debug/
 
       # Accélération matérielle de l'émulateur (règle recommandée par android-emulator-runner).
       - name: Enable KVM
@@ -89,7 +97,7 @@ jobs:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
-          key: avd-${{ env.API_LEVEL }}-google_apis-x86_64-pixel_6-ram4g
+          key: avd-${{ env.API_LEVEL }}-google_apis-x86_64-pixel_6-c3r3g
 
       - name: Create AVD snapshot
         if: steps.avd-cache.outputs.cache-hit != 'true'
@@ -99,8 +107,8 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
-          cores: 4
-          ram-size: 4096M
+          cores: 3
+          ram-size: 3072M
           heap-size: 512M
           disk-size: 6000M
           force-avd-creation: false
@@ -115,8 +123,8 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
-          cores: 4
-          ram-size: 4096M
+          cores: 3
+          ram-size: 3072M
           heap-size: 512M
           disk-size: 6000M
           force-avd-creation: false

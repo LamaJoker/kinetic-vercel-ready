@@ -13,7 +13,7 @@ cours dans kinetic-autotest-step.json et attend l'accusé de la capture.
 Avec un APK et KINETIC_REPEAT=n : n installations neuves (désinstallation puis
 installation, donc données effacées) parcourues l'une après l'autre.
 
-Sortie : captures PNG, vidéos (screenrecord, 3 min au plus par parcours),
+Sortie : captures PNG, vidéo du 1er parcours (screenrecord, 3 min au plus),
 journaux des plantages, problems.json ; la dernière ligne est « PROBLÈMES: [...] ».
 Code de sortie 1 s'il y a au moins un problème (le job échoue).
 """
@@ -156,12 +156,16 @@ def run_once(it):
     write_app_file("kinetic-autotest.json", {"demo": True, "routes": ROUTES, "stepMs": 1500})
     adb("logcat", *BUFFERS, "-c", quiet=True)
 
+    # Vidéo du 1er parcours seulement : l'encodage (rendu logiciel) charge beaucoup
+    # l'émulateur de GitHub, qui devenait injoignable quand elle tournait à chaque parcours.
     video = f"/sdcard/kinetic-parcours-{it + 1}.mp4"
-    rec = subprocess.Popen(
-        ["adb"] + (["-s", SERIAL] if SERIAL else [])
-        + ["shell", "screenrecord", "--time-limit", "180", "--bit-rate", "4000000", video],
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-    )
+    rec = None
+    if it == 0:
+        rec = subprocess.Popen(
+            ["adb"] + (["-s", SERIAL] if SERIAL else [])
+            + ["shell", "screenrecord", "--time-limit", "180", "--bit-rate", "2000000", video],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
 
     t0 = time.time()
     started = adb("shell", "am", "start", "-W", "-n", ACTIVITY, check=True)
@@ -223,14 +227,15 @@ def run_once(it):
         problems.append("l'application ne tourne plus à la fin du parcours (plantage ?)")
 
     # Vidéo : arrêt propre (SIGINT) pour que le fichier MP4 soit lisible, puis récupération.
-    adb("shell", "pkill", "-INT", "screenrecord", quiet=True)
-    try:
-        rec.wait(timeout=15)
-    except subprocess.TimeoutExpired:
-        rec.kill()
-    time.sleep(1)
-    adb("pull", video, f"{OUT}/parcours-{it + 1}.mp4", quiet=True, timeout=120)
-    adb("shell", "rm", "-f", video, quiet=True)
+    if rec is not None:
+        adb("shell", "pkill", "-INT", "screenrecord", quiet=True)
+        try:
+            rec.wait(timeout=15)
+        except subprocess.TimeoutExpired:
+            rec.kill()
+        time.sleep(1)
+        adb("pull", video, f"{OUT}/parcours-{it + 1}.mp4", quiet=True, timeout=120)
+        adb("shell", "rm", "-f", video, quiet=True)
 
     check_crashes(it)
     print(f"parcours {it + 1} terminé en {time.time() - t0:.0f} s", flush=True)
