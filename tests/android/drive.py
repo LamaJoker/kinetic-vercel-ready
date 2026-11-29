@@ -39,6 +39,28 @@ BUFFERS = ["-b", "main", "-b", "system", "-b", "crash"]
 problems = []
 
 
+_retrying = [False]
+
+
+def wait_for_device(limit=120):
+    """Attend que l'émulateur réponde de nouveau (adb wait-for-device + démarrage terminé)."""
+    print("émulateur injoignable : attente de son retour…", flush=True)
+    base = ["adb"] + (["-s", SERIAL] if SERIAL else [])
+    try:
+        subprocess.run(base + ["wait-for-device"], capture_output=True, timeout=limit)
+        for _ in range(limit // 2):
+            out = subprocess.run(base + ["shell", "getprop", "sys.boot_completed"],
+                                 capture_output=True, timeout=10, encoding="utf-8", errors="replace")
+            if out.stdout.strip() == "1":
+                print("émulateur de nouveau joignable", flush=True)
+                return True
+            time.sleep(2)
+    except subprocess.TimeoutExpired:
+        pass
+    print("émulateur perdu (ne répond plus)", flush=True)
+    return False
+
+
 def adb(*args, check=False, quiet=False, binary=False, timeout=60):
     """Commande adb ; un échec est noté dans les problèmes, sauf `quiet` (lecture attendue)."""
     cmd = ["adb"] + (["-s", SERIAL] if SERIAL else []) + list(args)
@@ -56,6 +78,14 @@ def adb(*args, check=False, quiet=False, binary=False, timeout=60):
         return b"" if binary else ""
     if proc.returncode != 0:
         err = proc.stderr if isinstance(proc.stderr, str) else proc.stderr.decode(errors="replace")
+        # Émulateur momentanément perdu (« device not found » / « offline ») : on attend
+        # qu'il revienne (au plus 120 s) et on refait la commande UNE fois avant de conclure.
+        if ("not found" in err or "offline" in err) and not _retrying[0] and wait_for_device():
+            _retrying[0] = True
+            try:
+                return adb(*args, check=check, quiet=quiet, binary=binary, timeout=timeout)
+            finally:
+                _retrying[0] = False
         msg = f"{' '.join(cmd[:6])} : {err.strip()[:200]}"
         if check:
             raise RuntimeError(msg)

@@ -44,10 +44,17 @@ function markAsked(): void {
 
 type Plugin = (typeof import('@capacitor/local-notifications'))['LocalNotifications'];
 
-async function plugin(): Promise<Plugin | null> {
+/**
+ * Plugin renvoyé DANS UN OBJET : l'objet d'un plugin Capacitor relaie tout appel de
+ * méthode au natif, y compris le `.then` demandé quand une fonction async le renvoie
+ * directement — la promesse ne se résolvait alors jamais (alerte de repos jamais
+ * programmée). Voir aussi lib/health.ts.
+ */
+async function loadPlugin(): Promise<{ ln: Plugin } | null> {
   if (!Capacitor.isNativePlatform()) return null;
   try {
-    return (await import('@capacitor/local-notifications')).LocalNotifications;
+    const { LocalNotifications } = await import('@capacitor/local-notifications');
+    return { ln: LocalNotifications };
   } catch {
     return null;
   }
@@ -62,7 +69,7 @@ let generation = 0;
  */
 export async function scheduleRestAlert(endsAtMs: number, exerciseName: string): Promise<void> {
   const gen = ++generation;
-  const ln = await plugin();
+  const ln = (await loadPlugin())?.ln;
   if (!ln || !(endsAtMs > Date.now())) return;
   try {
     let granted = (await ln.checkPermissions()).display === 'granted';
@@ -92,7 +99,7 @@ export async function scheduleRestAlert(endsAtMs: number, exerciseName: string):
 /** Annule l'alerte programmée (repos passé, terminé ou séance sauvegardée). */
 export async function cancelRestAlert(): Promise<void> {
   generation++;
-  const ln = await plugin();
+  const ln = (await loadPlugin())?.ln;
   if (!ln) return;
   try {
     await ln.cancel({ notifications: [{ id: REST_NOTIF_ID }] });

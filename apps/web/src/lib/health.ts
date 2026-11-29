@@ -18,8 +18,17 @@ export interface HealthToday {
   sleepMinutes: number | null;
 }
 
-async function plugin() {
-  return (await import('@capgo/capacitor-health')).Health;
+/**
+ * Le plugin est renvoyé DANS UN OBJET, jamais directement depuis une fonction async :
+ * l'objet d'un plugin Capacitor relaie TOUT appel de méthode au natif, y compris le
+ * `.then` que la résolution d'une promesse lui demande — d'où « "Health.then()" is not
+ * implemented on android » et chaque appel Health Connect en échec (vu au test Android).
+ */
+async function loadPlugin(): Promise<{
+  health: (typeof import('@capgo/capacitor-health'))['Health'];
+}> {
+  const { Health } = await import('@capgo/capacitor-health');
+  return { health: Health };
 }
 
 function isAndroid(): boolean {
@@ -48,7 +57,9 @@ export type HealthAvailability = 'available' | 'not-installed' | 'unsupported';
 export async function healthAvailability(): Promise<HealthAvailability> {
   if (!isAndroid()) return 'unsupported';
   try {
-    return (await (await plugin()).isAvailable()).available ? 'available' : 'not-installed';
+    return (await (await loadPlugin()).health.isAvailable()).available
+      ? 'available'
+      : 'not-installed';
   } catch {
     return 'unsupported';
   }
@@ -58,7 +69,9 @@ export async function healthAvailability(): Promise<HealthAvailability> {
 export async function enableHealth(): Promise<boolean> {
   if (!isAndroid()) return false;
   try {
-    const status = await (await plugin()).requestAuthorization({ read: READ, write: WRITE });
+    const status = await (
+      await loadPlugin()
+    ).health.requestAuthorization({ read: READ, write: WRITE });
     const granted = status.readAuthorized.length + status.writeAuthorized.length > 0;
     setHealthEnabled(granted);
     return granted;
@@ -75,7 +88,7 @@ export function disableHealth(): void {
 
 export async function openHealthSettings(): Promise<void> {
   try {
-    await (await plugin()).openHealthConnectSettings();
+    await (await loadPlugin()).health.openHealthConnectSettings();
   } catch {
     /* ignore */
   }
@@ -93,7 +106,7 @@ export async function writeBodyweight(
 ): Promise<void> {
   if (!isAndroid() || !healthEnabled()) return;
   try {
-    const health = await plugin();
+    const { health } = await loadPlugin();
     const now = new Date();
     const past = day ? localDayDate(day) : null;
     const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -141,7 +154,7 @@ export function lastNightWindow(now: Date): { start: Date; end: Date } {
 export async function readHealthToday(now: Date = new Date()): Promise<HealthToday> {
   const empty: HealthToday = { steps: null, sleepMinutes: null };
   if (!isAndroid() || !healthEnabled()) return empty;
-  const health = await plugin();
+  const { health } = await loadPlugin();
   const midnight = new Date(now);
   midnight.setHours(0, 0, 0, 0);
 
