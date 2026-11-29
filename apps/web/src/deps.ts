@@ -17,6 +17,7 @@ import { createDepsManager, GUEST_OWNER } from './deps.factory';
 import { afterFirstRender } from './lib/performance';
 import { handleStorageUnresponsive } from './lib/storage-unresponsive';
 import { notify } from './lib/notify';
+import { deviceOwnerId } from './lib/device-account';
 
 export type { AppDeps } from './deps.factory';
 
@@ -27,7 +28,10 @@ const hasRemoteSync =
   supabaseUrl.length > 10 &&
   !supabaseUrl.includes('xxxxxxxxxxxxxxxxxxxx');
 
-/** Compte de la session enregistrée sur l'appareil (lecture locale, aucun réseau). */
+/**
+ * Compte de la session enregistrée sur l'appareil (lecture locale, aucun réseau). C'est le
+ * SEUL compte pour lequel la synchro peut envoyer ou recevoir (SupabaseSyncRemote).
+ */
 const sessionUserId = (): string | null => getLocalSessionUser()?.id ?? null;
 
 /** Propriétaires passés en repli (localStorage : lecture synchrone, hors IndexedDB). */
@@ -68,9 +72,12 @@ const manager = createDepsManager({
   createIdGen: () => new UuidGenerator(),
   createNotifier: () => new ToastNotifier(),
   createNoopDailyLogSync: () => new NoopDailyLogSync(),
-  createDailyLogSync: () => new SupabaseDailyLogSync(supabase!),
+  createDailyLogSync: (owner) => new SupabaseDailyLogSync(supabase!, owner, sessionUserId),
   hasRemoteSync,
-  getSessionUserId: sessionUserId,
+  // Base à ouvrir : compte de la session, sinon compte mémorisé de l'appareil (session
+  // expirée sans déconnexion volontaire : les saisies restent dans SA base, en attente,
+  // sync.md § 4.12), sinon invité.
+  getSessionUserId: () => deviceOwnerId(sessionUserId()),
   openStorage: (owner, { recoverFallbackWrites }) =>
     SyncedStorage.open({
       owner,
@@ -152,6 +159,17 @@ export async function rebuildDepsForSession(): Promise<boolean> {
   return true;
 }
 
+/**
+ * Session (re)trouvée pour le compte de la base ouverte : la synchro reprend sans attendre
+ * le délai de nouvel essai (les écritures faites pendant la session expirée partent).
+ */
+export async function resumeSyncForSession(): Promise<boolean> {
+  const storage = await getSyncedStorage();
+  if (!storage || !storage.syncEnabled || storage.owner !== sessionUserId()) return false;
+  storage.resume();
+  return true;
+}
+
 let authRebuildInflight: Promise<void> | null = null;
 const win =
   typeof window !== 'undefined'
@@ -169,6 +187,8 @@ if (win && !win._kineticAuthChangedListening) {
       try {
         const rebuilt = await rebuildDepsForSession();
         if (rebuilt) win.dispatchEvent(new CustomEvent(STORAGE_KEYS.EVENT_DEPS_READY));
+        // Même compte (reconnexion après une session expirée) : ce qui attend part tout de suite.
+        else await resumeSyncForSession();
       } catch (err) {
         console.warn('[deps] rebuild after auth-changed failed:', err);
       }

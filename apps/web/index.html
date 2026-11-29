@@ -266,6 +266,30 @@
       </div>
     </nav>
 
+    <!-- Session expirée sans déconnexion volontaire (stores/auth.ts, sync.md § 4.12) :
+         les saisies restent dans la base du compte, en attente d'envoi -->
+    <div
+      x-show="$store.auth.showSessionExpired && !isChromeless()"
+      role="status"
+      aria-live="polite"
+      class="px-4 pt-[calc(env(safe-area-inset-top)+0.5rem)]"
+      style="display: none"
+    >
+      <div class="k-card max-w-md mx-auto flex items-start gap-3">
+        <span
+          class="mt-1.5 w-2 h-2 rounded-full flex-shrink-0 bg-kinetic-electric"
+          aria-hidden="true"
+        ></span>
+        <div class="flex-1 min-w-0">
+          <p class="text-sm font-semibold text-white">
+            Session expirée — reconnecte-toi pour synchroniser.
+          </p>
+          <p class="mt-0.5 text-xs text-gray-400">Tes saisies sont gardées sur ce téléphone.</p>
+        </div>
+        <a href="/login" class="k-pill-accent">Se reconnecter</a>
+      </div>
+    </div>
+
     <!-- Outlet principal -->
     <main
       id="app-outlet"

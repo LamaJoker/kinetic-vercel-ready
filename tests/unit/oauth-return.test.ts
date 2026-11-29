@@ -371,4 +371,29 @@ describe('handleOAuthCallback (lien profond)', () => {
     const log = localStorage.getItem('kinetic:auth-debug') ?? '';
     expect(log).not.toMatch(/eyJ\.secret|refr3sh/);
   });
+  it('lien rejoué au relancement (code déjà utilisé) avec une session ouverte : pas de déconnexion, pas d’erreur', async () => {
+    // iOS : la WebView rechargée relit le dernier lien (getLaunchUrl) ; le code est déjà échangé.
+    const { handleOAuthCallback } = await import('../../apps/web/src/lib/mobile.js');
+    const supabase = makeSupabase('invalid flow state, no valid flow state found');
+    supabase.auth.getSession.mockResolvedValue({
+      data: { session: { user: { id: 'abc12345' } } },
+    } as never);
+
+    await handleOAuthCallback(supabase, `${APP_AUTH_CALLBACK_DEEP_LINK}?code=deja-utilise`);
+
+    expect(notified()).toBeUndefined(); // aucun message d'échec
+    expect(replaceState).not.toHaveBeenCalled(); // reste où il est, pas d'écran de connexion
+    expect(dispatched.some((e) => e.type === 'kinetic:auth-changed')).toBe(false);
+    const log = localStorage.getItem('kinetic:auth-debug') ?? '';
+    expect(log).toContain('session déjà ouverte');
+    expect(log).not.toContain('deja-utilise');
+  });
+
+  it('code refusé SANS session ouverte : échec signalé comme avant', async () => {
+    const { handleOAuthCallback } = await import('../../apps/web/src/lib/mobile.js');
+    const supabase = makeSupabase('invalid flow state, no valid flow state found');
+    await handleOAuthCallback(supabase, `${APP_AUTH_CALLBACK_DEEP_LINK}?code=refuse`);
+    expect(notified()?.kind).toBe('error');
+    expect(replaceState).toHaveBeenCalledWith({}, '', '/login');
+  });
 });

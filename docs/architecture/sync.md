@@ -418,6 +418,9 @@ queuedAt: number }`.
   hors-ligne. Le jeton est rafraîchi au premier appel réseau.
 - `getUser()` peut être appelé en arrière-plan pour valider le compte ; s'il renvoie « compte
   supprimé », l'app passe en état déconnecté sans effacer la base locale.
+- Session absente mais compte mémorisé sur l'appareil (session supprimée par auth-js sans
+  déconnexion volontaire) : base de CE compte, saisies en attente, bandeau « Session expirée »
+  (§ 4.12). Jamais de bascule silencieuse en invité.
 
 ### 4.6 Pas de valeur par défaut persistée avant la première synchro (F3)
 
@@ -891,6 +894,95 @@ rapporte aussi `secours` (message plein écran `#k-storage-stuck` affiché, hors
 abandon noté). Tests : `tests/integration/idb-unresponsive.test.ts` (suspension, `pagehide`,
 chaîne lecture bloquée → erreur → rechargement → 2e blocage → message),
 `tests/unit/full-reload.test.ts`, `tests/unit/autotest.test.ts`.
+
+### 4.12 Session perdue sans déconnexion volontaire (v9.17.3)
+
+**Signalement** (iPhone, IPA AltStore, connexion Google, 9.17.2) : « en relançant l'app, j'étais
+de nouveau en mode invité, il fallait que je me reconnecte ; si je saisis des données en ayant
+oublié de me reconnecter, j'ai peur que ça ne s'enregistre pas ».
+
+**Mécanisme** : auth-js (supabase-js 2.x) SUPPRIME la session enregistrée (`kinetic-auth`,
+événement `SIGNED_OUT`) dès qu'un rafraîchissement du jeton échoue avec une erreur non
+réessayable (`refresh_token_already_used`, `session_not_found`, toute réponse 4xx et 500 ; une
+coupure réseau ou un 502/503/504 garde la session). À l'initialisation, c'est fait avant que
+l'app écoute. Avant : `getLocalSessionUser()` ne trouvait plus rien → base **invité** au
+lancement suivant ; les saisies partaient dans `kinetic-guest` et n'étaient proposées au compte
+qu'une fois (liaison déjà décidée → jamais reproposées).
+
+**Causes examinées**
+
+| Cause                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Verdict                                                                                                                                                                                                                                                                                                                                                       | Correctif                                                                                                                                                                                                                                                                                                                                  |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Écouteur `onAuthStateChange` qui **attendait** `getAuthUser()` (→ `auth.getUser()`). auth-js appelle ses écouteurs en tenant son verrou (échange du code OAuth, rafraîchissement, `_recoverAndRefresh` au retour au premier plan) ; `getUser()` attend ce verrou → **blocage définitif** du client : `exchangeCodeForSession` ne se termine jamais (navigateur pas refermé, `this.user` jamais mis à jour → l'app reste « invité » juste après la connexion), plus aucun rafraîchissement, toute requête PostgREST (`getSession`) en attente infinie → synchro figée. | **certaine** (reproduite avec le vrai client, `tests/unit/auth-session-loss.test.ts`)                                                                                                                                                                                                                                                                         | l'écouteur n'appelle plus rien de `supabase.auth` : utilisateur lu dans la session reçue                                                                                                                                                                                                                                                   |
+| Jeton de rafraîchissement désynchronisé : requête de rafraîchissement coupée par la suspension iOS (le serveur a fait la rotation, l'app garde l'ancien jeton) ou jeton écrit trop tard dans le localStorage de WKWebView avant la fermeture de l'app ; au relancement l'ancien jeton est refusé (« already used » hors de l'intervalle de réutilisation) → session supprimée.                                                                                                                                                                                        | **probable** (incontrôlable côté serveur)                                                                                                                                                                                                                                                                                                                     | moins de rotations : rafraîchissement automatique arrêté en arrière-plan (`appStateChange` → `stopAutoRefresh` / `startAutoRefresh`, `lib/mobile.ts`), rafraîchissements de la synchro partagés (un seul à la fois, aucun s'il en a réussi un depuis moins de 30 s, `SupabaseSyncRemote`) ; et surtout : aucune saisie perdue (ci-dessous) |
+| Lien de retour OAuth rejoué : `getLaunchUrl` (iOS) renvoie le dernier lien tant que le processus natif vit ; la WebView rechargée après l'arrêt de son processus le relit. Code déjà utilisé → échec → message d'erreur + écran de connexion alors que la session est intacte (« il fallait que je me reconnecte »).                                                                                                                                                                                                                                                  | **probable**                                                                                                                                                                                                                                                                                                                                                  | échec d'échange avec une session déjà ouverte = lien rejoué : ignoré (ni message, ni navigation)                                                                                                                                                                                                                                           |
+| Rafraîchissements concurrents (auto-refresh, `refreshSession` de la synchro, `getUser` au démarrage)                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | **écartée comme cause de perte** : un seul client, verrou auth-js + `refreshingDeferred` ; deux rotations proches restent dans l'intervalle de réutilisation du serveur. Réduits quand même (ligne précédente).                                                                                                                                               | —                                                                                                                                                                                                                                                                                                                                          |
+| Démarrage hors-ligne / réseau lent                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | **écartée** : erreur réseau = réessayable, session gardée (testé ; bandeau à tort corrigé, voir « Revue »).                                                                                                                                                                                                                                                   | —                                                                                                                                                                                                                                                                                                                                          |
+| `signOut` / effacement de `kinetic-auth` par l'app (profil, changement de compte, effacement, stockage bloqué, rechargement complet, migrations, démo, error-reporter)                                                                                                                                                                                                                                                                                                                                                                                                | **écartée** : seuls la déconnexion (bouton) et la suppression du compte appellent `signOut` ; aucun `localStorage.clear()`.                                                                                                                                                                                                                                   | —                                                                                                                                                                                                                                                                                                                                          |
+| Méthodes auth vidées au build (9.17.1, `GOTRUE_UNUSED_METHODS`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | **écartée** : aucune sur le chemin restauration / rafraîchissement.                                                                                                                                                                                                                                                                                           | —                                                                                                                                                                                                                                                                                                                                          |
+| Stockage de session hors WKWebView (`@capacitor/preferences`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | **non retenu** : le plugin n'est pas une dépendance (règle : aucune nouvelle dépendance). `@capacitor/filesystem` permettrait un double enregistrement, mais au prix d'une lecture asynchrone au démarrage et d'une écriture native par rotation ; la garantie « aucune saisie perdue » ci-dessous rend la perte de session sans conséquence sur les données. | —                                                                                                                                                                                                                                                                                                                                          |
+
+**Contrat : une saisie n'est jamais perdue ni oubliée**
+
+- **Compte de l'appareil** (`kinetic:device-account`, localStorage, `apps/web/src/lib/device-account.ts`) :
+  `{ id, email, full_name, avatar_url }` du compte de la dernière session (jamais de jeton).
+  Écrit dès qu'une session est vue (démarrage, connexion, événement de session). Effacé
+  **uniquement** par la déconnexion volontaire (`forceLogout`, avant `signOut` ; un événement
+  de session retardé pendant la déconnexion est ignoré) et la suppression du compte.
+- **Choix de la base** (`deps.ts`) : compte de la session, **sinon compte de l'appareil**, sinon
+  invité. Session disparue → la base `kinetic-u-<id>` reste ouverte, données visibles,
+  écritures enregistrées avec leur entrée d'outbox.
+- **Rien n'est envoyé sans session** : `SupabaseSyncRemote` compare la session RÉELLE au
+  compte de la base (`session_mismatch`, avant tout appel) ; l'état passe à `auth_required`,
+  les entrées restent en attente.
+- **Interface** : `$store.auth.sessionExpired` (le compte reste affiché, pas « Mode invité ») ;
+  bandeau persistant en haut de l'app : « Session expirée — reconnecte-toi pour synchroniser.
+  Tes saisies sont gardées sur ce téléphone. » + « Se reconnecter » (écran de connexion, qui
+  rappelle l'adresse du compte).
+- **Reconnexion, même compte** : `EVENT_AUTH_CHANGED` → même base → `resumeSyncForSession`
+  (`SyncedStorage.resume`, sans attendre le délai de nouvel essai) : tout part au cloud.
+- **Reconnexion, autre compte** : il devient le compte de l'appareil ; changement de base
+  habituel (§ 4.1, isolation). Les saisies du premier restent dans `kinetic-u-<premier>`,
+  envoyées à sa prochaine connexion.
+- **Déconnexion volontaire** : inchangée (avertissement s'il reste des envois, puis invité).
+
+**Liaison invité → compte répétée** : à chaque décision (ajouter / ne pas ajouter), la base
+invité mémorise l'état des données invité pour ce compte (`meta.guestLinkSnapshot`). Des
+données invité saisies ou modifiées **depuis** annulent la décision pour elles : de nouveau
+proposées (nombre = clés nouvelles ou modifiées) ; l'import ne reprend que ces clés, en fusion
+à trois voies avec l'état mémorisé pour ancêtre (`planGuestMerge(…, previous)`) : compteurs →
+seul le gain depuis (pas une seconde somme), collections → nouveaux éléments, clés inchangées
+ignorées. Décision prise par une version précédente (sans état mémorisé) : elle vaut pour tout,
+comme avant.
+
+**Revue adversariale (corrigé)**
+
+- **Hors-ligne au relancement, jeton d'accès expiré** : auth-js GARDE la session mais émet
+  `INITIAL_SESSION` avec `null` (son `getSession` échoue sur l'erreur réseau) ; l'écouteur
+  affichait alors « Session expirée » à tort. Un événement sans session autre que `SIGNED_OUT`
+  alors que la session est toujours enregistrée (`getLocalSessionUser`, lecture locale) n'est
+  plus une perte : compte gardé, pas de bandeau (auth-js vide le stockage AVANT `SIGNED_OUT`).
+- **Journal quotidien** (`SupabaseDailyLogSync`, RPC écrite pour `auth.uid()`) : les deps du
+  compte A pouvaient encore l'appeler quand la session est celle de B (connexion de B depuis
+  la session expirée de A, avant la reconstruction des deps) → ligne de A dans le compte de B.
+  Désormais refusé sans appel si la session n'est pas celle du compte de la base, comme
+  `SupabaseSyncRemote`.
+- **Déconnexion volontaire hors-ligne** : `auth.signOut()` (même `scope: 'local'`) ne supprime
+  la session qu'après réponse du serveur ; hors-ligne, le compte de l'appareil était oublié
+  mais la session gardée → au rechargement, de nouveau connecté. `signOut` (adapter-web) efface
+  alors la session du stockage local directement.
+- **Limite connue** : une réponse non réseau au rafraîchissement sans que le serveur ait vu le
+  jeton (portail Wi-Fi captif qui renvoie sa page, 429) est une erreur non réessayable pour
+  auth-js, qui supprime la session : bandeau « Session expirée », saisies gardées et envoyées
+  à la reconnexion.
+
+**Tests** : `tests/unit/auth-session-loss.test.ts` (vrai supabase-js : blocage reproduit,
+connexion OAuth et rafraîchissement qui se terminent, « already used » → compte gardé, réseau
+coupé → session gardée, un seul rafraîchissement), `tests/unit/store-auth-session-expired.test.ts`,
+`tests/integration/session-expired.test.ts` (base gardée, écriture en attente sans appel,
+reconnexion même compte → envoyée, autre compte → isolation puis envoi au retour du premier,
+déconnexion volontaire → invité), `tests/unit/oauth-return.test.ts` (lien rejoué),
+`tests/unit/mobile-auto-refresh.test.ts`, `tests/integration/guest-link-repeat.test.ts`.
 
 ## 5. Déploiement, compatibilité, retour arrière
 

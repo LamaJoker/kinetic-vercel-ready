@@ -32,6 +32,12 @@ import { flushAndResetDeps, resetDeps, pendingAfterFlush } from '../deps';
 import { avatarText as computeAvatarText } from '../lib/avatar.js';
 import { fullReload } from '../lib/full-reload';
 import { rememberOAuthProvider } from '../lib/oauth-feedback';
+import {
+  forgetDeviceAccount,
+  readDeviceAccount,
+  rememberDeviceAccount,
+  type DeviceAccount,
+} from '../lib/device-account';
 
 // FIX #4 : Log explicite plutôt que dégradation silencieuse
 const SUPABASE_URL = import.meta.env['VITE_SUPABASE_URL'] as string | undefined;
@@ -84,6 +90,20 @@ export function authStore() {
     showLogoutWarning: false,
     logoutPendingCount: 0,
     loggingOut: false,
+    /**
+     * Session disparue SANS déconnexion volontaire (jeton refusé, session révoquée) : l'app
+     * reste sur la base du compte de l'appareil, les saisies y sont gardées en attente et
+     * un bandeau demande de se reconnecter (sync.md § 4.12).
+     */
+    sessionExpired: false,
+    /** Déconnexion volontaire en cours : aucun événement de session ne doit la contrarier. */
+    _signingOut: false,
+
+    /** Session perdue : on reste sur le compte de l'appareil (pas de bascule en invité). */
+    _keepDeviceAccount(account: DeviceAccount): void {
+      this.user = account;
+      this.sessionExpired = true;
+    },
 
     async init(): Promise<void> {
       _authReadyDispatched = false; // reset au cas où le store est réinstancié
@@ -112,8 +132,13 @@ export function authStore() {
         // l'app démarre tout de suite sur la base du compte, même hors-ligne
         // (docs/architecture/sync.md § 4.5). Le premier écran n'attend plus le réseau.
         const localUser = isAuthCallbackWithCode ? null : getLocalSessionUser();
-        if (localUser) {
-          this.user = localUser;
+        if (localUser) rememberDeviceAccount(localUser);
+        // Pas de session mais un compte mémorisé sur l'appareil : la session a disparu sans
+        // déconnexion volontaire. Base du compte gardée, saisies en attente (sync.md § 4.12).
+        const deviceAccount = isAuthCallbackWithCode ? null : readDeviceAccount();
+        if (!localUser && deviceAccount) this._keepDeviceAccount(deviceAccount);
+        if (localUser || deviceAccount) {
+          if (localUser) this.user = localUser;
           this._initDone = true;
           this.loading = false;
           dispatchAuthReady();
@@ -127,9 +152,23 @@ export function authStore() {
           const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 8000));
           user = await Promise.race([userPromise, timeout]);
         }
-        // Hors-ligne ou réseau lent : la session locale reste valable. Une session
-        // révoquée est signalée par SIGNED_OUT (rafraîchissement refusé).
-        this.user = user ?? localUser;
+        // Hors-ligne ou réseau lent : la session locale reste valable. Mais auth-js a pu
+        // SUPPRIMER la session pendant son initialisation (rafraîchissement refusé : jeton
+        // déjà utilisé, session révoquée), avant que l'écouteur ci-dessous existe : relue ici.
+        const stillLocal = isAuthCallbackWithCode ? null : getLocalSessionUser();
+        const account = readDeviceAccount();
+        if (user) {
+          this.user = user;
+          this.sessionExpired = false;
+          rememberDeviceAccount(user);
+        } else if (stillLocal) {
+          this.user = stillLocal;
+          this.sessionExpired = false;
+        } else if (account) {
+          this._keepDeviceAccount(account);
+        } else {
+          this.user = null;
+        }
         this._initDone = true;
 
         // FIX #1 : onAuthStateChange NE dispatche plus authReady.
@@ -140,41 +179,59 @@ export function authStore() {
         const {
           data: { subscription },
         } = supabase!.auth.onAuthStateChange(
+          // CRITIQUE : AUCUN appel à supabase.auth (getUser, getSession…) attendu ici. auth-js
+          // appelle cet écouteur en tenant son verrou (échange du code OAuth, rafraîchissement
+          // du jeton) : un `await supabase.auth.getUser()` attendait la fin de l'opération qui
+          // l'attendait elle-même → blocage définitif du client (connexion jamais terminée,
+          // jeton plus jamais rafraîchi, synchro figée). L'utilisateur vient de la session.
           async (event: AuthChangeEvent, session: Session | null) => {
-            if (session?.user) {
-              const freshUser = await getAuthUser();
-              // Hors-ligne, getAuthUser échoue : l'utilisateur de la session fait foi.
-              this.user = freshUser ?? sessionUser(session);
+            if (session?.user && this._signingOut) {
+              // Événement retardé (INITIAL_SESSION…) pendant la déconnexion volontaire : ignoré,
+              // sinon le compte serait de nouveau mémorisé.
+            } else if (session?.user) {
+              const user = sessionUser(session);
+              const recovered = this.sessionExpired || this.user?.id !== user.id;
+              this.user = user;
+              this.sessionExpired = false;
+              rememberDeviceAccount(user);
 
-              // FIX #5 : Si l'init avait timeout (user null), on rebascule les deps
-              // sur HybridStorage maintenant qu'on sait que l'user est connecté.
-              if (!this._initDone || !freshUser) {
+              // FIX #5 : si l'init n'était pas terminée, les deps sont reconstruites sur la
+              // base du compte de la session.
+              if (!this._initDone) {
                 this._initDone = true;
-                resetDeps(); // force la reconstruction avec SupabaseStorage
-                // Note : les stores Alpine rechargeront leurs données au prochain getDeps()
+                resetDeps();
               }
-            } else if (event === 'SIGNED_OUT') {
-              // Déconnexion explicite : réinitialiser les deps vers le mode local.
-              // NE PAS appeler resetDeps() sur INITIAL_SESSION null — ce serait
-              // l'état normal d'un utilisateur non connecté au démarrage.
-              // Appeler resetDeps() sur INITIAL_SESSION force un double getDeps()
-              // (8s Supabase timeout × 2) avant que la page se rende.
-              this.user = null;
-              await flushAndResetDeps();
-            } else if (!session?.user) {
-              // INITIAL_SESSION, TOKEN_REFRESHED, etc. sans session active :
-              // mettre à jour l'état local sans invalider le cache deps.
-              this.user = null;
+              // Connexion, reconnexion après une session expirée ou autre compte : la base
+              // est changée si besoin, sinon la synchro reprend (deps.ts).
+              if (_authReadyDispatched && (event === 'SIGNED_IN' || recovered)) {
+                window.dispatchEvent(new CustomEvent(STORAGE_KEYS.EVENT_AUTH_CHANGED));
+              }
+            } else {
+              // Plus de session. Déconnexion volontaire (compte de l'appareil déjà oublié par
+              // forceLogout) : mode invité. Sinon (jeton refusé, session révoquée) : la base
+              // du compte est GARDÉE, rien n'est perdu ni basculé en invité (sync.md § 4.12).
+              if (this._signingOut) forgetDeviceAccount();
+              const account = this._signingOut ? null : readDeviceAccount();
+              // Session toujours ENREGISTRÉE (lecture locale, aucun appel auth) : ce n'est pas
+              // une perte. auth-js émet INITIAL_SESSION `null` quand getSession échoue sur une
+              // erreur réseau (hors-ligne au relancement, jeton d'accès expiré) et GARDE la
+              // session ; seul SIGNED_OUT suit sa suppression (stockage vidé avant l'événement).
+              const stored =
+                event === 'SIGNED_OUT' || this._signingOut ? null : getLocalSessionUser();
+              if (stored && (!account || stored.id === account.id)) {
+                if (this.user?.id !== stored.id) this.user = stored;
+                rememberDeviceAccount(stored);
+              } else if (account) {
+                this._keepDeviceAccount(account);
+              } else {
+                this.user = null;
+                this.sessionExpired = false;
+                // NE PAS réinitialiser les deps sur INITIAL_SESSION null : état normal d'un
+                // invité au démarrage (double getDeps() avant le premier rendu).
+                if (event === 'SIGNED_OUT') await flushAndResetDeps();
+              }
             }
             this.loading = false;
-
-            // FIX #1 : Pas de dispatchAuthReady ici — le finally() s'en charge.
-            // Exception : si l'init a timeout ET que SIGNED_IN arrive après, on
-            // dispatche une notification de mise à jour pour que les composants
-            // qui en ont besoin puissent se recharger (ex: dashboard).
-            if (event === 'SIGNED_IN' && _authReadyDispatched) {
-              window.dispatchEvent(new CustomEvent(STORAGE_KEYS.EVENT_AUTH_CHANGED));
-            }
           },
         );
         this._authSubscription = subscription;
@@ -272,8 +329,15 @@ export function authStore() {
     /** « Se déconnecter quand même » : les modifications partiront à la prochaine connexion. */
     async forceLogout(): Promise<void> {
       this.showLogoutWarning = false;
+      // Déconnexion VOLONTAIRE : l'appareil n'a plus de compte, retour au mode invité.
+      // Les modifications non envoyées restent dans la base de ce compte (sync.md § 4.1).
+      this._signingOut = true;
+      forgetDeviceAccount();
+      this.sessionExpired = false;
       await flushAndResetDeps();
       await signOut();
+      // Hors-ligne, la session est effacée sans événement SIGNED_OUT (signOut, adapter-web).
+      this.user = null;
       await fullReload('/login');
     },
 
@@ -311,6 +375,16 @@ export function authStore() {
     /** Diagnostic : URL Supabase configurée */
     _diagSupabaseUrl(): string {
       return SUPABASE_URL ?? '(non définie)';
+    },
+
+    /** Bandeau « Session expirée » (jamais en mode invité). */
+    get showSessionExpired(): boolean {
+      return this.sessionExpired && !GUEST_MODE;
+    },
+
+    /** Adresse du compte (session ou compte de l'appareil), '' sinon. */
+    get accountEmail(): string {
+      return this.user?.email ?? '';
     },
 
     get isAuthenticated(): boolean {

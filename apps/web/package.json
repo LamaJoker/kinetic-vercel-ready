@@ -1,6 +1,6 @@
 {
   "name": "@kinetic/web",
-  "version": "9.17.2",
+  "version": "9.17.3",
   "private": true,
   "type": "module",
   "scripts": {

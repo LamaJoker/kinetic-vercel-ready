@@ -21,6 +21,8 @@ import {
   LocalSyncDb,
   META_CURSOR,
   META_GUEST_LINK,
+  META_GUEST_LINK_SNAPSHOT,
+  type GuestLinkSnapshot,
   META_INITIAL_PULL_DONE,
   META_LAST_PULL_AT,
   META_LAST_PUSH_AT,
@@ -1000,25 +1002,67 @@ export class SyncEngine {
     this.h.scheduleStatus();
   }
 
-  /** Données présentes dans la base invité de cet appareil (sans la créer). */
+  /**
+   * Données présentes dans la base invité de cet appareil (sans la créer). Après une décision
+   * (ajoutées / refusées), seules les données invité saisies ou modifiées DEPUIS comptent :
+   * s'il y en a, la décision ne vaut plus pour elles et elles sont de nouveau proposées.
+   */
   async guestDataSummary(): Promise<GuestDataSummary> {
     const guest = await this.openGuestIfExists();
     if (!guest) return { count: 0, decision: null };
     try {
       return await guest.tx([S_KV, S_META], 'readonly', async (tx) => {
-        const keys = (await txKeys(tx, S_KV)).filter((k) => !isLocalOnlyKey(k));
-        const link = await requestToPromise(tx.objectStore(S_META).get(META_GUEST_LINK));
+        const entries = (await txEntries<unknown>(tx, S_KV)).filter(([k]) => !isLocalOnlyKey(k));
+        const meta = tx.objectStore(S_META);
+        const link = await requestToPromise(meta.get(META_GUEST_LINK));
         const decision =
           link === `linked:${this.h.owner}`
             ? 'linked'
             : link === `declined:${this.h.owner}`
               ? 'declined'
               : null;
-        return { count: keys.length, decision };
+        if (decision === null) return { count: entries.length, decision };
+        const previous = this.snapshotFor(
+          await requestToPromise(meta.get(META_GUEST_LINK_SNAPSHOT)),
+        );
+        // Décision d'une version précédente, sans état mémorisé : elle vaut pour tout.
+        if (!previous) return { count: entries.length, decision };
+        const changed = entries.filter(
+          ([k, v]) => !previous.has(k) || !jsonEqual(previous.get(k), v),
+        ).length;
+        return changed > 0
+          ? { count: changed, decision: null }
+          : { count: entries.length, decision };
       });
     } finally {
       guest.close();
     }
+  }
+
+  /** État invité mémorisé lors de la dernière décision POUR CE COMPTE, sinon `null`. */
+  private snapshotFor(raw: unknown): Map<string, unknown> | null {
+    const snap = raw as Partial<GuestLinkSnapshot> | null | undefined;
+    if (!snap || snap.owner !== this.h.owner || !snap.values || typeof snap.values !== 'object') {
+      return null;
+    }
+    return new Map(Object.entries(snap.values));
+  }
+
+  /** Décision de liaison + état invité correspondant (une transaction sur la base invité). */
+  private async recordGuestDecision(
+    guest: LocalSyncDb,
+    decision: 'linked' | 'declined',
+    entries: ReadonlyArray<readonly [string, unknown]>,
+  ): Promise<void> {
+    const snapshot: GuestLinkSnapshot = {
+      owner: this.h.owner,
+      values: Object.fromEntries(entries.filter(([k]) => !isLocalOnlyKey(k))),
+    };
+    await guest.tx([S_META], 'readwrite', (tx) => {
+      const meta = tx.objectStore(S_META);
+      meta.put(`${decision}:${this.h.owner}`, META_GUEST_LINK);
+      meta.put(snapshot, META_GUEST_LINK_SNAPSHOT);
+    });
   }
 
   /**
@@ -1034,7 +1078,12 @@ export class SyncEngine {
     const guest = await this.openGuestIfExists();
     if (!guest) return { written: 0 };
     try {
-      const entries = await guest.tx([S_KV], 'readonly', (tx) => txEntries<unknown>(tx, S_KV));
+      const { entries, previous } = await guest.tx([S_KV, S_META], 'readonly', async (tx) => ({
+        entries: await txEntries<unknown>(tx, S_KV),
+        previous: this.snapshotFor(
+          await requestToPromise(tx.objectStore(S_META).get(META_GUEST_LINK_SNAPSHOT)),
+        ),
+      }));
       const keys = entries.map(([k]) => k);
       const account = await this.h.db.tx([S_KV], 'readonly', async (tx) => {
         const map = new Map<string, unknown>();
@@ -1046,15 +1095,19 @@ export class SyncEngine {
       });
       const merge = await this.h.getMergeModule();
       if (!merge) throw new Error('Fusion des données invité indisponible');
-      const plan = merge.planGuestMerge(entries, account, new Date(this.h.now()).toISOString());
+      // Décision précédente pour ce compte : seules les modifications faites depuis sont ajoutées.
+      const plan = merge.planGuestMerge(
+        entries,
+        account,
+        new Date(this.h.now()).toISOString(),
+        previous ?? undefined,
+      );
       const writes: StorageWrite[] = [
         ...plan.writes.map((w) => ({ key: w.key, value: w.value })),
         ...plan.extraWrites.map((w) => ({ key: w.key, value: w.value })),
       ].filter((w) => validateStorageKey(w.key));
       if (writes.length > 0) await this.setManyWithOrigin(writes, 'guest');
-      await guest.tx([S_META], 'readwrite', (tx) => {
-        tx.objectStore(S_META).put(`linked:${this.h.owner}`, META_GUEST_LINK);
-      });
+      await this.recordGuestDecision(guest, 'linked', entries);
       for (const message of plan.notices)
         this.h.emit(STORAGE_KEYS.EVENT_NOTIFY, { kind: 'info', message });
       return { written: writes.length };
@@ -1068,9 +1121,8 @@ export class SyncEngine {
     const guest = await this.openGuestIfExists();
     if (!guest) return;
     try {
-      await guest.tx([S_META], 'readwrite', (tx) => {
-        tx.objectStore(S_META).put(`declined:${this.h.owner}`, META_GUEST_LINK);
-      });
+      const entries = await guest.tx([S_KV], 'readonly', (tx) => txEntries<unknown>(tx, S_KV));
+      await this.recordGuestDecision(guest, 'declined', entries);
     } finally {
       guest.close();
     }

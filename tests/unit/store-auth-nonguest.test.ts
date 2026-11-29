@@ -170,7 +170,7 @@ describe('authStore — non-guest mode (supabase != null)', () => {
   }
 
   describe('onAuthStateChange callback', () => {
-    it('SIGNED_IN: updates user via getAuthUser', async () => {
+    it('SIGNED_IN: updates user from the session', async () => {
       const callback = await getCallback();
       vi.mocked(getAuthUser).mockResolvedValueOnce({
         id: 'u2',
@@ -195,11 +195,17 @@ describe('authStore — non-guest mode (supabase != null)', () => {
       expect(vi.mocked(resetDeps)).toHaveBeenCalled();
     });
 
-    it('SIGNED_IN: resets deps when getAuthUser returns null in callback', async () => {
+    // Comportement changé volontairement (v9.17.3) : l'écouteur n'appelle plus getAuthUser.
+    // auth-js l'appelle en tenant son verrou ; attendre getUser() dedans bloquait le client
+    // pour toujours (voir auth-deadlock.test.ts). L'utilisateur vient de la session, et la base
+    // est choisie d'après la session (EVENT_AUTH_CHANGED), sans réinitialisation aveugle.
+    it('SIGNED_IN: user from the session, no getAuthUser call, no blind deps reset', async () => {
       const callback = await getCallback();
-      vi.mocked(getAuthUser).mockResolvedValueOnce(null as any);
+      vi.mocked(getAuthUser).mockClear();
       await callback('SIGNED_IN', { user: { id: 'u1' } });
-      expect(vi.mocked(resetDeps)).toHaveBeenCalled();
+      expect(vi.mocked(getAuthUser)).not.toHaveBeenCalled();
+      expect(store.user).toMatchObject({ id: 'u1' });
+      expect(vi.mocked(resetDeps)).not.toHaveBeenCalled();
     });
 
     it('SIGNED_IN: dispatches EVENT_AUTH_CHANGED when authReady already fired', async () => {

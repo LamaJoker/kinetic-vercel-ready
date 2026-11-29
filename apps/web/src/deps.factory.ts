@@ -52,7 +52,8 @@ export interface DepsFactoryOptions {
   createIdGen: () => IdGeneratorPort;
   createNotifier: () => NotifierPort;
   createNoopDailyLogSync: () => DailyLogSyncPort;
-  createDailyLogSync: () => DailyLogSyncPort;
+  /** Journal quotidien du compte `owner` (refusé si la session est celle d'un autre). */
+  createDailyLogSync: (owner: string) => DailyLogSyncPort;
   /** Cloud configuré (client Supabase valide). */
   hasRemoteSync: boolean;
   /**
@@ -161,7 +162,7 @@ export function createDepsManager(options: DepsFactoryOptions): DepsManager {
 
         const dailyLogSync =
           synced && owner !== GUEST_OWNER && options.hasRemoteSync
-            ? options.createDailyLogSync()
+            ? options.createDailyLogSync(owner)
             : options.createNoopDailyLogSync();
         const result: AppDeps = { storage, clock, idGen, notifier, dailyLogSync, owner };
 

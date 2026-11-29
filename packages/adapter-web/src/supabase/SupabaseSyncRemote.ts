@@ -224,11 +224,59 @@ export class SupabaseSyncRemote implements SyncRemote {
 
   async refreshSession(): Promise<boolean> {
     if (this.currentUserId && this.currentUserId() !== this.userId) return false;
-    try {
-      const { data, error } = await this.client.auth.refreshSession();
-      return !error && data.session?.user.id === this.userId;
-    } catch {
-      return false;
-    }
+    return (await sharedRefresh(this.client, this.userId)) === this.userId;
   }
+}
+
+/**
+ * Un rafraîchissement réussi il y a moins de ce délai suffit : le nouvel essai de l'appel
+ * part avec le jeton tout juste obtenu, sans nouvelle rotation.
+ */
+export const RECENT_REFRESH_MS = 30_000;
+
+interface RefreshState {
+  inflight: Promise<string | null> | null;
+  /** Fin du dernier rafraîchissement réussi (horloge locale) et compte obtenu. */
+  doneAt: number;
+  userId: string | null;
+}
+
+const refreshStates = new WeakMap<object, RefreshState>();
+
+/**
+ * Rafraîchissement de session PARTAGÉ par toutes les instances sur un même client : un seul
+ * à la fois (push, pull, lecture de clé qui reçoivent ensemble un 401 n'en font qu'un), et
+ * aucun nouveau s'il vient d'en réussir un. Chaque rotation du jeton de rafraîchissement est
+ * une occasion de désynchroniser l'appareil et le serveur (requête coupée par la mise en
+ * arrière-plan, jeton enregistré trop tard) : le serveur refuse ensuite l'ancien jeton
+ * (« already used ») et auth-js supprime la session. Renvoie le compte de la session obtenue.
+ */
+function sharedRefresh(
+  client: SupabaseClient<Database>,
+  expectedUserId: string,
+  now: () => number = Date.now,
+): Promise<string | null> {
+  let state = refreshStates.get(client);
+  if (!state)
+    refreshStates.set(client, (state = { inflight: null, doneAt: -Infinity, userId: null }));
+  if (state.inflight) return state.inflight;
+  if (state.userId === expectedUserId && now() - state.doneAt < RECENT_REFRESH_MS) {
+    return Promise.resolve(state.userId);
+  }
+  const current = state;
+  current.inflight = (async () => {
+    try {
+      const { data, error } = await client.auth.refreshSession();
+      const id = !error ? (data.session?.user.id ?? null) : null;
+      current.userId = id;
+      current.doneAt = id !== null ? now() : -Infinity;
+      return id;
+    } catch {
+      current.userId = null;
+      return null;
+    } finally {
+      current.inflight = null;
+    }
+  })();
+  return current.inflight;
 }

@@ -79,6 +79,18 @@ export class LocalResetError extends Error {
 }
 /** Base invité : décision de liaison (`linked:<userId>` / `declined:<userId>`). */
 export const META_GUEST_LINK = 'guestLink';
+/**
+ * Base invité : état des données invité lors de la dernière décision (`GuestLinkSnapshot`).
+ * Les données saisies en invité APRÈS cette décision sont de nouveau proposées.
+ */
+export const META_GUEST_LINK_SNAPSHOT = 'guestLinkSnapshot';
+
+export interface GuestLinkSnapshot {
+  /** Compte de la décision (`linked:` / `declined:`). */
+  owner: string;
+  /** Clé → valeur invité au moment de la décision. */
+  values: Record<string, unknown>;
+}
 
 export type OutboxOp = 'set' | 'delete' | 'delete_all';
 

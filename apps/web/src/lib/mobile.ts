@@ -160,6 +160,19 @@ export async function initMobile(): Promise<void> {
       else debugLog('appUrlOpen: supabase=null !');
     });
 
+    // Rafraîchissement du jeton seulement app au premier plan (recommandation Supabase pour
+    // les apps natives) : iOS suspend l'app en arrière-plan, une requête de rafraîchissement
+    // coupée en vol laisse sur l'appareil un jeton que le serveur a déjà remplacé.
+    // Au retour : rafraîchi tout de suite s'il expire bientôt.
+    if (supabase) {
+      const auth = supabase.auth;
+      CapApp.addListener('appStateChange', ({ isActive }) => {
+        void (isActive ? auth.startAutoRefresh() : auth.stopAutoRefresh()).catch((err: unknown) =>
+          debugLog(`autoRefresh: ${String(err).slice(0, 120)}`),
+        );
+      });
+    }
+
     CapApp.addListener('backButton', ({ canGoBack }) => {
       if (canGoBack && window.history.length > 1) {
         window.history.back();
@@ -242,6 +255,18 @@ export async function handleOAuthCallback(supabase: SupabaseAuthLike, url: strin
   }
   if (carriesCredential(url)) handledCallbacks.add(url);
   let failed = false;
+  /** Lien déjà utilisé, session déjà ouverte : rien à faire (voir sessionAlreadyOpen). */
+  let replayed = false;
+  /** Échec d'un échange : si une session existe déjà, c'est un lien rejoué, pas un échec. */
+  const failOrReplay = async (detail: string): Promise<void> => {
+    if (await sessionAlreadyOpen(supabase)) {
+      debugLog('lien déjà utilisé, session déjà ouverte : ignoré');
+      replayed = true;
+      return;
+    }
+    failed = true;
+    await reportOAuthFailure(detail);
+  };
   try {
     debugLog(`handleOAuthCallback start: ${redactAuthUrl(url).slice(0, 150)}`);
 
@@ -277,8 +302,7 @@ export async function handleOAuthCallback(supabase: SupabaseAuthLike, url: strin
       });
       if (error) {
         debugLog(`setSession err: ${error.message}`);
-        failed = true;
-        await reportOAuthFailure(error.message);
+        await failOrReplay(error.message);
       } else debugLog(`setSession OK uid=${data?.user?.id?.slice(0, 8) ?? 'none'}`);
 
       // Vérification : la session est-elle bien persistée et lisible immédiatement ?
@@ -295,8 +319,7 @@ export async function handleOAuthCallback(supabase: SupabaseAuthLike, url: strin
       const { error } = await supabase.auth.exchangeCodeForSession(code);
       if (error) {
         debugLog(`exchange err final: ${error.message}`);
-        failed = true;
-        await reportOAuthFailure(error.message);
+        await failOrReplay(error.message);
       } else debugLog(`exchange OK`);
     } else {
       debugLog(`no token/code in URL`);
@@ -312,24 +335,47 @@ export async function handleOAuthCallback(supabase: SupabaseAuthLike, url: strin
     // Connexion terminée : le fournisseur ne doit pas nommer un échec suivant
     // (lien e-mail, autre fournisseur).
     rememberOAuthProvider(null);
+    // Lien rejoué : l'utilisateur reste où il est, toujours connecté.
+    if (!replayed) await navigateAfterCallback(failed);
+  }
+}
 
-    // Navigation SPA plutôt que rechargement complet : le client Supabase garde
-    // en mémoire la session tout juste posée (le flush localStorage de la
-    // WebView n'est pas garanti avant un rechargement).
-    const target = failed ? '/login' : '/';
-    debugLog(`SPA-nav to ${target}`);
-    try {
-      window.history.replaceState({}, '', target);
-      window.dispatchEvent(new PopStateEvent('popstate'));
-      // Notifier les stores Alpine pour reload (les deps doivent passer en
-      // mode HybridStorage maintenant que l'utilisateur est authentifié).
-      if (!failed) window.dispatchEvent(new CustomEvent(STORAGE_KEYS.EVENT_AUTH_CHANGED));
-    } catch (e) {
-      debugLog(`SPA-nav err, fallback hard reload: ${String(e).slice(0, 80)}`);
-      // Bases IndexedDB fermées avant la navigation pleine page (sync.md § 4.11 bis).
-      await closeAllLocalDatabases();
-      window.location.href = target;
-    }
+/**
+ * Navigation SPA plutôt que rechargement complet : le client Supabase garde en mémoire la
+ * session tout juste posée (le flush localStorage de la WebView n'est pas garanti avant un
+ * rechargement).
+ */
+async function navigateAfterCallback(failed: boolean): Promise<void> {
+  const target = failed ? '/login' : '/';
+  debugLog(`SPA-nav to ${target}`);
+  try {
+    window.history.replaceState({}, '', target);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    // Notifier les stores Alpine pour reload (les deps doivent passer en
+    // mode HybridStorage maintenant que l'utilisateur est authentifié).
+    if (!failed) window.dispatchEvent(new CustomEvent(STORAGE_KEYS.EVENT_AUTH_CHANGED));
+  } catch (e) {
+    debugLog(`SPA-nav err, fallback hard reload: ${String(e).slice(0, 80)}`);
+    // Bases IndexedDB fermées avant la navigation pleine page (sync.md § 4.11 bis).
+    await closeAllLocalDatabases();
+    window.location.href = target;
+  }
+}
+
+/**
+ * Une session est-elle déjà ouverte ? Un lien de retour (code PKCE à usage unique) peut être
+ * REJOUÉ : sur iOS, `getLaunchUrl` renvoie le dernier lien reçu tant que le processus natif
+ * vit, et la WebView est rechargée quand iOS arrête son processus en arrière-plan. L'échange
+ * échoue alors (code déjà utilisé, verifier effacé) : ce n'est pas un échec de connexion et
+ * l'app ne doit ni afficher d'erreur ni renvoyer à l'écran de connexion (l'utilisateur se
+ * croyait déconnecté). Appelé hors de tout écouteur onAuthStateChange.
+ */
+async function sessionAlreadyOpen(supabase: SupabaseAuthLike): Promise<boolean> {
+  try {
+    const { data } = await supabase.auth.getSession();
+    return Boolean(data?.session?.user?.id);
+  } catch {
+    return false;
   }
 }
 

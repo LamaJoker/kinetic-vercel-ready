@@ -131,6 +131,7 @@ import {
   setAutoBackupEnabled,
 } from '../lib/auto-backup';
 import { fullReload } from '../lib/full-reload';
+import { forgetDeviceAccount } from '../lib/device-account';
 import { notify } from '../lib/notify';
 
 /** Images des photos de progrès du compte (base d'images locale). Faux si l'effacement a échoué. */
@@ -338,6 +339,8 @@ export function profile() {
         const synced = await getSyncedStorage();
         if (synced) await synced.destroyLocalDatabase().catch(() => undefined);
         else await (await getDeps()).storage.clear().catch(() => undefined);
+        // Compte supprimé : l'appareil n'a plus de compte (pas de « session expirée »).
+        forgetDeviceAccount();
         await signOut().catch(() => undefined);
         try {
           sessionStorage.setItem(ACCOUNT_DELETED_FLAG, '1');

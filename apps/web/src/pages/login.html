@@ -61,6 +61,20 @@
     <p class="text-sm text-kinetic-electric" x-text="$store.auth.error"></p>
   </div>
 
+  <!-- Session expirée (stores/auth.ts) : se reconnecter avec le même compte envoie les saisies -->
+  <div
+    x-show="$store.auth.showSessionExpired"
+    role="status"
+    class="k-card w-full max-w-sm mx-auto mb-4 text-sm text-gray-300"
+  >
+    <p class="font-semibold text-white">Session expirée</p>
+    <p class="mt-1">
+      Tes saisies sont gardées sur ce téléphone. Reconnecte-toi avec le même compte
+      <span class="text-white" x-text="$store.auth.accountEmail"></span>
+      pour les envoyer dans le cloud.
+    </p>
+  </div>
+
   <!-- Magic link envoyé -->
   <div x-show="$store.auth.magicLinkSent" role="status" class="w-full max-w-sm mx-auto k-empty">
     <svg

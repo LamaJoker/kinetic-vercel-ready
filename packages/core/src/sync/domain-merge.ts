@@ -474,13 +474,21 @@ export interface GuestMergePlan {
  * et valeurs d'un bloc : le COMPTE gagne (la base invité est conservée intacte) ; séance de
  * même id et contenu différent : copie « (cet appareil) ». Données de démo exclues.
  *
+ * Liaison RÉPÉTÉE (données saisies en invité APRÈS une première décision) : `previous` donne,
+ * pour chaque clé, la valeur invité au moment de cette décision. Clé inchangée depuis → non
+ * reprise (déjà ajoutée, ou refusée). Clé modifiée → fusion à trois voies avec cette valeur
+ * pour ancêtre : seules les modifications faites depuis sont ajoutées (compteurs : delta, pas
+ * une seconde somme ; collections : nouveaux éléments) — ni perte ni doublon.
+ *
  * @param guestEntries toutes les paires clé/valeur de la base invité (`kv`)
  * @param account valeurs vivantes du compte pour ces clés (absente = clé absente ou supprimée)
+ * @param previous valeurs invité lors de la décision précédente pour ce compte (facultatif)
  */
 export function planGuestMerge(
   guestEntries: Iterable<readonly [string, unknown]>,
   account: ReadonlyMap<string, unknown>,
   nowIso: string,
+  previous?: ReadonlyMap<string, unknown>,
 ): GuestMergePlan {
   const entries = [...guestEntries];
   const manifest = entries.find(([k]) => k === K.DEMO_MANIFEST)?.[1];
@@ -496,6 +504,11 @@ export function planGuestMerge(
       skipped.push(key);
       continue;
     }
+    const before = previous?.has(key) ? previous.get(key) : undefined;
+    if (before !== undefined && jsonEqual(before, guestValue)) {
+      skipped.push(key); // inchangée depuis la décision précédente
+      continue;
+    }
     const server: SyncKeyState = account.has(key) ? ALIVE(account.get(key)) : DELETED;
     const r = resolveSyncConflict(domainMergeRegistry, {
       key,
@@ -504,7 +517,7 @@ export function planGuestMerge(
       serverVersion: '',
       pending: { op: 'set', seed: false, origin: 'guest' },
       now: nowIso,
-      ancestor: DELETED,
+      ancestor: before !== undefined ? ALIVE(before) : DELETED,
     });
     if (r.push && !r.result.deleted) writes.push({ key, value: r.result.value });
     if (r.extraWrites) extraWrites.push(...r.extraWrites);

@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from './database.types.js';
 
 const SUPABASE_URL = import.meta.env['VITE_SUPABASE_URL'] as string | undefined;
@@ -260,6 +260,34 @@ export async function signInWithGoogle(): Promise<void> {
   return signInWithOAuth('google');
 }
 
-export async function signOut(): Promise<void> {
-  await supabase?.auth.signOut();
+/**
+ * Déconnexion VOLONTAIRE. auth-js ne supprime la session de l'appareil qu'après réponse du
+ * serveur (même avec `scope: 'local'`) : hors-ligne ou serveur en erreur, `signOut()` renvoie
+ * une erreur et GARDE la session — au rechargement l'app serait de nouveau connectée alors
+ * que l'utilisateur a demandé à se déconnecter. Dans ce cas la session est effacée du
+ * stockage local directement ; le jeton de rafraîchissement reste valide côté serveur jusqu'à
+ * son expiration, mais n'existe plus sur l'appareil.
+ */
+export async function signOut(
+  client: Pick<SupabaseClient<Database>, 'auth'> | null = supabase,
+  storage: Pick<Storage, 'removeItem'> | null = typeof localStorage !== 'undefined'
+    ? localStorage
+    : null,
+  storageKey: string = AUTH_STORAGE_KEY,
+): Promise<void> {
+  if (!client) return;
+  let failed = false;
+  try {
+    failed = Boolean((await client.auth.signOut()).error);
+  } catch {
+    failed = true;
+  }
+  if (!failed || !storage) return;
+  for (const key of [storageKey, `${storageKey}-code-verifier`, `${storageKey}-user`]) {
+    try {
+      storage.removeItem(key);
+    } catch {
+      /* stockage refusé */
+    }
+  }
 }

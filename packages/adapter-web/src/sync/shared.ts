@@ -62,6 +62,7 @@ export interface MergeModule {
     guestEntries: Iterable<readonly [string, unknown]>,
     account: ReadonlyMap<string, unknown>,
     nowIso: string,
+    previous?: ReadonlyMap<string, unknown>,
   ): GuestMergePlan;
 }
 

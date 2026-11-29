@@ -39,9 +39,23 @@ function toJson(value: unknown): Json | undefined {
  * Network failures are thrown to the caller (fire-and-forget is allowed upstream).
  */
 export class SupabaseDailyLogSync implements DailyLogSyncPort {
-  constructor(private readonly client: SupabaseClient<Database>) {}
+  /**
+   * @param userId compte de la base locale qui fournit les entrées (facultatif).
+   * @param currentUserId compte de la session ACTIVE du client (lecture locale). Le serveur
+   *   écrit pour `auth.uid()` : si la session n'est pas celle de `userId` (session expirée,
+   *   autre compte connecté avant la reconstruction des deps), rien n'est envoyé — sinon la
+   *   ligne d'un compte partirait dans un autre (comme SupabaseSyncRemote).
+   */
+  constructor(
+    private readonly client: SupabaseClient<Database>,
+    private readonly userId: string | null = null,
+    private readonly currentUserId: (() => string | null) | null = null,
+  ) {}
 
   async upsert(entry: DailyLogEntry): Promise<void> {
+    if (this.userId !== null && this.currentUserId && this.currentUserId() !== this.userId) {
+      throw new Error('[SupabaseDailyLogSync] session active ≠ compte de la base : non envoyé');
+    }
     const metadata = entry.metadata ? toJson(entry.metadata) : null;
 
     const { error } = await this.client.rpc('upsert_daily_log', {

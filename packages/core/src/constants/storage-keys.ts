@@ -181,6 +181,13 @@ export const STORAGE_KEYS = {
   SYNC_FALLBACK_JOURNAL: 'kinetic:sync:fallback-journal' as const,
   /** localStorage : propriétaires dont l'app a tourné en repli (écritures à reprendre). */
   SYNC_FALLBACK_OWNERS: 'kinetic:sync:fallback-owners' as const,
+  /**
+   * localStorage : compte de la dernière session de CET appareil ({ id, email, full_name,
+   * avatar_url }, jamais de jeton). Session disparue sans déconnexion volontaire → l'app
+   * garde la base de ce compte (sync.md § 4.12). Effacé par la déconnexion volontaire et la
+   * suppression du compte.
+   */
+  DEVICE_ACCOUNT: 'kinetic:device-account' as const,
   DEVICE_ID: 'kinetic:deviceId' as const,
 
   // ─── Rappels & Notifications ──────────────────────────────────
