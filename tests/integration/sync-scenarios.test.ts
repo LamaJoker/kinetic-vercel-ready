@@ -15,7 +15,12 @@
  * quotas, pagination, purge). Rien de ce qui est vérifié n'est mocké.
  */
 import { describe, expect, it } from 'vitest';
-import { deleteCollectionItems, STORAGE_KEYS, type StoragePort } from '@kinetic/core';
+import {
+  applyTargetToTemplate,
+  deleteCollectionItems,
+  STORAGE_KEYS,
+  type StoragePort,
+} from '@kinetic/core';
 import {
   HybridStorage,
   SupabaseStorage,
@@ -781,6 +786,60 @@ describe('9. Conflits simultanés sur clés agrégées', () => {
     expect(byId(server.live(ALICE)[STORAGE_KEYS.TRAINING_TEMPLATES])).toEqual(expected);
     expect(byId(await loadTemplates(a.storage))).toEqual(expected);
     expect(byId(await loadTemplates(b.storage))).toEqual(expected);
+    a.dispose();
+    b.dispose();
+  });
+
+  it('modèles : poids visé réglé sur A (« Garder pour les prochaines fois »), même modèle renommé plus tôt sur B → le poids n est pas perdu', async () => {
+    const server = new FakeSyncServer();
+    const a = await phoneOf(server, 'A', ALICE);
+    const b = await phoneOf(server, 'B', ALICE);
+    const line = { exerciseId: 'bp', sets: 4, targetReps: 8, targetRpe: 8 };
+    await saveTemplates(a.storage, [
+      { ...template('t1', 'Haut'), exercises: [line] },
+      template('t2', 'Bas'),
+    ]);
+    await a.storage.flushPendingWrites();
+    await b.storage.sync();
+    a.offline();
+    b.offline();
+    // B (plus tôt) : renomme t1 et t2.
+    const listB = await loadTemplates(b.storage);
+    await saveTemplates(
+      b.storage,
+      listB.map((t) => ({ ...t, name: `${t.name} (B)`, updatedAt: '2026-11-25T10:00:00.000Z' })),
+    );
+    // A (plus tard) : poids visé sur t1 via le chemin de la feuille « Objectif ».
+    const listA = await loadTemplates(a.storage);
+    await saveTemplates(
+      a.storage,
+      listA.map((t) =>
+        t.id === 't1'
+          ? applyTargetToTemplate(
+              t,
+              'bp',
+              { sets: 5, reps: 6, rpe: 8, weightKg: 82.5 },
+              '2026-11-25T10:05:00.000Z',
+            )
+          : t,
+      ),
+    );
+    b.online();
+    a.online();
+    await b.storage.sync({ ignoreBackoff: true });
+    await a.storage.sync({ ignoreBackoff: true });
+    await b.storage.sync();
+    for (const list of [
+      server.live(ALICE)[STORAGE_KEYS.TRAINING_TEMPLATES] as WorkoutTemplate[],
+      await loadTemplates(a.storage),
+      await loadTemplates(b.storage),
+    ]) {
+      const t1 = list.find((t) => t.id === 't1')!;
+      expect(t1.exercises).toEqual([
+        { exerciseId: 'bp', sets: 5, targetReps: 6, targetRpe: 8, targetWeightKg: 82.5 },
+      ]);
+      expect(list.find((t) => t.id === 't2')!.name).toBe('Bas (B)');
+    }
     a.dispose();
     b.dispose();
   });

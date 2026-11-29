@@ -132,6 +132,10 @@ export function templateEditor() {
     exerciseName(id: string): string {
       return this.exercises.find((e) => e.id === id)?.name ?? id;
     },
+    /** Libellé du champ « Poids visé » d'une ligne (facultatif, vide = aucun objectif). */
+    weightAria(id: string): string {
+      return `Poids visé pour ${this.exerciseName(id)} (kg, facultatif)`;
+    },
 
     // ─── Modèle ─────────────────────────────────────────────────
     get results(): Exercise[] {
@@ -230,10 +234,12 @@ export function templateEditor() {
         const deps = await getDeps();
         const current = await loadTemplates(deps.storage);
         const previous = current.find((t) => t.id === this.templateId);
+        const now = new Date().toISOString();
         const template: WorkoutTemplate = {
           id: previous?.id ?? `tpl_${Date.now().toString(36)}`,
           name: cleanLabel(this.name),
-          createdAt: previous?.createdAt ?? new Date().toISOString(),
+          createdAt: previous?.createdAt ?? now,
+          updatedAt: now,
           exercises: normalizeSupersets(this.lines.map((l) => clampTemplateLine(l))),
         };
         await saveTemplates(deps.storage, upsertById(current, template));

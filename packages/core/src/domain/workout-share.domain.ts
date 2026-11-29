@@ -6,7 +6,8 @@
  *
  * Le payload est volontairement minimal pour tenir dans une URL de taille
  * raisonnable (< 2 KB en pratique) :
- *   { n: name, e: [{i: exerciseId, s: sets, r: targetReps, p: targetRpe}, ...] }
+ *   { n: name, e: [{i: exerciseId, s: sets, r: targetReps, p: targetRpe, w?: targetWeightKg}, ...] }
+ * (`w` facultatif : poids visé ; absent dans les liens plus anciens = pas d'objectif.)
  *
  * On NE met PAS le nom de l'exercice — l'app destinataire résout l'id en
  * cherchant dans son propre catalogue (les exercices Kinetic ont des IDs
@@ -23,12 +24,13 @@ export interface SharedWorkout {
     sets: number;
     targetReps: number;
     targetRpe: number;
+    targetWeightKg?: number;
   }>;
 }
 
 interface SharedWorkoutWire {
   n: string;
-  e: Array<{ i: string; s: number; r: number; p: number }>;
+  e: Array<{ i: string; s: number; r: number; p: number; w?: number }>;
 }
 
 const VERSION_PREFIX = 'v1.';
@@ -45,6 +47,7 @@ export function encodeWorkout(workout: SharedWorkout): string {
       s: ex.sets,
       r: ex.targetReps,
       p: ex.targetRpe,
+      ...(ex.targetWeightKg !== undefined ? { w: ex.targetWeightKg } : {}),
     })),
   };
   const json = JSON.stringify(wire);
@@ -84,6 +87,10 @@ export function decodeWorkout(token: string): SharedWorkout | null {
       sets: clampInt(ex.s, 1, 20, 3),
       targetReps: clampInt(ex.r, 1, 50, 8),
       targetRpe: clampNum(ex.p, 6, 10, 8),
+      // Poids visé : nombre ≥ 0 par pas de 0,5 ; sinon ignoré.
+      ...(typeof ex.w === 'number' && ex.w >= 0 && ex.w <= 1000
+        ? { targetWeightKg: Math.round(ex.w * 2) / 2 }
+        : {}),
     }));
 
   if (exercises.length === 0) return null;

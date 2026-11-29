@@ -8,6 +8,8 @@ export interface TemplateLine {
   sets: number;
   targetReps: number;
   targetRpe: number;
+  /** Poids visé (kg, facultatif) : absent = pas d'objectif de charge. */
+  targetWeightKg?: number;
   /** Superset : identifiant partagé par 2 ou 3 lignes consécutives (cf. superset.domain). */
   group?: string;
 }
@@ -34,14 +36,31 @@ export function cleanLabel(name: string): string {
     .slice(0, NAME_MAX);
 }
 
-/** Séries 1-10, répétitions 1-50, RPE 5-10 par demi-point ; le superset est conservé. */
+/**
+ * Poids visé saisi (« 82,5 », 82.5) : kg ≥ 0 par pas de 0,5, 1000 au plus ; vide ou
+ * illisible = pas d'objectif (`undefined`).
+ */
+export function parseTargetWeight(value: unknown): number | undefined {
+  if (value === null || value === undefined) return undefined;
+  const raw = typeof value === 'number' ? value : String(value).trim().replace(',', '.');
+  if (raw === '') return undefined;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? clamp(n, 0, 1000, 0, 0.5) : undefined;
+}
+
+/**
+ * Séries 1-10, répétitions 1-50, RPE 5-10 par demi-point, poids visé facultatif
+ * (parseTargetWeight) ; le superset est conservé.
+ */
 export function clampTemplateLine(line: TemplateLine): TemplateLine {
   const d = TEMPLATE_LINE_DEFAULTS;
+  const kg = parseTargetWeight(line.targetWeightKg);
   return {
     exerciseId: line.exerciseId,
     sets: clamp(line.sets, 1, 10, d.sets),
     targetReps: clamp(line.targetReps, 1, 50, d.targetReps),
     targetRpe: clamp(line.targetRpe, 5, 10, d.targetRpe, 0.5),
+    ...(kg !== undefined ? { targetWeightKg: kg } : {}),
     ...(typeof line.group === 'string' && line.group ? { group: line.group } : {}),
   };
 }

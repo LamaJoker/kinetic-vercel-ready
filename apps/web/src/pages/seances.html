@@ -736,6 +736,21 @@
                 </div>
               </div>
 
+              <!-- Objectif de la séance (poids, reps… visés) : feuille « Objectif » -->
+              <div class="mt-1 flex items-center gap-2">
+                <p
+                  class="min-w-0 flex-1 truncate text-xs text-gray-400 tabular-nums"
+                  x-text="targetLabel(entry)"
+                ></p>
+                <button
+                  type="button"
+                  class="k-link text-sm"
+                  @click="openTarget(entry.exerciseId)"
+                  :aria-label="targetAria(entry.exerciseId)"
+                >
+                  Objectif
+                </button>
+              </div>
               <!-- La dernière fois + feuille Historique de l'exercice -->
               <div class="mt-1 flex items-center gap-2">
                 <p
@@ -2573,39 +2588,46 @@
                         ></p>
                         <div class="space-y-1">
                           <template x-for="set in entry.sets" :key="set.setIndex">
-                            <button
-                              type="button"
-                              :disabled="!isEditingSession(s.id)"
-                              @click="openPastSetEditor(s.id, entry.exerciseId, set.setIndex)"
-                              class="flex w-full items-center justify-between text-xs gap-2 text-left rounded-lg"
-                              :class="pastSetClass(s.id, set)"
-                            >
-                              <span
-                                class="text-gray-500 w-6 shrink-0"
-                                x-text="setTag(entry, set)"
-                              ></span>
-                              <span x-show="!isTimedEntrySet(set)" class="text-white flex-1">
+                            <div>
+                              <button
+                                type="button"
+                                :disabled="!isEditingSession(s.id)"
+                                @click="openPastSetEditor(s.id, entry.exerciseId, set.setIndex)"
+                                class="flex w-full items-center justify-between text-xs gap-2 text-left rounded-lg"
+                                :class="pastSetClass(s.id, set)"
+                              >
                                 <span
-                                  class="tabular-nums font-bold"
-                                  x-text="$num.loc(set.weightKg + ' kg')"
+                                  class="text-gray-500 w-6 shrink-0"
+                                  x-text="setTag(entry, set)"
                                 ></span>
-                                <span class="text-gray-500 mx-1">×</span>
-                                <span class="tabular-nums" x-text="set.reps + ' reps'"></span>
-                              </span>
-                              <span
-                                x-show="isTimedEntrySet(set)"
-                                class="text-white flex-1 tabular-nums font-bold"
-                                x-text="$num.loc(timedMain(set))"
-                              ></span>
-                              <span
-                                class="text-gray-400 text-[11px] tabular-nums w-12 text-right"
-                                x-text="$num.loc('RPE ' + set.rpe)"
-                              ></span>
-                              <span
-                                class="text-gray-500 text-[11px] tabular-nums w-14 text-right"
-                                x-text="pastSetSide(set)"
-                              ></span>
-                            </button>
+                                <span x-show="!isTimedEntrySet(set)" class="text-white flex-1">
+                                  <span
+                                    class="tabular-nums font-bold"
+                                    x-text="$num.loc(set.weightKg + ' kg')"
+                                  ></span>
+                                  <span class="text-gray-500 mx-1">×</span>
+                                  <span class="tabular-nums" x-text="set.reps + ' reps'"></span>
+                                </span>
+                                <span
+                                  x-show="isTimedEntrySet(set)"
+                                  class="text-white flex-1 tabular-nums font-bold"
+                                  x-text="$num.loc(timedMain(set))"
+                                ></span>
+                                <span
+                                  class="text-gray-400 text-[11px] tabular-nums w-12 text-right"
+                                  x-text="$num.loc('RPE ' + set.rpe)"
+                                ></span>
+                                <span
+                                  class="text-gray-500 text-[11px] tabular-nums w-14 text-right"
+                                  x-text="pastSetSide(set)"
+                                ></span>
+                              </button>
+                              <p
+                                x-show="set.note"
+                                class="pl-8 text-xs italic text-gray-500 leading-snug"
+                                x-text="$num.loc(set.note)"
+                              ></p>
+                            </div>
                           </template>
                         </div>
                         <button
@@ -3111,6 +3133,9 @@
               <span class="min-w-0 flex-1">
                 <span class="block text-xs text-gray-500" x-text="r.date"></span>
                 <span class="block text-white tabular-nums" x-text="r.sets"></span>
+                <template x-for="n in r.notes" :key="n">
+                  <span class="block text-xs italic text-gray-500" x-text="n"></span>
+                </template>
               </span>
               <span
                 class="font-bold"
@@ -3124,6 +3149,97 @@
         </ol>
         <button type="button" class="k-btn-primary mt-5" @click="closeHistory()">Fermer</button>
       </div>
+    </div>
+  </template>
+
+  <!-- ── Objectif d'un exercice (séance en cours) ───────────────────────── -->
+  <template x-if="targetForm">
+    <div class="k-backdrop" @click.self="closeTarget()" @keydown.escape.window="closeTarget()">
+      <form
+        class="k-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="target-title"
+        @submit.prevent="saveTarget()"
+      >
+        <h3
+          id="target-title"
+          class="font-display text-xl font-bold text-white text-center"
+          x-text="targetTitle()"
+        ></h3>
+        <div class="mt-4 grid grid-cols-2 gap-3">
+          <label class="k-label"
+            >Séries
+            <input
+              type="number"
+              inputmode="numeric"
+              min="1"
+              max="10"
+              step="1"
+              required
+              x-model.number="targetForm.sets"
+              class="k-field mt-1"
+          /></label>
+          <label class="k-label"
+            >Reps
+            <input
+              type="number"
+              inputmode="numeric"
+              min="1"
+              max="50"
+              step="1"
+              required
+              x-model.number="targetForm.reps"
+              class="k-field mt-1"
+          /></label>
+          <label class="k-label"
+            >Poids (kg)
+            <input
+              type="number"
+              inputmode="decimal"
+              min="0"
+              max="1000"
+              step="0.5"
+              placeholder="Aucun"
+              x-model.number="targetForm.weightKg"
+              class="k-field mt-1"
+          /></label>
+          <label class="k-label"
+            >RPE
+            <input
+              type="number"
+              inputmode="decimal"
+              min="5"
+              max="10"
+              step="0.5"
+              required
+              x-model.number="targetForm.rpe"
+              class="k-field mt-1"
+          /></label>
+        </div>
+        <p class="mt-2 text-xs text-gray-500 tabular-nums" x-text="targetHint()"></p>
+        <label class="mt-4 flex items-start gap-3 text-sm text-white">
+          <input
+            type="checkbox"
+            x-model="targetForm.keep"
+            :disabled="!targetCanKeep()"
+            aria-describedby="target-keep-hint"
+            class="mt-0.5 h-5 w-5 accent-kinetic-neon"
+          />
+          <span
+            >Garder pour les prochaines fois (modifier le modèle)
+            <span
+              id="target-keep-hint"
+              class="block text-xs text-gray-500"
+              x-text="targetKeepHint()"
+            ></span>
+          </span>
+        </label>
+        <div class="mt-5 flex gap-2">
+          <button type="button" class="k-btn-2 flex-1" @click="closeTarget()">Annuler</button>
+          <button type="submit" class="k-btn-primary flex-1">Enregistrer</button>
+        </div>
+      </form>
     </div>
   </template>
 

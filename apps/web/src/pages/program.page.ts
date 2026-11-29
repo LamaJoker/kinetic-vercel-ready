@@ -4,6 +4,7 @@ import { navigate } from '../router';
 import { loadWeekPlan } from '../lib/lazy-component';
 import type { PlanTodayDetail } from '../components/week-plan';
 import { notify } from '../lib/notify';
+import { openTemplateEditor } from '../lib/training/template-editor-nav';
 
 interface ProgramDay {
   dayOfWeek: number;
@@ -399,6 +400,33 @@ export function program() {
       navigate('/seances');
     },
 
+    /** Modèle de la séance du jour (même nom que le focus du jour), ou null. */
+    async _todayTemplate(): Promise<TrainingTemplate | null> {
+      const focus = this.todayFocus;
+      if (!focus || focus.restDay) return null;
+      const deps = await getDeps();
+      const templates =
+        (await deps.storage.get<TrainingTemplate[]>(STORAGE_KEYS.TRAINING_TEMPLATES)) ?? [];
+      const f = focus.focus.toLowerCase();
+      return (
+        templates.find((t) => {
+          const n = t.name.toLowerCase();
+          return n === f || n.includes(f) || f.includes(n);
+        }) ?? null
+      );
+    },
+
+    /** Objectifs (séries, reps, poids, RPE) de la séance du jour : éditeur du modèle. */
+    async editTodayTargets(): Promise<void> {
+      try {
+        const match = await this._todayTemplate();
+        if (match) openTemplateEditor(match.id);
+        else notify('info', 'Crée d’abord les modèles du programme pour régler leurs objectifs.');
+      } catch {
+        notify('error', 'Modèle du jour introuvable. Réessaie.');
+      }
+    },
+
     /**
      * Démarre la séance du jour en pré-chargeant le modèle correspondant
      * au focus du jour. Si aucun template n'est encore généré, on redirige
@@ -411,15 +439,7 @@ export function program() {
         return;
       }
       try {
-        const deps = await getDeps();
-        const templates =
-          (await deps.storage.get<TrainingTemplate[]>(STORAGE_KEYS.TRAINING_TEMPLATES)) ?? [];
-        const match = templates.find(
-          (t) =>
-            t.name.toLowerCase() === focus.focus.toLowerCase() ||
-            t.name.toLowerCase().includes(focus.focus.toLowerCase()) ||
-            focus.focus.toLowerCase().includes(t.name.toLowerCase()),
-        );
+        const match = await this._todayTemplate();
         if (match) {
           // Passe le template ID via sessionStorage — seances.page.ts le récupère dans init().
           // sessionStorage peut throw en mode privé iOS / quota plein → safe wrap.

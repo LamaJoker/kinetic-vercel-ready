@@ -18,6 +18,16 @@ export interface HistorySet {
   kind?: string | undefined;
   durationSec?: number | undefined;
   distanceM?: number | undefined;
+  /** Note libre de la série (« genou un peu sensible »). */
+  note?: string | undefined;
+}
+
+/** Note d'une série : numéro parmi les séries de travail (ou parmi les échauffements). */
+export interface HistorySetNote {
+  setNumber: number;
+  text: string;
+  /** Note d'un échauffement (numéroté parmi les échauffements). */
+  warmup?: true;
 }
 
 export interface HistorySession<S extends HistorySet> {
@@ -47,6 +57,8 @@ export interface ExerciseSessionSummary<S extends HistorySet> {
   score: number;
   /** Variation par rapport à la séance précédente de l'exercice (null : la plus ancienne). */
   trend: HistoryTrend | null;
+  /** Notes des séries, dans l'ordre (vide sans note). */
+  notes: HistorySetNote[];
 }
 
 export interface ExerciseHistory<S extends HistorySet> {
@@ -73,6 +85,21 @@ interface Performed<S extends HistorySet> {
   ms: number;
   sets: S[];
   warmups: number;
+  notes: HistorySetNote[];
+}
+
+/** Notes des séries (travail numérotées S1, S2… ; échauffements à part). */
+function setNotes(all: readonly HistorySet[]): HistorySetNote[] {
+  const notes: HistorySetNote[] = [];
+  let work = 0;
+  let warm = 0;
+  for (const set of all) {
+    const warmup = set.kind === 'warmup';
+    const setNumber = warmup ? ++warm : ++work;
+    const text = typeof set.note === 'string' ? set.note.trim() : '';
+    if (text) notes.push(warmup ? { setNumber, text, warmup: true } : { setNumber, text });
+  }
+  return notes;
 }
 
 /** Séances où l'exercice a des séries de travail, de la plus récente à la plus ancienne. */
@@ -97,6 +124,7 @@ function performedSessions<S extends HistorySet>(
       ms,
       sets,
       warmups: all.length - sets.length,
+      notes: setNotes(all),
     });
   }
   return out.sort((a, b) => b.ms - a.ms);
@@ -195,6 +223,7 @@ export function exerciseHistory<S extends HistorySet>(
       label: formatSetsShort(p.sets),
       score,
       trend: diff === null ? null : diff > SAME_EPS ? 'up' : diff < -SAME_EPS ? 'down' : 'same',
+      notes: p.notes,
     };
   });
   return { timed, count: done.length, best, heaviest, bestVolume, recent };

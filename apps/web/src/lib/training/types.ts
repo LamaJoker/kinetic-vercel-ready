@@ -1,3 +1,5 @@
+import type { ExerciseTarget } from '@kinetic/core';
+
 export type IsoDateTime = string;
 
 export type ExerciseId = string;
@@ -26,6 +28,11 @@ export interface TemplateExercise {
   sets: number;
   targetReps: number;
   targetRpe: number; // 6-10
+  /**
+   * Poids visé (kg ≥ 0, pas de 0,5). Absent (anciens modèles) = pas d'objectif de
+   * charge : la saisie est pré-remplie comme avant (dernière fois / coach).
+   */
+  targetWeightKg?: number;
   /** Superset : même identifiant sur 2 ou 3 exercices consécutifs. Absent = exercice seul. */
   group?: string;
 }
@@ -34,6 +41,8 @@ export interface WorkoutTemplate {
   id: WorkoutTemplateId;
   name: string;
   createdAt: IsoDateTime;
+  /** Dernière modification (départage la synchro quand deux appareils modifient le modèle). */
+  updatedAt?: IsoDateTime;
   exercises: readonly TemplateExercise[];
 }
 
@@ -71,6 +80,12 @@ export interface SessionExerciseEntry {
    * (normalizeSupersets, @kinetic/core). Absent = exercice seul.
    */
   group?: string;
+  /**
+   * Objectifs de l'exercice pour cette séance (feuille « Objectif »), initialisés
+   * depuis le modèle au démarrage. Absent (séance libre, anciennes séances) : pas
+   * d'objectif, séries prévues d'après la dernière fois.
+   */
+  target?: ExerciseTarget;
 }
 
 export interface WorkoutSession {

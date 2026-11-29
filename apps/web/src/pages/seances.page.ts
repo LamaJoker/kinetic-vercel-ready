@@ -107,6 +107,12 @@ import {
   templateIndex,
   filterByTemplate,
   type HistoryGrouping,
+  targetFromLine,
+  normalizeTarget,
+  applyTargetToTemplate,
+  targetSummary,
+  targetPrefill,
+  type ExerciseTarget,
 } from '@kinetic/core';
 import { UuidGenerator } from '@kinetic/adapters-web';
 import { getDeps } from '../deps';
@@ -378,6 +384,8 @@ interface HistoryView {
     /** `img` avec son nom, ou rien (plus ancienne séance : pas de variation). */
     role: 'img' | null;
     aria: string | null;
+    /** Notes des séries : « S2 · genou un peu sensible » (« É1 · … » : échauffement). */
+    notes: string[];
   }>;
 }
 
@@ -546,6 +554,17 @@ export function seances() {
     cuesFor: null as string | null,
     /** Feuille « Historique » ouverte : id de l'exercice. */
     exHistoryFor: null as string | null,
+    /** Feuille « Objectif » ouverte (champs numériques ; poids vide = aucun objectif). */
+    targetForm: null as {
+      exerciseId: string;
+      sets: number | '';
+      reps: number | '';
+      weightKg: number | '';
+      rpe: number | '';
+      keep: boolean;
+    } | null,
+    /** Charge × reps pré-remplies (« 80:8 ») : un objectif changé ne remplace que ça. */
+    _draftFill: '',
 
     /** Ouvre/ferme le panneau de consignes d'un exercice. */
     toggleCues(exerciseId: string): void {
@@ -1132,7 +1151,7 @@ export function seances() {
         notify('info', 'Aucune séance précédente à reprendre.');
         return;
       }
-      this.currentSession = {
+      this.currentSession = this._withTargets({
         id: newId(),
         name: `${lastFinished.name} (reprise)`,
         // Même modèle : la séance reste rangée avec lui dans l'historique.
@@ -1145,7 +1164,7 @@ export function seances() {
             ...(e.group ? { group: e.group } : {}),
           })),
         ),
-      };
+      });
       this._revealCurrentSession();
       notify(
         'success',
@@ -1171,6 +1190,7 @@ export function seances() {
           sets: ex.sets,
           targetReps: ex.targetReps,
           targetRpe: ex.targetRpe,
+          ...(ex.targetWeightKg !== undefined ? { targetWeightKg: ex.targetWeightKg } : {}),
         })),
       });
       const origin = typeof window !== 'undefined' ? window.location.origin : '';
@@ -1209,10 +1229,24 @@ export function seances() {
             exerciseId: ex.exerciseId,
             sets: [],
             ...(ex.group ? { group: ex.group } : {}),
+            target: targetFromLine(ex),
           })),
         ),
       };
       this._revealCurrentSession();
+    },
+
+    /** Objectifs du modèle d'origine (séance relancée / dupliquée) sur les exercices sans objectif. */
+    _withTargets(session: WorkoutSession): WorkoutSession {
+      const tpl = this.templates.find((t) => t.id === session.templateId);
+      if (!tpl) return session;
+      return {
+        ...session,
+        entries: session.entries.map((e) => {
+          const line = tpl.exercises.find((l) => l.exerciseId === e.exerciseId);
+          return line && !e.target ? { ...e, target: targetFromLine(line) } : e;
+        }),
+      };
     },
 
     /**
@@ -1307,7 +1341,7 @@ export function seances() {
         notify('info', "Termine d'abord la séance en cours.");
         return;
       }
-      this.currentSession = sessionFromPast(past, newId(), nowIso());
+      this.currentSession = this._withTargets(sessionFromPast(past, newId(), nowIso()));
       this.expandedSessionId = null;
       this._revealCurrentSession();
       notify(
@@ -1523,9 +1557,14 @@ export function seances() {
       hapticLight();
     },
 
-    /** Séries de travail prévues : celles du modèle, sinon celles de la dernière fois. */
+    /**
+     * Séries de travail prévues : l'objectif de la séance (feuille « Objectif »), sinon
+     * le modèle, sinon la dernière fois.
+     */
     plannedSets(exerciseId: string): number | null {
       const s = this.currentSession;
+      const target = s?.entries.find((e) => e.exerciseId === exerciseId)?.target;
+      if (target) return target.sets;
       const tpl = s?.templateId ? this.templates.find((t) => t.id === s.templateId) : undefined;
       const fromTpl = tpl?.exercises.find((e) => e.exerciseId === exerciseId)?.sets;
       if (fromTpl && fromTpl > 0) return fromTpl;
@@ -1541,6 +1580,117 @@ export function seances() {
       if (planned === null) return `${done} série${done > 1 ? 's' : ''} · −10 %`;
       const n = lightenSetCount(planned);
       return `${done}/${n} série${n > 1 ? 's' : ''} · −10 %`;
+    },
+
+    // ─── Objectifs de l'exercice (feuille « Objectif ») ──────────────────────
+
+    /** « Objectif 4 × 8 · 80 kg · RPE 8 » sous le nom de l'exercice (vide sans objectif). */
+    targetLabel(entry: SessionExerciseEntry): string {
+      return targetSummary(entry.target, this.isTimed(entry.exerciseId));
+    },
+
+    targetAria(exerciseId: string): string {
+      return `Objectif de ${this.exerciseName(exerciseId)}`;
+    },
+
+    /** Ouvre la feuille : objectif de la séance, sinon séries prévues et cible du coach. */
+    openTarget(exerciseId: string): void {
+      const entry = this.currentSession?.entries.find((e) => e.exerciseId === exerciseId);
+      if (!entry) return;
+      const coach = this.coachAdvice(exerciseId);
+      const t: ExerciseTarget = entry.target ?? {
+        sets: this.plannedSets(exerciseId) ?? 3,
+        reps: coach?.reps ?? 8,
+        rpe: coach?.rpe ?? 8,
+      };
+      this.targetForm = {
+        exerciseId,
+        sets: t.sets,
+        reps: t.reps,
+        weightKg: t.weightKg ?? '',
+        rpe: t.rpe,
+        keep: false,
+      };
+      hapticLight();
+    },
+
+    closeTarget(): void {
+      this.targetForm = null;
+    },
+
+    targetTitle(): string {
+      return this.targetForm ? this.targetAria(this.targetForm.exerciseId) : '';
+    },
+
+    /** « Garder pour les prochaines fois » : seulement si la séance vient d'un modèle. */
+    targetCanKeep(): boolean {
+      const id = this.currentSession?.templateId;
+      return !!id && this.templates.some((t) => t.id === id);
+    },
+
+    targetKeepHint(): string {
+      if (!this.targetCanKeep()) return 'Séance sans modèle : l’objectif vaut pour cette séance.';
+      const tpl = this.templates.find((t) => t.id === this.currentSession?.templateId);
+      return `Met aussi à jour le modèle « ${tpl?.name ?? ''} ».`;
+    },
+
+    /** Repères à côté des champs : conseil du coach et série « Précédent ». */
+    targetHint(): string {
+      const id = this.targetForm?.exerciseId;
+      if (!id) return '';
+      const entry = this.currentSession?.entries.find((e) => e.exerciseId === id);
+      const coach = this.coachSummary(id);
+      const prev = entry ? this.draftPreviousLabel(entry) : '';
+      return [
+        coach === 'Voir le conseil' ? '' : `Coach : ${coach}`,
+        prev ? `Précédent : ${loc(prev)}` : '',
+      ]
+        .filter(Boolean)
+        .join(' · ');
+    },
+
+    /**
+     * Enregistre l'objectif dans la séance (jamais moins de séries que celles déjà
+     * faites) et, case cochée, dans le modèle d'origine. La saisie en cours n'est
+     * remplacée que si elle n'a pas été touchée depuis le pré-remplissage.
+     */
+    async saveTarget(): Promise<void> {
+      const form = this.targetForm;
+      const session = this.currentSession;
+      if (!form || !session) return;
+      const entry = session.entries.find((e) => e.exerciseId === form.exerciseId);
+      if (!entry) return;
+      const target = normalizeTarget(form, this.workSetCount(entry));
+      this.currentSession = {
+        ...session,
+        entries: session.entries.map((e) =>
+          e.exerciseId === form.exerciseId ? { ...e, target } : e,
+        ),
+      };
+      this.targetForm = null;
+      if (`${this.draft.weightKg}:${this.draft.reps}` === this._draftFill) {
+        this._draftKey = '';
+        this._syncDraft();
+      }
+      hapticSuccess();
+      if (!form.keep || !this.targetCanKeep()) {
+        notify('success', 'Objectif mis à jour pour cette séance.');
+        return;
+      }
+      const previous = this.templates;
+      this.templates = previous.map((t) =>
+        t.id === session.templateId
+          ? applyTargetToTemplate(t, form.exerciseId, target, nowIso())
+          : t,
+      );
+      try {
+        const deps = await getDeps();
+        await saveTemplates(deps.storage, this.templates);
+        notify('success', 'Objectif enregistré, modèle mis à jour.');
+      } catch (err) {
+        this.templates = previous;
+        notifyWriteFailed('le modèle', err);
+      }
     },
 
     // ─── Raccourcis +/- sur le draft ───────────────────────────────────────
@@ -2329,6 +2479,7 @@ export function seances() {
           cls,
           role: aria ? ('img' as const) : null,
           aria: aria ? `${aria} par rapport à la séance d’avant` : null,
+          notes: r.notes.map((n) => `${n.warmup ? 'É' : 'S'}${n.setNumber} · ${n.text}`),
         };
       });
       return { title: `Historique · ${this.exerciseName(id)}`, stats, rows };
@@ -2412,7 +2563,8 @@ export function seances() {
         else this._fillTimedDraft(entry.exerciseId, null);
         return;
       }
-      const target = this.setTarget(entry.exerciseId, n);
+      // Poids visé (feuille « Objectif », modèle) s'il existe, sinon la dernière fois / le coach.
+      const target = targetPrefill(entry.target, this.setTarget(entry.exerciseId, n));
       if (target) {
         const inc = this.exercises.find((e) => e.id === entry.exerciseId)?.incrementKg ?? 2.5;
         this.draft.weightKg = this.isLightened()
@@ -2420,6 +2572,7 @@ export function seances() {
           : target.weightKg;
         this.draft.reps = target.reps;
       }
+      this._draftFill = `${this.draft.weightKg}:${this.draft.reps}`;
     },
 
     /** Pré-remplit durée, distance et charge (série de la dernière fois, ou vide). */
@@ -3730,9 +3883,10 @@ export function seances() {
           createdAt: nowIso(),
           exercises: normalizeSupersets(this.currentSession.entries).map((e) => ({
             exerciseId: e.exerciseId,
-            sets: Math.max(1, workSetsOf(e.sets).length || 3),
-            targetReps: 8,
-            targetRpe: 8,
+            sets: Math.max(1, workSetsOf(e.sets).length || e.target?.sets || 3),
+            targetReps: e.target?.reps ?? 8,
+            targetRpe: e.target?.rpe ?? 8,
+            ...(e.target?.weightKg !== undefined ? { targetWeightKg: e.target.weightKg } : {}),
             ...(e.group ? { group: e.group } : {}),
           })),
         };
