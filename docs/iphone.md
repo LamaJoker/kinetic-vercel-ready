@@ -70,4 +70,5 @@ puis ajoute le `.ipa` de Kinetic comme à l'étape 5.
 
 Chaque version est construite automatiquement et parcourue dans le simulateur
 d'iPhone avant publication. Si quelque chose ne va pas sur ton téléphone, note ce qui
-se passe (écran, message d'erreur) et signale-le.
+se passe (écran, message d'erreur) et signale-le. Détail des tests automatiques
+(iPhone et Android) : [tests-mobiles.md](tests-mobiles.md).

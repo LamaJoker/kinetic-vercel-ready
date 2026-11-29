@@ -1,0 +1,230 @@
+"""Parcourt Kinetic dans l'émulateur Android et capture chaque écran.
+
+Usage : python3 tests/android/drive.py <numéro de série adb ou ""> <dossier de sortie> [APK]
+
+Pendant Android du test iPhone (tests/ios/drive.py), même principe : aucun
+toucher ni lien. Le script dépose un plan (kinetic-autotest.json) dans le
+stockage interne de l'application (Directory.Data de Capacitor, c'est-à-dire
+context.getFilesDir() = /data/data/<paquet>/files), par « adb shell run-as »,
+possible seulement sur un APK de débogage. L'application charge la démonstration
+et affiche chaque écran (voir apps/web/src/lib/autotest.ts), écrit l'étape en
+cours dans kinetic-autotest-step.json et attend l'accusé de la capture.
+
+Avec un APK et KINETIC_REPEAT=n : n installations neuves (désinstallation puis
+installation, donc données effacées) parcourues l'une après l'autre.
+
+Sortie : captures PNG, vidéos (screenrecord, 3 min au plus par parcours),
+journaux des plantages, problems.json ; la dernière ligne est « PROBLÈMES: [...] ».
+Code de sortie 1 s'il y a au moins un problème (le job échoue).
+"""
+import base64
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import traceback
+
+SERIAL, OUT = sys.argv[1], sys.argv[2]
+APK = sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] else None
+PKG = "com.lamajoker.kinetic"
+ACTIVITY = f"{PKG}/.MainActivity"
+FILES = f"/data/data/{PKG}/files"
+ROUTES = [
+    "/", "/seances", "/vitalite", "/nutrition", "/profile", "/progression", "/records",
+    "/bodyweight", "/mensurations", "/achievements", "/programs", "/plates", "/program",
+]
+BUFFERS = ["-b", "main", "-b", "system", "-b", "crash"]
+problems = []
+
+
+def adb(*args, check=False, quiet=False, binary=False, timeout=60):
+    """Commande adb ; un échec est noté dans les problèmes, sauf `quiet` (lecture attendue)."""
+    cmd = ["adb"] + (["-s", SERIAL] if SERIAL else []) + list(args)
+    try:
+        # UTF-8 explicite : le diagnostic contient des accents (« clés, séances »), et la
+        # locale du runner peut être POSIX (décodage ASCII : le pilote planterait).
+        enc = {} if binary else {"encoding": "utf-8", "errors": "replace"}
+        proc = subprocess.run(cmd, capture_output=True, timeout=timeout, **enc)
+    except subprocess.TimeoutExpired:
+        msg = f"{' '.join(cmd[:6])} : délai dépassé ({timeout} s)"
+        if check:
+            raise RuntimeError(msg)
+        if not quiet:
+            problems.append(msg)
+        return b"" if binary else ""
+    if proc.returncode != 0:
+        err = proc.stderr if isinstance(proc.stderr, str) else proc.stderr.decode(errors="replace")
+        msg = f"{' '.join(cmd[:6])} : {err.strip()[:200]}"
+        if check:
+            raise RuntimeError(msg)
+        if not quiet:
+            problems.append(msg)
+    return proc.stdout
+
+
+def write_app_file(name, data):
+    """Écrit un fichier dans le stockage interne de l'app (base64 : aucun souci de guillemets)."""
+    payload = base64.b64encode(json.dumps(data).encode()).decode()
+    adb("shell", f"run-as {PKG} sh -c 'mkdir -p {FILES} && echo {payload} | base64 -d > {FILES}/{name}'",
+        check=True)
+
+
+def read_app_file(name):
+    """Contenu d'un fichier de l'app, ou None s'il n'existe pas (encore)."""
+    out = adb("shell", f"run-as {PKG} cat {FILES}/{name} 2>/dev/null", quiet=True)
+    return out if out.strip() else None
+
+
+def shot(name):
+    path = f"{OUT}/{name}.png"
+    data = adb("exec-out", "screencap", "-p", binary=True)
+    if data:
+        with open(path, "wb") as fh:
+            fh.write(data)
+        print("capture", path, flush=True)
+
+
+def install_fresh():
+    adb("shell", "am", "force-stop", PKG, quiet=True)
+    adb("uninstall", PKG, quiet=True)  # absente au premier passage : normal
+    # -g : autorisations accordées d'avance (pas de fenêtre système, ex. notifications).
+    adb("install", "-r", "-g", APK, check=True, timeout=300)
+
+
+def app_running():
+    """L'app a-t-elle un processus ? Revérifié après 1 s : un « pidof » vide peut venir
+    d'un raté ponctuel d'adb (délai dépassé) et non d'un vrai arrêt."""
+    for attempt in range(2):
+        if adb("shell", "pidof", PKG, quiet=True).strip():
+            return True
+        if not attempt:
+            time.sleep(1)
+    return False
+
+
+def check_crashes(it):
+    """Plantage Java ou blocage (ANR) de l'app dans logcat pendant ce parcours.
+    « ANR in <paquet> » est écrit par ActivityManager dans le tampon system."""
+    log = adb("logcat", "-d", *BUFFERS, "-v", "time", quiet=True, timeout=120)
+    with open(f"{OUT}/logcat-parcours-{it + 1}.txt", "w", encoding="utf-8") as fh:
+        fh.write(log)
+    lines = log.splitlines()
+    for i, line in enumerate(lines):
+        if "FATAL EXCEPTION" in line and any(PKG in nxt for nxt in lines[i : i + 4]):
+            problems.append(f"FATAL EXCEPTION dans logcat (parcours {it + 1}) : "
+                            + " / ".join(lines[i : i + 6])[:400])
+        elif re.search(rf"ANR in {re.escape(PKG)}", line):
+            problems.append(f"application bloquée (ANR) au parcours {it + 1} : {line[:300]}")
+
+
+def run_once(it):
+    prefix = f"{it}-" if it else ""
+    for name in ("kinetic-autotest-step.json", "kinetic-autotest-ack.json"):
+        adb("shell", f"run-as {PKG} rm -f {FILES}/{name}", quiet=True)
+    write_app_file("kinetic-autotest.json", {"demo": True, "routes": ROUTES, "stepMs": 1500})
+    adb("logcat", *BUFFERS, "-c", quiet=True)
+
+    video = f"/sdcard/kinetic-parcours-{it + 1}.mp4"
+    rec = subprocess.Popen(
+        ["adb"] + (["-s", SERIAL] if SERIAL else [])
+        + ["shell", "screenrecord", "--time-limit", "180", "--bit-rate", "4000000", video],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+
+    t0 = time.time()
+    started = adb("shell", "am", "start", "-W", "-n", ACTIVITY, check=True)
+    if "Error" in started:
+        problems.append(f"lancement de l'activité : {started.strip()[:300]}")
+    time.sleep(3)
+    shot(f"{prefix}00-demarrage-3s")
+
+    seen = 0
+    deadline = time.time() + 420
+    while time.time() < deadline:
+        raw = read_app_file("kinetic-autotest-step.json")
+        try:
+            step = json.loads(raw) if raw else None
+        except ValueError:
+            step = None  # fichier en cours d'écriture
+        if not isinstance(step, dict) or not isinstance(step.get("step"), int):
+            step = None  # contenu inattendu : relu au tour suivant
+        if step and step["step"] != seen:
+            seen = step["step"]
+            step["route"] = str(step.get("route", ""))
+            if seen == 1:
+                print(f"premier écran de démo affiché après {time.time() - t0:.1f} s", flush=True)
+                demo = read_app_file("kinetic-autotest-demo.json")
+                print("chargement de la démo :", demo.strip() if demo else "pas de compte rendu",
+                      flush=True)
+            print(f"étape {seen} {step['route']} : {json.dumps(step.get('diag'), ensure_ascii=False)}",
+                  flush=True)
+            diag = step.get("diag") or {}
+            storage = str(diag.get("storage", ""))
+            if storage and not re.match(r"^\d+ clés, \d+ séances", storage):
+                problems.append(f"stockage bloqué à l'étape {seen} ({step['route']}) : {storage[:300]}")
+            # Reprise du stockage bloqué (sync.md § 4.11) : message affiché, rechargements subis.
+            if diag.get("secours"):
+                problems.append(f"message « stockage ne répond pas » affiché à l'étape {seen}")
+            if diag.get("reloads"):
+                print(f"  rechargements pendant le parcours : {diag['reloads']} "
+                      f"(auto il y a {diag.get('rechargementAuto')} ms)", flush=True)
+            if step["route"] == "fin":
+                break
+            if step["route"].startswith("abandon"):
+                problems.append(f"parcours abandonné à l'étape {seen} : {step['route']}")
+                break
+            time.sleep(0.8)
+            name = step["route"].strip("/") or "accueil"
+            shot(f"{prefix}{seen:02d}-{name}")
+            write_app_file("kinetic-autotest-ack.json", {"step": seen})
+        if not app_running():
+            problems.append(f"l'application s'est arrêtée pendant le parcours {it + 1} "
+                            f"(dernière étape {seen}/{len(ROUTES)})")
+            break
+        time.sleep(0.3)
+    else:
+        problems.append(f"parcours incomplet : dernière étape {seen}/{len(ROUTES)}")
+
+    if not app_running() and not any(
+        "s'est arrêtée" in p for p in problems
+    ):
+        problems.append("l'application ne tourne plus à la fin du parcours (plantage ?)")
+
+    # Vidéo : arrêt propre (SIGINT) pour que le fichier MP4 soit lisible, puis récupération.
+    adb("shell", "pkill", "-INT", "screenrecord", quiet=True)
+    try:
+        rec.wait(timeout=15)
+    except subprocess.TimeoutExpired:
+        rec.kill()
+    time.sleep(1)
+    adb("pull", video, f"{OUT}/parcours-{it + 1}.mp4", quiet=True, timeout=120)
+    adb("shell", "rm", "-f", video, quiet=True)
+
+    check_crashes(it)
+    print(f"parcours {it + 1} terminé en {time.time() - t0:.0f} s", flush=True)
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    repeat = int(os.environ.get("KINETIC_REPEAT", "1")) if APK else 1
+    for it in range(repeat):
+        if APK:
+            print(f"--- installation neuve n° {it + 1}", flush=True)
+            install_fresh()
+        run_once(it)
+
+
+try:
+    main()
+except Exception:  # pilote planté : c'est aussi un problème, et le rapport est quand même écrit
+    traceback.print_exc()
+    problems.append(f"pilote interrompu : {traceback.format_exc().strip().splitlines()[-1][:300]}")
+finally:
+    print("PROBLÈMES:", json.dumps(problems, ensure_ascii=False), flush=True)
+    os.makedirs(OUT, exist_ok=True)
+    with open(f"{OUT}/problems.json", "w", encoding="utf-8") as fh:
+        json.dump(problems, fh, ensure_ascii=False, indent=2)
+
+sys.exit(1 if problems else 0)

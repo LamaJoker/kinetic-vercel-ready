@@ -1,11 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { STORAGE_KEYS } from '@kinetic/core';
+import { Directory } from '@capacitor/filesystem';
 import {
+  autotestDirectory,
   MAX_AUTOTEST_RELOADS,
   parsePlan,
   recoveryState,
   resumeStep,
 } from '../../apps/web/src/lib/autotest';
+
+describe('autotestDirectory', () => {
+  it('Android : stockage interne (Data), lisible par « adb shell run-as »', () => {
+    expect(autotestDirectory('android', Directory)).toBe(Directory.Data);
+  });
+
+  it('iPhone (et autres) : Documents privé de l’app, inchangé', () => {
+    expect(autotestDirectory('ios', Directory)).toBe(Directory.Documents);
+    expect(autotestDirectory('web', Directory)).toBe(Directory.Documents);
+  });
+});
 
 describe('parsePlan', () => {
   it('garde les routes internes valides et borne la durée', () => {

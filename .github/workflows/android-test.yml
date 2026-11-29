@@ -1,0 +1,140 @@
+name: Test Android (émulateur)
+
+# Pendant Android du « Test iPhone » : lance l'application dans un émulateur Android,
+# la parcourt et rapporte captures, vidéos et journaux (artefact « android-test »).
+# Le job échoue si le pilote signale un problème (problems.json non vide) ou plante.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths:
+      - 'apps/web/**'
+      - 'tests/android/**'
+      - '.github/workflows/android-test.yml'
+
+env:
+  NODE_VERSION: '22'
+  PNPM_VERSION: '9.15.9'
+  API_LEVEL: '34'
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: android-emulator-${{ github.ref }}
+      cancel-in-progress: true
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v6
+        with: { version: '${{ env.PNPM_VERSION }}' }
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '${{ env.NODE_VERSION }}'
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build web app
+        run: |
+          pnpm --filter @kinetic/core build
+          pnpm --filter @kinetic/adapters-web build
+          pnpm --filter @kinetic/web build
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          # Facultatif : sans lui, l'app revient par le lien profond com.lamajoker.kinetic://auth-callback.
+          VITE_PUBLIC_SITE_URL: ${{ secrets.VITE_PUBLIC_SITE_URL || vars.VITE_PUBLIC_SITE_URL || '' }}
+
+      # Mêmes versions que le job « APK Android » de apps.yml.
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: temurin
+
+      - name: Install Android SDK platform 36
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null 2>&1 || true
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager \
+            "platforms;android-36" \
+            "build-tools;35.0.0" \
+            "platform-tools"
+
+      - name: Sync Capacitor
+        working-directory: apps/web
+        run: pnpm exec cap sync android
+
+      # APK de débogage (jamais de clé de signature ici) : « debuggable », donc le
+      # pilote peut lire et écrire le stockage interne de l'app par « adb shell run-as ».
+      - name: Build debug APK
+        working-directory: apps/web/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+          ls -la app/build/outputs/apk/debug/
+
+      # Accélération matérielle de l'émulateur (règle recommandée par android-emulator-runner).
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: AVD cache
+        uses: actions/cache@v4
+        id: avd-cache
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-${{ env.API_LEVEL }}-google_apis-x86_64-pixel_6
+
+      - name: Create AVD snapshot
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ env.API_LEVEL }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: false
+          script: echo "Instantané de l'AVD créé pour le cache."
+
+      - name: Drive the app
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ env.API_LEVEL }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          force-avd-creation: false
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: KINETIC_REPEAT=3 bash tests/android/run-emulator.sh apps/web/android/app/build/outputs/apk/debug/app-debug.apk android-test
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: android-test
+          path: android-test
+          retention-days: 14
+
+      # Deuxième garde : rapport absent (pilote jamais lancé) ou non vide = échec.
+      - name: Check problems
+        if: always()
+        run: |
+          if [ ! -f android-test/problems.json ]; then
+            echo "::error::Pas de android-test/problems.json : le pilote n'a pas tourné."
+            exit 1
+          fi
+          {
+            echo "### Test Android (émulateur API ${{ env.API_LEVEL }})"
+            echo '```json'
+            cat android-test/problems.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          python3 -c "import json, sys; p = json.load(open('android-test/problems.json')); [print('::error::' + x) for x in p]; sys.exit(1 if p else 0)"

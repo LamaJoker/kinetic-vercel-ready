@@ -1,11 +1,13 @@
+import { Capacitor } from '@capacitor/core';
 import { STORAGE_KEYS } from '@kinetic/core';
 import { finishCountUps } from './count-up';
 
 /**
- * Parcours automatique pour le test dans le simulateur iPhone.
+ * Parcours automatique pour les tests dans le simulateur iPhone et l'émulateur Android.
  *
- * Le script de test dépose `kinetic-autotest.json` dans le dossier Documents
- * privé de l'application (inaccessible depuis l'extérieur sur un vrai téléphone).
+ * Le script de test (tests/ios/drive.py, tests/android/drive.py) dépose
+ * `kinetic-autotest.json` dans le stockage privé de l'application (voir
+ * `autotestDirectory`, inaccessible depuis l'extérieur sur un vrai téléphone).
  * Sans ce fichier, rien ne se passe. Avec lui :
  *   1. `demo: true` charge la démonstration (installation neuve uniquement,
  *      jamais par-dessus un profil existant), puis recharge l'application ;
@@ -33,6 +35,16 @@ const PLAN_FILE = 'kinetic-autotest.json';
 const STEP_FILE = 'kinetic-autotest-step.json';
 const ACK_FILE = 'kinetic-autotest-ack.json';
 const ACK_TIMEOUT_MS = 30000;
+
+/**
+ * Dossier des fichiers du parcours. iOS : Documents, privé à l'app. Android : Documents
+ * y est le dossier PUBLIC du téléphone (permissions, stockage restreint d'Android 10+) ;
+ * on prend donc Data (`context.getFilesDir()`), interne à l'app, que le script de test
+ * lit et écrit par `adb shell run-as` sur un APK de débogage.
+ */
+export function autotestDirectory<D>(platform: string, directories: { Data: D; Documents: D }): D {
+  return platform === 'android' ? directories.Data : directories.Documents;
+}
 
 export function parsePlan(raw: string): AutotestPlan | null {
   try {
@@ -149,7 +161,8 @@ export function resumeStep(plan: AutotestPlan): { start: number; reloads: number
 
 export async function runAutotest(openRoute: (route: string) => void): Promise<void> {
   const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem');
-  const where = { directory: Directory.Documents, encoding: Encoding.UTF8 } as const;
+  const directory = autotestDirectory(Capacitor.getPlatform(), Directory);
+  const where = { directory, encoding: Encoding.UTF8 } as const;
   let raw: string;
   try {
     raw = String((await Filesystem.readFile({ path: PLAN_FILE, ...where })).data);
@@ -158,7 +171,7 @@ export async function runAutotest(openRoute: (route: string) => void): Promise<v
   }
   const plan = parsePlan(raw);
   if (!plan) {
-    await Filesystem.deleteFile({ path: PLAN_FILE, directory: Directory.Documents });
+    await Filesystem.deleteFile({ path: PLAN_FILE, directory });
     return;
   }
   // Diagnostic joint à chaque étape : ce que l'écran affiche vraiment et les erreurs JS,
@@ -294,7 +307,7 @@ export async function runAutotest(openRoute: (route: string) => void): Promise<v
   const routes = plan.routes ?? [];
   if (!resume) {
     // Rechargements répétés : parcours abandonné (plan supprimé), dernier état noté.
-    await Filesystem.deleteFile({ path: PLAN_FILE, directory: Directory.Documents });
+    await Filesystem.deleteFile({ path: PLAN_FILE, directory });
     await writeStep(routes.length + 1, 'abandon (rechargements répétés)');
     return;
   }
@@ -312,6 +325,6 @@ export async function runAutotest(openRoute: (route: string) => void): Promise<v
     await writeStep(i + 1, route);
     await waitForAck(i + 1, plan.stepMs ?? 3500);
   }
-  await Filesystem.deleteFile({ path: PLAN_FILE, directory: Directory.Documents });
+  await Filesystem.deleteFile({ path: PLAN_FILE, directory });
   await writeStep(routes.length + 1, 'fin');
 }

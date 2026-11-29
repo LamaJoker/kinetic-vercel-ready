@@ -103,3 +103,15 @@ jobs:
           name: ios-test
           path: ios-test
           retention-days: 14
+
+      # Bilan : le job échoue si le pilote n'a pas produit de bilan ou a signalé un problème
+      # (stockage bloqué, message de secours, parcours incomplet, plantage). Placé après
+      # l'envoi de l'artefact pour toujours garder captures et journaux.
+      - name: Bilan
+        if: always()
+        run: |
+          if [ ! -f ios-test/problems.json ]; then
+            echo "::error::Pas de ios-test/problems.json : le pilote n'a pas tourné jusqu'au bout."
+            exit 1
+          fi
+          python3 -c "import json, sys; p = json.load(open('ios-test/problems.json')); [print('::error::' + x) for x in p]; sys.exit(1 if p else 0)"
