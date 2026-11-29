@@ -91,6 +91,7 @@ export * from './domain/session-edit.domain.js';
 export * from './domain/past-session.domain.js';
 export * from './domain/superset.domain.js';
 export * from './domain/exercise-history.domain.js';
+export * from './domain/session-history.domain.js';
 export * from './domain/exercise-measure.domain.js';
 export * from './domain/training-calendar.domain.js';
 export * from './domain/muscle-map.domain.js';

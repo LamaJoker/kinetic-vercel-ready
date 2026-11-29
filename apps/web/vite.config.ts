@@ -356,6 +356,7 @@ export const LAZY_CORE_MODULES = [
   'domain/gym-mode.domain', // mode salle grand format (Séances)
   'domain/past-session.domain', // séance passée ajoutée / déplacée (Séances)
   'domain/exercise-history.domain', // « Précédent » et feuille Historique (Séances)
+  'domain/session-history.domain', // historique par mois / par modèle, filtres (Séances)
   'domain/first-run-tour.domain', // visite de première utilisation (accueil, à la demande)
   // règles de fusion de la synchro (premier conflit, réconciliation : lib/sync-merge.ts)
   'sync/domain-merge',

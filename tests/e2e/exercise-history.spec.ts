@@ -35,6 +35,8 @@ async function startPushA(page: Page): Promise<string[]> {
   await page.goto(`${BASE}/seances`);
   await waitForApp(page);
   await page.getByRole('button', { name: /^Modèles/ }).click();
+  // Panneau ouvert d'abord : le filtre d'historique « Push A · N » porte aussi ce nom.
+  await expect(page.getByRole('heading', { name: 'Modèles', exact: true })).toBeVisible();
   await page
     .getByRole('button', { name: /^Push A/ })
     .first()

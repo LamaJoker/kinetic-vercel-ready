@@ -96,6 +96,17 @@ import {
   exerciseHistory,
   historyDateLabel,
   type ExerciseHistory,
+  HISTORY_ALL,
+  groupByMonth,
+  groupByTemplate,
+  newestFirst,
+  parseHistoryPrefs,
+  sessionType,
+  takeFromGroups,
+  templateFacets,
+  templateIndex,
+  filterByTemplate,
+  type HistoryGrouping,
 } from '@kinetic/core';
 import { UuidGenerator } from '@kinetic/adapters-web';
 import { getDeps } from '../deps';
@@ -135,6 +146,7 @@ import {
   type CelebrationDetail,
 } from '../lib/celebration';
 import { loadTrainingCalendar } from '../lib/lazy-component';
+import { prefersReducedMotion } from '../lib/nav-motion';
 import { sessionShareSheet } from '../lib/session-share-sheet';
 import { exerciseIllustrations } from '../lib/exercise-illustrations';
 import type { ContextMenuRequest } from '../lib/context-menu';
@@ -323,6 +335,36 @@ function _readGymMode(): boolean {
   }
 }
 
+/** Séances de l'historique rendues d'un coup, puis à chaque arrivée en bas de liste. */
+const HISTORY_PAGE = 30;
+
+/** Section de l'historique prête à afficher : « Novembre 2026 » puis « · 12 séances ». */
+interface HistorySection {
+  key: string;
+  label: string;
+  meta: string;
+  sessions: WorkoutSession[];
+}
+
+/**
+ * Après l'affichage d'une zone `x-show` (séance en cours, liste de l'historique) :
+ * Alpine ne l'affiche qu'à l'image suivante ; masquée, elle ne défilerait pas et
+ * refuserait le focus. D'où deux images.
+ */
+function _afterShow(cb: () => void): void {
+  if (typeof requestAnimationFrame !== 'function') return;
+  requestAnimationFrame(() => requestAnimationFrame(cb));
+}
+
+/** Filtre et regroupement de l'historique mémorisés sur l'appareil (localStorage). */
+function _readHistoryPrefs(): ReturnType<typeof parseHistoryPrefs> {
+  try {
+    return parseHistoryPrefs(localStorage.getItem(STORAGE_KEYS.HISTORY_PREFS));
+  } catch {
+    return parseHistoryPrefs(null);
+  }
+}
+
 /** Feuille « Historique » d'un exercice, prête à afficher. */
 interface HistoryView {
   title: string;
@@ -412,6 +454,8 @@ export function seances() {
    * volée.
    */
   const records = createDerivedCache();
+  /** Bas de l'historique : affiche les séances suivantes en approchant (rendu progressif). */
+  let historyIo: IntersectionObserver | null = null;
   return {
     // « Partager en image » (fin de séance, historique) : lib/session-share-sheet.ts
     ...sessionShareSheet(),
@@ -676,6 +720,9 @@ export function seances() {
 
     async init(): Promise<void> {
       this.loading = true;
+      const prefs = _readHistoryPrefs();
+      this.historyFilter = prefs.filter;
+      this.historyGroup = prefs.group;
       try {
         const deps = await getDeps();
         this.exercises = await loadExercises(deps.storage);
@@ -779,6 +826,7 @@ export function seances() {
         }, 1000) as unknown as number;
       }
       this._watchActiveSession();
+      this._observeHistoryEnd();
     },
 
     /**
@@ -878,6 +926,7 @@ export function seances() {
       if (!snap) return;
       this.resumePrompt = null;
       this._applyActiveSnapshot(snap);
+      this._revealCurrentSession();
     },
 
     /** Abandonne la séance ancienne enregistrée (rien n'est ajouté à l'historique). */
@@ -955,6 +1004,8 @@ export function seances() {
       // Minuteurs seulement : le repos reste enregistré et son alerte système
       // programmée sonne même si on a quitté l'écran Séances.
       this._clearRestTimers();
+      historyIo?.disconnect();
+      historyIo = null;
     },
 
     // ─── Records (PR) ────────────────────────────────────────
@@ -1030,6 +1081,7 @@ export function seances() {
         entries: [],
       };
       this.selectedExerciseId = '';
+      this._revealCurrentSession();
     },
 
     showAutoGen: false,
@@ -1063,8 +1115,7 @@ export function seances() {
         startedAt: nowIso(),
         entries: generated.exercises.map((ex) => ({ exerciseId: ex.exerciseId, sets: [] })),
       };
-      this.showAutoGen = false;
-      this.showTemplates = false;
+      this._revealCurrentSession();
       notify('success', `Séance auto-générée : ${generated.exercises.length} exercices`);
     },
 
@@ -1084,6 +1135,8 @@ export function seances() {
       this.currentSession = {
         id: newId(),
         name: `${lastFinished.name} (reprise)`,
+        // Même modèle : la séance reste rangée avec lui dans l'historique.
+        ...(lastFinished.templateId ? { templateId: lastFinished.templateId } : {}),
         startedAt: nowIso(),
         entries: normalizeSupersets(
           lastFinished.entries.map((e) => ({
@@ -1093,8 +1146,7 @@ export function seances() {
           })),
         ),
       };
-      this.showTemplates = false;
-      this.showAutoGen = false;
+      this._revealCurrentSession();
       notify(
         'success',
         `Reprise : ${plural(lastFinished.entries.length, 'exercice chargé', 'exercices chargés')}.`,
@@ -1160,7 +1212,28 @@ export function seances() {
           })),
         ),
       };
+      this._revealCurrentSession();
+    },
+
+    /**
+     * Séance démarrée (modèle, reprise, libre, générée, relancée) : feuilles et
+     * panneaux fermés, écran ramené sur la séance en cours et ses exercices, titre
+     * focalisé (lecteurs d'écran). Défilement immédiat sous mouvement réduit.
+     */
+    _revealCurrentSession(): void {
       this.showTemplates = false;
+      this.showAutoGen = false;
+      this.pastSheet = null;
+      this.confirmDeleteId = null;
+      _afterShow(() => {
+        const title = document.getElementById('seances-current');
+        if (!title) return;
+        title.scrollIntoView({
+          behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+          block: 'start',
+        });
+        title.focus({ preventScroll: true });
+      });
     },
 
     // Le build CSP d'Alpine refuse plusieurs instructions dans un @click.
@@ -1235,9 +1308,8 @@ export function seances() {
         return;
       }
       this.currentSession = sessionFromPast(past, newId(), nowIso());
-      this.showTemplates = false;
-      this.showAutoGen = false;
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      this.expandedSessionId = null;
+      this._revealCurrentSession();
       notify(
         'success',
         `Séance dupliquée : ${plural(past.entries.length, 'exercice chargé', 'exercices chargés')}.`,
@@ -2509,15 +2581,160 @@ export function seances() {
     confirmDeleteId: null as string | null,
     deletingSession: false,
 
-    /** Nombre de séances affichées dans l'historique (les plus récentes). */
-    historyLimit: 5,
+    // ─── Historique complet : filtre par modèle, sections par mois ou par modèle ──
 
-    /** Séances visibles dans l'historique, de la plus récente à la plus ancienne. */
+    /** Type de séance affiché (`HISTORY_ALL` : toutes), mémorisé sur l'appareil. */
+    historyFilter: HISTORY_ALL as string,
+    /** Sections de la liste : par mois (« Novembre 2026 ») ou par modèle. */
+    historyGroup: 'date' as HistoryGrouping,
+    /** Séances rendues (rendu progressif : la suite en approchant du bas). */
+    historyShown: HISTORY_PAGE,
+
+    /** Filtres « Tous · 87 », « Push A · 24 »… (modèles présents, par fréquence). */
+    historyFacets(): Array<{ key: string; text: string }> {
+      const sessions = rawOf(this.sessions);
+      const templates = rawOf(this.templates);
+      return records.get('history:facets', [sessions, templates], () => [
+        { key: HISTORY_ALL, text: `Tous · ${sessions.length}` },
+        ...templateFacets(sessions, templates).map((f) => ({
+          key: f.key,
+          text: `${f.label} · ${f.count}`,
+        })),
+      ]);
+    },
+
+    /** Filtre appliqué : celui mémorisé, ou « Tous » s'il n'a plus de séance. */
+    historyFilterKey(): string {
+      const key = this.historyFilter;
+      return this.historyFacets().some((f) => f.key === key) ? key : HISTORY_ALL;
+    },
+
+    historyFilterPressed(key: string): string {
+      return this.historyFilterKey() === key ? 'true' : 'false';
+    },
+
+    setHistoryFilter(key: string): void {
+      if (key === this.historyFilterKey()) return;
+      hapticLight();
+      this.historyFilter = key;
+      this.historyShown = HISTORY_PAGE;
+      this._saveHistoryPrefs();
+    },
+
+    /** Regroupement choisi (liste) : « Par date » ou « Par modèle ». */
+    showHistoryBy(group: HistoryGrouping): void {
+      this.historyGroup = group;
+      this.historyShown = HISTORY_PAGE;
+      this.setHistoryView('list');
+      this._saveHistoryPrefs();
+    },
+
+    historyByPressed(group: HistoryGrouping): string {
+      return this.historyView === 'list' && this.historyGroup === group ? 'true' : 'false';
+    },
+
+    _saveHistoryPrefs(): void {
+      try {
+        localStorage.setItem(
+          STORAGE_KEYS.HISTORY_PREFS,
+          JSON.stringify({ filter: this.historyFilter, group: this.historyGroup }),
+        );
+      } catch {
+        /* stockage indisponible : choix gardé pour cette visite */
+      }
+    },
+
+    /** Séances du filtre, de la plus récente à la plus ancienne (liste et calendrier). */
+    historyFiltered(): WorkoutSession[] {
+      const sessions = rawOf(this.sessions);
+      const templates = rawOf(this.templates);
+      const key = this.historyFilterKey();
+      return records.get('history:filtered', [sessions, templates, key], () =>
+        newestFirst(filterByTemplate(sessions, templates, key)),
+      );
+    },
+
+    /** Toutes les sections du filtre (non tronquées). */
+    _historySections(): HistorySection[] {
+      const list = this.historyFiltered();
+      const templates = rawOf(this.templates);
+      const group = this.historyGroup;
+      const today = localDayKey();
+      return records.get('history:sections', [list, templates, group, today], () =>
+        group === 'template'
+          ? groupByTemplate(list, templates).map((g) => ({
+              ...g,
+              meta: `· ${plural(g.count, 'séance')} · ${historyDateLabel(g.lastAt)}`,
+            }))
+          : groupByMonth(list).map((g) => ({ ...g, meta: `· ${plural(g.count, 'séance')}` })),
+      );
+    },
+
+    /**
+     * Sections affichées : les `historyShown` premières séances, plus la séance
+     * passée en cours de saisie en tête (ouverte en modification).
+     */
+    historySections(): HistorySection[] {
+      const all = this._historySections();
+      const draft = this.editingIsNew ? this.editingSession : null;
+      return records.get('history:shown', [all, this.historyShown, draft], () => {
+        const shown = takeFromGroups(all, this.historyShown);
+        return draft
+          ? [
+              { key: 'draft', label: 'Séance passée', meta: '· À enregistrer', sessions: [draft] },
+              ...shown,
+            ]
+          : shown;
+      });
+    },
+
+    /** Séances de l'historique (filtre appliqué), séance passée en saisie en tête. */
     visibleSessions(): WorkoutSession[] {
-      const list = this.sessions.slice().reverse().slice(0, this.historyLimit);
-      // Séance passée en cours de saisie : en tête, ouverte en modification.
+      const list = this.historyFiltered();
       const draft = this.editingIsNew ? this.editingSession : null;
       return draft ? [draft, ...list] : list;
+    },
+
+    historyHasMore(): boolean {
+      return this.historyFiltered().length > this.historyShown;
+    },
+
+    showMoreHistory(): void {
+      this.historyShown += HISTORY_PAGE;
+    },
+
+    /** Charge la suite de l'historique quand son bas approche de l'écran. */
+    _observeHistoryEnd(): void {
+      if (historyIo || typeof IntersectionObserver === 'undefined') return;
+      const el = document.getElementById('seances-history-more');
+      if (!el) return;
+      const io = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((e) => e.isIntersecting) || !this.historyHasMore()) return;
+          this.showMoreHistory();
+          // Toujours visible après l'ajout (grand écran) : nouvelle mesure.
+          requestAnimationFrame(() => {
+            io.unobserve(el);
+            io.observe(el);
+          });
+        },
+        { rootMargin: '600px 0px' },
+      );
+      io.observe(el);
+      historyIo = io;
+    },
+
+    /** Modèle de la séance (« Push A », « Libre »…), pastille de chaque ligne. */
+    sessionTypeLabel(session: WorkoutSession): string {
+      const sessions = rawOf(this.sessions);
+      const templates = rawOf(this.templates);
+      const index = records.get('history:index', [templates], () => templateIndex(templates));
+      const labels = records.get('history:types', [sessions, index], () => {
+        const map = new Map<string, string>();
+        for (const s of sessions) map.set(s.id, sessionType(s, index).label);
+        return map;
+      });
+      return labels.get(session.id) ?? sessionType(session, index).label;
     },
 
     /** Historique vide (aucune séance, aucune séance passée en cours de saisie). */
@@ -2527,11 +2744,6 @@ export function seances() {
 
     historyListShown(): boolean {
       return !this.historyEmpty() && this.historyView === 'list';
-    },
-
-    /** Déplie tout l'historique. */
-    showAllHistory(): void {
-      this.historyLimit = this.sessions.length;
     },
 
     /** Historique en liste ou en calendrier du mois (chargé à la demande). */
@@ -2558,14 +2770,29 @@ export function seances() {
     },
     /** Depuis le calendrier : ouvre la séance dépliée dans la liste. */
     showSessionInList(id: string): void {
-      const fromEnd = this.sessions.length - this.sessions.findIndex((s) => s.id === id);
-      if (fromEnd > this.historyLimit) this.historyLimit = fromEnd;
-      this.historyView = 'list';
       if (this.expandedSessionId !== id) this.toggleSessionDetail(id);
-      requestAnimationFrame(() => {
-        document
-          .getElementById(`history-${id}`)
-          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      this._revealHistorySession(id);
+    },
+
+    /**
+     * Amène une séance de l'historique à l'écran : liste affichée, filtre levé
+     * s'il la cache, rendu progressif étendu jusqu'à elle, puis défilement.
+     */
+    _revealHistorySession(id: string): void {
+      if (!this.historyFiltered().some((s) => s.id === id)) {
+        this.historyFilter = HISTORY_ALL;
+        this._saveHistoryPrefs();
+      }
+      const rank = this._historySections()
+        .flatMap((g) => g.sessions)
+        .findIndex((s) => s.id === id);
+      if (rank >= this.historyShown) this.historyShown = rank + 1;
+      this.historyView = 'list';
+      _afterShow(() => {
+        document.getElementById(`history-${id}`)?.scrollIntoView({
+          behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+          block: 'start',
+        });
       });
     },
 
@@ -2948,6 +3175,8 @@ export function seances() {
         this.setEditor = null;
         if (this.undoSet?.scope === 'history') this.undoSet = null;
         hapticSuccess();
+        // Séance passée enregistrée : suivie jusqu'à sa date (filtre, rendu progressif).
+        if (isNew) this._revealHistorySession(next.id);
         notify(
           'success',
           isNew ? `Séance ajoutée au ${this.formatDateLong(next.startedAt)}.` : 'Séance modifiée.',
@@ -3029,13 +3258,11 @@ export function seances() {
       this.expandedSessionId = draft.id;
       this.pastSheet = null;
       hapticLight();
-      if (typeof requestAnimationFrame === 'function') {
-        requestAnimationFrame(() => {
-          document
-            .getElementById(`history-${draft.id}`)
-            ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        });
-      }
+      _afterShow(() => {
+        document
+          .getElementById(`history-${draft.id}`)
+          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
     },
 
     /** Ajoute un exercice au brouillon avec une première série à corriger. */
