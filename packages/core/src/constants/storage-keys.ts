@@ -197,6 +197,7 @@ export const STORAGE_KEYS = {
   BACKUP_LAST_AT: 'kinetic:backup:lastAt' as const, // localStorage, date du dernier export
   AUTO_BACKUP_LAST_AT: 'kinetic:backup:autoLastAt' as const, // localStorage, dernière sauvegarde auto (natif)
   AUTO_BACKUP_OFF: 'kinetic:backup:autoOff' as const, // localStorage, '1' = sauvegarde auto désactivée
+  AUTO_BACKUP_FAILED_AT: 'kinetic:backup:autoFailedAt' as const, // localStorage, dernier échec d'écriture de la sauvegarde auto (natif)
   /** IDB (propre à l'appareil) : valeurs d'avant la dernière restauration d'une sauvegarde, pour l'annuler. */
   BACKUP_RESTORE_UNDO: 'kinetic:backup:restore-undo' as const,
   /** localStorage : stockage persistant déjà demandé au navigateur (navigator.storage.persist). */

@@ -2,14 +2,23 @@
  * Sauvegarde automatique hebdomadaire (application native uniquement).
  *
  * Au démarrage et au retour au premier plan, au plus une fois tous les 7 jours :
- * la sauvegarde complète (export JSON v2 + lib/backup.ts) est écrite dans Documents
- * sous kinetic-sauvegarde-AAAA-MM-JJ.json ; seules les 4 dernières sont gardées.
- * Sur iPhone, ce dossier apparaît dans Fichiers › Sur mon iPhone › Kinetic : une
- * réinstallation ratée (AltStore) n'efface plus tout. Sans aucune séance, rien n'est
- * écrit (un appareil vidé ne remplace pas une bonne sauvegarde par une vide).
+ * la sauvegarde complète (export JSON v2 + lib/backup.ts) est écrite sous
+ * kinetic-sauvegarde-AAAA-MM-JJ.json dans `backupDirectory` ; seules les 4 dernières
+ * sont gardées. Sans aucune séance, rien n'est écrit (un appareil vidé ne remplace pas
+ * une bonne sauvegarde par une vide).
+ *
+ *  - iPhone : Documents, visible dans Fichiers › Sur mon iPhone › Kinetic (une
+ *    réinstallation ratée, AltStore, n'efface plus tout).
+ *  - Android : stockage interne de l'app (Directory.Data). Depuis Android 10/11
+ *    (stockage cloisonné), le dossier public Documents refuse l'écriture (EACCES) :
+ *    aucune sauvegarde ne s'y faisait. Ce dossier interne ne demande aucune
+ *    autorisation mais disparaît à la désinstallation, d'où « Partager » dans Profil.
+ *    L'ancien emplacement (Documents) reste lu, sans jamais y écrire ni y supprimer,
+ *    pour les appareils où l'écriture avait marché (Android 9 ou moins).
  */
 import { Capacitor } from '@capacitor/core';
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
+import { Share } from '@capacitor/share';
 import {
   STORAGE_KEYS,
   backupFileDate,
@@ -21,11 +30,30 @@ import {
 import type { StoragePort } from '@kinetic/core';
 import { snapshotStorage } from './backup';
 import { recordBackup } from './reminders';
-import { buildJsonExport } from './training/export';
+import { buildJsonExport, downloadOrShare } from './training/export';
 import { loadCustomExercises, loadSessions } from './training/storage';
 import type { Exercise } from './training/types';
 
-const DOCS = Directory.Documents;
+/** Dossier des sauvegardes natives : Data sur Android (stockage interne), Documents ailleurs. */
+export function backupDirectory<D>(platform: string, directories: { Data: D; Documents: D }): D {
+  return platform === 'android' ? directories.Data : directories.Documents;
+}
+
+/** Ancien emplacement, lu seulement (Android : Documents public, souvent refusé). */
+export function legacyBackupDirectory<D>(
+  platform: string,
+  directories: { Data: D; Documents: D },
+): D | null {
+  return platform === 'android' ? directories.Documents : null;
+}
+
+/** Une sauvegarde native ; `legacy` : trouvée dans l'ancien emplacement (lecture seule). */
+export interface NativeBackup {
+  name: string;
+  legacy: boolean;
+}
+
+const here = (): Directory => backupDirectory(Capacitor.getPlatform(), Directory);
 
 function read(key: string): string | null {
   try {
@@ -53,9 +81,21 @@ export function setAutoBackupEnabled(on: boolean): void {
   write(STORAGE_KEYS.AUTO_BACKUP_OFF, on ? null : '1');
 }
 
-export function lastAutoBackupAt(): Date | null {
-  const ms = Date.parse(read(STORAGE_KEYS.AUTO_BACKUP_LAST_AT) ?? '');
+function readDate(key: string): Date | null {
+  const ms = Date.parse(read(key) ?? '');
   return Number.isFinite(ms) ? new Date(ms) : null;
+}
+
+/** Dernière sauvegarde automatique réussie. */
+export function lastAutoBackupAt(): Date | null {
+  return readDate(STORAGE_KEYS.AUTO_BACKUP_LAST_AT);
+}
+
+/** Dernier échec d'écriture, s'il est plus récent que la dernière réussite. */
+export function lastAutoBackupFailureAt(): Date | null {
+  const failed = readDate(STORAGE_KEYS.AUTO_BACKUP_FAILED_AT);
+  const ok = lastAutoBackupAt();
+  return failed && (!ok || failed.getTime() > ok.getTime()) ? failed : null;
 }
 
 /** Sauvegarde complète (format d'export JSON v2), identique à l'export manuel. */
@@ -93,45 +133,90 @@ export async function runAutoBackup(
     // Aucune séance (appareil vidé, réinstallation) : rien à protéger, et surtout
     // pas question d'écraser ou de faire tomber une bonne sauvegarde par une vide.
     if ((await loadSessions(storage)).length === 0) return false;
+    const directory = here();
     await Filesystem.writeFile({
       path: backupFileName(now),
       data: await buildFullBackup(storage),
-      directory: DOCS,
+      directory,
       encoding: Encoding.UTF8,
       recursive: true,
     });
     write(STORAGE_KEYS.AUTO_BACKUP_LAST_AT, now.toISOString());
-    recordBackup(now); // repousse aussi le rappel de sauvegarde à 30 jours
+    write(STORAGE_KEYS.AUTO_BACKUP_FAILED_AT, null);
+    // iOS : Documents survit à la désinstallation, le rappel d'export est repoussé à 30 jours.
+    // Android : le dossier interne disparaît avec l'app (et « Effacer les données ») :
+    // il ne remplace pas un export, le rappel reste actif.
+    if (legacyBackupDirectory(Capacitor.getPlatform(), Directory) === null) recordBackup(now);
+    // Rotation dans le dossier courant seulement : l'ancien emplacement n'est jamais touché.
     for (const path of backupFilesToPrune(await listBackupFiles())) {
-      await Filesystem.deleteFile({ path, directory: DOCS }).catch(() => undefined);
+      await Filesystem.deleteFile({ path, directory }).catch(() => undefined);
     }
     return true;
   } catch (err) {
+    // Discret : journalisé, daté (signalé dans Profil), jamais propagé.
     console.warn('[auto-backup] failed:', err);
+    write(STORAGE_KEYS.AUTO_BACKUP_FAILED_AT, now.toISOString());
     return false;
   } finally {
     running = false;
   }
 }
 
-/** Fichiers de sauvegarde présents dans Documents, du plus récent au plus ancien. */
-export async function listBackupFiles(): Promise<string[]> {
-  if (!Capacitor.isNativePlatform()) return [];
+async function listIn(directory: Directory): Promise<string[]> {
   try {
-    const { files } = await Filesystem.readdir({ path: '', directory: DOCS });
+    const { files } = await Filesystem.readdir({ path: '', directory });
     return sortBackupFiles(files.map((f) => f.name));
   } catch {
-    return [];
+    return []; // dossier absent ou lecture refusée (Documents sur Android récent)
   }
 }
 
-export async function readBackupFile(name: string): Promise<string> {
+/** Fichiers de sauvegarde du dossier courant, du plus récent au plus ancien. */
+export async function listBackupFiles(): Promise<string[]> {
+  if (!Capacitor.isNativePlatform()) return [];
+  return listIn(here());
+}
+
+/**
+ * Toutes les sauvegardes proposées à la restauration : dossier courant, puis (Android)
+ * toutes celles de l'ancien emplacement.
+ */
+export async function listNativeBackups(): Promise<NativeBackup[]> {
+  if (!Capacitor.isNativePlatform()) return [];
+  const current = await listIn(here());
+  const legacyDir = legacyBackupDirectory(Capacitor.getPlatform(), Directory);
+  const legacy = legacyDir === null ? [] : await listIn(legacyDir);
+  // Même nom dans les deux dossiers : contenus distincts, les deux restent proposés.
+  return [
+    ...current.map((name) => ({ name, legacy: false })),
+    ...legacy.map((name) => ({ name, legacy: true })),
+  ];
+}
+
+export async function readBackupFile(name: string, legacy = false): Promise<string> {
+  const legacyDir = legacy ? legacyBackupDirectory(Capacitor.getPlatform(), Directory) : null;
   const { data } = await Filesystem.readFile({
     path: name,
-    directory: DOCS,
+    directory: legacyDir ?? here(),
     encoding: Encoding.UTF8,
   });
   return typeof data === 'string' ? data : await data.text();
+}
+
+/** Ouvre la feuille de partage avec cette sauvegarde (Drive, Fichiers, mail…). */
+export async function shareBackupFile(name: string, legacy = false): Promise<void> {
+  if (Capacitor.getPlatform() === 'android') {
+    // Data et Documents ne sont pas exposés au partage : copie dans le cache (exportDirectory).
+    await downloadOrShare(await readBackupFile(name, legacy), name, 'application/json');
+    return;
+  }
+  // iOS : le fichier de Documents est partagé tel quel, jamais réécrit.
+  const { uri } = await Filesystem.getUri({ path: name, directory: here() });
+  try {
+    await Share.share({ title: 'Sauvegarde Kinetic', url: uri, dialogTitle: name });
+  } catch {
+    console.info('[auto-backup] share cancelled or unavailable:', name);
+  }
 }
 
 /** « 18 novembre 2026 » à partir d'un nom de fichier de sauvegarde. */

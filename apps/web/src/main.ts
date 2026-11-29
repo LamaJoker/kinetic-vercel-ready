@@ -417,7 +417,7 @@ setInterval(() => {
   if (document.visibilityState === 'visible') void refreshOnNewDay();
 }, 60_000);
 
-// Application native : sauvegarde automatique hebdomadaire dans Documents, au
+// Application native : sauvegarde automatique hebdomadaire (lib/auto-backup.ts), au
 // démarrage et au retour au premier plan (sans effet sur le web).
 function autoBackup(): void {
   // Module chargé à part : inutile au premier écran (et sans effet sur le web).

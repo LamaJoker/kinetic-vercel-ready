@@ -1341,22 +1341,29 @@
             Les 4 dernières sauvegardes sont gardées sur cet appareil.
           </p>
           <p class="mt-1.5 text-sm text-gray-400 text-center" x-show="backupFiles.length === 0">
-            Aucune sauvegarde trouvée dans Documents.
+            Aucune sauvegarde trouvée sur cet appareil.
+          </p>
+          <p class="mt-1.5 text-sm text-gray-400 text-center" x-show="androidApp">
+            Sur Android, les sauvegardes automatiques sont gardées dans l’app : pense à en partager
+            une de temps en temps (Drive, Fichiers).
           </p>
           <div class="k-list mt-4" x-show="backupFiles.length > 0">
-            <template x-for="file in backupFiles" :key="file.name">
-              <button type="button" class="k-row w-full text-left" @click="pickBackup(file)">
-                <span class="flex-1 min-w-0 text-base text-white" x-text="file.label"></span>
-                <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
-                  <path
-                    d="m1 1 6 6-6 6"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                </svg>
-              </button>
+            <template x-for="file in backupFiles" :key="file.key">
+              <div class="k-row">
+                <button type="button" class="flex-1 min-w-0 text-left" @click="pickBackup(file)">
+                  <span class="block text-base text-white" x-text="file.label"></span>
+                  <span class="block text-xs text-gray-500">Restaurer</span>
+                </button>
+                <button
+                  type="button"
+                  @click="shareBackup(file)"
+                  :disabled="sharingBackup !== ''"
+                  aria-label="Partager / enregistrer ailleurs"
+                  class="flex-shrink-0 h-9 px-3.5 rounded-full bg-kinetic-elevated text-white text-sm font-medium active:bg-kinetic-raised disabled:opacity-40"
+                >
+                  Partager
+                </button>
+              </div>
             </template>
           </div>
           <button type="button" @click="closeBackupSheet()" class="k-btn-2 mt-4">Fermer</button>

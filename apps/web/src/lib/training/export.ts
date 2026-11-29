@@ -114,7 +114,7 @@ export function buildCsvExport(
  * downloadOrShare — écrit le fichier de la bonne façon selon la plateforme.
  *
  *  - Web    : Blob + <a download>
- *  - Native : Filesystem.writeFile (Documents) + Share.share()
+ *  - Native : Filesystem.writeFile (`exportDirectory`) + Share.share()
  *
  * Sur Android, certaines versions de WebView refusent silencieusement le
  * `<a download>` ou produisent un fichier inaccessible — d'où le fallback
@@ -132,13 +132,22 @@ export async function downloadOrShare(
   }
 }
 
+/**
+ * Dossier du fichier partagé. iOS : Documents (Fichiers › Sur mon iPhone › Kinetic).
+ * Android : cache de l'app — le dossier public Documents refuse l'écriture depuis
+ * Android 10/11 (EACCES), et le cache est exposé à la feuille de partage (FileProvider).
+ */
+export function exportDirectory<D>(platform: string, directories: { Cache: D; Documents: D }): D {
+  return platform === 'android' ? directories.Cache : directories.Documents;
+}
+
 async function downloadNative(content: string, filename: string, _mime: string): Promise<void> {
-  // Écrit dans Documents/ — accessible par tous les explorateurs de fichiers
-  // Android. UTF-8 pour préserver le BOM CSV et les accents.
+  // UTF-8 pour préserver le BOM CSV et les accents.
+  const android = Capacitor.getPlatform() === 'android';
   const result = await Filesystem.writeFile({
     path: filename,
     data: content,
-    directory: Directory.Documents,
+    directory: exportDirectory(Capacitor.getPlatform(), Directory),
     encoding: Encoding.UTF8,
     recursive: true,
   });
@@ -154,9 +163,14 @@ async function downloadNative(content: string, filename: string, _mime: string):
     });
   } catch {
     // L'utilisateur a annulé OU le partage n'est pas dispo.
-    // Le fichier est déjà écrit dans Documents/, on l'informe juste.
     console.info('[export] Share cancelled or unavailable, file saved at:', result.uri);
-    notify('success', `Fichier sauvegardé dans Documents/${filename}`);
+    if (android) {
+      // Le cache de l'app n'est pas visible : rien n'a été enregistré ailleurs.
+      notify('info', 'Partage annulé : choisis Drive ou Fichiers pour garder le fichier.');
+    } else {
+      // Le fichier est déjà écrit dans Documents/, on l'informe juste.
+      notify('success', `Fichier sauvegardé dans Documents/${filename}`);
+    }
     return;
   }
   notify('success', `Export prêt : ${filename}`);

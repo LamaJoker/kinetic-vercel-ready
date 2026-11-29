@@ -125,10 +125,12 @@ import {
   autoBackupEnabled,
   backupFileLabel,
   lastAutoBackupAt,
-  listBackupFiles,
+  lastAutoBackupFailureAt,
+  listNativeBackups,
   readBackupFile,
   runAutoBackup,
   setAutoBackupEnabled,
+  shareBackupFile,
 } from '../lib/auto-backup';
 import { fullReload } from '../lib/full-reload';
 import { forgetDeviceAccount } from '../lib/device-account';
@@ -149,13 +151,34 @@ async function wipeLocalPhotos(storage: StoragePort): Promise<boolean> {
 interface BackupFile {
   name: string;
   label: string;
+  legacy: boolean;
+  /** Clé de liste : un même nom peut exister dans les deux dossiers (Android). */
+  key: string;
 }
 
-/** Sous-titre « Dernière sauvegarde automatique : … » (app native). */
-export function autoBackupLabel(at: Date | null): string {
-  if (!at) return 'Aucune sauvegarde automatique pour l’instant';
-  const date = at.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
-  return `Dernière sauvegarde automatique : ${date}`;
+const shortDate = (at: Date): string =>
+  at.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+
+/**
+ * Sous-titre « Dernière sauvegarde automatique : … » (app native), précédé de l'échec
+ * d'écriture le plus récent s'il est postérieur à la dernière réussite.
+ */
+export function autoBackupLabel(at: Date | null, failedAt: Date | null = null): string {
+  const ok = at
+    ? `Dernière sauvegarde automatique : ${shortDate(at)}`
+    : 'Aucune sauvegarde automatique pour l’instant';
+  return failedAt ? `Échec de la sauvegarde du ${shortDate(failedAt)}. ${ok}` : ok;
+}
+
+/** Ligne de la liste des sauvegardes natives (ancien emplacement signalé). */
+export function backupFileItem(name: string, legacy: boolean): BackupFile {
+  const label = backupFileLabel(name);
+  return {
+    name,
+    legacy,
+    key: legacy ? `legacy:${name}` : name,
+    label: legacy ? `${label} (ancien emplacement, Documents)` : label,
+  };
 }
 
 interface ProfileShape {
@@ -234,6 +257,7 @@ export function profile() {
     showBackupSheet: false,
     backupFiles: [] as BackupFile[],
     backupChoice: null as BackupFile | null,
+    sharingBackup: '',
     restoringBackup: false,
     // ─── Restauration d'une sauvegarde complète : aperçu + confirmation (audit F5) ───
     showRestoreSheet: false,
@@ -670,10 +694,10 @@ export function profile() {
 
     _refreshAutoBackup(): void {
       this.autoBackupOn = autoBackupEnabled();
-      this.autoBackupLabel = autoBackupLabel(lastAutoBackupAt());
+      this.autoBackupLabel = autoBackupLabel(lastAutoBackupAt(), lastAutoBackupFailureAt());
       this.autoBackupWhere = this.autoBackupOn
         ? this.androidApp
-          ? 'Chaque semaine dans Documents'
+          ? 'Chaque semaine dans l’app (effacée si tu la désinstalles)'
           : 'Chaque semaine dans Fichiers › Sur mon iPhone › Kinetic'
         : 'Désactivée';
       this.lastBackupLabel = backupLabel();
@@ -684,22 +708,37 @@ export function profile() {
       this._refreshAutoBackup();
       if (this.autoBackupOn) {
         const deps = await getDeps();
-        if (await runAutoBackup(deps.storage)) this._refreshAutoBackup();
+        await runAutoBackup(deps.storage);
+        this._refreshAutoBackup(); // réussite ou échec : la date affichée suit
       }
     },
 
     async openBackupList(): Promise<void> {
-      const names = await listBackupFiles();
-      this.backupFiles = names.map((name) => ({ name, label: backupFileLabel(name) }));
+      const backups = await listNativeBackups();
+      this.backupFiles = backups.map((b) => backupFileItem(b.name, b.legacy));
       this.backupChoice = null;
       this.showBackupSheet = true;
+    },
+
+    /** « Partager / enregistrer ailleurs » : la sauvegarde part vers Drive, Fichiers… */
+    async shareBackup(file: BackupFile): Promise<void> {
+      if (this.sharingBackup) return;
+      this.sharingBackup = file.name;
+      try {
+        await shareBackupFile(file.name, file.legacy);
+      } catch (err) {
+        console.error('[profile] share backup failed:', err);
+        notify('error', 'Partage impossible. Réessaie.');
+      } finally {
+        this.sharingBackup = '';
+      }
     },
 
     /** Sauvegarde choisie : lue puis montrée dans l'aperçu (rien n'est écrit avant confirmation). */
     async pickBackup(file: BackupFile): Promise<void> {
       this.backupChoice = file;
       try {
-        const bundle = parseKineticJson(await readBackupFile(file.name));
+        const bundle = parseKineticJson(await readBackupFile(file.name, file.legacy));
         if (!bundle.data || Object.keys(bundle.data).length === 0) {
           throw new Error('not a full backup');
         }

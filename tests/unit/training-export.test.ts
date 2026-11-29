@@ -1,10 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 // Capacitor is mobile-only — stub it so the pure export functions can be tested in Node.
-vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: vi.fn(() => false) } }));
+vi.mock('@capacitor/core', () => ({
+  Capacitor: { isNativePlatform: vi.fn(() => false), getPlatform: vi.fn(() => 'ios') },
+}));
 vi.mock('@capacitor/filesystem', () => ({
   Filesystem: { writeFile: vi.fn() },
-  Directory: { Documents: 'DOCUMENTS' },
+  Directory: { Documents: 'DOCUMENTS', Cache: 'CACHE' },
   Encoding: { UTF8: 'utf8' },
 }));
 vi.mock('@capacitor/share', () => ({ Share: { share: vi.fn() } }));
@@ -14,6 +16,7 @@ import {
   buildCsvExport,
   downloadOrShare,
   exportAsJson,
+  exportDirectory,
   exportAsCsv,
 } from '../../apps/web/src/lib/training/export.js';
 import type { WorkoutSession, Exercise } from '../../apps/web/src/lib/training/types.js';
@@ -298,6 +301,55 @@ describe('downloadOrShare — native path (Capacitor.isNativePlatform = true)', 
     expect(dispatchFn).toHaveBeenCalledOnce();
     const event = dispatchFn.mock.calls[0][0] as CustomEvent;
     expect(event.detail).toMatchObject({ kind: 'success' });
+  });
+});
+
+describe('downloadOrShare — Android (dossier public Documents refusé, EACCES)', () => {
+  beforeEach(() => {
+    vi.mocked(Capacitor.isNativePlatform).mockReturnValue(true);
+    vi.mocked(Capacitor.getPlatform).mockReturnValue('android');
+  });
+  afterEach(() => {
+    vi.mocked(Capacitor.isNativePlatform).mockReturnValue(false);
+    vi.mocked(Capacitor.getPlatform).mockReturnValue('ios');
+    vi.unstubAllGlobals();
+    vi.clearAllMocks();
+  });
+
+  it('dossier par plateforme : cache sur Android, Documents ailleurs', () => {
+    const dirs = { Cache: 'CACHE', Documents: 'DOCUMENTS' };
+    expect(exportDirectory('android', dirs)).toBe('CACHE');
+    expect(exportDirectory('ios', dirs)).toBe('DOCUMENTS');
+    expect(exportDirectory('web', dirs)).toBe('DOCUMENTS');
+  });
+
+  it('écrit dans le cache puis partage son URI', async () => {
+    vi.mocked(Filesystem.writeFile).mockResolvedValueOnce({ uri: 'file:///cache/a.json' });
+    vi.mocked(Share.share).mockResolvedValueOnce(undefined as never);
+    await downloadOrShare('{}', 'a.json', 'application/json');
+    expect(vi.mocked(Filesystem.writeFile).mock.calls[0][0]).toMatchObject({ directory: 'CACHE' });
+    expect(vi.mocked(Share.share).mock.calls[0][0]).toMatchObject({ url: 'file:///cache/a.json' });
+  });
+
+  it('partage annulé : ne prétend pas que le fichier est dans Documents', async () => {
+    const dispatchFn = vi.fn();
+    vi.stubGlobal('window', { dispatchEvent: dispatchFn });
+    vi.stubGlobal(
+      'CustomEvent',
+      class extends Event {
+        detail: unknown;
+        constructor(type: string, init?: { detail?: unknown }) {
+          super(type);
+          this.detail = init?.detail;
+        }
+      },
+    );
+    vi.mocked(Filesystem.writeFile).mockResolvedValueOnce({ uri: 'file:///cache/a.json' });
+    vi.mocked(Share.share).mockRejectedValueOnce(new Error('Share canceled'));
+    await downloadOrShare('{}', 'a.json', 'application/json');
+    const event = dispatchFn.mock.calls[0][0] as CustomEvent<{ kind: string; message: string }>;
+    expect(event.detail.kind).toBe('info');
+    expect(event.detail.message).not.toContain('Documents');
   });
 });
 
