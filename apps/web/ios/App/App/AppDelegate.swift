@@ -71,6 +71,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 class KineticViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(KineticIconPlugin())
+        // Scan des codes-barres des aliments (KineticBarcodePlugin.swift).
+        bridge?.registerPluginInstance(KineticBarcodePlugin())
     }
 }
 

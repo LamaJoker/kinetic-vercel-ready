@@ -144,6 +144,7 @@ import { suggestedRestSec, requestNotificationPermission } from '../lib/training
 import { scheduleRestAlert, cancelRestAlert } from '../lib/training/rest-alert';
 import { exportAsJson, exportAsCsv } from '../lib/training/export';
 import { hapticLight, hapticMedium, hapticSuccess, hapticHeavy } from '../lib/haptics';
+import { readDecimal, stepReps, stepRpe, stepWeight } from '../lib/stepper-values';
 import {
   celebrate,
   goalCelebration,
@@ -1695,8 +1696,7 @@ export function seances() {
 
     // ─── Raccourcis +/- sur le draft ───────────────────────────────────────
     bumpReps(delta: number): void {
-      const current = Number(this.draft.reps) || 0;
-      this.draft.reps = Math.max(1, current + delta);
+      this.draft.reps = stepReps(this.draft.reps, delta);
       hapticLight();
     },
 
@@ -1706,18 +1706,13 @@ export function seances() {
         this.currentEntries.find((e) => this.isActiveEntry(e.exerciseId)) ??
         this.currentSession?.entries[0];
       const ex = entry ? this.exercises.find((e) => e.id === entry.exerciseId) : null;
-      const step = ex?.incrementKg ?? 2.5;
-      const current = Number(this.draft.weightKg) || 0;
-      const next = Math.max(0, current + delta * step);
-      // Snap à un pas de 0.25 pour éviter les flottants moches
-      this.draft.weightKg = Math.round(next * 4) / 4;
+      // Saisie « 82,5 » ou champ vide acceptés ; pas de 2,5 kg par défaut.
+      this.draft.weightKg = stepWeight(this.draft.weightKg, delta, ex?.incrementKg);
       hapticLight();
     },
 
     bumpRpe(delta: number): void {
-      const current = Number(this.draft.rpe) || 8;
-      const next = Math.max(6, Math.min(10, Math.round((current + delta) * 2) / 2));
-      this.draft.rpe = next;
+      this.draft.rpe = stepRpe(this.draft.rpe, delta);
       hapticLight();
     },
 
@@ -1769,9 +1764,10 @@ export function seances() {
         this._addTimedSet(exerciseId);
         return;
       }
-      const reps = Number(this.draft.reps);
-      const weightKg = Number(this.draft.weightKg);
-      const rpe = Number(this.draft.rpe);
+      // Virgule décimale acceptée (« 82,5 ») ; charge vide = 0 kg.
+      const reps = readDecimal(this.draft.reps);
+      const weightKg = readDecimal(this.draft.weightKg, 0);
+      const rpe = readDecimal(this.draft.rpe);
       if (!Number.isFinite(reps) || reps <= 0) {
         notify('warning', 'Reps invalides (min 1).');
         return;
@@ -1860,8 +1856,8 @@ export function seances() {
         durationSec: parseDuration(this.draft.duration),
         distanceM:
           measure === 'distance' ? parseDistance(this.draft.distance, this.draftDistUnit) : 0,
-        weightKg: Number(this.draft.weightKg) || 0,
-        rpe: Number(this.draft.rpe),
+        weightKg: readDecimal(this.draft.weightKg, 0) || 0,
+        rpe: readDecimal(this.draft.rpe, 0),
       };
       const error = validateTimedSetInput(input, measure);
       if (error) {

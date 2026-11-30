@@ -90,9 +90,13 @@ test.describe('Historique en direct (séance en cours)', () => {
     const rows = sheet.getByRole('list', { name: 'Dernières séances' }).getByRole('listitem');
     await expect(rows).toHaveCount(5);
     await expect(rows.first()).toContainText(/[\d,]+×\d+ · /);
-    await expect(sheet.getByRole('img', { name: /par rapport à la séance d’avant/ })).toHaveCount(
-      5,
-    );
+    // Une flèche par séance qui a une séance d'avant : 5, ou 4 quand la plus ancienne des
+    // 5 est la toute première de l'exercice (la démo dépend du jour de la semaine).
+    const trends = await sheet
+      .getByRole('img', { name: /par rapport à la séance d’avant/ })
+      .count();
+    expect(trends).toBeGreaterThanOrEqual(4);
+    expect(trends).toBeLessThanOrEqual(5);
     await expect(sheet).toBeFocused();
     const axe = await new AxeBuilder({ page })
       .include('[aria-labelledby="exh-title"]')

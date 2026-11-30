@@ -1,4 +1,8 @@
-﻿import { cameraScanSupported, scanBarcodeWithCamera } from '../lib/barcode-camera';
+﻿import {
+  cameraScanMessage,
+  cameraScanSupported,
+  scanBarcodeWithCamera,
+} from '../lib/barcode-camera';
 import Alpine from 'alpinejs';
 import { Capacitor } from '@capacitor/core';
 import { MACRO_COLORS } from '../lib/palette';
@@ -897,9 +901,10 @@ export function nutrition() {
       if (result.status === 'ok') {
         this.barcode = result.code;
         await this.scanProduct();
-      } else if (result.status === 'unavailable') {
-        notify('info', 'Le scanner se prépare (première utilisation). Réessaie dans un instant.');
+        return;
       }
+      const message = cameraScanMessage(result);
+      if (message) notify(result.status === 'denied' ? 'warning' : 'info', message);
     },
 
     async scanProduct(): Promise<void> {

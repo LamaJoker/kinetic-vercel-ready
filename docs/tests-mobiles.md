@@ -37,6 +37,9 @@ iPhone, 3 sur Android) et termine par la ligne `PROBLÈMES: [...]`, reprise dans
 - message de secours « stockage ne répond pas » affiché ;
 - parcours incomplet (plus de 7 min) ou abandonné (rechargements répétés) ;
 - application arrêtée pendant ou à la fin du parcours ;
+- iPhone seulement : scanner de codes-barres (plugin natif `KineticBarcode`) non enregistré
+  — la sonde `scanner` de l'étape doit valoir « enregistré (caméra absente) » dans le
+  simulateur ;
 - Android seulement : `FATAL EXCEPTION` ou `ANR` de l'app dans logcat, et arrêt
   détecté dès l'étape en cours (`pidof`).
 

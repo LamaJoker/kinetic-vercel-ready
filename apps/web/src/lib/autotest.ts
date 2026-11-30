@@ -246,8 +246,15 @@ export async function runAutotest(openRoute: (route: string) => void): Promise<v
       errors: errors.splice(0),
     };
   };
+  // iPhone : le plugin natif du scanner de codes-barres (KineticBarcodePlugin.swift) est-il
+  // enregistré ? Dans le simulateur (sans caméra) : « enregistré (caméra absente) ».
+  let scanner: string | null = null;
   const writeStep = async (step: number, route: string) => {
-    const diag = { ...snapshot(), storage: await storageProbe() };
+    const diag = {
+      ...snapshot(),
+      storage: await storageProbe(),
+      ...(scanner === null ? {} : { scanner }),
+    };
     await Filesystem.writeFile({
       path: STEP_FILE,
       data: JSON.stringify({ step, route, diag }),
@@ -302,6 +309,18 @@ export async function runAutotest(openRoute: (route: string) => void): Promise<v
       await new Promise((resolve) => setTimeout(resolve, 300));
     }
   };
+
+  try {
+    const { iosScannerDiagnostic } = await import('./barcode-camera');
+    const probe = await within(
+      iosScannerDiagnostic(),
+      3000,
+      'non enregistré : délai dépassé (3 s)',
+    );
+    scanner = probe;
+  } catch (err) {
+    scanner = `non enregistré : ${String(err).slice(0, 160)}`;
+  }
 
   const resume = resumeStep(plan);
   const routes = plan.routes ?? [];

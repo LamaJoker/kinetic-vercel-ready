@@ -54,6 +54,7 @@ def run_once(it):
     shot(f"{it}-00-demarrage-3s" if it else "00-demarrage-3s")
 
     seen = 0
+    scanner_seen = []
     deadline = time.time() + 420
     while time.time() < deadline:
         try:
@@ -78,6 +79,10 @@ def run_once(it):
             # Reprise du stockage bloqué (sync.md § 4.11) : message affiché, rechargements subis.
             if diag.get("secours"):
                 problems.append(f"message « stockage ne répond pas » affiché à l'étape {seen}")
+            # Scanner de codes-barres (plugin natif KineticBarcode) : doit répondre,
+            # « enregistré (caméra absente) » dans le simulateur.
+            if "scanner" in diag:
+                scanner_seen.append(str(diag["scanner"]))
             if diag.get("reloads"):
                 print(f"  rechargements pendant le parcours : {diag['reloads']} (auto il y a {diag.get('rechargementAuto')} ms)", flush=True)
             if step["route"] == "fin":
@@ -90,6 +95,13 @@ def run_once(it):
         time.sleep(0.3)
     else:
         problems.append(f"parcours incomplet : dernière étape {seen}/{len(ROUTES)}")
+
+    if not scanner_seen:
+        problems.append("scanner de codes-barres : aucun diagnostic reçu (plugin KineticBarcode)")
+    elif not scanner_seen[-1].startswith("enregistré"):
+        problems.append(f"scanner de codes-barres non enregistré : {scanner_seen[-1][:200]}")
+    else:
+        print(f"scanner de codes-barres : {scanner_seen[-1]}", flush=True)
 
     alive = run("xcrun", "simctl", "spawn", UDID, "launchctl", "list")
     if BUNDLE not in alive:

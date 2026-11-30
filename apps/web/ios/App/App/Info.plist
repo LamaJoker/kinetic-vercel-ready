@@ -36,7 +36,7 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSCameraUsageDescription</key>
-	<string>Kinetic utilise l'appareil photo pour tes photos de progression.</string>
+	<string>Kinetic utilise l'appareil photo pour tes photos de progression et pour scanner le code-barres des aliments.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Kinetic accède à tes photos pour importer une photo de progression.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
