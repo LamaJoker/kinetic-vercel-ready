@@ -1,6 +1,7 @@
 """Parcourt Kinetic dans le simulateur iPhone et capture chaque écran.
 
-Usage : python3 tests/ios/drive.py <UDID> <dossier de sortie>
+Usage : python3 tests/ios/drive.py <UDID> <dossier de sortie> [App.app à réinstaller]
+(KINETIC_REPEAT=n : n installations neuves de suite.)
 
 Aucun toucher ni lien : le script dépose un plan (kinetic-autotest.json) dans
 le dossier Documents privé de l'application, qui charge la démonstration et
