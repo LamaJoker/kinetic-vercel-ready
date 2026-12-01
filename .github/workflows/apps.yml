@@ -167,19 +167,31 @@ jobs:
         working-directory: apps/web/ios/App
         run: |
           xcodebuild -version
-          xcodebuild build \
-            -project App.xcodeproj \
-            -scheme App \
-            -configuration Release \
-            -sdk iphoneos \
-            -destination 'generic/platform=iOS' \
-            -derivedDataPath build \
-            MARKETING_VERSION=${{ steps.version.outputs.version }} \
-            CURRENT_PROJECT_VERSION=${{ steps.version.outputs.build }} \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            > build.log 2>&1 || { grep -E "error:|BUILD FAILED" build.log | head -60; tail -40 build.log; exit 1; }
+          # Cache SwiftPM du runner parfois corrompu (« … already exists in file system ») :
+          # vidé, puis un second essai.
+          build() {
+            xcodebuild build \
+              -project App.xcodeproj \
+              -scheme App \
+              -configuration Release \
+              -sdk iphoneos \
+              -destination 'generic/platform=iOS' \
+              -derivedDataPath build \
+              MARKETING_VERSION=${{ steps.version.outputs.version }} \
+              CURRENT_PROJECT_VERSION=${{ steps.version.outputs.build }} \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGN_IDENTITY="" > build.log 2>&1
+          }
+          if ! build; then
+            if grep -q "Could not resolve package dependencies" build.log; then
+              echo "::warning::Dépendances SwiftPM non résolues : cache vidé, second essai"
+              rm -rf ~/Library/Caches/org.swift.swiftpm build/SourcePackages
+              build || { grep -E "error:|BUILD FAILED" build.log | head -60; tail -40 build.log; exit 1; }
+            else
+              grep -E "error:|BUILD FAILED" build.log | head -60; tail -40 build.log; exit 1
+            fi
+          fi
           tail -5 build.log
 
       - name: Package IPA
