@@ -377,6 +377,8 @@ export const LAZY_CORE_COMPANIONS: Record<string, string> = {
   'domain/template-exercises.domain': 'domain/session-history.domain',
   // portions usuelles des aliments (« 1 tranche · 35 g ») — avec la bibliothèque Nutrition
   'domain/food-portions.domain': 'domain/nutrition-library.domain',
+  // historique détaillé des mensurations (par date, par mesure) — avec la masse grasse (Corps)
+  'domain/measurement-history.domain': 'domain/body-composition.domain',
 };
 
 /** Modules de lib/ importés au démarrage ET par un lot à la demande (voir manualChunks). */

@@ -1,0 +1,252 @@
+/**
+ * tests/e2e/mensurations-history.spec.ts — historique détaillé des mensurations.
+ *
+ * Avec la démo (5 dates de mensurations, pesées tous les 2 jours) :
+ *   1. une date se déplie : toutes les mesures du jour, écart avec la précédente,
+ *      poids et masse grasse de la pesée du jour ; Modifier / Supprimer restent ;
+ *   2. plus de limite silencieuse : 30 dates puis « Tout afficher (N) » ;
+ *   3. l'historique de la mesure active suit le choix de la mesure ;
+ *   4. accessibilité (axe, contrastes compris) en sombre et en clair.
+ */
+import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+const BASE = 'http://localhost:3000';
+
+test.skip(({ browserName }) => browserName !== 'chromium', 'Parcours couverts sur Chromium.');
+test.describe.configure({ timeout: 90_000 });
+
+async function waitForApp(page: Page): Promise<void> {
+  await page.waitForFunction(() => 'Alpine' in window, { timeout: 10_000 });
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('kinetic:auth-ready')));
+  await page.waitForFunction(
+    () => (document.getElementById('app-outlet')?.childElementCount ?? 0) > 0,
+    { timeout: 10_000 },
+  );
+  await page.waitForTimeout(700);
+}
+
+/** Démo chargée, page Mensurations ouverte ; erreurs de page / CSP collectées. */
+async function openDemoMensurations(page: Page): Promise<string[]> {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => {
+    if (/Alpine|CSP|is not defined/i.test(m.text()) && m.type() !== 'log') errors.push(m.text());
+  });
+  await page.goto(`${BASE}/onboarding`);
+  await waitForApp(page);
+  await page.getByRole('button', { name: 'Voir la démo' }).click();
+  await page.waitForURL(`${BASE}/`, { timeout: 15_000 });
+  await page.goto(`${BASE}/mensurations`);
+  await waitForApp(page);
+  return errors;
+}
+
+/** Jour LOCAL du navigateur décalé de `offset` jours (« AAAA-MM-JJ »). */
+async function localDay(page: Page, offset: number): Promise<string> {
+  return page.evaluate((o) => {
+    const d = new Date();
+    d.setDate(d.getDate() + o);
+    const p = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  }, offset);
+}
+
+/** axe (WCAG 2.1 A/AA, contrastes compris) sans violation critique ni sérieuse. */
+async function expectNoSeriousAxe(page: Page, selectors: string[]): Promise<void> {
+  let builder = new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']);
+  for (const sel of selectors) builder = builder.include(sel);
+  const results = await builder.analyze();
+  const serious = results.violations
+    .filter((v) => v.impact === 'critical' || v.impact === 'serious')
+    .map(
+      (v) =>
+        `${v.id}: ${v.nodes
+          .map((n) => n.target.join(' '))
+          .slice(0, 3)
+          .join(' | ')}`,
+    );
+  expect(serious).toEqual([]);
+}
+
+const days = (page: Page) => page.locator('ul.k-list > li');
+const toggleOf = (page: Page, i: number) => days(page).nth(i).locator('button[aria-expanded]');
+const metricHistory = (page: Page) => page.locator('ol[data-metric-history] > li');
+
+test.describe('Mensurations : historique détaillé', () => {
+  test('déplier une date : toutes les mesures, écarts, poids et masse grasse du jour', async ({
+    page,
+  }) => {
+    const errors = await openDemoMensurations(page);
+    await expect(days(page)).toHaveCount(5);
+    const toggle = toggleOf(page, 0);
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    const panelId = await toggle.getAttribute('aria-controls');
+    const panel = page.locator(`[id="${panelId}"]`);
+    await expect(panel).toBeHidden();
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(panel).toBeVisible();
+    for (const label of [
+      'Cou',
+      'Épaules',
+      'Poitrine',
+      'Taille',
+      'Hanches',
+      'Bras gauche',
+      'Bras droit',
+      'Cuisse gauche',
+      'Cuisse droite',
+      'Poids',
+      'Masse grasse',
+    ]) {
+      await expect(panel.locator('dt', { hasText: new RegExp(`^${label}$`) })).toBeVisible();
+    }
+    // Démo : taille 82,8 → 82,2 ; poitrine 102,2 → 102,6 (dernières 2 dates).
+    const waist = panel.locator('dt', { hasText: /^Taille$/ }).locator('..');
+    await expect(waist).toContainText('82,2 cm');
+    await expect(waist).toContainText('−0,6 cm');
+    // L'écart dit à quoi il se compare : la date précédente de la zone (« depuis le … »).
+    await expect(waist).toContainText(/−0,6 cm depuis le \d{1,2} \S+/);
+    // Déplié : le résumé tronqué disparaît (les tuiles donnent déjà toutes les valeurs).
+    await expect(toggle.locator('span.tabular-nums.truncate')).toBeHidden();
+    const chest = panel.locator('dt', { hasText: /^Poitrine$/ }).locator('..');
+    await expect(chest).toContainText('+0,4 cm');
+    await expect(panel.locator('dt', { hasText: /^Poids$/ }).locator('..')).toContainText(
+      /\d+(,\d)? kg/,
+    );
+    // Modifier / Supprimer restent sur la ligne.
+    await expect(
+      days(page)
+        .nth(0)
+        .getByRole('button', { name: /^Modifier les mesures du / }),
+    ).toBeVisible();
+    await expect(
+      days(page)
+        .nth(0)
+        .getByRole('button', { name: /^Supprimer les mesures du / }),
+    ).toBeVisible();
+
+    // La plus ancienne : première mesure de chaque zone.
+    await toggleOf(page, 4).click();
+    await expect(days(page).nth(4).getByText('1re mesure').first()).toBeVisible();
+    // Repli au clavier.
+    await toggle.focus();
+    await page.keyboard.press('Enter');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(panel).toBeHidden();
+    expect(errors).toEqual([]);
+  });
+
+  test('historique de la mesure active : complet, suit le choix de la mesure', async ({ page }) => {
+    const errors = await openDemoMensurations(page);
+    await expect(page.getByRole('heading', { name: 'Historique · Poitrine' })).toBeVisible();
+    await expect(metricHistory(page)).toHaveCount(5);
+    await expect(metricHistory(page).first()).toContainText('102,6 cm');
+    await expect(metricHistory(page).first()).toContainText('+0,4 cm · +1,6 cm depuis le début');
+    await expect(
+      page.getByText('Écart avec la valeur précédente, puis depuis la première.'),
+    ).toBeVisible();
+    await expect(metricHistory(page).last()).toContainText('101 cm');
+    await expect(metricHistory(page).last()).toContainText('Première mesure');
+
+    await page
+      .getByRole('button', { name: /^Taille/ })
+      .first()
+      .click();
+    await expect(page.getByRole('heading', { name: 'Historique · Taille' })).toBeVisible();
+    await expect(metricHistory(page)).toHaveCount(5);
+    await expect(metricHistory(page).first()).toContainText('82,2 cm');
+    await expect(metricHistory(page).first()).toContainText('−0,6 cm · −2,4 cm depuis le début');
+
+    // Mesure jamais relevée dans la démo : état vide.
+    await page.getByRole('button', { name: /^Mollet G/ }).click();
+    await expect(page.getByRole('heading', { name: 'Historique · Mollet gauche' })).toBeVisible();
+    await expect(metricHistory(page)).toHaveCount(0);
+    await expect(page.getByText('Aucune valeur de mollet gauche enregistrée.')).toBeVisible();
+    await expect(
+      page.getByText('Écart avec la valeur précédente, puis depuis la première.'),
+    ).toBeHidden();
+    expect(errors).toEqual([]);
+  });
+
+  test('plus de 30 dates : les 30 plus récentes, puis « Tout afficher (N) »', async ({ page }) => {
+    test.setTimeout(150_000);
+    const errors = await openDemoMensurations(page);
+    const date = page.getByLabel('Date des mesures');
+    const waist = page.locator('input[x-model\\.number="fWaist"]');
+    const save = page.getByRole('button', { name: 'Enregistrer les mensurations' });
+    // Démo : 5 dates (0, 14, 28, 42, 56 jours) ; 26 de plus → 31.
+    const offsets = Array.from({ length: 27 }, (_, i) => -(i + 1)).filter((d) => d !== -14);
+    for (const offset of offsets) {
+      await date.fill(await localDay(page, offset));
+      await waist.fill('83');
+      await save.click();
+      await expect(waist).toHaveValue('');
+    }
+    await expect(days(page)).toHaveCount(30);
+    const more = page.getByRole('button', { name: 'Tout afficher (31)' });
+    await expect(more).toBeVisible();
+    await expect(page.getByText('31 entrées')).toBeVisible();
+    await more.click();
+    await expect(days(page)).toHaveCount(31);
+    await expect(more).toBeHidden();
+    // La plus ancienne (démo, il y a 56 jours) est maintenant listée.
+    await toggleOf(page, 30).click();
+    await expect(days(page).nth(30).getByText('1re mesure').first()).toBeVisible();
+
+    // Historique d'une mesure borné lui aussi : la taille a 31 valeurs.
+    await page
+      .getByRole('button', { name: /^Taille/ })
+      .first()
+      .click();
+    await expect(metricHistory(page)).toHaveCount(30);
+    const allValues = page.getByRole('button', { name: 'Toutes les valeurs (31)' });
+    await expect(allValues).toBeVisible();
+
+    // axe (contrastes compris) sur les deux boutons, en sombre puis en clair.
+    for (const theme of ['dark', 'light'] as const) {
+      if (theme === 'light') {
+        await page.evaluate(() => localStorage.setItem('kinetic:theme-mode', 'light'));
+        await page.reload();
+        await waitForApp(page);
+        await expect(page.locator('html')).toHaveAttribute('data-mode', 'light');
+        await page
+          .getByRole('button', { name: /^Taille/ })
+          .first()
+          .click();
+      }
+      await expect(more).toBeVisible();
+      await expect(allValues).toBeVisible();
+      await more.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(400);
+      await expectNoSeriousAxe(page, [
+        'button.k-btn-2[x-text="showAllLabel"]',
+        'button.k-btn-2[x-text="activeHistoryAllLabel"]',
+      ]);
+    }
+
+    await allValues.click();
+    await expect(metricHistory(page)).toHaveCount(31);
+    await expect(allValues).toBeHidden();
+    await expect(metricHistory(page).last()).toContainText('Première mesure');
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe('Mensurations : accessibilité de l’historique', () => {
+  for (const theme of ['dark', 'light'] as const) {
+    test(`axe sans violation grave, contrastes compris (${theme})`, async ({ page }) => {
+      await openDemoMensurations(page);
+      await page.evaluate((t) => localStorage.setItem('kinetic:theme-mode', t), theme);
+      await page.reload();
+      await waitForApp(page);
+      await expect(page.locator('html')).toHaveAttribute('data-mode', theme);
+      await toggleOf(page, 0).click();
+      await toggleOf(page, 1).click();
+      await expect(metricHistory(page)).toHaveCount(5);
+      await expectNoSeriousAxe(page, ['section[aria-labelledby="mens-active-title"]', 'ul.k-list']);
+    });
+  }
+});

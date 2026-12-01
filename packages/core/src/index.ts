@@ -108,6 +108,7 @@ export * from './domain/muscle-fatigue.domain.js';
 export * from './domain/nutrition-library.domain.js';
 export * from './domain/food-portions.domain.js';
 export * from './domain/body-composition.domain.js';
+export * from './domain/measurement-history.domain.js';
 export * from './domain/pdf-writer.domain.js';
 export * from './domain/progress-report.domain.js';
 export * from './domain/challenges.domain.js';

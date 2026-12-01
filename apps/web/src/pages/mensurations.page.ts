@@ -3,6 +3,11 @@ import { ROLE_COLORS } from '../lib/palette';
 import {
   MIN_LOG_DATE,
   STORAGE_KEYS,
+  historyWindow,
+  measurementTimeline,
+  metricHistory,
+  sameDayByDate,
+  type SameDayWeight,
   localDayDate,
   localIsoDay,
   logDateError,
@@ -55,6 +60,63 @@ interface MetricDef {
   label: string;
   color: string;
 }
+
+/** Libellés complets (détail d'une date, historique d'une mesure) : ceux du formulaire. */
+const FULL_LABELS: Record<MetricKey, string> = {
+  neck: 'Cou',
+  shoulders: 'Épaules',
+  chest: 'Poitrine',
+  waist: 'Taille',
+  hips: 'Hanches',
+  leftBicep: 'Bras gauche',
+  rightBicep: 'Bras droit',
+  leftThigh: 'Cuisse gauche',
+  rightThigh: 'Cuisse droite',
+  leftCalf: 'Mollet gauche',
+  rightCalf: 'Mollet droit',
+};
+
+/** Dates de l'historique montrées avant « Tout afficher ». */
+export const HISTORY_LIMIT = 30;
+
+/** Une valeur du détail d'une date, déjà formatée (« 84,6 cm », « −0,6 cm »). */
+export interface DayDetailRow {
+  key: string;
+  label: string;
+  value: string;
+  /** Écart avec la mesure précédente de la zone ; « 1re mesure » sinon. */
+  delta: string;
+}
+
+/** Une date de l'historique, prête à afficher (dépliable). */
+export interface HistoryDayView {
+  id: string;
+  date: string;
+  note: string;
+  entry: MeasurementEntry;
+  rows: DayDetailRow[];
+}
+
+/** Une valeur de l'historique de la mesure active, déjà formatée. */
+export interface MetricHistoryView {
+  id: string;
+  date: string;
+  value: string;
+  /** « −0,6 cm · −1,8 cm depuis le début » ; « Première mesure » pour la plus ancienne. */
+  change: string;
+}
+
+/** Écart signé au dixième : « +1,2 », « −0,5 », « 0,0 ». */
+function signed(d: number): string {
+  const abs = Math.abs(d).toLocaleString('fr-FR', {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+  if (abs === '0,0') return abs;
+  return (d > 0 ? '+' : '\u2212') + abs;
+}
+
+const fr1 = (v: number): string => v.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
 
 // Couleurs des séries : rôles de la palette (lib/palette.ts), suivent le mode clair.
 const METRICS: readonly MetricDef[] = [
@@ -229,6 +291,16 @@ export function mensurations() {
     },
     takingPhoto: false,
 
+    // ── Historique détaillé ───────────────────────────────────
+    /** Pesées par jour (poids, masse grasse saisie) : montrées avec les mesures du même jour. */
+    weightsByDay: {} as Record<string, SameDayWeight>,
+    /** Dates de l'historique dépliées. */
+    openDays: [] as string[],
+    /** Historique complet (sinon les HISTORY_LIMIT plus récentes). */
+    showAllHistory: false,
+    /** Mesure dont l'historique est affiché en entier ('' : aucune, toutes bornées). */
+    metricHistoryAllFor: '' as MetricKey | '',
+
     // Form bindings (flat — Alpine x-model requires direct properties)
     fNeck: null as number | null,
     fShoulders: null as number | null,
@@ -345,13 +417,7 @@ export function mensurations() {
     /** Évolution signée sur la période : « +1,2 », « −0,5 », « 0,0 » ; '' sans données. */
     formatDelta(key: MetricKey): string {
       const d = this.metricDelta(key);
-      if (d === null) return '';
-      const abs = Math.abs(d).toLocaleString('fr-FR', {
-        minimumFractionDigits: 1,
-        maximumFractionDigits: 1,
-      });
-      if (abs === '0,0') return abs;
-      return (d > 0 ? '+' : '\u2212') + abs;
+      return d === null ? '' : signed(d);
     },
 
     currentValue(key: MetricKey): number | null {
@@ -392,16 +458,123 @@ export function mensurations() {
         .map((e) => ({ x: Date.parse(e.date), y: val(e, k)! }));
     },
 
+    // ── Historique détaillé ───────────────────────────────────
+
+    /** Toutes les dates, de la plus récente à la plus ancienne, avec toutes leurs valeurs. */
+    get historyDays(): HistoryDayView[] {
+      const keys = FORM_FIELDS.map(([k]) => k);
+      return measurementTimeline(this.entries, keys).map((day) => {
+        const rows: DayDetailRow[] = day.values.map((v) => ({
+          key: v.key,
+          label: FULL_LABELS[v.key],
+          value: `${this.formatCm(v.value)} cm`,
+          delta:
+            v.delta === null || v.prevDate === null
+              ? '1re mesure'
+              : `${signed(v.delta)} cm depuis le ${this.formatDate(v.prevDate)}`,
+        }));
+        const w = this.weightsByDay[day.date];
+        if (w?.weight != null) {
+          rows.push({ key: 'weight', label: 'Poids', value: `${fr1(w.weight)} kg`, delta: '' });
+        }
+        if (w?.bodyFatPct != null) {
+          rows.push({
+            key: 'bodyFat',
+            label: 'Masse grasse',
+            value: `${fr1(w.bodyFatPct)} %`,
+            delta: 'saisie avec la pesée',
+          });
+        }
+        return { id: day.id, date: day.date, note: day.note, entry: day.entry, rows };
+      });
+    },
+
+    /** Dates affichées : les HISTORY_LIMIT plus récentes, ou toutes après « Tout afficher ». */
+    get visibleDays(): HistoryDayView[] {
+      return historyWindow(this.historyDays, HISTORY_LIMIT, this.showAllHistory).items;
+    },
+
+    /** Nombre de dates masquées (0 : tout est affiché). */
+    get hiddenDays(): number {
+      return this.showAllHistory ? 0 : Math.max(0, this.entries.length - HISTORY_LIMIT);
+    },
+
+    /** « Tout afficher (42) » */
+    get showAllLabel(): string {
+      return `Tout afficher (${this.entries.length})`;
+    },
+
+    isDayOpen(id: string): boolean {
+      return this.openDays.includes(id);
+    },
+
+    toggleDay(id: string): void {
+      this.openDays = this.isDayOpen(id)
+        ? this.openDays.filter((d) => d !== id)
+        : [...this.openDays, id];
+    },
+
+    /** Toutes les valeurs de la mesure active (brutes), de la plus récente à la plus ancienne. */
+    get _activeMetricRows(): ReturnType<typeof metricHistory> {
+      return metricHistory(this.entries, this.activeMetric);
+    },
+
+    /**
+     * Historique de la mesure active, déjà formaté : les HISTORY_LIMIT plus récentes,
+     * ou toutes après « Toutes les valeurs (N) » (pour cette mesure seulement).
+     */
+    get activeHistory(): MetricHistoryView[] {
+      const all = this.metricHistoryAllFor === this.activeMetric;
+      return historyWindow(this._activeMetricRows, HISTORY_LIMIT, all).items.map((r) => ({
+        id: r.id,
+        date: this.formatDate(r.date),
+        value: `${this.formatCm(r.value)} cm`,
+        change:
+          r.delta === null
+            ? 'Première mesure'
+            : `${signed(r.delta)} cm · ${signed(r.sinceFirst ?? 0)} cm depuis le début`,
+      }));
+    },
+
+    /** Valeurs de la mesure active masquées (0 : tout est affiché). */
+    get activeHistoryHidden(): number {
+      const all = this.metricHistoryAllFor === this.activeMetric;
+      return historyWindow(this._activeMetricRows, HISTORY_LIMIT, all).hidden;
+    },
+
+    /** « Toutes les valeurs (42) » */
+    get activeHistoryAllLabel(): string {
+      return `Toutes les valeurs (${this._activeMetricRows.length})`;
+    },
+
+    showAllMetricHistory(): void {
+      this.metricHistoryAllFor = this.activeMetric;
+    },
+
+    /** « Historique · Bras gauche » */
+    get activeHistoryTitle(): string {
+      return `Historique · ${FULL_LABELS[this.activeMetric]}`;
+    },
+
+    /** État vide de l'historique de la mesure active. */
+    get activeHistoryEmpty(): string {
+      return `Aucune valeur de ${FULL_LABELS[this.activeMetric].toLowerCase()} enregistrée.`;
+    },
+
     // ── Persistence ───────────────────────────────────────────
 
     async init(): Promise<void> {
       try {
         const deps = await getDeps();
-        const [stored, storedMeta] = await Promise.all([
+        const [stored, storedMeta, weights] = await Promise.all([
           deps.storage.get(STORAGE_KEY),
           deps.storage.get<unknown[]>(PHOTOS_KEY),
+          deps.storage.get<unknown[]>(STORAGE_KEYS.BODYWEIGHT_ENTRIES),
         ]);
         this.entries = Array.isArray(stored) ? sortByDate(stored as MeasurementEntry[]) : [];
+        this.weightsByDay = Array.isArray(weights)
+          ? sameDayByDate(weights as Array<{ date: string }>)
+          : {};
 
         // Photos stockées par clé séparée (évite le dépassement du seuil 1 MB par entrée)
         if (Array.isArray(storedMeta) && storedMeta.length > 0) {
@@ -776,23 +949,17 @@ export function mensurations() {
     },
 
     entrySummary(entry: MeasurementEntry): string {
-      const abbrs: Array<[string, MetricKey]> = [
-        ['Poitrine', 'chest'],
-        ['Taille', 'waist'],
-        ['Hanches', 'hips'],
-        ['Épaules', 'shoulders'],
-        ['Bras G', 'leftBicep'],
-        ['Bras D', 'rightBicep'],
-      ];
+      // Ordre des libellés courts de la grille (Poitrine, Taille… Mollet D, Cou) :
+      // une entrée qui n'a que des zones secondaires les nomme aussi.
       const parts: string[] = [];
-      for (const [abbr, k] of abbrs) {
-        const v = val(entry, k);
-        if (v !== undefined) parts.push(`${abbr} ${this.formatCm(v)}`);
+      for (const m of METRICS) {
+        const v = val(entry, m.key);
+        if (v !== undefined) parts.push(`${m.label} ${this.formatCm(v)}`);
         if (parts.length >= 2) break;
       }
       const extraCount =
         FORM_FIELDS.filter(([k]) => val(entry, k) !== undefined).length - parts.length;
-      if (extraCount > 0) parts.push(`+${extraCount}\u00a0autres`);
+      if (extraCount > 0) parts.push(`+${extraCount}\u00a0${extraCount > 1 ? 'autres' : 'autre'}`);
       return parts.join(' · ') || entry.note || '';
     },
 

@@ -138,6 +138,47 @@
         </div>
       </dl>
     </template>
+
+    <!-- Historique de la mesure active : toutes ses valeurs, de la plus récente à la plus ancienne -->
+    <h3
+      id="mens-metric-history-title"
+      class="text-sm font-semibold text-white mt-5"
+      x-text="activeHistoryTitle"
+    ></h3>
+    <p x-show="activeHistory.length > 0" class="text-xs text-gray-500 mt-0.5">
+      Écart avec la valeur précédente, puis depuis la première.
+    </p>
+    <p
+      x-show="activeHistory.length === 0"
+      class="text-sm text-gray-400 mt-1"
+      x-text="activeHistoryEmpty"
+    ></p>
+    <ol
+      x-show="activeHistory.length > 0"
+      class="mt-1"
+      aria-labelledby="mens-metric-history-title"
+      data-metric-history
+    >
+      <template x-for="row in activeHistory" :key="row.id">
+        <li class="flex items-center gap-3 py-2 border-t border-[color:var(--separator)]">
+          <span class="flex-1 min-w-0 text-sm text-gray-400" x-text="row.date"></span>
+          <span class="text-right tabular-nums">
+            <span
+              class="block text-base font-semibold text-white"
+              x-text="$num.loc(row.value)"
+            ></span>
+            <span class="block text-xs text-gray-400" x-text="$num.loc(row.change)"></span>
+          </span>
+        </li>
+      </template>
+    </ol>
+    <button
+      type="button"
+      x-show="activeHistoryHidden > 0"
+      @click="showAllMetricHistory()"
+      class="k-btn-2 mt-3"
+      x-text="activeHistoryAllLabel"
+    ></button>
   </section>
 
   <!-- Masse grasse estimée (méthode US Navy) — components/body-fat.ts -->
@@ -537,67 +578,125 @@
     </div>
   </template>
 
-  <ul x-show="entries.length > 0" class="k-list mb-8">
-    <template x-for="entry in entries.slice().reverse().slice(0, 30)" :key="entry.id">
-      <li class="k-row items-start pr-2">
-        <div class="flex-1 min-w-0 py-0.5">
-          <p class="text-base text-white" x-text="formatDate(entry.date)"></p>
+  <ul x-show="entries.length > 0" class="k-list" :class="hiddenDays > 0 ? 'mb-2' : 'mb-8'">
+    <template x-for="day in visibleDays" :key="day.id">
+      <li class="k-item">
+        <div class="k-row items-start pr-2">
+          <!-- Ligne de la date : déplie toutes les mesures du jour -->
+          <button
+            type="button"
+            @click="toggleDay(day.id)"
+            :aria-expanded="isDayOpen(day.id)"
+            :aria-controls="'mens-day-' + day.id"
+            class="flex-1 min-w-0 flex items-center gap-3 py-0.5 text-left"
+          >
+            <span class="flex-1 min-w-0">
+              <span class="block text-base text-white" x-text="formatDate(day.date)"></span>
+              <span
+                class="block text-xs text-gray-500 mt-0.5 tabular-nums truncate"
+                x-show="entrySummary(day.entry) && !isDayOpen(day.id)"
+                x-text="$num.loc(entrySummary(day.entry))"
+              ></span>
+              <span
+                x-show="day.note && !isDayOpen(day.id)"
+                class="block text-xs text-gray-500 italic mt-0.5 truncate"
+                x-text="$num.loc(day.note)"
+              ></span>
+            </span>
+            <svg
+              class="k-chevron transition-transform duration-200"
+              :class="isDayOpen(day.id) ? '-rotate-90' : 'rotate-90'"
+              viewBox="0 0 8 14"
+              fill="none"
+              stroke="currentColor"
+              aria-hidden="true"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M1 1l6 6-6 6"
+              />
+            </svg>
+          </button>
+          <button
+            type="button"
+            @click="startEdit(day.entry)"
+            class="-my-1.5 flex-shrink-0 w-11 h-11 inline-flex items-center justify-center rounded-full text-gray-500 transition active:scale-90 active:text-white hover:text-white"
+            :aria-label="'Modifier les mesures du ' + formatDate(day.date)"
+          >
+            <svg
+              class="w-[1.125rem] h-[1.125rem]"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"
+              />
+            </svg>
+          </button>
+          <button
+            type="button"
+            @click="removeEntry(day.id)"
+            class="-my-1.5 flex-shrink-0 w-11 h-11 inline-flex items-center justify-center rounded-full text-gray-500 transition active:scale-90 active:text-kinetic-electric hover:text-kinetic-electric"
+            :aria-label="'Supprimer les mesures du ' + formatDate(day.date)"
+          >
+            <svg
+              class="w-[1.125rem] h-[1.125rem]"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 002 2h8a2 2 0 002-2l1-12M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3"
+              />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Détail du jour : toutes les mesures, écart avec la précédente, note complète -->
+        <div :id="'mens-day-' + day.id" x-show="isDayOpen(day.id)" class="px-4 pb-4">
+          <dl class="grid grid-cols-2 gap-2">
+            <template x-for="row in day.rows" :key="row.key">
+              <div class="rounded-2xl bg-kinetic-elevated/60 px-3 py-2.5">
+                <dt class="text-xs font-medium text-gray-400" x-text="row.label"></dt>
+                <dd
+                  class="text-base font-bold text-white tabular-nums mt-0.5"
+                  x-text="$num.loc(row.value)"
+                ></dd>
+                <dd
+                  x-show="row.delta"
+                  class="text-[11px] text-gray-400 tabular-nums"
+                  x-text="$num.loc(row.delta)"
+                ></dd>
+              </div>
+            </template>
+          </dl>
           <p
-            class="text-xs text-gray-500 mt-0.5 tabular-nums truncate"
-            x-show="entrySummary(entry)"
-            x-text="$num.loc(entrySummary(entry))"
-          ></p>
-          <p
-            x-show="entry.note"
-            class="text-xs text-gray-500 italic mt-0.5 truncate"
-            x-text="$num.loc(entry.note)"
+            x-show="day.note"
+            class="text-sm text-gray-400 italic text-pretty mt-3"
+            x-text="$num.loc(day.note)"
           ></p>
         </div>
-        <button
-          type="button"
-          @click="startEdit(entry)"
-          class="-my-1.5 flex-shrink-0 w-11 h-11 inline-flex items-center justify-center rounded-full text-gray-500 transition active:scale-90 active:text-white hover:text-white"
-          :aria-label="'Modifier les mesures du ' + formatDate(entry.date)"
-        >
-          <svg
-            class="w-[1.125rem] h-[1.125rem]"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"
-            />
-          </svg>
-        </button>
-        <button
-          type="button"
-          @click="removeEntry(entry.id)"
-          class="-my-1.5 flex-shrink-0 w-11 h-11 inline-flex items-center justify-center rounded-full text-gray-500 transition active:scale-90 active:text-kinetic-electric hover:text-kinetic-electric"
-          :aria-label="'Supprimer les mesures du ' + formatDate(entry.date)"
-        >
-          <svg
-            class="w-[1.125rem] h-[1.125rem]"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 002 2h8a2 2 0 002-2l1-12M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3"
-            />
-          </svg>
-        </button>
       </li>
     </template>
   </ul>
+  <button
+    type="button"
+    x-show="hiddenDays > 0"
+    @click="showAllHistory = true"
+    class="k-btn-2 mb-8"
+    x-text="showAllLabel"
+  ></button>
 
   <!-- ── Photos de progression ────────────────────────────────────────────── -->
   <h2 class="k-section mb-2.5">Photos</h2>
