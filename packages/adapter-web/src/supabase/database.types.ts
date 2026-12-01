@@ -118,6 +118,63 @@ export interface Database {
         Args: { p_since: string };
         Returns: { key: string; value: Json; updated_at: string }[];
       };
+      // ─── Migration 012 : amis (docs/architecture/friends.md § 4) ─────────
+      ensure_social_profile: {
+        Args: { p_handle: string; p_avatar_emoji?: string | null; p_avatar_color?: string | null };
+        Returns: Json;
+      };
+      set_social_visibility: {
+        Args: { p_visibility: string };
+        Returns: Json;
+      };
+      regenerate_invite_code: {
+        Args: Record<string, never>;
+        Returns: Json;
+      };
+      delete_social_profile: {
+        Args: Record<string, never>;
+        Returns: Json;
+      };
+      send_friend_request: {
+        Args: { p_code: string };
+        Returns: Json;
+      };
+      respond_friend_request: {
+        Args: { p_from: string; p_accept: boolean };
+        Returns: Json;
+      };
+      remove_friend: {
+        Args: { p_other: string };
+        Returns: Json;
+      };
+      publish_shared_stats: {
+        Args: { p_payload: Json };
+        Returns: Json;
+      };
+      publish_shared_session: {
+        Args: { p_session_id: string; p_payload: Json };
+        Returns: Json;
+      };
+      unpublish_shared_session: {
+        Args: { p_session_id: string };
+        Returns: Json;
+      };
+      list_friends: {
+        Args: Record<string, never>;
+        Returns: Json;
+      };
+      friend_profile: {
+        Args: { p_user: string };
+        Returns: Json;
+      };
+      friends_feed: {
+        Args: { p_before?: string | null; p_before_id?: string | null; p_limit?: number };
+        Returns: Json;
+      };
+      react: {
+        Args: { p_session: string; p_on: boolean };
+        Returns: Json;
+      };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;

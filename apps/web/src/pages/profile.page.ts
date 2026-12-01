@@ -207,6 +207,9 @@ export function rewardBadgeClass(unlocked: boolean): string {
     : 'bg-kinetic-elevated text-gray-500';
 }
 
+// Section « Amis et partage » : composant imbriqué, enregistré avec la page (page-components.ts).
+export { friendsSharing } from '../components/friends-sharing';
+
 export function profile() {
   return {
     get levelRingStyle(): string {

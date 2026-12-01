@@ -9,6 +9,10 @@
 import { STORAGE_KEYS } from '@kinetic/core';
 
 export const DEEP_LINK_PREFIX = 'com.lamajoker.kinetic://open/';
+/** Invitation d'un ami : `com.lamajoker.kinetic://amis?invite=CODE` (page Amis). */
+export const FRIEND_INVITE_PREFIX = 'com.lamajoker.kinetic://amis';
+/** Code d'invitation lisible dans un lien (alphabet sans ambiguïté, tiret toléré). */
+const INVITE_PARAM = /[?&](?:invite|code)=([23456789A-Za-z-]{8,9})(?:[&#]|$)/;
 
 /** Action déclenchée par un raccourci, en plus d'ouvrir la page. */
 export type ShortcutAction = 'start-today' | 'log-weight' | 'add-water' | 'checkin';
@@ -41,6 +45,11 @@ export function shortcutUrl(slug: string): string {
  * lien, dont le retour de connexion (com.lamajoker.kinetic://auth-callback…).
  */
 export function parseDeepLink(url: string): DeepLink | null {
+  if (url === FRIEND_INVITE_PREFIX || /^com\.lamajoker\.kinetic:\/\/amis[/?#]/.test(url)) {
+    // Seul un code au bon format est transmis à la page ; le reste du lien est ignoré.
+    const code = INVITE_PARAM.exec(url)?.[1]?.replace('-', '').toUpperCase();
+    return { route: code ? `/amis?invite=${code}` : '/amis', action: null };
+  }
   if (!url.startsWith(DEEP_LINK_PREFIX)) return null;
   const page = url.slice(DEEP_LINK_PREFIX.length).split(/[?#]/)[0] ?? '';
   if (!/^[a-z][a-z-]*$/.test(page)) return { route: '/', action: null };

@@ -41,6 +41,7 @@ export const PAGE_COMPONENTS: Record<string, () => Promise<ComponentMap>> = {
     Promise.all([import('./pages/profile.page'), import('./components/native-extras')]).then(
       ([m, n]) => ({
         profile: m.profile,
+        friendsSharing: m.friendsSharing,
         appShortcuts: n.appShortcuts,
         appIconPicker: n.appIconPicker,
       }),
@@ -80,6 +81,10 @@ export const PAGE_COMPONENTS: Record<string, () => Promise<ComponentMap>> = {
     import('./pages/timers.page').then((m) => ({ timersPage: m.timersPage })),
   './pages/vitalite.html': () =>
     import('./components/wellness').then((m) => ({ formHistory: m.formHistory })),
+  './pages/friends.html': () =>
+    import('./pages/friends.page').then((m) => ({ friendsPage: m.friendsPage })),
+  './pages/friend.html': () =>
+    import('./pages/friend.page').then((m) => ({ friendPage: m.friendPage })),
   './pages/template-editor.html': () =>
     import('./pages/template-editor.page').then((m) => ({ templateEditor: m.templateEditor })),
 };

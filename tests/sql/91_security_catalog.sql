@@ -49,6 +49,7 @@ select t.eq((select string_agg(relname || ':' || priv, ',' order by relname, pri
              where rolname = 'authenticated'),
   'daily_logs:SELECT,entitlements:SELECT,profiles:SELECT,'
   || 'push_subscriptions:DELETE,push_subscriptions:INSERT,push_subscriptions:SELECT,push_subscriptions:UPDATE,'
+  || 'shared_sessions:SELECT,shared_stats:SELECT,social_profiles:SELECT,'
   || 'sync_meta:SELECT,user_stats:SELECT,'
   || 'user_storage:DELETE,user_storage:INSERT,user_storage:SELECT,user_storage:UPDATE,'
   || 'user_storage_delta:SELECT,user_storage_usage:SELECT',
@@ -104,16 +105,31 @@ select t.eq((select string_agg(sig, ',') from pub_funcs p, aclexplode(coalesce(
   null, 'PUBLIC : aucune fonction de public exécutable');
 select t.eq((select string_agg(sig, ',' order by sig) from pub_funcs
              where has_function_privilege('authenticated', oid, 'EXECUTE')),
-  'get_changes_since(timestamp with time zone),keep_alive(),'
+  'delete_social_profile(),ensure_social_profile(text,text,text),friend_profile(uuid),'
+  || 'friends_feed(timestamp with time zone,uuid,integer),'
+  || 'get_changes_since(timestamp with time zone),keep_alive(),list_friends(),'
+  || 'publish_shared_session(text,jsonb),publish_shared_stats(jsonb),react(uuid,boolean),'
+  || 'regenerate_invite_code(),remove_friend(uuid),respond_friend_request(uuid,boolean),'
+  || 'send_friend_request(text),set_social_visibility(text),'
   || 'sync_delete_all(),sync_lock_self(),sync_pull(timestamp with time zone,text,integer),'
   || 'sync_pull_v2(timestamp with time zone,text,integer),sync_push(jsonb),sync_usage(),'
-  || 'upsert_daily_log(date,integer,integer,integer,jsonb),'
+  || 'unpublish_shared_session(text),upsert_daily_log(date,integer,integer,integer,jsonb),'
   || 'user_storage_max_bytes(),user_storage_max_keys(),user_storage_max_value_bytes()',
   'authenticated : exactement la liste blanche de fonctions');
 select t.eq((select string_agg(sig, ',' order by sig) from pub_funcs
              where prosecdef and has_function_privilege('authenticated', oid, 'EXECUTE')),
-  'sync_lock_self(),upsert_daily_log(date,integer,integer,integer,jsonb)',
-  'SECURITY DEFINER exposées aux clients : seulement sync_lock_self et upsert_daily_log (auth.uid() interne)');
+  'delete_social_profile(),ensure_social_profile(text,text,text),friend_profile(uuid),'
+  || 'friends_feed(timestamp with time zone,uuid,integer),list_friends(),'
+  || 'publish_shared_session(text,jsonb),publish_shared_stats(jsonb),react(uuid,boolean),'
+  || 'regenerate_invite_code(),remove_friend(uuid),respond_friend_request(uuid,boolean),'
+  || 'send_friend_request(text),set_social_visibility(text),sync_lock_self(),'
+  || 'unpublish_shared_session(text),upsert_daily_log(date,integer,integer,integer,jsonb)',
+  'SECURITY DEFINER exposées aux clients : sync_lock_self, upsert_daily_log et les RPC amis de 012 (auth.uid() interne)');
+select t.eq((select string_agg(sig, ',' order by sig) from pub_funcs
+             where prosecdef and has_function_privilege('authenticated', oid, 'EXECUTE')
+               and (select prosrc from pg_proc where oid = pub_funcs.oid) !~ 'social_require_uid\(\)'
+               and sig not in ('sync_lock_self()', 'upsert_daily_log(date,integer,integer,integer,jsonb)')),
+  null, 'RPC amis exposées : toutes exigent auth.uid() (social_require_uid)');
 
 -- search_path fixé et sûr sur CHAQUE SECURITY DEFINER (public et autres schémas applicatifs).
 create temp view definer_paths as
@@ -142,8 +158,19 @@ select t.eq((select string_agg(sig || '=' || path, ',') from definer_paths
 select t.eq((select string_agg(sig, ',') from pub_funcs
              where prosecdef and 'uuid'::regtype::oid = any (proargtypes::oid[])
                and (has_function_privilege('anon', oid, 'EXECUTE')
-                    or has_function_privilege('authenticated', oid, 'EXECUTE'))),
-  null, 'SECURITY DEFINER avec paramètre utilisateur : service_role seulement');
+                    or has_function_privilege('authenticated', oid, 'EXECUTE'))
+               -- 012 : l'uuid désigne la CIBLE (ami, séance), l'appelant est toujours
+               -- auth.uid() et l'accès est conditionné par l'amitié (tests 98).
+               and sig not in ('friend_profile(uuid)', 'friends_feed(timestamp with time zone,uuid,integer)',
+                               'react(uuid,boolean)', 'remove_friend(uuid)',
+                               'respond_friend_request(uuid,boolean)')),
+  null, 'SECURITY DEFINER avec paramètre utilisateur : service_role seulement (hors RPC amis revues)');
+select t.ok(not has_function_privilege('anon', 'public.friend_profile(uuid)', 'EXECUTE')
+        and not has_function_privilege('anon', 'public.react(uuid,boolean)', 'EXECUTE')
+        and not exists (select 1 from pub_funcs where sig like 'social\_%'
+                        and (has_function_privilege('authenticated', oid, 'EXECUTE')
+                             or has_function_privilege('anon', oid, 'EXECUTE'))),
+  'amis : RPC refusées à anon ; fonctions internes social_* non exécutables par les clients');
 
 -- ── Droits par défaut : un futur objet n'est ouvert à personne implicitement ──
 set role postgres;

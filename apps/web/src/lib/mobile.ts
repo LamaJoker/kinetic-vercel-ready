@@ -346,7 +346,13 @@ export async function handleOAuthCallback(supabase: SupabaseAuthLike, url: strin
  * rechargement).
  */
 async function navigateAfterCallback(failed: boolean): Promise<void> {
-  const target = failed ? '/login' : '/';
+  // Invitation d'un ami reçue avant la connexion : page Amis (lib/friends/state.ts).
+  let target = failed ? '/login' : '/';
+  try {
+    if (!failed && localStorage.getItem(STORAGE_KEYS.FRIENDS_PENDING_INVITE)) target = '/amis';
+  } catch {
+    /* accueil */
+  }
   debugLog(`SPA-nav to ${target}`);
   try {
     window.history.replaceState({}, '', target);

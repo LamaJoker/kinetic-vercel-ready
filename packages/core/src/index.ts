@@ -115,6 +115,8 @@ export * from './domain/gym-mode.domain.js';
 export * from './domain/text-size.domain.js';
 export * from './domain/first-run-tour.domain.js';
 export * from './domain/dated-log.domain.js';
+export * from './domain/qr.domain.js';
+export * from './domain/social-share.domain.js';
 
 // ─── Use Cases (orchestration) ────────────────────────────────
 export { completeTask_usecase } from './usecases/complete-task.usecase.js';

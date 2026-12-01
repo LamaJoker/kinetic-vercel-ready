@@ -76,6 +76,8 @@ type RouteKey =
   | '/minuteurs'
   | '/modele'
   | '/exercices'
+  | '/amis'
+  | '/ami'
   | '/legal/cgu'
   | '/legal/confidentialite';
 
@@ -103,6 +105,8 @@ const ROUTES: Record<RouteKey, string> = {
   '/minuteurs': './pages/timers.html',
   '/modele': './pages/template-editor.html',
   '/exercices': './pages/template-editor.html',
+  '/amis': './pages/friends.html',
+  '/ami': './pages/friend.html',
   '/legal/cgu': './pages/legal-cgu.html',
   '/legal/confidentialite': './pages/legal-confidentialite.html',
 };

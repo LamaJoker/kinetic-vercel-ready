@@ -48,6 +48,29 @@ export { SupabaseStorage } from './supabase/SupabaseStorage.js';
 export { SupabaseSyncRemote, classifyCallError } from './supabase/SupabaseSyncRemote.js';
 export { SupabaseDailyLogSync, NoopDailyLogSync } from './supabase/SupabaseDailyLogSync.js';
 export { AuthRateLimiter, authRateLimiter } from './supabase/RateLimiter.js';
+// Amis (migration 012) : lot à part, chargé avec la page Amis (vite.config.ts).
+export {
+  FriendsRemote,
+  FriendsError,
+  toFriendsError,
+  friendsErrorMessage,
+} from './supabase/FriendsRemote.js';
+export type {
+  FriendsErrorKind,
+  FriendsRpcClient,
+  SocialProfile,
+  MyProfile,
+  FriendEntry,
+  FriendRequest,
+  FriendsList,
+  FriendProfile,
+  SharedSessionView,
+  FeedItem,
+  FeedCursor,
+  FeedPage,
+  SendRequestStatus,
+  SendRequestResult,
+} from './supabase/FriendsRemote.js';
 export {
   supabase,
   getAuthUser,

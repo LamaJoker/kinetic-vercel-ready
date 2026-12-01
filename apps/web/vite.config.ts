@@ -24,10 +24,15 @@ export function injectSwTokens(src: string, version: string, exerciseNames: stri
  */
 function injectSwVersion(): Plugin {
   const version = `kinetic-v${Date.now()}`;
+  // Dossier de sortie réel (`--outDir`, ex. dist-e2e-friends) : jamais le sw.js d'un autre build.
+  let outDir = resolve(__dirname, 'dist');
   return {
     name: 'inject-sw-version',
+    configResolved(config) {
+      outDir = resolve(config.root, config.build.outDir);
+    },
     async closeBundle() {
-      const swOut = resolve(__dirname, 'dist/sw.js');
+      const swOut = resolve(outDir, 'sw.js');
       try {
         const src = readFileSync(swOut, 'utf8');
         const names = readdirSync(resolve(__dirname, 'public/exercises'))
@@ -364,6 +369,21 @@ export const LAZY_CORE_MODULES = [
   'sync/merge-strategies',
 ];
 /** Modules de lib/ importés au démarrage ET par un lot à la demande (voir manualChunks). */
+/**
+ * Amis : tout dans UN lot à la demande (« lib-friends ») — pages, publication, section du
+ * Profil, client RPC, résumés et QR. Un seul fichier de plus à précharger, au lieu de six
+ * noms de lots listés dans le JS de démarrage. Aucun de ces modules n'importe statiquement
+ * le routeur (sinon il quitterait le lot de démarrage) : navigation par import().
+ */
+export const FRIENDS_MODULES = [
+  'apps/web/src/lib/friends/',
+  'apps/web/src/components/friends-sharing',
+  'apps/web/src/pages/friends.page',
+  'apps/web/src/pages/friend.page',
+  'packages/adapter-web/src/supabase/FriendsRemote',
+  'packages/core/src/domain/social-share.domain',
+  'packages/core/src/domain/qr.domain',
+];
 export const STARTUP_SHARED_LIBS = [
   'apps/web/src/lib/schema-version',
   'apps/web/src/lib/write-journal',
@@ -419,6 +439,7 @@ export default defineConfig({
             if (id.includes('@capacitor') || id.includes('@capgo')) return undefined;
             return 'vendor';
           }
+          if (FRIENDS_MODULES.some((m) => id.includes(m))) return 'lib-friends';
           // Domain layer (packages/core) — pure logic, peut être caché agressivement
           // Sauf les données et la logique propres à des écrans rares (LAZY_CORE_MODULES).
           if (id.includes('packages/core/')) {

@@ -1,5 +1,7 @@
 node_modules/
 dist/
+# Build E2E « amis connectés » (pnpm build:e2e:friends)
+apps/web/dist-e2e-friends/
 package-lock.json
 .vercel/
 .env

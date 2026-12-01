@@ -2970,6 +2970,10 @@ export function seances() {
         const deps = await getDeps();
         const next = this.sessions.filter((s) => s.id !== id);
         await deleteSessionFromStorage(deps.storage, id);
+        // Amis : la séance publiée est retirée (lib/friends/auto-publish.ts).
+        window.dispatchEvent(
+          new CustomEvent(STORAGE_KEYS.EVENT_SESSION_DELETED, { detail: { id } }),
+        );
         this.sessions = next;
         this.confirmDeleteId = null;
         this.expandedSessionId = null;

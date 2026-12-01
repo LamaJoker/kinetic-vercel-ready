@@ -448,3 +448,18 @@ window.addEventListener(STORAGE_KEYS.EVENT_SESSION_SAVED, () => {
     .then(({ requestPersistentStorage }) => requestPersistentStorage())
     .catch(() => undefined);
 });
+
+// Amis (lib/friends/auto-publish.ts) : résumés publiés après une séance enregistrée ou
+// supprimée, au démarrage et au retour du réseau. Module chargé seulement si le partage
+// est actif pour un compte sur cet appareil (jamais en invité).
+const friends = (e?: Event): void => {
+  try {
+    if (!localStorage.getItem(STORAGE_KEYS.FRIENDS_ACTIVE)) return;
+  } catch {
+    return;
+  }
+  void import('./lib/friends/auto-publish').then((m) => m.onFriendsDomEvent(e)).catch(() => 0);
+};
+for (const t of [STORAGE_KEYS.EVENT_SESSION_SAVED, STORAGE_KEYS.EVENT_SESSION_DELETED, 'online'])
+  window.addEventListener(t, friends);
+afterFirstRender(() => setTimeout(friends, 6000));

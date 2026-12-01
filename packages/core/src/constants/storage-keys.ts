@@ -222,6 +222,17 @@ export const STORAGE_KEYS = {
   TEXT_SIZE: 'kinetic:text-size' as const, // localStorage, 'system' | 'normal' | 'large' | 'xlarge' (défaut : system)
   FIRST_RUN_TOUR: 'kinetic:first-run-tour' as const, // localStorage, visite guidée : 'pending' | 'replay' | 'done'
 
+  // ─── Amis (docs/architecture/friends.md § 7) ───────────────────
+  /**
+   * localStorage : compte dont le partage avec les amis est actif sur cet appareil (id), ''
+   * sinon. Seul ce drapeau est lu au démarrage : sans lui, rien n'est chargé ni appelé.
+   */
+  FRIENDS_ACTIVE: 'kinetic:friends:active' as const,
+  /** localStorage, par compte : visibilité, dernière publication des stats, envois en attente. */
+  FRIENDS_STATE: (userId: string) => `kinetic:friends:state:${userId}` as const,
+  /** localStorage : code d'invitation reçu avant connexion ({ code, at }), proposé ensuite. */
+  FRIENDS_PENDING_INVITE: 'kinetic:friends:invite' as const,
+
   // ─── Schéma IDB & Diagnostics ─────────────────────────────────
   SCHEMA_VERSION: 'kinetic:schema-version' as const,
   SCHEMA_MIGRATION_LOCK: 'kinetic:schema-migration' as const,
@@ -240,6 +251,7 @@ export const STORAGE_KEYS = {
   EVENT_XP_UPDATED: 'kinetic:xp-updated' as const,
   EVENT_STREAK_UPDATED: 'kinetic:streak-updated' as const,
   EVENT_SESSION_SAVED: 'kinetic:session-saved' as const,
+  EVENT_SESSION_DELETED: 'kinetic:session-deleted' as const, // détail { id } (Séances › Supprimer)
   EVENT_ACTIVE_SESSION_CHANGED: 'kinetic:active-session-changed' as const, // bandeau « Séance en cours »
   EVENT_SYNC_FAILED: 'kinetic:sync-failed' as const,
   EVENT_SYNC_STATUS: 'kinetic:sync-status' as const, // état de synchro (SyncStatus), sync.md § 4.9

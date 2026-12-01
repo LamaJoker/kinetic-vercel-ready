@@ -773,6 +773,110 @@
     </label>
   </div>
 
+  <!-- Amis et partage (components/friends-sharing.ts, docs/architecture/friends.md) -->
+  <section x-data="friendsSharing" x-init="init()" aria-labelledby="friends-sharing-title">
+    <h2 id="friends-sharing-title" class="k-section mb-2.5">Amis et partage</h2>
+    <div class="k-list mb-2" data-testid="profile-friends">
+      <a href="/amis" class="k-row k-row-icon">
+        <span class="k-glyph bg-kinetic-electric" aria-hidden="true">🤝</span>
+        <span class="flex-1 min-w-0">
+          <span class="block text-base text-white">Amis</span>
+          <span
+            class="block text-xs text-gray-500"
+            x-show="status === 'ready'"
+            x-text="summary"
+          ></span>
+          <span class="block text-xs text-gray-500" x-show="status === 'none'">
+            Inviter un ami avec un code, voir ses séances
+          </span>
+          <span class="block text-xs text-gray-500" x-show="status === 'guest'">
+            Nécessite un compte connecté
+          </span>
+          <span
+            class="block text-xs text-gray-500"
+            x-show="status === 'offline'"
+            x-text="'Serveur injoignable · je partage : ' + localLabel"
+          ></span>
+        </span>
+        <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
+          <path
+            d="m1 1 6 6-6 6"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </a>
+      <template x-for="o in options" :key="o.value">
+        <button
+          type="button"
+          role="radio"
+          class="k-row w-full text-left"
+          x-show="status === 'ready'"
+          :aria-checked="isVisibility(o.value) ? 'true' : 'false'"
+          :disabled="busy"
+          @click="setVisibility(o.value)"
+        >
+          <span
+            class="w-5 h-5 flex-shrink-0 rounded-full border-2"
+            :class="isVisibility(o.value) ? 'border-kinetic-neon bg-kinetic-neon' : 'border-gray-500'"
+            aria-hidden="true"
+          ></span>
+          <span class="flex-1 min-w-0">
+            <span class="block text-base text-white" x-text="o.title"></span>
+            <span class="block text-xs text-gray-500" x-text="o.desc"></span>
+          </span>
+        </button>
+      </template>
+      <div class="k-row" x-show="status === 'ready'">
+        <span class="flex-1 min-w-0">
+          <span class="block text-base text-white">Code d’invitation</span>
+          <span class="block text-xs text-gray-500 tabular-nums" x-text="codeLabel"></span>
+        </span>
+        <button type="button" class="k-pill" x-show="!confirmRegen" @click="askRegen()">
+          Nouveau code
+        </button>
+        <button
+          type="button"
+          class="k-pill-accent"
+          x-show="confirmRegen"
+          :disabled="busy"
+          @click="regenerate()"
+        >
+          Confirmer
+        </button>
+        <button type="button" class="k-pill" x-show="confirmRegen" @click="cancelRegen()">
+          Annuler
+        </button>
+      </div>
+      <div class="k-row" x-show="status === 'ready'">
+        <span class="flex-1 min-w-0">
+          <span class="block text-base text-kinetic-electric">Quitter les amis</span>
+          <span class="block text-xs text-gray-500"
+            >Efface ton profil d’ami, tes amis et tout ce que tu partages</span
+          >
+        </span>
+        <button type="button" class="k-pill" x-show="!confirmLeave" @click="askLeave()">
+          Quitter
+        </button>
+        <button
+          type="button"
+          class="k-pill-accent"
+          x-show="confirmLeave"
+          :disabled="busy"
+          @click="leave()"
+        >
+          Confirmer
+        </button>
+        <button type="button" class="k-pill" x-show="confirmLeave" @click="cancelLeave()">
+          Annuler
+        </button>
+      </div>
+    </div>
+    <p class="text-xs text-gray-500 mb-8 px-1" x-text="neverShared"></p>
+  </section>
+
   <!-- Explorer -->
   <h2 class="k-section mb-2.5">Explorer</h2>
   <div class="k-list mb-8">

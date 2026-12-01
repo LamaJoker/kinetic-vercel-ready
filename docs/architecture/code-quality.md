@@ -54,8 +54,8 @@ synchro, core) est mesurée, elle.
 ## Budget des bundles (`scripts/check-bundle-size.mjs`)
 
 Seuils (gzip) : JS initial ≤ 130 KiB (ce que paie chaque ouverture de l'app), total JS
-≤ 350 KiB (écrans chargés à la demande compris, plus `sw.js`), gabarits de pages
-(`.txt`) ≤ 100 KiB, CSS ≤ 30 KiB, tout `dist` ≤ 3 MiB. Le script affiche aussi les
+≤ 400 KiB (écrans chargés à la demande compris, plus `sw.js`), gabarits de pages
+(`.txt`) ≤ 120 KiB, CSS ≤ 30 KiB, tout `dist` ≤ 3 MiB. Le script affiche aussi les
 10 plus gros fichiers JS : c'est par eux qu'il faut commencer quand un seuil approche.
 
 Novembre 2026, le total était plein (349,7 / 350). Économies réelles, sans changement
@@ -80,7 +80,12 @@ autotest iOS (activé à l'exécution par un fichier déposé par la CI dans le 
 production : il doit rester), données (glossaire, consignes, noms français) : déjà
 bien compressées par gzip, gain de quelques centaines d'octets pour beaucoup de risque.
 
-Le seuil du total reste 350 KiB : la marge retrouvée (environ 15 KiB) couvre plusieurs
+Décembre 2026 (système d'amis, accord explicite de l'utilisateur) : total JS relevé de
+350 à 400 KiB et gabarits de 100 à 120 KiB ; tout le code des amis est dans un seul lot
+à la demande (`lib-friends`, `FRIENDS_MODULES` dans `apps/web/vite.config.ts`), JS initial
++0,5 KiB seulement (120,5 → 120,9 KiB).
+
+Avant cela, le seuil du total restait 350 KiB : la marge retrouvée (environ 15 KiB) couvre plusieurs
 écrans. S'il faut le relever un jour, le faire après avoir cherché des économies, avec
 la raison en commentaire dans `BUDGETS` : le total compte les écrans à la demande, qui
 ne ralentissent pas l'ouverture ; celle-ci reste tenue par le seuil du JS initial.

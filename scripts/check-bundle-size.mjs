@@ -51,8 +51,15 @@ export const BUDGETS = {
   // 350 KiB : les écrans à la demande sont dans l'app et ne ralentissent pas l'ouverture).
   // Avant de le relever : chercher des économies (docs/architecture/code-quality.md,
   // section « Budget des bundles »).
-  totalJsGzip: 350 * 1024,
-  totalTemplatesGzip: 100 * 1024, // 100 KiB gzip de gabarits de pages (.txt)
+  // Décembre 2026 : relevé de 350 à 400 KiB (accord explicite de l'utilisateur) pour le
+  // système d'amis (pages Amis / Ami, publication des résumés, client RPC, encodeur QR :
+  // ~14 KiB gzip), entièrement chargé à la demande dans le lot « lib-friends » — le JS
+  // initial n'a pris que +0,5 KiB. Le total était déjà à 345,4 / 350 avant cet ajout.
+  totalJsGzip: 400 * 1024,
+  // Gabarits de pages (.txt) : relevé de 100 à 120 KiB en décembre 2026 (accord explicite
+  // de l'utilisateur) pour les pages Amis / Ami et la section « Amis et partage » du Profil
+  // (~6,6 KiB gzip) ; téléchargés à l'affichage, hors démarrage. Avant : 98,6 / 100.
+  totalTemplatesGzip: 120 * 1024,
   totalCssGzip: 30 * 1024, // 30 KiB gzip pour tout le CSS
 };
 

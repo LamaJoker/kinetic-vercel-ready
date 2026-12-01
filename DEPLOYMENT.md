@@ -20,7 +20,7 @@ kinetic/
 ├── packages/
 │   ├── core/                        # Domaine pur + ports + use-cases (0 dep externe)
 │   └── adapter-web/                 # Impls : IdbStorage, Supabase, …
-├── supabase/migrations/             # 001 → 009 (à appliquer dans l'ordre)
+├── supabase/migrations/             # 001 → 012 (à appliquer dans l'ordre)
 ├── supabase/functions/              # Edge Functions (ai-coach, send-push, report-error)
 ├── tests/{domain,usecases,unit,integration,e2e}/
 ├── vercel.json                      # Config déploiement
@@ -98,6 +98,7 @@ Ou via le **SQL Editor** du dashboard — coller dans l'ordre :
 5. `supabase/migrations/009_sync_entitlements_hardening.sql` — **obligatoire** : RPC `sync_pull` (delta sync sur horloge serveur), quota corrigé, table `entitlements`, quota IA atomique, `keep_alive`
 6. `supabase/migrations/010_sync_reliability.sql` — **obligatoire** : synchronisation fiable (voir `docs/architecture/sync.md`)
 7. `supabase/migrations/011_security_hardening.sql` — **obligatoire, après 010** : RLS partout, droits minimaux, quotas IA / rate limit pour les fonctions Edge (voir `docs/architecture/security.md`, section « Mise en production »)
+8. `supabase/migrations/012_friends.sql` — **après 011** (non destructive, rejouable) : système d'amis (profils sociaux, amitiés, résumés partagés, réactions ; voir `docs/architecture/friends.md`). Sans elle, la page Amis affiche « Les amis ne sont pas encore disponibles sur ce serveur » et rien d'autre ne change. Si 011 est rejouée plus tard, **rejouer 012 ensuite** (011 remet à zéro les droits de tout `public`).
 
 La migration 003 ferme 5 vulnérabilités :
 
@@ -164,7 +165,7 @@ Toutes les variables, leurs valeurs par défaut et le comportement en échec fer
 
 ## Checklist pré-production
 
-- [ ] Migrations 001 → 011 appliquées dans l'ordre (010 puis 011), **avant** le déploiement des fonctions Edge : elles appellent `consume_rate_limit` / `consume_ai_quota` (créées par 011) et répondent 503 tant qu'elles manquent (échec fermé, suppression de compte comprise)
+- [ ] Migrations 001 → 012 appliquées dans l'ordre (010, 011 puis 012), **avant** le déploiement des fonctions Edge : elles appellent `consume_rate_limit` / `consume_ai_quota` (créées par 011) et répondent 503 tant qu'elles manquent (échec fermé, suppression de compte comprise)
 - [ ] Secret `ALLOWED_ORIGINS` défini (domaine Vercel, `capacitor://localhost`, `https://localhost`) et `RATE_LIMIT_SECRET`
 - [ ] Variables `VITE_SUPABASE_*` configurées dans Vercel
 - [ ] Redirect URL OAuth enregistrée côté Supabase pour chaque provider et chaque domaine (prod + preview)

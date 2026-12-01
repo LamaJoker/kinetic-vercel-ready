@@ -144,10 +144,13 @@ test.describe('Historique complet des séances', () => {
     await expect(templateHeads(page)).toHaveCount(1);
     await expect(templateHeads(page)).toContainText(`${label} · ${count} séances`);
 
-    // Calendrier : seulement les séances du filtre (mois en cours).
+    // Calendrier : seulement les séances du filtre. Mois précédent : toujours complet dans
+    // la démo (8 semaines), alors que le mois en cours peut être vide (le 1er du mois).
     await page.getByRole('button', { name: 'Calendrier' }).click();
     const cal = page.getByRole('region', { name: 'Calendrier des séances' });
     await expect(cal).toBeVisible();
+    await page.getByRole('button', { name: 'Mois précédent' }).click();
+    await expect.poll(() => cal.locator('[aria-label*="séance"]').count()).toBeGreaterThan(0);
     const filteredDays = await cal.locator('[aria-label*="séance"]').count();
     await filters(page)
       .getByRole('button', { name: /^Tous · / })

@@ -148,3 +148,29 @@ describe('waterShortcutMessage', () => {
     );
   });
 });
+
+describe('parseDeepLink : invitation d’un ami', () => {
+  it('ouvre la page Amis avec le code', () => {
+    expect(parseDeepLink('com.lamajoker.kinetic://amis?invite=abcd-2345')).toEqual({
+      route: '/amis?invite=ABCD2345',
+      action: null,
+    });
+    expect(parseDeepLink('com.lamajoker.kinetic://amis/?code=ABCD2345&x=1')).toEqual({
+      route: '/amis?invite=ABCD2345',
+      action: null,
+    });
+  });
+
+  it('ignore un code invalide ou un paramètre piégé', () => {
+    expect(parseDeepLink('com.lamajoker.kinetic://amis')).toEqual({ route: '/amis', action: null });
+    expect(parseDeepLink('com.lamajoker.kinetic://amis?invite=<script>')).toEqual({
+      route: '/amis',
+      action: null,
+    });
+    expect(parseDeepLink('com.lamajoker.kinetic://amis?invite=ABCD2345%2F..')).toEqual({
+      route: '/amis',
+      action: null,
+    });
+    expect(parseDeepLink('com.lamajoker.kinetic://amisx?invite=ABCD2345')).toBeNull();
+  });
+});

@@ -3,6 +3,7 @@ export { SupabaseStorage } from './SupabaseStorage.js';
 export { SupabaseSyncRemote } from './SupabaseSyncRemote.js';
 export { SupabaseDailyLogSync, NoopDailyLogSync } from './SupabaseDailyLogSync.js';
 export { AuthRateLimiter, authRateLimiter } from './RateLimiter.js';
+export { FriendsRemote, FriendsError, friendsErrorMessage } from './FriendsRemote.js';
 export {
   supabase,
   getAuthUser,

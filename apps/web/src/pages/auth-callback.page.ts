@@ -20,6 +20,7 @@
  *        afin que l'APK prenne la main (Intent filter Android)
  *     4. Sinon (web) → naviguer vers /
  */
+import { STORAGE_KEYS } from '@kinetic/core';
 import { Capacitor } from '@capacitor/core';
 import { APP_AUTH_CALLBACK_DEEP_LINK, supabase } from '@kinetic/adapters-web';
 import {
@@ -393,8 +394,15 @@ export function authCallback() {
       rememberOAuthProvider(null);
       // Effacer le hash OAuth de la barre d'adresse proprement AVANT de naviguer
       // → évite une boucle si l'utilisateur fait "retour arrière"
-      window.history.replaceState({}, '', '/');
-      // Déclencher le router SPA (équivalent de navigate('/'))
+      // Invitation d'un ami reçue avant la connexion (lib/friends/state.ts) : page Amis.
+      let target = '/';
+      try {
+        if (localStorage.getItem(STORAGE_KEYS.FRIENDS_PENDING_INVITE)) target = '/amis';
+      } catch {
+        /* stockage indisponible : accueil */
+      }
+      window.history.replaceState({}, '', target);
+      // Déclencher le router SPA (équivalent de navigate(target))
       window.dispatchEvent(new PopStateEvent('popstate'));
     },
 

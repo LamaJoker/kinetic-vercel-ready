@@ -160,6 +160,7 @@ export default [
     ignores: [
       'dist/**',
       '**/dist/**',
+      'apps/web/dist-e2e-friends/**',
       '**/node_modules/**',
       'apps/web/android/**',
       'apps/web/ios/**',

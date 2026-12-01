@@ -1,0 +1,484 @@
+<div x-data="friendsPage" x-init="init()" class="max-w-md mx-auto px-4 pt-8 pb-8">
+  <div class="k-nav">
+    <a href="/profile" class="k-back" aria-label="Retour au profil">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2.4"
+          d="M15 19l-7-7 7-7"
+        />
+      </svg>
+    </a>
+    <div class="flex-1 min-w-0">
+      <h1 data-large-title class="font-display font-bold text-white">Amis</h1>
+      <p class="text-gray-500">Motivez-vous ensemble, sans rien dévoiler par défaut</p>
+    </div>
+    <button
+      type="button"
+      class="k-pill-accent"
+      x-show="status === 'ready'"
+      @click="openInvite()"
+      data-testid="friends-invite"
+    >
+      Inviter
+    </button>
+  </div>
+
+  <!-- Chargement -->
+  <div x-show="status === 'loading'" class="space-y-3" aria-busy="true" aria-label="Chargement">
+    <div class="k-skeleton h-20 rounded-2xl"></div>
+    <div class="k-skeleton h-32 rounded-2xl"></div>
+    <div class="k-skeleton h-32 rounded-2xl"></div>
+  </div>
+
+  <!-- Compte requis -->
+  <section x-show="status === 'guest'" class="k-card text-center" data-testid="friends-guest">
+    <p class="text-5xl" aria-hidden="true">🤝</p>
+    <h2 class="mt-3 text-xl font-bold text-white">Un compte est nécessaire</h2>
+    <p class="mt-2 text-sm text-gray-400 leading-relaxed">
+      Les amis passent par le cloud : pour ajouter quelqu’un et voir ses séances, connecte-toi. En
+      mode invité, tes données restent uniquement sur cet appareil et rien n’est partagé.
+    </p>
+    <p class="mt-3 text-sm text-kinetic-neon" x-show="hadInvite">
+      Une invitation t’attend : elle te sera proposée après la connexion.
+    </p>
+    <a href="/login" class="k-btn-primary mt-5 inline-flex items-center justify-center w-full">
+      Se connecter
+    </a>
+  </section>
+
+  <!-- Erreur -->
+  <section x-show="status === 'error'" class="k-empty" role="alert">
+    <p x-text="errorText"></p>
+    <p class="text-sm text-gray-500 mt-1.5" x-show="offline">
+      Les amis ont besoin du réseau. Tes séances restent enregistrées sur l’appareil.
+    </p>
+    <button type="button" class="k-pill mt-4" @click="retry()">Réessayer</button>
+  </section>
+
+  <!-- Premier réglage -->
+  <section x-show="status === 'setup'" data-testid="friends-setup">
+    <div class="k-card mb-3">
+      <h2 class="text-lg font-bold text-white">Ton profil d’ami</h2>
+      <p class="text-sm text-gray-400 mt-1">
+        Pas de recherche publique : seuls ceux à qui tu donnes ton code peuvent te demander en ami,
+        et tu choisis d’accepter.
+      </p>
+      <div class="mt-4 flex items-center gap-3">
+        <span
+          class="w-14 h-14 flex-shrink-0 rounded-full flex items-center justify-center text-2xl ring-1 ring-white/10"
+          :style="setupAvatarStyle"
+          aria-hidden="true"
+          x-text="emojiInput"
+        ></span>
+        <label class="flex-1 min-w-0">
+          <span class="k-label">Pseudo (visible par tes amis)</span>
+          <input
+            x-model="handleInput"
+            maxlength="24"
+            autocomplete="nickname"
+            class="k-field"
+            placeholder="Ex. Léa"
+            enterkeyhint="done"
+            @keydown.enter.prevent="createProfile()"
+            data-testid="friends-handle"
+          />
+        </label>
+      </div>
+      <p class="text-xs text-kinetic-electric mt-1.5" x-show="handleHint" x-text="handleHint"></p>
+      <p class="k-label mt-4">Avatar</p>
+      <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="Avatar">
+        <template x-for="e in emojis" :key="e">
+          <button
+            type="button"
+            role="radio"
+            class="w-10 h-10 rounded-full text-xl bg-kinetic-elevated active:scale-95 transition"
+            :class="emojiInput === e ? 'ring-2 ring-kinetic-neon' : ''"
+            :aria-checked="emojiInput === e ? 'true' : 'false'"
+            @click="pickEmoji(e)"
+            x-text="e"
+          ></button>
+        </template>
+      </div>
+      <p class="k-label mt-4">Couleur</p>
+      <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="Couleur de l’avatar">
+        <template x-for="c in colors" :key="c">
+          <button
+            type="button"
+            role="radio"
+            class="w-8 h-8 rounded-full active:scale-95 transition"
+            :class="colorInput === c ? 'ring-2 ring-offset-2 ring-offset-kinetic-surface ring-white' : ''"
+            :style="colorStyle(c)"
+            :aria-checked="colorInput === c ? 'true' : 'false'"
+            :aria-label="'Couleur ' + c"
+            @click="pickColor(c)"
+          ></button>
+        </template>
+      </div>
+    </div>
+
+    <h2 class="k-section mb-2.5">Ce que tes amis peuvent voir</h2>
+    <div class="k-list mb-2" role="radiogroup" aria-label="Confidentialité">
+      <template x-for="o in visibilityOptions" :key="o.value">
+        <button
+          type="button"
+          role="radio"
+          class="k-row w-full text-left"
+          :aria-checked="visibilityInput === o.value ? 'true' : 'false'"
+          @click="pickVisibility(o.value)"
+        >
+          <span
+            class="w-5 h-5 flex-shrink-0 rounded-full border-2"
+            :class="visibilityInput === o.value ? 'border-kinetic-neon bg-kinetic-neon' : 'border-gray-500'"
+            aria-hidden="true"
+          ></span>
+          <span class="flex-1 min-w-0">
+            <span class="block text-base text-white" x-text="o.title"></span>
+            <span class="block text-xs text-gray-500" x-text="o.desc"></span>
+          </span>
+        </button>
+      </template>
+    </div>
+    <p class="text-xs text-gray-500 mb-5" x-text="neverShared"></p>
+    <p
+      class="text-sm text-kinetic-electric mb-3"
+      role="alert"
+      x-show="setupError"
+      x-text="setupError"
+    ></p>
+    <button
+      type="button"
+      class="k-btn-primary"
+      :disabled="saving"
+      @click="createProfile()"
+      data-testid="friends-create"
+    >
+      <span x-show="!saving">Créer mon profil d’ami</span>
+      <span x-show="saving">Création…</span>
+    </button>
+    <p class="text-xs text-gray-500 mt-3 text-center">
+      Modifiable à tout moment dans Profil › Amis et partage.
+    </p>
+  </section>
+
+  <!-- Prêt -->
+  <section x-show="status === 'ready'" data-testid="friends-ready">
+    <p
+      class="k-card mb-3 text-sm text-kinetic-electric"
+      role="status"
+      x-show="errorText"
+      x-text="errorText"
+    ></p>
+
+    <!-- Invitation reçue -->
+    <div class="k-card mb-3" x-show="pendingCode" data-testid="friends-pending-invite">
+      <p class="text-base font-semibold text-white">Invitation reçue</p>
+      <p class="text-sm text-gray-400 mt-1">
+        Envoyer une demande d’ami au code
+        <span
+          class="font-semibold text-white tabular-nums whitespace-nowrap"
+          x-text="pendingCodeLabel"
+        ></span>
+        ? La personne devra l’accepter.
+      </p>
+      <div class="mt-3 flex gap-2">
+        <button type="button" class="k-pill-accent" :disabled="sending" @click="acceptPending()">
+          Envoyer la demande
+        </button>
+        <button type="button" class="k-pill" @click="dismissPending()">Plus tard</button>
+      </div>
+    </div>
+
+    <!-- Moi -->
+    <div class="k-card mb-3 flex items-center gap-3">
+      <span
+        class="w-12 h-12 flex-shrink-0 rounded-full flex items-center justify-center text-2xl"
+        :style="avatarStyle(me)"
+        aria-hidden="true"
+        x-text="me ? me.avatar_emoji : ''"
+      ></span>
+      <span class="flex-1 min-w-0">
+        <span
+          class="block text-base font-semibold text-white truncate"
+          x-text="me ? me.handle : ''"
+        ></span>
+        <span class="block text-xs text-gray-500" x-text="'Je partage : ' + visibilityLabel"></span>
+      </span>
+      <button type="button" class="k-pill" @click="openPrivacy()">Réglage</button>
+    </div>
+    <p class="text-xs text-gray-500 mb-5 px-1" x-show="sharesNothing">
+      Tu ne partages rien : tes amis voient seulement ton pseudo et ton avatar.
+    </p>
+    <div class="mb-5" aria-hidden="true" x-show="!sharesNothing"></div>
+
+    <!-- Demandes reçues -->
+    <template x-if="incoming.length > 0">
+      <div>
+        <h2 class="k-section mb-2.5">Demandes reçues</h2>
+        <div class="k-list mb-5">
+          <template x-for="r in incoming" :key="r.user_id">
+            <div class="k-row">
+              <span
+                class="w-10 h-10 flex-shrink-0 rounded-full flex items-center justify-center text-xl"
+                :style="avatarStyle(r)"
+                aria-hidden="true"
+                x-text="r.avatar_emoji"
+              ></span>
+              <span class="flex-1 min-w-0 text-base text-white truncate" x-text="r.handle"></span>
+              <button
+                type="button"
+                class="k-pill-accent"
+                :disabled="isBusy(r.user_id)"
+                @click="accept(r)"
+              >
+                Accepter
+              </button>
+              <button
+                type="button"
+                class="k-pill"
+                :disabled="isBusy(r.user_id)"
+                @click="decline(r)"
+              >
+                Refuser
+              </button>
+            </div>
+          </template>
+        </div>
+      </div>
+    </template>
+
+    <!-- Amis -->
+    <h2 class="k-section mb-2.5">Mes amis</h2>
+    <div class="k-empty mb-5" x-show="friends.length === 0">
+      <p>Pas encore d’amis</p>
+      <p class="text-sm text-gray-500 mt-1.5">
+        Partage ton code ou ton lien : ton ami l’ouvre, et tu acceptes sa demande (ou lui la
+        tienne).
+      </p>
+      <button type="button" class="k-pill-accent mt-4" @click="openInvite()">Inviter un ami</button>
+    </div>
+    <div class="k-list mb-5" x-show="friends.length > 0">
+      <template x-for="f in friends" :key="f.user_id">
+        <a :href="friendHref(f.user_id)" class="k-row">
+          <span
+            class="w-10 h-10 flex-shrink-0 rounded-full flex items-center justify-center text-xl"
+            :style="avatarStyle(f)"
+            aria-hidden="true"
+            x-text="f.avatar_emoji"
+          ></span>
+          <span class="flex-1 min-w-0">
+            <span class="block text-base text-white truncate" x-text="f.handle"></span>
+            <span class="block text-xs text-gray-500" x-text="friendVisibility(f)"></span>
+          </span>
+          <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
+            <path
+              d="m1 1 6 6-6 6"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </a>
+      </template>
+    </div>
+
+    <!-- Demandes envoyées -->
+    <template x-if="outgoing.length > 0">
+      <div>
+        <h2 class="k-section mb-2.5">Demandes envoyées</h2>
+        <div class="k-list mb-5">
+          <template x-for="r in outgoing" :key="r.user_id">
+            <div class="k-row">
+              <span
+                class="w-10 h-10 flex-shrink-0 rounded-full flex items-center justify-center text-xl"
+                :style="avatarStyle(r)"
+                aria-hidden="true"
+                x-text="r.avatar_emoji"
+              ></span>
+              <span class="flex-1 min-w-0">
+                <span class="block text-base text-white truncate" x-text="r.handle"></span>
+                <span class="block text-xs text-gray-500">En attente de sa réponse</span>
+              </span>
+              <button type="button" class="k-pill" :disabled="isBusy(r.user_id)" @click="cancel(r)">
+                Annuler
+              </button>
+            </div>
+          </template>
+        </div>
+      </div>
+    </template>
+
+    <!-- Fil -->
+    <h2 class="k-section mb-2.5">Dernières séances de tes amis</h2>
+    <p class="text-sm text-kinetic-electric mb-3" x-show="feedError" x-text="feedError"></p>
+    <div class="k-empty" x-show="!feedLoading && feed.length === 0 && !feedError">
+      <p>Rien pour l’instant</p>
+      <p class="text-sm text-gray-500 mt-1.5">
+        Les séances apparaissent ici quand tes amis choisissent de les partager.
+      </p>
+    </div>
+    <div class="space-y-3" data-testid="friends-feed">
+      <template x-for="item in feed" :key="item.id">
+        <article class="k-card">
+          <div class="flex items-center gap-3">
+            <span
+              class="w-9 h-9 flex-shrink-0 rounded-full flex items-center justify-center text-lg"
+              :style="avatarStyle(item)"
+              aria-hidden="true"
+              x-text="item.avatar_emoji"
+            ></span>
+            <a :href="friendHref(item.user_id)" class="flex-1 min-w-0">
+              <span
+                class="block text-sm font-semibold text-white truncate"
+                x-text="item.handle"
+              ></span>
+              <span class="block text-xs text-gray-500" x-text="dayLabel(item.started_at)"></span>
+            </a>
+          </div>
+          <p class="mt-3 text-base font-semibold text-white" x-text="item.session.name"></p>
+          <p
+            class="text-xs text-gray-500"
+            x-show="templateLine(item)"
+            x-text="templateLine(item)"
+          ></p>
+          <p class="text-sm text-gray-400 mt-1 tabular-nums" x-text="sessionLine(item)"></p>
+          <ul class="mt-2 space-y-0.5">
+            <template x-for="ex in topExercises(item)" :key="ex.name">
+              <li class="text-sm text-gray-300 flex justify-between gap-3">
+                <span class="truncate" x-text="ex.name"></span>
+                <span
+                  class="text-gray-500 tabular-nums flex-shrink-0"
+                  x-text="exerciseLine(ex)"
+                ></span>
+              </li>
+            </template>
+          </ul>
+          <button
+            type="button"
+            class="mt-3"
+            :class="item.reacted_by_me ? 'k-pill-accent' : 'k-pill'"
+            :aria-pressed="item.reacted_by_me ? 'true' : 'false'"
+            :aria-label="reactLabel(item)"
+            @click="toggleReact(item)"
+          >
+            <span aria-hidden="true">💪</span>
+            <span class="tabular-nums" x-text="item.reactions"></span>
+          </button>
+        </article>
+      </template>
+    </div>
+    <div class="mt-4 text-center" x-show="feedNext">
+      <button type="button" class="k-pill" :disabled="feedLoading" @click="loadMore()">
+        <span x-show="!feedLoading">Voir plus</span>
+        <span x-show="feedLoading">…</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- Feuille : inviter -->
+  <div
+    x-show="showInvite"
+    class="k-backdrop fixed"
+    @click.self="closeInvite()"
+    @keydown.escape.window="closeInvite()"
+    style="display: none"
+  >
+    <div class="k-sheet" role="dialog" aria-modal="true" aria-labelledby="invite-title">
+      <h2 id="invite-title" class="text-xl font-bold text-white text-center">Inviter un ami</h2>
+      <p class="text-sm text-gray-400 text-center mt-1">
+        Ton ami ouvre le lien ou scanne le QR code, puis tu acceptes sa demande.
+      </p>
+      <div
+        class="mt-4 mx-auto w-44 h-44 rounded-2xl overflow-hidden bg-white p-1"
+        x-show="shareUrl"
+        x-svg="qrSvg()"
+      ></div>
+      <p class="mt-4 text-center text-xs text-gray-500">Mon code</p>
+      <p
+        class="text-center font-display text-3xl font-bold tracking-widest text-white tabular-nums"
+        x-text="myCodeLabel"
+        data-testid="friends-my-code"
+      ></p>
+      <div class="mt-4 grid grid-cols-2 gap-2">
+        <button type="button" class="k-btn-primary" @click="shareInvite()">Partager</button>
+        <button type="button" class="k-btn-2" @click="copyCode()">Copier le code</button>
+      </div>
+      <p class="mt-3 text-[11px] text-gray-500 break-all" x-show="webLink" x-text="webLink"></p>
+      <p class="text-[11px] text-gray-500 break-all" x-text="appLink"></p>
+
+      <label class="k-label mt-6" for="friend-code">Tu as le code d’un ami ?</label>
+      <div class="flex gap-2">
+        <input
+          id="friend-code"
+          x-model="codeInput"
+          maxlength="12"
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck="false"
+          placeholder="XXXX-XXXX"
+          enterkeyhint="send"
+          @keydown.enter.prevent="sendCode()"
+          class="k-field flex-1 uppercase tracking-widest"
+          data-testid="friends-code-input"
+        />
+        <button
+          type="button"
+          class="k-pill-accent h-auto"
+          :disabled="sending || !codeValid"
+          @click="sendCode()"
+        >
+          Envoyer
+        </button>
+      </div>
+      <p
+        class="text-sm mt-2 text-gray-300"
+        role="status"
+        x-show="sendMessage"
+        x-text="sendMessage"
+      ></p>
+      <button type="button" class="k-btn-2 mt-5" @click="closeInvite()">Fermer</button>
+    </div>
+  </div>
+
+  <!-- Feuille : confidentialité -->
+  <div
+    x-show="showPrivacy"
+    class="k-backdrop fixed"
+    @click.self="closePrivacy()"
+    @keydown.escape.window="closePrivacy()"
+    style="display: none"
+  >
+    <div class="k-sheet" role="dialog" aria-modal="true" aria-labelledby="privacy-title">
+      <h2 id="privacy-title" class="text-xl font-bold text-white">Ce que tes amis voient</h2>
+      <p class="text-sm text-gray-400 mt-1">
+        En baissant le réglage, ce qui était partagé est effacé du serveur.
+      </p>
+      <div class="k-list mt-4" role="radiogroup" aria-label="Confidentialité">
+        <template x-for="o in visibilityOptions" :key="o.value">
+          <button
+            type="button"
+            role="radio"
+            class="k-row w-full text-left"
+            :aria-checked="isVisibility(o.value) ? 'true' : 'false'"
+            :disabled="privacyBusy"
+            @click="setVisibility(o.value)"
+          >
+            <span
+              class="w-5 h-5 flex-shrink-0 rounded-full border-2"
+              :class="isVisibility(o.value) ? 'border-kinetic-neon bg-kinetic-neon' : 'border-gray-500'"
+              aria-hidden="true"
+            ></span>
+            <span class="flex-1 min-w-0">
+              <span class="block text-base text-white" x-text="o.title"></span>
+              <span class="block text-xs text-gray-500" x-text="o.desc"></span>
+            </span>
+          </button>
+        </template>
+      </div>
+      <p class="text-xs text-gray-500 mt-3" x-text="neverShared"></p>
+      <button type="button" class="k-btn-2 mt-5" @click="closePrivacy()">Fermer</button>
+    </div>
+  </div>
+</div>
