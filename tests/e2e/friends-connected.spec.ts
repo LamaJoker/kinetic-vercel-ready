@@ -107,6 +107,8 @@ async function openApp(
       (window as Window & { __kineticSkipOnboarding?: boolean }).__kineticSkipOnboarding = true;
       if (sessionStorage.getItem('e2e-seeded')) return;
       sessionStorage.setItem('e2e-seeded', '1');
+      // Bannière « Installer l'app » (Safari iOS) : elle recouvrirait le bas de la page.
+      localStorage.setItem('kinetic:pwa:install-dismissed', String(Date.now()));
       localStorage.setItem('kinetic-auth', JSON.stringify(session));
       if (theme) localStorage.setItem('kinetic:theme-mode', theme);
       if (invite)
@@ -148,8 +150,13 @@ test.describe('Amis (connecté)', () => {
   test('premier réglage : pseudo, « Rien » par défaut, puis inviter et envoyer un code', async ({
     page,
     context,
+    browserName,
   }) => {
-    await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: APP_ORIGIN });
+    // Presse-papiers lisible par le test : Chromium seulement (WebKit ne connaît pas
+    // ces permissions) ; ailleurs, on vérifie l'action sans relire le presse-papiers.
+    const clipboard = browserName === 'chromium';
+    if (clipboard)
+      await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: APP_ORIGIN });
     const be = seed({ withMe: false });
     const errors = await openApp(page, be, '/amis');
 
@@ -194,7 +201,8 @@ test.describe('Amis (connecté)', () => {
 
     await sheet.getByRole('button', { name: 'Copier le code' }).click();
     await expect(toast(page, 'Code copié ✓')).toBeVisible();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('K7M2P9QX');
+    if (clipboard)
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('K7M2P9QX');
 
     // Sans feuille de partage (Chromium de test) : le lien est copié.
     await page.evaluate(() => {
@@ -202,9 +210,10 @@ test.describe('Amis (connecté)', () => {
     });
     await sheet.getByRole('button', { name: 'Partager' }).click();
     await expect(toast(page, 'Lien copié ✓')).toBeVisible();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-      'com.lamajoker.kinetic://amis?invite=K7M2P9QX',
-    );
+    if (clipboard)
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+        'com.lamajoker.kinetic://amis?invite=K7M2P9QX',
+      );
 
     // Code d'un ami : bouton actif seulement pour un code complet ; issues en français.
     const input = page.getByTestId('friends-code-input');
