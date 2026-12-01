@@ -33,9 +33,13 @@ import {
   type MetricDelta,
   type PeriodComparison,
   type RowDelta,
+  templateExerciseIds,
+  templateOptionGroups,
+  firstPreferringTemplates,
+  type ExerciseSection,
 } from '@kinetic/core';
 import type { Exercise, WorkoutSession } from '../lib/training/types';
-import { loadExercises, loadSessions } from '../lib/training/storage';
+import { loadExercises, loadSessions, loadTemplates } from '../lib/training/storage';
 import { estimateE1rmKg } from '../lib/training/rpe';
 import { loadMuscleMap, loadStrengthGoals } from '../lib/lazy-component';
 import type { ScrubData } from '../lib/chart-scrub';
@@ -72,6 +76,8 @@ export function forceChartGeometry(pts: ReadonlyArray<{ x: number; y: number }>)
   return { W, H, padL, padR, padT, padB, plotH, rawMax, step, minY, maxY, sx, sy, ys };
 }
 
+const statId = (st: ExerciseStats): string => st.exerciseId;
+
 export function progression() {
   /** Plateaux calculés, par exercice, pour un historique donné (hors état réactif). */
   const plateauCache = {
@@ -90,6 +96,8 @@ export function progression() {
     sessions: [] as WorkoutSession[],
     exercises: [] as Exercise[],
     selectedExerciseId: '',
+    /** Exercices présents dans au moins un modèle de séance (en tête du choix « Exercice »). */
+    templateIds: new Set<string>(),
     /** Carte des muscles chargée (import() au premier affichage de l'onglet). */
     muscleMapReady: false,
     /** « Mes objectifs » (composant strengthGoals, chargé à la demande). */
@@ -121,13 +129,20 @@ export function progression() {
       try {
         const deps = await getDeps();
         this.exercises = await loadExercises(deps.storage);
+        this.templateIds = templateExerciseIds(await loadTemplates(deps.storage).catch(() => []));
         this.sessions = await loadSessions(deps.storage);
         await this._loadPlateauDismissed();
         // Nouveaux tableaux `sessions` / `exercises` : les statistiques mises en cache
         // au premier rendu (liste vide) sont recalculées (cf. _derive).
 
+        // Courbe par défaut : le premier exercice de mes modèles (sinon le plus fréquent).
+        // Garde défensive : un choix déjà valide n'est pas écrasé (aujourd'hui rien ne le
+        // fixe avant ce point, la sélection vaut encore '').
         const stats = this._stats();
-        if (stats.length > 0) this.selectedExerciseId = stats[0]!.exerciseId;
+        if (!stats.some((st) => st.exerciseId === this.selectedExerciseId)) {
+          const first = firstPreferringTemplates(stats, this.templateIds, statId);
+          if (first) this.selectedExerciseId = first.exerciseId;
+        }
       } catch (err) {
         console.error('[progression] init failed:', err);
       } finally {
@@ -305,6 +320,16 @@ export function progression() {
 
     get exerciseStats(): ExerciseStats[] {
       return this._stats();
+    },
+
+    /** Choix « Exercice » : <optgroup> « Dans mes modèles » puis « Autres exercices »… */
+    get exerciseGroups(): ExerciseSection<ExerciseStats>[] {
+      return templateOptionGroups(this._stats(), this.templateIds, statId).groups;
+    },
+
+    /** …ou liste simple (aucun modèle, ou pas de mélange) : comportement d'avant. */
+    get exerciseFlat(): ExerciseStats[] {
+      return templateOptionGroups(this._stats(), this.templateIds, statId).flat;
     },
 
     forcePoints(): { x: number; y: number; label: string }[] {

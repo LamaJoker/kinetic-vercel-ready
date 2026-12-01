@@ -118,7 +118,26 @@
 
   <!-- Liste des records : cartes trophées -->
   <section class="mb-8" x-show="!loading && records.length > 0">
-    <h2 class="k-section mb-2.5">Tous les records · e1RM</h2>
+    <h2 class="k-section mb-2.5" x-text="recordsTitle">Tous les records · e1RM</h2>
+    <!-- Exercices de mes modèles de séance, ou tous (choix mémorisé sur l'appareil) -->
+    <div x-show="scopeAvailable" class="k-seg mb-3" role="group" aria-label="Exercices affichés">
+      <button
+        type="button"
+        class="k-seg-item"
+        @click="setScope('templates')"
+        :aria-pressed="scopePressed('templates')"
+      >
+        Mes modèles
+      </button>
+      <button
+        type="button"
+        class="k-seg-item"
+        @click="setScope('all')"
+        :aria-pressed="scopePressed('all')"
+      >
+        Tous
+      </button>
+    </div>
     <div class="k-seg mb-3" role="group" aria-label="Trier les records">
       <button
         type="button"
@@ -146,69 +165,123 @@
       </button>
     </div>
 
-    <div class="space-y-2.5 k-stagger">
-      <template x-for="r in sortedRecords" :key="r.exerciseId">
-        <div class="k-card py-3.5">
-          <div class="flex items-center gap-3.5">
-            <span
-              class="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full"
-              :class="medalClass(r)"
-              aria-hidden="true"
-            >
-              <svg
-                class="h-5 w-5"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path
-                  d="M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4.5v1.5A3.5 3.5 0 0 0 8 11M17 6h2.5v1.5A3.5 3.5 0 0 1 16 11M12 14v4M8.5 20h7"
-                />
-              </svg>
-            </span>
-            <div class="flex-1 min-w-0">
-              <p class="text-base font-semibold text-white truncate" x-text="r.exerciseName"></p>
-              <p class="text-xs text-gray-500 mt-0.5 truncate tabular-nums">
-                <span x-text="$num.loc(r.weightLabel + ' × ' + r.reps)"></span>
-                <span class="mx-1" aria-hidden="true">·</span>
-                <span x-text="$num.loc(r.dateLabel)"></span>
-              </p>
+    <template x-for="sec in recordSections" :key="sec.label">
+      <div class="mb-4">
+        <h3
+          x-show="sec.label"
+          class="mb-1.5 px-1 text-sm font-semibold text-white"
+          x-text="sec.label"
+        ></h3>
+        <div class="space-y-2.5 k-stagger">
+          <template x-for="r in sec.items" :key="r.exerciseId">
+            <div class="k-card py-3.5">
+              <div class="flex items-center gap-3.5">
+                <span
+                  class="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full"
+                  :class="medalClass(r)"
+                  aria-hidden="true"
+                >
+                  <svg
+                    class="h-5 w-5"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path
+                      d="M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4.5v1.5A3.5 3.5 0 0 0 8 11M17 6h2.5v1.5A3.5 3.5 0 0 1 16 11M12 14v4M8.5 20h7"
+                    />
+                  </svg>
+                </span>
+                <div class="flex-1 min-w-0">
+                  <p
+                    class="text-base font-semibold text-white truncate"
+                    x-text="r.exerciseName"
+                  ></p>
+                  <p class="text-xs text-gray-500 mt-0.5 truncate tabular-nums">
+                    <span x-text="$num.loc(r.weightLabel + ' × ' + r.reps)"></span>
+                    <span class="mx-1" aria-hidden="true">·</span>
+                    <span x-text="$num.loc(r.dateLabel)"></span>
+                  </p>
+                </div>
+                <p class="k-stat flex-shrink-0 text-[1.625rem]">
+                  <span x-text="$num.loc(r.e1rmKg)"></span><span class="k-unit">kg</span>
+                </p>
+              </div>
+              <div class="mt-3 h-1 rounded-full bg-white/[0.06] overflow-hidden" aria-hidden="true">
+                <div
+                  class="h-full rounded-full bg-kinetic-neon transition-[width] duration-500"
+                  :style="recordBarStyle(r)"
+                ></div>
+              </div>
             </div>
-            <p class="k-stat flex-shrink-0 text-[1.625rem]">
-              <span x-text="$num.loc(r.e1rmKg)"></span><span class="k-unit">kg</span>
-            </p>
-          </div>
-          <div class="mt-3 h-1 rounded-full bg-white/[0.06] overflow-hidden" aria-hidden="true">
-            <div
-              class="h-full rounded-full bg-kinetic-neon transition-[width] duration-500"
-              :style="recordBarStyle(r)"
-            ></div>
-          </div>
+          </template>
         </div>
-      </template>
-    </div>
+      </div>
+    </template>
+    <button
+      type="button"
+      x-show="hiddenHint"
+      class="k-link inline-flex min-h-11 items-center text-sm"
+      @click="setScope('all')"
+      x-text="hiddenHint"
+    ></button>
   </section>
 
   <!-- ── Records chronométrés (gainage, farmer walk, cardio) : meilleure durée / distance ── -->
   <section class="mb-8" x-show="!loading && timedRecords.length > 0">
     <h2 class="k-section mb-2.5">Durée et distance</h2>
-    <div class="k-list">
-      <template x-for="t in timedRecords" :key="t.exerciseId">
-        <div class="k-row">
-          <div class="min-w-0 flex-1">
-            <p class="truncate text-base font-semibold text-white" x-text="t.exerciseName"></p>
-            <p
-              class="mt-0.5 truncate text-xs text-gray-500 tabular-nums"
-              x-text="$num.loc(t.detail)"
-            ></p>
-          </div>
-          <p class="k-stat flex-shrink-0 text-[1.375rem]" x-text="$num.loc(t.main)"></p>
-        </div>
-      </template>
+    <!-- Même filtre, ici quand la section e1RM est masquée (aucun record e1RM) -->
+    <div x-show="scopeInTimed" class="k-seg mb-3" role="group" aria-label="Exercices affichés">
+      <button
+        type="button"
+        class="k-seg-item"
+        @click="setScope('templates')"
+        :aria-pressed="scopePressed('templates')"
+      >
+        Mes modèles
+      </button>
+      <button
+        type="button"
+        class="k-seg-item"
+        @click="setScope('all')"
+        :aria-pressed="scopePressed('all')"
+      >
+        Tous
+      </button>
     </div>
+    <template x-for="sec in timedSections" :key="sec.label">
+      <div class="mb-4">
+        <h3
+          x-show="sec.label"
+          class="mb-1.5 px-1 text-sm font-semibold text-white"
+          x-text="sec.label"
+        ></h3>
+        <div class="k-list">
+          <template x-for="t in sec.items" :key="t.exerciseId">
+            <div class="k-row">
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-base font-semibold text-white" x-text="t.exerciseName"></p>
+                <p
+                  class="mt-0.5 truncate text-xs text-gray-500 tabular-nums"
+                  x-text="$num.loc(t.detail)"
+                ></p>
+              </div>
+              <p class="k-stat flex-shrink-0 text-[1.375rem]" x-text="$num.loc(t.main)"></p>
+            </div>
+          </template>
+        </div>
+      </div>
+    </template>
+    <button
+      type="button"
+      x-show="timedHiddenHint"
+      class="k-link inline-flex min-h-11 items-center text-sm"
+      @click="setScope('all')"
+      x-text="timedHiddenHint"
+    ></button>
   </section>
 
   <!-- ── Scores de force (Wilks / IPF GL / DOTS) — mode avancé ─────────── -->

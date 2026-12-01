@@ -113,6 +113,9 @@ import {
   targetSummary,
   targetPrefill,
   type ExerciseTarget,
+  IN_TEMPLATES_LABEL,
+  partitionByTemplates,
+  templateExerciseIds,
 } from '@kinetic/core';
 import { UuidGenerator } from '@kinetic/adapters-web';
 import { getDeps } from '../deps';
@@ -736,6 +739,33 @@ export function seances() {
       this._exercisesByGroupCache = result;
       this._exercisesByGroupVersion = this.exercises.length;
       return result;
+    },
+
+    /**
+     * Choix « Progression & records » : les exercices de mes modèles de séance en tête
+     * (groupe « Dans mes modèles », trié A–Z faute d'intitulé musculaire), puis les autres
+     * par groupe musculaire. Sans modèle, ou si tous les exercices y sont : les groupes
+     * musculaires seuls, comme avant. Un exercice peut changer de groupe quand les modèles
+     * changent : l'<option> porte `:selected` pour que le choix reste affiché.
+     */
+    get progressExerciseGroups(): Array<{ category: string; exercises: Exercise[] }> {
+      const groups = this.exercisesByGroup;
+      const ids = templateExerciseIds(this.templates);
+      const all = groups.flatMap((g) => g.exercises);
+      const { inTemplates, others } = partitionByTemplates(all, ids, (ex) => ex.id);
+      if (inTemplates.length === 0 || others.length === 0) return groups;
+      return [
+        {
+          category: IN_TEMPLATES_LABEL,
+          exercises: inTemplates.sort((a, b) => a.name.localeCompare(b.name, 'fr')),
+        },
+        ...groups
+          .map((g) => ({
+            category: g.category,
+            exercises: g.exercises.filter((ex) => !ids.has(ex.id)),
+          }))
+          .filter((g) => g.exercises.length > 0),
+      ];
     },
 
     async init(): Promise<void> {

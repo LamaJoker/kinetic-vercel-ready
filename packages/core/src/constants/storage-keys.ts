@@ -76,6 +76,8 @@ export const STORAGE_KEYS = {
   GYM_MODE: 'kinetic:gym-mode' as const,
   /** localStorage : filtre et regroupement de l'historique des séances ({ filter, group }). */
   HISTORY_PREFS: 'kinetic:seances:history' as const,
+  /** localStorage : filtre « Mes modèles / Tous » des listes d'exercices (Records) : 'templates' | 'all'. */
+  EXERCISE_SCOPE: 'kinetic:exercises:scope' as const,
 
   // ─── Programme ────────────────────────────────────────────────
   PROGRAM: 'kinetic:program' as const,

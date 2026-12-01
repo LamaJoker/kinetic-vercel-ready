@@ -3,7 +3,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 // @ts-expect-error — script Node en .mjs sans déclarations de types
 import { initialJsFiles, BUDGETS, largestJs } from '../../scripts/check-bundle-size.mjs';
-import { LAZY_CORE_MODULES, LAZY_TRAINING_MODULES } from '../../apps/web/vite.config';
+import {
+  LAZY_CORE_COMPANIONS,
+  LAZY_CORE_MODULES,
+  LAZY_TRAINING_MODULES,
+} from '../../apps/web/vite.config';
 
 describe('check-bundle-size : JS du chargement initial', () => {
   it("lit le script d'entrée et les modulepreload de index.html", () => {
@@ -55,6 +59,17 @@ describe('vite.config : modules sortis du démarrage', () => {
       // Propriété d'un objet de premier niveau initialisée par un appel : `  clé: fn(),`
       const calls = [...src.matchAll(/^ {2}\w+: (\/\* @__PURE__ \*\/ )?[A-Za-z_$][\w$]*\(/gm)];
       for (const c of calls) expect(c[1], `${m} : ${c[0]}`).toBeDefined();
+    }
+  });
+
+  it('modules rangés avec un module à la demande : existent, hôte listé, sans appel au chargement', () => {
+    for (const [m, host] of Object.entries(LAZY_CORE_COMPANIONS)) {
+      expect(LAZY_CORE_MODULES, m).toContain(host);
+      expect(LAZY_CORE_MODULES, m).not.toContain(m);
+      const file = resolve(__dirname, `../../packages/core/src/${m}.ts`);
+      expect(existsSync(file), m).toBe(true);
+      const src = readFileSync(file, 'utf8');
+      expect([...src.matchAll(/^ {2}\w+: [A-Za-z_$][\w$]*\(/gm)], m).toEqual([]);
     }
   });
 });

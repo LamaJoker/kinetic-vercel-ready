@@ -20,13 +20,32 @@ import {
   formatDuration,
   formatDistance,
   currentBodyweightKg,
+  templateExerciseIds,
+  templateSections,
+  hasTemplateSplit,
+  hiddenExercisesHint,
+  effectiveTemplateScope,
+  parseTemplateScope,
+  type ExerciseSection,
+  type TemplateScope,
 } from '@kinetic/core';
 import { getDeps } from '../deps';
 import type { Exercise, WorkoutSession } from '../lib/training/types';
-import { loadExercises, loadSessions } from '../lib/training/storage';
+import { loadExercises, loadSessions, loadTemplates } from '../lib/training/storage';
 import { notify } from '../lib/notify';
 
 const RECENT_DAYS = 7;
+
+const byExerciseId = (r: { exerciseId: string }): string => r.exerciseId;
+
+/** Filtre « Mes modèles / Tous » mémorisé sur l'appareil (localStorage, non synchronisé). */
+function readSavedScope(): TemplateScope | null {
+  try {
+    return parseTemplateScope(localStorage.getItem(STORAGE_KEYS.EXERCISE_SCOPE));
+  } catch {
+    return null;
+  }
+}
 
 /** Record d'un exercice chronométré : meilleure durée, ou plus longue distance. */
 interface TimedDisplayRecord {
@@ -100,6 +119,71 @@ export function records() {
     records: [] as DisplayRecord[],
     timedRecords: [] as TimedDisplayRecord[],
     sort: 'recent' as 'e1rm' | 'recent' | 'name',
+    /** Exercices présents dans au moins un modèle de séance. */
+    templateIds: new Set<string>(),
+    /** Choix mémorisé du filtre (null = jamais choisi : « Mes modèles » par défaut). */
+    savedScope: null as TemplateScope | null,
+
+    /** Filtre utile : les records (e1RM et durée/distance) mélangent exercices de mes modèles et autres. */
+    get scopeAvailable(): boolean {
+      const all: Array<{ exerciseId: string }> = [...this.records, ...this.timedRecords];
+      return hasTemplateSplit(all, this.templateIds, byExerciseId);
+    },
+
+    /** Sans record e1RM (section masquée), le filtre s'affiche dans « Durée et distance ». */
+    get scopeInTimed(): boolean {
+      return this.scopeAvailable && this.records.length === 0;
+    },
+
+    /** Titre de la liste e1RM : il suit le filtre. */
+    get recordsTitle(): string {
+      return this.scope === 'templates'
+        ? 'Records de mes modèles · e1RM'
+        : 'Tous les records · e1RM';
+    },
+
+    /** Filtre appliqué (« Tous » quand il n'est pas proposé). */
+    get scope(): TemplateScope {
+      return effectiveTemplateScope(this.savedScope, this.scopeAvailable);
+    },
+
+    scopePressed(scope: TemplateScope): 'true' | 'false' {
+      return this.scope === scope ? 'true' : 'false';
+    },
+
+    setScope(scope: TemplateScope): void {
+      this.savedScope = scope;
+      try {
+        localStorage.setItem(STORAGE_KEYS.EXERCISE_SCOPE, scope);
+      } catch {
+        /* stockage indisponible : choix gardé pour cette visite */
+      }
+    },
+
+    /** « Tous les records » : exercices de mes modèles en tête (ou seuls), dans l'ordre du tri. */
+    get recordSections(): ExerciseSection<DisplayRecord>[] {
+      return templateSections(this.sortedRecords, this.templateIds, byExerciseId, this.scope);
+    },
+
+    /** « Durée et distance » : même filtre, mêmes groupes. */
+    get timedSections(): ExerciseSection<TimedDisplayRecord>[] {
+      return templateSections(this.timedRecords, this.templateIds, byExerciseId, this.scope);
+    },
+
+    /** « 2 exercices masqués · Tout afficher » sous la liste e1RM (filtre « Mes modèles »). */
+    get hiddenHint(): string {
+      return this._hiddenHint(this.records);
+    },
+
+    /** Idem pour « Durée et distance » (la section reste visible pour le dire). */
+    get timedHiddenHint(): string {
+      return this._hiddenHint(this.timedRecords);
+    },
+
+    _hiddenHint(list: ReadonlyArray<{ exerciseId: string }>): string {
+      if (this.scope !== 'templates') return '';
+      return hiddenExercisesHint(list.filter((r) => !this.templateIds.has(r.exerciseId)).length);
+    },
 
     // ─── Strength scores ────────────────────────────────────────
     scoreBodyweightKg: 0,
@@ -233,16 +317,19 @@ export function records() {
 
     async init(): Promise<void> {
       this.loading = true;
+      this.savedScope = readSavedScope();
       try {
         const deps = await getDeps();
-        const [sessions, exercises, scoreProfile, bwEntries] = await Promise.all([
+        const [sessions, exercises, templates, scoreProfile, bwEntries] = await Promise.all([
           loadSessions(deps.storage),
           loadExercises(deps.storage),
+          loadTemplates(deps.storage).catch(() => []),
           deps.storage.get<{ bodyweightKg: number; sex: StrengthSex }>(
             STORAGE_KEYS.STRENGTH_SCORE_PROFILE,
           ),
           deps.storage.get<Array<{ weight: number }>>(STORAGE_KEYS.BODYWEIGHT_ENTRIES),
         ]);
+        this.templateIds = templateExerciseIds(templates);
         this.records = this._computeRecords(sessions, exercises);
         this.timedRecords = this._computeTimedRecords(sessions, exercises);
         if (scoreProfile && typeof scoreProfile === 'object') {

@@ -116,8 +116,8 @@
   <section x-show="totalSessions > 0" class="mb-6" aria-labelledby="prog-all-title">
     <h2 id="prog-all-title" class="k-section mb-2.5">Depuis le début</h2>
     <div class="k-card">
-      <dl class="flex items-center gap-5">
-        <div class="flex flex-col-reverse items-center gap-2 flex-shrink-0">
+      <div class="flex items-center gap-5">
+        <dl class="flex flex-col-reverse items-center gap-2 flex-shrink-0">
           <dt class="text-xs text-gray-500">Régularité</dt>
           <dd class="k-ring-box w-[6.5rem] h-[6.5rem] text-kinetic-neon">
             <svg class="k-ring" viewBox="0 0 36 36" aria-hidden="true" style="--k-ring-w: 3.6">
@@ -135,8 +135,8 @@
               ><span x-text="consistency"></span><span class="k-unit">%</span></span
             >
           </dd>
-        </div>
-        <div class="flex-1 min-w-0 space-y-4">
+        </dl>
+        <dl class="flex-1 min-w-0 space-y-4">
           <div>
             <dt class="text-xs text-gray-500">Tonnage</dt>
             <dd class="k-stat text-[2.125rem] mt-1 truncate">
@@ -148,8 +148,8 @@
             <dt class="text-xs text-gray-500">Séances</dt>
             <dd class="k-stat text-[1.625rem] mt-1" x-text="$num.loc(totalSessions)"></dd>
           </div>
-        </div>
-      </dl>
+        </dl>
+      </div>
       <dl class="grid grid-cols-3 gap-3 mt-5 pt-4 border-t border-white/10">
         <div>
           <dt class="text-xs text-gray-500">Meilleure série</dt>
@@ -296,7 +296,18 @@
           <label for="goal-exercise" class="k-label mt-4">Exercice</label>
           <select id="goal-exercise" x-model="form.exerciseId" class="k-field">
             <option value="">Choisir un exercice…</option>
-            <template x-for="o in options" :key="o.id">
+            <template x-for="g in optionGroups" :key="g.label">
+              <optgroup :label="g.label">
+                <template x-for="o in g.items" :key="o.id">
+                  <option
+                    :value="o.id"
+                    x-text="o.name"
+                    :selected="o.id === form.exerciseId"
+                  ></option>
+                </template>
+              </optgroup>
+            </template>
+            <template x-for="o in optionsFlat" :key="o.id">
               <option :value="o.id" x-text="o.name" :selected="o.id === form.exerciseId"></option>
             </template>
           </select>
@@ -445,8 +456,23 @@
     <div class="k-card">
       <label for="f-progression-1" class="k-label">Exercice</label>
       <select id="f-progression-1" x-model="selectedExerciseId" class="k-field">
-        <template x-for="ex in exerciseStats" :key="ex.exerciseId">
-          <option :value="ex.exerciseId" x-text="exerciseName(ex.exerciseId)"></option>
+        <template x-for="g in exerciseGroups" :key="g.label">
+          <optgroup :label="g.label">
+            <template x-for="ex in g.items" :key="ex.exerciseId">
+              <option
+                :value="ex.exerciseId"
+                x-text="exerciseName(ex.exerciseId)"
+                :selected="ex.exerciseId === selectedExerciseId"
+              ></option>
+            </template>
+          </optgroup>
+        </template>
+        <template x-for="ex in exerciseFlat" :key="ex.exerciseId">
+          <option
+            :value="ex.exerciseId"
+            x-text="exerciseName(ex.exerciseId)"
+            :selected="ex.exerciseId === selectedExerciseId"
+          ></option>
         </template>
       </select>
 

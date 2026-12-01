@@ -368,6 +368,15 @@ export const LAZY_CORE_MODULES = [
   'sync/domain-merge',
   'sync/merge-strategies',
 ];
+/**
+ * Petits modules à la demande rangés dans le lot d'un module de LAZY_CORE_MODULES
+ * (module → module hôte) : pas de lot de plus à nommer dans le JS de démarrage.
+ */
+export const LAZY_CORE_COMPANIONS: Record<string, string> = {
+  // exercices de mes modèles en tête (Records, Progression, Séances) — avec l'historique
+  'domain/template-exercises.domain': 'domain/session-history.domain',
+};
+
 /** Modules de lib/ importés au démarrage ET par un lot à la demande (voir manualChunks). */
 /**
  * Amis : tout dans UN lot à la demande (« lib-friends ») — pages, publication, section du
@@ -443,7 +452,10 @@ export default defineConfig({
           // Domain layer (packages/core) — pure logic, peut être caché agressivement
           // Sauf les données et la logique propres à des écrans rares (LAZY_CORE_MODULES).
           if (id.includes('packages/core/')) {
-            const lazy = LAZY_CORE_MODULES.find((m) => id.includes(m));
+            const companion = Object.keys(LAZY_CORE_COMPANIONS).find((m) => id.includes(m));
+            const lazy = companion
+              ? LAZY_CORE_COMPANIONS[companion]
+              : LAZY_CORE_MODULES.find((m) => id.includes(m));
             return lazy ? `core-${lazy.split('/').pop()!.replace('.domain', '')}` : 'kinetic-core';
           }
           // Adapters (packages/adapter-web)

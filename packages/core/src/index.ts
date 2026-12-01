@@ -93,6 +93,7 @@ export * from './domain/superset.domain.js';
 export * from './domain/exercise-history.domain.js';
 export * from './domain/exercise-target.domain.js';
 export * from './domain/session-history.domain.js';
+export * from './domain/template-exercises.domain.js';
 export * from './domain/exercise-measure.domain.js';
 export * from './domain/training-calendar.domain.js';
 export * from './domain/muscle-map.domain.js';

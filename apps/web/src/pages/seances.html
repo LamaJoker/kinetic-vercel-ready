@@ -3374,10 +3374,14 @@
     <div class="k-card">
       <select x-model="progressExerciseId" aria-label="Exercice" class="k-field">
         <option value="">Choisir un exercice…</option>
-        <template x-for="group in exercisesByGroup" :key="group.category">
+        <template x-for="group in progressExerciseGroups" :key="group.category">
           <optgroup :label="group.category">
             <template x-for="ex in group.exercises" :key="ex.id">
-              <option :value="ex.id" x-text="ex.name"></option>
+              <option
+                :value="ex.id"
+                x-text="ex.name"
+                :selected="ex.id === progressExerciseId"
+              ></option>
             </template>
           </optgroup>
         </template>

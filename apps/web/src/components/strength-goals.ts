@@ -16,12 +16,15 @@ import {
   sessionBestE1rms,
   syncAchievedGoals,
   validateGoalInput,
+  templateExerciseIds,
+  templateOptionGroups,
+  type ExerciseSection,
   type GoalStatus,
   type StrengthGoal,
   type StrengthGoalKind,
 } from '@kinetic/core';
 import { getDeps } from '../deps';
-import { loadExercises, loadSessions } from '../lib/training/storage';
+import { loadExercises, loadSessions, loadTemplates } from '../lib/training/storage';
 import type { Exercise, WorkoutSession } from '../lib/training/types';
 import { celebrate } from '../lib/celebration';
 import { hapticLight, hapticSuccess } from '../lib/haptics';
@@ -40,6 +43,8 @@ export function celebrateGoal(goal: StrengthGoal, exerciseName: string): void {
   });
 }
 
+const optionId = (o: { id: string }): string => o.id;
+
 export function strengthGoals() {
   return {
     compact: false,
@@ -47,6 +52,8 @@ export function strengthGoals() {
     statuses: [] as GoalStatus[],
     sessions: [] as WorkoutSession[],
     exercises: [] as Exercise[],
+    /** Exercices de mes modèles de séance : en tête du choix d'exercice. */
+    templateIds: new Set<string>(),
     sheet: false,
     form: {
       id: '',
@@ -63,10 +70,15 @@ export function strengthGoals() {
       const deps = await getDeps();
       this.goals = normalizeGoals(await deps.storage.get(STORAGE_KEYS.STRENGTH_GOALS));
       if (this.compact && this.goals.length === 0) return;
-      [this.sessions, this.exercises] = await Promise.all([
+      const [sessions, exercises, templates] = await Promise.all([
         loadSessions(deps.storage),
         loadExercises(deps.storage),
+        // Carte compacte du tableau de bord : pas de choix d'exercice, modèles inutiles.
+        this.compact ? [] : loadTemplates(deps.storage).catch(() => []),
       ]);
+      this.templateIds = templateExerciseIds(templates);
+      this.sessions = sessions;
+      this.exercises = exercises;
       const sync = syncAchievedGoals(this.goals, this.sessions);
       if (sync.changed) {
         this.goals = sync.goals;
@@ -143,6 +155,16 @@ export function strengthGoals() {
             Number(done.has(b.id)) - Number(done.has(a.id)) || a.name.localeCompare(b.name, 'fr'),
         )
         .map((e) => ({ id: e.id, name: e.name }));
+    },
+
+    /** Choix d'exercice : « Dans mes modèles » puis « Autres exercices » (<optgroup>)… */
+    get optionGroups(): ExerciseSection<{ id: string; name: string }>[] {
+      return templateOptionGroups(this.options, this.templateIds, optionId).groups;
+    },
+
+    /** …ou liste simple sans groupe (aucun modèle, ou pas de mélange). */
+    get optionsFlat(): Array<{ id: string; name: string }> {
+      return templateOptionGroups(this.options, this.templateIds, optionId).flat;
     },
 
     /** « Ton e1RM récente : 128 kg » sous le choix d'exercice. */
