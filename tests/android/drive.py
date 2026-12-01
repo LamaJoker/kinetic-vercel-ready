@@ -41,10 +41,14 @@ problems = []
 
 
 _retrying = [False]
+# Émulateur de GitHub perdu pour de bon : ce n'est pas l'app, et inutile d'attendre encore.
+_lost = [False]
 
 
 def wait_for_device(limit=120):
     """Attend que l'émulateur réponde de nouveau (adb wait-for-device + démarrage terminé)."""
+    if _lost[0]:
+        return False
     print("émulateur injoignable : attente de son retour…", flush=True)
     base = ["adb"] + (["-s", SERIAL] if SERIAL else [])
     try:
@@ -59,6 +63,7 @@ def wait_for_device(limit=120):
     except subprocess.TimeoutExpired:
         pass
     print("émulateur perdu (ne répond plus)", flush=True)
+    _lost[0] = True
     return False
 
 
@@ -253,7 +258,11 @@ def run_once(it):
             name = step["route"].strip("/") or "accueil"
             shot(f"{prefix}{seen:02d}-{name}")
             write_app_file("kinetic-autotest-ack.json", {"step": seen})
-        if not app_running():
+        if _lost[0] or not app_running():
+            if _lost[0]:
+                problems.append(f"émulateur de GitHub perdu au parcours {it + 1} (après l'étape "
+                                f"{seen}/{len(ROUTES)}) : infrastructure, pas un arrêt de l'app")
+                break
             cause = system_kill_cause()
             if cause:
                 # Arrêt décidé par Android (pas un plantage de l'app) : le parcours est rejoué.
@@ -266,7 +275,7 @@ def run_once(it):
     else:
         problems.append(f"parcours incomplet : dernière étape {seen}/{len(ROUTES)}")
 
-    if not app_running() and not any(
+    if not _lost[0] and not app_running() and not any(
         "s'est arrêtée" in p for p in problems
     ):
         problems.append("l'application ne tourne plus à la fin du parcours (plantage ?)")
@@ -294,6 +303,8 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     repeat = int(os.environ.get("KINETIC_REPEAT", "1")) if APK else 1
     for it in range(repeat):
+        if _lost[0]:
+            break
         if APK:
             print(f"--- installation neuve n° {it + 1}", flush=True)
             install_fresh()
