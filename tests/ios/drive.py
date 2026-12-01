@@ -20,6 +20,7 @@ BUNDLE = "com.lamajoker.kinetic"
 ROUTES = [
     "/", "/seances", "/vitalite", "/nutrition", "/profile", "/progression", "/records",
     "/bodyweight", "/mensurations", "/achievements", "/programs", "/plates", "/program",
+    "/bilan",
 ]
 problems = []
 

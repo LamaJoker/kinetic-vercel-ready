@@ -34,6 +34,7 @@ FILES = f"/data/data/{PKG}/files"
 ROUTES = [
     "/", "/seances", "/vitalite", "/nutrition", "/profile", "/progression", "/records",
     "/bodyweight", "/mensurations", "/achievements", "/programs", "/plates", "/program",
+    "/bilan",
 ]
 BUFFERS = ["-b", "main", "-b", "system", "-b", "crash"]
 problems = []
