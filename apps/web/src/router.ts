@@ -58,6 +58,7 @@ type RouteKey =
   | '/seances'
   | '/vitalite'
   | '/nutrition'
+  | '/nutrition-historique'
   | '/program'
   | '/login'
   | '/profile'
@@ -87,6 +88,7 @@ const ROUTES: Record<RouteKey, string> = {
   '/seances': './pages/seances.html',
   '/vitalite': './pages/vitalite.html',
   '/nutrition': './pages/nutrition.html',
+  '/nutrition-historique': './pages/nutrition-history.html',
   '/program': './pages/program.html',
   '/login': './pages/login.html',
   '/profile': './pages/profile.html',

@@ -189,12 +189,6 @@ test.describe('Mensurations : historique détaillé', () => {
     const more = page.getByRole('button', { name: 'Tout afficher (31)' });
     await expect(more).toBeVisible();
     await expect(page.getByText('31 entrées')).toBeVisible();
-    await more.click();
-    await expect(days(page)).toHaveCount(31);
-    await expect(more).toBeHidden();
-    // La plus ancienne (démo, il y a 56 jours) est maintenant listée.
-    await toggleOf(page, 30).click();
-    await expect(days(page).nth(30).getByText('1re mesure').first()).toBeVisible();
 
     // Historique d'une mesure borné lui aussi : la taille a 31 valeurs.
     await page
@@ -226,6 +220,13 @@ test.describe('Mensurations : historique détaillé', () => {
         'button.k-btn-2[x-text="activeHistoryAllLabel"]',
       ]);
     }
+
+    await more.click();
+    await expect(days(page)).toHaveCount(31);
+    await expect(more).toBeHidden();
+    // La plus ancienne (démo, il y a 56 jours) est maintenant listée.
+    await toggleOf(page, 30).click();
+    await expect(days(page).nth(30).getByText('1re mesure').first()).toBeVisible();
 
     await allValues.click();
     await expect(metricHistory(page)).toHaveCount(31);

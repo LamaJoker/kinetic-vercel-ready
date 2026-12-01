@@ -35,6 +35,10 @@ export const PAGE_COMPONENTS: Record<string, () => Promise<ComponentMap>> = {
     })),
   './pages/nutrition.html': () =>
     import('./pages/nutrition.page').then((m) => ({ nutrition: m.nutrition })),
+  './pages/nutrition-history.html': () =>
+    import('./pages/nutrition-history.page').then((m) => ({
+      nutritionHistory: m.nutritionHistory,
+    })),
   './pages/program.html': () =>
     import('./pages/program.page').then((m) => ({ program: m.program })),
   './pages/profile.html': () =>

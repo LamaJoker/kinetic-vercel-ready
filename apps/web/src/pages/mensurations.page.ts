@@ -840,6 +840,11 @@ export function mensurations() {
         const deps = await getDeps();
         await deps.storage.set(STORAGE_KEY, next);
         this.entries = next;
+        // Fusion dans une autre date : son état déplié suit l'identifiant conservé.
+        if (target && editingId && editingId !== target.id && this.isDayOpen(editingId)) {
+          this.openDays = this.openDays.filter((d) => d !== editingId && d !== target.id);
+          this.openDays.push(target.id);
+        }
         window.dispatchEvent(new Event(BODY_CHANGED_EVENT));
         this._resetForm();
         if (this.period < 9999 && Date.parse(date) < Date.now() - this.period * 86_400_000) {
@@ -887,6 +892,7 @@ export function mensurations() {
         const deps = await getDeps();
         await deps.storage.set(STORAGE_KEY, next);
         this.entries = next;
+        this.openDays = this.openDays.filter((d) => d !== id);
         if (this.editingId === id) this._resetForm();
         window.dispatchEvent(new Event(BODY_CHANGED_EVENT));
         hapticLight();

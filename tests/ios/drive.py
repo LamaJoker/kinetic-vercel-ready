@@ -21,6 +21,7 @@ ROUTES = [
     "/", "/seances", "/vitalite", "/nutrition", "/profile", "/progression", "/records",
     "/bodyweight", "/mensurations", "/achievements", "/programs", "/plates", "/program",
     "/bilan",
+    "/nutrition-historique",
 ]
 problems = []
 

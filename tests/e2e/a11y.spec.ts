@@ -120,6 +120,11 @@ test.describe('A11y — Smoke (axe-core)', () => {
     await runAxe(page, 'nutrition');
   });
 
+  test('Historique nutrition /nutrition-historique', async ({ page }) => {
+    await setupApp(page, '/nutrition-historique');
+    await runAxe(page, 'nutrition-historique');
+  });
+
   test('Programme /program', async ({ page }) => {
     await setupApp(page, '/program');
     await runAxe(page, 'program');

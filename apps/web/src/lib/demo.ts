@@ -333,6 +333,25 @@ export function buildDemoData(now: Date = new Date()): DemoDataset {
       yesterday,
     ),
   ];
+  // Six semaines de journaux (historique nutrition, maintenance estimée) : environ
+  // 2 400 kcal/j, cohérent avec la baisse de poids de la démo (~0,2 kg/sem) et la
+  // dépense théorique du profil. Quelques jours non notés, comme dans la vraie vie.
+  // Générateur à part : la suite de `rand` (séances, pesées) reste identique.
+  const nutritionHistory = demoNutritionHistory(today, {
+    oats,
+    skyr,
+    banana,
+    rice,
+    chicken,
+    oil,
+    whey,
+    eggs,
+    milk,
+    pasta: food('Pâtes cuites', 157, 5.8, 30.6, 0.9),
+    salmon: food('Saumon', 208, 20, 0, 13.4),
+    bread: food('Pain complet', 247, 13, 41, 3.4),
+    almonds: food('Amandes', 579, 21, 22, 50),
+  });
   // Récents (dernière quantité), favoris épinglés et deux recettes.
   const usedAt = (daysAgo: number, hour: number) => {
     const at = new Date(today);
@@ -461,6 +480,7 @@ export function buildDemoData(now: Date = new Date()): DemoDataset {
     ],
     [STORAGE_KEYS.NUTRITION_LOG(localIsoDate(today)), todayMeals],
     [STORAGE_KEYS.NUTRITION_LOG(localIsoDate(yesterday)), yesterdayMeals],
+    ...nutritionHistory,
     [STORAGE_KEYS.NUTRITION_RECENTS, nutritionRecents],
     [STORAGE_KEYS.NUTRITION_FAVORITES, nutritionFavorites],
     [STORAGE_KEYS.NUTRITION_RECIPES, nutritionRecipes],
@@ -507,6 +527,122 @@ export function buildDemoData(now: Date = new Date()): DemoDataset {
   values.push(...demoWellness(today));
   values.push(demoChallenges(sessions, values, now));
   return { sessions, values };
+}
+
+type DemoFood = {
+  name: string;
+  kcalPer100: number;
+  proteinPer100: number;
+  carbsPer100: number;
+  fatPer100: number;
+};
+
+/** Jours de démo notés avant hier (hier et aujourd'hui sont écrits à part). */
+export const DEMO_NUTRITION_DAYS = 42;
+
+/**
+ * Journaux des jours J-2 à J-42 : repas variés, quantités +0 à +20 %, ~1 jour sur 8 non noté.
+ * Identifiants `demo-…` : retirés avec la démo, une vraie saisie du même jour est gardée.
+ */
+function demoNutritionHistory(
+  today: Date,
+  f: Record<
+    | 'oats'
+    | 'skyr'
+    | 'banana'
+    | 'rice'
+    | 'chicken'
+    | 'oil'
+    | 'whey'
+    | 'eggs'
+    | 'milk'
+    | 'pasta'
+    | 'salmon'
+    | 'bread'
+    | 'almonds',
+    DemoFood
+  >,
+): Array<[StorageKey, unknown]> {
+  const rand = mulberry32(20261201);
+  const breakfasts: Array<Array<[DemoFood, number]>> = [
+    [
+      [f.oats, 80],
+      [f.skyr, 250],
+      [f.banana, 120],
+    ],
+    [
+      [f.bread, 90],
+      [f.eggs, 120],
+      [f.milk, 250],
+    ],
+  ];
+  const lunches: Array<Array<[DemoFood, number]>> = [
+    [
+      [f.rice, 230],
+      [f.chicken, 180],
+      [f.oil, 10],
+    ],
+    [
+      [f.pasta, 250],
+      [f.salmon, 140],
+      [f.oil, 5],
+    ],
+  ];
+  const snacks: Array<Array<[DemoFood, number]>> = [
+    [
+      [f.whey, 30],
+      [f.milk, 250],
+      [f.almonds, 25],
+    ],
+    [
+      [f.skyr, 200],
+      [f.banana, 120],
+      [f.almonds, 20],
+    ],
+  ];
+  const dinners: Array<Array<[DemoFood, number]>> = [
+    [
+      [f.eggs, 180],
+      [f.rice, 180],
+      [f.oil, 10],
+      [f.bread, 60],
+    ],
+    [
+      [f.pasta, 230],
+      [f.chicken, 160],
+      [f.oil, 10],
+    ],
+  ];
+  const out: Array<[StorageKey, unknown]> = [];
+  for (let d = 2; d <= DEMO_NUTRITION_DAYS; d++) {
+    const day = new Date(today);
+    day.setDate(today.getDate() - d);
+    if (rand() < 0.12) continue; // jour non noté
+    const scale = 1 + rand() * 0.2;
+    const pick = <T>(list: T[]): T => list[Math.floor(rand() * list.length)]!;
+    const plan: Array<[string, number, Array<[DemoFood, number]>]> = [
+      ['Matin', 8, pick(breakfasts)],
+      ['Déjeuner', 13, pick(lunches)],
+      ['Collation', 17, pick(snacks)],
+      ['Dîner', 20, pick(dinners)],
+    ];
+    const iso = localIsoDate(day);
+    const meals = plan.map(([mealName, hour, items], i) => {
+      const at = new Date(day);
+      at.setHours(hour, 15, 0, 0);
+      return {
+        id: `demo-meal-${iso}-${i}`,
+        mealName,
+        loggedAt: at.toISOString(),
+        items: items.map(([food, grams]) => ({
+          food,
+          grams: Math.round((grams * scale) / 5) * 5,
+        })),
+      };
+    });
+    out.push([STORAGE_KEYS.NUTRITION_LOG(iso), meals]);
+  }
+  return out;
 }
 
 /**

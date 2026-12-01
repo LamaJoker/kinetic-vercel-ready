@@ -35,6 +35,7 @@ ROUTES = [
     "/", "/seances", "/vitalite", "/nutrition", "/profile", "/progression", "/records",
     "/bodyweight", "/mensurations", "/achievements", "/programs", "/plates", "/program",
     "/bilan",
+    "/nutrition-historique",
 ]
 BUFFERS = ["-b", "main", "-b", "system", "-b", "crash"]
 problems = []

@@ -1,0 +1,248 @@
+<div x-data="nutritionHistory" x-init="init()" class="max-w-md mx-auto px-4 pt-8 pb-8">
+  <!-- En-tête -->
+  <div class="k-nav">
+    <a href="/nutrition" class="k-back" aria-label="Retour à Nutrition">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2.4"
+          d="M15 19l-7-7 7-7"
+        />
+      </svg>
+    </a>
+    <h1 data-large-title class="text-3xl font-display font-bold tracking-tight text-white">
+      Historique nutrition
+    </h1>
+  </div>
+
+  <!-- Aucun journal -->
+  <div x-show="isEmpty" class="k-empty">
+    <p>Aucun jour renseigné</p>
+    <p class="text-sm text-gray-500 mt-1 mb-5">
+      Note tes repas dans le journal : chaque jour apparaîtra ici.
+    </p>
+    <a href="/nutrition" class="k-btn">Ouvrir le journal</a>
+  </div>
+
+  <div x-show="hasData">
+    <!-- Période : pilote les moyennes, le graphique, la maintenance et la liste -->
+    <div class="k-seg mb-4" role="group" aria-label="Période affichée">
+      <template x-for="p in periods" :key="p.label">
+        <button
+          type="button"
+          @click="setPeriod(p.value)"
+          class="k-seg-item"
+          :aria-pressed="periodPressed(p.value)"
+          x-text="p.label"
+        ></button>
+      </template>
+    </div>
+
+    <!-- Moyennes de la période (jours renseignés seulement) -->
+    <section class="k-hero k-enter mb-3" aria-labelledby="nh-avg-title" data-nh-averages>
+      <h2 id="nh-avg-title" class="text-sm font-medium text-gray-400">Moyenne par jour</h2>
+      <p class="k-stat text-[3.75rem] tracking-tight mt-2">
+        <span x-text="avgKcalText"></span><span class="k-unit">kcal</span>
+      </p>
+      <!-- Pastille sous le chiffre (à côté, elle débordait de la carte sur téléphone) -->
+      <div class="flex flex-wrap items-center gap-2 mt-1">
+        <p class="text-sm text-gray-400" x-text="avgTargetText"></p>
+        <span
+          x-show="avgChip.text"
+          class="inline-flex items-center h-7 px-2.5 rounded-full text-sm font-semibold tabular-nums"
+          :class="avgChip.cls"
+          x-text="avgChip.text"
+          data-nh-avg-chip
+        ></span>
+      </div>
+      <p class="text-sm text-gray-400 tabular-nums" data-nh-logged x-text="loggedText"></p>
+      <p x-show="todayNote" class="text-xs text-gray-500 mt-1" x-text="todayNote"></p>
+      <!-- Une ligne par macro : lisible à 320 px (trois tuiles passaient sur deux lignes) -->
+      <dl x-show="avgMacros.length > 0" class="mt-4 space-y-1">
+        <template x-for="m in avgMacros" :key="m.key">
+          <div class="flex items-baseline justify-between gap-3 text-sm">
+            <dt class="text-gray-400" x-text="m.label"></dt>
+            <dd class="font-semibold text-white tabular-nums" x-text="m.value"></dd>
+          </div>
+        </template>
+      </dl>
+    </section>
+
+    <!-- Calories et tendance du poids sur un axe de temps commun -->
+    <section x-show="hasChart" class="k-card mb-3" aria-labelledby="nh-chart-title">
+      <div class="flex items-baseline justify-between gap-3 mb-3">
+        <h2 id="nh-chart-title" class="k-card-title">Calories et poids</h2>
+        <a href="/bodyweight" class="k-link text-sm">Pesées</a>
+      </div>
+      <div class="k-scrub k-scrub-purple" x-scrub="chartScrub()">
+        <div x-svg="chartSvg()" class="w-full" data-nh-chart></div>
+      </div>
+      <!-- Légende -->
+      <ul class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-400" aria-label="Légende">
+        <li class="inline-flex items-center gap-1.5">
+          <svg class="w-3 h-3 text-kinetic-neon" viewBox="0 0 12 12" aria-hidden="true">
+            <rect x="1" y="1" width="10" height="10" rx="2" fill="currentColor" />
+          </svg>
+          <span x-text="barsLegend"></span> <span>(kcal, à gauche)</span>
+        </li>
+        <li x-show="hasWeightLine" class="inline-flex items-center gap-1.5">
+          <svg class="w-3 h-3 text-kinetic-purple" viewBox="0 0 12 12" aria-hidden="true">
+            <path d="M1 6h10" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+          </svg>
+          Tendance du poids (kg, à droite)
+        </li>
+        <li x-show="targets" class="inline-flex items-center gap-1.5">
+          <svg class="w-3 h-3 text-kinetic-teal" viewBox="0 0 12 12" aria-hidden="true">
+            <path d="M1 6h3M7 6h4" stroke="currentColor" stroke-width="1.5" />
+          </svg>
+          Objectif kcal
+        </li>
+      </ul>
+      <!-- Résumé pour lecteur d'écran : aria-label du svg (role="img"), pas répété ici -->
+      <p x-show="chartNote" class="text-xs text-gray-500 mt-2" x-text="chartNote"></p>
+    </section>
+
+    <!-- Maintenance estimée (apports + variation de la tendance du poids) -->
+    <section class="k-card mb-8" aria-labelledby="nh-tdee-title" data-nh-maintenance>
+      <div class="flex items-center justify-between gap-3">
+        <h2 id="nh-tdee-title" class="k-card-title">Maintenance estimée</h2>
+        <span class="k-badge">Estimation</span>
+      </div>
+      <template x-if="maintenanceOk">
+        <div>
+          <p class="k-stat text-[2.75rem] tracking-tight mt-2">
+            <span x-text="'≈ ' + maintenanceKcalText"></span><span class="k-unit">kcal</span>
+          </p>
+          <p class="text-sm text-white text-pretty mt-1" x-text="maintenanceText"></p>
+          <p
+            x-show="maintenanceTargetText"
+            class="text-sm text-gray-400 text-pretty mt-2"
+            x-text="maintenanceTargetText"
+          ></p>
+          <p
+            x-show="maintenanceWarning"
+            class="text-sm text-kinetic-gold text-pretty mt-2"
+            x-text="maintenanceWarning"
+          ></p>
+          <p class="text-xs text-gray-500 mt-3" x-text="maintenanceWindow"></p>
+          <p class="text-xs text-gray-500 mt-1">
+            Méthode : apport moyen des jours renseignés moins la variation du poids (pente de la
+            droite de tendance des pesées, ≈ 7 700 kcal par kg), arrondi à 50 kcal. Ton objectif
+            n'est pas modifié.
+          </p>
+        </div>
+      </template>
+      <template x-if="!maintenanceOk">
+        <div>
+          <p class="text-sm text-gray-400 mt-2">Pas encore assez de données pour l'estimer :</p>
+          <ul class="mt-2 space-y-1 text-sm text-white text-pretty" data-nh-missing>
+            <template x-for="line in maintenanceMissing" :key="line">
+              <li x-text="line"></li>
+            </template>
+          </ul>
+        </div>
+      </template>
+    </section>
+
+    <!-- Jours renseignés de la période, du plus récent au plus ancien -->
+    <div class="flex items-baseline justify-between mb-2.5">
+      <h2 class="k-section">Jours</h2>
+      <span class="text-xs text-gray-500 tabular-nums" x-text="loggedText"></span>
+    </div>
+    <p x-show="dayRows.length === 0" class="text-sm text-gray-400 mb-8">
+      Aucun jour renseigné sur cette période.
+    </p>
+    <ul
+      x-show="dayRows.length > 0"
+      class="k-list"
+      :class="hiddenDays > 0 ? 'mb-2' : 'mb-8'"
+      data-nh-days
+    >
+      <template x-for="day in dayRows" :key="day.date">
+        <li class="k-item">
+          <button
+            type="button"
+            @click="toggleDay(day.date)"
+            :aria-expanded="isDayOpen(day.date)"
+            :aria-controls="'nh-day-' + day.date"
+            class="k-row items-start text-left"
+          >
+            <span class="flex-1 min-w-0">
+              <span class="block text-base text-white" x-text="day.label"></span>
+              <span
+                class="block text-xs text-gray-500 mt-0.5 tabular-nums truncate"
+                x-text="day.macrosText"
+              ></span>
+            </span>
+            <span class="text-right tabular-nums">
+              <span class="block text-base font-semibold text-white" x-text="day.kcalText"></span>
+              <span
+                x-show="day.chipText"
+                class="inline-flex items-center h-7 px-2.5 rounded-full text-xs font-semibold"
+                :class="day.chipClass"
+                x-text="day.chipText"
+              ></span>
+            </span>
+            <svg
+              class="k-chevron transition-transform duration-200"
+              :class="isDayOpen(day.date) ? '-rotate-90' : 'rotate-90'"
+              viewBox="0 0 8 14"
+              fill="none"
+              stroke="currentColor"
+              aria-hidden="true"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M1 1l6 6-6 6"
+              />
+            </svg>
+          </button>
+
+          <!-- Détail du jour (lecture seule) : macros comparées aux objectifs, repas -->
+          <div :id="'nh-day-' + day.date" x-show="isDayOpen(day.date)" class="px-4 pb-4">
+            <dl class="space-y-1">
+              <template x-for="m in day.macros" :key="m.key">
+                <div class="flex items-baseline justify-between gap-3 text-sm">
+                  <dt class="text-gray-400" x-text="m.label"></dt>
+                  <dd class="font-semibold text-white tabular-nums" x-text="m.value"></dd>
+                </div>
+              </template>
+            </dl>
+            <template x-for="meal in day.meals" :key="meal.mealName">
+              <div class="mt-3">
+                <div class="flex items-baseline justify-between gap-2">
+                  <h3 class="k-caption" x-text="meal.mealName"></h3>
+                  <span class="text-xs text-gray-500 tabular-nums" x-text="meal.kcalText"></span>
+                </div>
+                <ul class="mt-1 space-y-1">
+                  <template x-for="item in meal.items" :key="item.key">
+                    <li class="flex items-baseline justify-between gap-3 text-sm">
+                      <span class="flex-1 min-w-0 truncate text-white" x-text="item.name"></span>
+                      <span class="text-gray-400 tabular-nums" x-text="item.detail"></span>
+                    </li>
+                  </template>
+                </ul>
+              </div>
+            </template>
+            <a
+              x-show="day.isToday"
+              href="/nutrition"
+              class="k-link inline-flex min-h-11 items-center mt-2"
+              >Modifier dans le journal du jour</a
+            >
+          </div>
+        </li>
+      </template>
+    </ul>
+    <button
+      type="button"
+      x-show="hiddenDays > 0"
+      @click="showAll = true"
+      class="k-btn-2 mb-8"
+      x-text="showAllLabel"
+    ></button>
+  </div>
+</div>

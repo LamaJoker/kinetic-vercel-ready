@@ -130,3 +130,52 @@ describe('données de démo : poids actuel', () => {
     expect(profile.weightKg).toBe(history.at(-1)!.weight);
   });
 });
+
+describe('données de démo : historique nutrition', () => {
+  it('six semaines de journaux réguliers, cohérents avec la baisse de poids (maintenance estimable)', async () => {
+    const {
+      STORAGE_KEYS,
+      buildNutritionPlan,
+      dayIntake,
+      estimateMaintenance,
+      nutritionRange,
+      weightPoints,
+    } = await import('@kinetic/core');
+    const { localIsoDate } = await import('../../apps/web/src/lib/training/next-session.js');
+    const { values } = buildDemoData(NOW);
+    const prefix = STORAGE_KEYS.NUTRITION_LOG('');
+    const logs = values.filter(([k]) => k.startsWith(prefix));
+    expect(logs.length).toBeGreaterThanOrEqual(30);
+    for (const [, meals] of logs) {
+      for (const m of meals as Array<{ id: string }>) expect(m.id.startsWith('demo-')).toBe(true);
+    }
+    const intakes = logs.map(([k, v]) => dayIntake(k.slice(prefix.length), v));
+    const today = localIsoDate(NOW);
+    const weights = weightPoints(values.find(([k]) => k === STORAGE_KEYS.BODYWEIGHT_ENTRIES)![1]);
+    const e = estimateMaintenance({
+      intakes,
+      weights,
+      range: nutritionRange(90, today, null),
+      today,
+    });
+    expect(e.ok).toBe(true);
+    if (!e.ok) return;
+    expect(e.weeks).toBeGreaterThanOrEqual(5);
+    expect(e.kgPerWeek).toBeLessThan(0);
+    expect(e.plausible).toBe(true);
+    // Proche de la dépense théorique du profil de démo (±15 %).
+    const profile = values.find(([k]) => k === STORAGE_KEYS.USER_PROFILE)![1];
+    const tdee = buildNutritionPlan(profile as Parameters<typeof buildNutritionPlan>[0]).tdeeKcal;
+    expect(Math.abs(e.maintenanceKcal - tdee) / tdee).toBeLessThan(0.15);
+    // Période par défaut de la page (30 j) : estimable aussi, et proche.
+    const e30 = estimateMaintenance({
+      intakes,
+      weights,
+      range: nutritionRange(30, today, null),
+      today,
+      period: 30,
+    });
+    expect(e30.ok).toBe(true);
+    expect(e30.ok && Math.abs(e30.maintenanceKcal - e.maintenanceKcal)).toBeLessThanOrEqual(150);
+  });
+});
