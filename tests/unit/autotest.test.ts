@@ -4,6 +4,7 @@ import { Directory } from '@capacitor/filesystem';
 import {
   autotestDirectory,
   MAX_AUTOTEST_RELOADS,
+  demoAction,
   parsePlan,
   recoveryState,
   resumeStep,
@@ -93,5 +94,25 @@ describe('reprise après rechargement (stockage bloqué)', () => {
       },
     };
     expect(recoveryState(doc(false), throwing, 1).rechargementAuto).toBeNull();
+  });
+});
+
+describe('demoAction : démo reprise si l’app a été tuée pendant son chargement', () => {
+  it('installation neuve : charge ; vrai profil existant : saute ; sans demande : rien', () => {
+    expect(demoAction({ demo: true }, false)).toBe('load');
+    expect(demoAction({ demo: true }, true)).toBe('skip');
+    expect(demoAction({ demo: false }, false)).toBe('none');
+  });
+
+  it('chargement interrompu (ANR) : le profil à moitié écrit n’empêche pas de recommencer', () => {
+    const plan = parsePlan(JSON.stringify({ demo: true, demoStarted: true, routes: ['/'] }));
+    expect(plan).toMatchObject({ demo: true, demoStarted: true });
+    expect(demoAction(plan!, true)).toBe('load');
+  });
+
+  it('demoStarted n’est retenu que s’il vaut exactement true', () => {
+    expect(parsePlan(JSON.stringify({ demo: true, demoStarted: 'oui' }))).not.toHaveProperty(
+      'demoStarted',
+    );
   });
 });

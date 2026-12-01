@@ -26,6 +26,21 @@ export interface AutotestPlan {
   next?: number;
   /** Rechargements de la page subis pendant le parcours. */
   reloads?: number;
+  /**
+   * Chargement de la démo commencé mais pas terminé : l'app a été tuée en cours
+   * (ANR de l'émulateur au démarrage à froid). Le profil vu au relancement vient alors
+   * de ce chargement interrompu : on recharge la démo au lieu de la sauter.
+   */
+  demoStarted?: boolean;
+}
+
+/**
+ * Que faire de `demo: true` : charger la démo (installation neuve, ou chargement
+ * précédent interrompu), ou la sauter (vrai profil existant : jamais écrasé).
+ */
+export function demoAction(plan: AutotestPlan, hasProfile: boolean): 'load' | 'skip' | 'none' {
+  if (!plan.demo) return 'none';
+  return !hasProfile || plan.demoStarted === true ? 'load' : 'skip';
 }
 
 /** Au-delà, le parcours est abandonné (aucune boucle de rechargements). */
@@ -50,7 +65,7 @@ export function parsePlan(raw: string): AutotestPlan | null {
   try {
     const plan = JSON.parse(raw) as unknown;
     if (!plan || typeof plan !== 'object') return null;
-    const { demo, routes, stepMs, next, reloads } = plan as Record<string, unknown>;
+    const { demo, routes, stepMs, next, reloads, demoStarted } = plan as Record<string, unknown>;
     const count = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0;
     return {
       demo: demo === true,
@@ -60,6 +75,7 @@ export function parsePlan(raw: string): AutotestPlan | null {
       stepMs: typeof stepMs === 'number' && stepMs >= 500 && stepMs <= 30000 ? stepMs : 3500,
       ...(count(next) ? { next } : {}),
       ...(count(reloads) ? { reloads } : {}),
+      ...(demoStarted === true ? { demoStarted: true } : {}),
     };
   } catch {
     return null;
@@ -266,12 +282,16 @@ export async function runAutotest(openRoute: (route: string) => void): Promise<v
     const { getDeps } = await import('../deps');
     const deps = await getDeps();
     const hasProfile = Boolean(await deps.storage.get(STORAGE_KEYS.USER_PROFILE));
-    await Filesystem.writeFile({
-      path: PLAN_FILE,
-      data: JSON.stringify({ ...plan, demo: false }),
-      ...where,
-    });
-    if (!hasProfile) {
+    const rest: AutotestPlan = { ...plan };
+    delete rest.demoStarted;
+    if (demoAction(plan, hasProfile) === 'load') {
+      // Noté AVANT d'écrire : si l'app est tuée pendant le chargement, le relancement
+      // recommence au lieu de prendre le profil à moitié écrit pour un vrai profil.
+      await Filesystem.writeFile({
+        path: PLAN_FILE,
+        data: JSON.stringify({ ...plan, demoStarted: true }),
+        ...where,
+      });
       const { loadDemoData } = await import('./demo');
       const started = Date.now();
       let outcome: string;
@@ -280,6 +300,11 @@ export async function runAutotest(openRoute: (route: string) => void): Promise<v
       } catch (err) {
         outcome = `échec : ${String(err).slice(0, 200)}`;
       }
+      await Filesystem.writeFile({
+        path: PLAN_FILE,
+        data: JSON.stringify({ ...rest, demo: false }),
+        ...where,
+      });
       await Filesystem.writeFile({
         path: 'kinetic-autotest-demo.json',
         data: JSON.stringify({ outcome, ms: Date.now() - started, storage: await storageProbe() }),
@@ -291,6 +316,11 @@ export async function runAutotest(openRoute: (route: string) => void): Promise<v
       await fullReload('/');
       return;
     }
+    await Filesystem.writeFile({
+      path: PLAN_FILE,
+      data: JSON.stringify({ ...rest, demo: false }),
+      ...where,
+    });
   }
 
   /** Attend que le script ait pris la capture de l'étape (fichier d'accusé), au plus 30 s. */

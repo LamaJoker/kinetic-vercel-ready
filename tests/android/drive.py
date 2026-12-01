@@ -147,7 +147,28 @@ def check_crashes(it):
             problems.append(f"FATAL EXCEPTION dans logcat (parcours {it + 1}) : "
                             + " / ".join(lines[i : i + 6])[:400])
         elif re.search(rf"ANR in {re.escape(PKG)}", line):
+            load = overload_anr(lines[i : i + 12])
+            if load is not None:
+                # Émulateur saturé (démarrage à froid sur 3 cœurs) : ce n'est pas l'app.
+                print(f"  ANR sur émulateur saturé (charge {load}) : parcours à rejouer",
+                      flush=True)
+                return "overload"
             problems.append(f"application bloquée (ANR) au parcours {it + 1} : {line[:300]}")
+    return None
+
+
+# ANR « fenêtre pas encore prête » pendant que l'émulateur de GitHub est saturé : charge
+# moyenne sur 1 min d'au moins 12 pour 3 cœurs (vu : 23,6 au démarrage à froid, l'app à
+# 7 % de CPU utilisateur). Un vrai blocage de l'app se voit sans cette surcharge.
+OVERLOAD_LOAD = 12.0
+
+
+def overload_anr(block):
+    text = "\n".join(block)
+    m = re.search(r"Load: ([\d.]+) /", text)
+    if m and float(m.group(1)) >= OVERLOAD_LOAD and "FocusEvent" in text:
+        return float(m.group(1))
+    return None
 
 
 # Sur l'émulateur, les services Google Play redémarrent parfois juste après une
@@ -165,7 +186,9 @@ def system_kill_cause():
 
 def run_once(it):
     prefix = f"{it}-" if it else ""
-    for name in ("kinetic-autotest-step.json", "kinetic-autotest-ack.json"):
+    first_problem = len(problems)
+    for name in ("kinetic-autotest-step.json", "kinetic-autotest-ack.json",
+                 "kinetic-autotest-demo.json"):
         adb("shell", f"run-as {PKG} rm -f {FILES}/{name}", quiet=True)
     write_app_file("kinetic-autotest.json", {"demo": True, "routes": ROUTES, "stepMs": 1500})
     adb("logcat", *BUFFERS, "-c", quiet=True)
@@ -206,6 +229,9 @@ def run_once(it):
                 demo = read_app_file("kinetic-autotest-demo.json")
                 print("chargement de la démo :", demo.strip() if demo else "pas de compte rendu",
                       flush=True)
+                storage0 = str((step.get("diag") or {}).get("storage", ""))
+                if re.match(r"^\d+ clés, 0 séances", storage0):
+                    problems.append(f"démo non chargée au parcours {it + 1} ({storage0[:100]})")
             print(f"étape {seen} {step['route']} : {json.dumps(step.get('diag'), ensure_ascii=False)}",
                   flush=True)
             diag = step.get("diag") or {}
@@ -256,8 +282,12 @@ def run_once(it):
         adb("pull", video, f"{OUT}/parcours-{it + 1}.mp4", quiet=True, timeout=120)
         adb("shell", "rm", "-f", video, quiet=True)
 
-    check_crashes(it)
+    overload = check_crashes(it)
     print(f"parcours {it + 1} terminé en {time.time() - t0:.0f} s", flush=True)
+    if overload:
+        # Les constats de ce parcours viennent de la saturation : il est rejoué.
+        del problems[first_problem:]
+        return "system-kill"
 
 
 def main():
@@ -268,12 +298,12 @@ def main():
             print(f"--- installation neuve n° {it + 1}", flush=True)
             install_fresh()
         if run_once(it) == "system-kill":
-            print(f"--- parcours {it + 1} rejoué (arrêt dû au système)", flush=True)
+            print(f"--- parcours {it + 1} rejoué (arrêt dû au système ou à la saturation)", flush=True)
             if APK:
                 install_fresh()
             if run_once(it) == "system-kill":
-                problems.append(f"parcours {it + 1} : app arrêtée deux fois par le système "
-                                "(services Google Play de l'émulateur)")
+                problems.append(f"parcours {it + 1} : rejoué puis de nouveau interrompu par le système "
+                                "(services Google Play ou émulateur saturé)")
 
 
 try:
