@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build && node ../../scripts/spa-entrypoints.mjs",
     "build:e2e": "vite build --mode e2e && node ../../scripts/spa-entrypoints.mjs && pnpm run build:e2e:friends",
-    "build:e2e:friends": "vite build --mode e2e-friends --outDir dist-e2e-friends",
+    "build:e2e:friends": "env -u VITE_SUPABASE_URL -u VITE_SUPABASE_ANON_KEY vite build --mode e2e-friends --outDir dist-e2e-friends",
     "preview": "vite preview",
     "preview:ci": "vite preview --port 3000",
     "android:sync": "cap sync android",
