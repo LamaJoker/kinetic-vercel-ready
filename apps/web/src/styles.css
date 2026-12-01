@@ -868,6 +868,10 @@ button.k-row:active {
   .k-stepper > button + button {
     box-shadow: inset 0.5px 0 0 var(--separator);
   }
+  /* Anneau de focus à l'intérieur : sinon rogné par overflow-hidden (WCAG 2.4.7) */
+  .k-stepper > button:focus-visible {
+    outline-offset: -3px;
+  }
   /* Badge discret (statut, compteur) */
   .k-badge {
     @apply inline-flex items-center rounded-full bg-kinetic-elevated px-2 py-0.5 text-xs font-semibold tabular-nums text-gray-400;

@@ -216,10 +216,7 @@
               >
                 <div class="flex-1 min-w-0">
                   <p class="text-base text-white truncate" x-text="item.food.name"></p>
-                  <p
-                    class="text-xs text-gray-500 tabular-nums truncate"
-                    x-text="$num.loc(item.grams + ' g · P ' + (item.food.proteinPer100*item.grams/100).toFixed(0) + ' · G ' + (item.food.carbsPer100*item.grams/100).toFixed(0) + ' · L ' + (item.food.fatPer100*item.grams/100).toFixed(0) + ' g')"
-                  ></p>
+                  <p class="text-xs text-gray-500 tabular-nums" x-text="$num.loc(item.detail)"></p>
                 </div>
                 <span
                   class="text-sm font-semibold text-white tabular-nums flex-shrink-0"
@@ -1031,25 +1028,88 @@
             </div>
           </template>
 
-          <!-- Quantité -->
-          <div class="mt-5 bg-kinetic-ink rounded-xl overflow-hidden">
-            <label for="f-nutrition-5" class="k-row cursor-text">
-              <span class="flex-1 text-base text-white">Quantité</span>
-              <input
-                id="f-nutrition-5"
-                x-model.number="newMeal.grams"
-                type="number"
-                min="1"
-                step="5"
-                inputmode="numeric"
-                class="w-20 bg-transparent text-right text-base font-semibold text-white tabular-nums"
-              />
-              <span class="w-8 text-sm text-gray-500">g</span>
-            </label>
-          </div>
+          <!-- Quantité en portions (« 2 tranches · 70 g ») : proposée d'office si l'aliment en a -->
+          <template x-if="portionMode">
+            <div class="mt-5 bg-kinetic-ink rounded-xl overflow-hidden" data-testid="serving-qty">
+              <div x-show="servingChips.length > 1" class="px-3 pt-3">
+                <div class="k-seg" role="group" aria-label="Portion">
+                  <template x-for="chip in servingChips" :key="chip.i">
+                    <button
+                      type="button"
+                      class="k-seg-item min-h-[44px]"
+                      :aria-pressed="chip.pressed"
+                      @click="chooseServing(chip.i)"
+                      x-text="$num.loc(chip.text)"
+                    ></button>
+                  </template>
+                </div>
+              </div>
+              <div class="k-row" role="group" aria-label="Quantité">
+                <span
+                  class="flex-1 min-w-0 text-base font-semibold text-white tabular-nums"
+                  aria-live="polite"
+                  data-testid="serving-label"
+                  x-text="$num.loc(servingLabel)"
+                ></span>
+                <span class="k-stepper flex-shrink-0">
+                  <button
+                    type="button"
+                    class="text-white"
+                    x-hold="stepServing(-1)"
+                    :aria-label="servingDecLabel"
+                    :aria-disabled="servingDecDisabled"
+                  >
+                    −
+                  </button>
+                  <button
+                    id="serving-inc"
+                    type="button"
+                    class="text-white"
+                    x-hold="stepServing(1)"
+                    :aria-label="servingIncLabel"
+                    :aria-disabled="servingIncDisabled"
+                  >
+                    +
+                  </button>
+                </span>
+              </div>
+              <div class="px-3.5 pb-3 pt-1 text-right">
+                <button type="button" class="k-link text-sm min-h-[44px]" @click="useGrams()">
+                  En grammes
+                </button>
+              </div>
+            </div>
+          </template>
+
+          <!-- Quantité en grammes -->
+          <template x-if="!portionMode">
+            <div class="mt-5 bg-kinetic-ink rounded-xl overflow-hidden">
+              <label for="f-nutrition-5" class="k-row cursor-text">
+                <span class="flex-1 text-base text-white">Quantité</span>
+                <input
+                  id="f-nutrition-5"
+                  x-model.number="newMeal.grams"
+                  type="number"
+                  min="1"
+                  step="any"
+                  inputmode="decimal"
+                  class="w-20 bg-transparent text-right text-base font-semibold text-white tabular-nums"
+                />
+                <span class="w-8 text-sm text-gray-500">g</span>
+              </label>
+              <div x-show="hasServings" class="px-3.5 pb-3 pt-1 text-right">
+                <button
+                  type="button"
+                  class="k-link text-sm min-h-[44px]"
+                  @click="usePortions()"
+                  x-text="portionsLinkLabel"
+                ></button>
+              </div>
+            </div>
+          </template>
 
           <!-- Aperçu dynamique -->
-          <div class="mt-4 grid grid-cols-4 gap-2 text-center" aria-live="polite">
+          <div class="mt-4 grid grid-cols-4 gap-2 text-center" :aria-live="previewLive">
             <div>
               <p
                 class="font-display text-xl font-bold text-white tabular-nums leading-tight"
@@ -1161,12 +1221,35 @@
                 <div class="flex-1 min-w-0">
                   <p class="text-base text-white truncate" x-text="ing.name"></p>
                   <p class="text-xs text-gray-500 tabular-nums" x-text="$num.loc(ing.summary)"></p>
+                  <template x-if="ing.hasServing">
+                    <span class="k-stepper mt-2">
+                      <button
+                        type="button"
+                        class="text-white"
+                        @click="stepIngredient(ing.i, -1)"
+                        :aria-label="ing.decLabel + ' (' + ing.name + ')'"
+                      >
+                        −
+                      </button>
+                      <button
+                        type="button"
+                        class="text-white"
+                        @click="stepIngredient(ing.i, 1)"
+                        :aria-label="ing.incLabel + ' (' + ing.name + ')'"
+                      >
+                        +
+                      </button>
+                    </span>
+                  </template>
+                  <template x-if="!ing.hasServing">
+                    <p class="text-xs text-gray-500">Pas de portion usuelle : en grammes</p>
+                  </template>
                 </div>
                 <input
                   type="number"
                   min="1"
-                  step="5"
-                  inputmode="numeric"
+                  step="any"
+                  inputmode="decimal"
                   :value="ing.grams"
                   @change="setIngredientGrams(ing.i, $event.target.value)"
                   :aria-label="'Quantité de ' + ing.name + ' (g)'"
@@ -1220,7 +1303,7 @@
                   class="flex-1 min-w-0 text-base text-white truncate"
                   x-text="food.name"
                 ></span>
-                <span class="text-xs text-gray-500 tabular-nums">+ 100 g</span>
+                <span class="text-xs text-gray-500 tabular-nums" x-text="food.addHint"></span>
               </button>
             </template>
           </div>

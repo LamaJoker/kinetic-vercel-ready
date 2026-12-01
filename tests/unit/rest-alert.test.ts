@@ -70,7 +70,9 @@ describe('alerte de fin de repos (notification locale)', () => {
     let grant: (v: { display: string }) => void = () => {};
     ln.requestPermissions!.mockReturnValue(new Promise((r) => (grant = r)));
     const pending = scheduleRestAlert(Date.now() + 60_000, 'Squat');
-    await new Promise((r) => setTimeout(r, 0));
+    // Annulation pendant que la demande de permission est ouverte (plugin chargé à la
+    // demande : on attend l'appel au lieu d'un délai fixe, trop court sous charge).
+    await vi.waitFor(() => expect(ln.requestPermissions).toHaveBeenCalled());
     await cancelRestAlert();
     grant({ display: 'granted' });
     await pending;

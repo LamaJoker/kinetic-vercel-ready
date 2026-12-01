@@ -6,7 +6,8 @@
     "protein": 23.0,
     "carbs": 0.0,
     "fat": 1.2,
-    "category": "viandes"
+    "category": "viandes",
+    "servings": [{ "label": "filet", "g": 120 }]
   },
   {
     "id": "poulet_cuisse",
@@ -15,7 +16,8 @@
     "protein": 19.0,
     "carbs": 0.0,
     "fat": 10.5,
-    "category": "viandes"
+    "category": "viandes",
+    "servings": [{ "label": "cuisse (sans os)", "g": 110, "plural": "cuisses (sans os)" }]
   },
   {
     "id": "boeuf_haché",
@@ -24,7 +26,8 @@
     "protein": 21.0,
     "carbs": 0.0,
     "fat": 4.0,
-    "category": "viandes"
+    "category": "viandes",
+    "servings": [{ "label": "steak haché", "g": 100 }]
   },
   {
     "id": "boeuf_steak",
@@ -33,7 +36,8 @@
     "protein": 21.4,
     "carbs": 0.0,
     "fat": 6.0,
-    "category": "viandes"
+    "category": "viandes",
+    "servings": [{ "label": "steak", "g": 150 }]
   },
   {
     "id": "dinde",
@@ -42,7 +46,8 @@
     "protein": 22.4,
     "carbs": 0.0,
     "fat": 1.0,
-    "category": "viandes"
+    "category": "viandes",
+    "servings": [{ "label": "escalope", "g": 120 }]
   },
   {
     "id": "porc_filet",
@@ -51,7 +56,8 @@
     "protein": 21.0,
     "carbs": 0.0,
     "fat": 6.0,
-    "category": "viandes"
+    "category": "viandes",
+    "servings": [{ "label": "portion", "g": 120 }]
   },
   {
     "id": "saumon",
@@ -60,7 +66,8 @@
     "protein": 20.0,
     "carbs": 0.0,
     "fat": 13.0,
-    "category": "poissons"
+    "category": "poissons",
+    "servings": [{ "label": "pavé", "g": 125 }]
   },
   {
     "id": "thon_boite",
@@ -69,7 +76,10 @@
     "protein": 23.0,
     "carbs": 0.0,
     "fat": 1.0,
-    "category": "poissons"
+    "category": "poissons",
+    "servings": [
+      { "label": "petite boîte (égouttée)", "g": 104, "plural": "petites boîtes (égouttées)" }
+    ]
   },
   {
     "id": "cabillaud",
@@ -78,7 +88,8 @@
     "protein": 18.0,
     "carbs": 0.0,
     "fat": 0.7,
-    "category": "poissons"
+    "category": "poissons",
+    "servings": [{ "label": "filet", "g": 120 }]
   },
   {
     "id": "crevettes",
@@ -87,7 +98,8 @@
     "protein": 21.0,
     "carbs": 0.0,
     "fat": 1.1,
-    "category": "poissons"
+    "category": "poissons",
+    "servings": [{ "label": "crevette", "g": 7 }]
   },
   {
     "id": "oeufs",
@@ -96,7 +108,11 @@
     "protein": 12.6,
     "carbs": 1.1,
     "fat": 11.0,
-    "category": "proteines"
+    "category": "proteines",
+    "servings": [
+      { "label": "œuf", "g": 50 },
+      { "label": "gros œuf", "g": 60 }
+    ]
   },
   {
     "id": "blancs_oeuf",
@@ -105,7 +121,8 @@
     "protein": 11.0,
     "carbs": 0.7,
     "fat": 0.2,
-    "category": "proteines"
+    "category": "proteines",
+    "servings": [{ "label": "blanc", "g": 33 }]
   },
   {
     "id": "fromage_blanc_0",
@@ -114,7 +131,8 @@
     "protein": 8.0,
     "carbs": 4.0,
     "fat": 0.1,
-    "category": "laitiers"
+    "category": "laitiers",
+    "servings": [{ "label": "pot", "g": 100 }]
   },
   {
     "id": "fromage_blanc_3",
@@ -123,7 +141,8 @@
     "protein": 7.5,
     "carbs": 4.0,
     "fat": 3.0,
-    "category": "laitiers"
+    "category": "laitiers",
+    "servings": [{ "label": "pot", "g": 100 }]
   },
   {
     "id": "skyr",
@@ -132,7 +151,8 @@
     "protein": 11.0,
     "carbs": 4.0,
     "fat": 0.2,
-    "category": "laitiers"
+    "category": "laitiers",
+    "servings": [{ "label": "pot", "g": 150 }]
   },
   {
     "id": "yaourt_grec",
@@ -141,7 +161,8 @@
     "protein": 10.0,
     "carbs": 3.6,
     "fat": 0.4,
-    "category": "laitiers"
+    "category": "laitiers",
+    "servings": [{ "label": "pot", "g": 150 }]
   },
   {
     "id": "lait_ecreme",
@@ -150,7 +171,11 @@
     "protein": 3.3,
     "carbs": 5.0,
     "fat": 0.1,
-    "category": "laitiers"
+    "category": "laitiers",
+    "servings": [
+      { "label": "verre", "g": 200 },
+      { "label": "bol", "g": 250 }
+    ]
   },
   {
     "id": "lait_entier",
@@ -159,7 +184,11 @@
     "protein": 3.2,
     "carbs": 4.8,
     "fat": 3.3,
-    "category": "laitiers"
+    "category": "laitiers",
+    "servings": [
+      { "label": "verre", "g": 200 },
+      { "label": "bol", "g": 250 }
+    ]
   },
   {
     "id": "whey",
@@ -168,7 +197,8 @@
     "protein": 74.0,
     "carbs": 8.0,
     "fat": 6.0,
-    "category": "supplements"
+    "category": "supplements",
+    "servings": [{ "label": "dose", "g": 30 }]
   },
   {
     "id": "caséine",
@@ -177,7 +207,8 @@
     "protein": 78.0,
     "carbs": 4.0,
     "fat": 3.0,
-    "category": "supplements"
+    "category": "supplements",
+    "servings": [{ "label": "dose", "g": 30 }]
   },
   {
     "id": "riz_blanc",
@@ -186,7 +217,8 @@
     "protein": 2.7,
     "carbs": 28.0,
     "fat": 0.3,
-    "category": "glucides"
+    "category": "glucides",
+    "servings": [{ "label": "portion", "g": 150 }]
   },
   {
     "id": "riz_complet",
@@ -195,7 +227,8 @@
     "protein": 2.6,
     "carbs": 23.0,
     "fat": 0.9,
-    "category": "glucides"
+    "category": "glucides",
+    "servings": [{ "label": "portion", "g": 150 }]
   },
   {
     "id": "pates",
@@ -204,7 +237,8 @@
     "protein": 5.0,
     "carbs": 25.0,
     "fat": 1.1,
-    "category": "glucides"
+    "category": "glucides",
+    "servings": [{ "label": "portion", "g": 200 }]
   },
   {
     "id": "pates_completes",
@@ -213,7 +247,8 @@
     "protein": 5.3,
     "carbs": 23.0,
     "fat": 1.1,
-    "category": "glucides"
+    "category": "glucides",
+    "servings": [{ "label": "portion", "g": 200 }]
   },
   {
     "id": "pomme_de_terre",
@@ -222,7 +257,10 @@
     "protein": 1.8,
     "carbs": 17.0,
     "fat": 0.1,
-    "category": "glucides"
+    "category": "glucides",
+    "servings": [
+      { "label": "pomme de terre moyenne", "g": 120, "plural": "pommes de terre moyennes" }
+    ]
   },
   {
     "id": "patate_douce",
@@ -231,7 +269,8 @@
     "protein": 1.6,
     "carbs": 20.0,
     "fat": 0.1,
-    "category": "glucides"
+    "category": "glucides",
+    "servings": [{ "label": "patate douce moyenne", "g": 150 }]
   },
   {
     "id": "pain_complet",
@@ -240,7 +279,8 @@
     "protein": 9.0,
     "carbs": 43.0,
     "fat": 2.9,
-    "category": "glucides"
+    "category": "glucides",
+    "servings": [{ "label": "tranche", "g": 35 }]
   },
   {
     "id": "pain_blanc",
@@ -249,7 +289,11 @@
     "protein": 8.5,
     "carbs": 50.0,
     "fat": 2.7,
-    "category": "glucides"
+    "category": "glucides",
+    "servings": [
+      { "label": "tranche", "g": 30 },
+      { "label": "quart de baguette", "g": 62 }
+    ]
   },
   {
     "id": "flocons_avoine",
@@ -258,7 +302,11 @@
     "protein": 13.0,
     "carbs": 62.0,
     "fat": 7.0,
-    "category": "glucides"
+    "category": "glucides",
+    "servings": [
+      { "label": "portion", "g": 40 },
+      { "label": "c. à soupe", "g": 10 }
+    ]
   },
   {
     "id": "quinoa",
@@ -267,7 +315,8 @@
     "protein": 4.4,
     "carbs": 21.0,
     "fat": 1.9,
-    "category": "glucides"
+    "category": "glucides",
+    "servings": [{ "label": "portion", "g": 150 }]
   },
   {
     "id": "lentilles",
@@ -276,7 +325,8 @@
     "protein": 9.0,
     "carbs": 20.0,
     "fat": 0.4,
-    "category": "legumineuses"
+    "category": "legumineuses",
+    "servings": [{ "label": "portion", "g": 150 }]
   },
   {
     "id": "pois_chiches",
@@ -285,7 +335,8 @@
     "protein": 8.9,
     "carbs": 27.0,
     "fat": 2.6,
-    "category": "legumineuses"
+    "category": "legumineuses",
+    "servings": [{ "label": "portion", "g": 150 }]
   },
   {
     "id": "haricots_rouges",
@@ -294,7 +345,8 @@
     "protein": 8.7,
     "carbs": 23.0,
     "fat": 0.5,
-    "category": "legumineuses"
+    "category": "legumineuses",
+    "servings": [{ "label": "portion", "g": 150 }]
   },
   {
     "id": "edamame",
@@ -303,7 +355,8 @@
     "protein": 11.0,
     "carbs": 9.0,
     "fat": 5.2,
-    "category": "legumineuses"
+    "category": "legumineuses",
+    "servings": [{ "label": "portion", "g": 100 }]
   },
   {
     "id": "banane",
@@ -312,7 +365,8 @@
     "protein": 1.1,
     "carbs": 23.0,
     "fat": 0.3,
-    "category": "fruits"
+    "category": "fruits",
+    "servings": [{ "label": "banane moyenne", "g": 120 }]
   },
   {
     "id": "pomme",
@@ -321,7 +375,8 @@
     "protein": 0.3,
     "carbs": 14.0,
     "fat": 0.2,
-    "category": "fruits"
+    "category": "fruits",
+    "servings": [{ "label": "pomme moyenne", "g": 150 }]
   },
   {
     "id": "orange",
@@ -330,7 +385,8 @@
     "protein": 0.9,
     "carbs": 12.0,
     "fat": 0.1,
-    "category": "fruits"
+    "category": "fruits",
+    "servings": [{ "label": "orange moyenne", "g": 150 }]
   },
   {
     "id": "fraises",
@@ -339,7 +395,11 @@
     "protein": 0.7,
     "carbs": 7.7,
     "fat": 0.3,
-    "category": "fruits"
+    "category": "fruits",
+    "servings": [
+      { "label": "barquette", "g": 250 },
+      { "label": "fraise", "g": 12 }
+    ]
   },
   {
     "id": "myrtilles",
@@ -348,7 +408,8 @@
     "protein": 0.7,
     "carbs": 14.0,
     "fat": 0.3,
-    "category": "fruits"
+    "category": "fruits",
+    "servings": [{ "label": "barquette", "g": 125 }]
   },
   {
     "id": "mangue",
@@ -357,7 +418,8 @@
     "protein": 0.8,
     "carbs": 15.0,
     "fat": 0.4,
-    "category": "fruits"
+    "category": "fruits",
+    "servings": [{ "label": "mangue", "g": 250 }]
   },
   {
     "id": "ananas",
@@ -366,7 +428,8 @@
     "protein": 0.5,
     "carbs": 13.0,
     "fat": 0.1,
-    "category": "fruits"
+    "category": "fruits",
+    "servings": [{ "label": "tranche", "g": 80 }]
   },
   {
     "id": "dattes",
@@ -375,7 +438,8 @@
     "protein": 2.5,
     "carbs": 75.0,
     "fat": 0.4,
-    "category": "fruits"
+    "category": "fruits",
+    "servings": [{ "label": "datte", "g": 8 }]
   },
   {
     "id": "brocoli",
@@ -384,7 +448,8 @@
     "protein": 2.8,
     "carbs": 7.0,
     "fat": 0.4,
-    "category": "legumes"
+    "category": "legumes",
+    "servings": [{ "label": "portion", "g": 150 }]
   },
   {
     "id": "epinards",
@@ -393,7 +458,8 @@
     "protein": 2.9,
     "carbs": 3.6,
     "fat": 0.4,
-    "category": "legumes"
+    "category": "legumes",
+    "servings": [{ "label": "portion", "g": 150 }]
   },
   {
     "id": "courgette",
@@ -402,7 +468,8 @@
     "protein": 1.2,
     "carbs": 3.1,
     "fat": 0.3,
-    "category": "legumes"
+    "category": "legumes",
+    "servings": [{ "label": "courgette moyenne", "g": 200 }]
   },
   {
     "id": "tomates",
@@ -411,7 +478,8 @@
     "protein": 0.9,
     "carbs": 3.9,
     "fat": 0.2,
-    "category": "legumes"
+    "category": "legumes",
+    "servings": [{ "label": "tomate moyenne", "g": 120 }]
   },
   {
     "id": "carottes",
@@ -420,7 +488,8 @@
     "protein": 0.9,
     "carbs": 10.0,
     "fat": 0.2,
-    "category": "legumes"
+    "category": "legumes",
+    "servings": [{ "label": "carotte moyenne", "g": 70 }]
   },
   {
     "id": "concombre",
@@ -429,7 +498,8 @@
     "protein": 0.7,
     "carbs": 3.6,
     "fat": 0.1,
-    "category": "legumes"
+    "category": "legumes",
+    "servings": [{ "label": "concombre", "g": 300 }]
   },
   {
     "id": "poivron",
@@ -438,7 +508,8 @@
     "protein": 0.9,
     "carbs": 4.6,
     "fat": 0.3,
-    "category": "legumes"
+    "category": "legumes",
+    "servings": [{ "label": "poivron", "g": 150 }]
   },
   {
     "id": "haricots_verts",
@@ -447,7 +518,8 @@
     "protein": 1.8,
     "carbs": 7.0,
     "fat": 0.1,
-    "category": "legumes"
+    "category": "legumes",
+    "servings": [{ "label": "portion", "g": 150 }]
   },
   {
     "id": "avocat",
@@ -456,7 +528,8 @@
     "protein": 2.0,
     "carbs": 9.0,
     "fat": 15.0,
-    "category": "lipides"
+    "category": "lipides",
+    "servings": [{ "label": "avocat", "g": 140 }]
   },
   {
     "id": "amandes",
@@ -465,7 +538,8 @@
     "protein": 21.0,
     "carbs": 22.0,
     "fat": 50.0,
-    "category": "lipides"
+    "category": "lipides",
+    "servings": [{ "label": "poignée", "g": 30 }]
   },
   {
     "id": "noix",
@@ -474,7 +548,8 @@
     "protein": 15.0,
     "carbs": 14.0,
     "fat": 65.0,
-    "category": "lipides"
+    "category": "lipides",
+    "servings": [{ "label": "poignée", "g": 30 }]
   },
   {
     "id": "beurre_cacahuete",
@@ -483,7 +558,11 @@
     "protein": 25.0,
     "carbs": 20.0,
     "fat": 50.0,
-    "category": "lipides"
+    "category": "lipides",
+    "servings": [
+      { "label": "c. à soupe", "g": 16 },
+      { "label": "c. à café", "g": 5 }
+    ]
   },
   {
     "id": "huile_olive",
@@ -492,7 +571,11 @@
     "protein": 0.0,
     "carbs": 0.0,
     "fat": 100.0,
-    "category": "lipides"
+    "category": "lipides",
+    "servings": [
+      { "label": "c. à soupe", "g": 12 },
+      { "label": "c. à café", "g": 4.5 }
+    ]
   },
   {
     "id": "graines_chia",
@@ -501,7 +584,8 @@
     "protein": 17.0,
     "carbs": 42.0,
     "fat": 31.0,
-    "category": "lipides"
+    "category": "lipides",
+    "servings": [{ "label": "c. à soupe", "g": 12 }]
   },
   {
     "id": "emmental",
@@ -510,7 +594,11 @@
     "protein": 27.0,
     "carbs": 0.4,
     "fat": 29.0,
-    "category": "fromages"
+    "category": "fromages",
+    "servings": [
+      { "label": "tranche", "g": 20 },
+      { "label": "portion", "g": 30 }
+    ]
   },
   {
     "id": "mozzarella",
@@ -519,7 +607,8 @@
     "protein": 28.0,
     "carbs": 3.1,
     "fat": 17.0,
-    "category": "fromages"
+    "category": "fromages",
+    "servings": [{ "label": "boule", "g": 125 }]
   },
   {
     "id": "cottage_cheese",
@@ -528,7 +617,8 @@
     "protein": 11.0,
     "carbs": 3.4,
     "fat": 4.3,
-    "category": "fromages"
+    "category": "fromages",
+    "servings": [{ "label": "pot", "g": 200 }]
   },
   {
     "id": "jambon",
@@ -537,7 +627,8 @@
     "protein": 17.0,
     "carbs": 1.0,
     "fat": 3.0,
-    "category": "charcuterie"
+    "category": "charcuterie",
+    "servings": [{ "label": "tranche", "g": 40 }]
   },
   {
     "id": "saucisse_dinde",
@@ -546,7 +637,8 @@
     "protein": 14.0,
     "carbs": 3.0,
     "fat": 9.0,
-    "category": "charcuterie"
+    "category": "charcuterie",
+    "servings": [{ "label": "saucisse", "g": 50 }]
   },
   {
     "id": "pain_de_mie_complet",
@@ -555,7 +647,8 @@
     "protein": 8.0,
     "carbs": 41.0,
     "fat": 4.0,
-    "category": "glucides"
+    "category": "glucides",
+    "servings": [{ "label": "tranche", "g": 27 }]
   },
   {
     "id": "crepes",
@@ -564,7 +657,8 @@
     "protein": 6.5,
     "carbs": 30.0,
     "fat": 5.7,
-    "category": "glucides"
+    "category": "glucides",
+    "servings": [{ "label": "crêpe", "g": 55 }]
   },
   {
     "id": "galettes_riz",
@@ -573,7 +667,8 @@
     "protein": 7.5,
     "carbs": 82.0,
     "fat": 2.8,
-    "category": "glucides"
+    "category": "glucides",
+    "servings": [{ "label": "galette", "g": 8 }]
   },
   {
     "id": "miel",
@@ -582,7 +677,11 @@
     "protein": 0.3,
     "carbs": 82.0,
     "fat": 0.0,
-    "category": "sucres"
+    "category": "sucres",
+    "servings": [
+      { "label": "c. à café", "g": 8 },
+      { "label": "c. à soupe", "g": 20 }
+    ]
   },
   {
     "id": "confiture",
@@ -591,7 +690,11 @@
     "protein": 0.5,
     "carbs": 65.0,
     "fat": 0.1,
-    "category": "sucres"
+    "category": "sucres",
+    "servings": [
+      { "label": "c. à soupe", "g": 20 },
+      { "label": "c. à café", "g": 7 }
+    ]
   },
   {
     "id": "chocolat_noir",
@@ -600,7 +703,8 @@
     "protein": 7.8,
     "carbs": 46.0,
     "fat": 43.0,
-    "category": "sucres"
+    "category": "sucres",
+    "servings": [{ "label": "carré", "g": 5 }]
   },
   {
     "id": "granola",
@@ -609,7 +713,8 @@
     "protein": 10.0,
     "carbs": 64.0,
     "fat": 20.0,
-    "category": "glucides"
+    "category": "glucides",
+    "servings": [{ "label": "portion", "g": 40 }]
   },
   {
     "id": "tofu",
@@ -618,7 +723,8 @@
     "protein": 8.0,
     "carbs": 1.9,
     "fat": 4.8,
-    "category": "proteines"
+    "category": "proteines",
+    "servings": [{ "label": "portion", "g": 100 }]
   },
   {
     "id": "soja_texturé",
@@ -627,7 +733,8 @@
     "protein": 17.0,
     "carbs": 14.0,
     "fat": 1.0,
-    "category": "proteines"
+    "category": "proteines",
+    "servings": [{ "label": "portion", "g": 100 }]
   },
   {
     "id": "sardines",
@@ -636,7 +743,11 @@
     "protein": 24.0,
     "carbs": 0.0,
     "fat": 12.0,
-    "category": "poissons"
+    "category": "poissons",
+    "servings": [
+      { "label": "sardine", "g": 25 },
+      { "label": "boîte (égouttée)", "g": 90, "plural": "boîtes (égouttées)" }
+    ]
   },
   {
     "id": "maquereau",
@@ -645,7 +756,8 @@
     "protein": 19.0,
     "carbs": 0.0,
     "fat": 14.0,
-    "category": "poissons"
+    "category": "poissons",
+    "servings": [{ "label": "filet", "g": 90 }]
   },
   {
     "id": "crème_fraiche",
@@ -654,7 +766,8 @@
     "protein": 3.0,
     "carbs": 3.0,
     "fat": 15.0,
-    "category": "laitiers"
+    "category": "laitiers",
+    "servings": [{ "label": "c. à soupe", "g": 15 }]
   },
   {
     "id": "lait_soja",
@@ -663,7 +776,8 @@
     "protein": 3.0,
     "carbs": 2.8,
     "fat": 1.8,
-    "category": "laitiers"
+    "category": "laitiers",
+    "servings": [{ "label": "verre", "g": 200 }]
   },
   {
     "id": "tempeh",
@@ -672,7 +786,8 @@
     "protein": 19.0,
     "carbs": 9.0,
     "fat": 11.0,
-    "category": "proteines"
+    "category": "proteines",
+    "servings": [{ "label": "portion", "g": 100 }]
   },
   {
     "id": "seitan",
@@ -681,7 +796,8 @@
     "protein": 75.0,
     "carbs": 14.0,
     "fat": 2.0,
-    "category": "proteines"
+    "category": "proteines",
+    "servings": [{ "label": "portion", "g": 100 }]
   },
   {
     "id": "bouillon_cube",
@@ -690,25 +806,31 @@
     "protein": 1.0,
     "carbs": 5.0,
     "fat": 0.2,
-    "category": "autres"
+    "category": "autres",
+    "servings": [{ "label": "bol", "g": 250 }]
   },
   {
     "id": "cafe",
-    "name": "Café noir (200ml)",
-    "kcal": 4,
-    "protein": 0.3,
+    "name": "Café noir",
+    "kcal": 2,
+    "protein": 0.1,
     "carbs": 0.0,
     "fat": 0.0,
-    "category": "boissons"
+    "category": "boissons",
+    "servings": [
+      { "label": "tasse", "g": 200 },
+      { "label": "expresso", "g": 40 }
+    ]
   },
   {
     "id": "jus_orange",
-    "name": "Jus d'orange frais (200ml)",
-    "kcal": 88,
-    "protein": 1.2,
-    "carbs": 21.0,
-    "fat": 0.2,
-    "category": "boissons"
+    "name": "Jus d'orange frais",
+    "kcal": 44,
+    "protein": 0.6,
+    "carbs": 10.5,
+    "fat": 0.1,
+    "category": "boissons",
+    "servings": [{ "label": "verre", "g": 200 }]
   },
   {
     "id": "masse_gainer",
@@ -717,7 +839,8 @@
     "protein": 24.0,
     "carbs": 60.0,
     "fat": 6.0,
-    "category": "supplements"
+    "category": "supplements",
+    "servings": [{ "label": "dose", "g": 100 }]
   },
   {
     "id": "creatine",
@@ -726,7 +849,8 @@
     "protein": 0.0,
     "carbs": 0.0,
     "fat": 0.0,
-    "category": "supplements"
+    "category": "supplements",
+    "servings": [{ "label": "dose", "g": 5 }]
   },
   {
     "id": "beurre",
@@ -735,7 +859,11 @@
     "protein": 0.8,
     "carbs": 0.1,
     "fat": 81.0,
-    "category": "lipides"
+    "category": "lipides",
+    "servings": [
+      { "label": "noisette", "g": 5 },
+      { "label": "portion individuelle", "g": 10 }
+    ]
   },
   {
     "id": "pistaches",
@@ -744,7 +872,8 @@
     "protein": 20.0,
     "carbs": 28.0,
     "fat": 45.0,
-    "category": "lipides"
+    "category": "lipides",
+    "servings": [{ "label": "poignée", "g": 30 }]
   },
   {
     "id": "gruyere",
@@ -753,7 +882,8 @@
     "protein": 29.0,
     "carbs": 0.4,
     "fat": 32.0,
-    "category": "fromages"
+    "category": "fromages",
+    "servings": [{ "label": "portion", "g": 30 }]
   },
   {
     "id": "ricotta",
@@ -762,7 +892,8 @@
     "protein": 11.0,
     "carbs": 3.0,
     "fat": 13.0,
-    "category": "fromages"
+    "category": "fromages",
+    "servings": [{ "label": "c. à soupe", "g": 20 }]
   },
   {
     "id": "mais",
@@ -771,7 +902,10 @@
     "protein": 3.4,
     "carbs": 21.0,
     "fat": 1.5,
-    "category": "legumes"
+    "category": "legumes",
+    "servings": [
+      { "label": "petite boîte (égouttée)", "g": 140, "plural": "petites boîtes (égouttées)" }
+    ]
   },
   {
     "id": "pois",
@@ -780,7 +914,8 @@
     "protein": 5.4,
     "carbs": 14.0,
     "fat": 0.4,
-    "category": "legumes"
+    "category": "legumes",
+    "servings": [{ "label": "portion", "g": 150 }]
   },
   {
     "id": "artichaut",
@@ -789,7 +924,8 @@
     "protein": 2.9,
     "carbs": 11.0,
     "fat": 0.2,
-    "category": "legumes"
+    "category": "legumes",
+    "servings": [{ "label": "artichaut", "g": 120 }]
   },
   {
     "id": "aubergine",
@@ -798,7 +934,8 @@
     "protein": 1.0,
     "carbs": 5.9,
     "fat": 0.2,
-    "category": "legumes"
+    "category": "legumes",
+    "servings": [{ "label": "aubergine", "g": 250 }]
   },
   {
     "id": "poireaux",
@@ -807,7 +944,8 @@
     "protein": 1.5,
     "carbs": 14.0,
     "fat": 0.3,
-    "category": "legumes"
+    "category": "legumes",
+    "servings": [{ "label": "poireau", "g": 150 }]
   },
   {
     "id": "champignons",
@@ -816,7 +954,8 @@
     "protein": 3.1,
     "carbs": 3.3,
     "fat": 0.3,
-    "category": "legumes"
+    "category": "legumes",
+    "servings": [{ "label": "champignon de Paris", "g": 20 }]
   },
   {
     "id": "asperges",
@@ -825,7 +964,8 @@
     "protein": 2.2,
     "carbs": 3.9,
     "fat": 0.1,
-    "category": "legumes"
+    "category": "legumes",
+    "servings": [{ "label": "asperge", "g": 20 }]
   },
   {
     "id": "kiwi",
@@ -834,7 +974,8 @@
     "protein": 1.1,
     "carbs": 15.0,
     "fat": 0.5,
-    "category": "fruits"
+    "category": "fruits",
+    "servings": [{ "label": "kiwi", "g": 75 }]
   },
   {
     "id": "cerise",
@@ -843,7 +984,8 @@
     "protein": 1.1,
     "carbs": 16.0,
     "fat": 0.2,
-    "category": "fruits"
+    "category": "fruits",
+    "servings": [{ "label": "poignée", "g": 80 }]
   },
   {
     "id": "raisin",
@@ -852,7 +994,8 @@
     "protein": 0.7,
     "carbs": 18.0,
     "fat": 0.2,
-    "category": "fruits"
+    "category": "fruits",
+    "servings": [{ "label": "grappe", "g": 125 }]
   },
   {
     "id": "poire",
@@ -861,7 +1004,8 @@
     "protein": 0.4,
     "carbs": 15.0,
     "fat": 0.1,
-    "category": "fruits"
+    "category": "fruits",
+    "servings": [{ "label": "poire moyenne", "g": 150 }]
   },
   {
     "id": "pamplemousse",
@@ -870,7 +1014,8 @@
     "protein": 0.8,
     "carbs": 11.0,
     "fat": 0.1,
-    "category": "fruits"
+    "category": "fruits",
+    "servings": [{ "label": "pamplemousse", "g": 250 }]
   },
   {
     "id": "noix_cajou",
@@ -879,7 +1024,8 @@
     "protein": 18.0,
     "carbs": 30.0,
     "fat": 44.0,
-    "category": "lipides"
+    "category": "lipides",
+    "servings": [{ "label": "poignée", "g": 30 }]
   },
   {
     "id": "graines_lin",
@@ -888,7 +1034,8 @@
     "protein": 18.0,
     "carbs": 29.0,
     "fat": 42.0,
-    "category": "lipides"
+    "category": "lipides",
+    "servings": [{ "label": "c. à soupe", "g": 10 }]
   },
   {
     "id": "pain_seigle",
@@ -897,6 +1044,7 @@
     "protein": 8.5,
     "carbs": 48.0,
     "fat": 3.3,
-    "category": "glucides"
+    "category": "glucides",
+    "servings": [{ "label": "tranche", "g": 32 }]
   }
 ]

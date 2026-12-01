@@ -264,10 +264,13 @@ export function nutritionStore() {
 
     /**
      * scanBarcode — cherche un produit par code-barres via OpenFoodFacts et
-     * renvoie un FoodEntry prêt à pré-remplir le formulaire (macros /100 g).
+     * renvoie un FoodEntry prêt à pré-remplir le formulaire (macros /100 g, et
+     * poids d'une portion s'il est connu).
      * Renvoie null (+ notification) si code invalide, produit introuvable ou erreur.
      */
-    async scanBarcode(barcode: string): Promise<FoodEntry | null> {
+    async scanBarcode(
+      barcode: string,
+    ): Promise<(FoodEntry & { servingSizeG?: number | undefined }) | null> {
       const code = normalizeBarcode(barcode);
       if (code.length < 8) {
         notify('warning', 'Code-barres invalide (8 chiffres minimum).');
@@ -284,6 +287,8 @@ export function nutritionStore() {
         proteinPer100: scanned.proteinPer100,
         carbsPer100: scanned.carbsPer100,
         fatPer100: scanned.fatPer100,
+        // Poids d'une portion (proposée par la page Nutrition), absent si inconnu.
+        servingSizeG: scanned.servingSizeG,
       };
     },
   };

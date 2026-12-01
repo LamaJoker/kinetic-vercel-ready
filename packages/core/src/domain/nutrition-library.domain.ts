@@ -6,7 +6,18 @@
  * Les valeurs nutritionnelles sont toujours exprimées pour 100 g, comme le journal :
  * une portion de recette devient un « aliment » dont les macros pour 100 g sont
  * celles du mélange, et dont la quantité est le poids d'une portion.
+ *
+ * Un aliment peut aussi porter ses portions usuelles (`servings`, voir
+ * food-portions.domain.ts) : la quantité reste en grammes, la portion sert à la
+ * saisie et à l'affichage (« 2 tranches · 70 g »).
  */
+
+import {
+  matchServing,
+  sanitizeServings,
+  servingSummary,
+  type FoodServing,
+} from './food-portions.domain.js';
 
 export interface FoodPer100 {
   name: string;
@@ -16,6 +27,8 @@ export interface FoodPer100 {
   fatPer100: number;
   /** Présent si l'aliment est une portion de recette. */
   recipeId?: string;
+  /** Portions usuelles (la première est celle proposée), absent = saisie en grammes. */
+  servings?: FoodServing[];
 }
 
 export interface FoodPortion {
@@ -114,6 +127,8 @@ export function sanitizeFood(raw: unknown): FoodPer100 | null {
     fatPer100: num(f.fatPer100),
   };
   if (typeof f.recipeId === 'string' && f.recipeId) food.recipeId = f.recipeId;
+  const servings = sanitizeServings(f.servings);
+  if (servings.length > 0) food.servings = servings;
   return food;
 }
 
@@ -154,10 +169,42 @@ export function sumMacros(portions: readonly FoodPortion[]): Macros {
   };
 }
 
-/** « 120 g · 245 kcal · P 30 g » */
+/** « 2 tranches · 70 g » si la quantité tombe sur une portion de l'aliment, sinon « 120 g ». */
+export function portionQuantity(p: FoodPortion): string {
+  // Lignes lues telles quelles (IndexedDB, import JSON) : portions revérifiées.
+  const servings = sanitizeServings(p.food.servings);
+  const match = matchServing(servings, p.grams);
+  return match
+    ? servingSummary(match.count, servings[match.index]!)
+    : `${Math.round(p.grams * 10) / 10} g`;
+}
+
+/**
+ * Portions de la base locale pour un aliment enregistré sans (récents, favoris,
+ * journal ou recettes d'avant les portions) : retrouvées par son nom. Un aliment
+ * qui a déjà ses portions, ou une portion de recette, est rendu tel quel.
+ */
+export function withCatalogServings(
+  food: FoodPer100,
+  catalog: ReadonlyMap<string, readonly FoodServing[]>,
+): FoodPer100 {
+  if (food.recipeId || sanitizeServings(food.servings).length > 0) return food;
+  const servings = catalog.get(foodKey(food));
+  return servings && servings.length > 0
+    ? { ...food, servings: servings.map((s) => ({ ...s })) }
+    : food;
+}
+
+/** « 120 g · 245 kcal · P 30 g » (« 2 tranches · 70 g · 173 kcal · P 9 g » avec une portion). */
 export function portionSummary(p: FoodPortion): string {
   const m = portionMacros(p);
-  return `${Math.round(p.grams)} g · ${Math.round(m.kcal)} kcal · P ${Math.round(m.proteinG)} g`;
+  return `${portionQuantity(p)} · ${Math.round(m.kcal)} kcal · P ${Math.round(m.proteinG)} g`;
+}
+
+/** Ligne du journal : « 2 tranches · 70 g · P 9 · G 29 · L 2 g ». */
+export function portionDetail(p: FoodPortion): string {
+  const m = portionMacros(p);
+  return `${portionQuantity(p)} · P ${Math.round(m.proteinG)} · G ${Math.round(m.carbsG)} · L ${Math.round(m.fatG)} g`;
 }
 
 // ─── Récents ────────────────────────────────────────────────────────────────
@@ -197,10 +244,17 @@ export function normalizeRecents(raw: unknown): RecentFood[] {
     .slice(0, MAX_RECENT_FOODS);
 }
 
-/** Dernière quantité utilisée pour cet aliment (100 g par défaut). */
+/**
+ * Dernière quantité utilisée pour cet aliment ; à défaut, sa première portion
+ * (« 1 tranche » = 35 g), sinon 100 g.
+ */
 export function lastGramsFor(recents: readonly RecentFood[], food: FoodPer100): number {
   const key = foodKey(food);
-  return recents.find((r) => foodKey(r.food) === key)?.grams ?? 100;
+  return (
+    recents.find((r) => foodKey(r.food) === key)?.grams ??
+    sanitizeServings(food.servings)[0]?.g ??
+    100
+  );
 }
 
 // ─── Favoris ────────────────────────────────────────────────────────────────

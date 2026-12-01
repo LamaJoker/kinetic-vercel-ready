@@ -375,6 +375,8 @@ export const LAZY_CORE_MODULES = [
 export const LAZY_CORE_COMPANIONS: Record<string, string> = {
   // exercices de mes modèles en tête (Records, Progression, Séances) — avec l'historique
   'domain/template-exercises.domain': 'domain/session-history.domain',
+  // portions usuelles des aliments (« 1 tranche · 35 g ») — avec la bibliothèque Nutrition
+  'domain/food-portions.domain': 'domain/nutrition-library.domain',
 };
 
 /** Modules de lib/ importés au démarrage ET par un lot à la demande (voir manualChunks). */

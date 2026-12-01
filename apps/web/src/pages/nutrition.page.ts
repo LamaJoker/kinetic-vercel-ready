@@ -11,7 +11,9 @@ import type { ContextMenuRequest } from '../lib/context-menu';
 import { getDeps } from '../deps';
 import {
   appendToMeal,
+  clampServingCount,
   copyableMeals,
+  defaultServingChoice,
   DEFAULT_NUTRITION_PREFS,
   foodKey,
   isFavorite,
@@ -26,14 +28,24 @@ import {
   normalizeNutritionPrefs,
   normalizeRecents,
   normalizeRecipes,
+  portionDetail,
   portionSummary,
+  preferServing,
   pushRecent,
   recipePerServing,
   recipeServingPortion,
   recipeTotals,
   removeRecipe,
+  matchServing,
   sanitizeFood,
+  sanitizeServings,
+  scannedServings,
+  servingsToGrams,
+  servingSummary,
+  servingText,
   shiftIsoDate,
+  stepServingCount,
+  withCatalogServings,
   STORAGE_KEYS,
   toggleFavorite,
   upsertRecipe,
@@ -41,6 +53,7 @@ import {
   type CopyableMeal,
   type FoodPer100,
   type FoodPortion,
+  type FoodServing,
   type MealLog,
   type MealSection,
   type MealTiming,
@@ -58,6 +71,8 @@ interface ScannedFoodEntry {
   proteinPer100: number;
   carbsPer100: number;
   fatPer100: number;
+  /** Poids d'une portion du produit (OpenFoodFacts), s'il est connu. */
+  servingSizeG?: number;
 }
 
 interface NutritionStoreShape {
@@ -79,6 +94,10 @@ interface LocalFood {
   carbs: number;
   fat: number;
   category: string;
+  /** Portions usuelles `{ label, g }` (foods.fr.json), absentes = en grammes. */
+  servings?: unknown;
+  /** Éditeur de recette : « + 1 tranche » (ou « + 100 g ») à côté du résultat. */
+  addHint?: string;
 }
 
 /** Barre de macro telle que la renvoie le store (`$store.nutrition.macroBars`). */
@@ -157,17 +176,33 @@ function newId(): string {
 }
 
 function localToFood(f: LocalFood): FoodPer100 {
-  return {
+  const food: FoodPer100 = {
     name: f.name,
     kcalPer100: f.kcal,
     proteinPer100: f.protein,
     carbsPer100: f.carbs,
     fatPer100: f.fat,
   };
+  const servings = sanitizeServings(f.servings);
+  if (servings.length > 0) food.servings = servings;
+  return food;
+}
+
+/** Résultat de l'éditeur de recette : « + 1 tranche », « + 100 g » sans portion. */
+export function ingredientAddHint(f: LocalFood): string {
+  const s = localToFood(f).servings?.[0];
+  return s ? `+ ${servingText(1, s)}` : '+ 100 g';
+}
+
+/** Bouton −/+ d'une quantité en portions : « Retirer ½ tranche ». */
+export function servingStepLabel(direction: number, serving: FoodServing): string {
+  return `${direction < 0 ? 'Retirer' : 'Ajouter'} ${servingText(0.5, serving)}`;
 }
 
 /** Repas du journal prêt à afficher : anneau violet des protéines, copie d'hier possible. */
-export interface MealSectionView extends MealSection {
+export interface MealSectionView extends Omit<MealSection, 'items'> {
+  /** `detail` : « 2 tranches · 70 g · P 9 · G 29 · L 2 g ». */
+  items: Array<MealSection['items'][number] & { detail: string }>;
   ringStyle: string;
   canCopyYesterday: boolean;
   /** « Protéines : 24 sur 40 g » (lecteurs d'écran). */
@@ -182,6 +217,10 @@ export function mealSectionViews(
   const yesterdayMeals = new Set(copyableMeals(yesterday).map((m) => m.mealName));
   return mealSections(log, MEAL_SLOTS, targetG).map((s) => ({
     ...s,
+    items: s.items.map((item) => ({
+      ...item,
+      detail: portionDetail({ food: withDbServings(item.food), grams: item.grams }),
+    })),
     ringStyle: ringVar(s.pct),
     canCopyYesterday: yesterdayMeals.has(s.mealName),
     proteinAria: `Protéines : ${Math.round(s.proteinG)} sur ${Math.round(s.targetG)} g`,
@@ -197,16 +236,36 @@ interface RecipeDraft {
 }
 
 let _foodDb: LocalFood[] | null = null;
+/** Portions de la base par nom d'aliment (foodKey) : pour les aliments enregistrés sans. */
+const _catalog = new Map<string, FoodServing[]>();
 
 async function loadFoodDb(): Promise<LocalFood[]> {
   if (_foodDb) return _foodDb;
   try {
     const res = await fetch('/foods.fr.json');
     _foodDb = (await res.json()) as LocalFood[];
+    for (const f of _foodDb) {
+      const food = localToFood(f);
+      if (food.servings) _catalog.set(foodKey(food), food.servings);
+    }
     return _foodDb;
   } catch {
     return [];
   }
+}
+
+/** Aliment enregistré avant les portions : portions de la base (si chargée) par son nom. */
+function withDbServings(food: FoodPer100): FoodPer100 {
+  return withCatalogServings(food, _catalog);
+}
+
+/**
+ * Focus après l'affichage d'un bloc `x-if` (bascule portions ↔ grammes) : Alpine ne
+ * le crée qu'au rendu suivant, d'où deux images.
+ */
+function focusAfterRender(id: string): void {
+  if (typeof requestAnimationFrame !== 'function' || typeof document === 'undefined') return;
+  requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(id)?.focus()));
 }
 
 type AddTab = 'search' | 'recents' | 'favorites' | 'recipes';
@@ -232,6 +291,16 @@ export function nutrition() {
     foodResults: [] as LocalFood[],
     selectedFood: null as LocalFood | null,
     foodDbReady: false,
+
+    // ── Quantité en portions (« 2 tranches · 70 g ») ─────────────────────────
+    /** Portions de l'aliment du formulaire (vide = saisie en grammes seulement). */
+    servings: [] as FoodServing[],
+    servingIdx: 0,
+    servingCount: 1,
+    /** L'utilisateur a choisi « En grammes » pour cet aliment. */
+    inGrams: false,
+    /** Nom de l'aliment à qui appartiennent ces portions (renommé = plus de portion). */
+    servingsFor: '',
 
     // ── Scan code-barres (OpenFoodFacts) ──────────────────────────────────────
     barcode: '',
@@ -314,27 +383,33 @@ export function nutrition() {
 
     get sections(): MealSectionView[] {
       const store = Alpine.store('nutrition') as NutritionStoreShape | undefined;
+      void this.foodDbReady; // portions de la base, une fois chargée
       return mealSectionViews(store?.todayLog ?? [], this.yesterdayLog, this.perMealTargetG);
     },
 
     // ── Listes de la feuille d'ajout ──────────────────────────────────────────
     get recentViews() {
+      void this.foodDbReady; // portions de la base, une fois chargée
       return this.recents.map((r, i) => ({
         i,
         key: foodKey(r.food),
         name: r.food.name,
-        summary: portionSummary(r),
+        summary: portionSummary({ food: withDbServings(r.food), grams: r.grams }),
         fav: isFavorite(this.favorites, r.food),
       }));
     },
 
     get favoriteViews() {
-      return this.favorites.map((f, i) => ({
-        i,
-        key: foodKey(f),
-        name: f.name,
-        summary: portionSummary({ food: f, grams: lastGramsFor(this.recents, f) }),
-      }));
+      void this.foodDbReady; // portions de la base, une fois chargée
+      return this.favorites.map((f, i) => {
+        const food = withDbServings(f);
+        return {
+          i,
+          key: foodKey(f),
+          name: f.name,
+          summary: portionSummary({ food, grams: lastGramsFor(this.recents, food) }),
+        };
+      });
     },
 
     get recipeViews() {
@@ -349,6 +424,76 @@ export function nutrition() {
       });
     },
 
+    /**
+     * Portions de l'aliment du formulaire, tant qu'il garde son nom : renommé en
+     * saisie manuelle (« Brioche » au lieu de « Pain complet »), ce n'est plus lui.
+     */
+    get activeServings(): FoodServing[] {
+      return this.servings.length > 0 &&
+        foodKey({ name: this.newMeal.name }) === foodKey({ name: this.servingsFor })
+        ? this.servings
+        : [];
+    },
+
+    get hasServings(): boolean {
+      return this.activeServings.length > 0;
+    },
+
+    /** Le formulaire propose la quantité en portions. */
+    get portionMode(): boolean {
+      return this.hasServings && !this.inGrams;
+    },
+
+    get currentServing(): FoodServing | null {
+      const servings = this.activeServings;
+      return servings[this.servingIdx] ?? servings[0] ?? null;
+    },
+
+    /** − à ½, + à 20 : sans effet, signalé aux lecteurs d'écran (le focus reste). */
+    get servingDecDisabled(): string {
+      return stepServingCount(this.servingCount, -1) === this.servingCount ? 'true' : 'false';
+    },
+
+    get servingIncDisabled(): string {
+      return stepServingCount(this.servingCount, 1) === this.servingCount ? 'true' : 'false';
+    },
+
+    /** En portions, seul le libellé « 2 tranches · 70 g » est annoncé (pas aussi l'aperçu). */
+    get previewLive(): string {
+      return this.portionMode ? 'off' : 'polite';
+    },
+
+    /** « 2 tranches · 70 g » */
+    get servingLabel(): string {
+      const s = this.currentServing;
+      return s ? servingSummary(this.servingCount, s) : '';
+    },
+
+    get servingDecLabel(): string {
+      const s = this.currentServing;
+      return s ? servingStepLabel(-1, s) : '';
+    },
+
+    get servingIncLabel(): string {
+      const s = this.currentServing;
+      return s ? servingStepLabel(1, s) : '';
+    },
+
+    /** Choix de la portion (pastilles) quand l'aliment en a plusieurs. */
+    get servingChips() {
+      return this.activeServings.map((s, i) => ({
+        i,
+        text: s.label,
+        pressed: i === this.servingIdx ? 'true' : 'false',
+      }));
+    },
+
+    /** Lien « En portions (tranche) » depuis la saisie en grammes. */
+    get portionsLinkLabel(): string {
+      const s = this.currentServing;
+      return s ? `En portions (${s.label})` : '';
+    },
+
     get currentFood(): FoodPer100 | null {
       return sanitizeFood({
         name: this.newMeal.name,
@@ -356,6 +501,7 @@ export function nutrition() {
         proteinPer100: this.newMeal.protein,
         carbsPer100: this.newMeal.carbs,
         fatPer100: this.newMeal.fat,
+        servings: plain(preferServing(this.activeServings, this.servingIdx)),
       });
     },
 
@@ -381,12 +527,20 @@ export function nutrition() {
     },
 
     get recipeIngredientViews() {
-      return (this.recipeDraft?.ingredients ?? []).map((ing, i) => ({
-        i,
-        name: ing.food.name,
-        grams: ing.grams,
-        summary: portionSummary(ing),
-      }));
+      void this.foodDbReady; // portions de la base, une fois chargée
+      return (this.recipeDraft?.ingredients ?? []).map((ing, i) => {
+        const food = withDbServings(ing.food);
+        const serving = food.servings?.[0];
+        return {
+          i,
+          name: ing.food.name,
+          grams: ing.grams,
+          summary: portionSummary({ food, grams: ing.grams }),
+          hasServing: Boolean(serving),
+          decLabel: serving ? servingStepLabel(-1, serving) : '',
+          incLabel: serving ? servingStepLabel(1, serving) : '',
+        };
+      });
     },
 
     async init(): Promise<void> {
@@ -516,14 +670,15 @@ export function nutrition() {
     async quickAddRecent(i: number): Promise<void> {
       const r = this.recents[i];
       if (!r) return;
-      const portion = plain({ food: r.food, grams: r.grams });
+      const portion = plain({ food: withDbServings(r.food), grams: r.grams });
       if (await this._appendPortions(this.newMeal.mealName, [portion], `${r.food.name} ajouté`))
         await this._remember(portion);
     },
 
     async quickAddFavorite(i: number): Promise<void> {
-      const f = this.favorites[i];
-      if (!f) return;
+      const fav = this.favorites[i];
+      if (!fav) return;
+      const f = withDbServings(fav);
       const portion = plain({ food: f, grams: lastGramsFor(this.recents, f) });
       if (await this._appendPortions(this.newMeal.mealName, [portion], `${f.name} ajouté`))
         await this._remember(portion);
@@ -558,6 +713,7 @@ export function nutrition() {
       this.foodQuery = food.name;
       this.foodResults = [];
       this.addTab = 'search';
+      this._setServings(sanitizeServings(withDbServings(food).servings), grams, true);
     },
 
     adjustRecent(i: number): void {
@@ -567,7 +723,7 @@ export function nutrition() {
 
     adjustFavorite(i: number): void {
       const f = this.favorites[i];
-      if (f) this.adjustFood(f, lastGramsFor(this.recents, f));
+      if (f) this.adjustFood(f, lastGramsFor(this.recents, withDbServings(f)));
     },
 
     // ── Favoris ───────────────────────────────────────────────────────────────
@@ -742,23 +898,26 @@ export function nutrition() {
       hapticLight();
     },
 
+    /** Ingrédient de la base : 1 portion s'il en a une (« 1 tranche · 35 g »), sinon 100 g. */
     addIngredientFromSearch(food: LocalFood): void {
-      this.addIngredient(localToFood(food), 100);
+      const f = localToFood(food);
+      const s = f.servings?.[0];
+      this.addIngredient(f, s ? s.g : 100);
     },
 
     addIngredientFromFavorite(i: number): void {
       const f = this.favorites[i];
-      if (f) this.addIngredient(f, lastGramsFor(this.recents, f));
+      if (f) this.addIngredient(withDbServings(f), lastGramsFor(this.recents, withDbServings(f)));
     },
 
     addIngredientFromRecent(i: number): void {
       const r = this.recents[i];
-      if (r) this.addIngredient(r.food, r.grams);
+      if (r) this.addIngredient(withDbServings(r.food), r.grams);
     },
 
     setIngredientGrams(i: number, value: string): void {
       const d = this.recipeDraft;
-      const grams = Math.round(Number(value));
+      const grams = Math.round(Number(value) * 10) / 10;
       if (!d || !d.ingredients[i] || !Number.isFinite(grams) || grams <= 0) return;
       d.ingredients = d.ingredients.map((ing, k) => (k === i ? { ...ing, grams } : ing));
     },
@@ -775,7 +934,10 @@ export function nutrition() {
         return;
       }
       const db = await loadFoodDb();
-      this.recipeResults = db.filter((f) => f.name.toLowerCase().includes(q)).slice(0, 6);
+      this.recipeResults = db
+        .filter((f) => f.name.toLowerCase().includes(q))
+        .slice(0, 6)
+        .map((f) => ({ ...f, addHint: ingredientAddHint(f) }));
     },
 
     async _saveRecipes(): Promise<void> {
@@ -869,6 +1031,67 @@ export function nutrition() {
       await this.savePrefs();
     },
 
+    // ── Quantité en portions ──────────────────────────────────────────────────
+    /**
+     * Portions de l'aliment du formulaire. `lastGrams` : dernière quantité connue —
+     * proposée si elle tombe sur un nombre de portions, sinon 1 portion ; avec
+     * `keepGrams`, une quantité qui ne tombe pas juste reste en grammes.
+     */
+    _setServings(servings: FoodServing[], lastGrams: number | null, keepGrams = false): void {
+      this.servings = servings;
+      this.servingsFor = this.newMeal.name;
+      const exact = lastGrams === null ? null : matchServing(servings, lastGrams);
+      const choice = exact ?? defaultServingChoice(servings, null);
+      this.servingIdx = choice?.index ?? 0;
+      this.servingCount = choice?.count ?? 1;
+      this.inGrams = Boolean(choice && keepGrams && !exact);
+      if (choice && !this.inGrams) this._syncServingGrams();
+    },
+
+    _syncServingGrams(): void {
+      const s = this.currentServing;
+      if (s) this.newMeal.grams = servingsToGrams(this.servingCount, s);
+    },
+
+    stepServing(direction: number): void {
+      const next = stepServingCount(this.servingCount, direction);
+      if (next === this.servingCount) return; // ½ ou 20 : rien ne change
+      this.servingCount = next;
+      this._syncServingGrams();
+      hapticLight();
+    },
+
+    chooseServing(i: number): void {
+      if (!this.activeServings[i]) return;
+      this.servingIdx = i;
+      this._syncServingGrams();
+    },
+
+    /** « En grammes » : la quantité actuelle reste, le champ g reprend la main. */
+    useGrams(): void {
+      this.inGrams = true;
+      focusAfterRender('f-nutrition-5');
+    },
+
+    /** Retour aux portions : le nombre le plus proche de la quantité en grammes. */
+    usePortions(): void {
+      const s = this.currentServing;
+      if (!s) return;
+      this.servingCount = clampServingCount(this.newMeal.grams / s.g);
+      this.inGrams = false;
+      this._syncServingGrams();
+      focusAfterRender('serving-inc');
+    },
+
+    /** Ingrédient de recette à portions : −/+ une demi-portion (de sa première portion). */
+    stepIngredient(i: number, direction: number): void {
+      const ing = this.recipeDraft?.ingredients[i];
+      const s = ing ? withDbServings(ing.food).servings?.[0] : undefined;
+      if (!ing || !s) return;
+      const count = stepServingCount(ing.grams / s.g, direction);
+      this.setIngredientGrams(i, String(servingsToGrams(count, s)));
+    },
+
     // ── Recherche (formulaire d'ajout) ────────────────────────────────────────
     /** Recherche dans la base locale — max 8 résultats. */
     async searchFood(): Promise<void> {
@@ -889,7 +1112,22 @@ export function nutrition() {
       this.newMeal.protein = food.protein;
       this.newMeal.carbs = food.carbs;
       this.newMeal.fat = food.fat;
-      this.newMeal.grams = lastGramsFor(this.recents, localToFood(food));
+      const f = localToFood(food);
+      const key = foodKey(f);
+      const recent = this.recents.find((r) => foodKey(r.food) === key);
+      this.newMeal.grams = recent?.grams ?? 100;
+      // Dernière portion choisie (en tête des portions du récent) proposée d'abord.
+      const preferred = recent?.food.servings?.[0]?.label;
+      const servings = f.servings ?? [];
+      const idx = servings.findIndex((s) => s.label === preferred);
+      // Une quantité pesée (180 g de riz, enregistrée avec ses portions mais hors
+      // portion) reste en grammes. Un récent d'avant les portions (100 g tapés faute
+      // de mieux) repart de « 1 tranche ».
+      this._setServings(
+        idx > 0 ? preferServing(servings, idx) : servings,
+        recent?.grams ?? null,
+        sanitizeServings(recent?.food.servings).length > 0,
+      );
       this.foodQuery = food.name;
       this.foodResults = [];
     },
@@ -915,9 +1153,10 @@ export function nutrition() {
         const store = Alpine.store('nutrition') as NutritionStoreShape;
         const food = await store.scanBarcode(code);
         if (!food) return;
-        // Éditeur de recette : le produit devient un ingrédient (100 g, à ajuster).
+        const servings = scannedServings(food.servingSizeG);
+        // Éditeur de recette : le produit devient un ingrédient (1 portion ou 100 g, à ajuster).
         if (this.sheetMode === 'recipe') {
-          this.addIngredient(food, 100);
+          this.addIngredient({ ...food, servings }, servings[0]?.g ?? 100);
           this.barcode = '';
           notify('success', `${food.name} ajouté à la recette — ajuste la quantité`);
           return;
@@ -928,6 +1167,15 @@ export function nutrition() {
         this.newMeal.protein = food.proteinPer100;
         this.newMeal.carbs = food.carbsPer100;
         this.newMeal.fat = food.fatPer100;
+        // Dernière quantité de ce produit, sinon sa portion, sinon 100 g (jamais celle
+        // de l'aliment précédent).
+        const recent = this.recents.find((r) => foodKey(r.food) === foodKey(food));
+        this.newMeal.grams = recent?.grams ?? servings[0]?.g ?? 100;
+        this._setServings(
+          servings,
+          recent?.grams ?? null,
+          sanitizeServings(recent?.food.servings).length > 0,
+        );
         this.foodQuery = food.name;
         this.foodResults = [];
         notify('success', `${food.name} trouvé — vérifie la quantité ✓`);
@@ -941,6 +1189,9 @@ export function nutrition() {
       this.selectedFood = null;
       this.foodQuery = '';
       this.newMeal.name = '';
+      // Grammes d'une portion (17,5 g…) : l'aliment suivant repart de 100 g.
+      if (this.servings.length > 0) this.newMeal.grams = 100;
+      this._setServings([], null);
     },
 
     async logFood(): Promise<void> {
@@ -951,13 +1202,17 @@ export function nutrition() {
         notify('warning', 'Valeurs invalides (doivent être ≥ 0).');
         return;
       }
-      const food = {
+      const food: FoodPer100 = {
         name,
         kcalPer100: kcal,
         proteinPer100: protein,
         carbsPer100: carbs,
         fatPer100: fat,
       };
+      // Portions gardées avec l'aliment (copie brute pour IndexedDB), la choisie en tête :
+      // le journal affiche « 2 tranches · 70 g », les récents la reproposent.
+      if (this.hasServings)
+        food.servings = plain(preferServing(this.activeServings, this.servingIdx));
       const store = Alpine.store('nutrition') as NutritionStoreShape;
       const added = await store.addMealItem(mealName, food, grams);
       if (!added) return;
@@ -970,6 +1225,7 @@ export function nutrition() {
       this.selectedFood = null;
       this.foodResults = [];
       this.barcode = '';
+      this._setServings([], null);
       this.showAddForm = false;
 
       notify('success', `${name} ajouté ✓`);
