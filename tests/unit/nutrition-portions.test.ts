@@ -9,9 +9,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const fakeStore = {
   plan: null,
   todayLog: [] as unknown[],
+  // Jour affiché : aujourd'hui (le journal affiché est celui du jour).
+  day: '',
+  get dayLog(): unknown[] {
+    return this.todayLog;
+  },
   addMealItem: vi.fn(async (..._args: unknown[]) => true),
   scanBarcode: vi.fn(async (..._args: unknown[]): Promise<unknown> => null),
-  applyTodayLog: vi.fn(async (..._args: unknown[]) => false),
+  applyDayLog: vi.fn(async (..._args: unknown[]) => false),
 };
 
 vi.mock('alpinejs', () => ({ default: { store: () => fakeStore } }));
@@ -261,6 +266,8 @@ describe('formulaire d’ajout en portions', () => {
         servings: [bread.servings![0]],
       }),
       70,
+      // Jour visé explicite : le jour affiché (ici aujourd'hui), jamais deviné par le store.
+      p.today,
     );
     // Le formulaire est remis à zéro (saisie en grammes, sans portion).
     expect(p.servings).toEqual([]);
@@ -581,7 +588,7 @@ describe('aliments enregistrés avant les portions (récents, favoris, journal, 
     expect(p.portionMode).toBe(true);
     expect(p.servingLabel).toBe('1 banane moyenne · 120 g');
     await p.quickAddRecent(0);
-    const log = fakeStore.applyTodayLog.mock.calls.at(-1)![0] as Array<{
+    const log = fakeStore.applyDayLog.mock.calls.at(-1)![0] as Array<{
       items: Array<{ food: { servings?: FoodServing[] }; grams: number }>;
     }>;
     expect(log[0]!.items[0]!.grams).toBe(120);

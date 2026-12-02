@@ -201,7 +201,7 @@
             </svg>
           </button>
 
-          <!-- Détail du jour (lecture seule) : macros comparées aux objectifs, repas -->
+          <!-- Détail du jour (lecture seule ; « Modifier » ouvre ce jour dans la page Nutrition) -->
           <div :id="'nh-day-' + day.date" x-show="isDayOpen(day.date)" class="px-4 pb-4">
             <dl class="space-y-1">
               <template x-for="m in day.macros" :key="m.key">
@@ -228,11 +228,11 @@
               </div>
             </template>
             <a
-              x-show="day.isToday"
-              href="/nutrition"
+              x-show="day.editHref"
+              :href="day.editHref"
               class="k-link inline-flex min-h-11 items-center mt-2"
-              >Modifier dans le journal du jour</a
-            >
+              x-text="day.editText"
+            ></a>
           </div>
         </li>
       </template>

@@ -50,7 +50,8 @@ function debugLog(msg: string): void {
 /** Affiche une page de l'application sans recharger (widget, notification). */
 function openRoute(route: string): void {
   // kIdx conservé : le sens des transitions (nav-motion.ts) reste juste ensuite.
-  if (window.location.pathname !== route) {
+  // Adresse entière : « /nutrition » depuis « /nutrition?date=… » revient bien à aujourd'hui.
+  if (window.location.pathname + (window.location.search ?? '') !== route) {
     window.history.replaceState({ kIdx: currentHistoryIdx() }, '', route);
   }
   window.dispatchEvent(new PopStateEvent('popstate'));

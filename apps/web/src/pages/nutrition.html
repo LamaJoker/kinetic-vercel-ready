@@ -28,6 +28,85 @@
     <a href="/onboarding" class="k-btn">Configurer mon profil</a>
   </div>
 
+  <!-- ── Jour affiché : noter un oubli (hier, jours passés) ou prévoir (jours à venir) ── -->
+  <div x-show="$store.nutrition.plan" class="mb-4" data-nutrition-day>
+    <div class="flex items-center gap-2" role="group" aria-label="Jour du journal">
+      <button
+        type="button"
+        class="k-icon-btn disabled:opacity-40"
+        @click="shiftDay(-1)"
+        :disabled="prevDisabled"
+        aria-label="Jour précédent"
+      >
+        <svg
+          class="w-5 h-5"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+          stroke-width="2.4"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M15 19l-7-7 7-7" />
+        </svg>
+      </button>
+      <!-- Champ date invisible : l'anneau du parent montre son focus clavier. -->
+      <div
+        class="relative flex-1 min-w-0 text-center rounded-xl focus-within:ring-2 focus-within:ring-kinetic-neon"
+      >
+        <p
+          class="text-lg font-semibold text-white truncate"
+          x-text="dayTitle"
+          aria-hidden="true"
+          data-nutrition-day-label
+        ></p>
+        <!-- Champ date natif posé sur le libellé : le toucher ouvre le calendrier. -->
+        <input
+          type="date"
+          class="absolute inset-0 w-full h-full opacity-0"
+          aria-label="Choisir le jour du journal"
+          :value="shownDay"
+          :min="dayMin"
+          :max="dayMax"
+          @click="openPicker($event)"
+          @change="pickDay($event.target.value)"
+          data-nutrition-day-input
+        />
+      </div>
+      <button
+        type="button"
+        class="k-icon-btn disabled:opacity-40"
+        @click="shiftDay(1)"
+        :disabled="nextDisabled"
+        aria-label="Jour suivant"
+      >
+        <svg
+          class="w-5 h-5"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+          stroke-width="2.4"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M9 5l7 7-7 7" />
+        </svg>
+      </button>
+    </div>
+    <p class="sr-only" aria-live="polite" x-text="dayAnnounce"></p>
+    <div x-show="!isToday" class="k-card mt-3 flex items-start gap-3" data-nutrition-day-banner>
+      <div class="flex-1 min-w-0">
+        <p class="text-sm font-semibold text-white" x-text="dayBannerTitle"></p>
+        <p class="text-xs text-gray-400 mt-0.5" x-text="dayBannerNote"></p>
+      </div>
+      <button type="button" class="k-pill-accent flex-shrink-0" @click="goToday()">
+        Aujourd’hui
+      </button>
+    </div>
+  </div>
+
   <!-- ── Résumé du jour : anneaux concentriques (calories + macros) ──────── -->
   <section x-show="$store.nutrition.plan" class="k-hero k-enter mb-8">
     <div class="flex items-center gap-5">
@@ -92,7 +171,7 @@
         </p>
         <dl class="mt-3 space-y-1.5 text-sm">
           <div class="flex items-baseline justify-between gap-2">
-            <dt class="text-gray-400">consommé</dt>
+            <dt class="text-gray-400" x-text="consumedLabel">consommé</dt>
             <dd
               class="font-semibold text-white tabular-nums"
               x-text="$store.nutrition.consumed.kcal"
@@ -149,7 +228,7 @@
   <!-- ── Journal du jour : un bloc par repas (protéines du repas en violet) ── -->
   <div x-show="$store.nutrition.plan" class="mb-8">
     <div class="flex items-center justify-between gap-3 mb-2.5">
-      <h2 class="k-section">Journal du jour</h2>
+      <h2 class="k-section" x-text="journalTitle">Journal du jour</h2>
       <button
         type="button"
         @click="openAdd('')"
@@ -262,7 +341,8 @@
                 class="k-link text-sm"
                 x-show="meal.canCopyYesterday"
                 @click="copyYesterday(meal.mealName)"
-                :aria-label="'Copier le repas d’hier dans ' + meal.mealName"
+                :aria-label="copyPrevAria(meal.mealName)"
+                x-text="copyPrevText"
               >
                 Copier le repas d’hier
               </button>
@@ -1402,7 +1482,7 @@
             type="button"
             class="k-icon-btn"
             @click="shiftCopyDay(-1)"
-            aria-label="Jour précédent"
+            aria-label="Jour à copier précédent"
           >
             <svg
               class="w-4 h-4"
@@ -1425,6 +1505,8 @@
             <input
               type="date"
               x-model="copyDate"
+              :min="dayMin"
+              :max="dayMax"
               @change="loadCopyDay()"
               aria-label="Jour à copier"
               class="mt-1 bg-transparent text-center text-xs text-gray-400"
@@ -1434,8 +1516,8 @@
             type="button"
             class="k-icon-btn"
             @click="shiftCopyDay(1)"
-            :disabled="copyIsToday"
-            aria-label="Jour suivant"
+            :disabled="copyAtEnd"
+            aria-label="Jour à copier suivant"
           >
             <svg
               class="w-4 h-4"

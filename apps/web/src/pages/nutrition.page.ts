@@ -25,6 +25,12 @@ import {
   mealSlotForHour,
   mealTimingPlan,
   normalizeFavorites,
+  nutritionDayBanner,
+  nutritionDayBounds,
+  nutritionDayFrom,
+  nutritionDayLabel,
+  nutritionDayStep,
+  isPlannedDay,
   normalizeNutritionPrefs,
   normalizeRecents,
   normalizeRecipes,
@@ -78,11 +84,15 @@ interface ScannedFoodEntry {
 interface NutritionStoreShape {
   plan: NutritionPlan | null;
   todayLog: MealLog[];
+  /** Jour affiché (« AAAA-MM-JJ », '' = aujourd'hui) et son journal. */
+  day: string;
+  dayLog: MealLog[];
   init(): Promise<void>;
+  showDay(date: string): Promise<void>;
   recalculatePlan(): Promise<void>;
-  addMealItem(mealName: string, food: unknown, grams: number): Promise<boolean>;
-  applyTodayLog(next: MealLog[]): Promise<boolean>;
-  removeMealItem(mealName: string, idx: number): Promise<void>;
+  addMealItem(mealName: string, food: unknown, grams: number, date?: string): Promise<boolean>;
+  applyDayLog(next: MealLog[], date?: string): Promise<boolean>;
+  removeMealItem(mealName: string, idx: number, date?: string): Promise<void>;
   scanBarcode(barcode: string): Promise<ScannedFoodEntry | null>;
 }
 
@@ -167,6 +177,11 @@ function plain<T>(value: T): T {
 
 function isoDay(d: Date = new Date()): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** Adresse de la page pour un jour : `/nutrition` aujourd'hui, sinon `?date=AAAA-MM-JJ`. */
+export function nutritionDayPath(day: string, today: string): string {
+  return day === today ? '/nutrition' : `/nutrition?date=${day}`;
 }
 
 function newId(): string {
@@ -277,6 +292,9 @@ function emptyMeal(mealName: string) {
 
 export function nutrition() {
   return {
+    /** Aujourd'hui (jour local), recalculé au passage de minuit. */
+    today: isoDay(),
+    _onNewDay: null as (() => void) | null,
     showAddForm: false,
     trainingToday: new Date().getDay() !== 0 && new Date().getDay() !== 6,
     newMeal: emptyMeal(mealSlotForHour(new Date().getHours()) as string),
@@ -319,6 +337,8 @@ export function nutrition() {
 
     // ── Annuler (ajout rapide, copie, recette) ────────────────────────────────
     undoLog: null as MealLog[] | null,
+    /** Jour dont « Annuler » rétablit le journal (pas forcément celui affiché ensuite). */
+    undoDay: '',
     undoLabel: '',
     _undoTimer: null as ReturnType<typeof setTimeout> | null,
 
@@ -335,6 +355,148 @@ export function nutrition() {
     copyLog: [] as MealLog[],
     copyMeals: [] as CopyableMeal[],
     copyLoading: false,
+
+    // ── Jour affiché : aujourd'hui, un jour passé (oubli) ou à venir (prévu) ──
+    /** Jour affiché (« AAAA-MM-JJ ») : celui du store, aujourd'hui par défaut. */
+    get shownDay(): string {
+      const store = Alpine.store('nutrition') as NutritionStoreShape | undefined;
+      return store?.day || this.today;
+    },
+
+    get isToday(): boolean {
+      return this.shownDay === this.today;
+    },
+
+    get isPlanned(): boolean {
+      return isPlannedDay(this.shownDay, this.today);
+    },
+
+    /** « Aujourd'hui », « Hier », « Demain », « lun. 30 nov. » */
+    get dayTitle(): string {
+      return nutritionDayLabel(this.shownDay, this.today);
+    },
+
+    /** Lu par les lecteurs d'écran à chaque changement de jour. */
+    get dayAnnounce(): string {
+      return this.isPlanned ? `${this.dayTitle}, repas prévus` : `Journal : ${this.dayTitle}`;
+    },
+
+    get dayMin(): string {
+      return nutritionDayBounds(this.today).min;
+    },
+
+    get dayMax(): string {
+      return nutritionDayBounds(this.today).max;
+    },
+
+    get prevDisabled(): boolean {
+      return nutritionDayStep(this.shownDay, -1, this.today) === null;
+    },
+
+    get nextDisabled(): boolean {
+      return nutritionDayStep(this.shownDay, 1, this.today) === null;
+    },
+
+    get dayBannerTitle(): string {
+      return nutritionDayBanner(this.shownDay, this.today).title;
+    },
+
+    get dayBannerNote(): string {
+      return nutritionDayBanner(this.shownDay, this.today).note;
+    },
+
+    /** Titre du journal : « Journal du jour », « Journal d'hier », « Repas prévus ». */
+    get journalTitle(): string {
+      if (this.isToday) return 'Journal du jour';
+      if (this.isPlanned) return 'Repas prévus';
+      return this.dayTitle === 'Hier' ? "Journal d'hier" : `Journal du ${this.dayTitle}`;
+    },
+
+    /** Sous l'anneau : « consommé », ou « prévu » pour un jour à venir. */
+    get consumedLabel(): string {
+      return this.isPlanned ? 'prévu' : 'consommé';
+    },
+
+    /** « Copier le repas d'hier » (aujourd'hui), sinon « de la veille » du jour affiché. */
+    get copyPrevText(): string {
+      return this.isToday ? 'Copier le repas d’hier' : 'Copier le repas de la veille';
+    },
+
+    copyPrevAria(mealName: string): string {
+      return `${this.copyPrevText} dans ${mealName}`;
+    },
+
+    /**
+     * Affiche un jour (ramené dans les bornes) : journal, veille pour « Copier », adresse
+     * de la page (rechargement et retour gardent le jour).
+     */
+    async openDay(raw: string): Promise<void> {
+      const day = nutritionDayFrom(raw, this.today);
+      const store = Alpine.store('nutrition') as NutritionStoreShape;
+      this.undoLog = null; // « Annuler » visait le jour quitté
+      // La veille de l'ancien jour ne doit pas servir (« Copier ») pendant la lecture.
+      if (day !== this.shownDay) this.yesterdayLog = [];
+      const shown = store.showDay(day);
+      this._syncUrl(day);
+      await Promise.all([shown, this._loadEve(day)]);
+    },
+
+    shiftDay(step: number): void {
+      const next = nutritionDayStep(this.shownDay, step, this.today);
+      if (next) void this.openDay(next);
+    },
+
+    goToday(): void {
+      void this.openDay(this.today);
+    },
+
+    /** Sélecteur de date natif : un jour vide (effacé) ne change rien. */
+    pickDay(value: string): void {
+      if (value) void this.openDay(value);
+    },
+
+    /** Ouvre le calendrier natif au toucher du libellé (navigateurs qui le permettent). */
+    openPicker(event: Event): void {
+      const input = event.target as HTMLInputElement & { showPicker?: () => void };
+      try {
+        input.showPicker?.();
+      } catch {
+        /* déjà ouvert, ou geste non reconnu : la saisie clavier reste possible */
+      }
+    },
+
+    _syncUrl(day: string): void {
+      if (typeof window === 'undefined' || !window.history?.replaceState) return;
+      if (window.location.pathname !== '/nutrition') return;
+      const path = nutritionDayPath(day, this.today);
+      if (window.location.pathname + window.location.search !== path)
+        window.history.replaceState(window.history.state, '', path);
+    },
+
+    /** Journal de la veille du jour affiché (« Copier le repas d'hier / de la veille »). */
+    async _loadEve(day: string): Promise<void> {
+      try {
+        const { storage } = await getDeps();
+        const eve = await storage.get<MealLog[]>(STORAGE_KEYS.NUTRITION_LOG(shiftIsoDate(day, -1)));
+        if (this.shownDay === day) this.yesterdayLog = Array.isArray(eve) ? eve : [];
+      } catch (err) {
+        console.warn('[nutrition] eve load failed:', err);
+      }
+    },
+
+    /**
+     * Minuit passé, page ouverte : qui suivait aujourd'hui passe au nouveau jour ; un jour
+     * choisi exprès reste affiché (son libellé, « Hier », se met à jour tout seul) ; un
+     * jour prévu devenu aujourd'hui est relu (journal, veille, adresse sans `?date=`).
+     */
+    _rollDay(): void {
+      const now = isoDay();
+      if (now === this.today) return;
+      const wasToday = this.isToday;
+      this.today = now;
+      if (wasToday || this.shownDay === now) void this.openDay(now);
+      else this._syncUrl(this.shownDay);
+    },
 
     /** Barres de macros colorées (protéines, glucides, lipides). */
     get macroViews(): MacroView[] {
@@ -384,7 +546,7 @@ export function nutrition() {
     get sections(): MealSectionView[] {
       const store = Alpine.store('nutrition') as NutritionStoreShape | undefined;
       void this.foodDbReady; // portions de la base, une fois chargée
-      return mealSectionViews(store?.todayLog ?? [], this.yesterdayLog, this.perMealTargetG);
+      return mealSectionViews(store?.dayLog ?? [], this.yesterdayLog, this.perMealTargetG);
     },
 
     // ── Listes de la feuille d'ajout ──────────────────────────────────────────
@@ -514,7 +676,8 @@ export function nutrition() {
       if (this.sheetMode === 'recipe')
         return this.recipeDraft?.isNew ? 'Nouvelle recette' : 'Modifier la recette';
       if (this.sheetMode === 'copy') return `Copier dans « ${this.copyTarget} »`;
-      return 'Ajouter un aliment';
+      // Autre jour que aujourd'hui : rappelé dans le titre de la feuille (pas d'ajout à l'aveugle).
+      return this.isToday ? 'Ajouter un aliment' : `Ajouter un aliment · ${this.dayTitle}`;
     },
 
     get recipeSummary(): string {
@@ -546,8 +709,20 @@ export function nutrition() {
     async init(): Promise<void> {
       const store = Alpine.store('nutrition') as NutritionStoreShape;
       await store.init();
+      // Jour demandé par lien (« /nutrition?date=AAAA-MM-JJ » depuis l'historique).
+      const asked =
+        typeof window !== 'undefined'
+          ? new URLSearchParams(window.location?.search ?? '').get('date')
+          : null;
+      await this.openDay(asked ?? this.today);
       await store.recalculatePlan();
       await this.loadLibrary();
+      // « Tirer pour rafraîchir » rappelle init() : une seule écoute à la fois.
+      if (this._onNewDay && typeof window !== 'undefined')
+        window.removeEventListener(STORAGE_KEYS.EVENT_NEW_DAY, this._onNewDay);
+      this._onNewDay = () => this._rollDay();
+      if (typeof window !== 'undefined')
+        window.addEventListener(STORAGE_KEYS.EVENT_NEW_DAY, this._onNewDay);
       // Précharger la DB en arrière-plan pour une recherche instantanée
       void loadFoodDb().then(() => {
         this.foodDbReady = true;
@@ -557,19 +732,17 @@ export function nutrition() {
     async loadLibrary(): Promise<void> {
       try {
         const { storage } = await getDeps();
-        const [recents, favorites, recipes, prefs, yesterday] = await Promise.all([
+        const [recents, favorites, recipes, prefs] = await Promise.all([
           storage.get<unknown>(STORAGE_KEYS.NUTRITION_RECENTS),
           storage.get<unknown>(STORAGE_KEYS.NUTRITION_FAVORITES),
           storage.get<unknown>(STORAGE_KEYS.NUTRITION_RECIPES),
           storage.get<unknown>(STORAGE_KEYS.NUTRITION_PREFS),
-          storage.get<MealLog[]>(STORAGE_KEYS.NUTRITION_LOG(shiftIsoDate(isoDay(), -1))),
         ]);
         this.recents = normalizeRecents(recents);
         this.favorites = normalizeFavorites(favorites);
         this.recipes = normalizeRecipes(recipes);
         this.prefs = normalizeNutritionPrefs(prefs);
         this.perMealInput = this.prefs.proteinPerMealG ?? '';
-        this.yesterdayLog = Array.isArray(yesterday) ? yesterday : [];
       } catch (err) {
         console.error('[nutrition] library load failed:', err);
       }
@@ -578,7 +751,9 @@ export function nutrition() {
     // ── Ouverture / fermeture de la feuille ───────────────────────────────────
     openAdd(mealName: string): void {
       this.sheetMode = 'add';
-      this.newMeal.mealName = mealName || (mealSlotForHour(new Date().getHours()) as string);
+      // Un autre jour : l'heure actuelle ne dit rien du repas à noter, on garde le dernier choisi.
+      if (mealName || this.isToday)
+        this.newMeal.mealName = mealName || (mealSlotForHour(new Date().getHours()) as string);
       this.addTab = this.recents.length > 0 ? 'recents' : 'search';
       this.showAddForm = true;
     },
@@ -596,30 +771,43 @@ export function nutrition() {
       this.newMeal.mealName = mealName;
     },
 
-    // ── Journal : écriture + annulation ───────────────────────────────────────
-    async _readTodayLog(): Promise<MealLog[]> {
-      const { storage } = await getDeps();
-      return (await storage.get<MealLog[]>(STORAGE_KEYS.NUTRITION_LOG(isoDay()))) ?? [];
+    destroy(): void {
+      if (this._onNewDay && typeof window !== 'undefined')
+        window.removeEventListener(STORAGE_KEYS.EVENT_NEW_DAY, this._onNewDay);
+      this._onNewDay = null;
+      if (this._undoTimer) clearTimeout(this._undoTimer);
     },
 
-    /** Ajoute des aliments à un repas, propose « Annuler ». */
+    // ── Journal : écriture + annulation ───────────────────────────────────────
+    /** Journal brut (sans Proxy Alpine) d'un jour, lu dans le stockage. */
+    async _readDayLog(day: string): Promise<MealLog[]> {
+      const { storage } = await getDeps();
+      return (await storage.get<MealLog[]>(STORAGE_KEYS.NUTRITION_LOG(day))) ?? [];
+    },
+
+    /**
+     * Ajoute des aliments à un repas du jour AFFICHÉ (ou de `day`, figé par l'appelant),
+     * propose « Annuler ».
+     */
     async _appendPortions(
       mealName: string,
       portions: FoodPortion[],
       label: string,
+      dayArg?: string,
     ): Promise<boolean> {
       if (portions.length === 0) return false;
       const store = Alpine.store('nutrition') as NutritionStoreShape;
+      const day = dayArg || this.shownDay; // figé : l'écriture vise le jour vu au moment du geste
       try {
-        const before = await this._readTodayLog();
+        const before = await this._readDayLog(day);
         const next = appendToMeal(before, mealName, plain(portions), {
           id: newId(),
           at: new Date().toISOString(),
         });
-        if (!(await store.applyTodayLog(next))) return false;
+        if (!(await store.applyDayLog(next, day))) return false;
         hapticLight();
-        this._offerUndo(before, label);
-        this._afterLogChange();
+        this._offerUndo(before, label, day);
+        this._afterLogChange(day);
         return true;
       } catch (err) {
         console.error('[nutrition] append failed:', err);
@@ -628,9 +816,12 @@ export function nutrition() {
       }
     },
 
-    _offerUndo(before: MealLog[], label: string): void {
+    /** « Annuler » ; hors d'aujourd'hui, le jour visé est dit (« … copié · Hier »). */
+    _offerUndo(before: MealLog[], label: string, day: string): void {
       this.undoLog = before;
-      this.undoLabel = label;
+      this.undoDay = day;
+      this.undoLabel =
+        day === this.today ? label : `${label} · ${nutritionDayLabel(day, this.today)}`;
       if (this._undoTimer) clearTimeout(this._undoTimer);
       this._undoTimer = setTimeout(() => {
         this.undoLog = null;
@@ -643,16 +834,20 @@ export function nutrition() {
       this.undoLog = null;
       if (this._undoTimer) clearTimeout(this._undoTimer);
       const store = Alpine.store('nutrition') as NutritionStoreShape;
-      if (await store.applyTodayLog(plain(before))) this._afterLogChange();
+      const day = this.undoDay || this.shownDay;
+      if (await store.applyDayLog(plain(before), day)) this._afterLogChange(day);
     },
 
     dismissUndo(): void {
       this.undoLog = null;
     },
 
-    /** Rappel du soir recalculé (appli installée seulement). */
-    _afterLogChange(): void {
-      if (!Capacitor.isNativePlatform()) return;
+    /**
+     * Rappel du soir recalculé (appli installée seulement) : il ne regarde que le journal
+     * d'aujourd'hui, inutile après une saisie sur un autre jour.
+     */
+    _afterLogChange(day?: string): void {
+      if ((day && day !== isoDay()) || !Capacitor.isNativePlatform()) return;
       void import('../lib/protein-reminder').then((m) => m.syncProteinReminder());
     },
 
@@ -761,14 +956,15 @@ export function nutrition() {
     /** Appui long sur un aliment du journal. */
     itemMenu(menu: ContextMenuRequest, mealName: string, idx: number): void {
       const store = Alpine.store('nutrition') as NutritionStoreShape;
-      const item = mealPortions(store.todayLog, mealName)[idx];
+      const item = mealPortions(store.dayLog, mealName)[idx];
+      const day = this.shownDay;
       if (!item) return;
       const fav = isFavorite(this.favorites, item.food);
       menu.show([
         {
           label: 'Ajouter encore',
           icon: 'plus',
-          run: () => this._appendPortions(mealName, [item], `${item.food.name} ajouté`),
+          run: () => this._appendPortions(mealName, [item], `${item.food.name} ajouté`, day),
         },
         {
           label: fav ? 'Retirer des favoris' : 'Épingler en favori',
@@ -779,7 +975,7 @@ export function nutrition() {
           label: 'Retirer du repas',
           icon: 'trash',
           danger: true,
-          run: () => store.removeMealItem(mealName, idx),
+          run: () => store.removeMealItem(mealName, idx, day),
         },
       ]);
     },
@@ -787,21 +983,22 @@ export function nutrition() {
     // ── Copier un repas ───────────────────────────────────────────────────────
     async copyYesterday(mealName: string): Promise<void> {
       const portions = mealPortions(plain(this.yesterdayLog), mealName);
+      const eve = this.isToday ? "d'hier" : 'de la veille';
       if (portions.length === 0) {
-        notify('info', `Aucun repas « ${mealName} » hier.`);
+        notify('info', `Aucun repas « ${mealName} » ${this.isToday ? 'hier' : 'la veille'}.`);
         return;
       }
       await this._appendPortions(
         mealName,
         portions,
-        `Repas d'hier copié (${portions.length} aliment${portions.length > 1 ? 's' : ''})`,
+        `Repas ${eve} copié (${portions.length} aliment${portions.length > 1 ? 's' : ''})`,
       );
     },
 
     async openCopy(mealName: string): Promise<void> {
       this.sheetMode = 'copy';
       this.copyTarget = mealName;
-      this.copyDate = shiftIsoDate(isoDay(), -1);
+      this.copyDate = shiftIsoDate(this.shownDay, -1);
       this.showAddForm = true;
       await this.loadCopyDay();
     },
@@ -811,6 +1008,8 @@ export function nutrition() {
         this.copyMeals = [];
         return;
       }
+      // Date tapée au clavier hors des bornes : ramenée à la plus proche, comme le journal.
+      this.copyDate = nutritionDayFrom(this.copyDate, this.today);
       this.copyLoading = true;
       try {
         const { storage } = await getDeps();
@@ -822,29 +1021,20 @@ export function nutrition() {
       }
     },
 
+    /** Jour source : passé ou prévu (« j'ai mangé ce que j'avais prévu »), dans les bornes. */
     shiftCopyDay(days: number): void {
-      const base = /^\d{4}-\d{2}-\d{2}$/.test(this.copyDate) ? this.copyDate : isoDay();
-      const next = shiftIsoDate(base, days);
-      if (next > isoDay()) return;
+      const next = nutritionDayStep(this.copyDate, days, this.today);
+      if (!next) return;
       this.copyDate = next;
       void this.loadCopyDay();
     },
 
     get copyDayLabel(): string {
-      const today = isoDay();
-      if (this.copyDate === shiftIsoDate(today, -1)) return 'Hier';
-      if (this.copyDate === today) return "Aujourd'hui";
-      const [y, m, d] = this.copyDate.split('-').map(Number) as [number, number, number];
-      if (!y) return '';
-      return new Date(y, m - 1, d).toLocaleDateString('fr-FR', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-      });
+      return nutritionDayLabel(this.copyDate, this.today);
     },
 
-    get copyIsToday(): boolean {
-      return this.copyDate >= isoDay();
+    get copyAtEnd(): boolean {
+      return nutritionDayStep(this.copyDate, 1, this.today) === null;
     },
 
     async copyFrom(mealName: string): Promise<void> {
@@ -1214,10 +1404,11 @@ export function nutrition() {
       if (this.hasServings)
         food.servings = plain(preferServing(this.activeServings, this.servingIdx));
       const store = Alpine.store('nutrition') as NutritionStoreShape;
-      const added = await store.addMealItem(mealName, food, grams);
+      const day = this.shownDay;
+      const added = await store.addMealItem(mealName, food, grams, day);
       if (!added) return;
       await this._remember({ food, grams });
-      this._afterLogChange();
+      this._afterLogChange(day);
 
       // Reset (on garde le repas choisi pour enchaîner)
       this.newMeal = emptyMeal(mealName);
@@ -1228,7 +1419,12 @@ export function nutrition() {
       this._setServings([], null);
       this.showAddForm = false;
 
-      notify('success', `${name} ajouté ✓`);
+      notify(
+        'success',
+        day === this.today
+          ? `${name} ajouté ✓`
+          : `${name} ajouté · ${nutritionDayLabel(day, this.today)} ✓`,
+      );
     },
   };
 }

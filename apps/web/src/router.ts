@@ -409,7 +409,8 @@ export function navigate(path: string, replace = false): void {
   if (replace) {
     window.history.replaceState({ kIdx: idx }, '', target);
     rememberPath(idx, target);
-  } else if (target !== window.location.pathname) {
+  } else if (target !== window.location.pathname + window.location.search) {
+    // Requête comprise : un lien « /nutrition » depuis « /nutrition?date=… » rouvre aujourd'hui.
     window.history.pushState({ kIdx: idx + 1 }, '', target);
     rememberPath(idx, from);
     rememberPath(idx + 1, target);

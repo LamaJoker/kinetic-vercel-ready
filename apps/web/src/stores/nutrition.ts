@@ -1,6 +1,12 @@
 ﻿/**
  * Store Alpine `nutrition` — journal macros du jour + plan cible
  * FIX: FoodEntry défini localement (pas exporté par @kinetic/core)
+ *
+ * Jour affiché (`day`) : la page Nutrition peut montrer et modifier le journal d'un autre
+ * jour (oubli d'hier, repas prévus). `todayLog` reste TOUJOURS le journal d'aujourd'hui ;
+ * `dayLog` est celui du jour affiché, et les totaux (`consumed`…) le suivent. Chaque
+ * écriture vise un jour explicite (par défaut le jour affiché), jamais « aujourd'hui »
+ * en douce.
  */
 import { buildNutritionPlan, macroProgress, STORAGE_KEYS } from '@kinetic/core';
 import type { NutritionPlan } from '@kinetic/core';
@@ -91,15 +97,28 @@ export function nutritionStore() {
   return {
     plan: null as NutritionPlan | null,
     todayLog: [] as LoggedMeal[],
+    /** Jour affiché par la page Nutrition (« AAAA-MM-JJ »), '' = aujourd'hui. */
+    day: '',
+    /** Journal du jour affiché (`day`), tel que chargé ou écrit. */
+    _dayLog: [] as LoggedMeal[],
     loading: true,
     _pendingMealNames: [] as string[],
+
+    /**
+     * Journal du jour affiché : celui d'aujourd'hui tant qu'aucun jour n'est choisi, sinon
+     * TOUJOURS `_dayLog` (même si ce jour est devenu aujourd'hui après minuit : `todayLog`
+     * peut alors encore tenir la veille).
+     */
+    get dayLog(): LoggedMeal[] {
+      return this.day ? this._dayLog : this.todayLog;
+    },
 
     get consumed() {
       let kcal = 0,
         proteinG = 0,
         carbsG = 0,
         fatG = 0;
-      for (const meal of this.todayLog) {
+      for (const meal of this.dayLog) {
         for (const item of meal.items) {
           const f = item.grams / 100;
           kcal += item.food.kcalPer100 * f;
@@ -157,11 +176,33 @@ export function nutritionStore() {
         ]);
         this.plan = stored;
         this.todayLog = log ?? [];
+        this.day = '';
       } catch (err) {
         console.error('[nutrition] init failed:', err);
       } finally {
         this.loading = false;
       }
+    },
+
+    /** Affiche le journal de `date` (« AAAA-MM-JJ ») ; le dernier jour demandé l'emporte. */
+    async showDay(date: string): Promise<void> {
+      // Autre jour : rien de l'ancien n'est montré (ni retiré par indice) pendant la lecture.
+      if (date !== this.day) this._dayLog = [];
+      this.day = date;
+      try {
+        const log = (await (await getDeps()).storage.get<LoggedMeal[]>(KEY_LOG(date))) ?? [];
+        if (this.day !== date) return;
+        this._dayLog = log;
+        if (date === todayIso()) this.todayLog = log;
+      } catch (err) {
+        console.error('[nutrition] showDay failed:', err);
+      }
+    },
+
+    /** Journal écrit pour `date` : mis à jour à l'écran s'il est affiché et/ou d'aujourd'hui. */
+    _put(date: string, log: LoggedMeal[]): void {
+      if (date === this.day) this._dayLog = log;
+      if (date === todayIso()) this.todayLog = log;
     },
 
     async recalculatePlan(): Promise<void> {
@@ -180,7 +221,13 @@ export function nutritionStore() {
       }
     },
 
-    async addMealItem(mealName: string, food: FoodEntry, grams: number): Promise<boolean> {
+    async addMealItem(
+      mealName: string,
+      food: FoodEntry,
+      grams: number,
+      day?: string,
+    ): Promise<boolean> {
+      const date = day || this.day || todayIso();
       if (!Number.isFinite(grams) || grams <= 0) {
         notify('warning', 'Quantité invalide (doit être > 0 g).');
         return false;
@@ -189,13 +236,12 @@ export function nutritionStore() {
       this._pendingMealNames = [...this._pendingMealNames, mealName];
       try {
         const deps = await getDeps();
-        const today = todayIso();
         // Lit depuis IDB plutôt que depuis this.todayLog (proxy Alpine) pour
         // éviter le DataCloneError : après le 1er ajout, Alpine réactivifie
         // todayLog et ses sous-objets deviennent des Proxy non-clonables par
         // l'algorithme structured-clone d'IDB. Les données IDB sont toujours
         // des objets JS bruts, sans Proxy.
-        const rawLog = (await deps.storage.get<LoggedMeal[]>(KEY_LOG(today))) ?? [];
+        const rawLog = (await deps.storage.get<LoggedMeal[]>(KEY_LOG(date))) ?? [];
         const existing = rawLog.find((m) => m.mealName === mealName);
         const nextLog = existing
           ? rawLog.map((m) =>
@@ -210,9 +256,9 @@ export function nutritionStore() {
                 loggedAt: new Date().toISOString(),
               },
             ];
-        await deps.storage.set(KEY_LOG(today), nextLog);
+        await deps.storage.set(KEY_LOG(date), nextLog);
         // Mutate in-memory only after storage succeeds to keep state consistent
-        this.todayLog = nextLog;
+        this._put(date, nextLog);
         return true;
       } catch (err) {
         console.error('[nutrition] addMealItem failed:', err);
@@ -224,28 +270,30 @@ export function nutritionStore() {
     },
 
     /**
-     * Remplace le journal du jour (copie de repas, recette, ajout rapide, annulation).
-     * `next` doit être fait d'objets bruts (pas de Proxy Alpine) : il part dans IDB.
+     * Remplace le journal de `date`, par défaut le jour affiché (copie de repas, recette,
+     * ajout rapide, annulation). `next` doit être fait d'objets bruts (pas de Proxy
+     * Alpine) : il part dans IDB.
      */
-    async applyTodayLog(next: LoggedMeal[]): Promise<boolean> {
+    async applyDayLog(next: LoggedMeal[], day?: string): Promise<boolean> {
+      const date = day || this.day || todayIso();
       try {
         const deps = await getDeps();
         const clean = next.filter((m) => m.items.length > 0);
-        await deps.storage.set(KEY_LOG(todayIso()), clean);
-        this.todayLog = clean;
+        await deps.storage.set(KEY_LOG(date), clean);
+        this._put(date, clean);
         return true;
       } catch (err) {
-        console.error('[nutrition] applyTodayLog failed:', err);
+        console.error('[nutrition] applyDayLog failed:', err);
         notify('error', "Impossible d'enregistrer le journal. Réessaie.");
         return false;
       }
     },
 
-    async removeMealItem(mealName: string, idx: number): Promise<void> {
+    async removeMealItem(mealName: string, idx: number, day?: string): Promise<void> {
+      const date = day || this.day || todayIso();
       try {
         const deps = await getDeps();
-        const today = todayIso();
-        const rawLog = (await deps.storage.get<LoggedMeal[]>(KEY_LOG(today))) ?? [];
+        const rawLog = (await deps.storage.get<LoggedMeal[]>(KEY_LOG(date))) ?? [];
         // Un repas vidé de son dernier aliment disparaît du journal (sinon l'écran
         // garde un titre de repas sans aucune ligne et l'état vide ne revient pas).
         const nextLog = rawLog
@@ -253,9 +301,9 @@ export function nutritionStore() {
             m.mealName !== mealName ? m : { ...m, items: m.items.filter((_, i) => i !== idx) },
           )
           .filter((m) => m.items.length > 0);
-        await deps.storage.set(KEY_LOG(today), nextLog);
+        await deps.storage.set(KEY_LOG(date), nextLog);
         // Mutate in-memory only after storage succeeds
-        this.todayLog = nextLog;
+        this._put(date, nextLog);
       } catch (err) {
         console.error('[nutrition] removeMealItem failed:', err);
         notify('error', 'Impossible de retirer cet aliment. Réessaie.');

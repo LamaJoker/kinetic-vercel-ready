@@ -90,14 +90,20 @@ export function shiftDay(iso: string, days: number): string {
 
 /**
  * Dates des journaux présents parmi des clés de stockage (`prefix` = clé d'un journal
- * sans sa date), triées de la plus ancienne à la plus récente.
+ * sans sa date), triées de la plus ancienne à la plus récente. Avec `until` (aujourd'hui),
+ * les jours suivants — repas prévus à l'avance — sont écartés : ils ne comptent pas
+ * tant qu'ils ne sont pas arrivés.
  */
-export function nutritionLogDates(keys: readonly string[], prefix: string): string[] {
+export function nutritionLogDates(
+  keys: readonly string[],
+  prefix: string,
+  until?: string,
+): string[] {
   const dates = new Set<string>();
   for (const k of keys) {
     if (!k.startsWith(prefix)) continue;
     const date = k.slice(prefix.length);
-    if (isIsoDay(date)) dates.add(date);
+    if (isIsoDay(date) && (until === undefined || date <= until)) dates.add(date);
   }
   return [...dates].sort();
 }

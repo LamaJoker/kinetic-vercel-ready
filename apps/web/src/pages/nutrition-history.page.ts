@@ -14,6 +14,7 @@ import {
   daySpan,
   estimateMaintenance,
   formatKcal,
+  isNutritionDayInRange,
   kcalBuckets,
   localDayDate,
   maintenanceSentence,
@@ -75,6 +76,20 @@ export interface DayRowView {
     items: Array<{ key: string; name: string; detail: string }>;
   }>;
   isToday: boolean;
+  /**
+   * Lien pour corriger ce jour dans la page Nutrition (`/nutrition?date=…`), vide si le
+   * jour est hors des jours modifiables (plus d'un an).
+   */
+  editHref: string;
+  editText: string;
+}
+
+/** Lien « Modifier » d'un jour de l'historique vers la page Nutrition sur ce jour. */
+export function dayEditLink(date: string, today: string): { href: string; text: string } {
+  if (date === today) return { href: '/nutrition', text: 'Modifier dans le journal du jour' };
+  return isNutritionDayInRange(date, today)
+    ? { href: `/nutrition?date=${date}`, text: 'Modifier ce jour' }
+    : { href: '', text: '' };
 }
 
 function fr1(n: number): string {
@@ -131,6 +146,7 @@ const IN_PROGRESS_CHIP = { text: 'En cours', cls: STATUS_CLASS.other };
 
 export function dayRowView(day: DayIntake, targets: Targets | null, today: string): DayRowView {
   const chip = day.date === today ? IN_PROGRESS_CHIP : kcalChip(day.kcal, targets?.kcal ?? null);
+  const edit = dayEditLink(day.date, today);
   return {
     date: day.date,
     label: dayLabel(day.date),
@@ -149,6 +165,8 @@ export function dayRowView(day: DayIntake, targets: Targets | null, today: strin
       })),
     })),
     isToday: day.date === today,
+    editHref: edit.href,
+    editText: edit.text,
   };
 }
 
@@ -298,7 +316,8 @@ export function nutritionHistory() {
           storage.get<Record<string, unknown>>(STORAGE_KEYS.USER_PROFILE),
           storage.get<unknown>(STORAGE_KEYS.BODYWEIGHT_ENTRIES),
         ]);
-        const dates = nutritionLogDates(keys, LOG_PREFIX).filter((d) => d <= this.today);
+        // Repas prévus (jours à venir) écartés : ils ne comptent qu'une fois le jour arrivé.
+        const dates = nutritionLogDates(keys, LOG_PREFIX, this.today);
         const logs = await Promise.all(dates.map((d) => storage.get<unknown>(LOG_PREFIX + d)));
         // Gelés : Alpine ne rend pas réactifs en profondeur des centaines de repas
         // en lecture seule (un objet non extensible n'est pas enveloppé).
