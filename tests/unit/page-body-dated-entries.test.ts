@@ -227,3 +227,92 @@ describe('« Annuler » ne fait jamais perdre une saisie faite après', () => {
     expect(s.entries.map((e) => e.waist)).toEqual([80, 79]);
   });
 });
+
+describe('objectif de poids peu plausible (garde-fou)', () => {
+  const GOAL = STORAGE_KEYS.BODYWEIGHT_GOAL;
+  const ISSUE_15 = 'Objectif peu plausible : 15 kg. Vérifie la valeur.';
+
+  it('un objectif hors bornes déjà enregistré est signalé sans bloquer la pesée ni être réécrit', async () => {
+    stored.set(GOAL, 15);
+    const s = bodyweight();
+    await s.init();
+    expect(s.goalWeight).toBe(15);
+    expect(s.goalIssue).toBe(ISSUE_15);
+    expect(s.hasGoal).toBe(false);
+    s.newWeight = 72.4;
+    expect(s.canSave).toBe(true);
+    await s.addEntry();
+    expect(stored.get(STORAGE_KEYS.BODYWEIGHT_ENTRIES)).toHaveLength(1);
+    expect(storage.set).not.toHaveBeenCalledWith(GOAL, expect.anything());
+    // Toujours signalé à la visite suivante : l'utilisateur sait quoi corriger.
+    expect(s.goalIssue).toBe(ISSUE_15);
+  });
+
+  it('corriger l’objectif enregistré (15 → 70) le remplace', async () => {
+    stored.set(GOAL, 15);
+    const s = bodyweight();
+    await s.init();
+    s.goalWeight = 70;
+    s.onGoalInput();
+    expect(s.goalIssue).toBe('');
+    s.newWeight = 72.4;
+    await s.addEntry();
+    expect(stored.get(GOAL)).toBe(70);
+  });
+
+  it('pendant la frappe, aucune erreur ni blocage avant la fin de la saisie', () => {
+    const s = bodyweight();
+    s.newWeight = 72.4;
+    for (const v of [7, 72, 72.5]) {
+      s.goalWeight = v;
+      s.onGoalInput();
+      expect(s.goalIssue).toBe('');
+      expect(s.canSave).toBe(true);
+    }
+    s.goalWeight = 1;
+    s.onGoalInput();
+    expect(s.goalIssue).toBe('');
+    s.goalWeight = 15;
+    s.onGoalInput();
+    s.onGoalChange();
+    expect(s.goalIssue).toBe(ISSUE_15);
+    expect(s.canSave).toBe(false);
+    s.goalWeight = 70;
+    s.onGoalInput();
+    expect(s.goalIssue).toBe('');
+    expect(s.canSave).toBe(true);
+  });
+
+  it('un objectif modifié et peu plausible n’est jamais enregistré, même validé au clavier', async () => {
+    const s = bodyweight();
+    s.newWeight = 72.4;
+    s.goalWeight = 15;
+    s.onGoalInput(); // Entrée sans « change » : la pesée est refusée et l'erreur affichée
+    await s.addEntry();
+    expect(s.goalIssue).toBe(ISSUE_15);
+    expect(stored.has(STORAGE_KEYS.BODYWEIGHT_ENTRIES)).toBe(false);
+    expect(stored.has(GOAL)).toBe(false);
+  });
+
+  it('un objectif négatif est refusé et jamais enregistré', async () => {
+    const s = bodyweight();
+    s.newWeight = 72.4;
+    s.goalWeight = -5;
+    s.onGoalInput();
+    s.onGoalChange();
+    expect(s.goalIssue).toBe('Objectif peu plausible : -5 kg. Vérifie la valeur.');
+    expect(s.canSave).toBe(false);
+    await s.addEntry();
+    expect(stored.has(GOAL)).toBe(false);
+  });
+
+  it('un objectif valide saisi est enregistré avec la pesée', async () => {
+    const s = bodyweight();
+    s.newWeight = 72.4;
+    s.goalWeight = 70;
+    s.onGoalInput();
+    s.onGoalChange();
+    await s.addEntry();
+    expect(stored.get(GOAL)).toBe(70);
+  });
+});

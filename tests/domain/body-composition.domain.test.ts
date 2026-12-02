@@ -3,7 +3,11 @@ import {
   bodyFatCategory,
   bodyFatMasses,
   bodyFatSeries,
+  BODYWEIGHT_MAX_KG,
+  BODYWEIGHT_MIN_KG,
   defaultComparePair,
+  goalWeightIssue,
+  goalWeightValue,
   durationLabel,
   missingNavyInputs,
   navyBodyFatPct,
@@ -174,5 +178,38 @@ describe('navyInputIssue (mesures incohérentes)', () => {
     expect(navyInputIssue({ date: '2026-11-01', waist: 85, neck: 38 }, man)).toBeNull();
     expect(navyInputIssue({ date: '2026-11-01', waist: 85 }, man)).toBeNull();
     expect(navyInputIssue(null, man)).toBeNull();
+  });
+});
+
+describe('objectif de poids : bornes plausibles', () => {
+  it('mêmes bornes que la pesée (30 à 300 kg)', () => {
+    expect(BODYWEIGHT_MIN_KG).toBe(30);
+    expect(BODYWEIGHT_MAX_KG).toBe(300);
+  });
+
+  it('refuse 15 kg avec un message clair', () => {
+    expect(goalWeightIssue(15)).toBe('Objectif peu plausible : 15 kg. Vérifie la valeur.');
+    expect(goalWeightIssue(12.5)).toBe('Objectif peu plausible : 12,5 kg. Vérifie la valeur.');
+    expect(goalWeightIssue(29.9)).not.toBeNull();
+    expect(goalWeightIssue(300.5)).not.toBeNull();
+    expect(goalWeightIssue(750)).toBe('Objectif peu plausible : 750 kg. Vérifie la valeur.');
+  });
+
+  it('accepte les objectifs valides, bornes comprises', () => {
+    for (const g of [30, 55, 70, 76, 120.5, 300]) expect(goalWeightIssue(g)).toBeNull();
+  });
+
+  it("un champ vide ou invalide n'est pas une erreur (objectif optionnel)", () => {
+    for (const g of [null, undefined, '', 0, Number.NaN, '70']) {
+      expect(goalWeightIssue(g)).toBeNull();
+      expect(goalWeightValue(g)).toBeNull();
+    }
+    expect(goalWeightValue(72.5)).toBe(72.5);
+  });
+
+  it('refuse un objectif négatif (il ne doit jamais être enregistré)', () => {
+    expect(goalWeightIssue(-5)).toBe('Objectif peu plausible : -5 kg. Vérifie la valeur.');
+    expect(goalWeightIssue(-72.5)).toBe('Objectif peu plausible : -72,5 kg. Vérifie la valeur.');
+    expect(goalWeightValue(-5)).toBeNull();
   });
 });

@@ -182,6 +182,48 @@ describe('bodyweight goalProgress', () => {
   });
 });
 
+describe('bodyweight objectif peu plausible (ex. 15 kg saisi pour 72,4 kg)', () => {
+  const entries = [
+    { date: daysAgo(20), weight: 74 },
+    { date: daysAgo(2), weight: 72.4 },
+  ];
+
+  it("refuse l'enregistrement avec un message clair", () => {
+    const store = makeStore(entries);
+    store.newWeight = 72.4;
+    // Saisie de l'utilisateur : frappe puis sortie du champ.
+    store.goalWeight = 15;
+    store.onGoalInput();
+    store.onGoalChange();
+    expect(store.goalIssue).toBe('Objectif peu plausible : 15 kg. Vérifie la valeur.');
+    expect(store.canSave).toBe(false);
+    store.goalWeight = 70;
+    store.onGoalInput();
+    expect(store.goalIssue).toBe('');
+    expect(store.canSave).toBe(true);
+  });
+
+  it("un objectif vide n'empêche pas d'enregistrer", () => {
+    const store = makeStore(entries);
+    store.newWeight = 72.4;
+    store.goalWeight = null;
+    expect(store.goalIssue).toBe('');
+    expect(store.canSave).toBe(true);
+    (store as { goalWeight: unknown }).goalWeight = '';
+    expect(store.canSave).toBe(true);
+  });
+
+  it("un objectif enregistré hors bornes n'alimente ni l'anneau ni « Encore … »", () => {
+    const store = makeStore(entries);
+    store.goalWeight = 15;
+    expect(store.hasGoal).toBe(false);
+    expect(store.goalProgress).toBe(0);
+    expect(store.goalRingStyle).toBe('--p: 0');
+    store.goalWeight = 76;
+    expect(store.hasGoal).toBe(true);
+  });
+});
+
 describe('bodyweight goalRingStyle', () => {
   it('clamps --p between 0 and 100', () => {
     const store = makeStore([

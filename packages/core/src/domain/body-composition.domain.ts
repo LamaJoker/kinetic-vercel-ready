@@ -269,3 +269,25 @@ export function splitPercent(x: number, left: number, width: number): number {
   const p = ((x - left) / width) * 100;
   return Math.round(Math.max(0, Math.min(100, p)) * 10) / 10;
 }
+
+/** Bornes plausibles d'un poids corporel adulte (pesée comme objectif), en kg. */
+export const BODYWEIGHT_MIN_KG = 30;
+export const BODYWEIGHT_MAX_KG = 300;
+
+/** Objectif de poids renseigné (nombre > 0) ; vide, nul ou invalide → `null`. */
+export function goalWeightValue(goal: unknown): number | null {
+  const g = typeof goal === 'number' ? goal : Number.NaN;
+  return Number.isFinite(g) && g > 0 ? g : null;
+}
+
+/**
+ * Objectif de poids hors des bornes plausibles (négatif compris) : message à afficher,
+ * sinon `null` (champ vide ou 0 = pas d'objectif).
+ * Ex. 15 → « Objectif peu plausible : 15 kg. Vérifie la valeur. »
+ */
+export function goalWeightIssue(goal: unknown): string | null {
+  const g = typeof goal === 'number' && Number.isFinite(goal) && goal !== 0 ? goal : null;
+  if (g === null || (g >= BODYWEIGHT_MIN_KG && g <= BODYWEIGHT_MAX_KG)) return null;
+  const kg = String(Math.round(g * 10) / 10).replace('.', ',');
+  return `Objectif peu plausible : ${kg} kg. Vérifie la valeur.`;
+}

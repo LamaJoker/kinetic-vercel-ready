@@ -1,16 +1,6 @@
 <div x-data="mensurations" x-init="init()" class="max-w-md mx-auto px-4 pt-8 pb-8">
   <!-- En-tête -->
   <div class="k-nav">
-    <a href="/" class="k-back" aria-label="Retour">
-      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-        <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2.4"
-          d="M15 19l-7-7 7-7"
-        />
-      </svg>
-    </a>
     <div>
       <h1 data-large-title class="text-3xl font-display font-bold tracking-tight text-white">
         Mensurations
@@ -18,6 +8,12 @@
       <p class="text-gray-500">Tours de corps et évolution, en cm</p>
     </div>
   </div>
+
+  <!-- Sous-navigation de l'onglet Corps (même bloc dans bodyweight.html) -->
+  <nav aria-label="Corps" class="k-seg k-seg-nav mb-4">
+    <a href="/bodyweight" class="k-seg-item">Poids</a>
+    <a href="/mensurations" class="k-seg-item on" aria-current="page">Mensurations</a>
+  </nav>
 
   <!-- Mesure active : valeur, évolution, période, courbe -->
   <section class="k-hero k-enter mb-8" aria-labelledby="mens-active-title">
@@ -332,7 +328,7 @@
     </div>
     <p
       x-show="dateError"
-      class="k-caption mb-2 text-kinetic-electric"
+      class="k-caption mb-2 !text-kinetic-coral"
       role="alert"
       x-text="dateError"
     ></p>

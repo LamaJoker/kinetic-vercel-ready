@@ -1,0 +1,107 @@
+/**
+ * Onglet « Corps » : sous-navigation Poids | Mensurations en haut des deux pages.
+ * L'onglet Corps de la barre du bas ouvre /bodyweight ; avant ce garde-fou, le seul
+ * lien vers /mensurations disparaissait dès qu'une estimation de masse grasse existait.
+ */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const PAGES = resolve(__dirname, '../../apps/web/src/pages');
+const read = (f: string) => readFileSync(resolve(PAGES, f), 'utf8');
+const CSS = readFileSync(resolve(__dirname, '../../apps/web/src/styles/finitions.css'), 'utf8');
+
+/** Bloc <nav aria-label="Corps"> … </nav> d'une page. */
+function subnav(html: string): string {
+  const start = html.indexOf('<nav aria-label="Corps"');
+  expect(start).toBeGreaterThanOrEqual(0);
+  return html.slice(start, html.indexOf('</nav>', start) + 6);
+}
+
+/** Liens <a …>texte</a> du bloc : href, aria-current, texte. */
+function links(nav: string) {
+  return [...nav.matchAll(/<a\s([^>]*)>([^<]*)<\/a>/g)].map((m) => ({
+    href: /href="([^"]*)"/.exec(m[1]!)?.[1],
+    current: /aria-current="([^"]*)"/.exec(m[1]!)?.[1] ?? null,
+    on: /class="[^"]*\bon\b/.test(m[1]!),
+    text: m[2]!.trim(),
+  }));
+}
+
+describe('sous-navigation de l’onglet Corps', () => {
+  for (const [page, active] of [
+    ['bodyweight.html', '/bodyweight'],
+    ['mensurations.html', '/mensurations'],
+  ] as const) {
+    it(`${page} : liens Poids | Mensurations, ${active} marqué page courante`, () => {
+      const html = read(page);
+      const nav = subnav(html);
+      expect(nav).toContain('class="k-seg k-seg-nav');
+      const l = links(nav);
+      expect(l.map((x) => [x.href, x.text])).toEqual([
+        ['/bodyweight', 'Poids'],
+        ['/mensurations', 'Mensurations'],
+      ]);
+      for (const x of l) {
+        expect(x.current, x.href).toBe(x.href === active ? 'page' : null);
+        expect(x.on, x.href).toBe(x.href === active);
+      }
+      // Juste sous le grand titre : avant tout le contenu de la page
+      expect(html.indexOf('<nav aria-label="Corps"')).toBeLessThan(html.indexOf('<section'));
+    });
+  }
+
+  it('Mensurations est une page racine de l’onglet : plus de bouton retour vers l’accueil', () => {
+    const html = read('mensurations.html');
+    expect(html).not.toContain('class="k-back"');
+    expect(html).toMatch(/<h1[^>]*data-large-title[^>]*>\s*Mensurations\s*<\/h1>/);
+  });
+
+  it('la carte masse grasse garde un lien vers les mensurations quand une estimation existe', () => {
+    const html = read('bodyweight.html');
+    const withEstimate = html.slice(
+      html.indexOf('<template x-if="hasEstimate">'),
+      html.indexOf('<template x-if="!hasEstimate">'),
+    );
+    expect(withEstimate).toMatch(
+      /<a\s+x-show="linkMeasures"\s+href="\/mensurations"[^>]*>Voir mes mensurations<\/a/,
+    );
+  });
+
+  it('segments-liens : deux segments, pastille sur le 2e quand il est actif, cibles de 44 px', () => {
+    expect(CSS).toMatch(/\.k-seg-nav \{\s*--k-seg-n: 2;/);
+    expect(CSS).toMatch(/\.k-seg-nav:has\(> a:nth-of-type\(2\)\.on\) \{\s*--k-seg-i: 1;/);
+    expect(CSS).toMatch(/\.k-seg-nav > \.k-seg-item \{[^}]*min-height: 2\.75rem;/);
+  });
+});
+
+describe('objectif de poids : champ et affichage', () => {
+  const html = read('bodyweight.html');
+
+  it('le champ Objectif signale une valeur peu plausible (message lié, annoncé poliment)', () => {
+    expect(html).toMatch(
+      /id="f-bodyweight-3"[\s\S]*?@input="onGoalInput"\s+@change="onGoalChange"[\s\S]*?:aria-invalid="goalIssue \? 'true' : 'false'"[\s\S]*?aria-describedby="bw-goal-error"/,
+    );
+    // Validé à la fin de la saisie et annoncé sans interrompre (pas d'alerte à chaque frappe).
+    expect(html).toMatch(
+      /<p\s+id="bw-goal-error"\s+x-show="goalIssue"[^>]*aria-live="polite"\s+x-text="goalIssue"/,
+    );
+    expect(html).not.toMatch(/id="bw-goal-error"[^>]*role="alert"/);
+  });
+
+  it('les messages d’erreur sont en couleur d’erreur (k-caption gris ne l’emporte pas)', () => {
+    // .k-caption est hors @layer : sans « ! », sa couleur grise écrase l'utilitaire.
+    expect(html).toMatch(/id="bw-goal-error"[^>]*class="k-caption mt-2 !text-kinetic-coral"/);
+    expect(html).toContain('class="k-caption -mt-1 mb-3 !text-kinetic-coral"');
+    expect(html).not.toMatch(/k-caption[^"]*\stext-kinetic-electric/);
+    expect(read('mensurations.html')).not.toMatch(/k-caption[^"]*\stext-kinetic-electric/);
+  });
+
+  it('un objectif hors bornes : avertissement, ni anneau ni « Encore … »', () => {
+    expect(html).toContain('<template x-if="hasGoal">');
+    expect(html).toContain('x-show="latest && hasGoal && goalProgress < 100"');
+    expect(html).toMatch(
+      /x-show="goalIssue"[^>]*\s*>Peu plausible : à corriger dans Nouvelle pesée</,
+    );
+  });
+});

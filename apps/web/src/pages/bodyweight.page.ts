@@ -2,8 +2,11 @@
 import { localIsoDate } from '../lib/widget';
 import { loc } from '../lib/num';
 import {
+  BODYWEIGHT_MIN_KG,
   MIN_LOG_DATE,
   STORAGE_KEYS,
+  goalWeightIssue,
+  goalWeightValue,
   latestByDate,
   localDayDate,
   logDateError,
@@ -86,6 +89,10 @@ export function bodyweight() {
     undoLabel: '',
     _undoTimer: null as ReturnType<typeof setTimeout> | null,
     goalWeight: null as number | null,
+    /** Objectif modifié dans cette visite : seul un objectif modifié bloque ou est enregistré. */
+    goalDirty: false,
+    /** Valeur d'objectif dont l'erreur est affichée (fixée à la fin de la saisie, pas à chaque frappe). */
+    goalChecked: null as number | null,
     period: 90,
     /** Historique : mode édition (corbeilles visibles) et liste complète. */
     editing: false,
@@ -111,7 +118,32 @@ export function bodyweight() {
       return logDateError(this.newDate, localIsoDate());
     },
     get canSave(): boolean {
-      return !!this.newWeight && this.newWeight >= 30 && !this.dateError;
+      return (
+        !!this.newWeight &&
+        this.newWeight >= BODYWEIGHT_MIN_KG &&
+        !this.dateError &&
+        !(this.goalDirty && this.goalIssue)
+      );
+    },
+    /**
+     * Objectif hors bornes plausibles (ex. 15 kg) : message, sinon chaîne vide.
+     * Un objectif déjà enregistré hors bornes est signalé mais ne bloque pas la pesée.
+     */
+    get goalIssue(): string {
+      return goalWeightIssue(this.goalChecked) ?? '';
+    },
+    /** Frappe dans « Objectif » : une valeur valide efface l'erreur, une invalide attend la fin de saisie. */
+    onGoalInput(): void {
+      this.goalDirty = true;
+      this.goalChecked = goalWeightIssue(this.goalWeight) ? null : this.goalWeight;
+    },
+    /** Fin de saisie (sortie du champ / validation) : l'erreur éventuelle s'affiche. */
+    onGoalChange(): void {
+      this.goalChecked = this.goalWeight;
+    },
+    /** Objectif renseigné ET plausible : seul celui-ci pilote l'anneau, « Encore … » et les couleurs. */
+    get hasGoal(): boolean {
+      return goalWeightValue(this.goalWeight) !== null && !goalWeightIssue(this.goalWeight);
     },
     /** Pesée existante à la date choisie (hors pesée en cours de modification). */
     get replaceTarget(): BodyweightEntry | null {
@@ -159,7 +191,7 @@ export function bodyweight() {
       return (recent.at(-1)?.weight ?? 0) - (recent[0]?.weight ?? 0);
     },
     get goalProgress(): number {
-      if (!this.goalWeight || !this.latest) return 0;
+      if (!this.hasGoal || !this.goalWeight || !this.latest) return 0;
       const start = this.entries[0]?.weight ?? this.latest.weight;
       if (Math.abs(this.goalWeight - start) < 0.01) return 100;
       return (Math.abs(this.latest.weight - start) / Math.abs(this.goalWeight - start)) * 100;
@@ -212,13 +244,15 @@ export function bodyweight() {
           deps.storage.get(STORAGE_KEY_GOAL),
         ]);
         this.entries = Array.isArray(stored) ? sortByDate(stored as BodyweightEntry[]) : [];
-        if (typeof goal === 'number') this.goalWeight = goal;
+        if (typeof goal === 'number') this.goalWeight = this.goalChecked = goal;
       } catch (err) {
         console.error('[bodyweight] init failed:', err);
       }
     },
 
     async addEntry(): Promise<void> {
+      // Objectif modifié puis validé au clavier sans sortir du champ : erreur affichée, rien d'enregistré.
+      if (this.goalDirty && goalWeightIssue(this.goalWeight)) this.onGoalChange();
       if (!this.canSave || !this.newWeight) return;
       const date = this.newDate;
       // Une pesée existe déjà ce jour-là : confirmation avant de la remplacer.
@@ -242,8 +276,10 @@ export function bodyweight() {
       try {
         const deps = await getDeps();
         await deps.storage.set(STORAGE_KEY_ENTRIES, next);
-        if (this.goalWeight) {
-          await deps.storage.set(STORAGE_KEY_GOAL, this.goalWeight);
+        // Seul un objectif modifié ET plausible est écrit (jamais 15 kg ni -5 kg).
+        const goal = goalWeightValue(this.goalWeight);
+        if (this.goalDirty && goal !== null && !goalWeightIssue(goal)) {
+          await deps.storage.set(STORAGE_KEY_GOAL, goal);
         }
         this.entries = next;
         window.dispatchEvent(new Event(BODY_CHANGED_EVENT));
@@ -356,7 +392,7 @@ export function bodyweight() {
      * considérée favorable (comportement historique de l'écran).
      */
     _goodWhenDown(): boolean {
-      if (this.goalWeight && this.goalWeight > 0) {
+      if (this.hasGoal && this.goalWeight) {
         const start = this.entries[0]?.weight ?? this.latest?.weight ?? this.goalWeight;
         return this.goalWeight <= start;
       }
@@ -388,7 +424,7 @@ export function bodyweight() {
     chartScrub(): ScrubData | null {
       const pts = this.filteredEntries;
       if (pts.length < 2) return null;
-      const g = bodyweightChartGeometry(pts, this.goalWeight);
+      const g = bodyweightChartGeometry(pts, this.hasGoal ? this.goalWeight : null);
       return {
         w: g.W,
         h: g.H,
@@ -418,7 +454,7 @@ export function bodyweight() {
       if (this._chartSvgVersion === version && this._chartSvgCache) return this._chartSvgCache;
 
       const { W, H, plotL, plotR, plotB, lo, hi, goal, showGoal, sy, coords } =
-        bodyweightChartGeometry(pts, this.goalWeight);
+        bodyweightChartGeometry(pts, this.hasGoal ? this.goalWeight : null);
       const fmtKg = (v: number) => (Number.isInteger(v) ? String(v) : loc(v.toFixed(1)));
 
       const linePath = smoothPath(coords);

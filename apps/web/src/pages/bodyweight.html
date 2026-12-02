@@ -28,6 +28,12 @@
     </div>
   </div>
 
+  <!-- Sous-navigation de l'onglet Corps (même bloc dans mensurations.html) -->
+  <nav aria-label="Corps" class="k-seg k-seg-nav mb-4">
+    <a href="/bodyweight" class="k-seg-item on" aria-current="page">Poids</a>
+    <a href="/mensurations" class="k-seg-item">Mensurations</a>
+  </nav>
+
   <!-- Période : pilote la courbe, les statistiques et l'historique -->
   <div x-show="entries.length > 0" class="k-seg mb-4" role="group" aria-label="Période affichée">
     <template
@@ -61,7 +67,7 @@
       </div>
 
       <!-- Anneau de progression vers l'objectif -->
-      <template x-if="goalWeight > 0">
+      <template x-if="hasGoal">
         <div
           class="k-ring-box w-[5.5rem] h-[5.5rem] mt-1"
           :class="goalProgress >= 100 ? 'text-kinetic-teal' : 'text-kinetic-neon'"
@@ -145,8 +151,11 @@
           class="font-semibold text-kinetic-teal"
           x-text="goalProgress >= 100 ? 'Objectif atteint !' : ''"
         ></span>
+        <span x-show="goalIssue" class="font-semibold text-kinetic-gold"
+          >Peu plausible : à corriger dans Nouvelle pesée</span
+        >
         <span
-          x-show="latest && goalProgress < 100"
+          x-show="latest && hasGoal && goalProgress < 100"
           class="text-gray-400 tabular-nums"
           x-text="$num.loc('Encore ' + (latest ? (latest.weight > goalWeight ? latest.weight - goalWeight : goalWeight - latest.weight) : 0).toFixed(1) + ' kg')"
         ></span>
@@ -227,6 +236,12 @@
           class="text-sm text-gray-400 tabular-nums mt-0.5"
           x-text="deltaText"
         ></p>
+        <a
+          x-show="linkMeasures"
+          href="/mensurations"
+          class="k-link inline-flex min-h-11 items-center"
+          >Voir mes mensurations</a
+        >
 
         <dl x-show="masses" class="grid grid-cols-2 gap-2 mt-4">
           <div class="rounded-2xl bg-kinetic-elevated/60 px-3 py-2.5">
@@ -307,7 +322,7 @@
     </div>
     <p
       x-show="dateError"
-      class="k-caption -mt-1 mb-3 text-kinetic-electric"
+      class="k-caption -mt-1 mb-3 !text-kinetic-coral"
       role="alert"
       x-text="dateError"
     ></p>
@@ -349,10 +364,14 @@
           type="number"
           inputmode="decimal"
           x-model.number="goalWeight"
+          @input="onGoalInput"
+          @change="onGoalChange"
           min="30"
           max="300"
           step="0.5"
           placeholder="Optionnel"
+          :aria-invalid="goalIssue ? 'true' : 'false'"
+          aria-describedby="bw-goal-error"
           class="flex-1 min-w-0 bg-transparent text-right text-base text-white tabular-nums placeholder:text-gray-500 focus:outline-none"
         />
         <span class="text-base text-gray-500 flex-shrink-0 w-6">kg</span>
@@ -369,6 +388,13 @@
         <span class="w-6 flex-shrink-0" aria-hidden="true"></span>
       </label>
     </div>
+    <p
+      id="bw-goal-error"
+      x-show="goalIssue"
+      class="k-caption mt-2 !text-kinetic-coral"
+      aria-live="polite"
+      x-text="goalIssue"
+    ></p>
     <p id="bw-date-help" class="k-caption mt-2">
       Une pesée par jour. Choisis une date passée pour compléter ton historique : les autres jours
       ne changent pas, et le poids actuel reste ta pesée la plus récente.
