@@ -2,13 +2,13 @@
   <!-- En-tête -->
   <div class="k-nav">
     <h1 data-large-title class="font-display font-bold text-white">Poids corporel</h1>
-    <!-- Tendance sur 7 jours -->
+    <!-- Tendance lissée (pente des pesées des 14 derniers jours, comme l'historique nutrition) -->
     <div
-      x-show="entries.length >= 2 && trend7 !== null"
+      x-show="trend7 !== null"
       class="k-badge bg-kinetic-surface gap-1 px-2.5 py-1"
       :class="toneClass(trend7)"
     >
-      <span class="sr-only">Tendance sur 7 jours :</span>
+      <span class="sr-only">Tendance :</span>
       <svg
         class="w-3.5 h-3.5 transition-transform duration-300"
         :class="arrowClass(trend7)"
@@ -24,7 +24,7 @@
           stroke-linejoin="round"
         />
       </svg>
-      <span x-text="signed(trend7) + ' kg/sem'"></span>
+      <span x-text="trendText"></span>
     </div>
   </div>
 
@@ -62,7 +62,7 @@
         <p
           x-show="latest && latest.bodyFatPct"
           class="text-sm text-gray-400 mt-2 tabular-nums"
-          x-text="$num.loc((latest && latest.bodyFatPct ? latest.bodyFatPct.toFixed(1) : '0') + ' % de masse grasse')"
+          x-text="$num.loc((latest && latest.bodyFatPct ? latest.bodyFatPct.toFixed(1) : '0') + ' % de masse grasse saisie')"
         ></p>
       </div>
 
@@ -109,7 +109,7 @@
     </div>
 
     <!-- Évolution sur la période -->
-    <div class="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+    <div x-show="earliest" class="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
       <span
         class="inline-flex items-center gap-1 h-7 px-2.5 rounded-full text-sm font-semibold tabular-nums"
         :class="deltaChipClass(delta)"
@@ -144,12 +144,12 @@
       >
         <span class="text-white">
           Objectif
-          <span class="text-gray-400 tabular-nums" x-text="goalWeight + ' kg'"></span>
+          <span class="text-gray-400 tabular-nums" x-text="$num.loc(goalWeight + ' kg')"></span>
         </span>
         <span
-          x-show="goalProgress >= 100"
+          x-show="hasGoal && goalProgress >= 100"
           class="font-semibold text-kinetic-teal"
-          x-text="goalProgress >= 100 ? 'Objectif atteint !' : ''"
+          x-text="goalText"
         ></span>
         <span x-show="goalIssue" class="font-semibold text-kinetic-gold"
           >Peu plausible : à corriger dans Nouvelle pesée</span
@@ -157,14 +157,27 @@
         <span
           x-show="latest && hasGoal && goalProgress < 100"
           class="text-gray-400 tabular-nums"
-          x-text="$num.loc('Encore ' + (latest ? (latest.weight > goalWeight ? latest.weight - goalWeight : goalWeight - latest.weight) : 0).toFixed(1) + ' kg')"
+          x-text="goalText"
         ></span>
       </div>
     </template>
   </section>
 
+  <!-- Saisie en un geste : amène le champ Poids à l'écran, clavier ouvert -->
+  <button x-show="entries.length > 0" type="button" class="k-btn-2 mb-3" @click="startEntry()">
+    + Pesée
+  </button>
+
+  <!-- Période sans pesée : pas de « depuis le — » ni de courbe vide -->
+  <div x-show="periodEmpty" class="k-empty mb-3">
+    <p x-text="periodEmptyText"></p>
+    <button type="button" class="k-link inline-flex min-h-11 items-center" @click="showAllPeriod()">
+      Tout afficher
+    </button>
+  </div>
+
   <!-- Statistiques de la période -->
-  <div x-show="entries.length > 0" class="grid grid-cols-3 gap-2 mb-3 k-stagger">
+  <div x-show="filteredEntries.length > 0" class="grid grid-cols-3 gap-2 mb-3 k-stagger">
     <div class="k-card py-3 px-3 text-center">
       <p class="text-xs font-medium text-gray-400">Min</p>
       <p
@@ -192,7 +205,7 @@
   </div>
 
   <!-- Graphique -->
-  <div x-show="entries.length >= 2" class="k-card mb-8">
+  <div x-show="filteredEntries.length >= 2" class="k-card mb-8">
     <div class="flex items-baseline justify-between mb-3">
       <h2 class="k-card-title">Courbe de poids</h2>
       <span class="text-xs text-gray-400">kg</span>
@@ -205,7 +218,7 @@
     >
   </div>
 
-  <!-- Masse grasse estimée (méthode US Navy) — components/body-fat.ts -->
+  <!-- Masse grasse estimée (US Navy), en une ligne : le détail est dans Mensurations -->
   <section
     x-data="bodyFatCard"
     x-on:k-body-changed.window="refresh()"
@@ -213,59 +226,22 @@
     class="k-card k-enter mb-8"
     aria-labelledby="bf-title"
   >
-    <div class="flex items-center justify-between gap-3">
-      <h2 id="bf-title" class="k-card-title">Masse grasse estimée</h2>
-      <span class="k-badge">Estimation ±3–4 %</span>
-    </div>
-
+    <h2 id="bf-title" class="k-card-title">Masse grasse estimée</h2>
     <template x-if="hasEstimate">
       <div>
-        <div class="mt-2 flex items-end justify-between gap-3">
-          <p class="k-stat text-[2.75rem] tracking-tight">
-            <span x-text="pctText" x-count></span><span class="k-unit">%</span>
-          </p>
-          <span
-            class="mb-2 inline-flex items-center h-7 px-2.5 rounded-full bg-kinetic-purple/15 text-sm font-semibold text-kinetic-purple"
-            x-text="categoryLabel"
-          ></span>
-        </div>
-        <p class="text-sm text-gray-400" x-text="basisText"></p>
+        <p class="flex flex-wrap items-center gap-x-2 text-sm text-gray-400">
+          <span class="text-white tabular-nums" x-text="compactText"></span>
+          <a
+            x-show="linkMeasures"
+            href="/mensurations"
+            aria-label="Voir le détail de la masse grasse"
+            class="k-link inline-flex min-h-11 items-center"
+            >Voir le détail</a
+          >
+        </p>
         <p x-show="issue" class="text-sm text-kinetic-gold text-pretty mt-1" x-text="issue"></p>
-        <p
-          x-show="deltaText"
-          class="text-sm text-gray-400 tabular-nums mt-0.5"
-          x-text="deltaText"
-        ></p>
-        <a
-          x-show="linkMeasures"
-          href="/mensurations"
-          class="k-link inline-flex min-h-11 items-center"
-          >Voir mes mensurations</a
-        >
-
-        <dl x-show="masses" class="grid grid-cols-2 gap-2 mt-4">
-          <div class="rounded-2xl bg-kinetic-elevated/60 px-3 py-2.5">
-            <dt class="text-xs font-medium text-gray-400">Masse maigre</dt>
-            <dd class="k-stat text-xl mt-0.5">
-              <span x-text="leanText"></span><span class="k-unit">kg</span>
-            </dd>
-          </div>
-          <div class="rounded-2xl bg-kinetic-elevated/60 px-3 py-2.5">
-            <dt class="text-xs font-medium text-gray-400">Masse grasse</dt>
-            <dd class="k-stat text-xl mt-0.5">
-              <span x-text="fatText"></span><span class="k-unit">kg</span>
-            </dd>
-          </div>
-        </dl>
-
-        <template x-if="series.length >= 2">
-          <div class="k-scrub k-scrub-purple mt-4" x-scrub="chartScrub()">
-            <div x-svg="chartSvg()" class="w-full text-gray-500"></div>
-          </div>
-        </template>
       </div>
     </template>
-
     <template x-if="!hasEstimate">
       <div class="mt-2">
         <p class="text-sm text-gray-400 text-pretty" x-text="missingText"></p>
@@ -280,20 +256,6 @@
         >
       </div>
     </template>
-
-    <p
-      x-show="manualPct !== null"
-      class="mt-3 pt-3 border-t border-[color:var(--separator)] flex items-baseline justify-between gap-3 text-sm"
-    >
-      <span class="text-white">Ta mesure</span>
-      <span class="text-gray-400 tabular-nums" x-text="manualText"></span>
-    </p>
-
-    <p class="mt-3 text-xs leading-relaxed text-gray-500 text-pretty">
-      Méthode US Navy (tours de cou, de taille, de hanches chez la femme, et ta taille) : compte ±3
-      à 4 % d'écart avec une mesure de référence. Suis surtout la tendance, mesurée dans les mêmes
-      conditions.
-    </p>
   </section>
 
   <!-- Nouvelle pesée / modification -->
@@ -327,8 +289,16 @@
       x-text="dateError"
     ></p>
     <div class="k-list">
-      <label for="f-bodyweight-1" class="k-row">
-        <span class="text-base text-white flex-shrink-0">Poids</span>
+      <div class="k-row">
+        <label for="f-bodyweight-1" class="text-base text-white flex-shrink-0">Poids</label>
+        <button
+          type="button"
+          x-hold="bumpWeight(-1)"
+          aria-label="Retirer 0,1 kg"
+          class="k-step-btn k-step-btn-sm flex-shrink-0 ml-auto"
+        >
+          −
+        </button>
         <input
           id="f-bodyweight-1"
           type="number"
@@ -337,11 +307,21 @@
           min="30"
           max="300"
           step="0.1"
-          placeholder="75.5"
-          class="flex-1 min-w-0 bg-transparent text-right text-base text-white tabular-nums placeholder:text-gray-500 focus:outline-none"
+          :placeholder="weightPlaceholder"
+          :aria-invalid="weightIssue ? 'true' : 'false'"
+          aria-describedby="bw-weight-error"
+          class="w-16 min-w-0 bg-transparent text-center text-base text-white tabular-nums placeholder:text-gray-500 focus:outline-none"
         />
+        <button
+          type="button"
+          x-hold="bumpWeight(1)"
+          aria-label="Ajouter 0,1 kg"
+          class="k-step-btn k-step-btn-sm flex-shrink-0"
+        >
+          +
+        </button>
         <span class="text-base text-gray-500 flex-shrink-0 w-6">kg</span>
-      </label>
+      </div>
       <label for="f-bodyweight-2" class="k-row">
         <span class="text-base text-white flex-shrink-0">Masse grasse</span>
         <input
@@ -353,6 +333,8 @@
           max="60"
           step="0.1"
           placeholder="Optionnel"
+          :aria-invalid="bfIssue ? 'true' : 'false'"
+          aria-describedby="bw-bf-error"
           class="flex-1 min-w-0 bg-transparent text-right text-base text-white tabular-nums placeholder:text-gray-500 focus:outline-none"
         />
         <span class="text-base text-gray-500 flex-shrink-0 w-6">%</span>
@@ -389,6 +371,20 @@
       </label>
     </div>
     <p
+      id="bw-weight-error"
+      x-show="weightIssue"
+      class="k-caption mt-2 !text-kinetic-coral"
+      role="alert"
+      x-text="weightIssue"
+    ></p>
+    <p
+      id="bw-bf-error"
+      x-show="bfIssue"
+      class="k-caption mt-2 !text-kinetic-coral"
+      role="alert"
+      x-text="bfIssue"
+    ></p>
+    <p
       id="bw-goal-error"
       x-show="goalIssue"
       class="k-caption mt-2 !text-kinetic-coral"
@@ -423,7 +419,7 @@
   <section>
     <div class="flex items-baseline justify-between mb-2.5">
       <h2 class="k-section">Historique</h2>
-      <div x-show="entries.length > 0" class="flex items-baseline gap-3">
+      <div x-show="filteredEntries.length > 0" class="flex items-baseline gap-3">
         <span
           class="text-sm text-gray-500 tabular-nums"
           x-text="$plural(filteredEntries.length, 'pesée')"
@@ -444,11 +440,8 @@
       </div>
     </template>
 
-    <ul x-show="entries.length > 0" class="k-list">
-      <template
-        x-for="(entry, i) in filteredEntries.slice().reverse().slice(0, showAll ? 30 : 10)"
-        :key="entry.date + i"
-      >
+    <ul x-show="filteredEntries.length > 0" class="k-list">
+      <template x-for="(entry, i) in historyRows" :key="entry.date">
         <li class="k-row py-2 pr-2">
           <!-- Tendance vs pesée précédente -->
           <span class="w-5 flex-shrink-0 flex items-center justify-center text-gray-500">
@@ -534,14 +527,13 @@
           </button>
         </li>
       </template>
-      <li x-show="!showAll && filteredEntries.length > 10">
+      <li x-show="historyHidden > 0">
         <button
           type="button"
           class="k-row k-row-sep w-full text-kinetic-neon"
           @click="showAll = true"
-        >
-          Tout afficher
-        </button>
+          x-text="showAllLabel"
+        ></button>
       </li>
     </ul>
   </section>

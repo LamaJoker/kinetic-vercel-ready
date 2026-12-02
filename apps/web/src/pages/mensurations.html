@@ -208,6 +208,17 @@
           class="text-sm text-gray-400 tabular-nums mt-0.5"
           x-text="deltaText"
         ></p>
+        <p
+          x-show="leanChangeText"
+          class="text-sm text-gray-400 tabular-nums mt-0.5"
+          x-text="leanChangeText"
+        ></p>
+        <p
+          x-show="ratioText"
+          class="text-sm text-gray-400 tabular-nums mt-0.5"
+          x-text="ratioText"
+        ></p>
+        <p x-show="massHint" class="text-sm text-gray-400 text-pretty mt-1" x-text="massHint"></p>
 
         <dl x-show="masses" class="grid grid-cols-2 gap-2 mt-4">
           <div class="rounded-2xl bg-kinetic-elevated/60 px-3 py-2.5">
@@ -346,6 +357,8 @@
           type="number"
           inputmode="decimal"
           x-model.number="fNeck"
+          :aria-invalid="fieldInvalid.neck"
+          :aria-describedby="fieldDescribedBy.neck"
           min="20"
           max="70"
           step="0.5"
@@ -361,6 +374,8 @@
           type="number"
           inputmode="decimal"
           x-model.number="fShoulders"
+          :aria-invalid="fieldInvalid.shoulders"
+          :aria-describedby="fieldDescribedBy.shoulders"
           min="70"
           max="170"
           step="0.5"
@@ -376,6 +391,8 @@
           type="number"
           inputmode="decimal"
           x-model.number="fChest"
+          :aria-invalid="fieldInvalid.chest"
+          :aria-describedby="fieldDescribedBy.chest"
           min="50"
           max="160"
           step="0.5"
@@ -385,6 +402,13 @@
         <span class="text-base text-gray-500">cm</span>
       </label>
     </div>
+    <p
+      id="m-issue-upper"
+      x-show="issueGroup === 'upper'"
+      class="k-caption -mt-3 mb-5 !text-kinetic-coral"
+      role="alert"
+      x-text="measureIssue"
+    ></p>
 
     <!-- Bras -->
     <p class="k-caption mb-1.5">Bras</p>
@@ -396,6 +420,8 @@
           type="number"
           inputmode="decimal"
           x-model.number="fLeftBicep"
+          :aria-invalid="fieldInvalid.leftBicep"
+          :aria-describedby="fieldDescribedBy.leftBicep"
           min="15"
           max="65"
           step="0.5"
@@ -411,6 +437,8 @@
           type="number"
           inputmode="decimal"
           x-model.number="fRightBicep"
+          :aria-invalid="fieldInvalid.rightBicep"
+          :aria-describedby="fieldDescribedBy.rightBicep"
           min="15"
           max="65"
           step="0.5"
@@ -420,6 +448,13 @@
         <span class="text-base text-gray-500">cm</span>
       </label>
     </div>
+    <p
+      id="m-issue-arms"
+      x-show="issueGroup === 'arms'"
+      class="k-caption -mt-3 mb-5 !text-kinetic-coral"
+      role="alert"
+      x-text="measureIssue"
+    ></p>
 
     <!-- Taille et hanches -->
     <p class="k-caption mb-1.5">Taille (au nombril) et hanches</p>
@@ -431,6 +466,8 @@
           type="number"
           inputmode="decimal"
           x-model.number="fWaist"
+          :aria-invalid="fieldInvalid.waist"
+          :aria-describedby="fieldDescribedBy.waist"
           min="40"
           max="160"
           step="0.5"
@@ -446,6 +483,8 @@
           type="number"
           inputmode="decimal"
           x-model.number="fHips"
+          :aria-invalid="fieldInvalid.hips"
+          :aria-describedby="fieldDescribedBy.hips"
           min="50"
           max="170"
           step="0.5"
@@ -455,6 +494,13 @@
         <span class="text-base text-gray-500">cm</span>
       </label>
     </div>
+    <p
+      id="m-issue-trunk"
+      x-show="issueGroup === 'trunk'"
+      class="k-caption -mt-3 mb-5 !text-kinetic-coral"
+      role="alert"
+      x-text="measureIssue"
+    ></p>
 
     <!-- Jambes -->
     <p class="k-caption mb-1.5">Jambes</p>
@@ -466,6 +512,8 @@
           type="number"
           inputmode="decimal"
           x-model.number="fLeftThigh"
+          :aria-invalid="fieldInvalid.leftThigh"
+          :aria-describedby="fieldDescribedBy.leftThigh"
           min="25"
           max="100"
           step="0.5"
@@ -481,6 +529,8 @@
           type="number"
           inputmode="decimal"
           x-model.number="fRightThigh"
+          :aria-invalid="fieldInvalid.rightThigh"
+          :aria-describedby="fieldDescribedBy.rightThigh"
           min="25"
           max="100"
           step="0.5"
@@ -496,6 +546,8 @@
           type="number"
           inputmode="decimal"
           x-model.number="fLeftCalf"
+          :aria-invalid="fieldInvalid.leftCalf"
+          :aria-describedby="fieldDescribedBy.leftCalf"
           min="15"
           max="65"
           step="0.5"
@@ -511,6 +563,8 @@
           type="number"
           inputmode="decimal"
           x-model.number="fRightCalf"
+          :aria-invalid="fieldInvalid.rightCalf"
+          :aria-describedby="fieldDescribedBy.rightCalf"
           min="15"
           max="65"
           step="0.5"
@@ -520,6 +574,13 @@
         <span class="text-base text-gray-500">cm</span>
       </label>
     </div>
+    <p
+      id="m-issue-legs"
+      x-show="issueGroup === 'legs'"
+      class="k-caption -mt-3 mb-5 !text-kinetic-coral"
+      role="alert"
+      x-text="measureIssue"
+    ></p>
 
     <!-- Note -->
     <div class="k-list mb-5">

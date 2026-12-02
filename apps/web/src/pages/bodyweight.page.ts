@@ -5,13 +5,22 @@ import {
   BODYWEIGHT_MIN_KG,
   MIN_LOG_DATE,
   STORAGE_KEYS,
+  bodyFatPctIssue,
+  bodyweightIssue,
+  goalProgress as computeGoalProgress,
   goalWeightIssue,
   goalWeightValue,
+  historyWindow,
   latestByDate,
   localDayDate,
+  localIsoDay,
   logDateError,
+  periodStartDay,
   placeByDate,
+  recentWeeklyTrend,
   sortByDate,
+  stepBodyweight,
+  type GoalProgress,
 } from '@kinetic/core';
 import { hapticLight, hapticSuccess } from '../lib/haptics';
 import { notifyWriteFailed } from '../lib/write-errors';
@@ -69,6 +78,13 @@ export function bodyweightChartGeometry(
 }
 
 const STORAGE_KEY_ENTRIES = STORAGE_KEYS.BODYWEIGHT_ENTRIES;
+/** Pesées montrées avant « Tout afficher (N) ». */
+export const BW_HISTORY_LIMIT = 10;
+/** Libellés des périodes (« Aucune pesée sur 90 j »). */
+const PERIOD_LABELS: Record<number, string> = { 30: '30 j', 90: '90 j', 365: '1 an' };
+
+/** Fenêtre de période en jours locaux (domaine, partagée avec Mensurations). */
+export { periodStartDay };
 const STORAGE_KEY_GOAL = STORAGE_KEYS.BODYWEIGHT_GOAL;
 
 export function bodyweight() {
@@ -100,10 +116,35 @@ export function bodyweight() {
     _chartSvgCache: '' as string,
     _chartSvgVersion: '' as string,
 
+    /** Pesées de la période : comparaison de jours LOCAUX (« AAAA-MM-JJ »), pas d'heures UTC. */
     get filteredEntries(): BodyweightEntry[] {
       if (this.period >= 9999) return this.entries;
-      const cutoff = Date.now() - this.period * 24 * 60 * 60 * 1000;
-      return this.entries.filter((e) => Date.parse(e.date) >= cutoff);
+      const from = periodStartDay(this.period);
+      return this.entries.filter((e) => e.date.slice(0, 10) >= from);
+    },
+
+    /** Des pesées existent, mais aucune dans la période choisie. */
+    get periodEmpty(): boolean {
+      return this.entries.length > 0 && this.filteredEntries.length === 0;
+    },
+    /** « Aucune pesée sur 90 j » */
+    get periodEmptyText(): string {
+      return `Aucune pesée sur ${PERIOD_LABELS[this.period] ?? `${this.period} j`}`;
+    },
+    showAllPeriod(): void {
+      this.period = 9999;
+    },
+
+    /** Historique : les plus récentes d'abord, BW_HISTORY_LIMIT puis « Tout afficher (N) ». */
+    get historyRows(): BodyweightEntry[] {
+      return historyWindow(this.filteredEntries.slice().reverse(), BW_HISTORY_LIMIT, this.showAll)
+        .items;
+    },
+    get historyHidden(): number {
+      return historyWindow(this.filteredEntries, BW_HISTORY_LIMIT, this.showAll).hidden;
+    },
+    get showAllLabel(): string {
+      return `Tout afficher (${this.historyHidden})`;
     },
 
     /** Poids actuel : la pesée la plus RÉCENTE par date (une saisie passée ne le change pas). */
@@ -121,9 +162,36 @@ export function bodyweight() {
       return (
         !!this.newWeight &&
         this.newWeight >= BODYWEIGHT_MIN_KG &&
+        !this.weightIssue &&
+        !this.bfIssue &&
         !this.dateError &&
         !(this.goalDirty && this.goalIssue)
       );
+    },
+    /** Poids saisi peu plausible (776 kg : virgule oubliée) : message, sinon chaîne vide. */
+    get weightIssue(): string {
+      return bodyweightIssue(this.newWeight) ?? '';
+    },
+    /** % de masse grasse saisi hors de 3–60 % : message, sinon chaîne vide. */
+    get bfIssue(): string {
+      return bodyFatPctIssue(this.newBf) ?? '';
+    },
+    /** Placeholder du poids : la dernière pesée (« 77,6 »), sinon un exemple. */
+    get weightPlaceholder(): string {
+      return loc((this.latest?.weight ?? 75.5).toFixed(1));
+    },
+    /** − / + par 0,1 kg ; champ vide ou hors bornes : part de la dernière pesée. */
+    bumpWeight(dir: number): void {
+      this.newWeight = stepBodyweight(this.newWeight, dir, this.latest?.weight ?? null);
+      hapticLight();
+    },
+    /** « + Pesée » : amène le champ Poids à l'écran et l'active (clavier ouvert dans le même geste). */
+    startEntry(): void {
+      const el = document.getElementById('f-bodyweight-1');
+      if (!el) return;
+      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      el.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+      el.focus({ preventScroll: true });
     },
     /**
      * Objectif hors bornes plausibles (ex. 15 kg) : message, sinon chaîne vide.
@@ -137,9 +205,20 @@ export function bodyweight() {
       this.goalDirty = true;
       this.goalChecked = goalWeightIssue(this.goalWeight) ? null : this.goalWeight;
     },
-    /** Fin de saisie (sortie du champ / validation) : l'erreur éventuelle s'affiche. */
-    onGoalChange(): void {
+    /**
+     * Fin de saisie (sortie du champ / validation) : l'erreur éventuelle s'affiche ; un
+     * objectif plausible est enregistré tout de suite, sans attendre une pesée.
+     */
+    async onGoalChange(): Promise<void> {
       this.goalChecked = this.goalWeight;
+      const goal = goalWeightValue(this.goalWeight);
+      if (!this.goalDirty || goal === null || goalWeightIssue(goal)) return;
+      try {
+        const deps = await getDeps();
+        await deps.storage.set(STORAGE_KEY_GOAL, goal);
+      } catch (err) {
+        notifyWriteFailed("l'objectif", err);
+      }
     },
     /** Objectif renseigné ET plausible : seul celui-ci pilote l'anneau, « Encore … » et les couleurs. */
     get hasGoal(): boolean {
@@ -185,16 +264,39 @@ export function bodyweight() {
       if (e.length < 2) return null;
       return (e.at(-1)?.weight ?? 0) - (e[0]?.weight ?? 0);
     },
+    /**
+     * Tendance en kg/semaine : pente des moindres carrés des pesées des 14 derniers jours
+     * locaux (la même que l'historique nutrition), null sous 3 pesées ou 4 jours couverts.
+     */
     get trend7(): number | null {
-      const recent = this.entries.filter((e) => Date.now() - Date.parse(e.date) <= 7 * 86400000);
-      if (recent.length < 2) return null;
-      return (recent.at(-1)?.weight ?? 0) - (recent[0]?.weight ?? 0);
+      return recentWeeklyTrend(this.entries, localIsoDay(new Date()));
+    },
+    /** « −0,2 kg/sem (−0,3 %) » */
+    get trendText(): string {
+      const t = this.trend7;
+      const w = this.latest?.weight;
+      if (t === null || !w) return '';
+      return `${this.signed(t)} kg/sem (${this.signed((t / w) * 100)} %)`;
+    },
+    /** Progression signée vers l'objectif (départ = première pesée), null sans objectif. */
+    get _goal(): GoalProgress | null {
+      if (!this.hasGoal || !this.goalWeight || !this.latest) return null;
+      return computeGoalProgress({
+        startKg: this.entries[0]?.weight ?? this.latest.weight,
+        latestKg: this.latest.weight,
+        goalKg: this.goalWeight,
+      });
     },
     get goalProgress(): number {
-      if (!this.hasGoal || !this.goalWeight || !this.latest) return 0;
-      const start = this.entries[0]?.weight ?? this.latest.weight;
-      if (Math.abs(this.goalWeight - start) < 0.01) return 100;
-      return (Math.abs(this.latest.weight - start) / Math.abs(this.goalWeight - start)) * 100;
+      return this._goal?.pct ?? 0;
+    },
+    /** « Encore 3,4 kg », « Objectif atteint », « Objectif dépassé de 1,2 kg ». */
+    get goalText(): string {
+      const g = this._goal;
+      if (!g) return '';
+      const kg = loc(g.remainingKg.toFixed(1));
+      if (!g.reached) return `Encore ${kg} kg`;
+      return g.remainingKg > 0.1 ? `Objectif dépassé de ${kg} kg` : 'Objectif atteint';
     },
 
     /** Anneau de l'objectif : `--p` borné à 0…100. */
@@ -252,8 +354,10 @@ export function bodyweight() {
 
     async addEntry(): Promise<void> {
       // Objectif modifié puis validé au clavier sans sortir du champ : erreur affichée, rien d'enregistré.
-      if (this.goalDirty && goalWeightIssue(this.goalWeight)) this.onGoalChange();
+      if (this.goalDirty && goalWeightIssue(this.goalWeight)) this.goalChecked = this.goalWeight;
+      // Défense : bornes revérifiées même si le bouton a été activé autrement.
       if (!this.canSave || !this.newWeight) return;
+      if (bodyweightIssue(+this.newWeight) || bodyFatPctIssue(this.newBf)) return;
       const date = this.newDate;
       // Une pesée existe déjà ce jour-là : confirmation avant de la remplacer.
       if (this.replaceTarget && this.pendingReplaceDate !== date) {
@@ -287,7 +391,7 @@ export function bodyweight() {
         void writeBodyweight(entry.weight, entry.bodyFatPct, date);
         this._resetForm();
         // Pesée hors de la période affichée : on affiche tout pour la voir dans l'historique.
-        if (this.period < 9999 && Date.parse(date) < Date.now() - this.period * 86_400_000) {
+        if (this.period < 9999 && date < periodStartDay(this.period)) {
           this.period = 9999;
         }
         hapticSuccess();
@@ -374,12 +478,14 @@ export function bodyweight() {
       }
     },
 
+    /** « 2 déc. », avec l'année seulement si ce n'est pas l'année en cours (« 28 nov. 2025 »). */
     formatDate(iso: string): string {
       try {
-        return (localDayDate(iso) ?? new Date(iso)).toLocaleDateString('fr-FR', {
-          day: '2-digit',
+        const d = localDayDate(iso.slice(0, 10)) ?? new Date(iso);
+        return d.toLocaleDateString('fr-FR', {
+          day: 'numeric',
           month: 'short',
-          year: '2-digit',
+          ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' as const } : {}),
         });
       } catch {
         return iso;
@@ -392,11 +498,9 @@ export function bodyweight() {
      * considérée favorable (comportement historique de l'écran).
      */
     _goodWhenDown(): boolean {
-      if (this.hasGoal && this.goalWeight) {
-        const start = this.entries[0]?.weight ?? this.latest?.weight ?? this.goalWeight;
-        return this.goalWeight <= start;
-      }
-      return true;
+      const g = this._goal;
+      // Objectif = poids de départ (maintien) : comme sans objectif, une baisse est favorable.
+      return g ? g.goodWhenDown || this.goalWeight === (this.entries[0]?.weight ?? null) : true;
     },
 
     /** Classe de couleur d'une variation : vert si favorable, rouge sinon, gris si stable. */

@@ -22,6 +22,15 @@ import {
   type FoodPortion,
   type Macros,
 } from './nutrition-library.domain.js';
+import { weightSlopePerDay, type WeightPoint } from './body-trend.domain.js';
+
+// Tendance du poids : partagée avec la page Poids (body-trend), même API qu'avant ici.
+export {
+  weightSlopePerDay,
+  weightTrend,
+  type TrendPoint,
+  type WeightPoint,
+} from './body-trend.domain.js';
 
 /** Énergie d'un kilo de poids corporel (approximation standard des TDEE adaptatifs). */
 export const KCAL_PER_KG = 7700;
@@ -261,16 +270,6 @@ export function kcalBuckets(
   return out.reverse();
 }
 
-export interface WeightPoint {
-  date: string;
-  weight: number;
-}
-
-export interface TrendPoint extends WeightPoint {
-  /** Poids lissé à cette date. */
-  trend: number;
-}
-
 /** Pesées valides (une par jour, la dernière lue l'emporte), triées par date. */
 export function weightPoints(raw: unknown): WeightPoint[] {
   const byDate = new Map<string, number>();
@@ -285,42 +284,6 @@ export function weightPoints(raw: unknown): WeightPoint[] {
   return [...byDate.entries()]
     .sort(([a], [b]) => (a < b ? -1 : 1))
     .map(([date, weight]) => ({ date, weight }));
-}
-
-/**
- * Tendance lissée : moyenne mobile exponentielle (10 % par jour), le poids d'une pesée
- * croît avec le nombre de jours écoulés depuis la précédente (1 − 0,9^jours).
- */
-export function weightTrend(points: readonly WeightPoint[], alphaPerDay = 0.1): TrendPoint[] {
-  const out: TrendPoint[] = [];
-  let prev: TrendPoint | null = null;
-  for (const p of points) {
-    let trend = p.weight;
-    if (prev) {
-      const gap = Math.max(1, daySpan(prev.date, p.date));
-      const a = 1 - (1 - alphaPerDay) ** gap;
-      trend = prev.trend + a * (p.weight - prev.trend);
-    }
-    prev = { ...p, trend: Math.round(trend * 100) / 100 };
-    out.push(prev);
-  }
-  return out;
-}
-
-/** Pente (kg par jour) de la droite des moindres carrés, null sans deux dates distinctes. */
-export function weightSlopePerDay(points: readonly WeightPoint[]): number | null {
-  if (points.length < 2) return null;
-  const x0 = dayNumber(points[0]!.date);
-  const xs = points.map((p) => dayNumber(p.date) - x0);
-  const mx = xs.reduce((a, b) => a + b, 0) / xs.length;
-  const my = points.reduce((a, p) => a + p.weight, 0) / points.length;
-  let num = 0;
-  let den = 0;
-  points.forEach((p, i) => {
-    num += (xs[i]! - mx) * (p.weight - my);
-    den += (xs[i]! - mx) ** 2;
-  });
-  return den > 0 ? num / den : null;
 }
 
 /** Arrondi à 50 kcal près. */

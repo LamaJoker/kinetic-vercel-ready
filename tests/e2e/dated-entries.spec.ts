@@ -45,14 +45,14 @@ async function localDay(page: Page, offset: number): Promise<string> {
   }, offset);
 }
 
-/** Jour affiché par la page poids (« 27 nov. 26 »). */
+/** Jour affiché par la page poids (« 27 nov. », année seulement si ce n'est pas l'année en cours). */
 async function bwLabel(page: Page, iso: string): Promise<string> {
   return page.evaluate((s) => {
     const [y, m, d] = s.split('-').map(Number) as [number, number, number];
     return new Date(y, m - 1, d).toLocaleDateString('fr-FR', {
-      day: '2-digit',
+      day: 'numeric',
       month: 'short',
-      year: '2-digit',
+      ...(y !== new Date().getFullYear() ? { year: 'numeric' as const } : {}),
     });
   }, iso);
 }
@@ -104,7 +104,9 @@ test.describe('Pesées datées', () => {
       [yesterday, '81,0 kg'],
       [monthAgo, '82,0 kg'],
     ] as const) {
-      const row = page.locator('li.k-row').filter({ hasText: await bwLabel(page, iso) });
+      // Libellé exact (« 2 déc. » ne doit pas trouver « 12 déc. »).
+      const label = page.getByText(await bwLabel(page, iso), { exact: true });
+      const row = page.locator('li.k-row').filter({ has: label });
       await expect(row).toContainText(kg);
     }
   });

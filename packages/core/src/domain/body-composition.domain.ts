@@ -11,6 +11,8 @@
  *    (« 12 semaines · −3,2 kg »).
  */
 
+import { localIsoDay } from './dated-log.domain.js';
+
 export type BodySex = 'male' | 'female';
 
 /** Marge d'erreur typique de la méthode US Navy, en points de %. */
@@ -290,4 +292,161 @@ export function goalWeightIssue(goal: unknown): string | null {
   if (g === null || (g >= BODYWEIGHT_MIN_KG && g <= BODYWEIGHT_MAX_KG)) return null;
   const kg = String(Math.round(g * 10) / 10).replace('.', ',');
   return `Objectif peu plausible : ${kg} kg. Vérifie la valeur.`;
+}
+
+// ─── Objectif de poids ──────────────────────────────────────────────────────
+
+export interface GoalProgress {
+  /** Avancée 0–100 dans le sens de l'objectif (s'en éloigner donne 0). */
+  pct: number;
+  /** Objectif atteint (à 0,1 kg près) ou dépassé dans le bon sens. */
+  reached: boolean;
+  /** Distance à l'objectif (kg, arrondie à 0,1) : reste à faire, ou dépassement si atteint. */
+  remainingKg: number;
+  /** Une baisse rapproche de l'objectif (objectif sous le poids de départ). */
+  goodWhenDown: boolean;
+}
+
+/** Tolérance « objectif atteint » (kg). */
+const GOAL_TOLERANCE_KG = 0.1;
+
+/**
+ * Progression SIGNÉE vers l'objectif : le sens vient de objectif − départ (perte ou prise).
+ * Ex. départ 80, objectif 76, actuel 83 → 0 %, pas atteint (on s'éloigne) ;
+ * départ 90, objectif 80, actuel 85 → 50 % ; actuel 79 → atteint (dépassé de 1 kg).
+ */
+export function goalProgress(input: {
+  startKg: number;
+  latestKg: number;
+  goalKg: number;
+}): GoalProgress {
+  const { startKg, latestKg, goalKg } = input;
+  const dir = Math.sign(goalKg - startKg);
+  const span = Math.abs(goalKg - startKg);
+  const remainingKg = round1(Math.abs(goalKg - latestKg));
+  const passed = dir !== 0 && (latestKg - goalKg) * dir >= 0;
+  const reached = Math.abs(goalKg - latestKg) <= GOAL_TOLERANCE_KG + 1e-9 || passed;
+  const moved = (latestKg - startKg) * dir;
+  const pct = reached ? 100 : span > 0 ? Math.max(0, Math.min(100, (moved / span) * 100)) : 0;
+  return { pct, reached, remainingKg, goodWhenDown: goalKg < startKg };
+}
+
+// ─── Bornes de saisie ───────────────────────────────────────────────────────
+
+/** Bornes plausibles du % de masse grasse saisi. */
+export const BODY_FAT_PCT_MIN = 3;
+export const BODY_FAT_PCT_MAX = 60;
+
+/** Bornes plausibles de chaque tour mesuré (cm), clés des mensurations. */
+export const MEASUREMENT_BOUNDS_CM: Readonly<Record<string, readonly [number, number]>> = {
+  neck: [20, 70],
+  shoulders: [70, 200],
+  chest: [50, 200],
+  waist: [40, 200],
+  hips: [50, 200],
+  leftBicep: [15, 70],
+  rightBicep: [15, 70],
+  leftThigh: [25, 100],
+  rightThigh: [25, 100],
+  leftCalf: [15, 70],
+  rightCalf: [15, 70],
+};
+
+const frNum = (v: number): string => String(Math.round(v * 10) / 10).replace('.', ',');
+
+/**
+ * Valeur saisie hors de [min, max] : message en français, sinon null (vide = pas d'erreur).
+ * Entier trop grand d'un facteur 10 → on suggère la virgule oubliée (« 776 kg … (77,6 ?) »).
+ */
+function rangeIssue(value: unknown, min: number, max: number, unit: string): string | null {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value === 0) return null;
+  if (value >= min && value <= max) return null;
+  const shown = `${frNum(value)}${unit === '%' ? ' %' : ' ' + unit}`;
+  const range = `entre ${frNum(min)} et ${frNum(max)} ${unit}`;
+  if (value > max) {
+    // Virgule oubliée : nombre entier dont le dixième est plausible (776 → 77,6).
+    const tenth = value / 10;
+    return Number.isInteger(value) && tenth >= min && tenth <= max
+      ? `${shown}, c'est beaucoup : vérifie la virgule (${frNum(tenth)} ?)`
+      : `${shown}, c'est beaucoup : saisis une valeur ${range}.`;
+  }
+  return `${shown}, c'est peu : saisis une valeur ${range}.`;
+}
+
+/** Poids saisi hors de 30–300 kg : message, sinon null. Ex. 776 → « 776 kg, c'est beaucoup : vérifie la virgule (77,6 ?) ». */
+export function bodyweightIssue(kg: unknown): string | null {
+  return rangeIssue(kg, BODYWEIGHT_MIN_KG, BODYWEIGHT_MAX_KG, 'kg');
+}
+
+/** % de masse grasse saisi hors de 3–60 % : message, sinon null. */
+export function bodyFatPctIssue(pct: unknown): string | null {
+  return rangeIssue(pct, BODY_FAT_PCT_MIN, BODY_FAT_PCT_MAX, '%');
+}
+
+/** Tour mesuré hors de la plage de sa zone : message, sinon null (zone inconnue : null). */
+export function measurementIssue(key: string, cm: unknown): string | null {
+  const b = MEASUREMENT_BOUNDS_CM[key];
+  return b ? rangeIssue(cm, b[0], b[1], 'cm') : null;
+}
+
+/** Poids de départ des boutons − / + quand le champ est vide et qu'aucune pesée n'existe. */
+const STEP_DEFAULT_KG = 75;
+
+/**
+ * Pesée après un appui sur − / + (pas de 0,1 kg, bornée à 30–300 kg).
+ * Champ vide, illisible ou hors bornes (776 : virgule oubliée) : on repart de la
+ * dernière pesée (sinon 75 kg) au lieu de sauter silencieusement à une borne.
+ */
+export function stepBodyweight(current: unknown, dir: number, latestKg: number | null): number {
+  const cur =
+    typeof current === 'number'
+      ? current
+      : Number(
+          String(current ?? '')
+            .trim()
+            .replace(',', '.'),
+        );
+  const plausible =
+    String(current ?? '').trim() !== '' &&
+    Number.isFinite(cur) &&
+    cur >= BODYWEIGHT_MIN_KG &&
+    cur <= BODYWEIGHT_MAX_KG;
+  const base = plausible ? cur : (latestKg ?? STEP_DEFAULT_KG);
+  const next = Math.round((base + dir * 0.1) * 10) / 10;
+  return Math.max(BODYWEIGHT_MIN_KG, Math.min(BODYWEIGHT_MAX_KG, next));
+}
+
+/**
+ * Premier jour LOCAL (« AAAA-MM-JJ ») d'une période de `days` jours finissant aujourd'hui :
+ * fenêtres « 30 j / 90 j / 1 an » des pages Poids et Mensurations (comparaison de chaînes,
+ * juste dans tous les fuseaux et aux changements d'heure).
+ */
+export function periodStartDay(days: number, now: Date = new Date()): string {
+  return localIsoDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - days));
+}
+
+// ─── Indicateurs ────────────────────────────────────────────────────────────
+
+/** Repère usuel du rapport tour de taille / taille (au-delà : risque cardio-métabolique accru). */
+export const WAIST_TO_HEIGHT_MARK = 0.5;
+
+/** Rapport tour de taille / taille, arrondi à 0,01 ; null si une mesure manque. */
+export function waistToHeight(waistCm: unknown, heightCm: unknown): number | null {
+  if (!ok(waistCm) || !ok(heightCm)) return null;
+  return Math.round((waistCm / heightCm) * 100) / 100;
+}
+
+/** Évolution de la masse maigre : premier et dernier point qui en ont une (au moins deux). */
+export function leanMassChange(
+  series: readonly BodyFatPoint[],
+): { deltaKg: number; fromDate: string; toDate: string } | null {
+  const withLean = series.filter((p) => p.leanKg !== null);
+  if (withLean.length < 2) return null;
+  const first = withLean[0]!;
+  const last = withLean.at(-1)!;
+  return {
+    deltaKg: round1(last.leanKg! - first.leanKg!),
+    fromDate: first.date,
+    toDate: last.date,
+  };
 }

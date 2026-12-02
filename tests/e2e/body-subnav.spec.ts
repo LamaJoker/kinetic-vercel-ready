@@ -4,7 +4,7 @@
  * Avec la démo (estimation de masse grasse déjà calculée, objectif 76 kg) :
  *   1. depuis l'onglet Corps (/bodyweight), un toucher ouvre les Mensurations et
  *      un autre ramène au Poids ; l'onglet Corps reste actif dans la barre du bas ;
- *   2. la carte masse grasse garde un lien vers les mensurations ;
+ *   2. la carte masse grasse (une ligne sur Poids) garde un lien vers les mensurations ;
  *   3. un objectif de 15 kg est refusé avec un message clair ;
  *   4. accessibilité (axe, contrastes compris) des deux pages.
  */
@@ -41,6 +41,9 @@ async function openDemoBody(page: Page): Promise<string[]> {
   await tabBar(page).getByRole('link', { name: 'Corps' }).click();
   await page.waitForURL(`${BASE}/bodyweight`);
   await expect(page.getByRole('heading', { level: 1, name: 'Poids corporel' })).toBeVisible();
+  // Le routeur place le focus sur la page en temps libre (requestIdleCallback, ≤ 300 ms) :
+  // on l'attend, sinon il peut sortir d'un champ en cours de saisie (« change » prématuré).
+  await expect(page.locator('#app-outlet')).toBeFocused();
   return errors;
 }
 
@@ -94,8 +97,9 @@ test.describe('Onglet Corps : Poids | Mensurations', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Poids corporel' })).toBeVisible();
     await expect(corps).toHaveAttribute('aria-current', 'page');
 
-    // La carte masse grasse (estimation de la démo) mène aussi aux mensurations
-    const fromCard = page.getByRole('link', { name: 'Voir mes mensurations' });
+    // La carte masse grasse compacte (estimation de la démo) mène au détail, dans Mensurations
+    await expect(page.getByText(/^\d+,\d % estimés le .+ \(US Navy\)$/)).toBeVisible();
+    const fromCard = page.getByRole('link', { name: 'Voir le détail' });
     await fromCard.scrollIntoViewIfNeeded();
     await expect(fromCard).toBeVisible();
     await fromCard.click();

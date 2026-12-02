@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 vi.mock('../../apps/web/src/deps.js', () => ({
   getDeps: vi.fn().mockResolvedValue({
@@ -12,7 +14,13 @@ vi.mock('../../apps/web/src/deps.js', () => ({
   }),
 }));
 
-import { bodyweight, smoothPath } from '../../apps/web/src/pages/bodyweight.page.js';
+import { STORAGE_KEYS, weightSlopePerDay } from '@kinetic/core';
+import { getDeps } from '../../apps/web/src/deps.js';
+import {
+  bodyweight,
+  periodStartDay,
+  smoothPath,
+} from '../../apps/web/src/pages/bodyweight.page.js';
 
 function makeStore(
   entries: Array<{
@@ -132,27 +140,55 @@ describe('bodyweight computed getters', () => {
   });
 });
 
-describe('bodyweight trend7', () => {
-  it('returns null for fewer than 2 entries in last 7 days', () => {
+describe('bodyweight trend7 (pente lissée sur 14 jours, comme /nutrition-historique)', () => {
+  it('returns null for fewer than 3 entries in the window', () => {
     const store = makeStore([{ date: daysAgo(3), weight: 79 }]);
     expect(store.trend7).toBeNull();
-  });
-
-  it('computes trend over last 7 days', () => {
-    const store = makeStore([
+    // Deux pesées seulement (même éloignées) : pas de tendance.
+    const two = makeStore([
       { date: daysAgo(6), weight: 80 },
       { date: daysAgo(1), weight: 78 },
     ]);
-    expect(store.trend7).toBeCloseTo(-2, 1);
+    expect(two.trend7).toBeNull();
   });
 
-  it('ignores entries older than 7 days', () => {
+  it('77 puis 78 à 1 jour d’écart : pas de « +7 kg/sem »', () => {
+    // Une pesée par jour (la synchro identifie les pesées par leur date).
+    expect(
+      makeStore([
+        { date: daysAgo(1), weight: 77 },
+        { date: daysAgo(0), weight: 78 },
+      ]).trend7,
+    ).toBeNull();
+    // 3 pesées sur 3 jours consécutifs : moins de 4 jours couverts → toujours rien.
     const store = makeStore([
-      { date: daysAgo(10), weight: 90 }, // should be ignored
-      { date: daysAgo(5), weight: 80 },
+      { date: daysAgo(2), weight: 77 },
       { date: daysAgo(1), weight: 78 },
+      { date: daysAgo(0), weight: 78.4 },
     ]);
-    expect(store.trend7).toBeCloseTo(-2, 1);
+    expect(store.trend7).toBeNull();
+    expect(store.trendText).toBe('');
+  });
+
+  it('computes the least-squares slope × 7 over the last 14 days', () => {
+    const store = makeStore([
+      { date: daysAgo(6), weight: 80 },
+      { date: daysAgo(3), weight: 79.5 },
+      { date: daysAgo(0), weight: 79 },
+    ]);
+    // −1 kg en 6 jours → −7/6 kg/sem
+    expect(store.trend7).toBeCloseTo(-7 / 6, 3);
+    expect(store.trendText).toBe('−1,2 kg/sem (−1,5 %)');
+  });
+
+  it('ignores entries older than 14 days and matches weightSlopePerDay', () => {
+    const recent = [
+      { date: daysAgo(10), weight: 80 },
+      { date: daysAgo(5), weight: 79.6 },
+      { date: daysAgo(1), weight: 79.4 },
+    ];
+    const store = makeStore([{ date: daysAgo(20), weight: 90 }, ...recent]);
+    expect(store.trend7).toBeCloseTo(weightSlopePerDay(recent)! * 7, 6);
   });
 });
 
@@ -280,5 +316,217 @@ describe('smoothPath', () => {
       [20, 10],
     ]);
     expect(d).toBe('M0.0 10.0 C3.3 10.0 6.7 10.0 10.0 10.0 C13.3 10.0 16.7 10.0 20.0 10.0');
+  });
+});
+
+describe('bodyweight : objectif signé (on ne voit jamais « atteint » en s’éloignant)', () => {
+  it('83 kg pour un objectif de 76 (départ 80) : 0 %, « Encore 7,0 kg »', () => {
+    const store = makeStore([
+      { date: daysAgo(30), weight: 80 },
+      { date: daysAgo(1), weight: 83 },
+    ]);
+    store.goalWeight = 76;
+    expect(store.goalProgress).toBe(0);
+    expect(store.goalText).toBe('Encore 7,0 kg');
+    expect(store.goalRingStyle).toBe('--p: 0');
+    // S'éloigner d'un objectif de perte est défavorable.
+    expect(store.toneClass(3)).toBe('text-kinetic-electric');
+  });
+
+  it('perte en cours, atteinte, dépassée', () => {
+    const store = makeStore([
+      { date: daysAgo(30), weight: 90 },
+      { date: daysAgo(1), weight: 85 },
+    ]);
+    store.goalWeight = 80;
+    expect(store.goalText).toBe('Encore 5,0 kg');
+    store.goalWeight = 85.1;
+    expect(store.goalText).toBe('Objectif atteint');
+    expect(store.goalProgress).toBe(100);
+    store.goalWeight = 88;
+    expect(store.goalText).toBe('Objectif dépassé de 3,0 kg');
+  });
+
+  it('prise de masse : une hausse est favorable', () => {
+    const store = makeStore([
+      { date: daysAgo(30), weight: 70 },
+      { date: daysAgo(1), weight: 72 },
+    ]);
+    store.goalWeight = 75;
+    expect(store.goalProgress).toBeCloseTo(40, 6);
+    expect(store.toneClass(1)).toBe('text-kinetic-teal');
+    expect(store.toneClass(-1)).toBe('text-kinetic-electric');
+  });
+
+  it('objectif égal au départ (maintien) : une baisse reste favorable, comme sans objectif', () => {
+    const store = makeStore([
+      { date: daysAgo(30), weight: 80 },
+      { date: daysAgo(1), weight: 81 },
+    ]);
+    store.goalWeight = 80;
+    expect(store.goalProgress).toBe(0);
+    expect(store.goalText).toBe('Encore 1,0 kg');
+    expect(store.toneClass(-1)).toBe('text-kinetic-teal');
+    expect(store.toneClass(1)).toBe('text-kinetic-electric');
+  });
+});
+
+describe('bodyweight : objectif enregistré sans pesée', () => {
+  it('fin de saisie d’un objectif plausible → écrit tout de suite (même clé)', async () => {
+    const deps = await getDeps();
+    const set = deps.storage.set as unknown as ReturnType<typeof vi.fn>;
+    set.mockClear();
+    const store = makeStore([{ date: daysAgo(2), weight: 80 }]);
+    store.goalWeight = 72.5;
+    store.onGoalInput();
+    await store.onGoalChange();
+    expect(set).toHaveBeenCalledWith(STORAGE_KEYS.BODYWEIGHT_GOAL, 72.5);
+    // Objectif peu plausible : rien d'écrit.
+    set.mockClear();
+    store.goalWeight = 15;
+    store.onGoalInput();
+    await store.onGoalChange();
+    expect(set).not.toHaveBeenCalled();
+  });
+
+  it('un objectif chargé mais non modifié n’est pas réécrit', async () => {
+    const deps = await getDeps();
+    const set = deps.storage.set as unknown as ReturnType<typeof vi.fn>;
+    set.mockClear();
+    const store = makeStore([]);
+    store.goalWeight = 70;
+    await store.onGoalChange();
+    expect(set).not.toHaveBeenCalled();
+  });
+});
+
+describe('bodyweight : bornes de saisie', () => {
+  it('776 kg refusé (virgule oubliée), message clair ; 77,6 accepté', async () => {
+    const store = makeStore([{ date: daysAgo(2), weight: 77.4 }]);
+    store.newWeight = 776;
+    expect(store.weightIssue).toBe("776 kg, c'est beaucoup : vérifie la virgule (77,6 ?)");
+    expect(store.canSave).toBe(false);
+    await store.addEntry();
+    expect(store.entries).toHaveLength(1);
+    store.newWeight = 77.6;
+    expect(store.weightIssue).toBe('');
+    expect(store.canSave).toBe(true);
+  });
+
+  it('masse grasse saisie hors de 3–60 % : bloque', () => {
+    const store = makeStore([]);
+    store.newWeight = 80;
+    store.newBf = 150;
+    expect(store.bfIssue).toBe("150 %, c'est beaucoup : vérifie la virgule (15 ?)");
+    expect(store.canSave).toBe(false);
+    store.newBf = null;
+    expect(store.canSave).toBe(true);
+  });
+
+  it('les pesées déjà enregistrées hors bornes restent affichées', () => {
+    const store = makeStore([{ date: daysAgo(2), weight: 450 }]);
+    store.period = 9999;
+    expect(store.historyRows).toHaveLength(1);
+    expect(store.latest?.weight).toBe(450);
+  });
+});
+
+describe('bodyweight : historique complet', () => {
+  it('121 pesées, période Tout : 10 puis « Tout afficher (111) » → 121 lignes', () => {
+    const store = makeStore(
+      Array.from({ length: 121 }, (_, i) => ({ date: daysAgo(130 - i), weight: 80 - i * 0.01 })),
+    );
+    store.period = 9999;
+    expect(store.historyRows).toHaveLength(10);
+    expect(store.historyRows[0]!.date).toBe(daysAgo(10));
+    expect(store.historyHidden).toBe(111);
+    expect(store.showAllLabel).toBe('Tout afficher (111)');
+    store.showAll = true;
+    expect(store.historyRows).toHaveLength(121);
+    expect(store.historyHidden).toBe(0);
+  });
+});
+
+describe('bodyweight : période sans pesée', () => {
+  it('message « Aucune pesée sur 90 j » et bouton Tout', () => {
+    const store = makeStore([
+      { date: daysAgo(200), weight: 80 },
+      { date: daysAgo(150), weight: 79 },
+    ]);
+    store.period = 90;
+    expect(store.periodEmpty).toBe(true);
+    expect(store.periodEmptyText).toBe('Aucune pesée sur 90 j');
+    expect(store.earliest).toBeNull();
+    expect(store.chartSvg()).toBe('');
+    store.showAllPeriod();
+    expect(store.period).toBe(9999);
+    expect(store.periodEmpty).toBe(false);
+    store.period = 365;
+    expect(store.periodEmptyText).toBe('Aucune pesée sur 1 an');
+  });
+
+  it('pas de message sans aucune pesée', () => {
+    expect(makeStore([]).periodEmpty).toBe(false);
+  });
+
+  it('fenêtre en jours locaux : le premier jour de la période est inclus', () => {
+    expect(periodStartDay(90, new Date(2026, 11, 2, 23, 30))).toBe('2026-09-03');
+    expect(periodStartDay(30, new Date(2026, 2, 30, 0, 15))).toBe('2026-02-28');
+  });
+});
+
+describe('bodyweight : saisie rapide', () => {
+  it('bumpWeight : champ vide → part de la dernière pesée, pas de 0,1 kg', () => {
+    const store = makeStore([{ date: daysAgo(2), weight: 77.6 }]);
+    expect(store.weightPlaceholder).toBe('77,6');
+    store.bumpWeight(1);
+    expect(store.newWeight).toBe(77.7);
+    store.bumpWeight(-1);
+    store.bumpWeight(-1);
+    expect(store.newWeight).toBe(77.5);
+    (store as { newWeight: unknown }).newWeight = '80,3';
+    store.bumpWeight(1);
+    expect(store.newWeight).toBe(80.4);
+  });
+
+  it('bumpWeight sans pesée : part de 75 kg, reste dans les bornes', () => {
+    const store = makeStore([]);
+    expect(store.weightPlaceholder).toBe('75,5');
+    store.bumpWeight(-1);
+    expect(store.newWeight).toBe(74.9);
+    store.newWeight = 300;
+    store.bumpWeight(1);
+    expect(store.newWeight).toBe(300);
+  });
+
+  it('bumpWeight sur une valeur absurde (776) : repart de la dernière pesée, pas de 300', () => {
+    const store = makeStore([{ date: daysAgo(2), weight: 77.6 }]);
+    store.newWeight = 776;
+    expect(store.canSave).toBe(false);
+    store.bumpWeight(1);
+    expect(store.newWeight).toBe(77.7);
+    store.newWeight = 29;
+    store.bumpWeight(1);
+    expect(store.newWeight).toBe(77.7);
+  });
+
+  it('dates courtes : « 2 déc. », année seulement si ce n’est pas l’année en cours', () => {
+    const store = makeStore([]);
+    const year = new Date().getFullYear();
+    expect(store.formatDate(`${year}-12-02`)).toBe('2 déc.');
+    expect(store.formatDate(`${year - 1}-11-28`)).toBe(`28 nov. ${year - 1}`);
+  });
+});
+
+describe('bodyweight : gabarit de l’historique', () => {
+  const html = readFileSync(resolve(__dirname, '../../apps/web/src/pages/bodyweight.html'), 'utf8');
+  const history = html.slice(html.indexOf('<!-- Historique -->'));
+
+  it('période vide : compteur, « Modifier » et liste masqués (filteredEntries, pas entries)', () => {
+    expect(history).toContain(
+      '<div x-show="filteredEntries.length > 0" class="flex items-baseline gap-3">',
+    );
+    expect(history).toContain('<ul x-show="filteredEntries.length > 0" class="k-list">');
+    expect(history).not.toContain('x-show="entries.length > 0"');
   });
 });

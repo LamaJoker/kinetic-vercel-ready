@@ -11,6 +11,8 @@ import {
   localDayDate,
   localIsoDay,
   logDateError,
+  measurementIssue,
+  periodStartDay,
   placeByDate,
   sortByDate,
 } from '@kinetic/core';
@@ -74,6 +76,25 @@ const FULL_LABELS: Record<MetricKey, string> = {
   rightThigh: 'Cuisse droite',
   leftCalf: 'Mollet gauche',
   rightCalf: 'Mollet droit',
+};
+
+/** Libellés plus explicites dans les messages d'erreur (« taille » désigne aussi la hauteur). */
+const ISSUE_LABELS: Partial<Record<MetricKey, string>> = { waist: 'Tour de taille' };
+
+type IssueGroup = 'upper' | 'arms' | 'trunk' | 'legs';
+/** Groupe du formulaire de chaque tour (message d'erreur affiché sous le groupe). */
+const ISSUE_GROUP: Record<MetricKey, IssueGroup> = {
+  neck: 'upper',
+  shoulders: 'upper',
+  chest: 'upper',
+  leftBicep: 'arms',
+  rightBicep: 'arms',
+  waist: 'trunk',
+  hips: 'trunk',
+  leftThigh: 'legs',
+  rightThigh: 'legs',
+  leftCalf: 'legs',
+  rightCalf: 'legs',
 };
 
 /** Dates de l'historique montrées avant « Tout afficher ». */
@@ -194,6 +215,11 @@ export function smoothLine(pts: ReadonlyArray<readonly [number, number]>): strin
     path += ` C ${f(x0 + h / 3)} ${f(y0 + (m[i]! * h) / 3)} ${f(x1 - h / 3)} ${f(y1 - (m[i + 1]! * h) / 3)} ${f(x1)} ${f(y1)}`;
   }
   return path;
+}
+
+/** Jour « AAAA-MM-JJ » d'une abscisse de courbe (Date.parse d'un jour = minuit UTC). */
+function utcDay(x: number): string {
+  return new Date(x).toISOString().slice(0, 10);
 }
 
 /** Année affichée seulement hors de l'année en cours (« 11 nov. » / « 16 sept. 2025 »). */
@@ -333,7 +359,38 @@ export function mensurations() {
       return logDateError(this.fDate, localIsoDay(new Date()));
     },
     get canSave(): boolean {
-      return this.hasFormData && !this.dateError;
+      return this.hasFormData && !this.dateError && !this.measureIssue;
+    },
+    /** Premier tour saisi hors de sa plage, avec son message (null si tout est plausible). */
+    get firstIssue(): { key: MetricKey; msg: string } | null {
+      const form = this as unknown as Record<string, unknown>;
+      for (const [key, f] of FORM_FIELDS) {
+        const msg = measurementIssue(key, form[f]);
+        if (msg) return { key, msg };
+      }
+      return null;
+    },
+    /** Message du tour fautif (845 cm) : « Tour de taille — 845 cm, … » ; sinon chaîne vide. */
+    get measureIssue(): string {
+      const issue = this.firstIssue;
+      return issue ? `${ISSUE_LABELS[issue.key] ?? FULL_LABELS[issue.key]} — ${issue.msg}` : '';
+    },
+    /** Groupe du formulaire du tour fautif : le message s'affiche juste sous ce groupe. */
+    get issueGroup(): IssueGroup | '' {
+      const issue = this.firstIssue;
+      return issue ? ISSUE_GROUP[issue.key] : '';
+    },
+    /** aria-invalid de chaque tour (« true » pour le seul tour fautif). */
+    get fieldInvalid(): Record<MetricKey, 'true' | 'false'> {
+      const bad = this.firstIssue?.key;
+      return Object.fromEntries(
+        FORM_FIELDS.map(([k]) => [k, k === bad ? 'true' : 'false']),
+      ) as Record<MetricKey, 'true' | 'false'>;
+    },
+    /** aria-describedby du tour fautif vers le message de son groupe (absent ailleurs). */
+    get fieldDescribedBy(): Partial<Record<MetricKey, string>> {
+      const bad = this.firstIssue?.key;
+      return bad ? { [bad]: `m-issue-${ISSUE_GROUP[bad]}` } : {};
     },
     /** Mesures déjà saisies à la date choisie (hors entrée en cours de modification). */
     get mergeTarget(): MeasurementEntry | null {
@@ -354,10 +411,11 @@ export function mensurations() {
 
     // ── Computed ─────────────────────────────────────────────
 
+    /** Mesures de la période : comparaison de jours LOCAUX (« AAAA-MM-JJ »), pas d'heures UTC. */
     get filteredEntries(): MeasurementEntry[] {
       if (this.period >= 9999) return this.entries;
-      const cutoff = Date.now() - this.period * 86_400_000;
-      return this.entries.filter((e) => Date.parse(e.date) >= cutoff);
+      const from = periodStartDay(this.period);
+      return this.entries.filter((e) => e.date.slice(0, 10) >= from);
     },
 
     get activeMetricDef(): MetricDef {
@@ -807,7 +865,8 @@ export function mensurations() {
     },
 
     async addEntry(): Promise<void> {
-      if (!this.canSave) return;
+      // canSave inclut les bornes de chaque tour (défense : revérifiées avant d'écrire).
+      if (!this.canSave || this.measureIssue) return;
       const date = this.fDate;
       // Des mesures existent déjà ce jour-là : confirmation avant de les compléter.
       if (this.mergeTarget && this.pendingMergeDate !== date) {
@@ -847,7 +906,7 @@ export function mensurations() {
         }
         window.dispatchEvent(new Event(BODY_CHANGED_EVENT));
         this._resetForm();
-        if (this.period < 9999 && Date.parse(date) < Date.now() - this.period * 86_400_000) {
+        if (this.period < 9999 && date < periodStartDay(this.period)) {
           this.period = 9999;
         }
         hapticSuccess();
@@ -984,7 +1043,7 @@ export function mensurations() {
         points: pts.map((p) => ({
           x: g.sx(p.x),
           y: g.sy(p.y),
-          label: new Date(p.x).toLocaleDateString('fr-FR', {
+          label: (localDayDate(utcDay(p.x)) ?? new Date(p.x)).toLocaleDateString('fr-FR', {
             day: 'numeric',
             month: 'short',
             year: 'numeric',
@@ -1052,9 +1111,10 @@ export function mensurations() {
       const lastCx = sx(lastP.x).toFixed(1);
       const lastCy = sy(lastP.y).toFixed(1);
 
-      const d0 = new Date(pts[0]!.x);
-      const dN = new Date(lastP.x);
-      const fmt = (d: Date) => d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+      // Jours des mesures (x = minuit UTC du jour) affichés en jour LOCAL : justes dans tous les fuseaux.
+      const fmt = (x: number) => this.formatDate(utcDay(x));
+      const d0 = pts[0]!.x;
+      const dN = lastP.x;
 
       return `<svg width="100%" viewBox="0 0 ${W} ${H}" role="img" aria-label="Courbe ${metricDef.label}" class="block overflow-visible">
         <defs class="text-kinetic-purple">

@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 // @ts-expect-error — script Node en .mjs sans déclarations de types
 import { initialJsFiles, BUDGETS, largestJs } from '../../scripts/check-bundle-size.mjs';
-import {
+import viteConfig, {
   LAZY_CORE_COMPANIONS,
   LAZY_CORE_MODULES,
   LAZY_TRAINING_MODULES,
@@ -70,6 +70,43 @@ describe('vite.config : modules sortis du démarrage', () => {
       expect(existsSync(file), m).toBe(true);
       const src = readFileSync(file, 'utf8');
       expect([...src.matchAll(/^ {2}\w+: [A-Za-z_$][\w$]*\(/gm)], m).toEqual([]);
+    }
+  });
+});
+
+describe('vite.config : tendance du poids (body-trend) hors du démarrage', () => {
+  const output = (
+    viteConfig as { build: { rollupOptions: { output: { manualChunks(id: string): unknown } } } }
+  ).build.rollupOptions.output;
+  const chunkOf = (rel: string) =>
+    output.manualChunks(resolve(__dirname, '../../packages/core/src', rel));
+
+  it('body-trend est rangé avec la composition corporelle, pas dans kinetic-core', () => {
+    expect(LAZY_CORE_COMPANIONS['domain/body-trend.domain']).toBe('domain/body-composition.domain');
+    expect(chunkOf('domain/body-trend.domain.ts')).toBe('core-body-composition');
+    expect(chunkOf('domain/body-composition.domain.ts')).toBe('core-body-composition');
+    // nutrition-history le réexporte mais reste dans son lot (bibliothèque nutrition).
+    expect(chunkOf('domain/nutrition-history.domain.ts')).toBe('core-nutrition-library');
+    expect(chunkOf('index.ts')).toBe('kinetic-core');
+  });
+});
+
+describe('pas de nouveau lot partagé cité par main (JS initial)', () => {
+  // Un module de lib importé par une seule page reste DANS le lot de cette page. Dès
+  // qu'une seconde page l'importe, Vite en fait un lot partagé dont le nom s'ajoute à
+  // la table __vite__mapDeps de main.js : quelques dizaines d'octets de JS initial
+  // (lot 1 Corps : stepper-values importé par bodyweight → +54 o gz).
+  const PAGE_ONLY_LIBS: Record<string, string> = {
+    'lib/stepper-values': 'seances.page.ts',
+  };
+  const pagesDir = resolve(__dirname, '../../apps/web/src/pages');
+
+  it('stepper-values n’est importé que par la page Séances', () => {
+    for (const [lib, owner] of Object.entries(PAGE_ONLY_LIBS)) {
+      const importers = readdirSync(pagesDir)
+        .filter((f) => f.endsWith('.ts'))
+        .filter((f) => readFileSync(resolve(pagesDir, f), 'utf8').includes(`'../${lib}'`));
+      expect(importers, lib).toEqual([owner]);
     }
   });
 });

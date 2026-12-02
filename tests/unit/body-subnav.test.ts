@@ -63,9 +63,14 @@ describe('sous-navigation de l’onglet Corps', () => {
       html.indexOf('<template x-if="hasEstimate">'),
       html.indexOf('<template x-if="!hasEstimate">'),
     );
+    // Carte compacte (« 13,9 % estimés (US Navy) · Voir le détail ») : le détail est dans Mensurations.
     expect(withEstimate).toMatch(
-      /<a\s+x-show="linkMeasures"\s+href="\/mensurations"[^>]*>Voir mes mensurations<\/a/,
+      /<a\s+x-show="linkMeasures"\s+href="\/mensurations"[^>]*>Voir le détail<\/a/,
     );
+    expect(withEstimate).toContain('x-text="compactText"');
+    // Nom explicite pour un lecteur d'écran, et l'avertissement de plausibilité reste visible.
+    expect(withEstimate).toContain('aria-label="Voir le détail de la masse grasse"');
+    expect(withEstimate).toContain('x-show="issue"');
   });
 
   it('segments-liens : deux segments, pastille sur le 2e quand il est actif, cibles de 44 px', () => {

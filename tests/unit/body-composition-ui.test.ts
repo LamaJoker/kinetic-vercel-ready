@@ -66,6 +66,85 @@ describe('bodyFatCard', () => {
     expect(c.chartSvg()).toContain('<svg');
   });
 
+  it('pas de masses sans pesée à ±10 j de la mesure (cohérent avec la série)', async () => {
+    data.clear();
+    data.set(STORAGE_KEYS.USER_PROFILE, profile('male'));
+    data.set(STORAGE_KEYS.MEASUREMENTS_ENTRIES, [
+      { id: 'a', date: '2026-11-20', waist: 81.6, neck: 38.4 },
+    ]);
+    // Seule pesée : 40 jours avant la mesure.
+    data.set(STORAGE_KEYS.BODYWEIGHT_ENTRIES, [
+      { date: '2026-10-11', weight: 77.6, bodyFatPct: null, note: null },
+    ]);
+    const c = bodyFatCard();
+    await c.init();
+    expect(c.hasEstimate).toBe(true);
+    expect(c.series[0]!.leanKg).toBeNull();
+    expect(c.massWeight).toBeNull();
+    expect(c.masses).toBeNull();
+    expect(c.leanText).toBe('—');
+    expect(c.massHint).toBe('Pèse-toi le jour de tes mesures pour voir la masse maigre');
+    expect(c.compactText).toMatch(/^13,1 % estimés le 20 nov\.( 2026)? \(US Navy\)$/);
+  });
+
+  it('carte compacte : estimation précédente datée + avertissement si la dernière mesure est improbable', async () => {
+    data.clear();
+    data.set(STORAGE_KEYS.USER_PROFILE, profile('male'));
+    data.set(STORAGE_KEYS.MEASUREMENTS_ENTRIES, [
+      { id: 'a', date: '2026-11-20', waist: 81.6, neck: 38.4 },
+      // Dernière mesure : taille plus petite que le cou → pas d'estimation possible.
+      { id: 'b', date: '2026-11-28', waist: 36, neck: 38.4 },
+    ]);
+    data.set(STORAGE_KEYS.BODYWEIGHT_ENTRIES, []);
+    const c = bodyFatCard();
+    await c.init();
+    expect(c.issue).toMatch(/^Le tour de taille doit être plus grand que le tour de cou/);
+    // Le chiffre affiché est celui du 20 nov. : la date le dit.
+    expect(c.compactText).toMatch(/^13,1 % estimés le 20 nov\.( 2026)? \(US Navy\)$/);
+  });
+
+  it('lignes « tour de taille / taille » et « masse maigre depuis le … »', async () => {
+    data.clear();
+    data.set(STORAGE_KEYS.USER_PROFILE, profile('male', 178));
+    data.set(STORAGE_KEYS.MEASUREMENTS_ENTRIES, [
+      { id: 'a', date: '2026-10-07', waist: 84, neck: 38 },
+      { id: 'b', date: '2026-11-20', waist: 82, neck: 38.4 },
+    ]);
+    data.set(STORAGE_KEYS.BODYWEIGHT_ENTRIES, [
+      { date: '2026-10-07', weight: 79, bodyFatPct: null, note: null },
+      { date: '2026-11-20', weight: 79.4, bodyFatPct: null, note: null },
+    ]);
+    const c = bodyFatCard();
+    await c.init();
+    expect(c.ratioText).toBe('Tour de taille / taille 0,46 · sous le repère 0,5');
+    const lean = c.series.map((p) => p.leanKg!);
+    const d = Math.round((lean[1]! - lean[0]!) * 10) / 10;
+    expect(d).toBeGreaterThan(0);
+    expect(c.leanChangeText).toBe(
+      `Masse maigre +${String(d).replace('.', ',')} kg depuis le 7 oct.`,
+    );
+    expect(c.massHint).toBe('');
+  });
+
+  it('rien à afficher sans taille de profil ou sous deux points', async () => {
+    data.clear();
+    data.set(STORAGE_KEYS.MEASUREMENTS_ENTRIES, [
+      { id: 'a', date: '2026-11-20', waist: 82, neck: 38.4 },
+    ]);
+    data.set(STORAGE_KEYS.BODYWEIGHT_ENTRIES, [
+      { date: '2026-11-20', weight: 79.4, bodyFatPct: null, note: null },
+    ]);
+    const noProfile = bodyFatCard();
+    await noProfile.init();
+    expect(noProfile.ratioText).toBe('');
+    expect(noProfile.leanChangeText).toBe('');
+    data.set(STORAGE_KEYS.USER_PROFILE, profile('male', 180));
+    const one = bodyFatCard();
+    await one.init();
+    expect(one.ratioText).toBe('Tour de taille / taille 0,46 · sous le repère 0,5');
+    expect(one.leanChangeText).toBe('');
+  });
+
   it('femme sans hanches : liste ce qui manque', async () => {
     data.clear();
     data.set(STORAGE_KEYS.USER_PROFILE, profile('female', 165));

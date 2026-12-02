@@ -381,6 +381,8 @@ export const LAZY_CORE_COMPANIONS: Record<string, string> = {
   'domain/nutrition-history.domain': 'domain/nutrition-library.domain',
   // historique détaillé des mensurations (par date, par mesure) — avec la masse grasse (Corps)
   'domain/measurement-history.domain': 'domain/body-composition.domain',
+  // tendance du poids (badge kg/sem de Poids, courbe lissée et maintenance de la nutrition)
+  'domain/body-trend.domain': 'domain/body-composition.domain',
 };
 
 /** Modules de lib/ importés au démarrage ET par un lot à la demande (voir manualChunks). */

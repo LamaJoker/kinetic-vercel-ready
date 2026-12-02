@@ -14,8 +14,12 @@ import {
   bodyFatCategory,
   bodyFatMasses,
   bodyFatSeries,
+  leanMassChange,
   missingNavyInputs,
   navyInputIssue,
+  signedKg,
+  WAIST_TO_HEIGHT_MARK,
+  waistToHeight,
   type BodyFatMeasurement,
   type BodyFatPoint,
   type BodySex,
@@ -73,7 +77,8 @@ export function bodyFatCard() {
     issue: '',
     manualPct: null as number | null,
     manualDate: '',
-    latestWeight: null as number | null,
+    /** Dernier tour de taille mesuré (cm), pour le rapport tour de taille / taille. */
+    latestWaist: null as number | null,
     loaded: false,
     margin: NAVY_MARGIN_PCT,
 
@@ -106,7 +111,8 @@ export function bodyFatCard() {
         const manual = sortedW.filter((e) => typeof e.bodyFatPct === 'number' && e.bodyFatPct > 0);
         this.manualPct = manual.at(-1)?.bodyFatPct ?? null;
         this.manualDate = manual.at(-1)?.date ?? '';
-        this.latestWeight = sortedW.at(-1)?.weight ?? null;
+        const sortedM = [...m].sort((a, b) => a.date.localeCompare(b.date));
+        this.latestWaist = sortedM.filter((e) => typeof e.waist === 'number').at(-1)?.waist ?? null;
       } catch (err) {
         console.warn('[bodyFat] refresh failed:', err);
       } finally {
@@ -148,9 +154,45 @@ export function bodyFatCard() {
       return `${sign}${abs} ${unit} depuis le ${shortDate(this.series[0]!.date)}`;
     },
 
-    /** Poids utilisé pour les masses : pesée proche de la mesure, sinon la dernière. */
+    /**
+     * Poids utilisé pour les masses : seulement une pesée à ±10 jours de la mesure (comme
+     * bodyFatSeries) ; une pesée lointaine donnerait une masse maigre fausse.
+     */
     get massWeight(): number | null {
-      return this.latest?.weightKg ?? this.latestWeight;
+      return this.latest?.weightKg ?? null;
+    },
+
+    /** Estimation sans pesée proche : comment obtenir les masses. */
+    get massHint(): string {
+      return this.hasEstimate && !this.masses
+        ? 'Pèse-toi le jour de tes mesures pour voir la masse maigre'
+        : '';
+    },
+
+    /**
+     * Version compacte (page Poids) : « 13,9 % estimés le 2 déc. (US Navy) ». La date dit
+     * de quand date le chiffre (si la dernière mesure est improbable, c'est l'estimation précédente).
+     */
+    get compactText(): string {
+      return this.latest
+        ? `${fr1(this.latest.pct)} % estimés le ${shortDate(this.latest.date)} (US Navy)`
+        : '';
+    },
+
+    /** « Tour de taille / taille 0,46 · sous le repère 0,5 » ; vide sans taille de profil. */
+    get ratioText(): string {
+      const r = this.hasProfile ? waistToHeight(this.latestWaist, this.heightCm) : null;
+      if (r === null) return '';
+      const mark = String(WAIST_TO_HEIGHT_MARK).replace('.', ',');
+      const where =
+        r < WAIST_TO_HEIGHT_MARK ? 'sous le' : r > WAIST_TO_HEIGHT_MARK ? 'au-dessus du' : 'au';
+      return `Tour de taille / taille ${r.toFixed(2).replace('.', ',')} · ${where} repère ${mark}`;
+    },
+
+    /** « Masse maigre +0,8 kg depuis le 7 oct. » ; vide sous deux points avec masse maigre. */
+    get leanChangeText(): string {
+      const c = leanMassChange(this.series);
+      return c ? `Masse maigre ${signedKg(c.deltaKg)} depuis le ${shortDate(c.fromDate)}` : '';
     },
 
     /** Masses maigre et grasse (kg), si un poids est connu. */

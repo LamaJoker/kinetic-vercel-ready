@@ -16,6 +16,17 @@ import {
   photoGapLabel,
   signedKg,
   splitPercent,
+  goalProgress,
+  bodyweightIssue,
+  bodyFatPctIssue,
+  measurementIssue,
+  MEASUREMENT_BOUNDS_CM,
+  waistToHeight,
+  WAIST_TO_HEIGHT_MARK,
+  leanMassChange,
+  stepBodyweight,
+  periodStartDay,
+  type BodyFatPoint,
 } from '@kinetic/core';
 
 describe('navyBodyFatPct (méthode US Navy)', () => {
@@ -211,5 +222,179 @@ describe('objectif de poids : bornes plausibles', () => {
     expect(goalWeightIssue(-5)).toBe('Objectif peu plausible : -5 kg. Vérifie la valeur.');
     expect(goalWeightIssue(-72.5)).toBe('Objectif peu plausible : -72,5 kg. Vérifie la valeur.');
     expect(goalWeightValue(-5)).toBeNull();
+  });
+});
+
+describe('goalProgress (progression signée vers l’objectif)', () => {
+  it('perte : 90 → 85 pour 80 = 50 %, encore 5 kg, baisse favorable', () => {
+    expect(goalProgress({ startKg: 90, latestKg: 85, goalKg: 80 })).toEqual({
+      pct: 50,
+      reached: false,
+      remainingKg: 5,
+      goodWhenDown: true,
+    });
+  });
+
+  it('prise : 70 → 72 pour 75 = 40 %, hausse favorable', () => {
+    const g = goalProgress({ startKg: 70, latestKg: 72, goalKg: 75 });
+    expect(g.pct).toBeCloseTo(40, 9);
+    expect(g.reached).toBe(false);
+    expect(g.remainingKg).toBe(3);
+    expect(g.goodWhenDown).toBe(false);
+  });
+
+  it('éloignement : 83 kg pour un objectif de 76 (départ 80) → 0 %, jamais atteint', () => {
+    const g = goalProgress({ startKg: 80, latestKg: 83, goalKg: 76 });
+    expect(g.pct).toBe(0);
+    expect(g.reached).toBe(false);
+    expect(g.remainingKg).toBe(7);
+    // Prise : s'éloigner vers le bas donne aussi 0.
+    expect(goalProgress({ startKg: 70, latestKg: 68, goalKg: 75 }).pct).toBe(0);
+  });
+
+  it('dépassement dans le bon sens : atteint, 100 %, écart = dépassement', () => {
+    expect(goalProgress({ startKg: 90, latestKg: 78.5, goalKg: 80 })).toEqual({
+      pct: 100,
+      reached: true,
+      remainingKg: 1.5,
+      goodWhenDown: true,
+    });
+    // Limite connue : nouvel objectif entre le départ et l'actuel → « dépassé ».
+    const g = goalProgress({ startKg: 90, latestKg: 80, goalKg: 85 });
+    expect(g.reached).toBe(true);
+    expect(g.remainingKg).toBe(5);
+  });
+
+  it('à 0,1 kg près : atteint ; au-delà : non', () => {
+    expect(goalProgress({ startKg: 90, latestKg: 80.1, goalKg: 80 }).reached).toBe(true);
+    expect(goalProgress({ startKg: 90, latestKg: 80.2, goalKg: 80 }).reached).toBe(false);
+  });
+
+  it('objectif égal au départ (maintien) : atteint seulement à 0,1 kg près', () => {
+    expect(goalProgress({ startKg: 75, latestKg: 75, goalKg: 75 })).toMatchObject({
+      pct: 100,
+      reached: true,
+      remainingKg: 0,
+    });
+    const away = goalProgress({ startKg: 75, latestKg: 77, goalKg: 75 });
+    expect(away).toMatchObject({ pct: 0, reached: false, remainingKg: 2, goodWhenDown: false });
+  });
+});
+
+describe('bornes de saisie', () => {
+  it('bodyweightIssue : 30 et 300 inclus, au-delà refusé avec un message', () => {
+    expect(bodyweightIssue(BODYWEIGHT_MIN_KG)).toBeNull();
+    expect(bodyweightIssue(BODYWEIGHT_MAX_KG)).toBeNull();
+    expect(bodyweightIssue(77.6)).toBeNull();
+    expect(bodyweightIssue(null)).toBeNull();
+    expect(bodyweightIssue('')).toBeNull();
+    expect(bodyweightIssue(776)).toBe("776 kg, c'est beaucoup : vérifie la virgule (77,6 ?)");
+    expect(bodyweightIssue(300.1)).toBe(
+      "300,1 kg, c'est beaucoup : saisis une valeur entre 30 et 300 kg.",
+    );
+    expect(bodyweightIssue(29.9)).toBe(
+      "29,9 kg, c'est peu : saisis une valeur entre 30 et 300 kg.",
+    );
+    expect(bodyweightIssue(-5)).toBe("-5 kg, c'est peu : saisis une valeur entre 30 et 300 kg.");
+  });
+
+  it('bodyFatPctIssue : 3 à 60 %', () => {
+    expect(bodyFatPctIssue(3)).toBeNull();
+    expect(bodyFatPctIssue(60)).toBeNull();
+    expect(bodyFatPctIssue(2.9)).toBe("2,9 %, c'est peu : saisis une valeur entre 3 et 60 %.");
+    expect(bodyFatPctIssue(60.5)).toBe(
+      "60,5 %, c'est beaucoup : saisis une valeur entre 3 et 60 %.",
+    );
+    expect(bodyFatPctIssue(155)).toBe("155 %, c'est beaucoup : vérifie la virgule (15,5 ?)");
+  });
+
+  it('measurementIssue : une plage par zone, bornes incluses', () => {
+    expect(Object.keys(MEASUREMENT_BOUNDS_CM).sort()).toEqual(
+      [
+        'chest',
+        'hips',
+        'leftBicep',
+        'leftCalf',
+        'leftThigh',
+        'neck',
+        'rightBicep',
+        'rightCalf',
+        'rightThigh',
+        'shoulders',
+        'waist',
+      ].sort(),
+    );
+    for (const [key, [min, max]] of Object.entries(MEASUREMENT_BOUNDS_CM)) {
+      expect(measurementIssue(key, min), key).toBeNull();
+      expect(measurementIssue(key, max), key).toBeNull();
+      expect(measurementIssue(key, min - 0.5), key).toMatch(/c'est peu/);
+      expect(measurementIssue(key, max + 0.5), key).toMatch(/c'est beaucoup/);
+    }
+    expect(measurementIssue('waist', 845)).toBe(
+      "845 cm, c'est beaucoup : vérifie la virgule (84,5 ?)",
+    );
+    expect(measurementIssue('neck', 10)).toBe(
+      "10 cm, c'est peu : saisis une valeur entre 20 et 70 cm.",
+    );
+    expect(measurementIssue('waist', null)).toBeNull();
+    expect(measurementIssue('inconnue', 999)).toBeNull();
+  });
+});
+
+describe('indicateurs', () => {
+  it('waistToHeight : arrondi à 0,01, repère 0,5', () => {
+    expect(WAIST_TO_HEIGHT_MARK).toBe(0.5);
+    expect(waistToHeight(82, 178)).toBe(0.46);
+    expect(waistToHeight(90, 180)).toBe(0.5);
+    expect(waistToHeight(null, 180)).toBeNull();
+    expect(waistToHeight(82, 0)).toBeNull();
+  });
+
+  it('leanMassChange : premier et dernier point avec masse maigre', () => {
+    const p = (date: string, leanKg: number | null): BodyFatPoint => ({
+      date,
+      pct: 15,
+      weightKg: leanKg === null ? null : 80,
+      fatKg: leanKg === null ? null : 12,
+      leanKg,
+    });
+    expect(leanMassChange([p('2026-09-01', null), p('2026-10-07', 66.6)])).toBeNull();
+    expect(
+      leanMassChange([
+        p('2026-09-01', null),
+        p('2026-10-07', 66.6),
+        p('2026-11-01', null),
+        p('2026-11-20', 67.4),
+      ]),
+    ).toEqual({ deltaKg: 0.8, fromDate: '2026-10-07', toDate: '2026-11-20' });
+  });
+});
+
+describe('stepBodyweight (− / + de la pesée)', () => {
+  it('pas de 0,1 kg depuis la valeur saisie (nombre ou « 80,3 »)', () => {
+    expect(stepBodyweight(77.6, 1, 70)).toBe(77.7);
+    expect(stepBodyweight('80,3', -1, 70)).toBe(80.2);
+    expect(stepBodyweight(300, 1, 70)).toBe(300);
+    expect(stepBodyweight(30, -1, 70)).toBe(30);
+  });
+
+  it('champ vide ou illisible : part de la dernière pesée, sinon de 75 kg', () => {
+    expect(stepBodyweight('', 1, 77.6)).toBe(77.7);
+    expect(stepBodyweight(null, -1, null)).toBe(74.9);
+    expect(stepBodyweight('abc', 1, 77.6)).toBe(77.7);
+  });
+
+  it('valeur hors bornes (776, 29) : repart de la dernière pesée au lieu de sauter à une borne', () => {
+    expect(stepBodyweight(776, 1, 77.6)).toBe(77.7);
+    expect(stepBodyweight(29, 1, 77.6)).toBe(77.7);
+    expect(stepBodyweight(776, -1, null)).toBe(74.9);
+  });
+});
+
+describe('periodStartDay (fenêtres de période en jours locaux)', () => {
+  it('compte les jours du calendrier local, pas des tranches de 24 h', () => {
+    expect(periodStartDay(90, new Date(2026, 11, 2, 23, 30))).toBe('2026-09-03');
+    expect(periodStartDay(30, new Date(2026, 2, 30, 0, 15))).toBe('2026-02-28');
+    expect(periodStartDay(0, new Date(2026, 0, 1, 0, 0))).toBe('2026-01-01');
   });
 });
