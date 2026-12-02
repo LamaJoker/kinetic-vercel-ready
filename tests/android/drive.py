@@ -13,7 +13,7 @@ cours dans kinetic-autotest-step.json et attend l'accusé de la capture.
 Avec un APK et KINETIC_REPEAT=n : n installations neuves (désinstallation puis
 installation, donc données effacées) parcourues l'une après l'autre.
 
-Sortie : captures PNG, vidéo du 1er parcours (screenrecord, 3 min au plus),
+Sortie : captures PNG, vidéo du début du 1er parcours (screenrecord, 35 s),
 journaux des plantages, problems.json ; la dernière ligne est « PROBLÈMES: [...] ».
 Code de sortie 1 s'il y a au moins un problème (le job échoue).
 """
@@ -201,12 +201,15 @@ def run_once(it):
 
     # Vidéo du 1er parcours seulement : l'encodage (rendu logiciel) charge beaucoup
     # l'émulateur de GitHub, qui devenait injoignable quand elle tournait à chaque parcours.
+    # Limitée aux 35 premières secondes (démarrage et premières pages) et à 1 Mbit/s :
+    # l'émulateur a encore été perdu 4 fois vers 40 s (passage /mensurations → /achievements),
+    # pendant que l'enregistrement tournait toujours.
     video = f"/sdcard/kinetic-parcours-{it + 1}.mp4"
     rec = None
     if it == 0:
         rec = subprocess.Popen(
             ["adb"] + (["-s", SERIAL] if SERIAL else [])
-            + ["shell", "screenrecord", "--time-limit", "180", "--bit-rate", "2000000", video],
+            + ["shell", "screenrecord", "--time-limit", "35", "--bit-rate", "1000000", video],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         )
 
