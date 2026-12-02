@@ -164,7 +164,7 @@ as $$
   select p_text is not null
      and char_length(p_text) between p_min and p_max
      and pg_catalog.btrim(p_text) <> ''
-     and p_text !~ '[\x01-\x1f\x7f-\x9f​-‏ -‮⁠-⁯﻿]'
+     and p_text !~ '[\x01-\x1f\x7f-\x9f\u200B-\u200F\u2028-\u202E\u2060-\u206F\uFEFF]'
 $$;
 
 -- Pseudo : texte affichable de 2 à 24 caractères, sans < > & " \ ` (défense en
@@ -194,7 +194,7 @@ as $$
   select p_emoji is not null
      and char_length(p_emoji) between 1 and 16
      and octet_length(p_emoji) <= 64
-     and p_emoji !~ '[\x01-\x7f\x80-\x9f​‌‎‏ -‮⁠-⁤⁦-⁯﻿]'
+     and p_emoji !~ '[\x01-\x7f\x80-\x9f\u200B\u200C\u200E\u200F\u2028-\u202E\u2060-\u2064\u2066-\u206F\uFEFF]'
 $$;
 
 create or replace function public.social_json_str_ok(p_value jsonb, p_min integer, p_max integer)
