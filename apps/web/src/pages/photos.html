@@ -13,53 +13,91 @@
     <a href="/photos" class="k-seg-item on" aria-current="page">Photos</a>
   </nav>
 
-  <!-- Ajout -->
+  <!-- Ajout : type de photo (obligatoire, bien visible), puis appareil photo ou galerie -->
   <section class="mb-8">
-    <div class="k-list">
-      <label for="f-photos-1" class="k-row cursor-text">
-        <span class="text-base text-white flex-shrink-0">Poids</span>
+    <h2 id="photos-pose-title" class="k-section mb-2.5">Type de photo</h2>
+    <div
+      class="k-seg k-seg-scroll mb-3"
+      x-chip-scroll
+      role="group"
+      aria-labelledby="photos-pose-title"
+    >
+      <template x-for="o in poseOptions" :key="o.key">
+        <button
+          type="button"
+          class="k-seg-item"
+          @click="setNewPose(o.key)"
+          :aria-pressed="newLabel === o.key ? 'true' : 'false'"
+          x-text="o.label"
+        ></button>
+      </template>
+    </div>
+
+    <div class="grid gap-2">
+      <!-- Appareil photo arrière : photo au miroir ou prise par quelqu'un (meilleure qualité) -->
+      <label
+        class="k-btn cursor-pointer focus-within:ring-2 focus-within:ring-kinetic-neon focus-within:ring-offset-2 focus-within:ring-offset-kinetic-ink"
+        :class="adding ? 'opacity-40 pointer-events-none' : ''"
+      >
+        <svg
+          class="w-5 h-5"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2.2"
+            d="M4 8.5A1.5 1.5 0 015.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0120 8.5v9a1.5 1.5 0 01-1.5 1.5h-13A1.5 1.5 0 014 17.5v-9z"
+          />
+          <circle cx="12" cy="13" r="3.25" stroke-width="2.2" />
+        </svg>
+        <span>Prendre une photo</span>
         <input
-          id="f-photos-1"
-          type="number"
-          step="0.1"
-          inputmode="decimal"
-          placeholder="Facultatif"
-          x-model.number="newBodyweight"
-          class="flex-1 min-w-0 bg-transparent text-right text-base text-white tabular-nums placeholder:text-gray-500 focus:outline-none"
+          type="file"
+          accept="image/*"
+          capture="environment"
+          class="sr-only"
+          :disabled="adding"
+          @change="onPickFiles($event)"
         />
-        <span class="text-base text-gray-500 flex-shrink-0" aria-hidden="true">kg</span>
       </label>
-      <label for="f-photos-2" class="k-row cursor-pointer">
-        <span class="text-base text-white flex-1 min-w-0">Pose</span>
-        <span class="relative flex items-center">
-          <select
-            id="f-photos-2"
-            x-model="newLabel"
-            class="appearance-none bg-transparent text-right text-base text-gray-500 pr-6 py-1 focus:outline-none cursor-pointer"
-          >
-            <option value="front">Face</option>
-            <option value="side">Profil</option>
-            <option value="back">Dos</option>
-          </select>
-          <svg
-            class="pointer-events-none absolute right-0 w-3.5 h-3.5 text-gray-500"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2.4"
-              d="M8 9l4-4 4 4M8 15l4 4 4-4"
-            />
-          </svg>
-        </span>
+      <!-- Photos déjà prises : une ou plusieurs, datées par leur date de prise de vue -->
+      <label
+        class="k-btn-2 cursor-pointer focus-within:ring-2 focus-within:ring-kinetic-neon focus-within:ring-offset-2 focus-within:ring-offset-kinetic-ink"
+        :class="adding ? 'opacity-40 pointer-events-none' : ''"
+      >
+        <svg
+          class="w-5 h-5"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" stroke-width="2.2" />
+          <circle cx="9" cy="10" r="1.75" stroke-width="2" />
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2.2"
+            d="M4 17l4.5-4.5 3 3 3.5-4 5 5.5"
+          />
+        </svg>
+        <span>Depuis la galerie</span>
+        <input
+          type="file"
+          accept="image/*"
+          multiple
+          class="sr-only"
+          :disabled="adding"
+          @change="onPickFiles($event)"
+        />
       </label>
     </div>
 
-    <p class="k-caption mt-2 mb-4 flex items-start gap-1.5">
+    <p class="k-caption mt-2 flex items-start gap-1.5">
       <svg
         class="w-3.5 h-3.5 mt-0.5 flex-shrink-0"
         fill="none"
@@ -72,38 +110,6 @@
       </svg>
       <span>Tes photos restent sur ton appareil : aucune n'est envoyée à un serveur.</span>
     </p>
-
-    <label
-      class="k-btn cursor-pointer focus-within:ring-2 focus-within:ring-kinetic-neon focus-within:ring-offset-2 focus-within:ring-offset-kinetic-ink"
-      :class="adding ? 'opacity-40 pointer-events-none' : ''"
-    >
-      <svg
-        x-show="!adding"
-        class="w-5 h-5"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-      >
-        <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2.2"
-          d="M4 8.5A1.5 1.5 0 015.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0120 8.5v9a1.5 1.5 0 01-1.5 1.5h-13A1.5 1.5 0 014 17.5v-9z"
-        />
-        <circle cx="12" cy="13" r="3.25" stroke-width="2.2" />
-      </svg>
-      <span x-show="!adding">Ajouter une photo</span>
-      <span x-show="adding">Compression…</span>
-      <input
-        type="file"
-        accept="image/*"
-        capture="user"
-        class="sr-only"
-        :disabled="adding"
-        @change="addPhoto($event)"
-      />
-    </label>
   </section>
 
   <!-- Comparaison avant / après : superposé (curseur) ou côte à côte -->
@@ -122,222 +128,274 @@
       </div>
       <template x-if="showCompare">
         <div>
-          <div class="k-seg mb-3" role="group" aria-label="Mode de comparaison">
-            <button
-              type="button"
-              class="k-seg-item"
-              @click="setOverlay()"
-              :aria-pressed="isOverlay ? 'true' : 'false'"
-            >
-              Superposé
-            </button>
-            <button
-              type="button"
-              class="k-seg-item"
-              @click="setSide()"
-              :aria-pressed="isOverlay ? 'false' : 'true'"
-            >
-              Côte à côte
-            </button>
-          </div>
-
-          <!-- Visionneuse (devient plein écran) -->
+          <!-- Une pose à la fois : on compare une photo de face à une photo de face -->
           <div
-            :class="fullscreen ? 'fixed inset-0 z-[80] flex flex-col gap-3 bg-black px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]' : ''"
-            :role="fullscreen ? 'dialog' : null"
-            :aria-modal="fullscreen ? 'true' : null"
-            aria-label="Comparaison avant / après"
-            @keydown.escape.window="closeFullscreen()"
+            class="k-seg k-seg-scroll mb-3"
+            x-chip-scroll
+            role="group"
+            aria-label="Pose comparée"
           >
-            <div x-show="fullscreen" class="flex items-center justify-between gap-3">
-              <p class="text-base font-semibold text-gray-50 tabular-nums" x-text="gapLabel"></p>
+            <template x-for="k in poses" :key="k">
               <button
                 type="button"
-                @click="closeFullscreen()"
-                class="h-11 px-4 rounded-full bg-white/15 text-base font-semibold text-gray-50 active:opacity-60"
+                class="k-seg-item"
+                @click="setComparePose(k)"
+                :aria-pressed="comparePose === k ? 'true' : 'false'"
+                x-text="poseName(k)"
+              ></button>
+            </template>
+          </div>
+          <p x-show="!canCompare" class="k-empty text-sm text-gray-400" x-text="compareHint"></p>
+          <div x-show="canCompare">
+            <div class="k-seg mb-3" role="group" aria-label="Mode de comparaison">
+              <button
+                type="button"
+                class="k-seg-item"
+                @click="setOverlay()"
+                :aria-pressed="isOverlay ? 'true' : 'false'"
               >
-                Fermer
+                Superposé
+              </button>
+              <button
+                type="button"
+                class="k-seg-item"
+                @click="setSide()"
+                :aria-pressed="isOverlay ? 'false' : 'true'"
+              >
+                Côte à côte
               </button>
             </div>
 
-            <div :class="fullscreen ? 'flex-1 min-h-0 flex items-center justify-center' : ''">
-              <!-- Superposé : la photo « avant » est coupée au curseur -->
-              <div
-                x-show="isOverlay"
-                data-k-noswipe
-                class="relative mx-auto aspect-[3/4] overflow-hidden rounded-2xl bg-kinetic-elevated ring-1 ring-white/10 select-none [-webkit-touch-callout:none]"
-                :class="fullscreen ? 'h-full max-w-full touch-none' : 'w-full touch-pan-y'"
-                @pointerdown="splitDown($event)"
-                @pointermove="splitMove($event)"
-                @pointerup="splitUp()"
-                @pointercancel="splitUp()"
-              >
-                <img
-                  :src="afterUrl"
-                  alt="Photo après"
-                  draggable="false"
-                  class="absolute inset-0 w-full h-full object-cover pointer-events-none"
-                />
-                <img
-                  :src="beforeUrl"
-                  alt="Photo avant"
-                  draggable="false"
-                  class="absolute inset-0 w-full h-full object-cover pointer-events-none"
-                  :style="beforeClipStyle"
-                />
-                <span
-                  class="absolute top-2 left-2 rounded-full bg-black/55 backdrop-blur px-2.5 py-1 text-xs font-semibold text-gray-50 tabular-nums pointer-events-none"
-                  x-text="'Avant · ' + beforeDate"
-                ></span>
-                <span
-                  class="absolute top-2 right-2 rounded-full bg-black/55 backdrop-blur px-2.5 py-1 text-xs font-semibold text-gray-50 tabular-nums pointer-events-none"
-                  x-text="'Après · ' + afterDate"
-                ></span>
-                <!-- Curseur vertical -->
-                <div
-                  class="absolute inset-y-0 -ml-px w-0.5 bg-white shadow-[0_0_8px_rgba(0,0,0,0.5)]"
-                  :style="handleStyle"
+            <!-- Visionneuse (devient plein écran) -->
+            <div
+              :class="fullscreen ? 'fixed inset-0 z-[80] flex flex-col gap-3 bg-black px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]' : ''"
+              :role="fullscreen ? 'dialog' : null"
+              :aria-modal="fullscreen ? 'true' : null"
+              aria-label="Comparaison avant / après"
+              @keydown.escape.window="closeFullscreen()"
+            >
+              <div x-show="fullscreen" class="flex items-center justify-between gap-3">
+                <p class="text-base font-semibold text-gray-50 tabular-nums" x-text="gapLabel"></p>
+                <button
+                  type="button"
+                  @click="closeFullscreen()"
+                  class="h-11 px-4 rounded-full bg-white/15 text-base font-semibold text-gray-50 active:opacity-60"
                 >
-                  <span
-                    role="slider"
-                    tabindex="0"
-                    aria-label="Curseur avant / après"
-                    aria-valuemin="0"
-                    aria-valuemax="100"
-                    :aria-valuenow="split"
-                    :aria-valuetext="splitText"
-                    @keydown="splitKey($event)"
-                    class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white text-gray-900 shadow-lg flex items-center justify-center transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-kinetic-neon"
-                    :class="dragging ? 'scale-110' : ''"
-                  >
-                    <svg
-                      class="w-5 h-5"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                      aria-hidden="true"
-                    >
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2.4"
-                        d="M9 7l-5 5 5 5M15 7l5 5-5 5"
-                      />
-                    </svg>
-                  </span>
-                </div>
+                  Fermer
+                </button>
               </div>
 
-              <!-- Côte à côte -->
-              <div x-show="!isOverlay" class="grid grid-cols-2 gap-2 w-full">
-                <figure
-                  class="relative overflow-hidden rounded-2xl bg-kinetic-elevated ring-1 ring-white/10"
+              <div :class="fullscreen ? 'flex-1 min-h-0 flex items-center justify-center' : ''">
+                <!-- Superposé : la photo « avant » est coupée au curseur -->
+                <div
+                  x-show="isOverlay"
+                  data-k-noswipe
+                  class="relative mx-auto aspect-[3/4] overflow-hidden rounded-2xl bg-kinetic-elevated ring-1 ring-white/10 select-none [-webkit-touch-callout:none]"
+                  :class="fullscreen ? 'h-full max-w-full touch-none' : 'w-full touch-pan-y'"
+                  @pointerdown="splitDown($event)"
+                  @pointermove="splitMove($event)"
+                  @pointerup="splitUp()"
+                  @pointercancel="splitUp()"
                 >
+                  <img
+                    :src="afterUrl"
+                    alt="Photo après"
+                    draggable="false"
+                    class="absolute inset-0 w-full h-full object-cover pointer-events-none"
+                  />
                   <img
                     :src="beforeUrl"
                     alt="Photo avant"
-                    class="w-full aspect-[3/4] object-cover"
+                    draggable="false"
+                    class="absolute inset-0 w-full h-full object-cover pointer-events-none"
+                    :style="beforeClipStyle"
                   />
-                  <figcaption
-                    class="absolute top-2 left-2 max-w-[calc(100%-1rem)] truncate rounded-full bg-black/55 backdrop-blur px-2.5 py-1 text-xs font-semibold text-gray-50 tabular-nums"
+                  <span
+                    class="absolute top-2 left-2 rounded-full bg-black/55 backdrop-blur px-2.5 py-1 text-xs font-semibold text-gray-50 tabular-nums pointer-events-none"
                     x-text="'Avant · ' + beforeDate"
-                  ></figcaption>
-                </figure>
-                <figure
-                  class="relative overflow-hidden rounded-2xl bg-kinetic-elevated ring-1 ring-white/10"
-                >
-                  <img :src="afterUrl" alt="Photo après" class="w-full aspect-[3/4] object-cover" />
-                  <figcaption
-                    class="absolute top-2 left-2 max-w-[calc(100%-1rem)] truncate rounded-full bg-black/55 backdrop-blur px-2.5 py-1 text-xs font-semibold text-gray-50 tabular-nums"
+                  ></span>
+                  <span
+                    class="absolute top-2 right-2 rounded-full bg-black/55 backdrop-blur px-2.5 py-1 text-xs font-semibold text-gray-50 tabular-nums pointer-events-none"
                     x-text="'Après · ' + afterDate"
-                  ></figcaption>
-                </figure>
+                  ></span>
+                  <!-- Curseur vertical -->
+                  <div
+                    class="absolute inset-y-0 -ml-px w-0.5 bg-white shadow-[0_0_8px_rgba(0,0,0,0.5)]"
+                    :style="handleStyle"
+                  >
+                    <span
+                      role="slider"
+                      tabindex="0"
+                      aria-label="Curseur avant / après"
+                      aria-valuemin="0"
+                      aria-valuemax="100"
+                      :aria-valuenow="split"
+                      :aria-valuetext="splitText"
+                      @keydown="splitKey($event)"
+                      class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white text-gray-900 shadow-lg flex items-center justify-center transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-kinetic-neon"
+                      :class="dragging ? 'scale-110' : ''"
+                    >
+                      <svg
+                        class="w-5 h-5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2.4"
+                          d="M9 7l-5 5 5 5M15 7l5 5-5 5"
+                        />
+                      </svg>
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Côte à côte -->
+                <div x-show="!isOverlay" class="grid grid-cols-2 gap-2 w-full">
+                  <figure
+                    class="relative overflow-hidden rounded-2xl bg-kinetic-elevated ring-1 ring-white/10"
+                  >
+                    <img
+                      :src="beforeUrl"
+                      alt="Photo avant"
+                      class="w-full aspect-[3/4] object-cover"
+                    />
+                    <figcaption
+                      class="absolute top-2 left-2 max-w-[calc(100%-1rem)] truncate rounded-full bg-black/55 backdrop-blur px-2.5 py-1 text-xs font-semibold text-gray-50 tabular-nums"
+                      x-text="'Avant · ' + beforeDate"
+                    ></figcaption>
+                  </figure>
+                  <figure
+                    class="relative overflow-hidden rounded-2xl bg-kinetic-elevated ring-1 ring-white/10"
+                  >
+                    <img
+                      :src="afterUrl"
+                      alt="Photo après"
+                      class="w-full aspect-[3/4] object-cover"
+                    />
+                    <figcaption
+                      class="absolute top-2 left-2 max-w-[calc(100%-1rem)] truncate rounded-full bg-black/55 backdrop-blur px-2.5 py-1 text-xs font-semibold text-gray-50 tabular-nums"
+                      x-text="'Après · ' + afterDate"
+                    ></figcaption>
+                  </figure>
+                </div>
               </div>
+              <p x-show="fullscreen && isOverlay" class="text-center text-sm text-gray-400">
+                Fais glisser le curseur pour comparer
+              </p>
             </div>
-            <p x-show="fullscreen && isOverlay" class="text-center text-sm text-gray-400">
-              Fais glisser le curseur pour comparer
-            </p>
-          </div>
 
-          <p
-            class="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-kinetic-elevated/70 px-4 min-h-[3.25rem]"
-          >
-            <span class="text-sm font-medium text-gray-400">Écart</span>
-            <span class="k-stat text-lg" x-text="gapLabel"></span>
-          </p>
-
-          <div class="k-list mt-3">
-            <label for="f-photos-before" class="k-row cursor-pointer">
-              <span class="text-base text-white flex-1 min-w-0">Avant</span>
-              <select
-                id="f-photos-before"
-                x-model="compareBeforeId"
-                aria-label="Date de la photo avant"
-                class="appearance-none bg-transparent text-right text-base text-gray-500 py-1 tabular-nums focus:outline-none cursor-pointer"
-              >
-                <template x-for="p in photos.slice().reverse()" :key="p.id">
-                  <option
-                    :value="p.id"
-                    :selected="p.id === compareBeforeId"
-                    x-text="photoOptionLabel(p)"
-                  ></option>
-                </template>
-              </select>
-            </label>
-            <label for="f-photos-after" class="k-row cursor-pointer">
-              <span class="text-base text-white flex-1 min-w-0">Après</span>
-              <select
-                id="f-photos-after"
-                x-model="compareAfterId"
-                aria-label="Date de la photo après"
-                class="appearance-none bg-transparent text-right text-base text-gray-500 py-1 tabular-nums focus:outline-none cursor-pointer"
-              >
-                <template x-for="p in photos.slice().reverse()" :key="p.id">
-                  <option
-                    :value="p.id"
-                    :selected="p.id === compareAfterId"
-                    x-text="photoOptionLabel(p)"
-                  ></option>
-                </template>
-              </select>
-            </label>
-          </div>
-
-          <div class="grid grid-cols-3 gap-2 mt-3">
-            <button type="button" @click="openFullscreen()" class="k-btn-2 px-2 text-sm">
-              Plein écran
-            </button>
-            <button type="button" @click="swapPair()" class="k-btn-2 px-2 text-sm">Inverser</button>
-            <button
-              type="button"
-              @click="shareCompare()"
-              :disabled="sharing"
-              class="k-btn-2 px-2 text-sm"
+            <p
+              class="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-kinetic-elevated/70 px-4 min-h-[3.25rem]"
             >
-              Partager
-            </button>
+              <span class="text-sm font-medium text-gray-400">Écart</span>
+              <span class="k-stat text-lg" x-text="gapLabel"></span>
+            </p>
+
+            <div class="k-list mt-3">
+              <label for="f-photos-before" class="k-row cursor-pointer">
+                <span class="text-base text-white flex-1 min-w-0">Avant</span>
+                <select
+                  id="f-photos-before"
+                  x-model="compareBeforeId"
+                  aria-label="Date de la photo avant"
+                  class="appearance-none bg-transparent text-right text-base text-gray-500 py-1 tabular-nums focus:outline-none cursor-pointer"
+                >
+                  <template x-for="p in compareList" :key="p.id">
+                    <option
+                      :value="p.id"
+                      :selected="p.id === compareBeforeId"
+                      x-text="photoOptionLabel(p)"
+                    ></option>
+                  </template>
+                </select>
+              </label>
+              <label for="f-photos-after" class="k-row cursor-pointer">
+                <span class="text-base text-white flex-1 min-w-0">Après</span>
+                <select
+                  id="f-photos-after"
+                  x-model="compareAfterId"
+                  aria-label="Date de la photo après"
+                  class="appearance-none bg-transparent text-right text-base text-gray-500 py-1 tabular-nums focus:outline-none cursor-pointer"
+                >
+                  <template x-for="p in compareList" :key="p.id">
+                    <option
+                      :value="p.id"
+                      :selected="p.id === compareAfterId"
+                      x-text="photoOptionLabel(p)"
+                    ></option>
+                  </template>
+                </select>
+              </label>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 mt-3">
+              <button type="button" @click="openFullscreen()" class="k-btn-2 px-2 text-sm">
+                Plein écran
+              </button>
+              <button type="button" @click="swapPair()" class="k-btn-2 px-2 text-sm">
+                Inverser
+              </button>
+              <button
+                type="button"
+                @click="shareCompare()"
+                :disabled="sharing"
+                class="k-btn-2 px-2 text-sm"
+              >
+                Partager
+              </button>
+            </div>
           </div>
         </div>
       </template>
     </section>
   </template>
 
-  <!-- Galerie -->
+  <!-- Galerie : par date de prise de vue, filtrable par pose ; toucher une photo pour la
+       modifier ou la supprimer (suppression confirmée dans la feuille, pas de croix sur la vignette) -->
   <section>
     <div class="flex items-baseline justify-between mb-2.5">
       <h2 class="k-section">Mes photos</h2>
       <span
         class="text-sm text-gray-500 tabular-nums"
         x-show="photos.length > 0"
-        x-text="$plural(photos.length, 'photo')"
+        x-text="$plural(galleryPhotos.length, 'photo')"
       ></span>
+    </div>
+    <div
+      x-show="poses.length > 1"
+      class="k-seg k-seg-scroll mb-3"
+      x-chip-scroll
+      role="group"
+      aria-label="Filtrer par pose"
+    >
+      <button
+        type="button"
+        class="k-seg-item"
+        @click="setGalleryPose('all')"
+        :aria-pressed="galleryAll ? 'true' : 'false'"
+      >
+        Toutes
+      </button>
+      <template x-for="k in poses" :key="k">
+        <button
+          type="button"
+          class="k-seg-item"
+          @click="setGalleryPose(k)"
+          :aria-pressed="galleryPose === k ? 'true' : 'false'"
+          x-text="poseName(k)"
+        ></button>
+      </template>
     </div>
     <template x-if="photos.length === 0">
       <div class="k-empty k-enter">
         <p>Aucune photo pour l'instant</p>
         <p class="text-sm text-gray-500 mt-1.5 leading-relaxed">
-          Choisis une pose puis « Ajouter une photo ». Prends-la toujours avec la même lumière et la
-          même pose pour bien comparer.
+          Choisis le type de photo, puis prends-la ou reprends-la depuis ta galerie. Garde la même
+          lumière et la même pose pour bien comparer.
         </p>
         <div class="mt-6 flex justify-center gap-2.5" aria-hidden="true">
           <span
@@ -353,43 +411,277 @@
       </div>
     </template>
     <div class="grid grid-cols-2 gap-2.5 k-stagger">
-      <template x-for="p in photos.slice().reverse()" :key="p.id">
+      <template x-for="p in galleryPhotos" :key="p.id">
         <figure
           class="relative overflow-hidden rounded-[1.125rem] bg-kinetic-surface ring-1 ring-white/10 shadow-lg shadow-black/40"
         >
-          <img
-            x-bind:src="photoUrl(p)"
-            class="w-full aspect-[3/4] object-cover"
-            x-bind:alt="photoDateLabel(p)"
-          />
-          <figcaption
-            class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent px-3 pt-8 pb-2.5"
-          >
-            <p class="text-sm font-semibold text-gray-50" x-text="photoDateLabel(p)"></p>
-            <p
-              class="text-[11px] text-gray-50/80 tabular-nums"
-              x-show="p.bodyweightKg"
-              x-text="p.bodyweightKg + ' kg' + (p.label ? ' · ' + (p.label === 'front' ? 'Face' : (p.label === 'side' ? 'Profil' : (p.label === 'back' ? 'Dos' : p.label))) : '')"
-            ></p>
-          </figcaption>
           <button
             type="button"
-            @click="removePhoto(p.id)"
-            class="absolute top-1.5 right-1.5 w-8 h-8 rounded-full bg-black/50 backdrop-blur text-gray-50 flex items-center justify-center transition active:scale-90 active:bg-kinetic-electric after:absolute after:-inset-1.5 after:content-['']"
-            aria-label="Supprimer la photo"
+            class="block w-full"
+            @click="openEdit(p)"
+            :aria-label="photoEditLabel(p)"
           >
-            <svg
-              class="w-3.5 h-3.5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
-              <path stroke-linecap="round" stroke-width="2.6" d="M6 6l12 12M18 6L6 18" />
-            </svg>
+            <img
+              x-bind:src="photoUrl(p)"
+              class="w-full aspect-[3/4] object-cover"
+              alt=""
+              decoding="async"
+            />
           </button>
+          <figcaption
+            class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent px-3 pt-8 pb-2.5 pointer-events-none"
+          >
+            <p class="text-sm font-semibold text-gray-50" x-text="photoDateLabel(p)"></p>
+            <p class="text-[11px] text-gray-50/80 tabular-nums" x-text="photoCaption(p)"></p>
+          </figcaption>
+          <span
+            x-show="isUntyped(p)"
+            class="absolute top-2 left-2 rounded-full bg-black/55 backdrop-blur px-2.5 py-1 text-xs font-semibold text-gray-50 pointer-events-none"
+          >
+            Choisir le type
+          </span>
         </figure>
       </template>
     </div>
   </section>
+
+  <!-- Feuille « Ajouter N photos » : type, date et poids de chaque photo ; Annuler n'enregistre rien -->
+  <div
+    x-show="addSheetOpen"
+    class="k-backdrop fixed"
+    @click.self="cancelDrafts()"
+    @keydown.escape.window="cancelDrafts()"
+    style="display: none"
+  >
+    <div class="k-sheet" role="dialog" aria-modal="true" aria-labelledby="photos-add-title">
+      <div class="flex items-center justify-between gap-3 mb-4">
+        <h2 id="photos-add-title" class="text-lg font-semibold text-white">Nouvelles photos</h2>
+        <button type="button" @click="cancelDrafts()" class="k-icon-btn" aria-label="Annuler">
+          <svg
+            class="w-4 h-4"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
+      </div>
+      <!-- Raccourci : même type pour tout le lot (anciennes photos d'une même pose) -->
+      <div x-show="drafts.length > 1" class="mb-5">
+        <p id="photos-add-all" class="k-label">Type pour toutes</p>
+        <div class="k-seg k-seg-scroll" x-chip-scroll role="group" aria-labelledby="photos-add-all">
+          <template x-for="o in poseOptions" :key="o.key">
+            <button
+              type="button"
+              class="k-seg-item"
+              @click="setAllDraftPoses(o.key)"
+              :aria-pressed="allDraftsAre(o.key) ? 'true' : 'false'"
+              x-text="o.label"
+            ></button>
+          </template>
+        </div>
+      </div>
+      <template x-for="(d, i) in drafts" :key="d.id">
+        <div class="mb-5" role="group" :aria-label="draftTitle(i)">
+          <div class="flex items-start gap-3 mb-3">
+            <!-- Aperçu réduit (jamais l'image d'origine décodée en pleine taille) -->
+            <template x-if="d.previewUrl">
+              <img
+                :src="d.previewUrl"
+                alt=""
+                decoding="async"
+                class="w-20 aspect-[3/4] flex-shrink-0 rounded-xl object-cover bg-kinetic-elevated"
+                @error="previewFailed(d.id)"
+              />
+            </template>
+            <div
+              x-show="!d.previewUrl"
+              class="w-20 aspect-[3/4] flex-shrink-0 rounded-xl bg-kinetic-elevated"
+              aria-hidden="true"
+            ></div>
+            <div class="flex-1 min-w-0">
+              <p class="text-sm font-semibold text-white" x-text="draftTitle(i)"></p>
+              <p
+                x-show="draftIssue(d)"
+                class="text-sm text-kinetic-coral mt-1"
+                role="alert"
+                x-text="draftIssue(d)"
+              ></p>
+              <button
+                type="button"
+                x-show="drafts.length > 1"
+                @click="removeDraft(d.id)"
+                class="k-link text-sm min-h-11"
+              >
+                Retirer
+              </button>
+            </div>
+          </div>
+          <div x-show="!d.error">
+            <div
+              class="k-seg k-seg-scroll mb-2"
+              x-chip-scroll
+              role="group"
+              aria-label="Type de photo"
+            >
+              <template x-for="o in poseOptions" :key="o.key">
+                <button
+                  type="button"
+                  class="k-seg-item"
+                  @click="setDraftPose(d.id, o.key)"
+                  :aria-pressed="d.label === o.key ? 'true' : 'false'"
+                  x-text="o.label"
+                ></button>
+              </template>
+            </div>
+            <div class="k-list">
+              <label class="k-row cursor-pointer">
+                <span class="text-base text-white flex-1 min-w-0">Date</span>
+                <input
+                  type="date"
+                  :value="d.day"
+                  :max="today"
+                  @change="setDraftDay(d.id, $event)"
+                  class="bg-transparent text-right text-base text-gray-400 tabular-nums focus:outline-none"
+                />
+              </label>
+              <label class="k-row cursor-text">
+                <span class="text-base text-white flex-shrink-0">Poids</span>
+                <input
+                  type="number"
+                  step="0.1"
+                  inputmode="decimal"
+                  placeholder="Facultatif"
+                  :value="d.weightText"
+                  @input="setDraftWeight(d.id, $event)"
+                  class="flex-1 min-w-0 bg-transparent text-right text-base text-white tabular-nums placeholder:text-gray-500 focus:outline-none"
+                />
+                <span class="text-base text-gray-500 flex-shrink-0" aria-hidden="true">kg</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </template>
+      <!-- Pied fixe : « Ajouter N photos » toujours visible, même avec un long lot -->
+      <div
+        class="sticky -bottom-5 -mx-5 -mb-5 px-5 pt-3 pb-5 grid grid-cols-5 gap-2 bg-kinetic-surface"
+      >
+        <button
+          type="button"
+          @click="cancelDrafts()"
+          :disabled="saving"
+          class="k-btn-2 col-span-2 px-2"
+        >
+          Annuler
+        </button>
+        <button
+          type="button"
+          @click="confirmDrafts()"
+          :disabled="!canAddDrafts"
+          class="k-btn col-span-3 px-3"
+          x-text="addDraftsLabel"
+        ></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Feuille « Modifier la photo » : type, date, poids (anciennes photos de mensurations comprises) -->
+  <div
+    x-show="editing"
+    class="k-backdrop fixed"
+    @click.self="closeEdit()"
+    @keydown.escape.window="closeEdit()"
+    style="display: none"
+  >
+    <template x-if="editing">
+      <div class="k-sheet" role="dialog" aria-modal="true" aria-labelledby="photos-edit-title">
+        <div class="flex items-center justify-between gap-3 mb-4">
+          <h2 id="photos-edit-title" class="text-lg font-semibold text-white">Modifier la photo</h2>
+          <button type="button" @click="closeEdit()" class="k-icon-btn" aria-label="Fermer">
+            <svg
+              class="w-4 h-4"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
+        </div>
+        <img
+          :src="editUrl"
+          alt=""
+          class="mx-auto mb-4 w-40 aspect-[3/4] rounded-2xl object-cover bg-kinetic-elevated"
+        />
+        <p id="photos-edit-pose" class="k-label">Type de photo</p>
+        <div
+          class="k-seg k-seg-scroll mb-3"
+          x-chip-scroll
+          role="group"
+          aria-labelledby="photos-edit-pose"
+        >
+          <template x-for="o in editPoseOptions" :key="o.key">
+            <button
+              type="button"
+              class="k-seg-item"
+              @click="setEditPose(o.key)"
+              :aria-pressed="editing.label === o.key ? 'true' : 'false'"
+              x-text="o.label"
+            ></button>
+          </template>
+        </div>
+        <p x-show="editNeedsPose" class="k-caption -mt-1 mb-3">
+          Choisis le type de photo pour la comparer aux autres de la même pose.
+        </p>
+        <div class="k-list">
+          <label class="k-row cursor-pointer">
+            <span class="text-base text-white flex-1 min-w-0">Date</span>
+            <input
+              id="f-photos-edit-day"
+              type="date"
+              :value="editing.day"
+              :max="today"
+              @change="setEditDay($event)"
+              class="bg-transparent text-right text-base text-gray-400 tabular-nums focus:outline-none"
+            />
+          </label>
+          <label class="k-row cursor-text">
+            <span class="text-base text-white flex-shrink-0">Poids</span>
+            <input
+              type="number"
+              step="0.1"
+              inputmode="decimal"
+              placeholder="Facultatif"
+              :value="editing.weightText"
+              @input="setEditWeight($event)"
+              class="flex-1 min-w-0 bg-transparent text-right text-base text-white tabular-nums placeholder:text-gray-500 focus:outline-none"
+            />
+            <span class="text-base text-gray-500 flex-shrink-0" aria-hidden="true">kg</span>
+          </label>
+        </div>
+        <p
+          x-show="editIssue"
+          class="text-sm text-kinetic-coral mt-2"
+          role="alert"
+          x-text="editIssue"
+        ></p>
+        <button type="button" @click="saveEdit()" :disabled="!canSaveEdit" class="k-btn mt-4">
+          Enregistrer
+        </button>
+        <button
+          type="button"
+          @click="deleteEditing()"
+          class="k-link w-full justify-center min-h-11 mt-2 text-kinetic-coral"
+          x-text="deleteLabel"
+        ></button>
+      </div>
+    </template>
+  </div>
 </div>

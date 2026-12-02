@@ -743,7 +743,7 @@
     </a>
   </div>
 
-  <!-- Anciennes photos de cette page : lecture seule (suppression possible), jamais migrées -->
+  <!-- Anciennes photos de cette page : jamais migrées ; type, date et poids se règlent sur /photos -->
   <details x-show="photos.length > 0" class="group mb-8 rounded-xl bg-kinetic-elevated">
     <summary
       class="flex min-h-11 items-center gap-2 px-3.5 py-2.5 cursor-pointer list-none rounded-xl [&::-webkit-details-marker]:hidden"
@@ -761,6 +761,9 @@
       </svg>
     </summary>
     <div class="px-3.5 pb-3.5">
+      <p class="k-caption mb-2">
+        Elles sont aussi dans Photos de progrès : donne-leur un type pour les comparer.
+      </p>
       <div class="grid grid-cols-3 gap-1.5">
         <template x-for="photo in photosDesc" :key="photo.id">
           <button

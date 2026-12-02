@@ -1,3 +1,4 @@
+import ts from 'typescript';
 import { describe, it, expect } from 'vitest';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -88,6 +89,83 @@ describe('vite.config : tendance du poids (body-trend) hors du démarrage', () =
     // nutrition-history le réexporte mais reste dans son lot (bibliothèque nutrition).
     expect(chunkOf('domain/nutrition-history.domain.ts')).toBe('core-nutrition-library');
     expect(chunkOf('index.ts')).toBe('kinetic-core');
+  });
+});
+
+/**
+ * Appels exécutés au chargement d'un module (hors corps de fonction) : appels, `new`,
+ * gabarits étiquetés, instructions isolées — lus dans l'arbre syntaxique, quelle que
+ * soit la mise en forme (`let`, appel à la ligne suivante, littéral étalé…).
+ */
+function moduleLevelCalls(src: string): string[] {
+  const file = ts.createSourceFile('m.ts', src, ts.ScriptTarget.ES2022, true);
+  const found: string[] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isFunctionLike(node) || ts.isClassLike(node)) return; // exécuté plus tard
+    if (
+      ts.isCallExpression(node) ||
+      ts.isNewExpression(node) ||
+      ts.isTaggedTemplateExpression(node)
+    ) {
+      found.push(node.getText(file).slice(0, 60));
+      return;
+    }
+    ts.forEachChild(node, visit);
+  };
+  for (const st of file.statements) {
+    if (ts.isExpressionStatement(st)) found.push(st.getText(file).slice(0, 60));
+    else if (!ts.isImportDeclaration(st) && !ts.isExportDeclaration(st)) visit(st);
+  }
+  return found;
+}
+
+describe('moduleLevelCalls : garde-fou des modules du lot à la demande', () => {
+  it('voit les appels quelle que soit leur forme, ignore les corps de fonction', () => {
+    expect(
+      moduleLevelCalls(`
+        import { x } from './x.js';
+        export const A = { ...Object.fromEntries([]) };
+        let b = 1;
+        b = f
+          (2);
+        console.log(b);
+        const C = new Map();
+        const D = tag\`x\`;
+        export function ok() { return g(); }
+        const E = () => h();
+        const F = [1, 2] as const;
+      `),
+    ).toEqual([
+      'Object.fromEntries([])',
+      'b = f\n          (2);',
+      'console.log(b);',
+      'new Map()',
+      'tag`x`',
+    ]);
+  });
+});
+
+describe('vite.config : photos de progrès (poses, EXIF) hors du démarrage', () => {
+  const output = (
+    viteConfig as { build: { rollupOptions: { output: { manualChunks(id: string): unknown } } } }
+  ).build.rollupOptions.output;
+
+  it('rangé avec la composition corporelle, sans aucun appel au niveau du module', () => {
+    expect(LAZY_CORE_COMPANIONS['domain/progress-photos.domain']).toBe(
+      'domain/body-composition.domain',
+    );
+    expect(
+      output.manualChunks(
+        resolve(__dirname, '../../packages/core/src/domain/progress-photos.domain.ts'),
+      ),
+    ).toBe('core-body-composition');
+    // Un appel (même dans un littéral : `...Object.fromEntries(...)`) rend le module « à
+    // effets de bord » : Rollup importerait alors tout le lot Corps au démarrage (+5 Kio).
+    const src = readFileSync(
+      resolve(__dirname, '../../packages/core/src/domain/progress-photos.domain.ts'),
+      'utf8',
+    );
+    expect(moduleLevelCalls(src)).toEqual([]);
   });
 });
 

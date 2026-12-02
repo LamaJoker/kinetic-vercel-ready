@@ -21,8 +21,13 @@
  * le store IDB dédié et on retire `dataUrl` du meta.
  */
 
-import { STORAGE_KEYS } from '@kinetic/core';
-import type { StoragePort } from '@kinetic/core';
+import {
+  STORAGE_KEYS,
+  photoDay,
+  readExifDate,
+  type ExifDate,
+  type StoragePort,
+} from '@kinetic/core';
 import { trackConnection } from '@kinetic/adapters-web';
 import {
   createStore,
@@ -37,7 +42,15 @@ export interface PhotoEntry {
   id: string;
   takenAt: string;
   bodyweightKg?: number;
+  /** Type de photo (pose) : 'front', 'left', 'right', 'back'… ('side' : ancien « Profil »). */
   label?: string;
+  /** Dernière modification (pose, date, poids) : départage la fusion de la synchro. */
+  updatedAt?: string;
+  /**
+   * Ancienne photo de la page Mensurations (MEASUREMENTS_PHOTOS), affichée ici sans
+   * migration : jamais écrit dans PROGRESS_PHOTOS.
+   */
+  legacy?: true;
   /** Taille en bytes du blob stocké (cache utile pour debug / quota). */
   sizeBytes?: number;
   /**
@@ -50,6 +63,9 @@ export interface PhotoEntry {
 
 const MAX_DIM = 1024;
 const JPEG_QUALITY = 0.75;
+/** Aperçu de la feuille d'ajout : petit (≈ 15 Kio), jamais l'image de 12 Mpx décodée. */
+const PREVIEW_DIM = 320;
+const PREVIEW_QUALITY = 0.7;
 
 // Store IDB dédié — Blob friendly (pas de sérialisation JSON). Une base PAR COMPTE
 // (sync.md § 4.1) : `kinetic-photos-u-<id>` / `kinetic-photos-guest`. L'ancienne base
@@ -241,23 +257,83 @@ export async function downloadPhoto(storage: StoragePort, photo: PhotoEntry): Pr
  *
  * Retourne directement un Blob (pas un dataURL) pour stocker tel quel en IDB.
  */
-export async function compressImageFile(file: File): Promise<Blob> {
-  const dataUrl = await readFileAsDataUrl(file);
-  const img = await loadImage(dataUrl);
-  const { width, height } = fitToMax(img.naturalWidth, img.naturalHeight, MAX_DIM);
+export async function compressImageFile(
+  file: Blob,
+  maxDim: number = MAX_DIM,
+  quality: number = JPEG_QUALITY,
+): Promise<Blob> {
+  // URL objet plutôt qu'une data URL : pas de copie base64 du fichier en mémoire
+  // (photos de 5 à 12 Mo traitées une par une lors d'un ajout depuis la galerie).
+  const src = URL.createObjectURL(file);
+  let img: HTMLImageElement;
+  try {
+    img = await loadImage(src);
+  } finally {
+    URL.revokeObjectURL(src);
+  }
+  const { width, height } = fitToMax(img.naturalWidth, img.naturalHeight, maxDim);
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D context unavailable');
   ctx.drawImage(img, 0, 0, width, height);
-  return await new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob(
-      (b) => (b ? resolve(b) : reject(new Error('canvas.toBlob returned null'))),
-      'image/jpeg',
-      JPEG_QUALITY,
-    );
-  });
+  img.src = '';
+  try {
+    return await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(
+        (b) => (b ? resolve(b) : reject(new Error('canvas.toBlob returned null'))),
+        'image/jpeg',
+        quality,
+      );
+    });
+  } finally {
+    // Libère tout de suite la mémoire du canevas (iOS la garde sinon jusqu'au ramasse-miettes).
+    canvas.width = 0;
+    canvas.height = 0;
+  }
+}
+
+/**
+ * Aperçu réduit d'une photo choisie (feuille « Nouvelles photos ») : l'image est décodée
+ * une fois, réduite, puis libérée. Afficher le fichier d'origine en vignette garderait
+ * chaque image de 12 Mpx décodée (≈ 45 Mo chacune) tant que la feuille est ouverte.
+ * Rejette si l'image est illisible (HEIC hors Safari, fichier abîmé).
+ */
+export function makePhotoPreview(file: Blob): Promise<Blob> {
+  return compressImageFile(file, PREVIEW_DIM, PREVIEW_QUALITY);
+}
+
+/** Format HEIC / HEIF (iPhone) : illisible par la plupart des navigateurs hors Safari. */
+export function isHeic(file: { type: string; name: string }): boolean {
+  return /^image\/hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
+}
+
+/** Fichier accepté à l'ajout : une image (type déclaré ou HEIC reconnu par son nom). */
+export function isImageFile(file: { type: string; name: string }): boolean {
+  return file.type.startsWith('image/') || isHeic(file);
+}
+
+/**
+ * Date EXIF de prise de vue d'une photo : lue dans les 256 premiers Kio du fichier
+ * (les métadonnées précèdent l'image). Null si absente, illisible ou pas un JPEG.
+ */
+export async function readPhotoExifDate(file: Blob): Promise<ExifDate | null> {
+  try {
+    const head = file.slice(0, 256 * 1024);
+    const buf =
+      typeof head.arrayBuffer === 'function'
+        ? await head.arrayBuffer()
+        : await new Promise<ArrayBuffer>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result as ArrayBuffer);
+            reader.onerror = () => reject(new Error('FileReader failed'));
+            reader.readAsArrayBuffer(head);
+          });
+    return readExifDate(new Uint8Array(buf));
+  } catch {
+    return null;
+  }
 }
 
 /** Ajoute une photo (Blob + meta) au stockage. Retourne la liste mise à jour. */
@@ -283,16 +359,158 @@ export async function addPhoto(
   return next;
 }
 
-// ─── Helpers ────────────────────────────────────────────────────────────────
-
-function readFileAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
-    reader.onerror = () => reject(new Error('FileReader failed'));
-    reader.readAsDataURL(file);
-  });
+/** Champs modifiables d'une photo déjà enregistrée. */
+export interface PhotoPatch {
+  label: string;
+  takenAt: string;
+  bodyweightKg: number | null;
 }
+
+function patched<T extends { bodyweightKg?: number }>(
+  p: T,
+  patch: PhotoPatch,
+  nowIso: string,
+): T & { label: string; takenAt: string; updatedAt: string } {
+  const { bodyweightKg: _w, ...rest } = p;
+  void _w;
+  return {
+    ...(rest as T),
+    label: patch.label,
+    takenAt: patch.takenAt,
+    ...(patch.bodyweightKg != null && patch.bodyweightKg > 0
+      ? { bodyweightKg: patch.bodyweightKg }
+      : {}),
+    updatedAt: nowIso,
+  };
+}
+
+/**
+ * Modifie la pose, la date et le poids d'une photo (horodatée `updatedAt` : la
+ * modification l'emporte à la fusion de la synchro). Retourne la liste mise à jour ;
+ * null (rien d'écrit) si la photo n'existe plus (supprimée sur un autre appareil).
+ */
+export async function updatePhoto(
+  storage: StoragePort,
+  id: string,
+  patch: PhotoPatch,
+  nowIso: string = new Date().toISOString(),
+): Promise<PhotoEntry[] | null> {
+  const current = await loadPhotos(storage);
+  if (!current.some((p) => p.id === id)) return null;
+  const next = current.map((p) => (p.id === id ? patched(p, patch, nowIso) : p));
+  await savePhotos(storage, next);
+  return next;
+}
+
+// ─── Anciennes photos de Mensurations ───────────────────────────────────────
+//
+// Format (MEASUREMENTS_PHOTOS, synchronisé) : { id, date, takenAt, note?, base64? } ;
+// l'image est inline (`base64`, tout premier format) ou dans sa clé
+// MEASUREMENT_PHOTO_DATA(id) ({ base64 }). Elles restent où elles sont (leur image est
+// synchronisée, ce que n'est pas la base d'images de cette page) : la pose, la date et
+// le poids choisis ici sont écrits À CÔTÉ, dans leur propre entrée (champs `label`,
+// `takenAt`, `date`, `bodyweightKg`, `updatedAt`), tous les autres champs gardés tels quels.
+
+interface LegacyMeta {
+  id: string;
+  date?: string;
+  takenAt?: string;
+  label?: string;
+  bodyweightKg?: number;
+  updatedAt?: string;
+  base64?: string;
+}
+
+async function loadLegacyMeta(storage: StoragePort): Promise<LegacyMeta[]> {
+  const raw = await storage.get<unknown[]>(STORAGE_KEYS.MEASUREMENTS_PHOTOS);
+  return Array.isArray(raw)
+    ? raw.filter((m): m is LegacyMeta => !!m && typeof (m as LegacyMeta).id === 'string')
+    : [];
+}
+
+/** Date ISO d'une ancienne photo (takenAt, sinon son jour à midi UTC, sinon ''). */
+function legacyTakenAt(m: LegacyMeta): string {
+  if (typeof m.takenAt === 'string' && Number.isFinite(Date.parse(m.takenAt))) return m.takenAt;
+  if (typeof m.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(m.date)) {
+    return `${m.date}T12:00:00.000Z`;
+  }
+  return '';
+}
+
+/**
+ * Anciennes photos de Mensurations, au format de cette page (`legacy: true`) avec
+ * l'adresse de leur image (data URL ; '' si introuvable).
+ */
+export async function loadLegacyPhotos(
+  storage: StoragePort,
+): Promise<Array<{ entry: PhotoEntry; url: string }>> {
+  const meta = await loadLegacyMeta(storage);
+  const out: Array<{ entry: PhotoEntry; url: string }> = [];
+  for (const m of meta) {
+    const takenAt = legacyTakenAt(m);
+    if (!takenAt) continue;
+    const data =
+      typeof m.base64 === 'string'
+        ? m.base64
+        : ((
+            await storage
+              .get<{ base64?: unknown }>(STORAGE_KEYS.MEASUREMENT_PHOTO_DATA(m.id))
+              .catch(() => null)
+          )?.base64 ?? '');
+    out.push({
+      entry: {
+        id: m.id,
+        takenAt,
+        legacy: true,
+        ...(typeof m.label === 'string' && m.label ? { label: m.label } : {}),
+        ...(typeof m.bodyweightKg === 'number' && m.bodyweightKg > 0
+          ? { bodyweightKg: m.bodyweightKg }
+          : {}),
+      },
+      url: typeof data === 'string' && data.startsWith('data:image/') ? data : '',
+    });
+  }
+  return out;
+}
+
+/**
+ * Pose, date et poids d'une ancienne photo : écrits dans son entrée, le reste intact.
+ * False (rien d'écrit) si elle n'existe plus.
+ */
+export async function updateLegacyPhoto(
+  storage: StoragePort,
+  id: string,
+  patch: PhotoPatch,
+  nowIso: string = new Date().toISOString(),
+): Promise<boolean> {
+  const raw = (await storage.get<unknown[]>(STORAGE_KEYS.MEASUREMENTS_PHOTOS)) ?? [];
+  if (!Array.isArray(raw) || !raw.some((m) => !!m && (m as LegacyMeta).id === id)) return false;
+  const day = photoDay(patch.takenAt);
+  const next = raw.map((m) =>
+    m && (m as LegacyMeta).id === id
+      ? { ...patched(m as LegacyMeta, patch, nowIso), ...(day ? { date: day } : {}) }
+      : m,
+  );
+  await storage.set(STORAGE_KEYS.MEASUREMENTS_PHOTOS, next);
+  return true;
+}
+
+/** Supprime une ancienne photo (comme sur la page Mensurations). */
+export async function deleteLegacyPhoto(storage: StoragePort, id: string): Promise<void> {
+  const raw = (await storage.get<unknown[]>(STORAGE_KEYS.MEASUREMENTS_PHOTOS)) ?? [];
+  if (!Array.isArray(raw)) return;
+  const gone = raw.find((m) => !!m && (m as LegacyMeta).id === id) as LegacyMeta | undefined;
+  if (!gone) return;
+  if (typeof gone.base64 !== 'string') {
+    await storage.remove(STORAGE_KEYS.MEASUREMENT_PHOTO_DATA(id));
+  }
+  await storage.set(
+    STORAGE_KEYS.MEASUREMENTS_PHOTOS,
+    raw.filter((m) => m !== gone),
+  );
+}
+
+// ─── Helpers ────────────────────────────────────────────────────────────────
 
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {

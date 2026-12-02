@@ -72,3 +72,24 @@ et les erreurs JavaScript de l'écran.
   `android-test.yml`, puis `KINETIC_REPEAT=1 bash tests/android/run-emulator.sh apps/web/android/app/build/outputs/apk/debug/app-debug.apk android-test`
   (attention : l'app est désinstallée puis réinstallée, ses données sont effacées).
 - iPhone : voir les étapes de `ios-test.yml` (Mac avec Xcode).
+
+## À vérifier à la main : photos de progrès
+
+Le sélecteur de fichiers du WebView (appareil photo, galerie) ne peut pas être piloté
+par ces workflows. Sur un vrai téléphone, page Corps › Photos :
+
+- **Prendre une photo** (`capture="environment"`) ouvre directement l'appareil photo
+  (Android : intention `IMAGE_CAPTURE`, permission demandée au premier usage ; iPhone :
+  caméra arrière) et la photo revient dans la feuille « Nouvelles photos » ;
+- **Depuis la galerie** (`multiple`) ouvre le sélecteur de photos du système
+  (Android 13+ : sélecteur de photos ; iPhone : photothèque PHPicker) et permet d'en
+  choisir plusieurs ;
+- la date proposée est celle de la prise de vue (EXIF), pas celle du jour, y compris
+  pour une photo HEIC de l'iPhone (convertie en JPEG par iOS : vérifier que la date
+  reste). Sans EXIF, la date de repli est celle du fichier (noter si Android et iOS
+  donnent l'instant du choix) : tout le lot garde alors le type choisi, sans rotation ;
+- une photo HEIC choisie hors iPhone affiche le message « Format HEIC illisible ici »
+  au lieu de planter ; 20 photos de 12 Mpx (le maximum) s'affichent en vignettes
+  réduites et s'ajoutent sans fermeture de l'app sur un appareil modeste ;
+- un type donné à une ancienne photo de Mensurations apparaît sur un second appareil
+  connecté au même compte.

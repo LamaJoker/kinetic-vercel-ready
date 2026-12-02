@@ -125,4 +125,21 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.CAMERA" />
+    <!--
+      Photos de progrès (<input type="file"> du WebView, BridgeWebChromeClient) :
+      « Prendre une photo » (capture) lance ACTION_IMAGE_CAPTURE, que resolveActivity ne
+      voit sur Android 11+ que s'il est déclaré ici (sinon repli sur le sélecteur de
+      fichiers) ; « Depuis la galerie » (multiple) passe par ACTION_GET_CONTENT, qui ouvre
+      le sélecteur de photos du système (Android 13+) sans permission de lecture.
+      Déclarés aussi par @capacitor/camera, mais l'appli ne doit pas en dépendre.
+    -->
+    <queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.GET_CONTENT" />
+            <data android:mimeType="image/*" />
+        </intent>
+    </queries>
 </manifest>

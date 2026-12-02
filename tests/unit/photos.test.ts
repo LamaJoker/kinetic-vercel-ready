@@ -298,6 +298,44 @@ describe('photos lib', () => {
     delete (globalThis as Record<string, unknown>).document;
   });
 
+  it('makePhotoPreview : aperçu réduit (320 px au plus), image illisible rejetée', async () => {
+    const drawn: Array<[number, number]> = [];
+    let quality = 0;
+    let fail = false;
+    (globalThis as Record<string, unknown>).Image = class {
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      naturalWidth = 3024;
+      naturalHeight = 4032;
+      set src(v: string) {
+        if (v) queueMicrotask(() => (fail ? this.onerror?.() : this.onload?.()));
+      }
+    };
+    (globalThis as Record<string, unknown>).document = {
+      createElement: () => ({
+        width: 0,
+        height: 0,
+        getContext: () => ({
+          drawImage: (_i: unknown, _x: number, _y: number, w: number, h: number) =>
+            drawn.push([w, h]),
+        }),
+        toBlob: (cb: (b: Blob) => void, _t: string, q: number) => {
+          quality = q;
+          cb(new Blob(['p'], { type: 'image/jpeg' }));
+        },
+      }),
+    };
+    const { makePhotoPreview } = await import('../../apps/web/src/lib/photos.js');
+    const out = await makePhotoPreview(new Blob() as File);
+    expect(out.type).toBe('image/jpeg');
+    expect(drawn).toEqual([[240, 320]]);
+    expect(quality).toBe(0.7);
+    fail = true;
+    await expect(makePhotoPreview(new Blob() as File)).rejects.toThrow('Image load failed');
+    delete (globalThis as Record<string, unknown>).Image;
+    delete (globalThis as Record<string, unknown>).document;
+  });
+
   it('compressImageFile : branche portrait (hauteur > largeur)', async () => {
     (globalThis as Record<string, unknown>).FileReader = class {
       onload: (() => void) | null = null;

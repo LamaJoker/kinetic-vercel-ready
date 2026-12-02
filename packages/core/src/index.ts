@@ -112,6 +112,7 @@ export * from './domain/body-composition.domain.js';
 // weightTrend / weightSlopePerDay passent par nutrition-history (réexport) ; le reste ici.
 export { recentWeeklyTrend, WEEKLY_TREND_RULES } from './domain/body-trend.domain.js';
 export * from './domain/measurement-history.domain.js';
+export * from './domain/progress-photos.domain.js';
 export * from './domain/pdf-writer.domain.js';
 export * from './domain/progress-report.domain.js';
 export * from './domain/challenges.domain.js';

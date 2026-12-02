@@ -350,7 +350,9 @@ function yearOption(iso: string): { year?: 'numeric' } {
 }
 /**
  * Anciennes photos de cette page (avant la page Photos de progrès) : affichées en
- * lecture seule, suppression possible, jamais migrées ni réécrites autrement.
+ * lecture seule, suppression possible, jamais migrées. La page Photos les montre aussi
+ * et y écrit, dans leur propre entrée, la pose, la date et le poids choisis
+ * (lib/photos.ts › updateLegacyPhoto) : champs gardés tels quels ici.
  */
 const PHOTOS_KEY = STORAGE_KEYS.MEASUREMENTS_PHOTOS;
 

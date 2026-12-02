@@ -383,6 +383,8 @@ export const LAZY_CORE_COMPANIONS: Record<string, string> = {
   'domain/measurement-history.domain': 'domain/body-composition.domain',
   // tendance du poids (badge kg/sem de Poids, courbe lissée et maintenance de la nutrition)
   'domain/body-trend.domain': 'domain/body-composition.domain',
+  // types de photo, regroupement pose par pose, date EXIF des photos ajoutées (Photos)
+  'domain/progress-photos.domain': 'domain/body-composition.domain',
 };
 
 /** Modules de lib/ importés au démarrage ET par un lot à la demande (voir manualChunks). */

@@ -10,8 +10,8 @@
  * 2. Comparateur de photos avant / après : paire par défaut et écart lisible
  *    (« 12 semaines · −3,2 kg »).
  */
-
 import { localIsoDay } from './dated-log.domain.js';
+import { byTakenAt, defaultComparePose, photosOfPose } from './progress-photos.domain.js';
 
 export type BodySex = 'male' | 'female';
 
@@ -206,26 +206,24 @@ export interface ComparablePhoto {
 }
 
 /**
- * Paire par défaut : la plus ancienne et la plus récente d'une même pose —
- * celle de la dernière photo si elle en a au moins deux, sinon la pose la plus
+ * Paire par défaut : la plus ancienne et la plus récente d'une même pose. Avec `pose`
+ * (comparaison pose par pose) : celles de cette pose, null s'il y en a moins de deux.
+ * Sans : la pose de la dernière photo si elle en a au moins deux, sinon la pose la plus
  * fournie ; à défaut, la plus ancienne et la plus récente toutes poses confondues.
+ * Les photos sans pose (ou à pose inconnue) forment le groupe « sans type ».
  */
 export function defaultComparePair(
   photos: readonly ComparablePhoto[],
+  pose?: string,
 ): { beforeId: string; afterId: string } | null {
+  if (pose !== undefined) {
+    const group = photosOfPose(photos, pose);
+    return group.length < 2 ? null : { beforeId: group[0]!.id, afterId: group.at(-1)!.id };
+  }
   if (photos.length < 2) return null;
-  const sorted = [...photos].sort((a, b) => a.takenAt.localeCompare(b.takenAt));
-  const byPose = new Map<string, ComparablePhoto[]>();
-  for (const p of sorted) {
-    const k = p.label ?? '';
-    byPose.set(k, [...(byPose.get(k) ?? []), p]);
-  }
-  const last = sorted.at(-1)!;
-  let group = byPose.get(last.label ?? '')!;
-  if (group.length < 2) {
-    group = [...byPose.values()].reduce((a, b) => (b.length > a.length ? b : a), group);
-  }
-  if (group.length < 2) group = sorted;
+  const sorted = byTakenAt(photos);
+  const best = defaultComparePose(sorted);
+  const group = best === null ? sorted : photosOfPose(sorted, best);
   return { beforeId: group[0]!.id, afterId: group.at(-1)!.id };
 }
 
