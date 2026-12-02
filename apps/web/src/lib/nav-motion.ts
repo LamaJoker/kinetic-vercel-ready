@@ -18,18 +18,24 @@
 export type NavDirection = 'forward' | 'back' | 'tab' | 'swipe' | 'none';
 export type NavKind = 'push' | 'replace' | 'pop' | 'initial';
 
-/** Écrans racines : un par onglet de la barre (Corps = poids + mensurations). */
+/** Écrans racines : un par onglet de la barre (Corps = poids + mensurations + photos). */
 export const ROOT_TABS: readonly string[] = [
   '/',
   '/seances',
   '/bodyweight',
   '/mensurations',
+  '/photos',
   '/vitalite',
   '/profile',
 ];
 
 /** Écrans plein cadre : on les enchaîne en fondu, jamais en glissé. */
 const FULLSCREEN: readonly string[] = ['/onboarding', '/login', '/auth-callback', '/auth/callback'];
+
+/** Pages de l'onglet « Corps » de la barre du bas : Poids, Mensurations, Photos de progrès. */
+export function isBodyTab(path: string): boolean {
+  return ['/bodyweight', '/mensurations', '/photos'].includes(normalize(path));
+}
 
 export function isRootTab(path: string): boolean {
   return ROOT_TABS.includes(normalize(path));
@@ -55,6 +61,7 @@ export function navDirection(
   const b = normalize(to);
   if (kind === 'initial' || a === b) return 'none';
   if (FULLSCREEN.includes(a) || FULLSCREEN.includes(b)) return 'tab';
+  // Entre onglets racines (dont les segments de Corps : Poids | Mensurations | Photos).
   if (isRootTab(a) && isRootTab(b)) return 'tab';
   if (kind === 'replace') return 'tab';
   if (kind === 'pop') {

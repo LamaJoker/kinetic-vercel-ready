@@ -74,6 +74,8 @@ export const STORAGE_KEYS = {
   TIMER_PRESETS: 'kinetic:training:timer-presets' as const,
   /** localStorage : « Mode salle » (grand format) de la séance en cours, '1' = actif. */
   GYM_MODE: 'kinetic:gym-mode' as const,
+  /** localStorage : zone affichée et rappel (14 | 28 j) de la page Mensurations { m, r }. */
+  MENS_PREFS: 'kinetic:mens-prefs' as const,
   /** localStorage : filtre et regroupement de l'historique des séances ({ filter, group }). */
   HISTORY_PREFS: 'kinetic:seances:history' as const,
   /** localStorage : filtre « Mes modèles / Tous » des listes d'exercices (Records) : 'templates' | 'all'. */

@@ -113,6 +113,30 @@ test.describe('A11y — Smoke (axe-core)', () => {
   test('Mensurations /mensurations', async ({ page }) => {
     await setupApp(page, '/mensurations');
     await runAxe(page, 'mensurations');
+    // Boutons − / + nommés par zone, guide « Comment mesurer » ouvert, rappel.
+    const minus = page.getByRole('button', { name: 'Diminuer la taille de 0,5 cm' });
+    await expect(minus).toBeVisible();
+    expect((await minus.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expect(page.getByRole('button', { name: 'Augmenter la taille de 0,5 cm' })).toBeVisible();
+    // Le nom du champ annonce l'unité (« Taille en cm »).
+    await expect(page.getByLabel('Taille en cm', { exact: true })).toHaveAttribute('step', '0.1');
+    // Aucune mesure ni saisie : − / + inactifs (rien de plausible d'où partir).
+    await expect(minus).toBeDisabled();
+    await page.locator('summary', { hasText: 'Comment mesurer' }).click();
+    await expect(
+      page.getByText('Ruban à plat sur la peau, bien droit, sans serrer.'),
+    ).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Rappel' })).toBeVisible();
+    // Moins de 2 dates : un message à la place des menus de comparaison.
+    await expect(page.locator('#f-mens-cmp-from')).toBeHidden();
+    await expect(page.getByText('Enregistre des mesures à 2 dates différentes')).toBeVisible();
+    await runAxe(page, 'mensurations-guide');
+  });
+
+  test('Photos de progrès /photos', async ({ page }) => {
+    await setupApp(page, '/photos');
+    await expect(page.getByRole('navigation', { name: 'Corps' })).toBeVisible();
+    await runAxe(page, 'photos');
   });
 
   test('Nutrition /nutrition', async ({ page }) => {

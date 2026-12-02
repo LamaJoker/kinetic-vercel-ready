@@ -1,20 +1,17 @@
 <div x-data="photosPage" x-init="init()" class="max-w-md mx-auto px-4 pt-8 pb-8">
   <div class="k-nav">
-    <a href="/profile" class="k-back" aria-label="Retour">
-      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-        <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2.4"
-          d="M15 19l-7-7 7-7"
-        />
-      </svg>
-    </a>
     <div class="flex-1 min-w-0">
       <h1 data-large-title class="font-display font-bold text-white">Photos de progrès</h1>
       <p class="text-gray-500 text-pretty">Même lumière, même pose : l'évolution saute aux yeux</p>
     </div>
   </div>
+
+  <!-- Sous-navigation de l'onglet Corps (même bloc dans bodyweight.html et mensurations.html) -->
+  <nav aria-label="Corps" class="k-seg k-seg-nav mb-4">
+    <a href="/bodyweight" class="k-seg-item">Poids</a>
+    <a href="/mensurations" class="k-seg-item">Mensurations</a>
+    <a href="/photos" class="k-seg-item on" aria-current="page">Photos</a>
+  </nav>
 
   <!-- Ajout -->
   <section class="mb-8">

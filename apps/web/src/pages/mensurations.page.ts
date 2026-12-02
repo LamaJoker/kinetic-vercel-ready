@@ -1,9 +1,12 @@
-﻿import { loc } from '../lib/num';
-import { ROLE_COLORS } from '../lib/palette';
+﻿import { ROLE_COLORS } from '../lib/palette';
 import {
+  MEASUREMENT_BOUNDS_CM,
   MIN_LOG_DATE,
   STORAGE_KEYS,
+  compareMeasurements,
+  defaultMeasurementPair,
   historyWindow,
+  measurementDue,
   measurementTimeline,
   metricHistory,
   sameDayByDate,
@@ -15,15 +18,18 @@ import {
   periodStartDay,
   placeByDate,
   sortByDate,
+  readMeasurementInput,
+  stepMeasurement,
 } from '@kinetic/core';
 import { hapticLight, hapticSuccess } from '../lib/haptics';
 import { notifyWriteFailed } from '../lib/write-errors';
 import { getDeps } from '../deps';
 import { BODY_CHANGED_EVENT } from '../components/body-fat';
 import type { ScrubData } from '../lib/chart-scrub';
-import { Capacitor } from '@capacitor/core';
-import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
 import { notify } from '../lib/notify';
+import { prefersReducedMotion } from '../lib/nav-motion';
+import { loadPhotos } from '../lib/photos';
+import { loadUserProfile } from '../lib/user/storage';
 
 export interface MeasurementEntry {
   id: string;
@@ -140,19 +146,64 @@ function signed(d: number): string {
 const fr1 = (v: number): string => v.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
 
 // Couleurs des séries : rôles de la palette (lib/palette.ts), suivent le mode clair.
+// Ordre du corps, de haut en bas (tuiles, formulaire et détail d'une date).
 const METRICS: readonly MetricDef[] = [
-  { key: 'chest', label: 'Poitrine', color: ROLE_COLORS.warning },
-  { key: 'waist', label: 'Taille', color: ROLE_COLORS.accent },
-  { key: 'hips', label: 'Hanches', color: ROLE_COLORS.info },
+  { key: 'neck', label: 'Cou', color: ROLE_COLORS.warning },
   { key: 'shoulders', label: 'Épaules', color: ROLE_COLORS.success },
+  { key: 'chest', label: 'Poitrine', color: ROLE_COLORS.warning },
   { key: 'leftBicep', label: 'Bras G', color: ROLE_COLORS.warning },
   { key: 'rightBicep', label: 'Bras D', color: ROLE_COLORS.warning },
+  { key: 'waist', label: 'Taille', color: ROLE_COLORS.accent },
+  { key: 'hips', label: 'Hanches', color: ROLE_COLORS.info },
   { key: 'leftThigh', label: 'Cuisse G', color: ROLE_COLORS.accent },
   { key: 'rightThigh', label: 'Cuisse D', color: ROLE_COLORS.accent },
   { key: 'leftCalf', label: 'Mollet G', color: ROLE_COLORS.success },
   { key: 'rightCalf', label: 'Mollet D', color: ROLE_COLORS.success },
-  { key: 'neck', label: 'Cou', color: ROLE_COLORS.warning },
 ] as const;
+
+/** Résumé replié d'une date : les zones principales d'abord (Poitrine, Taille…), le cou en dernier. */
+const SUMMARY_ORDER: readonly MetricKey[] = [
+  'chest',
+  'waist',
+  'hips',
+  'shoulders',
+  'leftBicep',
+  'rightBicep',
+  'leftThigh',
+  'rightThigh',
+  'leftCalf',
+  'rightCalf',
+  'neck',
+];
+
+/** Rappels proposés (jours) : toutes les 2 ou 4 semaines ; 14 j par défaut. */
+const REMIND_CHOICES = [
+  { v: 14, l: '2 sem.' },
+  { v: 28, l: '4 sem.' },
+] as const;
+
+/** Préférences propres à l'appareil (localStorage, jamais synchronisées) : zone et rappel. */
+interface MensPrefs {
+  m?: string;
+  r?: number;
+}
+
+function readPrefs(): MensPrefs {
+  try {
+    const v = JSON.parse(localStorage.getItem(STORAGE_KEYS.MENS_PREFS) ?? 'null') as unknown;
+    return v && typeof v === 'object' ? (v as MensPrefs) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writePrefs(patch: MensPrefs): void {
+  try {
+    localStorage.setItem(STORAGE_KEYS.MENS_PREFS, JSON.stringify({ ...readPrefs(), ...patch }));
+  } catch {
+    /* stockage indisponible (navigation privée) : le choix vaut pour cette visite */
+  }
+}
 
 const STORAGE_KEY = STORAGE_KEYS.MEASUREMENTS_ENTRIES;
 
@@ -161,15 +212,84 @@ const FORM_FIELDS: ReadonlyArray<readonly [MetricKey, string]> = [
   ['neck', 'fNeck'],
   ['shoulders', 'fShoulders'],
   ['chest', 'fChest'],
-  ['waist', 'fWaist'],
-  ['hips', 'fHips'],
   ['leftBicep', 'fLeftBicep'],
   ['rightBicep', 'fRightBicep'],
+  ['waist', 'fWaist'],
+  ['hips', 'fHips'],
   ['leftThigh', 'fLeftThigh'],
   ['rightThigh', 'fRightThigh'],
   ['leftCalf', 'fLeftCalf'],
   ['rightCalf', 'fRightCalf'],
 ];
+
+/** Nom de la zone dans les libellés des boutons − / + (« Diminuer la taille de 0,5 cm »). */
+const ARIA_NAMES: Record<MetricKey, string> = {
+  neck: 'le cou',
+  shoulders: 'les épaules',
+  chest: 'la poitrine',
+  leftBicep: 'le bras gauche',
+  rightBicep: 'le bras droit',
+  waist: 'la taille',
+  hips: 'les hanches',
+  leftThigh: 'la cuisse gauche',
+  rightThigh: 'la cuisse droite',
+  leftCalf: 'le mollet gauche',
+  rightCalf: 'le mollet droit',
+};
+
+/** Un champ du formulaire, prêt pour le x-for du gabarit. */
+export interface FormFieldView {
+  key: MetricKey;
+  /** Propriété liée (x-model). */
+  prop: string;
+  /** id du champ (f-mensurations-1 … 11, ordre du corps). */
+  id: string;
+  label: string;
+  min: number;
+  max: number;
+  minus: string;
+  plus: string;
+}
+
+/** Groupes du formulaire (message d'erreur affiché sous chaque groupe). */
+const GROUP_LABELS: ReadonlyArray<readonly [IssueGroup, string]> = [
+  ['upper', 'Haut du corps'],
+  ['arms', 'Bras'],
+  ['trunk', 'Taille et hanches'],
+  ['legs', 'Jambes'],
+];
+
+const FORM_GROUPS: ReadonlyArray<{ id: IssueGroup; label: string; fields: FormFieldView[] }> =
+  GROUP_LABELS.map(([id, label]) => ({
+    id,
+    label,
+    fields: FORM_FIELDS.flatMap(([key, prop], i) => {
+      if (ISSUE_GROUP[key] !== id) return [];
+      const [min, max] = MEASUREMENT_BOUNDS_CM[key] ?? [1, 300];
+      return [
+        {
+          key,
+          prop,
+          id: `f-mensurations-${i + 1}`,
+          label: FULL_LABELS[key],
+          min,
+          max,
+          minus: `Diminuer ${ARIA_NAMES[key]} de 0,5 cm`,
+          plus: `Augmenter ${ARIA_NAMES[key]} de 0,5 cm`,
+        },
+      ];
+    }),
+  }));
+
+/** Une ligne de la comparaison entre deux dates, déjà formatée. */
+export interface CompareRowView {
+  key: string;
+  label: string;
+  /** « 84 → 82,2 cm » */
+  value: string;
+  /** « −1,8 cm » ; '' si l'écart n'est pas calculable. */
+  delta: string;
+}
 
 /**
  * Tracé lissé (interpolation cubique monotone) : passe par chaque mesure
@@ -228,12 +348,13 @@ function yearOption(iso: string): { year?: 'numeric' } {
     ? { year: 'numeric' }
     : {};
 }
+/**
+ * Anciennes photos de cette page (avant la page Photos de progrès) : affichées en
+ * lecture seule, suppression possible, jamais migrées ni réécrites autrement.
+ */
 const PHOTOS_KEY = STORAGE_KEYS.MEASUREMENTS_PHOTOS;
-// Limite IDB côté validateStorageValue = 1 MB. On garde 48 KB de marge pour
-// l'overhead JSON ({"base64":""}) + l'enrobage de la valeur stockée.
-const MAX_PHOTO_BYTES = 1_000_000;
 
-/** Métadonnées d'une photo (persisté dans PHOTOS_KEY) */
+/** Métadonnées d'une ancienne photo (PHOTOS_KEY ; image inline dans le tout premier format). */
 interface PhotoMeta {
   id: string;
   date: string; // ISO date (YYYY-MM-DD)
@@ -241,7 +362,7 @@ interface PhotoMeta {
   note?: string;
 }
 
-/** Photo complète en mémoire (base64 chargé depuis la clé séparée) */
+/** Ancienne photo complète en mémoire (base64 inline ou chargé depuis sa clé séparée) */
 export interface ProgressPhoto extends PhotoMeta {
   base64: string; // data:image/jpeg;base64,…
 }
@@ -249,11 +370,6 @@ export interface ProgressPhoto extends PhotoMeta {
 /** Clé IDB individuelle pour le base64 d'une photo */
 function photoDataKey(id: string): string {
   return STORAGE_KEYS.MEASUREMENT_PHOTO_DATA(id);
-}
-
-function estimateDataUrlBytes(dataUrl: string): number {
-  const [, payload = ''] = dataUrl.split(',', 2);
-  return Math.floor((payload.length * 3) / 4);
 }
 
 function val(entry: MeasurementEntry, key: MetricKey): number | undefined {
@@ -306,16 +422,33 @@ export function mensurations() {
       { v: 9999, l: 'Tout' },
     ] as Array<{ v: number; l: string }>,
 
+    /** Champs du formulaire par groupe (ordre du corps), pour le x-for du gabarit. */
+    formGroups: FORM_GROUPS,
+    remindChoices: REMIND_CHOICES,
+    /** Rappel de mesure (jours), mémorisé sur l'appareil : 14 ou 28. */
+    remindDays: 14,
+    /** Sexe du profil : consigne du tour de taille (US Navy : nombril / plus étroit). */
+    sex: 'male' as 'male' | 'female',
+
+    // ── Comparer deux dates ───────────────────────────────────
+    /** Dates choisies dans les menus ('' : paire par défaut, recalculée avec l'historique). */
+    _cmpFrom: '',
+    _cmpTo: '',
+
     // ── Photos ────────────────────────────────────────────────
+    /** Nombre de photos de la page Photos de progrès (PROGRESS_PHOTOS). */
+    progressPhotoCount: 0,
+    /** Anciennes photos de cette page (lecture seule). */
     photos: [] as ProgressPhoto[],
-    showPhotos: false,
+    /** Format d'origine des anciennes photos : image inline (aucune migration, réécrit tel quel). */
+    /** Anciennes photos telles que stockées (réécrites telles quelles à la suppression). */
+    _photoMeta: [] as PhotoMeta[],
     selectedPhotoId: null as string | null,
 
     /** Photo ouverte (0 ou 1 élément) — pas de fonction fléchée dans le template. */
     get selectedPhotos(): ProgressPhotoLike[] {
       return (this.photos as ProgressPhotoLike[]).filter((p) => p.id === this.selectedPhotoId);
     },
-    takingPhoto: false,
 
     // ── Historique détaillé ───────────────────────────────────
     /** Pesées par jour (poids, masse grasse saisie) : montrées avec les mesures du même jour. */
@@ -326,6 +459,8 @@ export function mensurations() {
     showAllHistory: false,
     /** Mesure dont l'historique est affiché en entier ('' : aucune, toutes bornées). */
     metricHistoryAllFor: '' as MetricKey | '',
+    /** « Modifier » de l'historique : boutons modifier / supprimer de chaque date. */
+    listEditing: false,
 
     // Form bindings (flat — Alpine x-model requires direct properties)
     fNeck: null as number | null,
@@ -401,9 +536,10 @@ export function mensurations() {
     },
     get mergeMessage(): string {
       const t = this.mergeTarget;
-      return t
-        ? `Des mesures existent déjà le ${this.formatDate(t.date)}. Les compléter ? Les valeurs saisies remplacent celles de ce jour-là ; les autres dates ne changent pas.`
-        : '';
+      if (!t) return '';
+      // « le 2 déc. » finit déjà par un point : pas de « .. ».
+      const d = this.formatDate(t.date);
+      return `Des mesures existent déjà le ${d}${d.endsWith('.') ? '' : '.'} Les compléter ? Les valeurs saisies remplacent celles de ce jour-là ; les autres dates ne changent pas.`;
     },
     get formTitle(): string {
       return this.editingId ? 'Modifier la mesure' : 'Nouvelle mesure';
@@ -425,11 +561,54 @@ export function mensurations() {
       );
     },
 
-    /** « sur 90 jours », « depuis le début »… (suffixe de l'évolution). */
+    /**
+     * Suffixe de l'évolution de la mesure active : « sur 90 jours », « depuis le début »,
+     * ou « depuis le 7 oct. » quand ses valeurs couvrent moins que la période.
+     */
     get periodLabel(): string {
       if (this.period >= 9999) return 'depuis le début';
-      if (this.period === 365) return 'sur 1 an';
-      return 'sur ' + this.period + ' jours';
+      const first = this.chartPoints()[0];
+      if (first) {
+        const day = utcDay(first.x);
+        const start = periodStartDay(this.period);
+        if (Date.parse(day) - Date.parse(start) > 2 * 86_400_000) {
+          return `depuis le ${this.formatDate(day)}`;
+        }
+      }
+      return this.period === 365 ? 'sur 1 an' : 'sur ' + this.period + ' jours';
+    },
+
+    /** En-tête des tuiles : période des écarts (« Écart sur 90 j », « Écart depuis le début »). */
+    get tilesPeriodLabel(): string {
+      if (this.period >= 9999) return 'Écart depuis le début';
+      return 'Écart sur ' + (this.period === 365 ? '1 an' : this.period + ' j');
+    },
+
+    /**
+     * Sans écart sur la période : « Pas encore mesuré », « Dernière valeur relevée »,
+     * ou sa date quand elle est plus ancienne que la période (« Dernière valeur le 12 mai »).
+     */
+    get lastValueText(): string {
+      const last = this._lastOf(this.activeMetric);
+      if (!last) return 'Pas encore mesuré';
+      if (this.period < 9999 && last.date < periodStartDay(this.period)) {
+        return `Dernière valeur le ${this.formatDate(last.date)}`;
+      }
+      return 'Dernière valeur relevée';
+    },
+
+    /** Rappel de mesure : dernière date, jours écoulés, mesure attendue. */
+    get due(): ReturnType<typeof measurementDue> {
+      return measurementDue(this.entries, localIsoDay(new Date()), this.remindDays);
+    },
+
+    /** « Dernière mesure il y a 18 jours » ('' sans mesure). */
+    get lastMeasuredText(): string {
+      const n = this.due.daysSince;
+      if (n === null) return '';
+      if (n === 0) return "Dernière mesure aujourd'hui";
+      if (n === 1) return 'Dernière mesure hier';
+      return `Dernière mesure il y a ${n} jours`;
     },
 
     /** Repères de la courbe active, déjà formatés (« 92,5 cm »). */
@@ -479,11 +658,185 @@ export function mensurations() {
     },
 
     currentValue(key: MetricKey): number | null {
+      return this._lastOf(key)?.value ?? null;
+    },
+
+    /** Dernière valeur d'une zone et sa date (entrées triées par date). */
+    _lastOf(key: MetricKey): { value: number; date: string } | null {
       for (let i = this.entries.length - 1; i >= 0; i--) {
-        const v = val(this.entries[i]!, key);
-        if (v !== undefined) return v;
+        const e = this.entries[i]!;
+        const v = val(e, key);
+        if (v !== undefined) return { value: v, date: e.date.slice(0, 10) };
       }
       return null;
+    },
+
+    // ── Choix de la zone, saisie rapide ───────────────────────
+
+    /** Toucher une tuile : sa courbe, zone retenue sur l'appareil, défilement jusqu'au résultat. */
+    selectMetric(key: MetricKey): void {
+      this.activeMetric = key;
+      writePrefs({ m: key });
+      document.getElementById('mens-active-title')?.scrollIntoView({
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+        block: 'start',
+      });
+    },
+
+    /** « + Mesures » : amène le premier champ à l'écran et l'active (clavier ouvert). */
+    startEntry(): void {
+      const el = document.getElementById('f-mensurations-1');
+      if (!el) return;
+      el.scrollIntoView({ block: 'center', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+      el.focus({ preventScroll: true });
+    },
+
+    /**
+     * « Reprendre mes dernières valeurs » : chaque champ VIDE reçoit la dernière valeur de sa
+     * zone ; ce qui est déjà tapé est gardé.
+     */
+    prefillLast(): void {
+      const form = this as unknown as Record<string, unknown>;
+      for (const [k, f] of FORM_FIELDS) {
+        const cur = form[f];
+        if (cur === null || cur === undefined || String(cur).trim() === '') {
+          form[f] = this.currentValue(k);
+        }
+      }
+      hapticLight();
+    },
+
+    /**
+     * − / + utilisables : une valeur dans le champ ou une mesure passée. Sans l'une ni l'autre,
+     * partir de 0 donnerait 0,5 cm (hors bornes) : on laisse taper la première valeur.
+     */
+    canStep(key: MetricKey): boolean {
+      const prop = FORM_FIELDS.find(([k]) => k === key)?.[1];
+      if (!prop) return false;
+      const cur = (this as unknown as Record<string, unknown>)[prop];
+      return readMeasurementInput(cur) !== null || this.currentValue(key) !== null;
+    },
+
+    /** − / + par 0,5 cm : champ vide → part de la dernière valeur, arrondi au dixième. */
+    bump(key: MetricKey, dir: number): void {
+      const prop = FORM_FIELDS.find(([k]) => k === key)?.[1];
+      if (!prop || !this.canStep(key)) return;
+      const form = this as unknown as Record<string, unknown>;
+      form[prop] = stepMeasurement(form[prop], dir, this.currentValue(key));
+      hapticLight();
+    },
+
+    /**
+     * Placeholder d'un champ : « préc. 84,6 » (sa dernière valeur, marquée pour ne pas être
+     * prise pour une saisie), sinon « Optionnel ».
+     */
+    placeholderFor(key: MetricKey): string {
+      const v = this.currentValue(key);
+      return v === null ? 'Optionnel' : `préc. ${this.formatCm(v)}`;
+    },
+
+    /**
+     * Intertitre du groupe, avec l'unité (« Bras · cm ») ; la taille se mesure au nombril,
+     * ou au plus étroit chez la femme.
+     */
+    groupLabel(id: IssueGroup): string {
+      const label =
+        id === 'trunk' ? this.waistGroupLabel : (GROUP_LABELS.find((g) => g[0] === id)?.[1] ?? '');
+      return `${label} · cm`;
+    },
+
+    get waistGroupLabel(): string {
+      return this.sex === 'female'
+        ? 'Taille (au plus étroit) et hanches'
+        : 'Taille (au nombril) et hanches';
+    },
+
+    /** Consigne « Comment mesurer » du tour de taille (protocole US Navy selon le sexe). */
+    get waistHowTo(): string {
+      return this.sex === 'female'
+        ? 'Taille : au plus étroit, entre les côtes et le nombril, en fin d’expiration.'
+        : 'Taille : au nombril, en fin d’expiration, ventre relâché.';
+    },
+
+    setRemind(days: number): void {
+      this.remindDays = days === 28 ? 28 : 14;
+      writePrefs({ r: this.remindDays });
+    },
+
+    // ── Comparer deux dates ───────────────────────────────────
+
+    /** Dates mesurées, de la plus récente à la plus ancienne (options des menus). */
+    get compareDates(): Array<{ v: string; l: string }> {
+      const seen = new Set<string>();
+      const out: Array<{ v: string; l: string }> = [];
+      for (let i = this.entries.length - 1; i >= 0; i--) {
+        const d = this.entries[i]!.date.slice(0, 10);
+        if (seen.has(d)) continue;
+        seen.add(d);
+        out.push({ v: d, l: this.formatDate(d) });
+      }
+      return out;
+    },
+
+    /** Paire par défaut : il y a ~30 jours (sinon la première) et la dernière mesure. */
+    get _cmpPair(): { fromDate: string; toDate: string } | null {
+      return defaultMeasurementPair(this.entries, localIsoDay(new Date()), 30);
+    },
+
+    /** Date « avant » des menus : le choix s'il existe encore, sinon la paire par défaut. */
+    get cmpFrom(): string {
+      const d = this._cmpFrom;
+      return d && this.compareDates.some((x) => x.v === d) ? d : (this._cmpPair?.fromDate ?? '');
+    },
+    /** « Avant » choisi après « Après » : les deux menus sont échangés (ordre chronologique). */
+    set cmpFrom(v: string) {
+      const to = this.cmpTo;
+      if (to && v > to) {
+        this._cmpFrom = to;
+        this._cmpTo = v;
+      } else this._cmpFrom = v;
+    },
+
+    get cmpTo(): string {
+      const d = this._cmpTo;
+      return d && this.compareDates.some((x) => x.v === d) ? d : (this._cmpPair?.toDate ?? '');
+    },
+    set cmpTo(v: string) {
+      const from = this.cmpFrom;
+      if (from && v < from) {
+        this._cmpTo = from;
+        this._cmpFrom = v;
+      } else this._cmpTo = v;
+    },
+
+    /** Zones mesurées aux deux dates (« 84 → 82,2 cm · −1,8 cm »), puis le poids de chaque jour. */
+    get compareRows(): CompareRowView[] {
+      if (!this.cmpFrom || !this.cmpTo) return [];
+      const keys = FORM_FIELDS.map(([k]) => k);
+      const rows: CompareRowView[] = compareMeasurements(
+        this.entries,
+        this.cmpFrom,
+        this.cmpTo,
+        keys,
+      ).map((r) => ({
+        key: r.key,
+        label: FULL_LABELS[r.key],
+        value: `${fr1(r.from)} → ${fr1(r.to)} cm`,
+        delta: `${signed(r.delta)} cm`,
+      }));
+      const [a, b] =
+        this.cmpFrom <= this.cmpTo ? [this.cmpFrom, this.cmpTo] : [this.cmpTo, this.cmpFrom];
+      const wa = this.weightsByDay[a]?.weight ?? null;
+      const wb = this.weightsByDay[b]?.weight ?? null;
+      if (wa !== null || wb !== null) {
+        rows.push({
+          key: 'weight',
+          label: 'Poids',
+          value: `${wa === null ? '—' : fr1(wa)} → ${wb === null ? '—' : fr1(wb)} kg`,
+          delta: wa !== null && wb !== null ? `${signed(wb - wa)} kg` : 'pesée manquante',
+        });
+      }
+      return rows;
     },
 
     metricDelta(key: MetricKey): number | null {
@@ -622,228 +975,85 @@ export function mensurations() {
     // ── Persistence ───────────────────────────────────────────
 
     async init(): Promise<void> {
+      const prefs = readPrefs();
+      this.activeMetric = METRICS.some((m) => m.key === prefs.m) ? (prefs.m as MetricKey) : 'chest';
+      this.remindDays = prefs.r === 28 ? 28 : 14;
       try {
         const deps = await getDeps();
-        const [stored, storedMeta, weights] = await Promise.all([
+        const [stored, storedMeta, weights, progress, profile] = await Promise.all([
           deps.storage.get(STORAGE_KEY),
           deps.storage.get<unknown[]>(PHOTOS_KEY),
           deps.storage.get<unknown[]>(STORAGE_KEYS.BODYWEIGHT_ENTRIES),
+          loadPhotos(deps.storage).catch(() => []),
+          loadUserProfile(deps.storage).catch(() => null),
         ]);
         this.entries = Array.isArray(stored) ? sortByDate(stored as MeasurementEntry[]) : [];
         this.weightsByDay = Array.isArray(weights)
           ? sameDayByDate(weights as Array<{ date: string }>)
           : {};
+        this.progressPhotoCount = progress.length;
+        if (profile?.sex === 'female') this.sex = 'female';
 
-        // Photos stockées par clé séparée (évite le dépassement du seuil 1 MB par entrée)
+        // Anciennes photos : lues telles quelles (image inline ou clé séparée), sans migration.
         if (Array.isArray(storedMeta) && storedMeta.length > 0) {
-          const first = storedMeta[0] as Record<string, unknown>;
-          if ('base64' in first) {
-            // Migration : ancien format (base64 inline) → nouveau format (clés séparées)
-            await this._migratePhotos(storedMeta as ProgressPhoto[], deps);
-          } else {
-            this.photos = await this._loadPhotos(storedMeta as PhotoMeta[], deps);
-          }
+          const list = storedMeta.filter(
+            (m): m is PhotoMeta => !!m && typeof (m as PhotoMeta).id === 'string',
+          );
+          this._photoMeta = list;
+          this.photos = await this._loadPhotos(list, deps);
         }
       } catch (err) {
         console.error('[mensurations] init failed:', err);
       }
     },
 
-    /** Migration one-shot : déplace le base64 hors du tableau de métadonnées */
-    async _migratePhotos(
-      old: ProgressPhoto[],
-      deps: Awaited<ReturnType<typeof getDeps>>,
-    ): Promise<void> {
-      await Promise.all(
-        old.map(async (p) => {
-          try {
-            await deps.storage.set(photoDataKey(p.id), { base64: p.base64 });
-          } catch (err) {
-            console.warn('[mensurations] migration photo failed for', p.id, err);
-          }
-        }),
-      );
-      // Mettre à jour PHOTOS_KEY sans les base64
-      const meta: PhotoMeta[] = old.map(({ base64: _b, ...rest }) => rest);
-      await deps.storage.set(PHOTOS_KEY, meta);
-      this.photos = old; // base64 déjà en mémoire
-    },
-
-    /** Charge les base64 en parallèle depuis leurs clés individuelles */
+    /** Images des anciennes photos : inline (premier format) ou depuis leur clé individuelle. */
     async _loadPhotos(
       meta: PhotoMeta[],
       deps: Awaited<ReturnType<typeof getDeps>>,
     ): Promise<ProgressPhoto[]> {
       const dataArr = await Promise.all(
-        meta.map((m) => deps.storage.get<{ base64: string }>(photoDataKey(m.id))),
+        meta.map((m) =>
+          typeof (m as Partial<ProgressPhoto>).base64 === 'string'
+            ? { base64: (m as ProgressPhoto).base64 }
+            : deps.storage.get<{ base64: string }>(photoDataKey(m.id)).catch(() => null),
+        ),
       );
       return meta.map((m, i) => ({ ...m, base64: dataArr[i]?.base64 ?? '' }));
     },
 
-    /**
-     * Compresse une image (dataURL) via Canvas.
-     * Max 1 200 px sur le plus grand côté, qualité JPEG 0.75 → ~100-250 KB typique.
-     */
-    _compressPhoto(dataUrl: string, maxPx = 1200, quality = 0.75): Promise<string> {
-      return new Promise((resolve, reject) => {
-        const img = new Image();
-        img.onload = () => {
-          try {
-            const scale = Math.min(1, maxPx / Math.max(img.width || 1, img.height || 1));
-            const w = Math.round(img.width * scale);
-            const h = Math.round(img.height * scale);
-            const canvas = document.createElement('canvas');
-            canvas.width = w;
-            canvas.height = h;
-            const ctx = canvas.getContext('2d');
-            if (!ctx) {
-              // Canvas 2D context blocked (rare : configurations no-canvas) → fallback original
-              resolve(dataUrl);
-              return;
-            }
-            ctx.drawImage(img, 0, 0, w, h);
-            resolve(canvas.toDataURL('image/jpeg', quality));
-          } catch (err) {
-            reject(err);
-          }
-        };
-        img.onerror = () => reject(new Error("Impossible de charger l'image"));
-        img.src = dataUrl;
-      });
-    },
-
-    // ── Photos de progression ─────────────────────────────────
+    // ── Anciennes photos (lecture seule) ──────────────────────
 
     get photosDesc(): ProgressPhoto[] {
-      return [...this.photos].sort((a, b) => b.takenAt.localeCompare(a.takenAt));
+      return [...this.photos].sort((a, b) => (b.takenAt ?? '').localeCompare(a.takenAt ?? ''));
     },
 
-    async takePhoto(): Promise<void> {
-      if (this.takingPhoto) return;
-      this.takingPhoto = true;
-      try {
-        let base64 = '';
-
-        if (Capacitor.isNativePlatform()) {
-          const photo = await Camera.getPhoto({
-            quality: 85,
-            allowEditing: false,
-            resultType: CameraResultType.Base64,
-            source: CameraSource.Camera,
-            correctOrientation: true,
-          });
-          base64 = `data:image/jpeg;base64,${photo.base64String ?? ''}`;
-        } else {
-          base64 = await this._pickPhotoWeb();
-        }
-
-        if (!base64 || base64 === 'data:image/jpeg;base64,') return;
-
-        // ── Compression en cascade ──────────────────────────────────────────
-        // Tentative 1 : standard (1 200 px, JPEG 75 %).
-        let compressed = base64;
-        let compressOk = false;
-        try {
-          compressed = await this._compressPhoto(base64, 1200, 0.75);
-          compressOk = true;
-        } catch (err) {
-          console.warn('[mensurations] compression standard failed, trying fallback:', err);
-        }
-
-        // Tentative 2 : fallback agressif (800 px, 55 %) si T1 a échoué OU si
-        // le résultat dépasse encore la limite (photo source déjà très compressée).
-        if (!compressOk || estimateDataUrlBytes(compressed) > MAX_PHOTO_BYTES) {
-          try {
-            compressed = await this._compressPhoto(base64, 800, 0.55);
-            compressOk = true;
-          } catch (err) {
-            console.warn('[mensurations] compression fallback failed:', err);
-          }
-        }
-
-        // Refus explicite si encore trop gros, plutôt que d'écrire une valeur
-        // que validateStorageValue rejettera silencieusement côté IdbStorage.
-        const finalBytes = estimateDataUrlBytes(compressed);
-        if (finalBytes > MAX_PHOTO_BYTES) {
-          const mb = loc((finalBytes / 1_048_576).toFixed(1));
-          const maxMb = loc((MAX_PHOTO_BYTES / 1_048_576).toFixed(1));
-          notify(
-            'error',
-            `Photo trop volumineuse (${mb} Mo > ${maxMb} Mo max). ` +
-              `Essaie une photo moins détaillée ou depuis l'appli Appareil photo.`,
-          );
-          return;
-        }
-
-        const today = localIsoDay(new Date());
-        const entry: ProgressPhoto = {
-          id: crypto.randomUUID(),
-          date: today,
-          takenAt: new Date().toISOString(),
-          base64: compressed,
-        };
-
-        const deps = await getDeps();
-
-        await deps.storage.set(photoDataKey(entry.id), { base64: compressed });
-
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        const { base64: _b, ...meta } = entry;
-        const existingMeta: PhotoMeta[] = this.photos.map(({ base64: _b2, ...m }) => m);
-        await deps.storage.set(PHOTOS_KEY, [...existingMeta, meta]);
-        this.photos = [...this.photos, entry];
-        notify('success', 'Photo de progression ajoutée ✓');
-      } catch (err) {
-        console.error('[mensurations] takePhoto failed:', err);
-        const msg = err instanceof Error ? err.message : String(err);
-        const isPermission = /permission|denied|not allowed/i.test(msg);
-        notify(
-          'error',
-          isPermission
-            ? "Accès à la caméra refusé. Autorise l'accès dans les réglages."
-            : 'Impossible de sauvegarder la photo. Réessaie.',
-        );
-      } finally {
-        this.takingPhoto = false;
-      }
+    /** « 3 photos » / « Aucune photo pour l'instant » (carte Photos de progrès). */
+    get progressPhotoText(): string {
+      const n = this.progressPhotoCount;
+      if (n === 0) return "Aucune photo pour l'instant";
+      return n > 1 ? `${n} photos` : '1 photo';
     },
 
-    /** Sélection photo depuis l'appareil photo ou galerie (navigateur web). */
-    _pickPhotoWeb(): Promise<string> {
-      return new Promise((resolve, reject) => {
-        const input = document.createElement('input');
-        input.type = 'file';
-        input.accept = 'image/*';
-        input.capture = 'environment';
-        input.onchange = async () => {
-          const file = input.files?.[0];
-          if (!file) {
-            resolve('');
-            return;
-          }
-          try {
-            const reader = new FileReader();
-            reader.onload = () => resolve(reader.result as string);
-            reader.onerror = reject;
-            reader.readAsDataURL(file);
-          } catch (e) {
-            reject(e);
-          }
-        };
-        input.oncancel = () => resolve('');
-        input.click();
-      });
+    /** « Anciennes photos (2) » */
+    get legacyPhotosLabel(): string {
+      return `Anciennes photos (${this.photos.length})`;
     },
 
     async deletePhoto(id: string): Promise<void> {
-      const next = this.photos.filter((p) => p.id !== id);
+      const gone = this._photoMeta.find((m) => m.id === id);
+      const meta = this._photoMeta.filter((m) => m.id !== id);
       try {
         const deps = await getDeps();
-        // Supprimer aussi la clé de données séparée
-        await deps.storage.remove(photoDataKey(id));
-        const meta: PhotoMeta[] = next.map(({ base64: _b, ...m }) => m);
+        // Image dans sa clé séparée : on la supprime. Les autres éléments sont réécrits
+        // exactement comme stockés (inline ou non) : aucune image ne passe dans la clé
+        // synchronisée, même si les deux formats se mêlent (fusion par id).
+        if (gone && typeof (gone as Partial<ProgressPhoto>).base64 !== 'string') {
+          await deps.storage.remove(photoDataKey(id));
+        }
         await deps.storage.set(PHOTOS_KEY, meta);
-        this.photos = next;
+        this._photoMeta = meta;
+        this.photos = this.photos.filter((p) => p.id !== id);
         if (this.selectedPhotoId === id) this.selectedPhotoId = null;
       } catch (err) {
         console.error('[mensurations] deletePhoto failed:', err);
@@ -1017,9 +1227,10 @@ export function mensurations() {
       // Ordre des libellés courts de la grille (Poitrine, Taille… Mollet D, Cou) :
       // une entrée qui n'a que des zones secondaires les nomme aussi.
       const parts: string[] = [];
-      for (const m of METRICS) {
-        const v = val(entry, m.key);
-        if (v !== undefined) parts.push(`${m.label} ${this.formatCm(v)}`);
+      for (const key of SUMMARY_ORDER) {
+        const v = val(entry, key);
+        const label = METRICS.find((m) => m.key === key)?.label ?? FULL_LABELS[key];
+        if (v !== undefined) parts.push(`${label} ${this.formatCm(v)}`);
         if (parts.length >= 2) break;
       }
       const extraCount =

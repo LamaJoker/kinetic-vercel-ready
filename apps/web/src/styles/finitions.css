@@ -159,13 +159,16 @@
   }
 }
 
-/* Sous-navigation en liens (<nav class="k-seg k-seg-nav"> : Poids | Mensurations) :
-   deux segments, l'actif porte .on + aria-current="page", cibles de 44 px. */
+/* Sous-navigation en liens (<nav class="k-seg k-seg-nav"> : Poids | Mensurations | Photos) :
+   trois segments, l'actif porte .on + aria-current="page", cibles de 44 px. */
 .k-seg-nav {
-  --k-seg-n: 2;
+  --k-seg-n: 3;
 }
 .k-seg-nav:has(> a:nth-of-type(2).on) {
   --k-seg-i: 1;
+}
+.k-seg-nav:has(> a:nth-of-type(3).on) {
+  --k-seg-i: 2;
 }
 .k-seg-nav > .k-seg-item {
   display: grid;

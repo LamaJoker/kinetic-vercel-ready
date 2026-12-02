@@ -1,5 +1,5 @@
 /**
- * tests/e2e/body-subnav.spec.ts — onglet « Corps » : Poids | Mensurations.
+ * tests/e2e/body-subnav.spec.ts — onglet « Corps » : Poids | Mensurations | Photos.
  *
  * Avec la démo (estimation de masse grasse déjà calculée, objectif 76 kg) :
  *   1. depuis l'onglet Corps (/bodyweight), un toucher ouvre les Mensurations et
@@ -105,6 +105,65 @@ test.describe('Onglet Corps : Poids | Mensurations', () => {
     await fromCard.click();
     await page.waitForURL(`${BASE}/mensurations`);
 
+    expect(errors).toEqual([]);
+  });
+
+  test('segment Photos : /photos, l’onglet Corps reste actif, retour en un toucher', async ({
+    page,
+  }) => {
+    const errors = await openDemoBody(page);
+    const corps = tabBar(page).getByRole('link', { name: 'Corps' });
+    const photos = bodyNav(page).getByRole('link', { name: 'Photos' });
+    expect((await photos.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    // Les trois segments tiennent dans la largeur (iPhone 390 px) : rien ne déborde.
+    const nav = (await bodyNav(page).boundingBox())!;
+    expect(nav.x + nav.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    const overflow = await bodyNav(page)
+      .locator('a')
+      .evaluateAll((as) => as.filter((a) => a.scrollWidth > a.clientWidth).length);
+    expect(overflow).toBe(0);
+    await photos.click();
+    await page.waitForURL(`${BASE}/photos`);
+    await expect(page.getByRole('heading', { level: 1, name: 'Photos de progrès' })).toBeVisible();
+    await expect(bodyNav(page).getByRole('link', { name: 'Photos' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await expect(corps).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('#app-outlet a.k-back')).toHaveCount(0);
+    await expectNoSeriousAxe(page);
+
+    // Depuis les Mensurations : la carte « Photos de progrès » mène aussi à /photos.
+    await bodyNav(page).getByRole('link', { name: 'Mensurations' }).click();
+    await page.waitForURL(`${BASE}/mensurations`);
+    const card = page.getByRole('link', { name: /^Voir et comparer/ });
+    await card.scrollIntoViewIfNeeded();
+    await expect(card).toContainText(/\d+ photos?|Aucune photo/);
+    // Démo : pas d'anciennes photos de mensurations → pas de repli « Anciennes photos ».
+    await expect(page.getByText(/^Anciennes photos/)).toBeHidden();
+    await card.click();
+    await page.waitForURL(`${BASE}/photos`);
+    await expect(corps).toHaveAttribute('aria-current', 'page');
+    expect(errors).toEqual([]);
+  });
+
+  test('depuis le Profil : Photos s’ouvre dans l’onglet Corps, l’onglet Profil y ramène', async ({
+    page,
+  }) => {
+    const errors = await openDemoBody(page);
+    const profil = tabBar(page).getByRole('link', { name: 'Profil' });
+    await profil.click();
+    await page.waitForURL(`${BASE}/profile`);
+    const link = page.locator('#app-outlet a[href="/photos"]');
+    await link.click();
+    await page.waitForURL(`${BASE}/photos`);
+    // Changement d'onglet (fondu, cf. navDirection) : Corps allumé, retour = onglet Profil.
+    await expect(tabBar(page).getByRole('link', { name: 'Corps' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await profil.click();
+    await page.waitForURL(`${BASE}/profile`);
     expect(errors).toEqual([]);
   });
 

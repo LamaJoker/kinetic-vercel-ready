@@ -72,15 +72,16 @@ describe('Historique par date', () => {
     // L'écart dit à quoi il se compare : la date précédente de CETTE zone.
     const jan1 = s.formatDate('2026-01-01');
     const jan15 = s.formatDate('2026-01-15');
+    // Ordre du corps, de haut en bas (comme les tuiles et le formulaire).
     expect(latest!.rows).toEqual([
       { key: 'chest', label: 'Poitrine', value: '101 cm', delta: `0,0 cm depuis le ${jan15}` },
-      { key: 'waist', label: 'Taille', value: '82,4 cm', delta: `−1,6 cm depuis le ${jan1}` },
       {
         key: 'leftBicep',
         label: 'Bras gauche',
         value: '36,5 cm',
         delta: `+0,5 cm depuis le ${jan1}`,
       },
+      { key: 'waist', label: 'Taille', value: '82,4 cm', delta: `−1,6 cm depuis le ${jan1}` },
       { key: 'weight', label: 'Poids', value: '79,4 kg', delta: '' },
       { key: 'bodyFat', label: 'Masse grasse', value: '16,2 %', delta: 'saisie avec la pesée' },
     ]);
@@ -88,7 +89,7 @@ describe('Historique par date', () => {
     expect(mid!.rows).toEqual([
       { key: 'chest', label: 'Poitrine', value: '101 cm', delta: '1re mesure' },
     ]);
-    expect(first!.rows.map((r) => r.key)).toEqual(['waist', 'leftBicep']);
+    expect(first!.rows.map((r) => r.key)).toEqual(['leftBicep', 'waist']);
     expect(first!.entry).toMatchObject({ id: 'a' });
   });
 

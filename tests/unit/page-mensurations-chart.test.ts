@@ -123,12 +123,28 @@ describe('mensurations : bornes de saisie', () => {
       'leftCalf',
       'rightCalf',
     ];
+    // Formulaire itéré (x-for des groupes puis des champs) : chaque champ rendu porte
+    // aria-invalid / aria-describedby de SA zone, et chaque groupe son message.
+    expect(html).toContain('<template x-for="g in formGroups" :key="g.id">');
+    expect(html).toContain('<template x-for="f in g.fields" :key="f.key">');
+    expect(html).toContain(':aria-invalid="fieldInvalid[f.key]"');
+    expect(html).toContain(':aria-describedby="fieldDescribedBy[f.key]"');
+    expect(html).toMatch(/:id="'m-issue-' \+ g\.id"\s+x-show="issueGroup === g\.id"/);
+    const page = mensurations();
+    // Les 11 tours, une fois chacun, dans l'ordre du corps, chacun sous le groupe de son message.
+    expect(page.formGroups.flatMap((g) => g.fields.map((f) => f.key))).toEqual(keys);
     for (const k of keys) {
-      expect(html, k).toContain(`:aria-invalid="fieldInvalid.${k}"`);
-      expect(html, k).toContain(`:aria-describedby="fieldDescribedBy.${k}"`);
+      const owner = page.formGroups.filter((g) => g.fields.some((f) => f.key === k));
+      expect(owner, k).toHaveLength(1);
+      page.fNeck = page.fShoulders = page.fChest = page.fWaist = page.fHips = null;
+      page.fLeftBicep = page.fRightBicep = page.fLeftThigh = page.fRightThigh = null;
+      page.fLeftCalf = page.fRightCalf = null;
+      const prop = owner[0]!.fields.find((f) => f.key === k)!.prop;
+      (page as unknown as Record<string, unknown>)[prop] = 9999;
+      expect(page.issueGroup, k).toBe(owner[0]!.id);
+      expect(page.fieldInvalid[k as 'neck'], k).toBe('true');
+      expect(page.fieldDescribedBy[k as 'neck'], k).toBe(`m-issue-${owner[0]!.id}`);
     }
-    for (const g of ['upper', 'arms', 'trunk', 'legs']) {
-      expect(html, g).toMatch(new RegExp(`id="m-issue-${g}"[^>]*x-show="issueGroup === '${g}'"`));
-    }
+    expect(page.formGroups.map((g) => g.id)).toEqual(['upper', 'arms', 'trunk', 'legs']);
   });
 });

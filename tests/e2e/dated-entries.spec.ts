@@ -149,7 +149,7 @@ test.describe('Mensurations datées', () => {
   }) => {
     await goto(page, '/mensurations');
     const date = page.getByLabel('Date des mesures');
-    const waist = page.locator('input[x-model\\.number="fWaist"]');
+    const waist = page.locator('#f-mensurations-6'); // Taille (formulaire itéré)
     const save = page.getByRole('button', { name: 'Enregistrer les mensurations' });
     const today = await localDay(page, 0);
 
@@ -174,7 +174,7 @@ test.describe('Mensurations datées', () => {
 
     // Même date qu'une mesure existante : confirmation « Compléter ».
     await date.fill(await localDay(page, -10));
-    await page.locator('input[x-model\\.number="fChest"]').fill('100');
+    await page.locator('#f-mensurations-3').fill('100'); // Poitrine
     await save.click();
     await page.getByRole('button', { name: 'Compléter' }).click();
     await expect(rows).toHaveCount(2);

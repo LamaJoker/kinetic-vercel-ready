@@ -3,10 +3,12 @@
  *
  * Avec la démo (5 dates de mensurations, pesées tous les 2 jours) :
  *   1. une date se déplie : toutes les mesures du jour, écart avec la précédente,
- *      poids et masse grasse de la pesée du jour ; Modifier / Supprimer restent ;
+ *      poids et masse grasse de la pesée du jour ; Modifier / Supprimer derrière « Modifier » ;
  *   2. plus de limite silencieuse : 30 dates puis « Tout afficher (N) » ;
  *   3. l'historique de la mesure active suit le choix de la mesure ;
- *   4. accessibilité (axe, contrastes compris) en sombre et en clair.
+ *   4. accessibilité (axe, contrastes compris) en sombre et en clair ;
+ *   5. saisie rapide (tuile → courbe, « Reprendre mes dernières valeurs », − / +),
+ *      comparaison de deux dates.
  */
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
@@ -116,7 +118,13 @@ test.describe('Mensurations : historique détaillé', () => {
     await expect(panel.locator('dt', { hasText: /^Poids$/ }).locator('..')).toContainText(
       /\d+(,\d)? kg/,
     );
-    // Modifier / Supprimer restent sur la ligne.
+    // Modifier / Supprimer derrière « Modifier » (comme Poids) : le résumé garde la largeur.
+    await expect(
+      days(page)
+        .nth(0)
+        .getByRole('button', { name: /^Modifier les mesures du / }),
+    ).toBeHidden();
+    await page.getByRole('button', { name: 'Modifier', exact: true }).click();
     await expect(
       days(page)
         .nth(0)
@@ -175,7 +183,7 @@ test.describe('Mensurations : historique détaillé', () => {
     test.setTimeout(150_000);
     const errors = await openDemoMensurations(page);
     const date = page.getByLabel('Date des mesures');
-    const waist = page.locator('input[x-model\\.number="fWaist"]');
+    const waist = page.locator('#f-mensurations-6'); // Taille (formulaire itéré)
     const save = page.getByRole('button', { name: 'Enregistrer les mensurations' });
     // Démo : 5 dates (0, 14, 28, 42, 56 jours) ; 26 de plus → 31.
     const offsets = Array.from({ length: 27 }, (_, i) => -(i + 1)).filter((d) => d !== -14);
@@ -236,6 +244,118 @@ test.describe('Mensurations : historique détaillé', () => {
   });
 });
 
+test.describe('Mensurations : saisie rapide, comparaison', () => {
+  test('toucher la tuile Taille amène sa courbe à l’écran, et le choix est retenu', async ({
+    page,
+  }) => {
+    const errors = await openDemoMensurations(page);
+    const tile = page.getByRole('button', { name: /^Taille/ }).first();
+    await tile.scrollIntoViewIfNeeded();
+    await expect(page.locator('#mens-active-title')).not.toBeInViewport();
+    await tile.click();
+    await expect(page.locator('#mens-active-title')).toHaveText('Taille');
+    await expect(page.locator('#mens-active-title')).toBeInViewport();
+    // Lisible, pas sous la barre compacte : au centre du titre, c'est bien le titre.
+    await expect
+      .poll(() =>
+        page.locator('#mens-active-title').evaluate((h) => {
+          const r = h.getBoundingClientRect();
+          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return !!hit && (hit === h || h.contains(hit));
+        }),
+      )
+      .toBe(true);
+    await expect(tile).toHaveAttribute('aria-pressed', 'true');
+    // Écarts des tuiles : la période est dite.
+    await expect(page.getByText('Écart sur 90 j')).toBeVisible();
+    // Dernière mesure de la démo : aujourd'hui ; pas de rappel.
+    await expect(page.getByText("Dernière mesure aujourd'hui")).toBeVisible();
+    await expect(page.getByText("C'est le moment de te mesurer")).toBeHidden();
+    // Réouverture : la zone retenue (préférence de l'appareil).
+    await page.reload();
+    await waitForApp(page);
+    await expect(page.locator('#mens-active-title')).toHaveText('Taille');
+    expect(errors).toEqual([]);
+  });
+
+  test('« + Mesures », « Reprendre mes dernières valeurs », − 0,5 cm, puis Enregistrer', async ({
+    page,
+  }) => {
+    const errors = await openDemoMensurations(page);
+    await page.getByRole('button', { name: '+ Mesures' }).click();
+    const neck = page.locator('#f-mensurations-1');
+    await expect(neck).toBeFocused();
+    await expect(neck).toBeInViewport();
+
+    const waist = page.locator('#f-mensurations-6');
+    // Placeholder marqué « préc. » : ne se confond pas avec une saisie.
+    await expect(waist).toHaveAttribute('placeholder', 'préc. 82,2');
+    // Déjà tapé avant « Reprendre » : gardé.
+    await neck.fill('39.5');
+    await page.getByRole('button', { name: 'Reprendre mes dernières valeurs' }).click();
+    await expect(neck).toHaveValue('39.5');
+    await expect(waist).toHaveValue('82.2');
+    // Jamais mesurés dans la démo : vides, « Optionnel ».
+    const calf = page.locator('#f-mensurations-10');
+    await expect(calf).toHaveValue('');
+    await expect(calf).toHaveAttribute('placeholder', 'Optionnel');
+    await page.getByRole('button', { name: 'Diminuer la taille de 0,5 cm' }).click();
+    await expect(waist).toHaveValue('81.7');
+    // Jamais mesuré, champ vide : − / + inactifs (partir de 0 n'a pas de sens).
+    const calfPlus = page.getByRole('button', { name: 'Augmenter le mollet gauche de 0,5 cm' });
+    await expect(calfPlus).toBeDisabled();
+    await calf.fill('38');
+    await expect(calfPlus).toBeEnabled();
+    await calfPlus.click();
+    await expect(calf).toHaveValue('38.5');
+    await page.getByRole('button', { name: 'Diminuer le mollet gauche de 0,5 cm' }).click();
+    await expect(calf).toHaveValue('38');
+    // Saisie au dixième acceptée (step 0,1).
+    await page.locator('#f-mensurations-3').fill('102.7');
+    expect(
+      await page
+        .locator('#f-mensurations-3')
+        .evaluate((el) => (el as HTMLInputElement).validity.valid),
+    ).toBe(true);
+
+    await page.getByRole('button', { name: 'Enregistrer les mensurations' }).click();
+    // Démo : des mesures existent déjà aujourd'hui → confirmation, sans « .. ».
+    const merge = page.getByText(/^Des mesures existent déjà le .+ Les compléter \?/);
+    await expect(merge).toBeVisible();
+    expect(await merge.textContent()).not.toContain('..');
+    await page.getByRole('button', { name: 'Compléter' }).click();
+    await expect(waist).toHaveValue('');
+    await expect(metricHistory(page).first()).toContainText('102,7 cm');
+    await toggleOf(page, 0).click();
+    const panel = days(page).nth(0);
+    await expect(panel.locator('dt', { hasText: /^Taille$/ }).locator('..')).toContainText(
+      '81,7 cm',
+    );
+    expect(errors).toEqual([]);
+  });
+
+  test('comparer deux dates en 2 gestes : zone par zone, puis le poids', async ({ page }) => {
+    const errors = await openDemoMensurations(page);
+    const compare = page.locator('dl[data-compare]');
+    await compare.scrollIntoViewIfNeeded();
+    const from = page.locator('#f-mens-cmp-from'); // « Avant »
+    const to = page.locator('#f-mens-cmp-to'); // « Après »
+    // Par défaut : il y a ~30 jours (démo : 28 j) → dernière mesure.
+    await expect(to).toHaveValue(await localDay(page, 0));
+    await expect(from).toHaveValue(await localDay(page, -28));
+    const waist = compare.locator('dt', { hasText: /^Taille$/ }).locator('..');
+    await expect(waist).toContainText(/→ 82,2 cm/);
+    await expect(waist).toContainText(/\d+,\d → 82,2 cm\s*[−+]\d+,\d cm/);
+    await expect(compare.locator('dt', { hasText: /^Poids$/ }).locator('..')).toContainText(
+      /\d+(,\d)? → \d+(,\d)? kg/,
+    );
+    // Geste 1 et 2 : ouvrir « Avant », choisir la première mesure (il y a 56 jours).
+    await from.selectOption(await localDay(page, -56));
+    await expect(waist).toContainText('−2,4 cm');
+    expect(errors).toEqual([]);
+  });
+});
+
 test.describe('Mensurations : accessibilité de l’historique', () => {
   for (const theme of ['dark', 'light'] as const) {
     test(`axe sans violation grave, contrastes compris (${theme})`, async ({ page }) => {
@@ -248,6 +368,14 @@ test.describe('Mensurations : accessibilité de l’historique', () => {
       await toggleOf(page, 1).click();
       await expect(metricHistory(page)).toHaveCount(5);
       await expectNoSeriousAxe(page, ['section[aria-labelledby="mens-active-title"]', 'ul.k-list']);
+      // Comparer (menus de dates), guide « Comment mesurer » ouvert, − / + du formulaire.
+      await page.getByText('Comment mesurer').click();
+      await expect(page.getByText("Cou : juste sous la pomme d'Adam.")).toBeVisible();
+      await expectNoSeriousAxe(page, [
+        'section[aria-labelledby="mens-compare-title"]',
+        'details',
+        '#mens-form + div',
+      ]);
     });
   }
 });

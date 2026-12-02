@@ -143,6 +143,20 @@ test.describe('Parcours fonctionnels', () => {
     await expect(page.getByText('81,4 kg').first()).toBeVisible();
   });
 
+  test('mensurations : − / + par 0,5 cm puis enregistrer l ajoute à l historique', async ({
+    page,
+  }) => {
+    await goto(page, '/mensurations');
+    const waist = page.locator('#f-mensurations-6');
+    await waist.fill('84.6');
+    await page.getByRole('button', { name: 'Augmenter la taille de 0,5 cm' }).click();
+    await expect(waist).toHaveValue('85.1');
+    await page.getByRole('button', { name: 'Enregistrer les mensurations' }).click();
+    await expect(page.locator('ul.k-list li')).toHaveCount(1);
+    await expect(page.locator('ul.k-list li').first()).toContainText('Taille 85,1');
+    await expect(page.getByText("Dernière mesure aujourd'hui")).toBeVisible();
+  });
+
   test('chargement de barre : 140 kg dessine 3 disques par côté', async ({ page }) => {
     await goto(page, '/plates');
     await page.locator('input[x-model\\.number="targetKg"]').fill('140');

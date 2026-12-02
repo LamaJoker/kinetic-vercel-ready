@@ -1,5 +1,5 @@
 /**
- * Onglet « Corps » : sous-navigation Poids | Mensurations en haut des deux pages.
+ * Onglet « Corps » : sous-navigation Poids | Mensurations | Photos en haut des trois pages.
  * L'onglet Corps de la barre du bas ouvre /bodyweight ; avant ce garde-fou, le seul
  * lien vers /mensurations disparaissait dès qu'une estimation de masse grasse existait.
  */
@@ -32,8 +32,9 @@ describe('sous-navigation de l’onglet Corps', () => {
   for (const [page, active] of [
     ['bodyweight.html', '/bodyweight'],
     ['mensurations.html', '/mensurations'],
+    ['photos.html', '/photos'],
   ] as const) {
-    it(`${page} : liens Poids | Mensurations, ${active} marqué page courante`, () => {
+    it(`${page} : liens Poids | Mensurations | Photos, ${active} marqué page courante`, () => {
       const html = read(page);
       const nav = subnav(html);
       expect(nav).toContain('class="k-seg k-seg-nav');
@@ -41,6 +42,7 @@ describe('sous-navigation de l’onglet Corps', () => {
       expect(l.map((x) => [x.href, x.text])).toEqual([
         ['/bodyweight', 'Poids'],
         ['/mensurations', 'Mensurations'],
+        ['/photos', 'Photos'],
       ]);
       for (const x of l) {
         expect(x.current, x.href).toBe(x.href === active ? 'page' : null);
@@ -55,6 +57,37 @@ describe('sous-navigation de l’onglet Corps', () => {
     const html = read('mensurations.html');
     expect(html).not.toContain('class="k-back"');
     expect(html).toMatch(/<h1[^>]*data-large-title[^>]*>\s*Mensurations\s*<\/h1>/);
+  });
+
+  it('Photos de progrès fait partie de Corps : pas de retour vers le Profil, même nom partout', () => {
+    const html = read('photos.html');
+    expect(html).not.toContain('class="k-back"');
+    expect(html).toMatch(/<h1[^>]*data-large-title[^>]*>\s*Photos de progrès\s*<\/h1>/);
+    expect(read('profile.html')).toMatch(/href="\/photos"[\s\S]*?>Photos de progrès</);
+    expect(read('mensurations.html')).toMatch(/>Photos de progrès<\/h2>/);
+  });
+
+  it('l’onglet Corps de la barre du bas reste allumé sur Poids, Mensurations et Photos', async () => {
+    const { isBodyTab, navDirection } = await import('../../apps/web/src/lib/nav-motion');
+    for (const p of ['/bodyweight', '/mensurations', '/photos', '/photos/', '/photos?x=1']) {
+      expect(isBodyTab(p), p).toBe(true);
+    }
+    for (const p of ['/', '/profile', '/records', '/photo']) expect(isBodyTab(p), p).toBe(false);
+    // D'un segment à l'autre : fondu d'onglet dans les deux sens (pas de glissé « en avant »).
+    expect(navDirection('/bodyweight', '/photos', 'push')).toBe('tab');
+    expect(navDirection('/photos', '/mensurations', 'push')).toBe('tab');
+    // Depuis le Profil : changement d'onglet vers Corps (fondu), comme la barre du bas
+    // qui allume « Corps » ; le retour se fait par l'onglet Profil, pas de bouton retour.
+    expect(navDirection('/profile', '/photos', 'push')).toBe('tab');
+    expect(navDirection('/photos', '/profile', 'push')).toBe('tab');
+    // Page racine de l'onglet : pas de « balayage retour » vers une page masquée.
+    const { isRootTab } = await import('../../apps/web/src/lib/nav-motion');
+    expect(isRootTab('/photos')).toBe(true);
+    // Une page poussée depuis Photos (ex. réglages) reste un glissé.
+    expect(navDirection('/photos', '/records', 'push')).toBe('forward');
+    const main = readFileSync(resolve(__dirname, '../../apps/web/src/main.ts'), 'utf8');
+    expect(main).toContain('return isBodyTab(this.currentPath);');
+    expect(main).toContain('if (isBodyTab(p)) return 2;');
   });
 
   it('la carte masse grasse garde un lien vers les mensurations quand une estimation existe', () => {
@@ -73,9 +106,10 @@ describe('sous-navigation de l’onglet Corps', () => {
     expect(withEstimate).toContain('x-show="issue"');
   });
 
-  it('segments-liens : deux segments, pastille sur le 2e quand il est actif, cibles de 44 px', () => {
-    expect(CSS).toMatch(/\.k-seg-nav \{\s*--k-seg-n: 2;/);
+  it('segments-liens : trois segments, pastille sur le 2e ou le 3e quand il est actif, cibles de 44 px', () => {
+    expect(CSS).toMatch(/\.k-seg-nav \{\s*--k-seg-n: 3;/);
     expect(CSS).toMatch(/\.k-seg-nav:has\(> a:nth-of-type\(2\)\.on\) \{\s*--k-seg-i: 1;/);
+    expect(CSS).toMatch(/\.k-seg-nav:has\(> a:nth-of-type\(3\)\.on\) \{\s*--k-seg-i: 2;/);
     expect(CSS).toMatch(/\.k-seg-nav > \.k-seg-item \{[^}]*min-height: 2\.75rem;/);
   });
 });

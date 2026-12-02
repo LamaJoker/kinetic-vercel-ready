@@ -199,6 +199,9 @@
   height: 2.75rem;
   width: 2.75rem;
 }
+.k-step-btn:disabled {
+  opacity: 0.35;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .k-scrub-layer,

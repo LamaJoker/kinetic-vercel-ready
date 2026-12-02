@@ -9,21 +9,26 @@
     </div>
   </div>
 
-  <!-- Sous-navigation de l'onglet Corps (même bloc dans bodyweight.html) -->
+  <!-- Sous-navigation de l'onglet Corps (même bloc dans bodyweight.html et photos.html) -->
   <nav aria-label="Corps" class="k-seg k-seg-nav mb-4">
     <a href="/bodyweight" class="k-seg-item">Poids</a>
     <a href="/mensurations" class="k-seg-item on" aria-current="page">Mensurations</a>
+    <a href="/photos" class="k-seg-item">Photos</a>
   </nav>
 
   <!-- Mesure active : valeur, évolution, période, courbe -->
-  <section class="k-hero k-enter mb-8" aria-labelledby="mens-active-title">
+  <section class="k-hero k-enter mb-3" aria-labelledby="mens-active-title">
     <div class="flex items-center gap-2">
       <span
         class="w-2.5 h-2.5 rounded-full flex-shrink-0"
         :style="metricDot(activeMetric)"
         aria-hidden="true"
       ></span>
-      <h2 id="mens-active-title" class="k-card-title" x-text="$num.loc(activeMetricDef.label)"></h2>
+      <h2
+        id="mens-active-title"
+        class="k-card-title scroll-mt-[calc(env(safe-area-inset-top)+3.5rem)]"
+        x-text="$num.loc(activeMetricDef.label)"
+      ></h2>
     </div>
 
     <p class="k-stat text-[3.5rem] tracking-tight mt-3">
@@ -59,8 +64,16 @@
     <p
       class="text-sm text-gray-400 mt-2"
       x-show="metricDelta(activeMetric) === null"
-      x-text="$num.loc(currentValue(activeMetric) !== null ? 'Dernière valeur relevée' : 'Pas encore mesuré')"
+      x-text="lastValueText"
     ></p>
+    <!-- Dernière mesure et rappel (2 ou 4 semaines : choix « Rappel » du formulaire, sous la date) -->
+    <p x-show="lastMeasuredText" class="text-sm text-gray-400 mt-2" x-text="lastMeasuredText"></p>
+    <p x-show="due.due" class="flex flex-wrap items-center gap-x-2 text-sm">
+      <span class="font-semibold text-kinetic-neon">C'est le moment de te mesurer</span>
+      <button type="button" class="k-link text-sm min-h-11" @click="startEntry()">
+        Saisir mes mesures
+      </button>
+    </p>
 
     <!-- Période -->
     <div class="k-seg mt-4" role="group" aria-label="Période affichée">
@@ -111,7 +124,7 @@
         <div class="rounded-2xl bg-kinetic-elevated/60 px-3 py-2.5">
           <dt class="text-xs font-medium text-gray-400">Départ</dt>
           <dd
-            class="text-base font-bold text-white tabular-nums mt-0.5"
+            class="text-base font-bold text-white tabular-nums whitespace-nowrap mt-0.5"
             x-text="chartStats.start"
           ></dd>
         </div>
@@ -121,7 +134,7 @@
             x-text="$num.loc(metricDelta(activeMetric) >= 0 ? 'Plus haut' : 'Plus bas')"
           ></dt>
           <dd
-            class="text-base font-bold text-white tabular-nums mt-0.5"
+            class="text-base font-bold text-white tabular-nums whitespace-nowrap mt-0.5"
             x-text="$num.loc(metricDelta(activeMetric) >= 0 ? chartStats.max : chartStats.min)"
           ></dd>
         </div>
@@ -176,6 +189,9 @@
       x-text="activeHistoryAllLabel"
     ></button>
   </section>
+
+  <!-- Saisie en un geste : amène le premier champ à l'écran, clavier ouvert -->
+  <button type="button" class="k-btn-2 mb-8" @click="startEntry()">+ Mesures</button>
 
   <!-- Masse grasse estimée (méthode US Navy) — components/body-fat.ts -->
   <section
@@ -273,13 +289,16 @@
     </p>
   </section>
 
-  <!-- Toutes les mesures : choix de la courbe -->
-  <h2 class="k-section mb-2.5">Toutes les mesures</h2>
+  <!-- Toutes les mesures : choix de la courbe (ordre du corps, de haut en bas) -->
+  <div class="flex items-baseline justify-between mb-2.5">
+    <h2 class="k-section">Toutes les mesures</h2>
+    <span class="text-xs text-gray-500" x-text="tilesPeriodLabel"></span>
+  </div>
   <div class="grid grid-cols-3 gap-2 mb-8 k-stagger">
     <template x-for="m in metrics" :key="m.key">
       <button
         type="button"
-        @click="activeMetric = m.key"
+        @click="selectMetric(m.key)"
         :aria-pressed="activeMetric === m.key"
         class="k-press rounded-2xl bg-kinetic-surface px-3 py-2.5 min-h-[4.75rem] text-left"
         :class="activeMetric === m.key ? 'ring-2 ring-kinetic-neon' : ''"
@@ -312,6 +331,55 @@
       </button>
     </template>
   </div>
+
+  <!-- Comparer deux dates : zone par zone, puis le poids de chaque jour -->
+  <h2 id="mens-compare-title" class="k-section mb-2.5">Comparer</h2>
+  <p x-show="compareDates.length < 2" class="k-empty mb-8">
+    Enregistre des mesures à 2 dates différentes pour les comparer.
+  </p>
+  <section x-show="compareDates.length >= 2" class="mb-8" aria-labelledby="mens-compare-title">
+    <div class="k-list">
+      <label for="f-mens-cmp-from" class="k-row cursor-pointer">
+        <span class="text-base text-white flex-1 min-w-0">Avant</span>
+        <select
+          id="f-mens-cmp-from"
+          x-model="cmpFrom"
+          class="appearance-none bg-transparent text-right text-base text-white py-1 tabular-nums focus:outline-none cursor-pointer"
+        >
+          <template x-for="d in compareDates" :key="d.v">
+            <option :value="d.v" :selected="d.v === cmpFrom" x-text="d.l"></option>
+          </template>
+        </select>
+      </label>
+      <label for="f-mens-cmp-to" class="k-row cursor-pointer">
+        <span class="text-base text-white flex-1 min-w-0">Après</span>
+        <select
+          id="f-mens-cmp-to"
+          x-model="cmpTo"
+          class="appearance-none bg-transparent text-right text-base text-white py-1 tabular-nums focus:outline-none cursor-pointer"
+        >
+          <template x-for="d in compareDates" :key="d.v">
+            <option :value="d.v" :selected="d.v === cmpTo" x-text="d.l"></option>
+          </template>
+        </select>
+      </label>
+    </div>
+    <dl x-show="compareRows.length > 0" class="grid grid-cols-2 gap-2 mt-3" data-compare>
+      <template x-for="row in compareRows" :key="row.key">
+        <div class="rounded-2xl bg-kinetic-elevated/60 px-3 py-2.5">
+          <dt class="text-xs font-medium text-gray-400" x-text="row.label"></dt>
+          <dd
+            class="text-base font-bold text-white tabular-nums mt-0.5"
+            x-text="$num.loc(row.value)"
+          ></dd>
+          <dd class="text-[11px] text-gray-400 tabular-nums" x-text="$num.loc(row.delta)"></dd>
+        </div>
+      </template>
+    </dl>
+    <p x-show="compareRows.length === 0" class="k-caption mt-2">
+      Aucune zone mesurée à ces deux dates.
+    </p>
+  </section>
 
   <!-- Formulaire d'enregistrement / modification -->
   <div id="mens-form" class="flex items-baseline justify-between mb-2.5 scroll-mt-4">
@@ -347,240 +415,114 @@
       Choisis une date passée pour compléter ton historique : les autres dates ne changent pas.
     </p>
 
-    <!-- Haut du corps -->
-    <p class="k-caption mb-1.5">Haut du corps</p>
-    <div class="k-list mb-5">
-      <label for="f-mensurations-1" class="k-row cursor-text">
-        <span class="flex-1 text-base text-white">Cou</span>
-        <input
-          id="f-mensurations-1"
-          type="number"
-          inputmode="decimal"
-          x-model.number="fNeck"
-          :aria-invalid="fieldInvalid.neck"
-          :aria-describedby="fieldDescribedBy.neck"
-          min="20"
-          max="70"
-          step="0.5"
-          :placeholder="formatCm(currentValue('neck'))"
-          class="w-20 bg-transparent text-right text-base text-white tabular-nums placeholder:text-gray-500 caret-kinetic-neon focus:outline-none"
-        />
-        <span class="text-base text-gray-500">cm</span>
-      </label>
-      <label for="f-mensurations-2" class="k-row cursor-text">
-        <span class="flex-1 text-base text-white">Épaules</span>
-        <input
-          id="f-mensurations-2"
-          type="number"
-          inputmode="decimal"
-          x-model.number="fShoulders"
-          :aria-invalid="fieldInvalid.shoulders"
-          :aria-describedby="fieldDescribedBy.shoulders"
-          min="70"
-          max="170"
-          step="0.5"
-          :placeholder="formatCm(currentValue('shoulders'))"
-          class="w-20 bg-transparent text-right text-base text-white tabular-nums placeholder:text-gray-500 caret-kinetic-neon focus:outline-none"
-        />
-        <span class="text-base text-gray-500">cm</span>
-      </label>
-      <label for="f-mensurations-3" class="k-row cursor-text">
-        <span class="flex-1 text-base text-white">Poitrine</span>
-        <input
-          id="f-mensurations-3"
-          type="number"
-          inputmode="decimal"
-          x-model.number="fChest"
-          :aria-invalid="fieldInvalid.chest"
-          :aria-describedby="fieldDescribedBy.chest"
-          min="50"
-          max="160"
-          step="0.5"
-          :placeholder="formatCm(currentValue('chest'))"
-          class="w-20 bg-transparent text-right text-base text-white tabular-nums placeholder:text-gray-500 caret-kinetic-neon focus:outline-none"
-        />
-        <span class="text-base text-gray-500">cm</span>
-      </label>
+    <!-- Rappel de mesure, propre à cet appareil -->
+    <div class="flex items-center gap-3 mb-5">
+      <span id="mens-remind-label" class="text-sm text-gray-400 flex-shrink-0">Rappel</span>
+      <div class="k-seg flex-1" role="group" aria-labelledby="mens-remind-label">
+        <template x-for="r in remindChoices" :key="r.v">
+          <button
+            type="button"
+            class="k-seg-item"
+            @click="setRemind(r.v)"
+            :aria-pressed="remindDays === r.v"
+            x-text="r.l"
+          ></button>
+        </template>
+      </div>
     </div>
-    <p
-      id="m-issue-upper"
-      x-show="issueGroup === 'upper'"
-      class="k-caption -mt-3 mb-5 !text-kinetic-coral"
-      role="alert"
-      x-text="measureIssue"
-    ></p>
 
-    <!-- Bras -->
-    <p class="k-caption mb-1.5">Bras</p>
-    <div class="k-list mb-5">
-      <label for="f-mensurations-4" class="k-row cursor-text">
-        <span class="flex-1 text-base text-white">Bras gauche</span>
-        <input
-          id="f-mensurations-4"
-          type="number"
-          inputmode="decimal"
-          x-model.number="fLeftBicep"
-          :aria-invalid="fieldInvalid.leftBicep"
-          :aria-describedby="fieldDescribedBy.leftBicep"
-          min="15"
-          max="65"
-          step="0.5"
-          :placeholder="formatCm(currentValue('leftBicep'))"
-          class="w-20 bg-transparent text-right text-base text-white tabular-nums placeholder:text-gray-500 caret-kinetic-neon focus:outline-none"
-        />
-        <span class="text-base text-gray-500">cm</span>
-      </label>
-      <label for="f-mensurations-5" class="k-row cursor-text">
-        <span class="flex-1 text-base text-white">Bras droit</span>
-        <input
-          id="f-mensurations-5"
-          type="number"
-          inputmode="decimal"
-          x-model.number="fRightBicep"
-          :aria-invalid="fieldInvalid.rightBicep"
-          :aria-describedby="fieldDescribedBy.rightBicep"
-          min="15"
-          max="65"
-          step="0.5"
-          :placeholder="formatCm(currentValue('rightBicep'))"
-          class="w-20 bg-transparent text-right text-base text-white tabular-nums placeholder:text-gray-500 caret-kinetic-neon focus:outline-none"
-        />
-        <span class="text-base text-gray-500">cm</span>
-      </label>
-    </div>
-    <p
-      id="m-issue-arms"
-      x-show="issueGroup === 'arms'"
-      class="k-caption -mt-3 mb-5 !text-kinetic-coral"
-      role="alert"
-      x-text="measureIssue"
-    ></p>
+    <!-- Comment mesurer : mêmes repères à chaque fois -->
+    <details class="group mb-3 rounded-xl bg-kinetic-elevated">
+      <summary
+        class="flex min-h-11 items-center gap-2 px-3.5 py-2.5 cursor-pointer list-none rounded-xl [&::-webkit-details-marker]:hidden"
+      >
+        <span class="text-sm font-semibold text-white">Comment mesurer</span>
+        <svg
+          class="ml-auto h-4 w-4 flex-shrink-0 text-gray-500 transition-transform group-open:rotate-180"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" />
+        </svg>
+      </summary>
+      <div class="px-3.5 pb-3.5 text-sm text-gray-400 text-pretty">
+        <p>Mesure-toi au même moment de la journée, idéalement le matin à jeun.</p>
+        <p class="mt-1">Ruban à plat sur la peau, bien droit, sans serrer.</p>
+        <p class="mt-1">Cou : juste sous la pomme d'Adam.</p>
+        <p class="mt-1">Poitrine : sous les aisselles, bras le long du corps.</p>
+        <p class="mt-1">Bras : détendu, au plus large du biceps.</p>
+        <p class="mt-1" x-text="waistHowTo"></p>
+        <p class="mt-1">Hanches, cuisses, mollets : au plus large, debout, pieds joints.</p>
+      </div>
+    </details>
 
-    <!-- Taille et hanches -->
-    <p class="k-caption mb-1.5">Taille (au nombril) et hanches</p>
-    <div class="k-list mb-5">
-      <label for="f-mensurations-6" class="k-row cursor-text">
-        <span class="flex-1 text-base text-white">Taille</span>
-        <input
-          id="f-mensurations-6"
-          type="number"
-          inputmode="decimal"
-          x-model.number="fWaist"
-          :aria-invalid="fieldInvalid.waist"
-          :aria-describedby="fieldDescribedBy.waist"
-          min="40"
-          max="160"
-          step="0.5"
-          :placeholder="formatCm(currentValue('waist'))"
-          class="w-20 bg-transparent text-right text-base text-white tabular-nums placeholder:text-gray-500 caret-kinetic-neon focus:outline-none"
-        />
-        <span class="text-base text-gray-500">cm</span>
-      </label>
-      <label for="f-mensurations-7" class="k-row cursor-text">
-        <span class="flex-1 text-base text-white">Hanches</span>
-        <input
-          id="f-mensurations-7"
-          type="number"
-          inputmode="decimal"
-          x-model.number="fHips"
-          :aria-invalid="fieldInvalid.hips"
-          :aria-describedby="fieldDescribedBy.hips"
-          min="50"
-          max="170"
-          step="0.5"
-          :placeholder="formatCm(currentValue('hips'))"
-          class="w-20 bg-transparent text-right text-base text-white tabular-nums placeholder:text-gray-500 caret-kinetic-neon focus:outline-none"
-        />
-        <span class="text-base text-gray-500">cm</span>
-      </label>
-    </div>
-    <p
-      id="m-issue-trunk"
-      x-show="issueGroup === 'trunk'"
-      class="k-caption -mt-3 mb-5 !text-kinetic-coral"
-      role="alert"
-      x-text="measureIssue"
-    ></p>
+    <button
+      type="button"
+      x-show="entries.length > 0 && !editingId"
+      class="k-btn-2 mb-5"
+      @click="prefillLast()"
+    >
+      Reprendre mes dernières valeurs
+    </button>
 
-    <!-- Jambes -->
-    <p class="k-caption mb-1.5">Jambes</p>
-    <div class="k-list mb-5">
-      <label for="f-mensurations-8" class="k-row cursor-text">
-        <span class="flex-1 text-base text-white">Cuisse gauche</span>
-        <input
-          id="f-mensurations-8"
-          type="number"
-          inputmode="decimal"
-          x-model.number="fLeftThigh"
-          :aria-invalid="fieldInvalid.leftThigh"
-          :aria-describedby="fieldDescribedBy.leftThigh"
-          min="25"
-          max="100"
-          step="0.5"
-          :placeholder="formatCm(currentValue('leftThigh'))"
-          class="w-20 bg-transparent text-right text-base text-white tabular-nums placeholder:text-gray-500 caret-kinetic-neon focus:outline-none"
-        />
-        <span class="text-base text-gray-500">cm</span>
-      </label>
-      <label for="f-mensurations-9" class="k-row cursor-text">
-        <span class="flex-1 text-base text-white">Cuisse droite</span>
-        <input
-          id="f-mensurations-9"
-          type="number"
-          inputmode="decimal"
-          x-model.number="fRightThigh"
-          :aria-invalid="fieldInvalid.rightThigh"
-          :aria-describedby="fieldDescribedBy.rightThigh"
-          min="25"
-          max="100"
-          step="0.5"
-          :placeholder="formatCm(currentValue('rightThigh'))"
-          class="w-20 bg-transparent text-right text-base text-white tabular-nums placeholder:text-gray-500 caret-kinetic-neon focus:outline-none"
-        />
-        <span class="text-base text-gray-500">cm</span>
-      </label>
-      <label for="f-mensurations-10" class="k-row cursor-text">
-        <span class="flex-1 text-base text-white">Mollet gauche</span>
-        <input
-          id="f-mensurations-10"
-          type="number"
-          inputmode="decimal"
-          x-model.number="fLeftCalf"
-          :aria-invalid="fieldInvalid.leftCalf"
-          :aria-describedby="fieldDescribedBy.leftCalf"
-          min="15"
-          max="65"
-          step="0.5"
-          :placeholder="formatCm(currentValue('leftCalf'))"
-          class="w-20 bg-transparent text-right text-base text-white tabular-nums placeholder:text-gray-500 caret-kinetic-neon focus:outline-none"
-        />
-        <span class="text-base text-gray-500">cm</span>
-      </label>
-      <label for="f-mensurations-11" class="k-row cursor-text">
-        <span class="flex-1 text-base text-white">Mollet droit</span>
-        <input
-          id="f-mensurations-11"
-          type="number"
-          inputmode="decimal"
-          x-model.number="fRightCalf"
-          :aria-invalid="fieldInvalid.rightCalf"
-          :aria-describedby="fieldDescribedBy.rightCalf"
-          min="15"
-          max="65"
-          step="0.5"
-          :placeholder="formatCm(currentValue('rightCalf'))"
-          class="w-20 bg-transparent text-right text-base text-white tabular-nums placeholder:text-gray-500 caret-kinetic-neon focus:outline-none"
-        />
-        <span class="text-base text-gray-500">cm</span>
-      </label>
-    </div>
-    <p
-      id="m-issue-legs"
-      x-show="issueGroup === 'legs'"
-      class="k-caption -mt-3 mb-5 !text-kinetic-coral"
-      role="alert"
-      x-text="measureIssue"
-    ></p>
+    <!-- Tours, par groupe et dans l'ordre du corps : − / + par 0,5 cm (unité dans l'intertitre) -->
+    <template x-for="g in formGroups" :key="g.id">
+      <div>
+        <p class="k-caption mb-1.5" x-text="groupLabel(g.id)"></p>
+        <div class="k-list mb-5">
+          <template x-for="f in g.fields" :key="f.key">
+            <div class="k-row">
+              <label :for="f.id" class="flex-1 min-w-0 pr-2 text-base text-white"
+                ><span x-text="f.label"></span><span class="sr-only"> en cm</span></label
+              >
+              <span class="flex items-center flex-shrink-0">
+                <button
+                  type="button"
+                  x-hold="bump(f.key, -1)"
+                  :disabled="!canStep(f.key)"
+                  :aria-label="f.minus"
+                  class="k-step-btn k-step-btn-sm flex-shrink-0"
+                >
+                  −
+                </button>
+                <input
+                  :id="f.id"
+                  type="number"
+                  inputmode="decimal"
+                  x-model.number="$data[f.prop]"
+                  :aria-invalid="fieldInvalid[f.key]"
+                  :aria-describedby="fieldDescribedBy[f.key]"
+                  :min="f.min"
+                  :max="f.max"
+                  step="0.1"
+                  :placeholder="placeholderFor(f.key)"
+                  class="w-24 min-w-0 bg-transparent text-center text-base text-white tabular-nums placeholder:text-sm placeholder:text-gray-500 caret-kinetic-neon focus:outline-none"
+                />
+                <button
+                  type="button"
+                  x-hold="bump(f.key, 1)"
+                  :disabled="!canStep(f.key)"
+                  :aria-label="f.plus"
+                  class="k-step-btn k-step-btn-sm flex-shrink-0"
+                >
+                  +
+                </button>
+              </span>
+            </div>
+          </template>
+        </div>
+        <p
+          :id="'m-issue-' + g.id"
+          x-show="issueGroup === g.id"
+          class="k-caption -mt-3 mb-5 !text-kinetic-coral"
+          role="alert"
+          x-text="measureIssue"
+        ></p>
+      </div>
+    </template>
 
     <!-- Note -->
     <div class="k-list mb-5">
@@ -621,11 +563,19 @@
   <!-- Historique -->
   <div class="flex items-baseline justify-between mb-2.5">
     <h2 class="k-section">Historique</h2>
-    <span
-      x-show="entries.length > 0"
-      class="text-xs text-gray-500 tabular-nums"
-      x-text="$plural(entries.length, 'entrée')"
-    ></span>
+    <div x-show="entries.length > 0" class="flex items-baseline gap-3">
+      <span
+        class="text-xs text-gray-500 tabular-nums"
+        x-text="$plural(entries.length, 'entrée')"
+      ></span>
+      <!-- Modifier / supprimer derrière « Modifier » (comme Poids) : le résumé garde la largeur -->
+      <button
+        type="button"
+        class="k-link text-sm"
+        @click="listEditing = !listEditing"
+        x-text="listEditing ? 'OK' : 'Modifier'"
+      ></button>
+    </div>
   </div>
 
   <template x-if="entries.length === 0">
@@ -678,6 +628,7 @@
           </button>
           <button
             type="button"
+            x-show="listEditing"
             @click="startEdit(day.entry)"
             class="-my-1.5 flex-shrink-0 w-11 h-11 inline-flex items-center justify-center rounded-full text-gray-500 transition active:scale-90 active:text-white hover:text-white"
             :aria-label="'Modifier les mesures du ' + formatDate(day.date)"
@@ -699,6 +650,7 @@
           </button>
           <button
             type="button"
+            x-show="listEditing"
             @click="removeEntry(day.id)"
             class="-my-1.5 flex-shrink-0 w-11 h-11 inline-flex items-center justify-center rounded-full text-gray-500 transition active:scale-90 active:text-kinetic-electric hover:text-kinetic-electric"
             :aria-label="'Supprimer les mesures du ' + formatDate(day.date)"
@@ -755,94 +707,67 @@
     x-text="showAllLabel"
   ></button>
 
-  <!-- ── Photos de progression ────────────────────────────────────────────── -->
-  <h2 class="k-section mb-2.5">Photos</h2>
-  <div class="k-list">
-    <button
-      type="button"
-      @click="showPhotos = !showPhotos"
-      :aria-expanded="showPhotos"
-      aria-controls="mens-photos-panel"
-      class="k-row"
-    >
-      <span class="k-glyph bg-kinetic-purple" aria-hidden="true">
+  <!-- Photos de progrès : sur la page Photos (avant / après) ; ici, un accès direct -->
+  <h2 class="k-section mb-2.5">Photos de progrès</h2>
+  <div class="k-list mb-3">
+    <a href="/photos" class="k-row k-row-icon">
+      <span class="k-glyph bg-kinetic-teal" aria-hidden="true">
         <svg
-          class="w-[1.125rem] h-[1.125rem]"
+          class="h-[1.125rem] w-[1.125rem]"
+          viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          viewBox="0 0 24 24"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
         >
           <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M3 9a2 2 0 012-2h1.6a2 2 0 001.7-.9l.8-1.2A2 2 0 0110.8 4h2.4a2 2 0 011.7.9l.8 1.2a2 2 0 001.7.9H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"
+            d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"
           />
-          <circle cx="12" cy="13" r="3.5" stroke-width="2" />
+          <circle cx="12" cy="13" r="3.2" />
         </svg>
       </span>
       <span class="flex-1 min-w-0">
-        <span class="block text-base text-white">Photos de progression</span>
-        <span
-          class="block text-xs text-gray-500"
-          x-text="photos.length + ' photo' + (photos.length > 1 ? 's' : '')"
-        ></span>
+        <span class="block text-base text-white">Voir et comparer</span>
+        <span class="block text-xs text-gray-500" x-text="progressPhotoText"></span>
       </span>
+      <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
+        <path
+          d="m1 1 6 6-6 6"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+    </a>
+  </div>
+
+  <!-- Anciennes photos de cette page : lecture seule (suppression possible), jamais migrées -->
+  <details x-show="photos.length > 0" class="group mb-8 rounded-xl bg-kinetic-elevated">
+    <summary
+      class="flex min-h-11 items-center gap-2 px-3.5 py-2.5 cursor-pointer list-none rounded-xl [&::-webkit-details-marker]:hidden"
+    >
+      <span class="text-sm font-semibold text-white" x-text="legacyPhotosLabel"></span>
       <svg
-        class="k-chevron transition-transform duration-200"
-        :class="showPhotos ? 'rotate-90' : ''"
-        viewBox="0 0 8 14"
+        class="ml-auto h-4 w-4 flex-shrink-0 text-gray-500 transition-transform group-open:rotate-180"
         fill="none"
         stroke="currentColor"
+        stroke-width="2.2"
+        viewBox="0 0 24 24"
         aria-hidden="true"
       >
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M1 1l6 6-6 6" />
+        <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" />
       </svg>
-    </button>
-
-    <div
-      id="mens-photos-panel"
-      x-show="showPhotos"
-      x-transition:enter="transition ease-out duration-200"
-      x-transition:enter-start="opacity-0 -translate-y-1"
-      x-transition:enter-end="opacity-100 translate-y-0"
-      class="k-row-sep relative p-4"
-    >
-      <!-- Bouton photo -->
-      <button type="button" @click="takePhoto()" :disabled="takingPhoto" class="k-btn-2 mb-4">
-        <svg
-          x-show="!takingPhoto"
-          class="w-5 h-5"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M12 5v14M5 12h14"
-          />
-        </svg>
-        <span x-show="!takingPhoto">Prendre une photo</span>
-        <span x-show="takingPhoto">Chargement…</span>
-      </button>
-
-      <!-- Galerie -->
-      <template x-if="photos.length === 0">
-        <p class="text-xs text-gray-500 text-center px-4 pb-2">
-          Prends des photos pour suivre visuellement ta progression dans le temps.
-        </p>
-      </template>
-
-      <div x-show="photos.length > 0" class="grid grid-cols-3 gap-1.5">
-        <template x-for="photo in photosDesc.slice(0, 12)" :key="photo.id">
+    </summary>
+    <div class="px-3.5 pb-3.5">
+      <div class="grid grid-cols-3 gap-1.5">
+        <template x-for="photo in photosDesc" :key="photo.id">
           <button
             type="button"
             @click="selectedPhotoId = selectedPhotoId === photo.id ? null : photo.id"
             :aria-pressed="selectedPhotoId === photo.id"
-            class="relative aspect-square rounded-xl overflow-hidden bg-kinetic-elevated transition active:scale-95 group"
+            class="relative aspect-square rounded-xl overflow-hidden bg-kinetic-surface transition active:scale-95"
             :class="selectedPhotoId !== null && selectedPhotoId !== photo.id ? 'opacity-50' : ''"
           >
             <img
@@ -850,50 +775,30 @@
               :alt="formatPhotoDate(photo.takenAt)"
               class="w-full h-full object-cover"
             />
-            <span
-              class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-1.5 pb-1 pt-4 text-left text-[11px] font-medium text-white/90 leading-none opacity-0 group-hover:opacity-100 transition-opacity"
-              :class="selectedPhotoId === photo.id ? 'opacity-100' : ''"
-              x-text="formatPhotoDate(photo.takenAt)"
-              aria-hidden="true"
-            ></span>
           </button>
         </template>
       </div>
-
-      <!-- Photo sélectionnée en grand -->
-      <div
-        x-show="selectedPhotoId !== null"
-        x-transition
-        class="mt-3 rounded-xl overflow-hidden bg-kinetic-elevated"
-      >
-        <template x-for="photo in selectedPhotos" :key="photo.id">
-          <div>
-            <img
-              :src="photo.base64"
-              :alt="formatPhotoDate(photo.takenAt)"
-              class="w-full object-contain max-h-72 bg-black"
-            />
-            <div class="pl-4 pr-2 py-2 flex items-center justify-between gap-3">
-              <p class="text-sm text-gray-400" x-text="formatPhotoDate(photo.takenAt)"></p>
-              <button
-                type="button"
-                @click="deletePhoto(photo.id)"
-                class="h-11 px-3 rounded-full text-base font-medium text-kinetic-electric transition active:opacity-60"
-              >
-                Supprimer
-              </button>
-            </div>
+      <template x-for="photo in selectedPhotos" :key="photo.id">
+        <div class="mt-3 rounded-xl overflow-hidden bg-kinetic-surface">
+          <img
+            :src="photo.base64"
+            :alt="formatPhotoDate(photo.takenAt)"
+            class="w-full object-contain max-h-72 bg-black"
+          />
+          <div class="pl-4 pr-2 py-2 flex items-center justify-between gap-3">
+            <p class="text-sm text-gray-400" x-text="formatPhotoDate(photo.takenAt)"></p>
+            <button
+              type="button"
+              @click="deletePhoto(photo.id)"
+              class="h-11 px-3 rounded-full text-base font-medium text-kinetic-electric transition active:opacity-60"
+            >
+              Supprimer
+            </button>
           </div>
-        </template>
-      </div>
-
-      <p
-        x-show="photos.length > 12"
-        class="text-xs text-gray-500 text-center mt-3"
-        x-text="'+ ' + $plural(photos.length - 12, 'photo plus ancienne', 'photos plus anciennes')"
-      ></p>
+        </div>
+      </template>
     </div>
-  </div>
+  </details>
 
   <!-- Suppression / fusion : annulation possible quelques secondes -->
   <div

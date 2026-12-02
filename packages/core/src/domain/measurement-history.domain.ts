@@ -9,6 +9,9 @@
  *   récente à la plus ancienne, avec l'écart avec la précédente et depuis la première.
  * - `sameDayByDate` : la pesée (poids, masse grasse saisie) du même jour.
  * - `historyWindow` : les N plus récentes puis « Tout afficher (reste) ».
+ * - `measurementDue` : dernière mesure, jours écoulés, rappel dû (toutes les 2 ou 4 semaines).
+ * - `compareMeasurements` / `defaultMeasurementPair` : comparer deux dates, zone par zone.
+ * - `stepMeasurement` : boutons − / + de la saisie (0,5 cm, depuis la dernière valeur).
  *
  * Ne lit que des champs numériques valides (> 0, finis) : les données existantes
  * restent valides telles quelles, rien n'est réécrit. Pur — aucune dépendance, aucun I/O.
@@ -164,4 +167,163 @@ export function historyWindow<T>(
 ): { items: T[]; hidden: number } {
   if (showAll || items.length <= limit) return { items: items.slice(), hidden: 0 };
   return { items: items.slice(0, Math.max(0, limit)), hidden: items.length - Math.max(0, limit) };
+}
+
+// ── Rappel et comparaison ────────────────────────────────────
+
+/** Jours entiers entre deux jours « AAAA-MM-JJ » (b − a), sans effet d'heure d'été. */
+function dayDiff(a: string, b: string): number {
+  return Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
+}
+
+function isDay(day: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(Date.parse(`${day}T00:00:00Z`));
+}
+
+/** Jours distincts des mesures (≤ aujourd'hui si `todayIso` est donné), du plus ancien au plus récent. */
+function measuredDays(entries: readonly MeasurementRecord[], todayIso?: string): string[] {
+  const days = new Set<string>();
+  for (const e of entries) {
+    const day = e ? dayOf(e.date) : '';
+    if (isDay(day) && (!todayIso || day <= todayIso)) days.add(day);
+  }
+  return [...days].sort();
+}
+
+/** Où en est le rappel de mesure : dernière date, jours écoulés, mesure attendue ou non. */
+export interface MeasurementDue {
+  /** Dernier jour mesuré (≤ aujourd'hui) ; `null` si jamais mesuré. */
+  lastDate: string | null;
+  /** Jours depuis cette mesure ; `null` si jamais mesuré. */
+  daysSince: number | null;
+  /** Vrai s'il est temps de se mesurer (jamais mesuré, ou intervalle atteint). */
+  due: boolean;
+}
+
+/**
+ * Rappel de mesure : `due` dès que `intervalDays` jours se sont écoulés depuis la
+ * dernière mesure (14 j : dû le 14e jour, pas le 13e). Jamais mesuré : dû.
+ * Les dates futures sont ignorées.
+ */
+export function measurementDue(
+  entries: readonly MeasurementRecord[],
+  todayIso: string,
+  intervalDays: number,
+): MeasurementDue {
+  const today = dayOf(todayIso);
+  const lastDate = measuredDays(entries, today).at(-1) ?? null;
+  if (lastDate === null) return { lastDate: null, daysSince: null, due: true };
+  const daysSince = dayDiff(lastDate, today);
+  return { lastDate, daysSince, due: daysSince >= Math.max(1, intervalDays) };
+}
+
+/** Une zone comparée entre deux dates (cm). */
+export interface MeasurementComparison<K extends string = string> {
+  key: K;
+  from: number;
+  to: number;
+  /** `to − from`, arrondi au dixième. */
+  delta: number;
+}
+
+/** Valeurs d'un jour (plusieurs entrées le même jour : la dernière valeur valide l'emporte). */
+function valuesOn<K extends string>(
+  entries: readonly MeasurementRecord[],
+  day: string,
+  keys: readonly K[],
+): Map<K, number> {
+  const out = new Map<K, number>();
+  for (const e of chronological(entries)) {
+    if (dayOf(e.date) !== day) continue;
+    for (const key of keys) {
+      const v = numberAt(e, key);
+      if (v !== null) out.set(key, v);
+    }
+  }
+  return out;
+}
+
+/**
+ * Compare deux dates de mesure, zone par zone (ordre de `keys`). Les zones absentes
+ * de l'une des deux dates sont ignorées. Toujours de la plus ancienne à la plus
+ * récente : deux dates données à l'envers sont remises dans l'ordre.
+ */
+export function compareMeasurements<K extends string>(
+  entries: readonly MeasurementRecord[],
+  fromDate: string,
+  toDate: string,
+  keys: readonly K[],
+): Array<MeasurementComparison<K>> {
+  let a = dayOf(fromDate);
+  let b = dayOf(toDate);
+  if (a > b) [a, b] = [b, a];
+  const before = valuesOn(entries, a, keys);
+  const after = valuesOn(entries, b, keys);
+  const rows: Array<MeasurementComparison<K>> = [];
+  for (const key of keys) {
+    const from = before.get(key);
+    const to = after.get(key);
+    if (from === undefined || to === undefined) continue;
+    rows.push({ key, from: round1(from), to: round1(to), delta: round1(to - from) });
+  }
+  return rows;
+}
+
+/**
+ * Paire de dates comparées par défaut : la dernière mesure, et celle la plus proche
+ * de `daysAgo` jours avant aujourd'hui (à égalité, la plus ancienne ; à défaut, la
+ * première). `null` avec moins de 2 dates mesurées.
+ */
+export function defaultMeasurementPair(
+  entries: readonly MeasurementRecord[],
+  todayIso: string,
+  daysAgo = 30,
+): { fromDate: string; toDate: string } | null {
+  const today = dayOf(todayIso);
+  const days = measuredDays(entries, today);
+  if (days.length < 2) return null;
+  const toDate = days.at(-1)!;
+  let fromDate = days[0]!;
+  let best = Number.POSITIVE_INFINITY;
+  for (const day of days.slice(0, -1)) {
+    const gap = Math.abs(dayDiff(day, today) - daysAgo);
+    if (gap < best) {
+      best = gap;
+      fromDate = day;
+    }
+  }
+  return { fromDate, toDate };
+}
+
+/** Pas des boutons − / + de la saisie des mensurations (cm). */
+export const MEASUREMENT_STEP_CM = 0.5;
+
+/**
+ * Lecture d'un champ de saisie (nombre, « 84,6 », « 84.6 », vide…) : la valeur en cm si
+ * elle est lisible et > 0, sinon `null`.
+ */
+export function readMeasurementInput(current: unknown): number | null {
+  let cur = Number.NaN;
+  if (typeof current === 'number') cur = current;
+  else if (typeof current === 'string') {
+    const text = current.trim().replace(/\s/g, '').replace(',', '.');
+    if (/^[-+]?(\d+\.?\d*|\.\d+)$/.test(text)) cur = Number(text);
+  }
+  return Number.isFinite(cur) && cur > 0 ? cur : null;
+}
+
+/**
+ * Valeur d'un tour après un appui sur − / + (`dir` = ±1) : 0,5 cm de plus ou de moins,
+ * arrondi au dixième. Le champ peut contenir un nombre, une chaîne vide ou une saisie
+ * à la française (« 84,6 ») ; vide ou illisible → on part de la dernière valeur de la
+ * zone (`lastCm`), sinon de 0. Résultat ≤ 0 → `null` (champ vidé).
+ */
+export function stepMeasurement(
+  current: unknown,
+  dir: number,
+  lastCm: number | null,
+): number | null {
+  const base = readMeasurementInput(current) ?? lastCm ?? 0;
+  const next = round1(base + dir * MEASUREMENT_STEP_CM);
+  return next > 0 ? next : null;
 }
