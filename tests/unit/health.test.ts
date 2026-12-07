@@ -10,7 +10,11 @@ const health = vi.hoisted(() => ({
 }));
 
 vi.mock('@capacitor/core', () => ({
-  Capacitor: { isNativePlatform: vi.fn(() => true), getPlatform: vi.fn(() => 'android') },
+  Capacitor: {
+    isNativePlatform: vi.fn(() => true),
+    getPlatform: vi.fn(() => 'android'),
+    isPluginAvailable: vi.fn(() => true),
+  },
 }));
 vi.mock('@capgo/capacitor-health', () => ({ Health: health }));
 
@@ -20,10 +24,12 @@ import {
   enableHealth,
   healthAvailability,
   healthEnabled,
+  healthPlatform,
   lastNightWindow,
   openHealthSettings,
   readHealthToday,
   sleepMinutes,
+  unionSleepMinutes,
   writeBodyweight,
 } from '../../apps/web/src/lib/health.js';
 
@@ -38,6 +44,7 @@ beforeEach(() => {
   });
   vi.mocked(Capacitor.isNativePlatform).mockReturnValue(true);
   vi.mocked(Capacitor.getPlatform).mockReturnValue('android');
+  vi.mocked(Capacitor.isPluginAvailable).mockReturnValue(true);
   for (const fn of Object.values(health)) fn.mockReset();
 });
 
@@ -164,5 +171,154 @@ describe('readHealthToday', () => {
     health.readSamples.mockResolvedValueOnce({ samples: [] });
     expect(await readHealthToday(now)).toEqual({ steps: null, sleepMinutes: null });
     warn.mockRestore();
+  });
+});
+
+const at = (h: number, m = 0, day = 13): string => new Date(2026, 4, day, h, m).toISOString();
+const phase = (stage: string, from: string, to: string) => ({
+  dataType: 'sleep' as const,
+  value: (Date.parse(to) - Date.parse(from)) / 60000,
+  unit: 'minute' as const,
+  startDate: from,
+  endDate: to,
+  sleepState: stage as 'asleep',
+});
+
+describe('iPhone (Apple Santé)', () => {
+  beforeEach(() => vi.mocked(Capacitor.getPlatform).mockReturnValue('ios'));
+
+  it('IPA normale (plugin absent) : aucun appel HealthKit, même option restée cochée', async () => {
+    vi.mocked(Capacitor.isPluginAvailable).mockReturnValue(false);
+    // Option cochée dans l'IPA d'essai, puis IPA normale réinstallée par-dessus.
+    store.set('kinetic:health:enabled', '1');
+    expect(healthPlatform()).toBeNull();
+    expect(await healthAvailability()).toBe('unsupported');
+    expect(await enableHealth()).toBe(false);
+    await writeBodyweight(80, 15);
+    expect(await readHealthToday(new Date(2026, 4, 13, 9, 30))).toEqual({
+      steps: null,
+      sleepMinutes: null,
+    });
+    await openHealthSettings();
+    for (const fn of Object.values(health)) {
+      if (fn !== health.openHealthConnectSettings) expect(fn).not.toHaveBeenCalled();
+    }
+    expect(Capacitor.isPluginAvailable).toHaveBeenCalledWith('Health');
+  });
+
+  it('IPA d’essai : disponible si Santé existe, rien à installer sinon', async () => {
+    expect(healthPlatform()).toBe('ios');
+    health.isAvailable.mockResolvedValueOnce({ available: true });
+    expect(await healthAvailability()).toBe('available');
+    health.isAvailable.mockResolvedValueOnce({ available: false });
+    expect(await healthAvailability()).toBe('unsupported');
+  });
+
+  it('activée dès que la demande aboutit (la lecture n’est jamais révélée)', async () => {
+    health.requestAuthorization.mockResolvedValueOnce({
+      readAuthorized: [],
+      readDenied: ['steps', 'sleep'],
+      writeAuthorized: [],
+      writeDenied: ['weight', 'bodyFat'],
+    });
+    expect(await enableHealth()).toBe(true);
+    expect(healthEnabled()).toBe(true);
+    // Entitlement HealthKit absent (signature sans l'autorisation) : refus du natif.
+    health.requestAuthorization.mockRejectedValueOnce(
+      new Error('Missing com.apple.developer.healthkit entitlement.'),
+    );
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    expect(await enableHealth()).toBe(false);
+    expect(healthEnabled()).toBe(false);
+    warn.mockRestore();
+  });
+
+  it('enregistre la masse grasse en fraction, comme HealthKit l’attend', async () => {
+    health.requestAuthorization.mockResolvedValueOnce(granted);
+    await enableHealth();
+    await writeBodyweight(80.4, 15.2);
+    expect(health.saveSample).toHaveBeenCalledWith(
+      expect.objectContaining({ dataType: 'weight', value: 80.4, unit: 'kilogram' }),
+    );
+    expect(health.saveSample).toHaveBeenCalledWith(
+      expect.objectContaining({ dataType: 'bodyFat', value: 0.152, unit: 'percent' }),
+    );
+  });
+
+  it('lit les pas et la nuit (phases de plusieurs sources réunies)', async () => {
+    health.requestAuthorization.mockResolvedValueOnce(granted);
+    await enableHealth();
+    health.queryAggregated.mockResolvedValueOnce({ samples: [{ value: 9100 }] });
+    health.readSamples.mockResolvedValueOnce({
+      samples: [
+        phase('inBed', at(23, 0, 12), at(7, 30)),
+        phase('light', at(23, 30, 12), at(3, 0)),
+        phase('awake', at(3, 0), at(3, 20)),
+        phase('deep', at(3, 20), at(7, 0)),
+        // Même nuit vue par une autre app : chevauche, ne compte pas deux fois.
+        phase('asleep', at(0, 0), at(2, 30)),
+      ],
+    });
+    expect(await readHealthToday(new Date(2026, 4, 13, 9, 30))).toEqual({
+      steps: 9100,
+      sleepMinutes: 7 * 60 + 10,
+    });
+    expect(health.readSamples).toHaveBeenCalledWith(
+      expect.objectContaining({ dataType: 'sleep', limit: 500 }),
+    );
+  });
+
+  it('pas refusés dans Santé (liste vide, sans erreur) : rien plutôt qu’un faux 0', async () => {
+    health.requestAuthorization.mockResolvedValueOnce(granted);
+    await enableHealth();
+    health.queryAggregated.mockResolvedValueOnce({ samples: [] });
+    health.readSamples.mockResolvedValueOnce({ samples: [] });
+    expect(await readHealthToday(new Date(2026, 4, 13, 9, 30))).toEqual({
+      steps: null,
+      sleepMinutes: null,
+    });
+  });
+});
+
+describe('Android : journée sans pas', () => {
+  it('liste vide → 0 pas (l’accès refusé lève une erreur sur Android)', async () => {
+    health.requestAuthorization.mockResolvedValueOnce(granted);
+    await enableHealth();
+    health.queryAggregated.mockResolvedValueOnce({ samples: [] });
+    health.readSamples.mockResolvedValueOnce({ samples: [] });
+    expect((await readHealthToday(new Date(2026, 4, 13, 9, 30))).steps).toBe(0);
+  });
+});
+
+describe('unionSleepMinutes', () => {
+  it('réunit les phases endormies qui se chevauchent', () => {
+    expect(
+      unionSleepMinutes([
+        phase('rem', at(1, 0), at(2, 0)),
+        phase('asleep', at(1, 30), at(3, 0)),
+        phase('deep', at(4, 0), at(5, 0)),
+      ]),
+    ).toBe(180);
+  });
+
+  it('iPhone seul (aucune phase endormie) : compte tout le temps au lit, éveils compris', () => {
+    expect(
+      unionSleepMinutes([phase('inBed', at(0, 0), at(8, 0)), phase('awake', at(2, 0), at(2, 30))]),
+    ).toBe(480);
+  });
+
+  it('phases lues dans `stages` quand `sleepState` manque', () => {
+    const { sleepState: _, ...light } = phase('light', at(1, 0), at(2, 0));
+    expect(
+      unionSleepMinutes([
+        { ...light, stages: [{ stage: 'light', durationMinutes: 60, startDate: '', endDate: '' }] },
+      ]),
+    ).toBe(60);
+  });
+
+  it('rien d’utile : null', () => {
+    expect(unionSleepMinutes([])).toBeNull();
+    expect(unionSleepMinutes([phase('awake', at(2, 0), at(2, 30))])).toBeNull();
+    expect(unionSleepMinutes([phase('deep', at(2, 0), at(2, 0))])).toBeNull();
   });
 });

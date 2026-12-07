@@ -17,7 +17,9 @@ gratuit** et un outil d'installation gratuit, **AltStore** (le plus simple) ou
   Si le délai passe, Kinetic ne s'ouvre plus jusqu'au renouvellement ; **tes données
   restent sur le téléphone**.
 - Trois applications installées de cette façon au maximum.
-- Pas de widget ni d'Apple Santé (ils demandent un compte développeur payant).
+- Pas de widget (il demande un compte développeur payant). Apple Santé n'est pas dans
+  l'app normale : une **version d'essai** séparée permet de vérifier s'il fonctionne
+  avec ton compte (voir [Essai Apple Santé](#essai-apple-santé)).
   Les rappels (routine, séance, bilan, sauvegarde) fonctionnent.
 
 > **AltStore PAL ne convient pas.** La version européenne d'AltStore (« PAL »),
@@ -59,6 +61,68 @@ façon : il remplace l'ancien et garde tes données.
 
 Pour renouveler la signature avant les 7 jours : ouvre AltStore → **My Apps** →
 **Refresh All**, avec l'ordinateur allumé (AltServer ouvert) sur le même Wi-Fi.
+
+## Essai Apple Santé
+
+Chaque version publie, en plus de `kinetic-vX.Y.Z.ipa`, un fichier
+**`kinetic-health-test.ipa`** : la même application, qui peut en plus **enregistrer tes
+pesées** (poids et masse grasse) dans Santé et **lire tes pas et ton sommeil** pour cocher
+les tâches de la routine (comme Health Connect sur Android).
+
+Apple réserve l'accès à Santé aux applications signées avec l'autorisation « HealthKit ».
+Elle est incluse dans ce fichier, mais **AltStore la re-signe avec ton compte Apple** :
+avec un compte gratuit, personne ne peut garantir qu'elle est conservée. Seul cet essai
+le dira.
+
+### Installer l'essai
+
+1. Fais une sauvegarde : **Profil → Données → JSON**.
+2. Télécharge `kinetic-health-test.ipa` sur la page des versions, puis
+   **AltStore → My Apps → +** comme pour l'app normale. Il **remplace** Kinetic (même
+   application) et **garde tes données** ; il ne prend pas de place en plus parmi les
+   trois applications du compte gratuit.
+   - Si AltStore refuse l'installation (message sur une autorisation ou un
+     « entitlement » non pris en charge), note le message exact : Santé n'est pas
+     possible avec ce compte. L'app normale reste installée.
+
+### Quoi vérifier
+
+1. Ouvre Kinetic → **Profil**. Une section **Santé** avec la ligne **« Apple Santé »**
+   apparaît (elle n'existe pas dans l'app normale) : c'est bien la version d'essai.
+2. Active **Apple Santé**. La feuille d'Apple « Kinetic souhaite accéder à tes données
+   Santé » doit s'ouvrir : coche tout, puis **Autoriser**.
+   - Message « Apple Santé refuse Kinetic : cette installation n'a pas l'accès
+     HealthKit. Réinstalle l'app normale, tes données restent. » : AltStore a retiré
+     l'autorisation. Santé n'est pas possible avec ce compte ; reviens à l'app normale
+     (plus bas). L'interrupteur repasse sur « éteint ».
+   - L'app se ferme d'un coup : note-le, c'est un défaut de la version d'essai.
+3. Vérifie les accès dans l'**app Santé → ta photo en haut à droite → Apps → Kinetic**
+   (c'est le chemin que rappelle Kinetic après l'activation ; il marche sur toutes les
+   versions d'iOS). Autres chemins : **Réglages → Apps → Santé → Accès aux données et
+   appareils → Kinetic** sur iOS 18 et plus, **Réglages → Santé → Accès aux données et
+   appareils → Kinetic** avant iOS 18. Tu dois y voir :
+   - en **écriture** : Poids, Masse grasse ;
+   - en **lecture** : Pas, Sommeil.
+4. **Pesée :** saisis un poids (avec la masse grasse) dans Kinetic. Dans l'app Santé →
+   Parcourir → Mesures → Poids, la pesée apparaît avec Kinetic comme source ; la masse
+   grasse doit être la même valeur en % (par exemple 15,2 %, pas 1 520 %).
+5. **Pas et sommeil :** ferme Kinetic (retour à l'écran d'accueil) puis rouvre-le. Si tu
+   as fait 8 000 pas aujourd'hui ou dormi 7 h cette nuit (d'après Santé), la tâche
+   correspondante de la routine se coche toute seule. Le check-in du matin propose
+   aussi les heures de sommeil mesurées.
+   - Sans Apple Watch, l'iPhone enregistre seulement le temps « au lit » (programme de
+     sommeil) : c'est lui qui est alors compté.
+   - Si tu as refusé les pas dans la feuille d'Apple, la tâche des pas n'affiche pas de
+     compteur (Santé ne dit pas qu'il a refusé : Kinetic ne voit simplement aucun pas).
+
+Dis ensuite ce qui a marché ou non (installation, feuille d'autorisation, pesée, pas,
+sommeil) : cela décidera si Apple Santé peut entrer dans l'app normale.
+
+### Revenir à l'app normale
+
+Installe le `kinetic-vX.Y.Z.ipa` habituel de la même façon : il remplace l'essai et garde
+tes données. Dans Santé, tu peux retirer les accès de Kinetic au même endroit qu'à
+l'étape 3 ; les pesées déjà écrites restent dans Santé (supprimables depuis l'app Santé).
 
 ## SideStore (sans ordinateur après l'installation)
 

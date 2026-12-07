@@ -210,6 +210,12 @@ jobs:
           for lib in $(otool -L "$app/App" | awk '/@rpath/ {print $1}'); do
             test -e "$app/Frameworks/${lib#@rpath/}" || { echo "Manque : $lib"; exit 1; }
           done
+          # Garde-fou Apple Santé : l'IPA normale n'a ni le plugin ni les textes Santé
+          # (HealthKit n'est appelé que dans l'IPA d'essai, signée avec l'entitlement).
+          node scripts/ios-health-test.mjs check-app "$app" normal
+          if plutil -extract NSHealthShareUsageDescription raw "$app/Info.plist" > /dev/null 2>&1; then
+            echo "Textes Santé présents dans l'IPA normale"; exit 1
+          fi
           zip -qry kinetic-v${{ steps.version.outputs.version }}.ipa Payload
           ls -la kinetic-v${{ steps.version.outputs.version }}.ipa
 
@@ -217,6 +223,74 @@ jobs:
         with:
           name: ios
           path: kinetic-v${{ steps.version.outputs.version }}.ipa
+          retention-days: 30
+
+      # IPA d'ESSAI Apple Santé « kinetic-health-test.ipa », construite EN PLUS : plugin
+      # Santé, textes NSHealth* et signature ad hoc avec l'entitlement HealthKit
+      # (apps/web/ios/health-test/App.entitlements). L'IPA normale est déjà envoyée
+      # ci-dessus et reste inchangée ; un échec ici ne bloque pas la publication.
+      # Mode d'emploi du test : docs/iphone.md.
+      - name: Build Apple Health test IPA
+        id: health
+        continue-on-error: true
+        shell: bash
+        run: |
+          (cd apps/web && KINETIC_IOS_HEALTH=1 pnpm exec cap sync ios)
+          node scripts/ios-health-test.mjs plist apps/web/ios/App/App/Info.plist
+          plutil -lint apps/web/ios/App/App/Info.plist
+          build() {
+            (cd apps/web/ios/App && xcodebuild build \
+              -project App.xcodeproj \
+              -scheme App \
+              -configuration Release \
+              -sdk iphoneos \
+              -destination 'generic/platform=iOS' \
+              -derivedDataPath build \
+              MARKETING_VERSION=${{ steps.version.outputs.version }} \
+              CURRENT_PROJECT_VERSION=${{ steps.version.outputs.build }} \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGN_IDENTITY="" > build-health.log 2>&1)
+          }
+          if ! build; then
+            echo "::warning::Essai Santé : second essai après vidage du cache SwiftPM"
+            rm -rf ~/Library/Caches/org.swift.swiftpm apps/web/ios/App/build/SourcePackages
+            build || { grep -E "error:|BUILD FAILED" apps/web/ios/App/build-health.log | head -60; exit 1; }
+          fi
+          rm -rf health && mkdir -p health/Payload
+          cp -R apps/web/ios/App/build/Build/Products/Release-iphoneos/App.app health/Payload/
+          app=health/Payload/App.app
+          # Mêmes garde-fous que l'IPA normale (cap sync relancé) : site et bibliothèques.
+          test -f "$app/public/index.html"
+          for lib in $(otool -L "$app/App" | awk '/@rpath/ {print $1}'); do
+            test -e "$app/Frameworks/${lib#@rpath/}" || { echo "Manque : $lib"; exit 1; }
+          done
+          node scripts/ios-health-test.mjs check-app "$app" health
+          plutil -extract NSHealthShareUsageDescription raw "$app/Info.plist"
+          plutil -extract NSHealthUpdateUsageDescription raw "$app/Info.plist"
+          # Signature ad hoc (« - ») : bibliothèques d'abord, puis l'app avec l'entitlement.
+          # AltStore re-signe ensuite avec le compte Apple : c'est lui qui décide de le garder.
+          if [ -d "$app/Frameworks" ]; then
+            find "$app/Frameworks" -maxdepth 1 \( -name '*.framework' -o -name '*.dylib' \) \
+              -exec codesign --force --sign - --timestamp=none {} \;
+          fi
+          codesign --force --sign - --timestamp=none \
+            --entitlements apps/web/ios/health-test/App.entitlements "$app"
+          codesign --verify --strict "$app"
+          codesign -d --entitlements - --xml "$app" > health/entitlements.plist
+          grep -q "com.apple.developer.healthkit" health/entitlements.plist
+          (cd health && zip -qry ../kinetic-health-test.ipa Payload)
+          ls -la kinetic-health-test.ipa
+
+      - name: Apple Health test IPA failed
+        if: steps.health.outcome == 'failure'
+        run: echo "::warning::IPA d'essai Apple Santé non construite ; l'IPA normale est publiée."
+
+      - uses: actions/upload-artifact@v7
+        if: steps.health.outcome == 'success'
+        with:
+          name: ios-health
+          path: kinetic-health-test.ipa
           retention-days: 30
 
   release:
@@ -253,5 +327,9 @@ jobs:
 
             **iPhone :** installe `kinetic-v${{ needs.android.outputs.version }}.ipa` avec SideStore ou
             AltStore et ton compte Apple (gratuit). Mode d'emploi : `docs/iphone.md` dans le dépôt.
+
+            **Essai Apple Santé (iPhone) :** `kinetic-health-test.ipa` est une version d'essai qui
+            relie pesées, pas et sommeil à Santé. Elle remplace l'app installée (données gardées) ;
+            si Santé reste inaccessible, réinstalle l'IPA normale. Détails : `docs/iphone.md`.
 
             **Essayer sans compte :** au premier lancement, choisis « Voir la démo ».

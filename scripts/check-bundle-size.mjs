@@ -81,7 +81,15 @@ export const BUDGETS = {
   // sorti dans son propre lot (+119 net), liste de précache du service worker pour les 28
   // nouveaux schémas (+238, vite.config intouché). Économies cherchées : déclarer les schémas
   // par une liste d'identifiants ne gagnait que 26 octets. JS initial : +0,1 KiB (121,0).
-  totalJsGzip: 422 * 1024,
+  // Décembre 2026 : relevé de 422 à 423 KiB (dépassement réel : 422,4 / 422 ; avant le lot :
+  // 422,0, soit 0 octet de marge) pour l'essai Apple Santé (v9.33.0, lot 5A) : +386 octets
+  // gzip — lib/health.ts dans le lot « stores » (+255 : plateforme iPhone gardée par
+  // isPluginAvailable, masse grasse en fraction, union des phases de sommeil de plusieurs
+  // sources), libellé et messages Apple Santé du Profil (profile.page +142). Le module
+  // santé est importé par le store vitalite au démarrage : le déplacer dans un lot à la
+  // demande n'aurait rien retiré du total. Aucun code mort trouvé à retirer (les exports
+  // non utilisés par l'app sont déjà éliminés au build). JS initial : +0,26 KiB (121,2).
+  totalJsGzip: 423 * 1024,
   // Gabarits de pages (.txt) : relevé de 100 à 120 KiB en décembre 2026 (accord explicite
   // de l'utilisateur) pour les pages Amis / Ami et la section « Amis et partage » du Profil
   // (~6,6 KiB gzip) ; téléchargés à l'affichage, hors démarrage. Avant : 98,6 / 100.

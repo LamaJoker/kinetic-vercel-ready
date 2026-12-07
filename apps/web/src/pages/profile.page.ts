@@ -57,7 +57,17 @@ import {
   enableHealth,
   disableHealth,
   openHealthSettings,
+  healthPlatform,
 } from '../lib/health';
+
+/**
+ * iPhone : pas d'écran de réglages à ouvrir, seulement ce chemin à suivre. Par l'app
+ * Santé, il vaut d'iOS 15 à iOS 18+ (« Réglages › Santé » est devenu « Réglages › Apps ›
+ * Santé » en iOS 18).
+ */
+const IOS_HEALTH_ACCESS = 'app Santé › ta photo › Apps › Kinetic';
+/** Messages Santé iPhone à lire ou retenir : plus longs que le toast habituel. */
+const IOS_HEALTH_TOAST_MS = 10000;
 
 /** Période du bilan PDF (REPORT_PERIODS, @kinetic/core). */
 type PdfPeriod = ReportPeriodKey;
@@ -522,7 +532,20 @@ export function profile() {
       return this._saveReminders({ backup: !this.reminderBackup });
     },
 
-    async toggleHealth(): Promise<void> {
+    /** « Apple Santé » dans l'IPA d'essai iPhone, « Health Connect » sur Android. */
+    get healthLabel(): string {
+      return healthPlatform() === 'ios' ? 'Apple Santé' : 'Health Connect';
+    },
+
+    /** `event` : le `change` de la case, recalée sur l'état réel en fin d'appel. */
+    async toggleHealth(event?: Event): Promise<void> {
+      await this._toggleHealth();
+      // Accès refusé : healthOn reste false → false, Alpine ne décoche pas la case.
+      const box = event?.target as HTMLInputElement | null | undefined;
+      if (box) box.checked = this.healthOn;
+    },
+
+    async _toggleHealth(): Promise<void> {
       if (this.healthState === 'not-installed') {
         await openHealthSettings();
         return;
@@ -533,8 +556,23 @@ export function profile() {
         return;
       }
       this.healthOn = await enableHealth();
+      const ios = healthPlatform() === 'ios';
       if (this.healthOn) {
         void (Alpine.store('vitalite') as { syncHealth(): Promise<void> }).syncHealth();
+        // HealthKit ne dit jamais si la lecture est permise : chemin pour vérifier.
+        if (ios)
+          notify(
+            'success',
+            `Apple Santé relié. Accès à vérifier dans l’${IOS_HEALTH_ACCESS}.`,
+            IOS_HEALTH_TOAST_MS,
+          );
+      } else if (ios) {
+        // Échec = entitlement HealthKit absent (signature sans l'autorisation), en général.
+        notify(
+          'error',
+          'Apple Santé refuse Kinetic : cette installation n’a pas l’accès HealthKit. Réinstalle l’app normale, tes données restent.',
+          IOS_HEALTH_TOAST_MS,
+        );
       } else {
         notify('error', 'Accès refusé. Tu peux l’autoriser dans Health Connect.');
       }

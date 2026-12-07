@@ -74,7 +74,7 @@ adb install apps/web/android/app/build/outputs/apk/debug/app-debug.apk
    ```
 
 The version shown in the store comes from `apps/web/package.json` (`version`):
-`9.32.0` becomes `versionName 9.32.0` / `versionCode 93200`. Bump it before every
+`9.33.0` becomes `versionName 9.33.0` / `versionCode 93300`. Bump it before every
 upload — Play refuses a `versionCode` it has already seen.
 
 ### Signed APKs from GitHub Actions

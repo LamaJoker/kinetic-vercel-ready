@@ -485,12 +485,17 @@
     <div class="k-list" x-show="healthState !== 'unsupported'">
       <label class="k-row cursor-pointer select-none" x-show="healthState === 'available'">
         <span class="flex-1 min-w-0">
-          <span class="block text-base text-white">Health Connect</span>
+          <span class="block text-base text-white" x-text="healthLabel">Health Connect</span>
           <span class="block text-xs text-gray-500"
             >Enregistre tes pesées, lit tes pas et ton sommeil pour cocher la routine</span
           >
         </span>
-        <input type="checkbox" class="peer sr-only" :checked="healthOn" @change="toggleHealth()" />
+        <input
+          type="checkbox"
+          class="peer sr-only"
+          :checked="healthOn"
+          @change="toggleHealth($event)"
+        />
         <span
           aria-hidden="true"
           class="relative flex-shrink-0 w-[51px] h-[31px] rounded-full bg-kinetic-raised transition-colors duration-200 peer-checked:bg-kinetic-teal peer-focus-visible:ring-2 peer-focus-visible:ring-kinetic-neon after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:w-[27px] after:h-[27px] after:rounded-full after:bg-white after:shadow-md after:transition-transform after:duration-200 peer-checked:after:translate-x-5"

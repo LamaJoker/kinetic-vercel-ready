@@ -1,5 +1,26 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
+/**
+ * Plugins de l'app iPhone. Health Connect et le scanner Google n'existent que sur Android.
+ * Apple Santé (@capgo/capacitor-health) n'entre QUE dans l'IPA d'essai
+ * « kinetic-health-test.ipa » (KINETIC_IOS_HEALTH=1, .github/workflows/apps.yml), signée
+ * avec l'entitlement HealthKit : l'IPA normale n'a ni plugin ni entitlement.
+ */
+export function iosPlugins(health: boolean): string[] {
+  const plugins = [
+    '@capacitor/app',
+    '@capacitor/browser',
+    '@capacitor/camera',
+    '@capacitor/filesystem',
+    '@capacitor/haptics',
+    '@capacitor/local-notifications',
+    '@capacitor/share',
+    '@capacitor/splash-screen',
+    '@capacitor/status-bar',
+  ];
+  return health ? [...plugins, '@capgo/capacitor-health'] : plugins;
+}
+
 const config: CapacitorConfig = {
   appId: 'com.lamajoker.kinetic',
   appName: 'Kinetic',
@@ -8,18 +29,7 @@ const config: CapacitorConfig = {
     allowMixedContent: false,
   },
   ios: {
-    // Health Connect et le scanner Google n'existent que sur Android.
-    includePlugins: [
-      '@capacitor/app',
-      '@capacitor/browser',
-      '@capacitor/camera',
-      '@capacitor/filesystem',
-      '@capacitor/haptics',
-      '@capacitor/local-notifications',
-      '@capacitor/share',
-      '@capacitor/splash-screen',
-      '@capacitor/status-bar',
-    ],
+    includePlugins: iosPlugins(process.env.KINETIC_IOS_HEALTH === '1'),
     contentInset: 'never',
   },
   plugins: {
