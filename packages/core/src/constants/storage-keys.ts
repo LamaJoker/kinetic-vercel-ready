@@ -88,6 +88,8 @@ export const STORAGE_KEYS = {
   HISTORY_PREFS: 'kinetic:seances:history' as const,
   /** localStorage : filtre « Mes modèles / Tous » des listes d'exercices (Records) : 'templates' | 'all'. */
   EXERCISE_SCOPE: 'kinetic:exercises:scope' as const,
+  /** localStorage : filtre par séance de l'historique / des courbes de chaque exercice ({ [exerciseId]: clé }). */
+  EXERCISE_SESSION_FILTER: 'kinetic:exercises:session-filter' as const,
 
   // ─── Programme ────────────────────────────────────────────────
   PROGRAM: 'kinetic:program' as const,

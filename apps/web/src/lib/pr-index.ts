@@ -81,10 +81,12 @@ export function mergeTimedBest(
     best.durationSec = current.durationSec;
     best.durationAt = current.durationAt;
     best.weightKg = current.weightKg;
+    if (current.durationSessionId) best.durationSessionId = current.durationSessionId;
   }
   if (current.distanceM > best.distanceM) {
     best.distanceM = current.distanceM;
     best.distanceAt = current.distanceAt;
+    if (current.distanceSessionId) best.distanceSessionId = current.distanceSessionId;
   }
   return best;
 }

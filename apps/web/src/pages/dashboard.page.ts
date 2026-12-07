@@ -113,14 +113,6 @@ export function dashboard() {
       return `${l.name}, ${when} · ${formatVolume(l.volumeKg)}${dur}`;
     },
 
-    get weekDetail(): string {
-      const w = this.training?.week;
-      if (!w) return '';
-      const goals = Alpine.store('goals') as { targetSessions?: number } | undefined;
-      const target = goals?.targetSessions;
-      return target ? `${w.count} / ${target}` : `${w.count}`;
-    },
-
     /** Séances faites cette semaine (centre de l'anneau). */
     get weekCount(): number {
       return this.training?.week.count ?? 0;

@@ -566,9 +566,5 @@ export function friendsPage(deps: FriendsPageDeps = defaultDeps) {
       this.status = 'loading';
       return this.load();
     },
-
-    get isOnline(): boolean {
-      return deps.online();
-    },
   };
 }

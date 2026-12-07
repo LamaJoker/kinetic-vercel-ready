@@ -37,8 +37,21 @@ import {
   templateOptionGroups,
   firstPreferringTemplates,
   type ExerciseSection,
+  type SessionType,
+  type TypeSeries,
+  HISTORY_ALL,
+  sessionTypeMap,
+  exerciseSessionFacets,
+  resolveSessionFilter,
+  seriesByType,
+  parseExerciseSessionPrefs,
+  withExerciseSessionPref,
+  filterByTemplate,
+  entrySetsOf,
+  exerciseHistory,
+  historyDateLabel,
 } from '@kinetic/core';
-import type { Exercise, WorkoutSession } from '../lib/training/types';
+import type { Exercise, WorkoutSession, WorkoutTemplate } from '../lib/training/types';
 import { loadExercises, loadSessions, loadTemplates } from '../lib/training/storage';
 import { estimateE1rmKg } from '../lib/training/rpe';
 import { loadMuscleMap, loadStrengthGoals } from '../lib/lazy-component';
@@ -78,6 +91,35 @@ export function forceChartGeometry(pts: ReadonlyArray<{ x: number; y: number }>)
 
 const statId = (st: ExerciseStats): string => st.exerciseId;
 
+/** Point de la courbe e1RM : une séance. */
+type ForcePoint = { x: number; y: number; label: string; sessionId: string; typeKey: string };
+
+/**
+ * Courbes par type de séance : couleur (currentColor ; pastille de la légende en bg-*,
+ * classes déjà émises ailleurs) et trait de chaque emplacement.
+ */
+const SERIES_CLS = [
+  'text-kinetic-neon',
+  'text-kinetic-teal',
+  'text-kinetic-purple',
+  'text-gray-400',
+];
+const SERIES_DASH = [
+  '',
+  ' stroke-dasharray="4 3"',
+  ' stroke-dasharray="1 3"',
+  ' stroke-dasharray="2 2"',
+];
+
+/** Filtre par séance de chaque exercice, mémorisé sur l'appareil (partagé avec Séances). */
+function readSessionPrefs(): Record<string, string> {
+  try {
+    return parseExerciseSessionPrefs(localStorage.getItem(STORAGE_KEYS.EXERCISE_SESSION_FILTER));
+  } catch {
+    return {};
+  }
+}
+
 export function progression() {
   /** Plateaux calculés, par exercice, pour un historique donné (hors état réactif). */
   const plateauCache = {
@@ -98,6 +140,10 @@ export function progression() {
     selectedExerciseId: '',
     /** Exercices présents dans au moins un modèle de séance (en tête du choix « Exercice »). */
     templateIds: new Set<string>(),
+    /** Modèles (noms des séances d'origine). */
+    templates: [] as WorkoutTemplate[],
+    /** Filtre par séance mémorisé de chaque exercice. */
+    sessionPrefs: readSessionPrefs(),
     /** Carte des muscles chargée (import() au premier affichage de l'onglet). */
     muscleMapReady: false,
     /** « Mes objectifs » (composant strengthGoals, chargé à la demande). */
@@ -129,7 +175,8 @@ export function progression() {
       try {
         const deps = await getDeps();
         this.exercises = await loadExercises(deps.storage);
-        this.templateIds = templateExerciseIds(await loadTemplates(deps.storage).catch(() => []));
+        this.templates = await loadTemplates(deps.storage).catch(() => []);
+        this.templateIds = templateExerciseIds(this.templates);
         this.sessions = await loadSessions(deps.storage);
         await this._loadPlateauDismissed();
         // Nouveaux tableaux `sessions` / `exercises` : les statistiques mises en cache
@@ -332,25 +379,107 @@ export function progression() {
       return templateOptionGroups(this._stats(), this.templateIds, statId).flat;
     },
 
-    forcePoints(): { x: number; y: number; label: string }[] {
+    // ─── Séance d'origine : filtre « Toutes | Legs A | Legs B » ────────
+
+    /** Type de chaque séance (nom ACTUEL du modèle), une fois par historique. */
+    _typeMap(): Map<string, SessionType> {
+      const sessions = rawOf(this.sessions);
+      const templates = rawOf(this.templates);
+      return derived.get('types', [sessions, templates], () => sessionTypeMap(sessions, templates));
+    },
+
+    /**
+     * Segments de l'exercice affiché (seulement s'il a été fait dans 2 types au moins) :
+     * types qui ont un point sur la courbe e1RM, comptés en points (poids du corps exclu).
+     */
+    sessionFacets(): Array<{ key: string; text: string; label: string }> {
+      const id = this.selectedExerciseId;
+      const sessions = rawOf(this.sessions);
+      const templates = rawOf(this.templates);
+      const facets = derived.get(`facets:${id}`, [sessions, templates], () => {
+        const n = new Map<string, number>();
+        for (const p of this._forcePointsOf(sessions, id, this._typeMap()))
+          n.set(p.typeKey, (n.get(p.typeKey) ?? 0) + 1);
+        return exerciseSessionFacets(sessions, templates, id).flatMap((f) =>
+          n.has(f.key) ? [{ ...f, count: n.get(f.key)! }] : [],
+        );
+      });
+      if (facets.length < 2) return [];
+      return [
+        { key: HISTORY_ALL, text: 'Toutes', label: '' },
+        ...facets.map((f) => ({ key: f.key, text: `${f.label} · ${f.count}`, label: f.label })),
+      ];
+    },
+
+    /** Filtre appliqué : celui mémorisé pour l'exercice, s'il y est encore. */
+    sessionFilterKey(): string {
+      return resolveSessionFilter(
+        this.sessionPrefs[this.selectedExerciseId] ?? HISTORY_ALL,
+        this.sessionFacets(),
+      );
+    },
+
+    /** « Legs B » (filtre actif), vide sur « Toutes ». */
+    _sessionFilterLabel(): string {
+      const key = this.sessionFilterKey();
+      return this.sessionFacets().find((f) => f.key === key)?.label ?? '';
+    },
+
+    sessionFilterPressed(key: string): string {
+      return this.sessionFilterKey() === key ? 'true' : 'false';
+    },
+
+    /** Choix d'un segment (ou d'une pastille de la légende), mémorisé pour l'exercice. */
+    setSessionFilter(key: string): void {
+      if (!this.sessionFacets().some((f) => f.key === key)) return; // « Autres » : rien
+      this.sessionPrefs = withExerciseSessionPref(this.sessionPrefs, this.selectedExerciseId, key);
+      try {
+        localStorage.setItem(
+          STORAGE_KEYS.EXERCISE_SESSION_FILTER,
+          JSON.stringify(this.sessionPrefs),
+        );
+      } catch {
+        /* stockage indisponible : choix gardé pour cette visite */
+      }
+    },
+
+    /** « Charge max estimée · Legs B » (« · Toutes les séances » s'il y a un choix). */
+    forceSubtitle(): string {
+      const label = this._sessionFilterLabel();
+      if (label) return `Charge max estimée · ${label}`;
+      return this.sessionFacets().length
+        ? 'Charge max estimée · Toutes les séances'
+        : 'Charge max estimée (1 rép.)';
+    },
+
+    forceEmptyText(): string {
+      const label = this._sessionFilterLabel();
+      return `Il faut au moins 2 séances avec cet exercice${label ? ` dans ${label}` : ''} pour tracer une courbe.`;
+    },
+
+    /** Points de la courbe : le type choisi, ou toutes les séances. */
+    forcePoints(): ForcePoint[] {
       const exerciseId = this.selectedExerciseId;
       if (!exerciseId) return [];
+      const key = this.sessionFilterKey();
+      const types = this._typeMap();
       // Lue 7 fois par rendu (courbe, record, tendance…) : une seule passe par exercice.
-      return this._derive(`force:${exerciseId}`, (sessions) =>
-        this._forcePointsOf(sessions, exerciseId),
-      );
+      return this._derive(`force:${exerciseId}:${key}`, (sessions) => {
+        const pts = this._forcePointsOf(sessions, exerciseId, types);
+        return key === HISTORY_ALL ? pts : pts.filter((p) => p.typeKey === key);
+      });
     },
 
     _forcePointsOf(
       sessions: readonly WorkoutSession[],
       exerciseId: string,
-    ): { x: number; y: number; label: string }[] {
-      const points: { x: number; y: number; label: string }[] = [];
+      types: ReadonlyMap<string, SessionType> = new Map(),
+    ): ForcePoint[] {
+      const points: ForcePoint[] = [];
       for (const session of sessions) {
-        const entry = session.entries.find((e) => e.exerciseId === exerciseId);
-        if (!entry || entry.sets.length === 0) continue;
         let best = 0;
-        for (const s of workSetsOf(entry.sets)) {
+        // Toutes les entrées de l'exercice (ajouté deux fois, superset).
+        for (const s of workSetsOf(entrySetsOf(session, exerciseId))) {
           const e = estimateE1rmKg(s.weightKg, s.reps);
           if (e > best) best = e;
         }
@@ -359,9 +488,52 @@ export function progression() {
             x: Date.parse(session.startedAt),
             y: best,
             label: this.formatDate(session.startedAt),
+            sessionId: session.id,
+            typeKey: types.get(session.id)?.key ?? '',
           });
       }
       return points.sort((a, b) => a.x - b.x);
+    },
+
+    /** Courbes : une par type de séance sur « Toutes » (3 + « Autres »), sinon une seule. */
+    forceSeries(): TypeSeries<ForcePoint>[] {
+      const pts = this.forcePoints();
+      if (this.sessionFilterKey() !== HISTORY_ALL || !this.sessionFacets().length) {
+        return [{ key: '', label: '', slot: 0, points: pts }];
+      }
+      return seriesByType(pts, this._typeMap());
+    },
+
+    /** Légende « ● Legs A ● Legs B » (plusieurs courbes seulement) ; « Autres » inactif. */
+    forceLegend(): Array<{ key: string; label: string; dot: string; off: boolean }> {
+      const series = this.forceSeries();
+      return series.length > 1
+        ? series.map((g) => ({
+            key: g.key,
+            label: g.label,
+            dot: SERIES_CLS[g.slot]!.replace('text-', 'bg-'),
+            off: g.slot > 2,
+          }))
+        : [];
+    },
+
+    /** Dernières séances de l'exercice (filtre appliqué), liens vers la séance. */
+    forceRecent(): Array<{ id: string; href: string; type: string; date: string; sets: string }> {
+      const id = this.selectedExerciseId;
+      const key = this.sessionFilterKey();
+      const types = this._typeMap();
+      return this._derive(`recent:${id}:${key}`, (sessions) =>
+        exerciseHistory(filterByTemplate(sessions, rawOf(this.templates), key), id, {
+          limit: 5,
+          typeOf: (s) => types.get(s.id)!,
+        }).recent.map((r) => ({
+          id: r.sessionId,
+          href: `/seances?seance=${encodeURIComponent(r.sessionId)}`,
+          type: r.typeLabel ?? '',
+          date: historyDateLabel(r.startedAt),
+          sets: r.label,
+        })),
+      );
     },
 
     /** Parcours au doigt de la courbe e1RM (directive x-scrub) : un point par séance. */
@@ -369,6 +541,8 @@ export function progression() {
       const pts = this.forcePoints();
       if (pts.length < 2) return null;
       const g = forceChartGeometry(pts);
+      // Plusieurs courbes : « 12 nov. · Legs B ».
+      const types = this.forceLegend().length ? this._typeMap() : null;
       return {
         w: g.W,
         h: g.H,
@@ -377,7 +551,7 @@ export function progression() {
         points: pts.map((p) => ({
           x: g.sx(p.x),
           y: g.sy(p.y),
-          label: p.label,
+          label: types ? `${p.label} · ${types.get(p.sessionId)?.label ?? ''}` : p.label,
           value: `${this.formatNumber(p.y, 1)} kg`,
         })),
       };
@@ -411,26 +585,42 @@ export function progression() {
 
       // Trait lissé : courbe de Bézier à tangentes horizontales (pas de dépassement)
       const xy = pts.map((p) => [sx(p.x), sy(p.y)] as const);
-      let line = `M ${f(xy[0]![0])} ${f(xy[0]![1])}`;
-      for (let i = 1; i < xy.length; i++) {
-        const [x0, y0] = xy[i - 1]!;
-        const [x1, y1] = xy[i]!;
-        const mx = (x0 + x1) / 2;
-        line += ` C ${f(mx)} ${f(y0)} ${f(mx)} ${f(y1)} ${f(x1)} ${f(y1)}`;
-      }
+      const smooth = (ps: readonly ForcePoint[]): string => {
+        let d = '';
+        ps.forEach((p, i) => {
+          const x1 = sx(p.x),
+            y1 = sy(p.y);
+          if (i === 0) d = `M ${f(x1)} ${f(y1)}`;
+          else {
+            const x0 = sx(ps[i - 1]!.x),
+              y0 = sy(ps[i - 1]!.y);
+            const mx = (x0 + x1) / 2;
+            d += ` C ${f(mx)} ${f(y0)} ${f(mx)} ${f(y1)} ${f(x1)} ${f(y1)}`;
+          }
+        });
+        return d;
+      };
+      // Une courbe par type de séance (« Toutes ») ; fondu sous la première seulement.
+      const series = this.forceSeries();
+      const first = series[0]!.points;
       const base = f(padT + plotH);
-      const area = `${line} L ${f(xy.at(-1)![0])} ${base} L ${f(xy[0]![0])} ${base} Z`;
-
+      const area = `${smooth(first)} L ${f(sx(first.at(-1)!.x))} ${base} L ${f(sx(first[0]!.x))} ${base} Z`;
       // Points : seulement quand la série est courte, sinon le trait suffit
-      const dots =
-        pts.length <= 12
-          ? pts
-              .map(
-                (p, i) =>
-                  `<circle cx="${f(xy[i]![0])}" cy="${f(xy[i]![1])}" r="2.5" fill="${LINE}"><title>${p.label} : ${loc(p.y.toFixed(1))} kg</title></circle>`,
-              )
-              .join('')
-          : '';
+      const lines = series
+        .map(
+          (g) =>
+            `<g class="${SERIES_CLS[g.slot]}"><path d="${smooth(g.points)}" fill="none" stroke="${LINE}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"${SERIES_DASH[g.slot]}/>${
+              pts.length <= 12
+                ? g.points
+                    .map(
+                      (p) =>
+                        `<circle cx="${f(sx(p.x))}" cy="${f(sy(p.y))}" r="2.5" fill="${LINE}"><title>${p.label} : ${loc(p.y.toFixed(1))} kg</title></circle>`,
+                    )
+                    .join('')
+                : ''
+            }</g>`,
+        )
+        .join('');
 
       // Record (jaune) et dernière valeur (halo bleu)
       const bestIdx = ys.lastIndexOf(rawMax);
@@ -441,7 +631,8 @@ export function progression() {
         bestIdx !== lastIdx
           ? `<circle cx="${f(bx)}" cy="${f(by)}" r="4.5" class="${BEST_CLASS}" fill="currentColor" stroke="#000" stroke-opacity="0.35" stroke-width="1.5"><title>Record ${pts[bestIdx]!.label} : ${loc(rawMax.toFixed(1))} kg</title></circle>`
           : '';
-      const lastClass = bestIdx === lastIdx ? ` class="${BEST_CLASS}"` : '';
+      const lastSlot = series.find((g) => g.points.includes(pts[lastIdx]!))?.slot ?? 0;
+      const lastClass = ` class="${bestIdx === lastIdx ? BEST_CLASS : SERIES_CLS[lastSlot]}"`;
       const lastFill = LINE;
       const last = `<g${lastClass}><line x1="${f(lx)}" x2="${f(lx)}" y1="${f(ly)}" y2="${base}" stroke="${lastFill}" stroke-opacity="0.35" stroke-width="1" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/><circle cx="${f(lx)}" cy="${f(ly)}" r="9" fill="${lastFill}" fill-opacity="0.2"/><circle cx="${f(lx)}" cy="${f(ly)}" r="4.5" fill="${lastFill}" stroke="#fff" stroke-opacity="0.85" stroke-width="1.5"><title>${pts[lastIdx]!.label} : ${pts[lastIdx]!.y.toFixed(1)} kg</title></circle></g>`;
 
@@ -450,7 +641,8 @@ export function progression() {
         `<text x="${padL}" y="${H - 4}" fill="currentColor" font-size="11">${pts[0]!.label}</text>` +
         `<text x="${W - padR}" y="${H - 4}" fill="currentColor" font-size="11" text-anchor="end">${pts[lastIdx]!.label}</text>`;
 
-      return `<svg width="100%" viewBox="0 0 ${W} ${H}" role="img" aria-label="Courbe e1RM">
+      const names = series.length > 1 ? ` : ${series.map((g) => g.label).join(', ')}` : '';
+      return `<svg width="100%" viewBox="0 0 ${W} ${H}" role="img" aria-label="Courbe e1RM${names}">
         <defs>
           <linearGradient id="k-force-fill" class="text-kinetic-neon" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stop-color="currentColor" stop-opacity="0.36"/>
@@ -459,11 +651,8 @@ export function progression() {
           </linearGradient>
         </defs>
         ${grid}
-        <g class="text-kinetic-neon">
-          <path d="${area}" fill="url(#k-force-fill)"/>
-          <path d="${line}" fill="none" stroke="${LINE}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-          ${dots}${best}${last}
-        </g>${xLabels}
+        <path d="${area}" fill="url(#k-force-fill)"/>${lines}
+        <g class="text-kinetic-neon">${best}${last}</g>${xLabels}
       </svg>`;
     },
 
@@ -483,18 +672,32 @@ export function progression() {
       return pts.length ? Math.max(...pts.map((p) => p.y)) : 0;
     },
 
-    /** Évolution depuis la première séance : « +8 % depuis le 03 mars ». */
-    forceDeltaLabel(): string {
+    /**
+     * Points de l'évolution : sur « Toutes » à plusieurs courbes, ceux du type de la
+     * dernière séance (jamais une séance légère comparée à une lourde).
+     */
+    _trendPoints(): ForcePoint[] {
       const pts = this.forcePoints();
+      const key = pts.at(-1)?.typeKey;
+      return this.forceLegend().length ? pts.filter((p) => p.typeKey === key) : pts;
+    },
+
+    /** Évolution depuis la première séance : « +8 % depuis le 03 mars » (« · Legs B »). */
+    forceDeltaLabel(): string {
+      const pts = this._trendPoints();
       if (pts.length < 2) return '';
       const first = pts[0]!;
-      const pct = Math.round(((pts.at(-1)!.y - first.y) / first.y) * 100);
-      return `${this.formatPct(pct)} depuis le ${first.label}`;
+      const last = pts.at(-1)!;
+      const pct = Math.round(((last.y - first.y) / first.y) * 100);
+      const type = this.forceLegend().length
+        ? ` · ${this._typeMap().get(last.sessionId)?.label}`
+        : '';
+      return `${this.formatPct(pct)} depuis le ${first.label}${type}`;
     },
 
     /** Sens de l'évolution e1RM : 'up' | 'down' | 'flat'. */
     forceTrend(): 'up' | 'down' | 'flat' {
-      const pts = this.forcePoints();
+      const pts = this._trendPoints();
       if (pts.length < 2) return 'flat';
       const d = pts.at(-1)!.y - pts[0]!.y;
       return d > 0.05 ? 'up' : d < -0.05 ? 'down' : 'flat';
@@ -668,6 +871,16 @@ export function progression() {
     },
 
     // ─── Onglet RECORDS : timeline PR ────────────────────────
+
+    /** « 100 kg × 5 · Push A · 12 mars » : record et séance où il a été fait. */
+    prDetail(pr: PersonalRecord): string {
+      const type = this._typeMap().get(pr.sessionId)?.label;
+      return `${pr.weightKg} kg × ${pr.reps} · ${type ? `${type} · ` : ''}${this.formatDate(pr.achievedAt)}`;
+    },
+
+    prHref(pr: PersonalRecord): string {
+      return `/seances?seance=${encodeURIComponent(pr.sessionId)}`;
+    },
 
     get records(): PersonalRecord[] {
       return this._derive('records', () => [...detectPRs(this._analyticsSets())].reverse());

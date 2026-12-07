@@ -112,6 +112,11 @@ describe('detectPRs', () => {
     expect(prs[0]!.weightKg).toBe(100);
     expect(prs[1]!.weightKg).toBe(110);
   });
+
+  it('chaque record porte la séance où il a été fait', () => {
+    const prs = detectPRs([s('squat', ['jambes'], 5, 100, 0), s('squat', ['jambes'], 3, 110, 4)]);
+    expect(prs.map((p) => p.sessionId)).toEqual(['sess-0', 'sess-4']);
+  });
 });
 
 describe('consistencyScore', () => {

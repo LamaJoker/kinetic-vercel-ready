@@ -28,6 +28,8 @@ import {
   parseTemplateScope,
   type ExerciseSection,
   type TemplateScope,
+  type SessionType,
+  sessionTypeMap,
 } from '@kinetic/core';
 import { getDeps } from '../deps';
 import type { Exercise, WorkoutSession } from '../lib/training/types';
@@ -53,9 +55,26 @@ interface TimedDisplayRecord {
   exerciseName: string;
   /** « 2:15 », « 400 m ». */
   main: string;
-  /** « Plus longue distance · 1:45 · il y a 3 j ». */
+  /** « Plus longue distance · 1:45 · Push A · il y a 3 j ». */
   detail: string;
   achievedAt: string;
+  /** Lien vers la séance du record (vide : séance inconnue). */
+  href: string;
+}
+
+/** Lien vers une séance de l'historique : « /seances?seance=<id> ». */
+function sessionHref(id: string | undefined): string {
+  return id ? `/seances?seance=${encodeURIComponent(id)}` : '';
+}
+
+/** « Push A · il y a 3 j » : séance du record et date. */
+function whereLabel(
+  types: ReadonlyMap<string, SessionType>,
+  id: string | undefined,
+  date: string,
+): string {
+  const type = id ? types.get(id)?.label : '';
+  return type ? `${type} · ${date}` : date;
 }
 
 interface DisplayRecord {
@@ -67,13 +86,20 @@ interface DisplayRecord {
   e1rmKg: number;
   achievedAt: string;
   isRecent: boolean;
+  /** « Push A · il y a 3 j ». */
   dateLabel: string;
+  href: string;
 }
 
+/** « hier », « il y a 3 j » : jours CALENDAIRES, comme la feuille Historique et Séances. */
 function formatDateLabel(iso: string, now: number): string {
   const t = Date.parse(iso);
   if (!Number.isFinite(t)) return '—';
-  const days = Math.floor((now - t) / 86_400_000);
+  const day = (ms: number): number => {
+    const d = new Date(ms);
+    return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  };
+  const days = Math.round((day(now) - day(t)) / 86_400_000);
   if (days <= 0) return "aujourd'hui";
   if (days === 1) return 'hier';
   if (days < 7) return `il y a ${days} j`;
@@ -189,13 +215,6 @@ export function records() {
     scoreBodyweightKg: 0,
     scoreSex: 'male' as StrengthSex,
     showScoresEditor: false,
-
-    get subtitleLabel(): string {
-      if (this.loading) return '';
-      const n = this.records.length;
-      if (n === 0) return 'Pas encore de records';
-      return `${n} record${n > 1 ? 's' : ''} personnel${n > 1 ? 's' : ''}`;
-    },
 
     get topE1rm(): number {
       if (this.records.length === 0) return 0;
@@ -330,8 +349,9 @@ export function records() {
           deps.storage.get<Array<{ weight: number }>>(STORAGE_KEYS.BODYWEIGHT_ENTRIES),
         ]);
         this.templateIds = templateExerciseIds(templates);
-        this.records = this._computeRecords(sessions, exercises);
-        this.timedRecords = this._computeTimedRecords(sessions, exercises);
+        const types = sessionTypeMap(sessions, templates);
+        this.records = this._computeRecords(sessions, exercises, types);
+        this.timedRecords = this._computeTimedRecords(sessions, exercises, types);
         if (scoreProfile && typeof scoreProfile === 'object') {
           this.scoreBodyweightKg = Number(scoreProfile.bodyweightKg) || 0;
           this.scoreSex = scoreProfile.sex === 'female' ? 'female' : 'male';
@@ -350,6 +370,7 @@ export function records() {
     _computeTimedRecords(
       sessions: readonly WorkoutSession[],
       exercises: readonly Exercise[],
+      types: ReadonlyMap<string, SessionType> = new Map(),
     ): TimedDisplayRecord[] {
       const byId = new Map(exercises.map((e) => [e.id, e]));
       const now = Date.now();
@@ -360,14 +381,17 @@ export function records() {
           (exerciseMeasure(ex ?? { id: t.exerciseId }) === 'distance' || !t.durationSec);
         const kg = t.weightKg > 0 ? ` · ${loc(t.weightKg)} kg` : '';
         const at = byDistance ? t.distanceAt : t.durationAt;
+        const sid = byDistance ? t.distanceSessionId : t.durationSessionId;
+        const where = whereLabel(types, sid, formatDateLabel(at, now));
         return {
           exerciseId: t.exerciseId,
           exerciseName: ex?.name ?? t.exerciseId,
           main: byDistance ? formatDistance(t.distanceM) : formatDuration(t.durationSec),
           detail: byDistance
-            ? `Plus longue distance${t.durationSec > 0 ? ` · meilleure durée ${formatDuration(t.durationSec)}` : ''} · ${formatDateLabel(at, now)}`
-            : `Meilleure durée${kg} · ${formatDateLabel(at, now)}`,
+            ? `Plus longue distance${t.durationSec > 0 ? ` · meilleure durée ${formatDuration(t.durationSec)}` : ''} · ${where}`
+            : `Meilleure durée${kg} · ${where}`,
           achievedAt: at,
+          href: sessionHref(sid),
         };
       });
     },
@@ -375,6 +399,7 @@ export function records() {
     _computeRecords(
       sessions: readonly WorkoutSession[],
       exercises: readonly Exercise[],
+      types: ReadonlyMap<string, SessionType> = new Map(),
     ): DisplayRecord[] {
       const nameById = new Map(exercises.map((e) => [e.id, e.name]));
       const musclesById = new Map(exercises.map((e) => [e.id, e.muscles]));
@@ -420,7 +445,8 @@ export function records() {
           e1rmKg: pr.e1rmKg,
           achievedAt: pr.achievedAt,
           isRecent: Number.isFinite(achievedAtMs) && achievedAtMs >= recentCutoff,
-          dateLabel: formatDateLabel(pr.achievedAt, now),
+          dateLabel: whereLabel(types, pr.sessionId, formatDateLabel(pr.achievedAt, now)),
+          href: sessionHref(pr.sessionId),
         };
       });
     },

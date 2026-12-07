@@ -67,7 +67,14 @@ export const BUDGETS = {
   // chargé à la demande. JS initial : lots 1 et 2 ensemble +395 octets gzip depuis l'état
   // d'avant Mobilité (sous la règle des +512 o : onglet Récup, imports partagés de
   // lib-training) ; le lien de l'accueil est dans le gabarit, sans code.
-  totalJsGzip: 420 * 1024,
+  // Décembre 2026 : relevé de 420 à 421 KiB (dépassement réel : 420,3 / 420, relèvement
+  // modéré autorisé par l'utilisateur pour une limite dépassée) pour les correctifs de
+  // relecture du lot 2 « séance d'origine » : légende et filtre des courbes de Séances
+  // (seances.page +0,19 KiB), évolution « Toutes » sans fausse baisse et segments limités
+  // aux séances qui ont une courbe (progression.page +0,14 KiB), dates en jours calendaires
+  // (records.page +0,04 KiB). Le lot 2 avait déjà retiré ~0,4 KiB de code mort pour tenir
+  // dans 420 (45 octets de marge avant ces correctifs). JS initial inchangé (120,9 KiB).
+  totalJsGzip: 421 * 1024,
   // Gabarits de pages (.txt) : relevé de 100 à 120 KiB en décembre 2026 (accord explicite
   // de l'utilisateur) pour les pages Amis / Ami et la section « Amis et partage » du Profil
   // (~6,6 KiB gzip) ; téléchargés à l'affichage, hors démarrage. Avant : 98,6 / 100.

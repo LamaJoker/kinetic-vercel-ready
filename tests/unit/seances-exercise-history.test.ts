@@ -246,3 +246,98 @@ describe('performance : 300 séances (lectures comptées, déterministe)', () =>
     expect(reads()).toBe(300 * (IDS.length + 1));
   });
 });
+
+describe('séance : feuille Historique par séance d’origine', () => {
+  const TEMPLATES = [
+    { id: 'la', name: 'Legs A', createdAt: '2026-01-01T00:00:00Z', exercises: [] },
+    { id: 'lb', name: 'Legs B', createdAt: '2026-01-01T00:00:00Z', exercises: [] },
+  ];
+  /** Squat lourd en Legs A (100 kg × 5), léger en Legs B (60 kg × 12), en alternance. */
+  function legs(current: 'la' | 'lb' | null = 'lb') {
+    const p = seances();
+    const SQ: Exercise = { id: 'sq', name: 'Squat', muscles: ['quads'], incrementKg: 2.5 };
+    p.exercises = [SQ];
+    p.templates = TEMPLATES;
+    p.sessions = Array.from({ length: 4 }, (_, i) => {
+      const a = i % 2 === 0;
+      return {
+        ...session(`l${i}`, `2026-11-0${2 + i * 2}T10:00:00Z`, 'sq', [
+          a ? set(100 + i, 5) : set(60, 12),
+        ]),
+        name: a ? 'Legs A' : 'Legs B',
+        templateId: a ? 'la' : 'lb',
+      };
+    });
+    p.currentSession = {
+      id: 'now',
+      name: current === 'la' ? 'Legs A' : current === 'lb' ? 'Legs B' : 'Séance libre (lun.)',
+      ...(current ? { templateId: current } : {}),
+      startedAt: new Date().toISOString(),
+      entries: [{ exerciseId: 'sq', sets: [] }],
+    };
+    return p;
+  }
+
+  it('chaque ligne affiche la séance ; par défaut, le type de la séance en cours', () => {
+    const p = legs('lb');
+    p.openHistory('sq');
+    expect(p.exSessionFacets().map((f) => f.text)).toEqual(['Toutes', 'Legs B · 2', 'Legs A · 2']);
+    expect(p.exSessionPressed('t:lb')).toBe('true');
+    const v = p.exHistory!;
+    expect(v.rows.map((r) => r.type)).toEqual(['Legs B', 'Legs B']);
+    // Tendance B → B : stable (et non une baisse après Legs A).
+    expect(v.rows[0]!.trend).toBe('=');
+    expect(v.stats[0]!.sub).toMatch(/^e1RM 84 kg · Legs B · \d+ nov\.$/);
+    expect(v.stats[1]!.sub).toMatch(/^Legs B · /);
+  });
+
+  it('« Toutes » : lignes de chaque séance ; choix mémorisé pour l’exercice', () => {
+    const p = legs('lb');
+    p.openHistory('sq');
+    const before = p.exHistory;
+    p.setExSessionFilter('all');
+    expect(p.exHistory).not.toBe(before); // mémo invalidé par le filtre
+    expect(p.exHistory!.rows.map((r) => r.type)).toEqual(['Legs B', 'Legs A', 'Legs B', 'Legs A']);
+    // Comportement changé à la relecture (demande 6) : sur « Toutes », Legs B est comparée
+    // à la Legs B d'avant (=), plus à la Legs A lourde (fausse baisse ↓).
+    expect(p.exHistory!.rows[0]!.trend).toBe('=');
+    expect(p.exHistory!.stats[0]!.sub).toMatch(/· Legs A · /);
+    expect(p.exSessionPrefs).toEqual({});
+    p.setExSessionFilter('t:la');
+    expect(p.exSessionPrefs).toEqual({ sq: 't:la' });
+    // Réouverture : le type de la séance en cours reprend la main…
+    p.openHistory('sq');
+    expect(p.exSessionPressed('t:lb')).toBe('true');
+    // …et dans une séance libre, le choix mémorisé s'applique.
+    const free = legs(null);
+    free.exSessionPrefs = { sq: 't:la' };
+    free.openHistory('sq');
+    expect(free.exSessionPressed('t:la')).toBe('true');
+    expect(free.exHistory!.rows.map((r) => r.type)).toEqual(['Legs A', 'Legs A']);
+  });
+
+  it('modèle renommé : le nouveau nom apparaît (mémo invalidé)', () => {
+    const p = legs('lb');
+    p.openHistory('sq');
+    expect(p.exHistory!.rows[0]!.type).toBe('Legs B');
+    p.templates = [TEMPLATES[0]!, { ...TEMPLATES[1]!, name: 'Jambes légères' }];
+    expect(p.exHistory!.rows[0]!.type).toBe('Jambes légères');
+    expect(p.exSessionFacets()[1]!.text).toBe('Jambes légères · 2');
+  });
+
+  it('un seul type de séance : pas de segments', () => {
+    const p = legs('la');
+    p.sessions = p.sessions.filter((s) => s.templateId === 'la');
+    p.openHistory('sq');
+    expect(p.exSessionFacets()).toEqual([]);
+    expect(p.exHistory!.rows).toHaveLength(2);
+  });
+
+  it('« Dernière fois » : la séance est nommée si elle diffère de la séance en cours', () => {
+    const p = legs('la');
+    // Dernière fois : Legs B (60×12), séance en cours : Legs A.
+    expect(p.lastTimeLabel('sq')).toMatch(/^Dernière fois \(Legs B, [^)]+\) · 60×12$/);
+    const same = legs('lb');
+    expect(same.lastTimeLabel('sq')).toBe('Dernière fois · 60×12');
+  });
+});

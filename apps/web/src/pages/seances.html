@@ -2520,6 +2520,7 @@
                 <!-- Ligne résumé (cliquable pour étendre) -->
                 <button
                   @click="toggleSessionDetail(s.id)"
+                  :aria-expanded="expandedSessionId === s.id ? 'true' : 'false'"
                   class="w-full text-left px-4 py-3 active:bg-kinetic-elevated transition-colors"
                 >
                   <div class="flex items-center gap-3">
@@ -3165,10 +3166,27 @@
           class="font-display text-xl font-bold text-white text-center"
           x-text="exHistory.title"
         ></h3>
+        <div
+          x-show="exSessionFacets().length"
+          class="k-seg k-seg-scroll mt-4"
+          x-chip-scroll
+          role="group"
+          aria-label="Filtrer par séance"
+        >
+          <template x-for="f in exSessionFacets()" :key="f.key">
+            <button
+              type="button"
+              class="k-seg-item"
+              @click="setExSessionFilter(f.key)"
+              :aria-pressed="exSessionPressed(f.key)"
+              x-text="f.text"
+            ></button>
+          </template>
+        </div>
         <p x-show="exHistoryEmpty()" class="k-empty mt-4">Première fois sur cet exercice</p>
         <div class="mt-4 grid grid-cols-3 gap-2">
           <template x-for="s in exHistory.stats" :key="s.label">
-            <div class="rounded-xl bg-kinetic-elevated px-2.5 py-2">
+            <div class="min-w-0 rounded-xl bg-kinetic-elevated px-2.5 py-2">
               <p class="text-xs text-gray-500" x-text="s.label"></p>
               <p class="k-stat text-base" x-text="s.value"></p>
               <p class="text-[11px] text-gray-500" x-text="s.sub"></p>
@@ -3179,14 +3197,20 @@
           <template x-for="r in exHistory.rows" :key="r.id">
             <li class="k-row">
               <span class="min-w-0 flex-1">
-                <span class="block text-xs text-gray-500" x-text="r.date"></span>
+                <span class="flex gap-2 text-xs text-gray-500">
+                  <span
+                    class="min-w-0 flex-1 truncate font-semibold text-white"
+                    x-text="r.type"
+                  ></span>
+                  <span x-text="r.date"></span>
+                </span>
                 <span class="block text-white tabular-nums" x-text="r.sets"></span>
                 <template x-for="n in r.notes" :key="n">
                   <span class="block text-xs italic text-gray-500" x-text="n"></span>
                 </template>
               </span>
               <span
-                class="font-bold"
+                class="w-4 flex-shrink-0 text-center font-bold"
                 :class="r.cls"
                 :role="r.role"
                 :aria-label="r.aria"
@@ -3460,6 +3484,23 @@
           Volume
         </button>
       </div>
+      <div
+        x-show="progressFacets().length"
+        class="k-seg k-seg-scroll mt-3"
+        x-chip-scroll
+        role="group"
+        aria-label="Filtrer par séance"
+      >
+        <template x-for="f in progressFacets()" :key="f.key">
+          <button
+            type="button"
+            class="k-seg-item"
+            @click="setProgressFilter(f.key)"
+            :aria-pressed="progressFilterPressed(f.key)"
+            x-text="f.text"
+          ></button>
+        </template>
+      </div>
 
       <template x-if="!progressExerciseId">
         <p class="pb-2 pt-6 text-center text-sm text-gray-500">
@@ -3504,6 +3545,25 @@
         </div>
 
         <div x-svg="progressSvg()" class="mt-4 overflow-hidden text-gray-500"></div>
+        <div
+          x-show="progressLegend().length"
+          class="flex flex-wrap gap-x-4 text-xs text-gray-500"
+          aria-label="Légende des courbes"
+          role="group"
+        >
+          <template x-for="l in progressLegend()" :key="l.key">
+            <button
+              type="button"
+              class="inline-flex min-h-11 items-center gap-1.5"
+              @click="setProgressFilter(l.key)"
+              :aria-pressed="progressFilterPressed(l.key)"
+              :disabled="l.off"
+            >
+              <span class="h-2.5 w-2.5 rounded-full" :class="l.dot" aria-hidden="true"></span>
+              <span x-text="l.label"></span>
+            </button>
+          </template>
+        </div>
 
         <div class="mt-2 flex items-center justify-between text-xs tabular-nums text-gray-500">
           <span x-text="$num.loc('Min ' + progressValueLabel(progressMin()))"></span>

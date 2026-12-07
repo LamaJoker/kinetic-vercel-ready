@@ -53,6 +53,8 @@ export interface PersonalRecord {
   weightKg: number;
   reps: number;
   achievedAt: string;
+  /** Séance du record (lien « /seances?seance=<id> »). */
+  sessionId: string;
 }
 
 // ─── Helpers dates ───────────────────────────────────────────────────────────
@@ -154,6 +156,7 @@ export function detectPRs(sets: readonly AnalyticsSet[]): PersonalRecord[] {
         weightKg: s.weightKg,
         reps: s.reps,
         achievedAt: s.performedAt,
+        sessionId: s.sessionId,
       });
     }
   }

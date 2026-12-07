@@ -195,6 +195,17 @@ describe('records chronométrés', () => {
     ]);
   });
 
+  it('séance du record (lien vers la séance) : celle de la meilleure durée / distance', () => {
+    const withIds = sessions.map((x, i) => ({ ...x, id: `s${i}` }));
+    expect(bestTimed(withIds, 'plank')).toMatchObject({ durationSessionId: 's1' });
+    expect(bestTimed(withIds, 'farmer')).toMatchObject({
+      durationSessionId: 's1',
+      distanceSessionId: 's1',
+    });
+    // Séances sans id (anciens appels) : pas de champ.
+    expect(bestTimed(sessions, 'plank')).not.toHaveProperty('durationSessionId');
+  });
+
   it('nouveau record seulement au-delà d’une référence', () => {
     const best = bestTimed(sessions, 'plank');
     expect(isTimedRecord({ durationSec: 80 }, best)).toBe(true);

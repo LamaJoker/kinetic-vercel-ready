@@ -86,10 +86,20 @@ test.describe('Historique en direct (séance en cours)', () => {
     await expect(sheet).toBeVisible();
     await expect(sheet.getByText('Meilleure série')).toBeVisible();
     await expect(sheet.getByText('Plus lourd')).toBeVisible();
-    await expect(sheet.getByText(/e1RM [\d,]+ kg/)).toBeVisible();
     const rows = sheet.getByRole('list', { name: 'Dernières séances' }).getByRole('listitem');
     await expect(rows).toHaveCount(5);
     await expect(rows.first()).toContainText(/[\d,]+×\d+ · /);
+    // Chaque passage nomme sa séance d'origine (modèle de la démo).
+    for (const row of await rows.all()) await expect(row).toContainText('Push A');
+    // Dates alignées à droite, avec ou sans flèche de tendance sur la ligne.
+    const rights = await rows.evaluateAll((els) =>
+      els.map((li) =>
+        Math.round(li.querySelector('span.flex > span:last-child')!.getBoundingClientRect().right),
+      ),
+    );
+    expect(new Set(rights).size).toBe(1);
+    // Sous-titre d'un record : la séance où il a été fait.
+    await expect(sheet.getByText(/e1RM [\d,]+ kg · Push A · /)).toBeVisible();
     // Une flèche par séance qui a une séance d'avant : 5, ou 4 quand la plus ancienne des
     // 5 est la toute première de l'exercice (la démo dépend du jour de la semaine).
     const trends = await sheet

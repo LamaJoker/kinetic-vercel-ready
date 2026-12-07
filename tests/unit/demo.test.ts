@@ -222,3 +222,44 @@ describe('données de démo : tests d’amplitude', () => {
     expect(dueForRetest(entries, 'knee-to-wall', NOW)).toMatchObject({ days: 31, due: true });
   });
 });
+
+describe('données de démo : même exercice dans deux séances', () => {
+  it('un exercice commun à Legs A et Legs B, pour l’historique et la courbe par séance', () => {
+    const { sessions } = buildDemoData(NOW);
+    const templatesOf = (id: string) =>
+      new Set(
+        sessions.filter((s) => s.entries.some((e) => e.exerciseId === id)).map((s) => s.templateId),
+      );
+    expect([...templatesOf('calfraise')].sort()).toEqual(['tpl-legs-a', 'tpl-legs-b']);
+  });
+
+  // Relecture du lot 2 : un squat léger en Legs B faisait proposer ~70 kg × 6 au squat
+  // lourd de Legs A (le plan de charge lit la dernière fois toutes séances confondues).
+  it('le plan de charge reste cohérent en Legs A, quel que soit le jour', async () => {
+    const { planNextLoad } = await import('@kinetic/core');
+    for (let d = 0; d < 7; d++) {
+      const now = new Date(2026, 11, 7 + d, 12, 0);
+      const { sessions } = buildDemoData(now);
+      for (const id of ['sq', 'calfraise']) {
+        const last = sessions.flatMap((s) => {
+          const sets = s.entries.filter((e) => e.exerciseId === id).flatMap((e) => e.sets);
+          return sets.length ? [{ sessionId: s.id, startedAt: s.startedAt, sets }] : [];
+        });
+        const heaviest = Math.max(...last.at(-1)!.sets.map((x) => x.weightKg));
+        const plan = planNextLoad({
+          lastSessions: last,
+          range: { min: 6, max: 15 },
+          targetRpe: 8,
+          equipment: 'barbell',
+        });
+        // Jamais en dessous de 90 % de la dernière charge (pas de « 10 kg × 12 »).
+        expect(plan.weightKg).toBeGreaterThanOrEqual(heaviest * 0.9);
+        // Charge jamais en baisse d'une séance à l'autre, quel que soit le modèle.
+        const kgByDay = last.map((s) => Math.max(...s.sets.map((x) => x.weightKg)));
+        for (let i = 1; i < kgByDay.length; i++) {
+          expect(kgByDay[i]!).toBeGreaterThanOrEqual(kgByDay[i - 1]!);
+        }
+      }
+    }
+  });
+});

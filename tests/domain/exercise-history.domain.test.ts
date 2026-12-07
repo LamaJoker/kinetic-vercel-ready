@@ -204,3 +204,88 @@ describe('historyDateLabel', () => {
     expect(historyDateLabel('nope', now)).toBe('');
   });
 });
+
+describe('exerciseHistory : séance d’origine (typeOf)', () => {
+  const named = (id: string, startedAt: string, name: string, kg: number, reps: number) => ({
+    ...sess(id, startedAt, [{ exerciseId: 'sq', sets: [w(kg, reps)] }]),
+    name,
+    templateId: name,
+  });
+  // Squat lourd en Legs A, léger en Legs B, en alternance.
+  const sessions = [
+    named('a1', '2026-11-02T10:00:00Z', 'Legs A', 100, 5),
+    named('b1', '2026-11-05T10:00:00Z', 'Legs B', 60, 12),
+    named('a2', '2026-11-09T10:00:00Z', 'Legs A', 102.5, 5),
+    named('b2', '2026-11-12T10:00:00Z', 'Legs B', 60, 12),
+  ];
+  const typeOf = (s: { templateId?: string | undefined }) => ({
+    key: `t:${s.templateId}`,
+    label: s.templateId ?? '',
+  });
+
+  it('chaque passage porte son type, chaque record sa séance', () => {
+    const h = exerciseHistory(sessions, 'sq', { typeOf });
+    expect(h.recent.map((r) => [r.sessionId, r.typeKey, r.typeLabel])).toEqual([
+      ['b2', 't:Legs B', 'Legs B'],
+      ['a2', 't:Legs A', 'Legs A'],
+      ['b1', 't:Legs B', 'Legs B'],
+      ['a1', 't:Legs A', 'Legs A'],
+    ]);
+    expect(h.best).toMatchObject({ sessionId: 'a2', typeLabel: 'Legs A' });
+    expect(h.heaviest).toMatchObject({ sessionId: 'a2', typeLabel: 'Legs A' });
+    expect(h.bestVolume).toMatchObject({ sessionId: 'b1', typeLabel: 'Legs B' }); // 720 kg
+  });
+
+  it('filtré sur un type : pas de fausse baisse (B → B stable)', () => {
+    const onlyB = sessions.filter((s) => s.name === 'Legs B');
+    expect(exerciseHistory(sessions, 'sq').recent[0]!.trend).toBe('down');
+    expect(exerciseHistory(onlyB, 'sq', { typeOf }).recent[0]!.trend).toBe('same');
+  });
+
+  it('« Toutes » avec typeOf : tendance comparée à la séance d’avant du même type', () => {
+    const h = exerciseHistory(sessions, 'sq', { typeOf, limit: 3 });
+    // b2 (60×12) contre b1 (60×12), pas contre a2 (102,5×5) : pas de fausse baisse.
+    expect(h.recent.map((r) => [r.sessionId, r.trend])).toEqual([
+      ['b2', 'same'],
+      ['a2', 'up'],
+      ['b1', null],
+    ]);
+  });
+
+  it('sans typeOf : sortie inchangée (aucun champ ajouté)', () => {
+    const h = exerciseHistory(sessions, 'sq', { limit: 2 });
+    expect(h).toStrictEqual({
+      timed: false,
+      count: 4,
+      best: {
+        set: w(102.5, 5),
+        e1rmKg: expect.closeTo(119.6, 1),
+        startedAt: '2026-11-09T10:00:00Z',
+      },
+      heaviest: { set: w(102.5, 5), startedAt: '2026-11-09T10:00:00Z' },
+      bestVolume: { volumeKg: 720, startedAt: '2026-11-05T10:00:00Z' },
+      recent: [
+        {
+          sessionId: 'b2',
+          startedAt: '2026-11-12T10:00:00Z',
+          sets: [w(60, 12)],
+          warmups: 0,
+          label: '60×12',
+          score: 84,
+          trend: 'down',
+          notes: [],
+        },
+        {
+          sessionId: 'a2',
+          startedAt: '2026-11-09T10:00:00Z',
+          sets: [w(102.5, 5)],
+          warmups: 0,
+          label: '102,5×5',
+          score: expect.closeTo(119.6, 1),
+          trend: 'up',
+          notes: [],
+        },
+      ],
+    });
+  });
+});

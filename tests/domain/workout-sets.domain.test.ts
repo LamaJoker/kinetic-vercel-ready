@@ -10,6 +10,7 @@ import {
   warmupSetsOf,
   workSetsOf,
   evaluateWeeklyGoals,
+  entrySetsOf,
 } from '../../packages/core/src/index.js';
 
 const w = (weightKg: number, reps: number, kind?: 'warmup' | 'work') => ({
@@ -141,5 +142,19 @@ describe('objectifs hebdo : échauffements hors tonnage', () => {
       now,
     );
     expect(state.doneTonnageKg).toBe(500);
+  });
+});
+
+describe('entrySetsOf', () => {
+  it('réunit les séries de toutes les entrées de l’exercice (ajouté deux fois, superset)', () => {
+    const session = {
+      entries: [
+        { exerciseId: 'sq', sets: [w(100, 5)] },
+        { exerciseId: 'bp', sets: [w(80, 8)] },
+        { exerciseId: 'sq', sets: [w(20, 10, 'warmup'), w(110, 3)] },
+      ],
+    };
+    expect(entrySetsOf(session, 'sq')).toEqual([w(100, 5), w(20, 10, 'warmup'), w(110, 3)]);
+    expect(entrySetsOf(session, 'dl')).toEqual([]);
   });
 });

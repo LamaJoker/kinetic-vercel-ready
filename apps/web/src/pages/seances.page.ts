@@ -103,6 +103,15 @@ import {
   templateIndex,
   filterByTemplate,
   type HistoryGrouping,
+  type SessionType,
+  sessionTypeMap,
+  resolveSessionFilter,
+  seriesByType,
+  type TypeSeries,
+  parseExerciseSessionPrefs,
+  withExerciseSessionPref,
+  sessionRefLabel,
+  entrySetsOf,
   targetFromLine,
   normalizeTarget,
   applyTargetToTemplate,
@@ -143,7 +152,7 @@ import { bestE1rmByExercise, mergeTimedBest, prWithCurrent } from '../lib/pr-ind
 import { estimateStrengthWorkoutCaloriesKcal } from '../lib/training/calories';
 import type { UserProfile } from '../lib/user/types';
 import { loadUserProfile } from '../lib/user/storage';
-import { suggestedRestSec, requestNotificationPermission } from '../lib/training/rest-timer';
+import { suggestedRestSec } from '../lib/training/rest-timer';
 import { scheduleRestAlert, cancelRestAlert } from '../lib/training/rest-alert';
 import { exportAsJson, exportAsCsv } from '../lib/training/export';
 import { hapticLight, hapticMedium, hapticSuccess, hapticHeavy } from '../lib/haptics';
@@ -375,12 +384,49 @@ function _readHistoryPrefs(): ReturnType<typeof parseHistoryPrefs> {
   }
 }
 
+/** Filtre par séance de chaque exercice, mémorisé sur l'appareil (localStorage). */
+function _readExSessionPrefs(): Record<string, string> {
+  try {
+    return parseExerciseSessionPrefs(localStorage.getItem(STORAGE_KEYS.EXERCISE_SESSION_FILTER));
+  } catch {
+    return {};
+  }
+}
+
+/** Séance passée réduite à ce que lisent la feuille Historique et la courbe. */
+interface ExSession {
+  id: string;
+  name: string;
+  templateId?: string | undefined;
+  startedAt: string;
+  entries: readonly SessionExerciseEntry[];
+}
+
+/** Point de la courbe « Progression & records » : une séance. */
+type ProgressPoint = { x: number; y: number; label: string; sessionId: string };
+
+/** Courbes par type de séance : couleur (currentColor) et trait de chaque emplacement. */
+const SERIES_CLS = [
+  'text-kinetic-neon',
+  'text-kinetic-teal',
+  'text-kinetic-purple',
+  'text-gray-400',
+];
+const SERIES_DASH = [
+  '',
+  ' stroke-dasharray="4 3"',
+  ' stroke-dasharray="1 3"',
+  ' stroke-dasharray="2 2"',
+];
+
 /** Feuille « Historique » d'un exercice, prête à afficher. */
 interface HistoryView {
   title: string;
   stats: Array<{ label: string; value: string; sub: string }>;
   rows: Array<{
     id: string;
+    /** Séance d'origine : « Legs B » (« Libre » sans modèle). */
+    type: string;
     date: string;
     sets: string;
     trend: string;
@@ -558,6 +604,10 @@ export function seances() {
     cuesFor: null as string | null,
     /** Feuille « Historique » ouverte : id de l'exercice. */
     exHistoryFor: null as string | null,
+    /** Filtre par séance choisi dans la feuille (null : type de la séance en cours, sinon mémorisé). */
+    exHistoryFilter: null as string | null,
+    /** Filtre par séance mémorisé de chaque exercice (feuille, courbe, /progression). */
+    exSessionPrefs: _readExSessionPrefs(),
     /** Feuille « Objectif » ouverte (champs numériques ; poids vide = aucun objectif). */
     targetForm: null as {
       exerciseId: string;
@@ -684,12 +734,6 @@ export function seances() {
     /** Nombre total de séries de la séance en cours. */
     sessionSetCount(): number {
       return this.currentEntries.reduce((n, e) => n + workSetsOf(e.sets).length, 0);
-    },
-
-    /** Tonnage de la séance en cours : « 840 kg » ou « 12,4 t ». */
-    sessionVolumeLabel(): string {
-      const v = this.sessionVolumeParts();
-      return `${v.value} ${v.unit}`;
     },
 
     /** Tonnage de la séance en cours, valeur et unité séparées (grand chiffre). */
@@ -864,6 +908,7 @@ export function seances() {
             notify('info', `Séance « ${t.name} » prête`);
           }
         }
+        this._openLinkedSession();
       } catch (err) {
         console.error('[seances] init failed:', err);
       } finally {
@@ -1425,14 +1470,6 @@ export function seances() {
       if (!a || !a.weightKg || !a.reps) return 'Voir le conseil';
       const kg = a.weightKg.toLocaleString('fr-FR', { maximumFractionDigits: 2 });
       return `${kg} kg × ${a.reps}${a.rpe ? ` · RPE ${a.rpe}` : ''}`;
-    },
-
-    /** Largeur de la barre de progression du repos (objet style, compatible CSP). */
-    restProgressStyle(): { width: string } {
-      const total = Math.max(1, Number(this.restPresetSec) || 90);
-      const left = this.restRemainingSec();
-      const pct = Math.max(0, Math.min(100, Math.round(((total - left) / total) * 100)));
-      return { width: `${pct}%` };
     },
 
     /** Anneau du repos : part restante, se vide jusqu'à zéro (style CSP « --p: N »). */
@@ -2451,10 +2488,20 @@ export function seances() {
       return this._lastCache.get(exerciseId) ?? null;
     },
 
-    /** « Dernière fois · 40×8 · 42,5×8 · 42,5×7 » (vide sans historique). */
+    /**
+     * « Dernière fois · 40×8 · 42,5×8 » ; faite dans une autre séance :
+     * « Dernière fois (Push A, il y a 3 j) · 40×8 » (vide sans historique).
+     */
     lastTimeLabel(exerciseId: string): string {
       const last = this.lastTime(exerciseId);
-      return last ? `Dernière fois · ${formatSetsShort(last.sets)}` : '';
+      if (!last) return '';
+      const type = this._typeMap().get(last.sessionId);
+      const cur = this.currentSession ? this._typeOf(this.currentSession).key : '';
+      const where =
+        type && cur && type.key !== cur
+          ? ` (${type.label}, ${historyDateLabel(last.startedAt).toLocaleLowerCase('fr')})`
+          : '';
+      return `Dernière fois${where} · ${formatSetsShort(last.sets)}`;
     },
 
     // ─── Précédent (série n de la dernière fois) et feuille Historique ─────
@@ -2509,7 +2556,111 @@ export function seances() {
 
     openHistory(exerciseId: string): void {
       this.exHistoryFor = exerciseId;
+      this.exHistoryFilter = null;
       hapticLight();
+    },
+
+    // ─── Filtre par séance d'un exercice (feuille Historique, courbe) ─────
+
+    /** Type de chaque séance de l'historique (mémoïsé ; nom ACTUEL du modèle). */
+    _typeMap(): Map<string, SessionType> {
+      const sessions = rawOf(this.sessions);
+      const templates = rawOf(this.templates);
+      return records.get('types', [sessions, templates], () => sessionTypeMap(sessions, templates));
+    },
+
+    /** Type d'une séance (aussi hors historique : séance en cours, séance passée en saisie). */
+    _typeOf(session: WorkoutSession): SessionType {
+      const templates = rawOf(this.templates);
+      return (
+        this._typeMap().get(session.id) ??
+        sessionType(
+          session,
+          records.get('history:index', [templates], () => templateIndex(templates)),
+        )
+      );
+    },
+
+    /**
+     * Séances passées où l'exercice a des séries de travail (séance en cours exclue) :
+     * une seule lecture de l'historique pour les segments, la feuille et la courbe.
+     */
+    _exSessions(id: string): ExSession[] {
+      const sessions = rawOf(this.sessions);
+      const exclude = this.currentSession?.id;
+      return records.get(`exs:${id}`, [sessions, exclude], () =>
+        sessions.flatMap((s): ExSession[] => {
+          const entries = s.entries;
+          return s.id !== exclude &&
+            entries.some((e) => e.exerciseId === id && workSetsOf(e.sets).length > 0)
+            ? [
+                {
+                  id: s.id,
+                  name: s.name,
+                  templateId: s.templateId,
+                  startedAt: s.startedAt,
+                  entries,
+                },
+              ]
+            : [];
+        }),
+      );
+    },
+
+    /** Segments « Toutes | Legs A · 12 | Legs B · 8 » de l'exercice. */
+    _sessionFacets(id: string): Array<{ key: string; text: string }> {
+      const list = this._exSessions(id);
+      const templates = rawOf(this.templates);
+      return records.get(`facets:${id}`, [list, templates], () => [
+        { key: HISTORY_ALL, text: 'Toutes' },
+        ...templateFacets(list, templates).map((f) => ({
+          key: f.key,
+          text: `${f.label} · ${f.count}`,
+        })),
+      ]);
+    },
+
+    /** Mémorise le choix pour cet exercice (partagé avec /progression). */
+    _saveExSessionPref(id: string, key: string): void {
+      this.exSessionPrefs = withExerciseSessionPref(this.exSessionPrefs, id, key);
+      try {
+        localStorage.setItem(
+          STORAGE_KEYS.EXERCISE_SESSION_FILTER,
+          JSON.stringify(this.exSessionPrefs),
+        );
+      } catch {
+        /* stockage indisponible : choix gardé pour cette visite */
+      }
+    },
+
+    /** Segments de la feuille (seulement si l'exercice a été fait dans 2 types au moins). */
+    exSessionFacets(): Array<{ key: string; text: string }> {
+      const id = this.exHistoryFor;
+      const facets = id ? this._sessionFacets(id) : [];
+      return facets.length > 2 ? facets : [];
+    },
+
+    /** Filtre de la feuille : choisi, sinon type de la séance en cours, sinon mémorisé. */
+    _exHistoryKey(id: string): string {
+      const facets = this._sessionFacets(id);
+      const cur = this.currentSession ? this._typeOf(this.currentSession).key : '';
+      const pick =
+        this.exHistoryFilter ??
+        (facets.some((f) => f.key === cur) ? cur : (this.exSessionPrefs[id] ?? HISTORY_ALL));
+      return resolveSessionFilter(pick, facets);
+    },
+
+    exSessionPressed(key: string): string {
+      const id = this.exHistoryFor;
+      return id && this._exHistoryKey(id) === key ? 'true' : 'false';
+    },
+
+    setExSessionFilter(key: string): void {
+      const id = this.exHistoryFor;
+      if (!id) return;
+      hapticLight();
+      this.exHistoryFilter = key;
+      this._saveExSessionPref(id, key);
     },
 
     historyAria(exerciseId: string): string {
@@ -2526,10 +2677,15 @@ export function seances() {
 
     /** Bilan de l'exercice de la feuille ouverte (mémoïsé, séances brutes). */
     _exHistory(exerciseId: string): ExerciseHistory<SetEntry> {
-      const history = rawOf(this.sessions);
-      const excludeSessionId = this.currentSession?.id;
-      return records.get(`hist:${exerciseId}`, [history, excludeSessionId], () =>
-        exerciseHistory(history, exerciseId, { excludeSessionId, limit: 5 }),
+      const list = this._exSessions(exerciseId);
+      const templates = rawOf(this.templates);
+      const key = this._exHistoryKey(exerciseId);
+      const types = this._typeMap();
+      return records.get(`hist:${exerciseId}`, [list, key, types], () =>
+        exerciseHistory(filterByTemplate(list, templates, key), exerciseId, {
+          limit: 5,
+          typeOf: (s) => types.get(s.id)!,
+        }),
       );
     },
 
@@ -2544,6 +2700,8 @@ export function seances() {
         this.currentSession?.id,
         rawOf(this.exercises),
         localDayKey(),
+        rawOf(this.templates),
+        this._exHistoryKey(id),
       ];
       return records.get(`view:${id}`, deps, () => this._exHistoryView(id));
     },
@@ -2552,27 +2710,35 @@ export function seances() {
       const h = this._exHistory(id);
       const kg = (v: number): string =>
         `${v.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} kg`;
+      // « Push A · 12 nov. » : séance du record (« · allégée » en Forme basse).
+      const ref = (r: { startedAt: string; sessionId?: string; typeLabel?: string }): string =>
+        sessionRefLabel(
+          { label: r.typeLabel ?? '' },
+          r.startedAt,
+          undefined,
+          rawOf(this.sessions).find((s) => s.id === r.sessionId)?.lightened,
+        );
       const stats: Array<{ label: string; value: string; sub: string }> = [];
       if (h.best) {
         const e1 = h.best.e1rmKg > 0 ? `e1RM ${kg(h.best.e1rmKg)} · ` : '';
         stats.push({
           label: 'Meilleure série',
           value: formatSetShort(h.best.set),
-          sub: e1 + historyDateLabel(h.best.startedAt),
+          sub: e1 + ref(h.best),
         });
       }
       if (h.heaviest) {
         stats.push({
           label: 'Plus lourd',
           value: kg(h.heaviest.set.weightKg),
-          sub: historyDateLabel(h.heaviest.startedAt),
+          sub: ref(h.heaviest),
         });
       }
       if (h.bestVolume) {
         stats.push({
           label: 'Meilleur volume',
           value: kg(Math.round(h.bestVolume.volumeKg)),
-          sub: historyDateLabel(h.bestVolume.startedAt),
+          sub: ref(h.bestVolume),
         });
       }
       const TREND = {
@@ -2585,6 +2751,7 @@ export function seances() {
         const warm = r.warmups > 0 ? ` · +${plural(r.warmups, 'échauffement')}` : '';
         return {
           id: r.sessionId,
+          type: r.typeLabel ?? '',
           date: historyDateLabel(r.startedAt),
           sets: r.label + warm,
           trend,
@@ -2687,10 +2854,6 @@ export function seances() {
     },
 
     // ─── Échauffement ────────────────────────────────────────
-
-    isWarmup(set: SetEntry): boolean {
-      return isWarmupSet(set);
-    },
 
     warmupSets(entry: SessionExerciseEntry): SetEntry[] {
       return warmupSetsOf(entry.sets);
@@ -2804,10 +2967,6 @@ export function seances() {
     /** Durée de repos recommandée selon le dernier RPE du draft. */
     smartRestSec(): number {
       return suggestedRestSec(Number(this.draft.rpe) || 8);
-    },
-
-    async requestNotifications(): Promise<void> {
-      await requestNotificationPermission();
     },
 
     async exportJson(): Promise<void> {
@@ -2979,15 +3138,7 @@ export function seances() {
 
     /** Modèle de la séance (« Push A », « Libre »…), pastille de chaque ligne. */
     sessionTypeLabel(session: WorkoutSession): string {
-      const sessions = rawOf(this.sessions);
-      const templates = rawOf(this.templates);
-      const index = records.get('history:index', [templates], () => templateIndex(templates));
-      const labels = records.get('history:types', [sessions, index], () => {
-        const map = new Map<string, string>();
-        for (const s of sessions) map.set(s.id, sessionType(s, index).label);
-        return map;
-      });
-      return labels.get(session.id) ?? sessionType(session, index).label;
+      return this._typeOf(session).label;
     },
 
     /** Historique vide (aucune séance, aucune séance passée en cours de saisie). */
@@ -3047,6 +3198,22 @@ export function seances() {
           block: 'start',
         });
       });
+    },
+
+    /**
+     * Lien direct « /seances?seance=<id> » (Records, Progression) : séance dépliée
+     * dans l'historique, puis paramètre retiré de l'adresse. Id inconnu : simple avis.
+     */
+    _openLinkedSession(): void {
+      const id = new URLSearchParams(window.location?.search ?? '').get('seance');
+      if (!id) return;
+      window.history.replaceState(window.history.state, '', '/seances');
+      if (!this.sessions.some((s) => s.id === id)) {
+        notify('info', 'Séance introuvable');
+        return;
+      }
+      this.expandedSessionId = id;
+      this._revealHistorySession(id);
     },
 
     /** Bascule l'affichage détaillé d'une séance dans l'historique. */
@@ -3677,52 +3844,104 @@ export function seances() {
       return { ...base, ...now, message, periodizationNote };
     },
 
-    /** Calcule le poids de travail recommandé depuis un e1RM entré manuellement. */
-    e1rmToWorkingWeight(e1rm: number, reps: number, exerciseId: string): number {
-      if (!e1rm || !reps) return 0;
-      const ex = this.exercises.find((e) => e.id === exerciseId);
-      const inc = ex?.incrementKg ?? 2.5;
-      const raw = e1rm / (1 + reps / 30);
-      return Math.round(raw / inc) * inc;
-    },
-
     // ─── Progression ─────────────────────────────────────────
 
-    progressPoints(): { x: number; y: number; label: string }[] {
-      if (!this.progressExerciseId) return [];
-      const points: { x: number; y: number; label: string }[] = [];
+    /**
+     * Segments par séance de la courbe (exercice fait dans 2 types au moins) : types
+     * qui ont un point sur la courbe (séances au poids du corps seules exclues).
+     */
+    progressFacets(): Array<{ key: string; text: string }> {
+      const id = this.progressExerciseId;
+      const types = this._typeMap();
+      const has = new Set(this._progressAll().map((p) => types.get(p.sessionId)?.key));
+      const facets = id
+        ? this._sessionFacets(id).filter((f) => f.key === HISTORY_ALL || has.has(f.key))
+        : [];
+      return facets.length > 2 ? facets : [];
+    },
 
-      const timed = this.isTimed(this.progressExerciseId);
-      const byDistance = timed && this.isDistance(this.progressExerciseId);
-      for (const session of this.sessions) {
-        const found = session.entries.find((e) => e.exerciseId === this.progressExerciseId);
-        // Exercice chronométré : meilleure durée (ou distance) ; sinon reps × charge seulement.
-        const entry = found
-          ? { sets: timed ? workSetsOf(found.sets) : loadSetsOf(found.sets) }
-          : null;
-        if (!entry || !entry.sets.length) continue;
-        let y = 0;
-        if (timed) {
-          y = Math.max(
-            0,
-            ...entry.sets.map((s) => Number(byDistance ? s.distanceM : s.durationSec) || 0),
-          );
-        } else if (this.progressMetric === 'weight') {
-          y = Math.max(...entry.sets.map((s) => s.weightKg));
-        } else if (this.progressMetric === 'volume') {
-          y = entry.sets.reduce((acc, s) => acc + s.weightKg * s.reps, 0);
-        } else {
-          for (const s of entry.sets) y = Math.max(y, estimateE1rmKg(s.weightKg, s.reps));
+    /** Filtre de la courbe : celui mémorisé pour l'exercice, s'il y est encore. */
+    progressFilterKey(): string {
+      const id = this.progressExerciseId;
+      return resolveSessionFilter(this.exSessionPrefs[id] ?? HISTORY_ALL, this.progressFacets());
+    },
+
+    progressFilterPressed(key: string): string {
+      return this.progressFilterKey() === key ? 'true' : 'false';
+    },
+
+    setProgressFilter(key: string): void {
+      if (!this.progressFacets().some((f) => f.key === key)) return; // « Autres » : rien
+      hapticLight();
+      this._saveExSessionPref(this.progressExerciseId, key);
+    },
+
+    /** Points de la courbe : le type choisi, ou toutes les séances. */
+    progressPoints(): ProgressPoint[] {
+      const key = this.progressFilterKey();
+      const types = this._typeMap();
+      const pts = this._progressAll();
+      return key === HISTORY_ALL ? pts : pts.filter((p) => types.get(p.sessionId)?.key === key);
+    },
+
+    /** Points de toutes les séances (une passe par exercice, mesure et historique). */
+    _progressAll(): ProgressPoint[] {
+      const id = this.progressExerciseId;
+      if (!id) return [];
+      const list = this._exSessions(id);
+      return records.get(`prog:${id}`, [list, this.progressMetric, rawOf(this.exercises)], () => {
+        const points: ProgressPoint[] = [];
+        const timed = this.isTimed(id);
+        const byDistance = timed && this.isDistance(id);
+        for (const session of list) {
+          const found = entrySetsOf(session, id);
+          // Exercice chronométré : meilleure durée (ou distance) ; sinon reps × charge seulement.
+          const entry = { sets: timed ? workSetsOf(found) : loadSetsOf(found) };
+          if (!entry.sets.length) continue;
+          let y = 0;
+          if (timed) {
+            y = Math.max(
+              0,
+              ...entry.sets.map((s) => Number(byDistance ? s.distanceM : s.durationSec) || 0),
+            );
+          } else if (this.progressMetric === 'weight') {
+            y = Math.max(...entry.sets.map((s) => s.weightKg));
+          } else if (this.progressMetric === 'volume') {
+            y = entry.sets.reduce((acc, s) => acc + s.weightKg * s.reps, 0);
+          } else {
+            for (const s of entry.sets) y = Math.max(y, estimateE1rmKg(s.weightKg, s.reps));
+          }
+          if (y > 0)
+            points.push({
+              x: Date.parse(session.startedAt),
+              y,
+              label: this.formatDate(session.startedAt),
+              sessionId: session.id,
+            });
         }
-        if (y > 0)
-          points.push({
-            x: Date.parse(session.startedAt),
-            y,
-            label: this.formatDate(session.startedAt),
-          });
-      }
+        return points.sort((a, b) => a.x - b.x);
+      });
+    },
 
-      return points.sort((a, b) => a.x - b.x);
+    /** Courbes : une par type de séance sur « Toutes » (3 + « Autres »), sinon une seule. */
+    _progressSeries(): TypeSeries<ProgressPoint>[] {
+      const pts = this.progressPoints();
+      return this.progressFilterKey() === HISTORY_ALL && this.progressFacets().length
+        ? seriesByType(pts, this._typeMap())
+        : [{ key: '', label: '', slot: 0, points: pts }];
+    },
+
+    /** Légende « ● Legs A ● Legs B » (plusieurs courbes seulement) ; « Autres » inactif. */
+    progressLegend(): Array<{ key: string; label: string; dot: string; off: boolean }> {
+      const series = this._progressSeries();
+      return series.length > 1
+        ? series.map((g) => ({
+            key: g.key,
+            label: g.label,
+            dot: SERIES_CLS[g.slot]!.replace('text-', 'bg-'),
+            off: g.slot > 2,
+          }))
+        : [];
     },
 
     progressMin(): number {
@@ -3825,7 +4044,6 @@ export function seances() {
       // Palette : courbe à l'accent (corail), record en ambre ; classes
       // Tailwind car x-svg retire les attributs style.
       const LINE_FILL = 'fill-kinetic-neon';
-      const LINE_STROKE = 'stroke-kinetic-neon';
       const RECORD_FILL = 'fill-kinetic-gold';
       const minX = pts[0]!.x,
         maxX = pts.at(-1)!.x;
@@ -3837,10 +4055,20 @@ export function seances() {
       const plotB = H - padB;
       const sx = (x: number) => padL + ((x - minX) / dx) * (plotR - padL);
       const sy = (y: number) => plotB - ((y - minY) / dy) * (plotB - padT);
-      const line = pts
-        .map((p, i) => `${i === 0 ? 'M' : 'L'} ${sx(p.x).toFixed(1)} ${sy(p.y).toFixed(1)}`)
-        .join(' ');
-      const area = `${line} L ${sx(pts.at(-1)!.x).toFixed(1)} ${plotB} L ${sx(minX).toFixed(1)} ${plotB} Z`;
+      const path = (ps: typeof pts): string =>
+        ps
+          .map((p, i) => `${i === 0 ? 'M' : 'L'} ${sx(p.x).toFixed(1)} ${sy(p.y).toFixed(1)}`)
+          .join(' ');
+      // « Toutes » : une courbe par type de séance (mêmes axes), sinon une seule.
+      const series = this._progressSeries();
+      const first = series[0]!.points;
+      const area = `${path(first)} L ${sx(first.at(-1)!.x).toFixed(1)} ${plotB} L ${sx(first[0]!.x).toFixed(1)} ${plotB} Z`;
+      const lines = series
+        .map(
+          (g) =>
+            `<g class="${SERIES_CLS[g.slot]}"><path d="${path(g.points)}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"${SERIES_DASH[g.slot]}/></g>`,
+        )
+        .join('');
       const timedProgress = this.isTimed(this.progressExerciseId);
       const distProgress = timedProgress && this.isDistance(this.progressExerciseId);
       const fmt = (v: number) =>
@@ -3863,7 +4091,8 @@ export function seances() {
         .map((p) => {
           const isRecord = p.y >= maxY;
           const value = timedProgress ? fmt(p.y) : p.y.toFixed(1);
-          return `<circle cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y).toFixed(1)}" r="${isRecord ? 5 : 3}" class="${isRecord ? `${RECORD_FILL} stroke-kinetic-surface` : LINE_FILL}"${isRecord ? ' stroke-width="2.5"' : ''}><title>${p.label} : ${value}</title></circle>`;
+          const slot = series.find((g) => g.points.includes(p))?.slot ?? 0;
+          return `<circle cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y).toFixed(1)}" r="${isRecord ? 5 : 3}" class="${isRecord ? `${RECORD_FILL} stroke-kinetic-surface` : SERIES_CLS[slot]}"${isRecord ? ' stroke-width="2.5"' : ' fill="currentColor"'}><title>${p.label} : ${value}</title></circle>`;
         })
         .join('');
       const metric = distProgress
@@ -3875,10 +4104,11 @@ export function seances() {
             : this.progressMetric === 'volume'
               ? 'Volume (kg·reps)'
               : 'e1RM (kg)';
-      return `<svg width="100%" viewBox="0 0 ${W} ${H}" role="img" aria-label="${metric}">
+      const names = series.length > 1 ? ` : ${series.map((g) => g.label).join(', ')}` : '';
+      return `<svg width="100%" viewBox="0 0 ${W} ${H}" role="img" aria-label="${metric}${names}">
         ${grid}
         <path d="${area}" class="${LINE_FILL}" fill-opacity="0.12"/>
-        <path d="${line}" class="${LINE_STROKE}" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        ${lines}
         ${circles}
         ${dates}
       </svg>`;

@@ -227,3 +227,149 @@ export function parseHistoryPrefs(raw: string | null | undefined): HistoryPrefs 
     group: o.group === 'template' ? 'template' : 'date',
   };
 }
+
+// ─── Historique d'un exercice par type de séance ──────────────────────────
+
+/** Type de chaque séance (id → type), index des modèles construit une seule fois. */
+export function sessionTypeMap(
+  sessions: readonly HistorySessionLike[],
+  templates: readonly HistoryTemplateLike[],
+): Map<string, SessionType> {
+  const index = templateIndex(templates);
+  return new Map(sessions.map((s) => [s.id, sessionType(s, index)]));
+}
+
+interface ExerciseSessionLike extends HistorySessionLike {
+  entries: ReadonlyArray<{
+    exerciseId: string;
+    sets: ReadonlyArray<{ kind?: string | undefined }>;
+  }>;
+}
+
+/**
+ * Types de séance où l'exercice a au moins une série de travail (échauffements
+ * exclus), avec leur nombre : même ordre que `groupByTemplate` (« Libre » en dernier).
+ */
+export function exerciseSessionFacets(
+  sessions: readonly ExerciseSessionLike[],
+  templates: readonly HistoryTemplateLike[],
+  exerciseId: string,
+  options: { excludeSessionId?: string | null | undefined } = {},
+): TemplateFacet[] {
+  return templateFacets(
+    sessions.filter(
+      (s) =>
+        s.id !== options.excludeSessionId &&
+        s.entries.some(
+          (e) => e.exerciseId === exerciseId && e.sets.some((x) => x.kind !== 'warmup'),
+        ),
+    ),
+    templates,
+  );
+}
+
+/** Filtre appliqué : la clé si l'exercice a été fait dans ce type, sinon « toutes ». */
+export function resolveSessionFilter(key: string, facets: readonly { key: string }[]): string {
+  return facets.some((f) => f.key === key) ? key : HISTORY_ALL;
+}
+
+/** Courbe d'un type de séance : emplacement 0 à 2 (les plus fréquents), 3 = « Autres ». */
+export interface TypeSeries<P> extends SessionType {
+  slot: 0 | 1 | 2 | 3;
+  points: P[];
+}
+
+/**
+ * Points d'une courbe répartis par type de séance : les `maxSeries` types les plus
+ * fréquents (puis les plus récents, « Libre » en dernier) gardent chacun leur
+ * emplacement, le reste est réuni dans « Autres ». Points triés par `x`.
+ */
+export function seriesByType<P extends { sessionId: string; x: number }>(
+  points: readonly P[],
+  typeOf: ReadonlyMap<string, SessionType>,
+  maxSeries = 3,
+): TypeSeries<P>[] {
+  const groups = new Map<string, SessionType & { points: P[]; last: number }>();
+  for (const p of [...points].sort((a, b) => a.x - b.x)) {
+    const t = typeOf.get(p.sessionId) ?? { key: HISTORY_FREE, label: FREE_LABEL };
+    const g = groups.get(t.key) ?? { ...t, points: [], last: 0 };
+    g.points.push(p);
+    g.last = p.x;
+    groups.set(t.key, g);
+  }
+  const sorted = [...groups.values()].sort(
+    (a, b) =>
+      Number(a.key === HISTORY_FREE) - Number(b.key === HISTORY_FREE) ||
+      b.points.length - a.points.length ||
+      b.last - a.last,
+  );
+  const out: TypeSeries<P>[] = sorted
+    .slice(0, maxSeries)
+    .map((g, i) => ({ key: g.key, label: g.label, slot: i as 0 | 1 | 2, points: g.points }));
+  const rest = sorted.slice(maxSeries);
+  if (rest.length) {
+    out.push({
+      key: 'autres',
+      label: 'Autres',
+      slot: 3,
+      points: rest.flatMap((g) => g.points).sort((a, b) => a.x - b.x),
+    });
+  }
+  return out;
+}
+
+const PREFS_MAX = 100;
+
+/** Filtre par séance mémorisé pour chaque exercice ({ exerciseId: clé }) ; invalide → {}. */
+export function parseExerciseSessionPrefs(raw: string | null | undefined): Record<string, string> {
+  let v: unknown = null;
+  try {
+    v = JSON.parse(raw ?? 'null');
+  } catch {
+    v = null;
+  }
+  const out: Record<string, string> = {};
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
+  let n = 0;
+  for (const [k, x] of Object.entries(v)) {
+    if (n >= PREFS_MAX) break;
+    if (k === '__proto__' || k.length > 200 || typeof x !== 'string' || !x || x.length > 200)
+      continue;
+    out[k] = x;
+    n++;
+  }
+  return out;
+}
+
+/** Choix mémorisé mis à jour (« toutes » efface l'entrée ; au plus 100, les plus anciens sortent). */
+export function withExerciseSessionPref(
+  prefs: Readonly<Record<string, string>>,
+  exerciseId: string,
+  key: string,
+): Record<string, string> {
+  const next = { ...prefs };
+  delete next[exerciseId];
+  if (key === HISTORY_ALL) return next;
+  const keys = Object.keys(next);
+  for (const k of keys.slice(0, Math.max(0, keys.length - PREFS_MAX + 1))) delete next[k];
+  next[exerciseId] = key;
+  return next;
+}
+
+/** « Push A · 12 nov. » (« 12 nov. 2025 » une autre année), « · allégée » en Forme basse. */
+export function sessionRefLabel(
+  type: { label: string },
+  startedAt: string,
+  now: Date = new Date(),
+  lightened = false,
+): string {
+  const d = new Date(startedAt);
+  const date = Number.isNaN(d.getTime())
+    ? ''
+    : d.toLocaleDateString('fr-FR', {
+        day: 'numeric',
+        month: 'short',
+        ...(d.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }),
+      });
+  return [type.label, date, lightened ? 'allégée' : ''].filter(Boolean).join(' · ');
+}

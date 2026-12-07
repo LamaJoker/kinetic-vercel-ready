@@ -194,9 +194,13 @@ export interface TimedBest {
   distanceAt: string;
   /** Charge de la meilleure durée (kg). */
   weightKg: number;
+  /** Séances de la meilleure durée / de la plus longue distance. */
+  durationSessionId?: string;
+  distanceSessionId?: string;
 }
 
 interface SessionWithSets {
+  id?: string;
   startedAt: string;
   entries: ReadonlyArray<{
     exerciseId: string;
@@ -225,10 +229,12 @@ export function bestTimed(
           best.durationSec = d;
           best.durationAt = at;
           best.weightKg = Number(set.weightKg) || 0;
+          if (s.id) best.durationSessionId = s.id;
         }
         if (m > best.distanceM) {
           best.distanceM = m;
           best.distanceAt = at;
+          if (s.id) best.distanceSessionId = s.id;
         }
       }
     }

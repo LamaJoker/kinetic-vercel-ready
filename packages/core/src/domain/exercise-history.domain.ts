@@ -33,6 +33,8 @@ export interface HistorySetNote {
 export interface HistorySession<S extends HistorySet> {
   id: string;
   startedAt: string;
+  name?: string;
+  templateId?: string | undefined;
   entries: ReadonlyArray<{ exerciseId: string; sets: readonly S[] }>;
 }
 
@@ -44,7 +46,19 @@ export interface HistoryCut {
 
 export type HistoryTrend = 'up' | 'down' | 'same';
 
-export interface ExerciseSessionSummary<S extends HistorySet> {
+/** Type de séance d'un passage (option `typeOf`) : « Legs B ». */
+export interface HistoryTypeRef {
+  typeKey?: string;
+  typeLabel?: string;
+}
+
+/** Séance d'un record (avec l'option `typeOf` seulement). */
+interface RecordRef {
+  sessionId?: string;
+  typeLabel?: string;
+}
+
+export interface ExerciseSessionSummary<S extends HistorySet> extends HistoryTypeRef {
   sessionId: string;
   startedAt: string;
   /** Séries de travail, dans l'ordre. */
@@ -70,11 +84,11 @@ export interface ExerciseHistory<S extends HistorySet> {
    * Meilleure série : e1RM le plus haut ; chronométré : plus longue distance, sinon
    * durée ; poids du corps (jamais chargé) : le plus de reps.
    */
-  best: { set: S; e1rmKg: number; startedAt: string } | null;
+  best: ({ set: S; e1rmKg: number; startedAt: string } & RecordRef) | null;
   /** Charge la plus lourde (série de travail chargée). */
-  heaviest: { set: S; startedAt: string } | null;
+  heaviest: ({ set: S; startedAt: string } & RecordRef) | null;
   /** Meilleur tonnage sur une séance (séries en reps × kg seulement). */
-  bestVolume: { volumeKg: number; startedAt: string } | null;
+  bestVolume: ({ volumeKg: number; startedAt: string } & RecordRef) | null;
   /** Dernières séances, de la plus récente à la plus ancienne. */
   recent: ExerciseSessionSummary<S>[];
 }
@@ -86,7 +100,16 @@ interface Performed<S extends HistorySet> {
   sets: S[];
   warmups: number;
   notes: HistorySetNote[];
+  type?: { typeKey: string; typeLabel: string };
 }
+
+/** Type de séance d'un passage (« Legs B ») : clé et libellé, cf. `sessionType`. */
+export type HistoryTypeOf = (session: {
+  id: string;
+  name?: string;
+  templateId?: string | undefined;
+  startedAt: string;
+}) => { key: string; label: string };
 
 /** Notes des séries (travail numérotées S1, S2… ; échauffements à part). */
 function setNotes(all: readonly HistorySet[]): HistorySetNote[] {
@@ -106,7 +129,7 @@ function setNotes(all: readonly HistorySet[]): HistorySetNote[] {
 function performedSessions<S extends HistorySet>(
   sessions: ReadonlyArray<HistorySession<S>>,
   exerciseId: string,
-  cut: HistoryCut,
+  cut: HistoryCut & { typeOf?: HistoryTypeOf | undefined },
 ): Performed<S>[] {
   const out: Performed<S>[] = [];
   for (const s of sessions) {
@@ -118,6 +141,7 @@ function performedSessions<S extends HistorySet>(
     for (const e of s.entries) if (e.exerciseId === exerciseId) all.push(...e.sets);
     const sets = workSetsOf(all);
     if (sets.length === 0) continue;
+    const t = cut.typeOf?.(s);
     out.push({
       sessionId: s.id,
       startedAt: s.startedAt,
@@ -125,6 +149,7 @@ function performedSessions<S extends HistorySet>(
       sets,
       warmups: all.length - sets.length,
       notes: setNotes(all),
+      ...(t && { type: { typeKey: t.key, typeLabel: t.label } }),
     });
   }
   return out.sort((a, b) => b.ms - a.ms);
@@ -178,14 +203,18 @@ const SAME_EPS = 0.05;
 /**
  * Bilan de l'exercice pour la feuille « Historique » : records sur tout
  * l'historique (hors séance en cours) et `limit` dernières séances (5 par défaut),
- * chacune avec sa variation par rapport à la séance d'avant.
+ * chacune avec sa variation par rapport à la séance d'avant (du même type avec `typeOf`).
+ * `typeOf` : chaque passage porte son type de séance (`typeKey`, `typeLabel`) et
+ * chaque record sa séance (`sessionId`, `typeLabel`) ; sans lui, sortie inchangée.
  */
 export function exerciseHistory<S extends HistorySet>(
   sessions: ReadonlyArray<HistorySession<S>>,
   exerciseId: string,
-  options: HistoryCut & { limit?: number } = {},
+  options: HistoryCut & { limit?: number; typeOf?: HistoryTypeOf } = {},
 ): ExerciseHistory<S> {
   const done = performedSessions(sessions, exerciseId, options);
+  const ref = (p: Performed<S>): RecordRef =>
+    p.type ? { sessionId: p.sessionId, typeLabel: p.type.typeLabel } : {};
   const timed = done.some((p) => p.sets.some(isTimedSet));
   const loaded = done.some((p) => p.sets.some((set) => set.weightKg > 0));
   const measure: Measure = timed ? 'timed' : loaded ? 'load' : 'reps';
@@ -200,21 +229,23 @@ export function exerciseHistory<S extends HistorySet>(
       const score = setScore(set, measure);
       if (score > bestScore) {
         bestScore = score;
-        best = { set, e1rmKg: measure === 'load' ? score : 0, startedAt: p.startedAt };
+        best = { set, e1rmKg: measure === 'load' ? score : 0, startedAt: p.startedAt, ...ref(p) };
       }
       if (set.weightKg > 0 && set.weightKg > (heaviest?.set.weightKg ?? 0)) {
-        heaviest = { set, startedAt: p.startedAt };
+        heaviest = { set, startedAt: p.startedAt, ...ref(p) };
       }
     }
     const volumeKg = volumeOf(p.sets);
-    if (volumeKg > (bestVolume?.volumeKg ?? 0)) bestVolume = { volumeKg, startedAt: p.startedAt };
+    if (volumeKg > (bestVolume?.volumeKg ?? 0)) {
+      bestVolume = { volumeKg, startedAt: p.startedAt, ...ref(p) };
+    }
   }
   const limit = Math.max(0, Math.floor(options.limit ?? 5));
-  const scores = done.slice(0, limit + 1).map((p) => sessionScore(p.sets, measure));
   const recent = done.slice(0, limit).map((p, i): ExerciseSessionSummary<S> => {
-    const score = scores[i]!;
-    const before = scores[i + 1];
-    const diff = before === undefined ? null : score - before;
+    const score = sessionScore(p.sets, measure);
+    // Avec `typeOf` : comparée à la séance d'avant du MÊME type (jamais léger contre lourd).
+    const prev = done.slice(i + 1).find((q) => q.type?.typeKey === p.type?.typeKey);
+    const diff = prev ? score - sessionScore(prev.sets, measure) : null;
     return {
       sessionId: p.sessionId,
       startedAt: p.startedAt,
@@ -224,6 +255,7 @@ export function exerciseHistory<S extends HistorySet>(
       score,
       trend: diff === null ? null : diff > SAME_EPS ? 'up' : diff < -SAME_EPS ? 'down' : 'same',
       notes: p.notes,
+      ...p.type,
     };
   });
   return { timed, count: done.length, best, heaviest, bestVolume, recent };

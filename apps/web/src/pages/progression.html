@@ -475,10 +475,27 @@
           ></option>
         </template>
       </select>
+      <div
+        x-show="sessionFacets().length"
+        class="k-seg k-seg-scroll mt-3"
+        x-chip-scroll
+        role="group"
+        aria-label="Filtrer par séance"
+      >
+        <template x-for="f in sessionFacets()" :key="f.key">
+          <button
+            type="button"
+            class="k-seg-item"
+            @click="setSessionFilter(f.key)"
+            :aria-pressed="sessionFilterPressed(f.key)"
+            x-text="f.text"
+          ></button>
+        </template>
+      </div>
 
       <div class="mt-5 min-w-0">
         <h2 class="k-card-title">Courbe e1RM</h2>
-        <p class="text-xs text-gray-500 mt-0.5">Charge max estimée (1 rép.)</p>
+        <p class="text-xs text-gray-500 mt-0.5" x-text="forceSubtitle()"></p>
       </div>
 
       <template x-if="forceHasData()">
@@ -497,11 +514,23 @@
           <div class="k-scrub mt-4" x-scrub="forceScrub()">
             <div x-svg="forceSvg()" class="w-full text-gray-500"></div>
           </div>
-          <div class="flex items-center gap-4 mt-3 text-xs text-gray-500">
-            <span class="inline-flex items-center gap-1.5">
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-3 text-xs text-gray-500">
+            <span x-show="!forceLegend().length" class="inline-flex items-center gap-1.5">
               <span class="w-2.5 h-2.5 rounded-full bg-kinetic-neon" aria-hidden="true"></span>
               e1RM
             </span>
+            <template x-for="l in forceLegend()" :key="l.key">
+              <button
+                type="button"
+                class="inline-flex min-h-11 items-center gap-1.5"
+                @click="setSessionFilter(l.key)"
+                :aria-pressed="sessionFilterPressed(l.key)"
+                :disabled="l.off"
+              >
+                <span class="w-2.5 h-2.5 rounded-full" :class="l.dot" aria-hidden="true"></span>
+                <span x-text="l.label"></span>
+              </button>
+            </template>
             <span class="inline-flex items-center gap-1.5">
               <span
                 class="w-2.5 h-2.5 rounded-full border-2 border-kinetic-neon bg-kinetic-surface"
@@ -517,9 +546,28 @@
         </div>
       </template>
       <template x-if="!forceHasData()">
-        <p class="text-sm text-gray-500 text-center py-8">
-          Il faut au moins 2 séances avec cet exercice pour tracer une courbe.
-        </p>
+        <p class="text-sm text-gray-500 text-center py-8" x-text="forceEmptyText()"></p>
+      </template>
+      <template x-if="forceRecent().length">
+        <div class="mt-4">
+          <h3 class="k-label">Dernières séances</h3>
+          <div class="k-list">
+            <template x-for="r in forceRecent()" :key="r.id">
+              <a :href="r.href" class="k-row">
+                <span class="min-w-0 flex-1">
+                  <span class="flex gap-2 text-xs text-gray-500">
+                    <span
+                      class="min-w-0 flex-1 truncate font-semibold text-white"
+                      x-text="r.type"
+                    ></span>
+                    <span x-text="r.date"></span>
+                  </span>
+                  <span class="block text-white tabular-nums" x-text="r.sets"></span>
+                </span>
+              </a>
+            </template>
+          </div>
+        </div>
       </template>
     </div>
 
@@ -991,9 +1039,9 @@
         <h2 class="text-xs text-gray-500">Records personnels</h2>
         <span class="text-xs text-gray-500 tabular-nums" x-text="records.length + ' PR'"></span>
       </div>
-      <ul class="k-list k-stagger">
+      <div class="k-list k-stagger">
         <template x-for="(pr, i) in records" :key="pr.exerciseId + '-' + pr.achievedAt">
-          <li class="k-row k-row-icon py-3">
+          <a :href="prHref(pr)" class="k-row k-row-icon py-3">
             <span class="k-glyph h-10 w-10 rounded-full" :class="prGlyphClass(i)">
               <svg
                 class="w-5 h-5"
@@ -1017,7 +1065,7 @@
               ></p>
               <p
                 class="text-xs text-gray-500 tabular-nums mt-0.5"
-                x-text="$num.loc(pr.weightKg + ' kg × ' + pr.reps + ' · ' + formatDate(pr.achievedAt))"
+                x-text="$num.loc(prDetail(pr))"
               ></p>
             </div>
             <div class="text-right flex-shrink-0">
@@ -1027,9 +1075,9 @@
               </p>
               <p class="text-[11px] text-gray-500 mt-0.5">e1RM</p>
             </div>
-          </li>
+          </a>
         </template>
-      </ul>
+      </div>
     </div>
   </div>
 

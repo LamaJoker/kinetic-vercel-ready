@@ -11,6 +11,13 @@ import {
   takeFromGroups,
   templateFacets,
   templateIndex,
+  sessionTypeMap,
+  exerciseSessionFacets,
+  resolveSessionFilter,
+  seriesByType,
+  parseExerciseSessionPrefs,
+  withExerciseSessionPref,
+  sessionRefLabel,
 } from '@kinetic/core';
 
 const templates = [
@@ -160,5 +167,153 @@ describe('historique : choix mémorisés', () => {
       expect(parseHistoryPrefs(raw)).toEqual({ filter: HISTORY_ALL, group: 'date' });
     }
     expect(parseHistoryPrefs(JSON.stringify({ filter: 'x'.repeat(500) })).filter).toHaveLength(200);
+  });
+});
+
+describe('historique d’un exercice par séance d’origine', () => {
+  it('sessionTypeMap : séance renommée → son modèle, libre → « Libre », modèle supprimé → son nom', () => {
+    const m = sessionTypeMap(sessions, templates);
+    expect(m.get('f')).toEqual({ key: 't:push', label: 'Push A' });
+    expect(m.get('c')).toEqual({ key: 't:push', label: 'Push A' });
+    expect(m.get('d')).toEqual({ key: HISTORY_FREE, label: 'Libre' });
+    expect(m.get('g')).toEqual({ key: 'n:haut ancien', label: 'Haut ancien' });
+    expect(m.size).toBe(sessions.length);
+    // Modèle renommé : le nom ACTUEL est suivi.
+    expect(sessionTypeMap(sessions, [{ id: 'push', name: 'Poussée' }]).get('a')?.label).toBe(
+      'Poussée',
+    );
+  });
+
+  const work = (kg: number) => ({ weightKg: kg, reps: 5 });
+  const warm = { weightKg: 20, reps: 10, kind: 'warmup' };
+  const withSq = (id: string, startedAt: string, name: string, sets: object[], tid?: string) => ({
+    ...s(id, startedAt, name, tid),
+    entries: [{ exerciseId: 'sq', sets }],
+  });
+  const ex = [
+    withSq('1', '2026-10-01T10:00:00', 'Jambes B', [work(100)], 'legs'),
+    withSq('2', '2026-10-03T10:00:00', 'Séance libre (ven. 3 oct.)', [work(60)]),
+    withSq('3', '2026-10-05T10:00:00', 'Jambes B', [work(102)], 'legs'),
+    withSq('4', '2026-10-06T10:00:00', 'Push A', [work(50)], 'push'),
+    withSq('5', '2026-10-07T10:00:00', 'Pull A', [warm], 'pull'), // échauffement seul
+    withSq('6', '2026-10-08T10:00:00', 'Push A', [warm, work(52)], 'push'),
+    withSq('7', '2026-10-09T10:00:00', 'Jambes B', [work(105)], 'legs'),
+    { ...s('8', '2026-10-10T10:00:00', 'Pull A', 'pull'), entries: [] },
+  ];
+
+  it('exerciseSessionFacets : comptes, ordre, « Libre » en dernier, échauffements seuls ignorés', () => {
+    const f = exerciseSessionFacets(ex, templates, 'sq');
+    expect(f.map((x) => [x.key, x.label, x.count])).toEqual([
+      ['t:legs', 'Jambes B', 3],
+      ['t:push', 'Push A', 2],
+      [HISTORY_FREE, 'Libre', 1],
+    ]);
+    expect(f[0]!.lastAt).toBe('2026-10-09T10:00:00');
+    expect(
+      exerciseSessionFacets(ex, templates, 'sq', { excludeSessionId: '7' }).map((x) => x.count),
+    ).toEqual([2, 2, 1]);
+    expect(exerciseSessionFacets(ex, templates, 'bp')).toEqual([]);
+  });
+
+  it('resolveSessionFilter : clé présente gardée, sinon toutes', () => {
+    const f = exerciseSessionFacets(ex, templates, 'sq');
+    expect(resolveSessionFilter('t:legs', f)).toBe('t:legs');
+    expect(resolveSessionFilter('t:pull', f)).toBe(HISTORY_ALL);
+    expect(resolveSessionFilter('n:ancien', [])).toBe(HISTORY_ALL);
+  });
+
+  it('seriesByType : 3 types les plus fréquents + « Autres », emplacements stables, points triés', () => {
+    const types = new Map([
+      ['a1', { key: 'A', label: 'A' }],
+      ['a2', { key: 'A', label: 'A' }],
+      ['a3', { key: 'A', label: 'A' }],
+      ['b1', { key: 'B', label: 'B' }],
+      ['b2', { key: 'B', label: 'B' }],
+      ['c1', { key: 'C', label: 'C' }],
+      ['d1', { key: 'D', label: 'D' }],
+      ['l1', { key: HISTORY_FREE, label: 'Libre' }],
+      ['l2', { key: HISTORY_FREE, label: 'Libre' }],
+      ['l3', { key: HISTORY_FREE, label: 'Libre' }],
+      ['l4', { key: HISTORY_FREE, label: 'Libre' }],
+    ]);
+    const pts = [...types.keys()].map((sessionId, i) => ({ sessionId, x: 100 - i, y: i }));
+    const out = seriesByType(pts, types);
+    expect(out.map((g) => [g.key, g.slot, g.points.length])).toEqual([
+      ['A', 0, 3],
+      ['B', 1, 2],
+      ['C', 2, 1], // C et D à égalité : la plus récente d'abord
+      ['autres', 3, 5], // D + Libre (toujours en dernier)
+    ]);
+    expect(out[3]!.label).toBe('Autres');
+    for (const g of out) {
+      expect(g.points.map((p) => p.x)).toEqual([...g.points.map((p) => p.x)].sort((a, b) => a - b));
+    }
+    // Même historique dans un autre ordre : mêmes emplacements.
+    expect(seriesByType([...pts].reverse(), types).map((g) => g.key)).toEqual(
+      out.map((g) => g.key),
+    );
+    // Deux types : pas d'« Autres » ; séance inconnue : « Libre ».
+    expect(
+      seriesByType(
+        [
+          { sessionId: 'a1', x: 1 },
+          { sessionId: '?', x: 2 },
+        ],
+        types,
+      ).map((g) => [g.key, g.slot]),
+    ).toEqual([
+      ['A', 0],
+      [HISTORY_FREE, 1],
+    ]);
+    expect(seriesByType([], types)).toEqual([]);
+  });
+
+  it('parseExerciseSessionPrefs : JSON invalide, mauvais types, longueur, 100 entrées au plus', () => {
+    for (const raw of [null, undefined, '', '{', '42', '"x"', '[1]', 'null']) {
+      expect(parseExerciseSessionPrefs(raw)).toEqual({});
+    }
+    expect(
+      parseExerciseSessionPrefs(
+        JSON.stringify({
+          sq: 't:legs',
+          bp: 3,
+          row: '',
+          dl: 'x'.repeat(201),
+          ['y'.repeat(201)]: 'a',
+        }),
+      ),
+    ).toEqual({ sq: 't:legs' });
+    expect(parseExerciseSessionPrefs('{"__proto__":"t:x","ok":"t:y"}')).toEqual({ ok: 't:y' });
+    const many = Object.fromEntries(Array.from({ length: 150 }, (_, i) => [`e${i}`, 't:a']));
+    expect(Object.keys(parseExerciseSessionPrefs(JSON.stringify(many)))).toHaveLength(100);
+  });
+
+  it('withExerciseSessionPref : « toutes » efface, au plus 100 (les plus anciens sortent)', () => {
+    const p = withExerciseSessionPref({}, 'sq', 't:legs');
+    expect(p).toEqual({ sq: 't:legs' });
+    expect(withExerciseSessionPref(p, 'sq', HISTORY_ALL)).toEqual({});
+    expect(withExerciseSessionPref(p, 'bp', 't:push')).toEqual({ sq: 't:legs', bp: 't:push' });
+    expect(p).toEqual({ sq: 't:legs' }); // non modifié
+    const full = Object.fromEntries(Array.from({ length: 100 }, (_, i) => [`e${i}`, 't:a']));
+    const next = withExerciseSessionPref(full, 'new', 't:b');
+    expect(Object.keys(next)).toHaveLength(100);
+    expect(next.e0).toBeUndefined();
+    expect(next.new).toBe('t:b');
+    // Exercice déjà présent : remplacé, rien ne sort.
+    expect(Object.keys(withExerciseSessionPref(full, 'e5', 't:c'))).toHaveLength(100);
+  });
+
+  it('sessionRefLabel : « Push A · 12 nov. », autre année, Libre, allégée', () => {
+    const now = new Date(2026, 11, 7);
+    expect(
+      sessionRefLabel({ label: 'Push A' }, new Date(2026, 10, 12, 18).toISOString(), now),
+    ).toBe('Push A · 12 nov.');
+    expect(sessionRefLabel({ label: 'Libre' }, new Date(2025, 10, 12, 18).toISOString(), now)).toBe(
+      'Libre · 12 nov. 2025',
+    );
+    expect(
+      sessionRefLabel({ label: 'Legs B' }, new Date(2026, 2, 3, 9).toISOString(), now, true),
+    ).toBe('Legs B · 3 mars · allégée');
+    expect(sessionRefLabel({ label: 'Push A' }, 'pas une date', now)).toBe('Push A');
   });
 });

@@ -838,10 +838,6 @@ export function nutrition() {
       if (await store.applyDayLog(plain(before), day)) this._afterLogChange(day);
     },
 
-    dismissUndo(): void {
-      this.undoLog = null;
-    },
-
     /**
      * Rappel du soir recalculé (appli installée seulement) : il ne regarde que le journal
      * d'aujourd'hui, inutile après une saisie sur un autre jour.

@@ -65,6 +65,14 @@ export function warmupSetsOf<T extends KindedSet>(sets: readonly T[]): T[] {
   return sets.filter(isWarmupSet);
 }
 
+/** Séries de TOUTES les entrées de l'exercice dans la séance (exercice ajouté deux fois, superset). */
+export function entrySetsOf<S>(
+  session: { entries: ReadonlyArray<{ exerciseId: string; sets: readonly S[] }> },
+  exerciseId: string,
+): S[] {
+  return session.entries.filter((e) => e.exerciseId === exerciseId).flatMap((e) => e.sets);
+}
+
 interface SessionLike<S> {
   id: string;
   startedAt: string;

@@ -55,6 +55,15 @@ const START_KG: Record<string, [number, number]> = {
   hipthrust: [100, 5],
 };
 
+/**
+ * Mollets aussi en fin de Legs A (déjà en Legs B, même charge) : un même exercice dans
+ * deux séances, pour montrer l'historique et la courbe par séance. Même charge exprès :
+ * le plan de charge et le pré-remplissage lisent encore la dernière fois TOUTES séances
+ * confondues (un exercice léger en Legs B ferait proposer la charge légère en Legs A).
+ * Sans tirage aléatoire, pour ne rien changer au reste du jeu de données.
+ */
+const SHARED_EXERCISE = { templateId: 'tpl-legs-a', exerciseId: 'calfraise', reps: [15, 15, 14] };
+
 /** Charge figée (plateau) : le développé militaire stagne, pour montrer l'alerte de plateau. */
 const PLATEAU_IDS = new Set(['ohp']);
 
@@ -148,6 +157,17 @@ export function buildDemoData(now: Date = new Date()): DemoDataset {
         }
         return { exerciseId: ex.exerciseId, sets };
       });
+      if (tpl.id === SHARED_EXERCISE.templateId) {
+        const [base, inc] = START_KG[SHARED_EXERCISE.exerciseId]!;
+        const weightKg = base + inc * Math.floor(w / 2);
+        entries.push({
+          exerciseId: SHARED_EXERCISE.exerciseId,
+          sets: SHARED_EXERCISE.reps.map((reps, i) => {
+            t += 120_000;
+            return { setIndex: i, reps, weightKg, rpe: 8, performedAt: new Date(t).toISOString() };
+          }),
+        });
+      }
 
       const end = new Date(t + 4 * 60_000);
       sessions.push({

@@ -174,7 +174,7 @@
         ></h3>
         <div class="space-y-2.5 k-stagger">
           <template x-for="r in sec.items" :key="r.exerciseId">
-            <div class="k-card py-3.5">
+            <a :href="r.href" class="k-card block py-3.5">
               <div class="flex items-center gap-3.5">
                 <span
                   class="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full"
@@ -200,7 +200,7 @@
                     class="text-base font-semibold text-white truncate"
                     x-text="r.exerciseName"
                   ></p>
-                  <p class="text-xs text-gray-500 mt-0.5 truncate tabular-nums">
+                  <p class="text-xs text-gray-500 mt-0.5 tabular-nums">
                     <span x-text="$num.loc(r.weightLabel + ' × ' + r.reps)"></span>
                     <span class="mx-1" aria-hidden="true">·</span>
                     <span x-text="$num.loc(r.dateLabel)"></span>
@@ -216,7 +216,7 @@
                   :style="recordBarStyle(r)"
                 ></div>
               </div>
-            </div>
+            </a>
           </template>
         </div>
       </div>
@@ -261,16 +261,16 @@
         ></h3>
         <div class="k-list">
           <template x-for="t in sec.items" :key="t.exerciseId">
-            <div class="k-row">
+            <a :href="t.href" class="k-row">
               <div class="min-w-0 flex-1">
                 <p class="truncate text-base font-semibold text-white" x-text="t.exerciseName"></p>
                 <p
-                  class="mt-0.5 truncate text-xs text-gray-500 tabular-nums"
+                  class="mt-0.5 text-xs text-gray-500 tabular-nums"
                   x-text="$num.loc(t.detail)"
                 ></p>
               </div>
               <p class="k-stat flex-shrink-0 text-[1.375rem]" x-text="$num.loc(t.main)"></p>
-            </div>
+            </a>
           </template>
         </div>
       </div>

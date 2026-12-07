@@ -414,3 +414,388 @@ describe('Séances › Progression & records', () => {
     expect(p.progressExerciseGroups).toBe(p.exercisesByGroup);
   });
 });
+
+// ─── Séance d'origine : historique, courbe et records par séance ────────────
+
+const LEGS: WorkoutTemplate[] = [
+  { id: 'la', name: 'Legs A', createdAt: '2026-01-01T00:00:00Z', exercises: [] },
+  { id: 'lb', name: 'Legs B', createdAt: '2026-01-01T00:00:00Z', exercises: [] },
+];
+
+/** Squat 100 kg × 5 en Legs A et 60 kg × 12 en Legs B, en alternance (A, B, A, B, A, B). */
+function legsSessions(): WorkoutSession[] {
+  return Array.from({ length: 6 }, (_, i) => {
+    const a = i % 2 === 0;
+    const day = `2026-11-${String(2 + i * 2).padStart(2, '0')}`;
+    return {
+      id: `l${i}`,
+      name: a ? 'Legs A' : 'Legs B',
+      templateId: a ? 'la' : 'lb',
+      startedAt: `${day}T10:00:00Z`,
+      endedAt: `${day}T11:00:00Z`,
+      entries: [
+        {
+          exerciseId: 'sq',
+          sets: [
+            {
+              setIndex: 0,
+              reps: a ? 5 : 12,
+              weightKg: a ? 100 + i : 60 + i,
+              rpe: 8,
+              performedAt: `${day}T10:10:00Z`,
+            },
+          ],
+        },
+      ],
+    };
+  }) as WorkoutSession[];
+}
+
+describe('Séance d’origine : /progression › Force', () => {
+  type Page = {
+    init(): Promise<void>;
+    selectedExerciseId: string;
+    sessions: WorkoutSession[];
+    sessionFacets(): Array<{ key: string; text: string }>;
+    sessionFilterKey(): string;
+    sessionFilterPressed(key: string): string;
+    setSessionFilter(key: string): void;
+    forcePoints(): Array<{ sessionId: string; y: number }>;
+    forceSeries(): Array<{ key: string; slot: number; points: unknown[] }>;
+    forceLegend(): Array<{ key: string; label: string; dot: string; off: boolean }>;
+    forceDeltaLabel(): string;
+    forceSvg(): string;
+    forceScrub(): { points: Array<{ label: string }> } | null;
+    forceBest(): number;
+    forceTrend(): string;
+    forceSubtitle(): string;
+    forceEmptyText(): string;
+    forceRecent(): Array<{ href: string; type: string; sets: string }>;
+    prDetail(pr: unknown): string;
+    prHref(pr: unknown): string;
+    records: unknown[];
+  };
+
+  beforeEach(async () => {
+    await storage.set(STORAGE_KEYS.TRAINING_TEMPLATES, LEGS);
+    await storage.set(STORAGE_KEYS.TRAINING_SESSIONS, legsSessions());
+  });
+
+  async function page(): Promise<Page> {
+    const p = progression() as unknown as Page;
+    await p.init();
+    p.selectedExerciseId = 'sq';
+    return p;
+  }
+
+  it('« Toutes » : deux courbes sur les mêmes axes, légende, chiffres globaux', async () => {
+    const p = await page();
+    // À égalité (3 séances chacune) : la plus récente d'abord (Legs B).
+    expect(p.sessionFacets().map((f) => f.text)).toEqual(['Toutes', 'Legs B · 3', 'Legs A · 3']);
+    expect(p.sessionFilterKey()).toBe('all');
+    expect(p.sessionFilterPressed('all')).toBe('true');
+    expect(p.forcePoints()).toHaveLength(6);
+    expect(p.forceSeries().map((g) => [g.key, g.slot, g.points.length])).toEqual([
+      ['t:lb', 0, 3],
+      ['t:la', 1, 3],
+    ]);
+    expect(p.forceLegend()).toEqual([
+      { key: 't:lb', label: 'Legs B', dot: 'bg-kinetic-neon', off: false },
+      { key: 't:la', label: 'Legs A', dot: 'bg-kinetic-teal', off: false },
+    ]);
+    const svg = p.forceSvg();
+    expect(svg).toContain('aria-label="Courbe e1RM : ');
+    expect(svg).toContain('class="text-kinetic-teal"');
+    expect(svg).toContain('stroke-dasharray="4 3"');
+    expect(svg).not.toMatch(/(fill|stroke)-kinetic-teal/);
+    expect(p.forceScrub()!.points[0]!.label).toMatch(/ · Legs A$/);
+    expect(p.forceSubtitle()).toBe('Charge max estimée · Toutes les séances');
+    // Record global (Legs A). Comportement changé à la relecture (demande 6) : l'évolution
+    // compare la dernière séance (Legs B, légère) aux Legs B d'avant, pas au squat lourd
+    // de Legs A → plus de fausse baisse sur « Toutes ».
+    expect(p.forceBest()).toBeGreaterThan(110);
+    expect(p.forceTrend()).toBe('up');
+    expect(p.forceDeltaLabel()).toMatch(/^\+\d+\s%\sdepuis le .+ · Legs B$/);
+  });
+
+  it('4 types : « Autres » inactif dans la légende, son toucher n’enregistre rien', async () => {
+    const names = ['Legs A', 'Legs B', 'Legs C', 'Legs D', 'Legs E'];
+    const p = await page();
+    p.sessions = legsSessions().map((s, i) => ({
+      ...s,
+      templateId: undefined,
+      name: names[i % 5]!,
+    }));
+    p.sessions.push({ ...p.sessions[0]!, id: 'l6', startedAt: '2026-11-20T10:00:00Z' });
+    const legend = p.forceLegend();
+    expect(legend.map((l) => [l.key, l.off])).toEqual([
+      [expect.any(String), false],
+      [expect.any(String), false],
+      [expect.any(String), false],
+      ['autres', true],
+    ]);
+    p.setSessionFilter('autres');
+    expect(p.sessionFilterKey()).toBe('all');
+    expect(ls.has(STORAGE_KEYS.EXERCISE_SESSION_FILTER)).toBe(false);
+  });
+
+  it('poids du corps dans un des types : segments limités aux types qui ont une courbe', async () => {
+    const list = legsSessions().map((s) =>
+      s.templateId === 'lb'
+        ? {
+            ...s,
+            entries: s.entries.map((e) => ({
+              ...e,
+              sets: e.sets.map((x) => ({ ...x, weightKg: 0 })),
+            })),
+          }
+        : s,
+    );
+    const p = await page();
+    p.sessions = list;
+    // Legs B n'a aucun point e1RM : un seul type avec courbe → pas de segments.
+    expect(p.sessionFacets()).toEqual([]);
+    expect(p.forcePoints()).toHaveLength(3);
+  });
+
+  it('filtre Legs B : points de B seulement, record de B, pas de fausse baisse, mémorisé', async () => {
+    const p = await page();
+    p.setSessionFilter('t:lb');
+    expect(p.sessionFilterKey()).toBe('t:lb');
+    expect(p.forcePoints().map((x) => x.sessionId)).toEqual(['l1', 'l3', 'l5']);
+    expect(p.forceSeries()).toHaveLength(1);
+    expect(p.forceLegend()).toEqual([]);
+    expect(p.forceBest()).toBeCloseTo(65 * (1 + 12 / 30), 0);
+    expect(p.forceTrend()).toBe('up');
+    expect(p.forceDeltaLabel()).not.toContain('Legs B'); // une seule courbe : déjà dans le titre
+    expect(p.forceSubtitle()).toBe('Charge max estimée · Legs B');
+    expect(p.forceRecent().map((r) => [r.type, r.href])).toEqual([
+      ['Legs B', '/seances?seance=l5'],
+      ['Legs B', '/seances?seance=l3'],
+      ['Legs B', '/seances?seance=l1'],
+    ]);
+    expect(JSON.parse(ls.get(STORAGE_KEYS.EXERCISE_SESSION_FILTER)!)).toEqual({ sq: 't:lb' });
+    // Relu au chargement suivant.
+    const again = await page();
+    expect(again.sessionFilterKey()).toBe('t:lb');
+    // « Toutes » efface le choix.
+    again.setSessionFilter('all');
+    expect(JSON.parse(ls.get(STORAGE_KEYS.EXERCISE_SESSION_FILTER)!)).toEqual({});
+  });
+
+  it('moins de 2 séances dans le filtre : message « dans Legs B »', async () => {
+    const sessions = legsSessions().filter((s) => s.id !== 'l3' && s.id !== 'l5');
+    await storage.set(STORAGE_KEYS.TRAINING_SESSIONS, sessions);
+    const p = await page();
+    p.setSessionFilter('t:lb');
+    expect(p.forcePoints()).toHaveLength(1);
+    expect(p.forceEmptyText()).toBe(
+      'Il faut au moins 2 séances avec cet exercice dans Legs B pour tracer une courbe.',
+    );
+  });
+
+  it('un seul modèle : pas de segments, une seule courbe, texte d’avant', async () => {
+    await storage.set(
+      STORAGE_KEYS.TRAINING_SESSIONS,
+      legsSessions().filter((s) => s.templateId === 'la'),
+    );
+    const p = await page();
+    expect(p.sessionFacets()).toEqual([]);
+    expect(p.forceSeries()).toHaveLength(1);
+    expect(p.forceSubtitle()).toBe('Charge max estimée (1 rép.)');
+    expect(p.forceEmptyText()).toBe(
+      'Il faut au moins 2 séances avec cet exercice pour tracer une courbe.',
+    );
+    expect(p.forceSvg()).toContain('aria-label="Courbe e1RM"');
+  });
+
+  it('exercice présent deux fois dans la séance : maximum pris sur les deux entrées', async () => {
+    const two = legsSessions().slice(0, 2);
+    (two[1] as { entries: unknown[] }).entries = [
+      { exerciseId: 'sq', sets: [{ setIndex: 0, reps: 5, weightKg: 50, rpe: 8, performedAt: '' }] },
+      {
+        exerciseId: 'sq',
+        sets: [{ setIndex: 0, reps: 5, weightKg: 140, rpe: 8, performedAt: '' }],
+      },
+    ];
+    await storage.set(STORAGE_KEYS.TRAINING_SESSIONS, two);
+    const p = await page();
+    expect(p.forcePoints().at(-1)!.y).toBeCloseTo(140 * (1 + 5 / 30), 1);
+  });
+
+  it('onglet Records : séance du record et lien vers elle', async () => {
+    const p = await page();
+    const pr = (p.records as Array<{ exerciseId: string; sessionId: string }>).find(
+      (r) => r.exerciseId === 'sq',
+    )!;
+    expect(p.prDetail(pr)).toMatch(/^104 kg × 5 · Legs A · /);
+    expect(p.prHref(pr)).toBe('/seances?seance=l4');
+  });
+});
+
+describe('Séance d’origine : /records', () => {
+  beforeEach(async () => {
+    await storage.set(STORAGE_KEYS.TRAINING_TEMPLATES, LEGS);
+    const list = legsSessions();
+    list.push({
+      id: 'plank-day',
+      name: 'Séance libre (lun. 30 nov.)',
+      startedAt: '2026-11-30T10:00:00Z',
+      endedAt: '2026-11-30T11:00:00Z',
+      entries: [
+        {
+          exerciseId: 'plank',
+          sets: [{ setIndex: 0, reps: 0, weightKg: 0, rpe: 8, durationSec: 90 }],
+        },
+      ],
+    } as WorkoutSession);
+    await storage.set(STORAGE_KEYS.TRAINING_SESSIONS, list);
+    await storage.set(STORAGE_KEYS.TRAINING_EXERCISES, [
+      ...EXERCISES,
+      { id: 'plank', name: 'Gainage', muscles: ['core'], measure: 'duration' },
+    ]);
+  });
+
+  it('« 104 kg × 5 · Legs A · … » et lien vers la séance (records chronométrés aussi)', async () => {
+    const p = records();
+    await p.init();
+    const sq = p.records.find((r) => r.exerciseId === 'sq')!;
+    expect(sq.dateLabel).toMatch(/^Legs A · /);
+    expect(sq.href).toBe('/seances?seance=l4');
+    const plank = p.timedRecords.find((t) => t.exerciseId === 'plank')!;
+    expect(plank.detail).toMatch(/^Meilleure durée · Libre · /);
+    expect(plank.href).toBe('/seances?seance=plank-day');
+  });
+
+  it('date relative en jours calendaires (comme la feuille Historique) : « il y a 4 j »', async () => {
+    // Lundi 07:46, séance du jeudi 10:00 : 3 j et 22 h, mais 4 jours de calendrier.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 10, 16, 7, 46));
+    try {
+      const list = legsSessions();
+      // l4 (record du squat) : jeudi 12 nov. 10:00, séance et série.
+      const at = new Date(2026, 10, 12, 10, 0).toISOString();
+      list[4]!.startedAt = at;
+      list[4]!.entries[0]!.sets[0]!.performedAt = at;
+      list.pop(); // l5, plus récente que le « maintenant » du test
+      await storage.set(STORAGE_KEYS.TRAINING_SESSIONS, list);
+      const p = records();
+      await p.init();
+      expect(p.records.find((r) => r.exerciseId === 'sq')!.dateLabel).toBe('Legs A · il y a 4 j');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('Séance d’origine : Séances › Progression & records', () => {
+  function page() {
+    const p = seances();
+    p.exercises = EXERCISES;
+    p.templates = LEGS;
+    p.sessions = legsSessions();
+    p.progressExerciseId = 'sq';
+    return p;
+  }
+
+  it('segments, courbe filtrée (min, max, dernier) et deux courbes sur « Toutes »', () => {
+    const p = page();
+    expect(p.progressFacets().map((f) => f.text)).toEqual(['Toutes', 'Legs B · 3', 'Legs A · 3']);
+    expect(p.progressPoints()).toHaveLength(6);
+    const all = p.progressSvg();
+    expect(all).toContain('class="text-kinetic-neon"');
+    expect(all).toContain('class="text-kinetic-teal"');
+    p.setProgressFilter('t:lb');
+    expect(p.progressFilterPressed('t:lb')).toBe('true');
+    expect(p.progressPoints().map((x) => x.sessionId)).toEqual(['l1', 'l3', 'l5']);
+    expect(p.progressMax()).toBeCloseTo(65 * (1 + 12 / 30), 0);
+    expect(p.progressSvg()).not.toContain('text-kinetic-teal');
+    // Même choix mémorisé que /progression et la feuille Historique.
+    expect(JSON.parse(ls.get(STORAGE_KEYS.EXERCISE_SESSION_FILTER)!)).toEqual({ sq: 't:lb' });
+  });
+
+  it('« Toutes » : légende et séances nommées dans l’aria-label ; « Autres » inactif', () => {
+    const p = page();
+    expect(p.progressLegend()).toEqual([
+      { key: 't:lb', label: 'Legs B', dot: 'bg-kinetic-neon', off: false },
+      { key: 't:la', label: 'Legs A', dot: 'bg-kinetic-teal', off: false },
+    ]);
+    expect(p.progressSvg()).toContain('aria-label="e1RM (kg) : Legs B, Legs A"');
+    p.setProgressFilter('autres');
+    expect(ls.has(STORAGE_KEYS.EXERCISE_SESSION_FILTER)).toBe(false);
+    p.setProgressFilter('t:la');
+    expect(p.progressLegend()).toEqual([]);
+    expect(p.progressSvg()).toContain('aria-label="e1RM (kg)"');
+  });
+
+  it('poids du corps dans un des types : segments limités aux types qui ont une courbe', () => {
+    const p = page();
+    p.sessions = legsSessions().map((s) =>
+      s.templateId === 'lb'
+        ? {
+            ...s,
+            entries: s.entries.map((e) => ({
+              ...e,
+              sets: e.sets.map((x) => ({ ...x, weightKg: 0 })),
+            })),
+          }
+        : s,
+    );
+    expect(p.progressFacets()).toEqual([]);
+    expect(p.progressLegend()).toEqual([]);
+    expect(p.progressPoints()).toHaveLength(3);
+  });
+
+  it('un seul modèle : pas de segments', () => {
+    const p = page();
+    p.sessions = legsSessions().filter((s) => s.templateId === 'lb');
+    expect(p.progressFacets()).toEqual([]);
+    expect(p.progressPoints()).toHaveLength(3);
+  });
+});
+
+describe('Lien direct /seances?seance=<id>', () => {
+  beforeEach(() => {
+    vi.stubGlobal('document', {
+      getElementById: () => null,
+      addEventListener: vi.fn(),
+      visibilityState: 'visible',
+    });
+    vi.stubGlobal('sessionStorage', { getItem: () => null, removeItem: vi.fn() });
+  });
+
+  it('séance existante : liste, séance dépliée, paramètre retiré de l’adresse', async () => {
+    await storage.set(STORAGE_KEYS.TRAINING_SESSIONS, legsSessions());
+    const replaceState = vi.fn();
+    vi.stubGlobal('window', {
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+      setInterval: vi.fn(() => 0),
+      location: { search: '?seance=l3' },
+      history: { state: { kIdx: 2 }, replaceState },
+    });
+    const p = seances();
+    p.historyView = 'calendar';
+    await p.init();
+    expect(p.expandedSessionId).toBe('l3');
+    expect(p.historyView).toBe('list');
+    expect(replaceState).toHaveBeenCalledWith({ kIdx: 2 }, '', '/seances');
+  });
+
+  it('séance inconnue : simple avis, sans erreur', async () => {
+    const { notify } = await import('../../apps/web/src/lib/notify.js');
+    vi.stubGlobal('window', {
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+      setInterval: vi.fn(() => 0),
+      location: { search: '?seance=inconnu' },
+      history: { state: null, replaceState: vi.fn() },
+    });
+    const p = seances();
+    await p.init();
+    expect(p.expandedSessionId).toBeNull();
+    expect(notify).toHaveBeenCalledWith('info', 'Séance introuvable');
+  });
+});
