@@ -62,4 +62,18 @@ describe('page progression', () => {
     expect(svg).toContain('class="text-kinetic-neon"');
     expect(svg).not.toMatch(/style="(fill|stroke|stop)/);
   });
+
+  it('onglet Muscles : libellés français pour toutes les clés (Trapèzes, Lombaires…)', () => {
+    const page = progression() as unknown as { muscleLabel(m: string): string };
+    expect(page.muscleLabel('traps')).toBe('Trapèzes');
+    expect(page.muscleLabel('lower_back')).toBe('Lombaires');
+    expect(page.muscleLabel('adductors')).toBe('Adducteurs');
+    expect(page.muscleLabel('full_body')).toBe('Corps entier');
+    expect(page.muscleLabel('conditioning')).toBe('Cardio');
+    expect(page.muscleLabel('lats')).toBe('Grands dorsaux');
+    expect(page.muscleLabel('legs')).toBe('Jambes');
+    expect(page.muscleLabel('posterior')).toBe('Chaîne postérieure');
+    expect(page.muscleLabel('chest')).toBe('Pectoraux');
+    expect(page.muscleLabel('autre_cle')).toBe('Autre_cle');
+  });
 });

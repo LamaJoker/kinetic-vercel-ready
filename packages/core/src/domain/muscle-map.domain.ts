@@ -78,6 +78,7 @@ const TAG_REGIONS: Readonly<Record<string, readonly MuscleRegion[]>> = {
   grip: ['forearms'],
   traps: ['traps'],
   upper_back: ['upper_back'],
+  lats: ['lats'],
   back: ['lats', 'upper_back'],
   lower_back: ['lower_back'],
   posterior: ['hamstrings', 'glutes', 'lower_back'],
@@ -93,17 +94,21 @@ const TAG_REGIONS: Readonly<Record<string, readonly MuscleRegion[]>> = {
   legs: ['quads', 'hamstrings', 'glutes', 'calves'],
 };
 
+/**
+ * Vrai pour une étiquette que la carte sait placer. hasOwn écarte les clés héritées
+ * (« toString », « constructor »…) venues de données importées.
+ */
+export function isKnownMuscleTag(tag: unknown): tag is string {
+  return typeof tag === 'string' && Object.prototype.hasOwnProperty.call(TAG_REGIONS, tag);
+}
+
 /** Zones travaillées par une série et leur poids (1 principal, 0,5 secondaire). */
 export function regionWeights(muscles: readonly string[]): Map<MuscleRegion, number> {
   const out = new Map<MuscleRegion, number>();
   muscles.forEach((tag, i) => {
     const w = i === 0 ? 1 : 0.5;
-    // Étiquette inconnue (exercice perso, import) : ignorée. hasOwn évite les
-    // clés héritées (« toString », « constructor »…) venues de données importées.
-    const regions =
-      typeof tag === 'string' && Object.prototype.hasOwnProperty.call(TAG_REGIONS, tag)
-        ? TAG_REGIONS[tag]!
-        : [];
+    // Étiquette inconnue (exercice perso, import) : ignorée.
+    const regions = isKnownMuscleTag(tag) ? TAG_REGIONS[tag]! : [];
     for (const r of regions) out.set(r, Math.max(out.get(r) ?? 0, w));
   });
   return out;

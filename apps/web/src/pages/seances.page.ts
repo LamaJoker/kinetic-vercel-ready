@@ -2,6 +2,9 @@
 import { plural } from '../lib/plural';
 import {
   STORAGE_KEYS,
+  MUSCLE_CATEGORIES,
+  muscleCategory,
+  type MuscleCategory,
   needsDeload,
   generateWorkout,
   encodeWorkout,
@@ -196,60 +199,7 @@ type Draft = {
   distance: string;
 };
 
-// ─── Catégorisation par groupe musculaire ────────────────────────────────────
-
-const CATEGORY_ORDER = [
-  'Polyarticulaires',
-  'Pectoraux',
-  'Dos',
-  'Épaules',
-  'Biceps',
-  'Triceps',
-  'Jambes',
-  'Abdos / Core',
-  'Cardio',
-  'Autre',
-] as const;
-
-type MuscleCategory = (typeof CATEGORY_ORDER)[number];
-
-function getMuscleCategory(muscles: readonly string[]): MuscleCategory {
-  const ms = new Set(muscles);
-
-  // Détection polyarticulaire : exercice impliquant 2+ grands groupes
-  const upperPush = ms.has('chest') || ms.has('shoulders') || ms.has('triceps');
-  const upperPull =
-    ms.has('back') ||
-    ms.has('upper_back') ||
-    ms.has('traps') ||
-    ms.has('biceps') ||
-    ms.has('rear_delts');
-  const lower =
-    ms.has('quads') ||
-    ms.has('hamstrings') ||
-    ms.has('glutes') ||
-    ms.has('calves') ||
-    ms.has('hip_flexors') ||
-    ms.has('legs') ||
-    ms.has('adductors') ||
-    ms.has('abductors');
-  const coreArea = ms.has('core') || ms.has('lower_back');
-
-  const majorCount = [upperPush, upperPull, lower, coreArea].filter(Boolean).length;
-  if (majorCount >= 2 || ms.has('full_body') || ms.has('posterior')) return 'Polyarticulaires';
-
-  if (ms.has('chest')) return 'Pectoraux';
-  if (ms.has('upper_back') || ms.has('back') || ms.has('traps') || ms.has('rear_delts'))
-    return 'Dos';
-  if (ms.has('shoulders') || ms.has('rotator_cuff')) return 'Épaules';
-  if (ms.has('biceps') || ms.has('brachialis') || ms.has('forearms') || ms.has('grip'))
-    return 'Biceps';
-  if (ms.has('triceps')) return 'Triceps';
-  if (lower) return 'Jambes';
-  if (coreArea) return 'Abdos / Core';
-  if (ms.has('conditioning')) return 'Cardio';
-  return 'Autre';
-}
+// Catégorisation par groupe musculaire : muscleCategory (@kinetic/core, exercise-muscles).
 
 export interface ExerciseGroup {
   category: MuscleCategory;
@@ -761,7 +711,7 @@ export function seances() {
       return volumeParts(entriesTonnageKg(session.entries), 1000);
     },
 
-    /** Exercices regroupés par groupe musculaire, dans l'ordre CATEGORY_ORDER. */
+    /** Exercices regroupés par groupe musculaire, dans l'ordre MUSCLE_CATEGORIES. */
     get exercisesByGroup(): ExerciseGroup[] {
       if (
         this._exercisesByGroupCache !== null &&
@@ -770,13 +720,13 @@ export function seances() {
         return this._exercisesByGroupCache;
       }
       const map = new Map<MuscleCategory, Exercise[]>();
-      for (const cat of CATEGORY_ORDER) map.set(cat, []);
+      for (const cat of MUSCLE_CATEGORIES) map.set(cat, []);
       for (const ex of this.exercises) {
         if (ex.hidden) continue; // exercice perso masqué : gardé pour l'historique seulement
-        const cat = getMuscleCategory(ex.muscles);
+        const cat = muscleCategory(ex.muscles, ex.custom);
         map.get(cat)!.push(ex);
       }
-      const result = CATEGORY_ORDER.filter((cat) => map.get(cat)!.length > 0).map((cat) => ({
+      const result = MUSCLE_CATEGORIES.filter((cat) => map.get(cat)!.length > 0).map((cat) => ({
         category: cat,
         exercises: map.get(cat)!,
       }));

@@ -85,12 +85,30 @@ describe('perExerciseStats', () => {
 });
 
 describe('muscleDistribution', () => {
-  it('répartit un set entre les muscles impliqués', () => {
-    const sets = [s('bench', ['pecs', 'triceps'], 8, 80, 0)];
+  // Règle changée à la demande de l'utilisateur (muscles principal / secondaires) : comme
+  // la carte des muscles, 1 série pour le principal, ½ pour chaque secondaire (avant :
+  // parts égales, 0,5 / 0,5 pour deux muscles).
+  it('compte 1 pour le principal et ½ pour chaque secondaire', () => {
+    const sets = [s('bench', ['chest', 'triceps'], 8, 80, 0)];
     const dist = muscleDistribution(sets);
-    expect(dist).toHaveLength(2);
-    expect(dist[0]!.share).toBeCloseTo(0.5);
-    expect(dist[1]!.share).toBeCloseTo(0.5);
+    expect(dist.map((d) => d.muscle)).toEqual(['chest', 'triceps']);
+    expect(dist[0]!.sets).toBe(1);
+    expect(dist[1]!.sets).toBe(0.5);
+    expect(dist[0]!.share).toBeCloseTo(2 / 3);
+    expect(dist[1]!.share).toBeCloseTo(1 / 3);
+  });
+
+  it('additionne principal et secondaire d’exercices différents, ignore les séries sans muscle', () => {
+    const sets = [
+      s('bench', ['chest', 'triceps'], 8, 80, 0),
+      s('dips', ['triceps', 'chest', 'shoulders'], 10, 0, 0),
+      s('x', [], 8, 80, 0),
+    ];
+    const byMuscle = Object.fromEntries(muscleDistribution(sets).map((d) => [d.muscle, d]));
+    expect(byMuscle['chest']!.sets).toBe(1.5);
+    expect(byMuscle['triceps']!.sets).toBe(1.5);
+    expect(byMuscle['shoulders']!.sets).toBe(0.5);
+    expect(byMuscle['chest']!.share).toBeCloseTo(1.5 / 3.5);
   });
 
   it('retourne un tableau vide sans muscles renseignés', () => {

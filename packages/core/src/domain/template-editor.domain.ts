@@ -103,6 +103,7 @@ export type ExerciseEquipment =
 
 export interface CustomExerciseInput {
   name: string;
+  /** muscles[0] : principal ; les suivants : secondaires (½ série sur la carte). */
   muscles: readonly string[];
   equipment: ExerciseEquipment;
   incrementKg: number;
@@ -136,6 +137,29 @@ export const MUSCLE_OPTIONS: readonly LabeledOption[] = [
   { key: 'conditioning', label: 'Cardio' },
 ];
 
+/** Clés du catalogue et de la carte absentes du formulaire. */
+const OTHER_MUSCLE_LABELS: Readonly<Record<string, string>> = {
+  legs: 'Jambes',
+  upper_back: 'Haut du dos',
+  lats: 'Grands dorsaux',
+  posterior: 'Chaîne postérieure',
+  hip_flexors: 'Fléchisseurs de hanche',
+  rotator_cuff: 'Coiffe des rotateurs',
+  brachialis: 'Brachial',
+  grip: 'Préhension',
+  abductors: 'Abducteurs',
+};
+
+/** Libellé français d'une clé de muscle (clé brute si inconnue). */
+export function muscleOptionLabel(key: string): string {
+  return (
+    MUSCLE_OPTIONS.find((o) => o.key === key)?.label ??
+    (Object.prototype.hasOwnProperty.call(OTHER_MUSCLE_LABELS, key)
+      ? OTHER_MUSCLE_LABELS[key]!
+      : key)
+  );
+}
+
 export const EQUIPMENT_OPTIONS: readonly LabeledOption[] = [
   { key: 'barbell', label: 'Barre' },
   { key: 'dumbbell', label: 'Haltères' },
@@ -152,21 +176,7 @@ function fold(s: string): string {
     .replace(/[\u0300-\u036f]/g, '');
 }
 
-/** Normalise la saisie (nom, muscles connus, matériel, incrément 0,25-50 kg). */
-export function normalizeCustomExercise(input: CustomExerciseInput): CustomExerciseInput {
-  const known = new Set(MUSCLE_OPTIONS.map((m) => m.key));
-  const equipment = EQUIPMENT_OPTIONS.some((e) => e.key === input.equipment)
-    ? input.equipment
-    : 'other';
-  const measure = input.measure === 'time' || input.measure === 'distance' ? input.measure : null;
-  return {
-    name: cleanLabel(input.name),
-    muscles: [...new Set(input.muscles)].filter((m) => known.has(m)),
-    equipment,
-    incrementKg: clamp(input.incrementKg, 0.25, 50, 2.5, 0.25),
-    ...(measure ? { measure } : {}),
-  };
-}
+// normalizeCustomExercise : exercise-muscles.domain (lot à la demande, avec la carte).
 
 /**
  * Message d'erreur ou null. `otherNames` : noms des autres exercices (doublon refusé,
@@ -179,7 +189,8 @@ export function validateCustomExercise(
   const name = fold(input.name);
   if (!name) return 'Donne un nom à l’exercice.';
   if (otherNames.some((n) => fold(n) === name)) return 'Un exercice porte déjà ce nom.';
-  if (input.muscles.length === 0) return 'Choisis au moins un groupe musculaire.';
+  // Le muscle principal (muscles[0]) est obligatoire.
+  if (!input.muscles[0]) return 'Choisis le muscle principal.';
   const inc = Number(input.incrementKg);
   if (!Number.isFinite(inc) || inc <= 0 || inc > 50) return 'Incrément de charge invalide.';
   return null;

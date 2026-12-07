@@ -11,8 +11,13 @@ import {
   cleanLabel,
   customExerciseId,
   isExerciseInUse,
+  isKnownMuscleTag,
   moveItem,
+  MAX_EXERCISE_MUSCLES,
+  muscleOptionLabel,
   normalizeCustomExercise,
+  orderMuscles,
+  splitMuscles,
   searchExercises,
   upsertById,
   validateCustomExercise,
@@ -53,7 +58,11 @@ function blankForm() {
   return {
     id: '',
     name: '',
-    muscles: [] as string[],
+    /** Muscle principal (muscles[0] stocké) et secondaires (½ série sur la carte). */
+    primary: '',
+    secondaries: [] as string[],
+    /** Clés stockées hors formulaire (posterior, lats…) : montrées en puces en plus. */
+    extras: [] as string[],
     equipment: 'other' as ExerciseEquipment,
     incrementKg: 2.5,
     measure: 'reps' as ExerciseMeasure,
@@ -78,7 +87,8 @@ export function templateEditor() {
     usedIds: [] as string[],
     form: blankForm(),
     formError: '',
-    muscleOptions: MUSCLE_OPTIONS,
+    /** Limite des secondaires, affichée sous leur rangée. */
+    muscleError: '',
     equipmentOptions: EQUIPMENT_OPTIONS,
     incrementOptions: [0.5, 1, 1.25, 2, 2.5, 5],
     measureOptions: MEASURE_OPTIONS,
@@ -273,10 +283,10 @@ export function templateEditor() {
     isUsed(id: string): boolean {
       return this.usedIds.includes(id);
     },
+    /** « Pectoraux (+ Triceps, Épaules) · Barre » : principal, secondaires entre parenthèses. */
     customMeta(ex: Exercise): string {
-      const muscles = ex.muscles
-        .map((m) => MUSCLE_OPTIONS.find((o) => o.key === m)?.label ?? m)
-        .join(', ');
+      const [first, ...rest] = ex.muscles.map(muscleOptionLabel);
+      const muscles = rest.length ? `${first} (+ ${rest.join(', ')})` : first;
       const eq = EQUIPMENT_OPTIONS.find((o) => o.key === ex.equipment)?.label ?? '';
       const m = exerciseMeasure(ex);
       const measure = m === 'reps' ? '' : (MEASURE_OPTIONS.find((o) => o.key === m)?.label ?? '');
@@ -288,32 +298,66 @@ export function templateEditor() {
       // Mesure proposée d'après le nom (« Gainage » → durée), modifiable.
       this.form = { ...blankForm(), name, measure: exerciseMeasure({ id: '', name }) };
       this.formError = '';
+      this.muscleError = '';
       this.view = 'exercise';
     },
     editExercise(id: string): void {
       const ex = this.customs.find((c) => c.id === id);
       if (!ex) return;
       this.backView = 'exercises';
+      const { primary, secondaries } = splitMuscles(ex.muscles);
       this.form = {
         id: ex.id,
         name: ex.name,
-        muscles: [...ex.muscles],
+        primary: primary ?? '',
+        secondaries,
+        // Clés connues de la carte seulement (normalizeCustomExercise retire les autres).
+        extras: ex.muscles.filter(
+          (m) => isKnownMuscleTag(m) && !MUSCLE_OPTIONS.some((o) => o.key === m),
+        ),
         equipment: ex.equipment,
         incrementKg: ex.incrementKg,
         measure: exerciseMeasure(ex),
       };
       this.formError = '';
+      this.muscleError = '';
       this.view = 'exercise';
     },
     cancelExercise(): void {
       this.view = this.backView;
     },
-    hasMuscle(key: string): boolean {
-      return this.form.muscles.includes(key);
+    /** Options du formulaire, plus les clés stockées hors formulaire (Chaîne postérieure…). */
+    get primaryOptions() {
+      return [
+        ...MUSCLE_OPTIONS,
+        ...this.form.extras.map((key) => ({ key, label: muscleOptionLabel(key) })),
+      ];
     },
-    toggleMuscle(key: string): void {
-      const m = this.form.muscles;
-      this.form.muscles = m.includes(key) ? m.filter((x) => x !== key) : [...m, key];
+    isPrimary(key: string): boolean {
+      return this.form.primary === key;
+    },
+    /** Choix unique ; un muscle secondaire choisi comme principal quitte les secondaires. */
+    setPrimary(key: string): void {
+      this.form.primary = key;
+      this.form.secondaries = this.form.secondaries.filter((m) => m !== key);
+      this.muscleError = '';
+    },
+    /** Muscles proposés en secondaires : tous sauf le principal. */
+    get secondaryOptions() {
+      return this.primaryOptions.filter((o) => o.key !== this.form.primary);
+    },
+    isSecondary(key: string): boolean {
+      return this.form.secondaries.includes(key);
+    },
+    toggleSecondary(key: string): void {
+      const m = this.form.secondaries;
+      const add = !m.includes(key);
+      // 1 principal + 5 secondaires au plus à l'ajout ; décocher reste toujours possible
+      // (un ancien exercice peut en avoir plus : rien n'est coupé à l'enregistrement).
+      this.muscleError =
+        add && m.length >= MAX_EXERCISE_MUSCLES - 1 ? 'Au plus 5 muscles secondaires.' : '';
+      if (this.muscleError) return;
+      this.form.secondaries = add ? [...m, key] : m.filter((x) => x !== key);
     },
     setEquipment(key: ExerciseEquipment): void {
       this.form.equipment = key;
@@ -341,7 +385,11 @@ export function templateEditor() {
     },
 
     async saveExercise(): Promise<void> {
-      const input = normalizeCustomExercise(this.form);
+      const { primary, secondaries, ...rest } = this.form;
+      const input = normalizeCustomExercise({
+        ...rest,
+        muscles: orderMuscles(primary || null, secondaries),
+      });
       const others = this.exercises.filter((e) => e.id !== this.form.id).map((e) => e.name);
       const error = validateCustomExercise(input, others);
       this.formError = error ?? '';

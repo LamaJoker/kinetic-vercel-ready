@@ -311,18 +311,42 @@
     <label for="ex-name" class="k-label">Nom</label>
     <input id="ex-name" type="text" class="k-field mb-5" maxlength="60" x-model="form.name" />
 
-    <p class="k-label">Groupes musculaires</p>
-    <div class="mb-5 flex flex-wrap gap-2">
-      <template x-for="m in muscleOptions" :key="m.key">
+    <p class="k-label">Muscle principal</p>
+    <div class="mb-5 flex flex-wrap gap-2" role="group" aria-label="Muscle principal">
+      <template x-for="m in primaryOptions" :key="m.key">
         <button
           type="button"
           class="h-9 rounded-full bg-kinetic-elevated px-4 text-sm font-medium text-gray-300 transition active:scale-95 aria-pressed:bg-kinetic-neon aria-pressed:font-semibold aria-pressed:text-kinetic-on-accent"
-          :aria-pressed="hasMuscle(m.key)"
-          @click="toggleMuscle(m.key)"
+          :aria-pressed="isPrimary(m.key)"
+          @click="setPrimary(m.key)"
           x-text="m.label"
         ></button>
       </template>
     </div>
+
+    <p class="k-label">Muscles secondaires (facultatif, plusieurs possibles)</p>
+    <div class="flex flex-wrap gap-2" role="group" aria-label="Muscles secondaires">
+      <template x-for="m in secondaryOptions" :key="m.key">
+        <button
+          type="button"
+          class="h-9 rounded-full bg-kinetic-elevated px-4 text-sm font-medium text-gray-300 transition active:scale-95 aria-pressed:bg-kinetic-neon aria-pressed:font-semibold aria-pressed:text-kinetic-on-accent"
+          :aria-pressed="isSecondary(m.key)"
+          @click="toggleSecondary(m.key)"
+        >
+          <span x-show="isSecondary(m.key)" aria-hidden="true">✓ </span
+          ><span x-text="m.label"></span>
+        </button>
+      </template>
+    </div>
+    <p
+      x-show="muscleError"
+      class="mt-2 text-sm text-kinetic-coral"
+      role="alert"
+      x-text="muscleError"
+    ></p>
+    <p class="mb-5 mt-2 text-xs text-gray-500">
+      Les secondaires comptent pour une demi-série dans la carte des muscles.
+    </p>
 
     <p class="k-label">Matériel</p>
     <div class="mb-5 flex flex-wrap gap-2">

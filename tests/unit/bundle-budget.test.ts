@@ -97,6 +97,11 @@ describe('vite.config : tendance du poids (body-trend) hors du démarrage', () =
     );
     expect(chunkOf('domain/load-progression.domain.ts')).toBe('core-exercise-target');
   });
+
+  it('muscles principal / secondaires rangés avec la carte des muscles, hors démarrage', () => {
+    expect(LAZY_CORE_COMPANIONS['domain/exercise-muscles.domain']).toBe('domain/muscle-map.domain');
+    expect(chunkOf('domain/exercise-muscles.domain.ts')).toBe('core-muscle-map');
+  });
 });
 
 /**

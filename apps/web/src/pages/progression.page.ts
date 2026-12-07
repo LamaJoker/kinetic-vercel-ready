@@ -1,7 +1,13 @@
 ﻿import { loc } from '../lib/num';
 import { createDerivedCache, localDayKey } from '../lib/derived-cache';
 import { rawOf } from '../lib/reactive-raw';
-import { STORAGE_KEYS, defaultRecapPeriod, recapLabel, recapOf } from '@kinetic/core';
+import {
+  STORAGE_KEYS,
+  defaultRecapPeriod,
+  muscleOptionLabel,
+  recapLabel,
+  recapOf,
+} from '@kinetic/core';
 import { getDeps } from '../deps';
 import {
   detectPlateau,
@@ -850,24 +856,8 @@ export function progression() {
     },
 
     muscleLabel(m: string): string {
-      const map: Record<string, string> = {
-        chest: 'Pectoraux',
-        back: 'Dos',
-        shoulders: 'Épaules',
-        biceps: 'Biceps',
-        triceps: 'Triceps',
-        legs: 'Jambes',
-        quads: 'Quadriceps',
-        hamstrings: 'Ischios',
-        glutes: 'Fessiers',
-        calves: 'Mollets',
-        core: 'Abdos',
-        forearms: 'Avant-bras',
-        upper_back: 'Haut du dos',
-        rear_delts: 'Arrière d’épaule',
-        posterior: 'Chaîne postérieure',
-      };
-      return map[m] ?? m.charAt(0).toUpperCase() + m.slice(1);
+      const label = muscleOptionLabel(m);
+      return label !== m ? label : m.charAt(0).toUpperCase() + m.slice(1);
     },
 
     // ─── Onglet RECORDS : timeline PR ────────────────────────

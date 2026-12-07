@@ -43,6 +43,17 @@ describe('regionWeights', () => {
     expect(regionWeights(['conditioning', 'full_body']).size).toBe(0);
   });
 
+  it('« lats » (grands dorsaux seuls, exercice perso ou importé) a sa zone', () => {
+    expect(Object.fromEntries(regionWeights(['back', 'lats']))).toEqual({
+      lats: 1,
+      upper_back: 1,
+    });
+    expect(Object.fromEntries(regionWeights(['biceps', 'lats']))).toEqual({
+      biceps: 1,
+      lats: 0.5,
+    });
+  });
+
   it('ignore les étiquettes héritées ou invalides venues d’un import', () => {
     const bad = ['toString', 'constructor', '__proto__', 42] as unknown as string[];
     expect(() => regionWeights(bad)).not.toThrow();

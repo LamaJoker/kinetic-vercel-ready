@@ -118,19 +118,19 @@ export function perExerciseStats(sets: readonly AnalyticsSet[]): ExerciseStats[]
 }
 
 /**
- * muscleDistribution — répartition par groupe musculaire (heatmap).
- * Un set qui travaille 2 muscles compte 0.5 pour chacun.
+ * muscleDistribution — répartition par groupe musculaire (onglet Muscles).
+ * Comme la carte des muscles (regionWeights) : une série compte 1 pour le muscle
+ * principal (muscles[0]) et 0,5 pour chaque secondaire ; `share` = part du total.
  */
 export function muscleDistribution(sets: readonly AnalyticsSet[]): MuscleShare[] {
   const counts = new Map<string, number>();
   let total = 0;
   for (const s of sets) {
-    if (s.muscles.length === 0) continue;
-    const share = 1 / s.muscles.length;
-    for (const m of s.muscles) {
-      counts.set(m, (counts.get(m) ?? 0) + share);
-      total += share;
-    }
+    s.muscles.forEach((m, i) => {
+      const w = i === 0 ? 1 : 0.5;
+      counts.set(m, (counts.get(m) ?? 0) + w);
+      total += w;
+    });
   }
   if (total === 0) return [];
   return [...counts.entries()]

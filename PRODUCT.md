@@ -53,16 +53,17 @@
 
 ### 🧠 Suivi intelligent — _partiellement livré dans cette branche_
 
-| Feature                                       | État        | Module                                                                |
-| --------------------------------------------- | ----------- | --------------------------------------------------------------------- |
-| Tracking poids / reps / RPE                   | ✅ existant | `lib/training/types.ts`                                               |
-| Historique par exercice                       | ✅ existant | stockage IDB                                                          |
-| **Historique et courbe par séance d'origine** | ✅ v9.30.0  | `core/domain/session-history.domain.ts` (`sessionType`, filtres)      |
-| Estimation e1RM (Epley)                       | ✅ existant | `lib/training/rpe.ts`                                                 |
-| **Suggestion automatique de progression**     | ✅ **NEW**  | `core/domain/progression.domain.ts`                                   |
-| **Charte RPE→%1RM (RTS) + charge cible**      | ✅ **NEW**  | `core/domain/rpe-chart.domain.ts` (branché dans `suggestProgression`) |
-| **Détection de deload (fatigue chronique)**   | ✅ **NEW**  | `needsDeload()`                                                       |
-| Suggestion de charge de départ (profil-aware) | ✅ existant | `suggestStartingWeight()` (sexe/niveau/poids)                         |
+| Feature                                          | État        | Module                                                                |
+| ------------------------------------------------ | ----------- | --------------------------------------------------------------------- |
+| Tracking poids / reps / RPE                      | ✅ existant | `lib/training/types.ts`                                               |
+| Historique par exercice                          | ✅ existant | stockage IDB                                                          |
+| **Historique et courbe par séance d'origine**    | ✅ v9.30.0  | `core/domain/session-history.domain.ts` (`sessionType`, filtres)      |
+| **Muscle principal et secondaires (exos perso)** | ✅ v9.31.0  | `core/domain/exercise-muscles.domain.ts` (½ série par secondaire)     |
+| Estimation e1RM (Epley)                          | ✅ existant | `lib/training/rpe.ts`                                                 |
+| **Suggestion automatique de progression**        | ✅ **NEW**  | `core/domain/progression.domain.ts`                                   |
+| **Charte RPE→%1RM (RTS) + charge cible**         | ✅ **NEW**  | `core/domain/rpe-chart.domain.ts` (branché dans `suggestProgression`) |
+| **Détection de deload (fatigue chronique)**      | ✅ **NEW**  | `needsDeload()`                                                       |
+| Suggestion de charge de départ (profil-aware)    | ✅ existant | `suggestStartingWeight()` (sexe/niveau/poids)                         |
 
 ### 📅 Planification avancée
 

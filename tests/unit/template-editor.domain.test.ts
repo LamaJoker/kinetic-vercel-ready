@@ -7,12 +7,14 @@ import {
   isExerciseInUse,
   mergeExerciseLists,
   moveItem,
-  normalizeCustomExercise,
+  muscleOptionLabel,
   searchExercises,
   upsertById,
   validateCustomExercise,
   validateTemplateDraft,
 } from '../../packages/core/src/domain/template-editor.domain.js';
+// Déplacée avec les muscles principal / secondaires (lot à la demande de la carte).
+import { normalizeCustomExercise } from '../../packages/core/src/domain/exercise-muscles.domain.js';
 
 describe('modèle : lignes', () => {
   it('ajoute un exercice avec les valeurs par défaut, sans doublon', () => {
@@ -79,6 +81,17 @@ describe('exercices personnalisés', () => {
     });
   });
 
+  it('garde le principal puis les secondaires, y compris les clés de la carte', () => {
+    expect(
+      normalizeCustomExercise({
+        name: 'Soulevé roumain',
+        muscles: ['hamstrings', 'posterior', 'glutes', 'toString'],
+        equipment: 'barbell',
+        incrementKg: 2.5,
+      }).muscles,
+    ).toEqual(['hamstrings', 'posterior', 'glutes']);
+  });
+
   it('refuse nom vide, doublon (casse, accents), sans muscle', () => {
     const base = {
       name: 'Élévation',
@@ -89,9 +102,17 @@ describe('exercices personnalisés', () => {
     expect(validateCustomExercise({ ...base, name: '' }, [])).toBe('Donne un nom à l’exercice.');
     expect(validateCustomExercise(base, ['elevation'])).toBe('Un exercice porte déjà ce nom.');
     expect(validateCustomExercise({ ...base, muscles: [] }, [])).toBe(
-      'Choisis au moins un groupe musculaire.',
+      'Choisis le muscle principal.',
     );
     expect(validateCustomExercise(base, ['Squat'])).toBeNull();
+  });
+
+  it('refuse un exercice sans muscle principal (secondaires seuls)', () => {
+    const base = { name: 'Dips', equipment: 'bodyweight' as const, incrementKg: 2.5 };
+    expect(validateCustomExercise({ ...base, muscles: ['', 'triceps'] }, [])).toBe(
+      'Choisis le muscle principal.',
+    );
+    expect(validateCustomExercise({ ...base, muscles: ['triceps', 'chest'] }, [])).toBeNull();
   });
 
   it('crée un id stable et unique', () => {
@@ -132,5 +153,20 @@ describe('exercices personnalisés', () => {
     ];
     expect(searchExercises(list, 'developpe', ['c']).map((e) => e.id)).toEqual(['a']);
     expect(searchExercises(list, '', [], 1)).toHaveLength(1);
+  });
+});
+
+describe('muscleOptionLabel', () => {
+  it('libellé français des clés du formulaire et du catalogue, clé brute sinon', () => {
+    expect(muscleOptionLabel('traps')).toBe('Trapèzes');
+    expect(muscleOptionLabel('lower_back')).toBe('Lombaires');
+    expect(muscleOptionLabel('full_body')).toBe('Corps entier');
+    expect(muscleOptionLabel('conditioning')).toBe('Cardio');
+    expect(muscleOptionLabel('posterior')).toBe('Chaîne postérieure');
+    expect(muscleOptionLabel('lats')).toBe('Grands dorsaux');
+    expect(muscleOptionLabel('upper_back')).toBe('Haut du dos');
+    expect(muscleOptionLabel('hip_flexors')).toBe('Fléchisseurs de hanche');
+    expect(muscleOptionLabel('toString')).toBe('toString');
+    expect(muscleOptionLabel('inconnu')).toBe('inconnu');
   });
 });

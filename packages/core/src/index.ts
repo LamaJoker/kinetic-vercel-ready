@@ -98,6 +98,7 @@ export * from './domain/template-exercises.domain.js';
 export * from './domain/exercise-measure.domain.js';
 export * from './domain/training-calendar.domain.js';
 export * from './domain/muscle-map.domain.js';
+export * from './domain/exercise-muscles.domain.js';
 export * from './domain/session-share-card.domain.js';
 export * from './domain/week-plan.domain.js';
 export * from './domain/strength-goals.domain.js';
