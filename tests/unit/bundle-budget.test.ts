@@ -90,6 +90,13 @@ describe('vite.config : tendance du poids (body-trend) hors du démarrage', () =
     expect(chunkOf('domain/nutrition-history.domain.ts')).toBe('core-nutrition-library');
     expect(chunkOf('index.ts')).toBe('kinetic-core');
   });
+
+  it('montée en charge (load-progression) rangée avec les objectifs de séance, hors démarrage', () => {
+    expect(LAZY_CORE_COMPANIONS['domain/load-progression.domain']).toBe(
+      'domain/exercise-target.domain',
+    );
+    expect(chunkOf('domain/load-progression.domain.ts')).toBe('core-exercise-target');
+  });
 });
 
 /**

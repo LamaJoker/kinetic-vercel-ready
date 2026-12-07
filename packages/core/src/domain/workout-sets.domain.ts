@@ -151,39 +151,6 @@ export function matchingLastSet<S>(lastSets: readonly S[], workIndex: number): S
   return lastSets[Math.max(0, Math.min(workIndex, lastSets.length - 1))] ?? null;
 }
 
-export interface SetTarget {
-  weightKg: number;
-  reps: number;
-  /** `coach` : progression proposée ; `last` : comme la dernière fois. */
-  source: 'coach' | 'last';
-}
-
-/**
- * Valeurs à pré-remplir pour la prochaine série de travail : la série
- * correspondante de la dernière fois, sauf si le coach propose de monter par
- * rapport à elle (charge plus lourde, ou même charge et plus de reps) — sa cible
- * passe alors devant. Le coach qui propose de redescendre ne l'emporte pas : il
- * reste affiché (et applicable d'un geste) dans son encart. Sans historique :
- * null (on garde la saisie en cours).
- */
-export function nextSetTarget(input: {
-  lastSets: readonly LoadedSet[];
-  workIndex: number;
-  coach?: LoadedSet | null;
-}): SetTarget | null {
-  const last = matchingLastSet(input.lastSets, input.workIndex);
-  if (!last) return null;
-  const c = input.coach;
-  const higher =
-    !!c &&
-    c.weightKg > 0 &&
-    c.reps > 0 &&
-    (c.weightKg > last.weightKg || (c.weightKg === last.weightKg && c.reps > last.reps));
-  return higher
-    ? { weightKg: c.weightKg, reps: c.reps, source: 'coach' }
-    : { weightKg: last.weightKg, reps: last.reps, source: 'last' };
-}
-
 export interface WarmupInput {
   /** Charge de travail prévue (kg). */
   workKg: number;

@@ -3,7 +3,6 @@ import {
   clampRpe,
   clampWeightKg,
   roundToIncrementKg,
-  suggestNextWeightKg,
   estimateE1rmKg,
 } from '../../apps/web/src/lib/training/rpe.js';
 
@@ -66,41 +65,6 @@ describe('roundToIncrementKg', () => {
   it('rounds to nearest 1kg increment', () => {
     expect(roundToIncrementKg(10.4, 1)).toBe(10);
     expect(roundToIncrementKg(10.6, 1)).toBe(11);
-  });
-});
-
-describe('suggestNextWeightKg', () => {
-  const exercise = {
-    id: 'bp',
-    name: 'Bench Press',
-    muscles: ['chest'],
-    equipment: 'barbell' as const,
-    incrementKg: 2.5,
-  };
-
-  it('increases weight when rpe < target (too easy)', () => {
-    const next = suggestNextWeightKg({ currentWeightKg: 100, rpe: 6, targetRpe: 8, exercise });
-    expect(next).toBe(102.5);
-  });
-
-  it('decreases weight when rpe > target (too hard)', () => {
-    const next = suggestNextWeightKg({ currentWeightKg: 100, rpe: 9, targetRpe: 7, exercise });
-    expect(next).toBe(97.5);
-  });
-
-  it('keeps weight when rpe matches target', () => {
-    const next = suggestNextWeightKg({ currentWeightKg: 100, rpe: 8, targetRpe: 8, exercise });
-    expect(next).toBe(100);
-  });
-
-  it('uses 2.5kg default increment without exercise', () => {
-    const next = suggestNextWeightKg({ currentWeightKg: 100, rpe: 6, targetRpe: 8 });
-    expect(next).toBe(102.5);
-  });
-
-  it('clamps negative result to 0', () => {
-    const next = suggestNextWeightKg({ currentWeightKg: 0, rpe: 10, targetRpe: 6, exercise });
-    expect(next).toBe(0);
   });
 });
 

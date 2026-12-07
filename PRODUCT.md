@@ -289,6 +289,14 @@ create policy "own sets" on workout_sets
 
 ### 5.1 Suggestion de progression (RPE-based autoregulation)
 
+> **v9.29.0** — Les charges proposées suivent ton historique ; le poids visé du modèle
+> n'est plus qu'un point de départ. La page Séances (pré-remplissage, coach, « Cible »,
+> « Proposé · Pourquoi ? ») utilise un seul moteur : `planNextLoad`
+> (`packages/core/src/domain/load-progression.domain.ts`) — double progression dans une
+> fourchette de reps, série de tête (back-off ignorées), décharge après 2 séances en
+> échec, jamais moins de 90 % de la dernière charge hors décharge. `suggestProgression`
+> ci-dessous reste dans le domaine (testé) mais n'est plus branché sur l'interface.
+
 `packages/core/src/domain/progression.domain.ts`
 
 ```ts

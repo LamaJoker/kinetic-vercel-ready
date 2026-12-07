@@ -17,7 +17,10 @@ export interface ExerciseTarget {
   sets: number;
   reps: number;
   rpe: number;
-  /** Poids visé (kg). Absent : pas d'objectif de charge (pré-remplissage habituel). */
+  /**
+   * Poids visé (kg) : point de départ de la montée en charge (planNextLoad), ignoré dès
+   * que l'historique est plus lourd. Absent : pas d'objectif de charge.
+   */
   weightKg?: number;
 }
 
@@ -101,17 +104,4 @@ export function targetSummary(target: ExerciseTarget | null | undefined, timed =
   if (target.weightKg !== undefined) parts.push(`${dec(target.weightKg)} kg`);
   parts.push(`RPE ${dec(target.rpe)}`);
   return `Objectif ${parts.join(' · ')}`;
-}
-
-/**
- * Pré-remplissage de la prochaine série de travail : le poids visé (et les reps
- * visées) s'il existe, sinon `fallback` (dernière fois / coach), sinon rien.
- */
-export function targetPrefill<F extends { weightKg: number; reps: number }>(
-  target: ExerciseTarget | null | undefined,
-  fallback: F | null,
-): { weightKg: number; reps: number } | null {
-  if (target && target.weightKg !== undefined)
-    return { weightKg: target.weightKg, reps: target.reps };
-  return fallback ? { weightKg: fallback.weightKg, reps: fallback.reps } : null;
 }

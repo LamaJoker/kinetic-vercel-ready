@@ -1,0 +1,396 @@
+/**
+ * Montée en charge : LA charge et les reps proposées pour la prochaine séance d'un
+ * exercice, avec leur explication (« Pourquoi ce poids ? »). Seule source pour le
+ * pré-remplissage de la saisie, le coach et la « Cible » de la page Séances.
+ *
+ * Double progression dans une fourchette de reps : on ajoute des reps à charge
+ * égale jusqu'au haut de la fourchette, puis on monte d'un pas et on repart du bas.
+ * Le « Poids visé » d'un modèle n'est qu'un point de départ : ignoré dès que
+ * l'historique est plus lourd. Hors décharge, jamais moins de 90 % de la dernière
+ * charge de travail.
+ *
+ * Sources : Helms, Morgan, Valdez — Muscle & Strength Pyramid (2019) ;
+ * Schoenfeld — Science & Development of Muscle Hypertrophy (2020) ; charte RPE RTS
+ * (Tuchscherer) pour l'estimation quand on dépasse nettement la fourchette.
+ * Pur, zéro I/O.
+ */
+import { estimatedE1rmFromRpe, loadForReps } from './rpe-chart.domain.js';
+import { loadSetsOf } from './exercise-measure.domain.js';
+
+export interface RepRange {
+  min: number;
+  max: number;
+}
+
+export interface ProgressionSet {
+  weightKg: number;
+  reps: number;
+  rpe?: number | undefined;
+  kind?: string | undefined;
+}
+
+export interface ProgressionSessionInput {
+  sessionId: string;
+  startedAt: string;
+  name?: string | undefined;
+  lightened?: boolean | undefined;
+  sets: ReadonlyArray<ProgressionSet>;
+}
+
+export interface ProgressionContext {
+  /** Séances terminées, la plus récente en dernier, séance en cours EXCLUE. */
+  lastSessions: ReadonlyArray<ProgressionSessionInput>;
+  range: RepRange;
+  /** RPE visée (défaut 8). */
+  targetRpe: number;
+  equipment: string | undefined;
+  /** Pas de charge propre à l'exercice (sinon `defaultIncrementKg`). */
+  incrementKg?: number | undefined;
+  /** « Poids visé » du modèle : point de départ, ou plancher s'il est plus lourd. */
+  plannedWeightKg?: number | undefined;
+  /** Exercice au poids du corps sans lest. */
+  bodyweight?: boolean | undefined;
+  /** Gros mouvement du bas du corps (pas de 5 kg à la barre). */
+  lowerBody?: boolean | undefined;
+}
+
+export type LoadAction =
+  | 'first'
+  | 'planned'
+  | 'add_reps'
+  | 'add_load'
+  | 'jump_load'
+  | 'hold'
+  | 'deload';
+
+export interface LoadPlan {
+  weightKg: number;
+  reps: number;
+  rpe: number;
+  action: LoadAction;
+  /** Phrase courte : la règle appliquée. */
+  reason: string;
+  /** Puces : référence, calcul, poids visé ignoré… */
+  details: string[];
+  /** « 26 × 17 · 26 × 17 · 26 × 16 (Pull B, 1 déc.) » ; vide sans historique. */
+  referenceLabel: string;
+  /** Charge de la série de tête de la référence (null sans historique). */
+  referenceWeightKg: number | null;
+  /** Bas de la fourchette (série du jour ratée : on garde sa charge). */
+  minReps: number;
+  /** Haut de la fourchette utilisée (affichée par le coach). */
+  maxReps: number;
+}
+
+type CoachGoalKey = 'force' | 'hypertrophie' | 'endurance';
+
+const GOAL_RANGES: Record<CoachGoalKey, RepRange> = {
+  force: { min: 3, max: 6 },
+  hypertrophie: { min: 8, max: 12 },
+  endurance: { min: 15, max: 20 },
+};
+
+/** Fourchette : reps du modèle + 4, sinon celle de l'objectif du coach. */
+export function repRangeFor(targetReps: number | undefined, goal: CoachGoalKey): RepRange {
+  const r = Math.floor(Number(targetReps));
+  if (r >= 1) return { min: r, max: r + 4 };
+  return GOAL_RANGES[goal] ?? GOAL_RANGES.hypertrophie;
+}
+
+/** Squat, soulevé de terre, presse : gros mouvements du bas du corps. */
+export function isLowerBodyLift(text: string): boolean {
+  return /squat|deadlift|soulev|presse|leg.?press|\bdl\b|\bsq\b/i.test(text);
+}
+
+/** Pas de charge par défaut selon le matériel. */
+export function defaultIncrementKg(
+  equipment: string | undefined,
+  weightKg: number,
+  lowerBody = false,
+): number {
+  if (equipment === 'barbell') return lowerBody ? 5 : 2.5;
+  if (equipment === 'dumbbell') return weightKg < 10 ? 1 : 2;
+  if (equipment === 'kettlebell') return 4;
+  return 2.5;
+}
+
+const DAY_MS = 86_400_000;
+const DELOAD_WINDOW_DAYS = 14;
+const BACKOFF_RATIO = 0.85;
+const FLOOR_RATIO = 0.9;
+const JUMP_CAP = 1.2;
+const DELOAD_MIN_RATIO = 0.8;
+/** RPE jusqu'à laquelle on monte la charge en haut de fourchette (au moins 9). */
+const ADD_LOAD_MAX_RPE = 9;
+const MONTHS = [
+  'janv.',
+  'févr.',
+  'mars',
+  'avr.',
+  'mai',
+  'juin',
+  'juil.',
+  'août',
+  'sept.',
+  'oct.',
+  'nov.',
+  'déc.',
+];
+
+const kg = (v: number): string => String(Math.round(v * 100) / 100).replace('.', ',');
+const rpeOf = (s: ProgressionSet): number =>
+  Number(s.rpe) > 0 && Number.isFinite(Number(s.rpe)) ? Number(s.rpe) : 8;
+const roundStep = (w: number, step: number): number => Math.round(w / step) * step;
+const clean = (w: number): number => Math.round(w * 100) / 100;
+
+interface Ref {
+  session: ProgressionSessionInput;
+  /** Séries de tête (hors back-off), dans l'ordre. */
+  top: ProgressionSet[];
+  head: ProgressionSet;
+}
+
+/** Séries de travail en charge, série de tête et séries hors back-off d'une séance. */
+function refOf(session: ProgressionSessionInput): Ref | null {
+  const sets = loadSetsOf(session.sets).filter((s) => Number.isFinite(s.weightKg));
+  if (sets.length === 0) return null;
+  let head = sets[0]!;
+  for (const s of sets) {
+    if (s.weightKg > head.weightKg || (s.weightKg === head.weightKg && s.reps > head.reps))
+      head = s;
+  }
+  const top = sets.filter((s) => s.weightKg > head.weightKg * BACKOFF_RATIO || head.weightKg <= 0);
+  return { session, top, head };
+}
+
+/** RPE notée sur la série, sinon undefined (pas de valeur par défaut ici). */
+const notedRpe = (s: ProgressionSet): number | undefined =>
+  Number(s.rpe) > 0 && Number.isFinite(Number(s.rpe)) ? Number(s.rpe) : undefined;
+
+/**
+ * Échec : reps sous la fourchette avec un effort réel (RPE 9 et plus, ou RPE non
+ * notée), ou RPE 9,5 et plus sans avoir rempli la fourchette. Sous la fourchette à
+ * RPE 7-8 (fourchette du modèle changée, séance volontairement courte) : pas un échec.
+ */
+function failed(ref: Ref, range: RepRange): boolean {
+  const r = notedRpe(ref.head);
+  if (ref.head.reps < range.min) return r === undefined || r >= 9;
+  return r !== undefined && r >= 9.5 && ref.head.reps < range.max;
+}
+
+const e1 = (s: ProgressionSet): number => estimatedE1rmFromRpe(s.weightKg, s.reps, rpeOf(s));
+
+function label(ref: Ref): string {
+  const sets = ref.top.map((s) =>
+    s.weightKg > 0 ? `${kg(s.weightKg)} × ${s.reps}` : `${s.reps} reps`,
+  );
+  const d = new Date(ref.session.startedAt);
+  const when = Number.isNaN(d.getTime()) ? '' : `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  const meta = [ref.session.name?.trim(), when].filter(Boolean).join(', ');
+  return `${sets.join(' · ')}${meta ? ` (${meta})` : ''}`;
+}
+
+/** Prochaine charge et reps de l'exercice, règles appliquées dans l'ordre (voir module). */
+export function planNextLoad(ctx: ProgressionContext): LoadPlan {
+  const range = {
+    min: Math.max(1, Math.floor(ctx.range.min) || 1),
+    max: Math.max(1, Math.floor(ctx.range.max) || 1),
+  };
+  if (range.max < range.min) range.max = range.min;
+  const rpe = Number(ctx.targetRpe) > 0 ? Number(ctx.targetRpe) : 8;
+  const planned = Number(ctx.plannedWeightKg) > 0 ? Number(ctx.plannedWeightKg) : 0;
+
+  // 0. Référence : séances non allégées avec au moins une série de travail en charge
+  // (à défaut, les séances allégées : mieux qu'aucune référence).
+  const all = ctx.lastSessions.map(refOf).filter((r): r is Ref => r !== null);
+  const full = all.filter((r) => r.session.lightened !== true);
+  const refs = full.length ? full : all;
+  const ref = refs.at(-1);
+  const base = { rpe, minReps: range.min, maxReps: range.max };
+
+  // 1. Aucune référence.
+  if (!ref) {
+    if (planned > 0 && !ctx.bodyweight) {
+      return {
+        ...base,
+        weightKg: planned,
+        reps: range.min,
+        action: 'planned',
+        reason: 'Poids visé de ton modèle : ajuste-le après ta première série.',
+        details: [`Fourchette ${range.min}-${range.max} reps.`],
+        referenceLabel: '',
+        referenceWeightKg: null,
+      };
+    }
+    return {
+      ...base,
+      weightKg: 0,
+      reps: range.min,
+      action: 'first',
+      reason: ctx.bodyweight
+        ? 'Première fois : note tes reps, on visera une de plus la prochaine fois.'
+        : 'Choisis une charge qui laisse 2-3 reps en réserve',
+      details: [],
+      referenceLabel: '',
+      referenceWeightKg: null,
+    };
+  }
+
+  const { head } = ref;
+  const refKg = head.weightKg;
+  const refLabel = label(ref);
+  const details: string[] = [];
+  const plan = (weightKg: number, reps: number, action: LoadAction, reason: string): LoadPlan => ({
+    ...base,
+    weightKg: clean(weightKg),
+    reps,
+    action,
+    reason,
+    details,
+    referenceLabel: refLabel,
+    referenceWeightKg: refKg,
+  });
+
+  // 9. Poids du corps : une rep de plus que la dernière fois, jamais de charge proposée.
+  if (refKg <= 0) {
+    return plan(
+      0,
+      head.reps + 1,
+      'add_reps',
+      'Poids du corps : une rep de plus que la dernière fois.',
+    );
+  }
+
+  const step =
+    Number(ctx.incrementKg) > 0
+      ? Number(ctx.incrementKg)
+      : defaultIncrementKg(ctx.equipment, refKg, ctx.lowerBody);
+
+  // 2. Poids visé plus léger que l'historique : ignoré, et on le dit.
+  if (planned > 0 && planned < refKg) {
+    details.push(
+      `Ton modèle visait ${kg(planned)} kg, mais tu as fait ${kg(refKg)} kg × ${head.reps} la dernière fois : on part de ton historique.`,
+    );
+  }
+
+  // 3. Décharge : 2 séances d'affilée en échec, sans hausse d'e1RM, en 14 jours.
+  const prev = refs.at(-2);
+  if (prev && failed(ref, range) && failed(prev, range)) {
+    const gap = Date.parse(ref.session.startedAt) - Date.parse(prev.session.startedAt);
+    if (gap >= 0 && gap <= DELOAD_WINDOW_DAYS * DAY_MS && e1(head) <= e1(prev.head)) {
+      let w = roundStep(refKg * 0.9, step);
+      if (w >= refKg) w = refKg - step;
+      details.push('Reps sous la fourchette ou RPE 9,5 et plus, deux fois de suite.');
+      if (w < refKg * DELOAD_MIN_RATIO - 1e-9) {
+        // Pas trop gros pour −10 % (kettlebell 8 kg, machine à 10 kg) : même charge.
+        details.push(
+          `Un pas de ${kg(step)} kg ferait baisser de plus de 20 % : on garde la charge.`,
+        );
+        return plan(
+          refKg,
+          range.min,
+          'hold',
+          `Deux séances difficiles : même charge, vise ${range.min} reps.`,
+        );
+      }
+      details.push('−10 % pour récupérer, puis tu remonteras.');
+      return plan(w, range.min, 'deload', 'Décharge : 2 séances difficiles d’affilée');
+    }
+  }
+
+  let out: LoadPlan;
+  if (head.reps >= range.max + 3) {
+    // 4. Très au-dessus de la fourchette : charge estimée pour le haut de la fourchette.
+    const est = loadForReps(estimatedE1rmFromRpe(refKg, head.reps, rpeOf(head)), range.max, rpe);
+    const cap = Math.max(refKg + step, Math.floor((refKg * JUMP_CAP) / step + 1e-9) * step);
+    const w = Math.min(cap, Math.max(refKg + step, roundStep(est, step)));
+    const capNote =
+      w > refKg * JUMP_CAP + 1e-9 ? `au moins un pas de ${kg(step)} kg` : '+20 % au plus';
+    details.push(
+      `${head.reps} reps, c’est bien au-dessus de ${range.min}-${range.max} : charge estimée pour ${range.max} reps à RPE ${kg(rpe)} (${capNote}).`,
+    );
+    out = plan(
+      w,
+      range.max,
+      'jump_load',
+      `Tu dépasses nettement la fourchette : on monte à ${kg(w)} kg.`,
+    );
+  } else if (
+    ref.top.every((s) => s.reps >= range.max) &&
+    Math.max(...ref.top.map(rpeOf)) <= Math.max(rpe + 0.5, ADD_LOAD_MAX_RPE)
+  ) {
+    // 5. Haut de la fourchette sur toutes les séries (RPE 9 et moins, ou cible + 0,5) :
+    // +1 pas, retour en bas.
+    const w = refKg + step;
+    details.push(
+      `Toutes tes séries à ${range.max} reps ou plus : +${kg(step)} kg, on repart à ${range.min}.`,
+    );
+    out = plan(
+      w,
+      range.min,
+      'add_load',
+      `Fourchette ${range.min}-${range.max} remplie : on ajoute ${kg(step)} kg.`,
+    );
+  } else if (ref.top.every((s) => s.reps >= range.max)) {
+    // 5 bis. Haut de la fourchette mais RPE 9,5 et plus : même charge, mêmes reps.
+    details.push(
+      `Haut de la fourchette ${range.min}-${range.max} atteint, mais à RPE ${kg(Math.max(...ref.top.map(rpeOf)))} : on consolide avant d’ajouter du poids.`,
+    );
+    out = plan(refKg, head.reps, 'hold', `Même charge, refais ${head.reps} reps plus facilement.`);
+  } else if (failed(ref, range)) {
+    // 7. Échec isolé : même charge, on consolide.
+    const reps = Math.max(range.min, Math.min(head.reps, range.max));
+    details.push(`Fourchette ${range.min}-${range.max} reps.`);
+    out = plan(refKg, reps, 'hold', `Séance difficile : même charge, vise ${reps} reps.`);
+  } else if (head.reps < range.min) {
+    // 6 bis. Sous la fourchette mais sans effort maximal (RPE notée sous 9) : la
+    // fourchette a changé ou la séance était courte. Même charge, bas de la fourchette.
+    details.push(
+      `Dernière fois ${head.reps} reps à RPE ${kg(rpeOf(head))} : on vise le bas de ta fourchette ${range.min}-${range.max}.`,
+    );
+    out = plan(refKg, range.min, 'add_reps', `Même charge, vise ${range.min} reps.`);
+  } else {
+    // 6. Dans la fourchette : une rep de plus à charge égale (jamais moins que la
+    // série de tête de la dernière fois).
+    const reps = Math.max(head.reps, Math.min(head.reps + 1, range.max));
+    details.push(
+      `Double progression : une rep de plus jusqu’à ${range.max}, puis on monte la charge.`,
+    );
+    out = plan(refKg, reps, 'add_reps', `Même charge, vise ${reps} reps.`);
+  }
+
+  // Poids visé plus lourd que la proposition : il sert de plancher.
+  if (planned > out.weightKg) {
+    details.push(`Ton modèle vise ${kg(planned)} kg : on part de là.`);
+    out = plan(planned, range.min, 'planned', `Poids visé de ton modèle : ${kg(planned)} kg.`);
+  }
+
+  // 8. Garde-fou : jamais sous 90 % de la référence (hors décharge).
+  const floor = refKg * FLOOR_RATIO;
+  if (out.weightKg < floor) out.weightKg = clean(Math.ceil(floor / step - 1e-9) * step);
+  return out;
+}
+
+/**
+ * Charge et reps de la n-ième série de travail du jour : le plan, sauf si la série
+ * précédente du jour est restée sous la fourchette ou a été faite plus lourde — on
+ * garde alors sa charge (jamais de baisse automatique en cours de séance, rien à
+ * retaper). Séance allégée : passer le plan déjà allégé, pour ne jamais alléger
+ * deux fois la charge reprise de la série du jour.
+ */
+export function planForSetIndex(
+  plan: Pick<LoadPlan, 'weightKg' | 'reps' | 'minReps'>,
+  todaySets: ReadonlyArray<{ weightKg: number; reps: number }>,
+  index: number,
+): { weightKg: number; reps: number } {
+  const prev = index > 0 ? todaySets[index - 1] : undefined;
+  if (
+    prev &&
+    prev.weightKg > 0 &&
+    plan.weightKg > 0 &&
+    (prev.reps < plan.minReps || prev.weightKg > plan.weightKg)
+  ) {
+    return { weightKg: prev.weightKg, reps: plan.reps };
+  }
+  return { weightKg: plan.weightKg, reps: plan.reps };
+}

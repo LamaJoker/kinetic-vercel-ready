@@ -4,7 +4,8 @@ import {
   isWarmupSet,
   lastPerformance,
   matchingLastSet,
-  nextSetTarget,
+  planNextLoad,
+  planForSetIndex,
   warmupRamp,
   warmupSetsOf,
   workSetsOf,
@@ -76,25 +77,21 @@ describe('la dernière fois', () => {
     expect(matchingLastSet([], 0)).toBeNull();
   });
 
-  it('le coach passe devant seulement s’il propose de monter', () => {
+  // nextSetTarget (dernière fois / coach) remplacé par planNextLoad (v9.29.0) :
+  // la proposition ne recule jamais sous la dernière fois et monte d'une rep ou d'un pas.
+  it('proposition de la série suivante : jamais sous la dernière fois, progression à la clé', () => {
     const lastSets = [w(40, 8), w(42.5, 8), w(42.5, 7)];
-    // Plus lourd que la 1re série, même charge et plus de reps que les suivantes
-    const coach = w(42.5, 9);
-    expect(nextSetTarget({ lastSets, workIndex: 0, coach })).toEqual({
-      weightKg: 42.5,
-      reps: 9,
-      source: 'coach',
+    const plan = planNextLoad({
+      lastSessions: [{ sessionId: 'a', startedAt: '2026-11-10T10:00:00Z', sets: lastSets }],
+      range: { min: 8, max: 12 },
+      targetRpe: 8,
+      equipment: 'barbell',
     });
-    expect(nextSetTarget({ lastSets, workIndex: 2, coach })?.source).toBe('coach');
-    // Maintien ou recul : comme la dernière fois
-    expect(nextSetTarget({ lastSets, workIndex: 1, coach: w(42.5, 8) })).toEqual({
-      weightKg: 42.5,
-      reps: 8,
-      source: 'last',
-    });
-    expect(nextSetTarget({ lastSets, workIndex: 0, coach: w(37.5, 10) })?.source).toBe('last');
-    expect(nextSetTarget({ lastSets, workIndex: 0, coach: w(0, 9) })?.source).toBe('last');
-    expect(nextSetTarget({ lastSets: [], workIndex: 0, coach })).toBeNull();
+    for (let i = 0; i < 3; i++) {
+      const next = planForSetIndex(plan, lastSets.slice(0, i), i);
+      expect(next).toEqual({ weightKg: 42.5, reps: 9 });
+      expect(next.weightKg).toBeGreaterThanOrEqual(matchingLastSet(lastSets, i)!.weightKg);
+    }
   });
 });
 

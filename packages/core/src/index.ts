@@ -92,6 +92,7 @@ export * from './domain/past-session.domain.js';
 export * from './domain/superset.domain.js';
 export * from './domain/exercise-history.domain.js';
 export * from './domain/exercise-target.domain.js';
+export * from './domain/load-progression.domain.js';
 export * from './domain/session-history.domain.js';
 export * from './domain/template-exercises.domain.js';
 export * from './domain/exercise-measure.domain.js';

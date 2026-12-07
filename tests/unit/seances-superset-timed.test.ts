@@ -148,7 +148,8 @@ describe('séance : exercices chronométrés', () => {
     expect(p.timedMain(set)).toBe('1:30');
     expect(p.setSideValue(set)).toBe('—');
     expect(p.restEndsAtMs).toBeGreaterThan(Date.now());
-    expect(p.progressionSuggestion('plank')).toBeNull();
+    expect(p._planFor('plank')).toBeNull();
+    expect(p.hasPlan('plank')).toBe(false);
   });
 
   it('durée manquante : avertissement, rien n’est enregistré', () => {

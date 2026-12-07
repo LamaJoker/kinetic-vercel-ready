@@ -388,6 +388,8 @@ export const LAZY_CORE_COMPANIONS: Record<string, string> = {
   'domain/body-trend.domain': 'domain/body-composition.domain',
   // types de photo, regroupement pose par pose, date EXIF des photos ajoutées (Photos)
   'domain/progress-photos.domain': 'domain/body-composition.domain',
+  // montée en charge (charge proposée, « Pourquoi ce poids ? ») — avec les objectifs (Séances)
+  'domain/load-progression.domain': 'domain/exercise-target.domain',
   // contenu de Mobilité (mouvements, routines, tests, sources) — avec sa logique
   'domain/mobility-library.domain': 'domain/mobility.domain',
   // tests d'amplitude suivis, programmes sur plusieurs semaines, minutes par muscle

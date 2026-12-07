@@ -2,7 +2,6 @@
 import { plural } from '../lib/plural';
 import {
   STORAGE_KEYS,
-  suggestProgression,
   needsDeload,
   generateWorkout,
   encodeWorkout,
@@ -16,7 +15,6 @@ import {
   formatSetsShort,
   formatSetShort,
   matchingLastSet,
-  nextSetTarget,
   warmupRamp,
   validateSetInput,
   updateSessionSet,
@@ -59,8 +57,6 @@ import {
   type SupersetBlock,
   type TimedBest,
   type LastPerformance,
-  type SetTarget,
-  type ProgressionSuggestion,
   type PerformedSet,
   type WorkoutFocus,
   type SubstitutionResult,
@@ -111,8 +107,12 @@ import {
   normalizeTarget,
   applyTargetToTemplate,
   targetSummary,
-  targetPrefill,
   type ExerciseTarget,
+  planNextLoad,
+  planForSetIndex,
+  repRangeFor,
+  isLowerBodyLift,
+  type LoadPlan,
   IN_TEMPLATES_LABEL,
   partitionByTemplates,
   templateExerciseIds,
@@ -276,7 +276,7 @@ const COACH_GOALS: Record<CoachGoal, GoalPreset> = {
     emoji: '',
     targetReps: 4,
     targetRpe: 8.5,
-    rpeZone: '3–5 reps @ RPE 8–9',
+    rpeZone: '3–6 reps @ RPE 8–9',
     science: 'Prilepin (1974) · NSCA Strength Guidelines',
   },
   hypertrophie: {
@@ -285,7 +285,7 @@ const COACH_GOALS: Record<CoachGoal, GoalPreset> = {
     emoji: '',
     targetReps: 9,
     targetRpe: 8,
-    rpeZone: '6–12 reps @ RPE 7–9',
+    rpeZone: '8–12 reps @ RPE 7–9',
     science: 'Schoenfeld (2010) · Helms et al. (2018)',
   },
   endurance: {
@@ -633,9 +633,9 @@ export function seances() {
       this.substitutionResults = [];
       notify('success', `Remplacé par "${replacement.name}".`);
     },
-    // Cache for progressionSuggestion — keyed by exerciseId, invalidated when
-    // sessions array changes (tracked via its length as a cheap version counter).
-    _suggestionCache: null as Map<string, ProgressionSuggestion | null> | null,
+    // Plans de charge (_planFor) : par exercice, objectif et séance en cours ; vidés
+    // quand les séances enregistrées changent (sessionsCacheVersion).
+    _planCache: new Map<string, LoadPlan | null>(),
     _suggestionCacheVersion: '',
     _exercisesByGroupCache: null as ExerciseGroup[] | null,
     _exercisesByGroupVersion: -1,
@@ -1629,9 +1629,12 @@ export function seances() {
       const entry = this.currentSession?.entries.find((e) => e.exerciseId === exerciseId);
       if (!entry) return;
       const coach = this.coachAdvice(exerciseId);
+      // Reps : bas de la fourchette (pas la proposition du jour, qui décalerait la
+      // fourchette si la feuille est enregistrée telle quelle).
       const t: ExerciseTarget = entry.target ?? {
         sets: this.plannedSets(exerciseId) ?? 3,
-        reps: coach?.reps ?? 8,
+        reps:
+          this._planFor(exerciseId)?.minReps ?? COACH_GOALS[this.coachGoal as CoachGoal].targetReps,
         rpe: coach?.rpe ?? 8,
       };
       this.targetForm = {
@@ -2228,43 +2231,126 @@ export function seances() {
       hapticLight();
     },
 
-    /** Historique de sets pour un exercice, toutes séances confondues (du plus ancien au plus récent). */
+    /** Séances terminées (hors séance en cours), de la plus ancienne à la plus récente. */
+    _pastSessionsSorted(): WorkoutSession[] {
+      const id = this.currentSession?.id;
+      return this.sessions
+        .filter((s) => s.id !== id)
+        .sort((a, b) => a.startedAt.localeCompare(b.startedAt));
+    },
+
+    /** Historique de sets pour un exercice, séance en cours exclue (du plus ancien au plus récent). */
     _historyForExercise(exerciseId: string): PerformedSet[] {
-      const sorted = [...this.sessions].sort((a, b) => a.startedAt.localeCompare(b.startedAt));
-      return sorted.flatMap((s) =>
-        loadSetsOf(s.entries.find((e) => e.exerciseId === exerciseId)?.sets ?? []).map((set) => ({
-          reps: set.reps,
-          weightKg: set.weightKg,
-          rpe: set.rpe,
-          at: set.performedAt,
-        })),
+      return this._pastSessionsSorted().flatMap((s) =>
+        loadSetsOf(s.entries.filter((e) => e.exerciseId === exerciseId).flatMap((e) => e.sets)).map(
+          (set) => ({ reps: set.reps, weightKg: set.weightKg, rpe: set.rpe, at: set.performedAt }),
+        ),
       );
     },
 
-    /** Suggestion de progression complète pour l'exercice courant. */
-    progressionSuggestion(exerciseId: string): ProgressionSuggestion | null {
+    /**
+     * Plan de charge de l'exercice (seule source du pré-remplissage, du coach et de la
+     * « Cible ») : séances terminées, fourchette du modèle ou de l'objectif du coach,
+     * poids visé comme point de départ. Null : exercice chronométré.
+     */
+    _planFor(exerciseId: string): LoadPlan | null {
       if (!exerciseId || this.isTimed(exerciseId)) return null;
-      // Invalidate cache when sessions array grows (new session saved).
-      const cacheVersion = sessionsCacheVersion(this.sessions);
-      if (this._suggestionCacheVersion !== cacheVersion) {
-        this._suggestionCache = new Map();
-        this._suggestionCacheVersion = cacheVersion;
+      const version = sessionsCacheVersion(this.sessions);
+      if (this._suggestionCacheVersion !== version) {
+        this._planCache = new Map();
+        this._suggestionCacheVersion = version;
       }
-      if (!this._suggestionCache) this._suggestionCache = new Map();
-      if (this._suggestionCache.has(exerciseId)) {
-        return this._suggestionCache.get(exerciseId) ?? null;
-      }
+      const entry = this.currentEntries.find((e) => e.exerciseId === exerciseId);
+      const t = entry?.target;
+      const key = `${exerciseId}|${this.currentSession?.id}|${this.coachGoal}|${t?.reps}|${t?.rpe}|${t?.weightKg}`;
+      if (this._planCache.has(key)) return this._planCache.get(key) ?? null;
       const ex = this.exercises.find((e) => e.id === exerciseId);
-      const history = this._historyForExercise(exerciseId);
-      const result = suggestProgression({
-        exerciseId,
-        targetReps: 8,
-        targetRpe: 8,
-        incrementKg: ex?.incrementKg ?? 2.5,
-        history,
+      const lastSessions = this._pastSessionsSorted().flatMap((s) => {
+        const sets = s.entries.filter((e) => e.exerciseId === exerciseId).flatMap((e) => e.sets);
+        return sets.length
+          ? [
+              {
+                sessionId: s.id,
+                startedAt: s.startedAt,
+                name: s.name,
+                lightened: s.lightened,
+                sets,
+              },
+            ]
+          : [];
       });
-      this._suggestionCache.set(exerciseId, result);
-      return result;
+      const preset = COACH_GOALS[this.coachGoal as CoachGoal];
+      const plan = planNextLoad({
+        lastSessions,
+        range: repRangeFor(t?.reps, this.coachGoal as CoachGoal),
+        targetRpe: t?.rpe ?? preset.targetRpe,
+        equipment: ex?.equipment,
+        incrementKg: ex?.incrementKg,
+        plannedWeightKg: t?.weightKg,
+        bodyweight: ex?.equipment === 'bodyweight',
+        lowerBody: isLowerBodyLift(`${exerciseId} ${ex?.name ?? ''}`),
+      });
+      this._planCache.set(key, plan);
+      return plan;
+    },
+
+    /**
+     * Charge et reps proposées pour la prochaine série de travail (séance allégée :
+     * −10 %). Null sans référence ni poids visé : rien à proposer.
+     */
+    _planNow(exerciseId: string): { weightKg: number; reps: number; rpe: number } | null {
+      const plan = this._planFor(exerciseId);
+      if (!plan || plan.action === 'first') return null;
+      const entry = this.currentEntries.find((e) => e.exerciseId === exerciseId);
+      const today = loadSetsOf(entry?.sets ?? []);
+      // Allégé AVANT de reprendre la charge d'une série du jour : jamais deux fois −10 %.
+      const base = { ...plan, weightKg: this._planBaseKg(exerciseId, plan) };
+      const next = planForSetIndex(base, today, today.length);
+      return { weightKg: next.weightKg, reps: next.reps, rpe: plan.rpe };
+    },
+
+    /** Charge du plan pour aujourd'hui (séance allégée : −10 %). */
+    _planBaseKg(exerciseId: string, plan: LoadPlan): number {
+      if (!this.isLightened()) return plan.weightKg;
+      const inc = this.exercises.find((e) => e.id === exerciseId)?.incrementKg ?? 2.5;
+      return lightenWeight(plan.weightKg, inc);
+    },
+
+    /** Ligne « Proposé : … · Pourquoi ? » : exercice en charge avec référence ou poids visé. */
+    hasPlan(exerciseId: string): boolean {
+      return (this._planNow(exerciseId)?.weightKg ?? 0) > 0;
+    },
+
+    /** « 30 kg × 12 » (vide sans proposition). */
+    planLabel(exerciseId: string): string {
+      const p = this._planNow(exerciseId);
+      return p ? `${loc(p.weightKg)} kg × ${p.reps}` : '';
+    },
+
+    /** « Cible : 30 kg × 12 @ RPE 8 » (encart avancé). */
+    planTarget(exerciseId: string): string {
+      const p = this._planNow(exerciseId);
+      return p ? `Cible : ${loc(p.weightKg)} kg × ${p.reps} @ RPE ${loc(p.rpe)}` : '';
+    },
+
+    planReason(exerciseId: string): string {
+      return this._planFor(exerciseId)?.reason ?? '';
+    },
+
+    planDetails(exerciseId: string): string[] {
+      const plan = this._planFor(exerciseId);
+      const details = [...(plan?.details ?? [])];
+      if (this.isLightened()) details.push('Séance allégée : −10 % sur la charge.');
+      const now = this._planNow(exerciseId);
+      if (plan && now && now.weightKg !== this._planBaseKg(exerciseId, plan))
+        details.push(`Série précédente du jour : on garde sa charge (${loc(now.weightKg)} kg).`);
+      return details;
+    },
+
+    /** « Dernière fois : 26 × 17 · 26 × 17 (Pull B, 1 déc.) » (vide sans historique). */
+    planRef(exerciseId: string): string {
+      const ref = this._planFor(exerciseId)?.referenceLabel;
+      return ref ? `Dernière fois : ${ref}` : '';
     },
 
     /** Vrai si l'exercice est en état de deload d'après l'historique. */
@@ -2562,15 +2648,6 @@ export function seances() {
       this.addSet(entry.exerciseId);
     },
 
-    /** Cible de la n-ième série de travail : la dernière fois, ou le coach s'il propose de monter. */
-    setTarget(exerciseId: string, workIndex: number): SetTarget | null {
-      return nextSetTarget({
-        lastSets: this._refTime(exerciseId)?.sets ?? [],
-        workIndex,
-        coach: this.coachAdvice(exerciseId),
-      });
-    },
-
     /**
      * Pré-remplit charge et reps quand on arrive sur une nouvelle série de travail
      * (autre exercice, série validée). Rien sans historique : la saisie précédente reste.
@@ -2589,13 +2666,10 @@ export function seances() {
         else this._fillTimedDraft(entry.exerciseId, null);
         return;
       }
-      // Poids visé (feuille « Objectif », modèle) s'il existe, sinon la dernière fois / le coach.
-      const target = targetPrefill(entry.target, this.setTarget(entry.exerciseId, n));
+      // Plan de charge (historique, fourchette, poids visé comme point de départ).
+      const target = this._planNow(entry.exerciseId);
       if (target) {
-        const inc = this.exercises.find((e) => e.id === entry.exerciseId)?.incrementKg ?? 2.5;
-        this.draft.weightKg = this.isLightened()
-          ? lightenWeight(target.weightKg, inc)
-          : target.weightKg;
+        this.draft.weightKg = target.weightKg;
         this.draft.reps = target.reps;
       }
       this._draftFill = `${this.draft.weightKg}:${this.draft.reps}`;
@@ -3542,59 +3616,51 @@ export function seances() {
       science: string;
       periodizationNote: string;
     } | null {
-      if (!exerciseId || this.isTimed(exerciseId)) return null;
-      const ex = this.exercises.find((e) => e.id === exerciseId);
-      const history = this._historyForExercise(exerciseId);
+      const plan = this._planFor(exerciseId);
+      if (!plan) return null;
       const preset = COACH_GOALS[this.coachGoal as CoachGoal];
+      const now = this._planNow(exerciseId);
+      const base = { goalLabel: preset.label, science: preset.science };
 
-      if (!history.length) {
+      if (!now) {
         return {
+          ...base,
           weightKg: 0,
-          reps: preset.targetReps,
-          rpe: preset.targetRpe,
-          goalLabel: preset.label,
-          science: preset.science,
+          reps: plan.reps,
+          rpe: plan.rpe,
           message: `Première séance. Commence léger (RPE 6–7) pour trouver ta charge, puis vise ${preset.rpeZone}.`,
           periodizationNote: '',
         };
       }
 
-      const last = history[history.length - 1]!;
-      const inc = ex?.incrementKg ?? 2.5;
+      // Message : la valeur réellement proposée (celle du pré-remplissage et d'« Appliquer »).
+      const aim = now.weightKg > 0 ? `${loc(now.weightKg)} kg × ${now.reps}` : `${now.reps} reps`;
+      // Zone : fourchette réellement utilisée (celle du modèle prime sur l'objectif).
+      const fromTemplate =
+        (this.currentEntries.find((e) => e.exerciseId === exerciseId)?.target?.reps ?? 0) >= 1;
+      const zone = fromTemplate
+        ? `fourchette de ton modèle : ${plan.minReps}–${plan.maxReps} reps`
+        : preset.rpeZone;
+      const lightNote = this.isLightened() ? ' Séance allégée : −10 %.' : '';
+      const message = `${plan.reason.replace(/\.?$/, '.')}${lightNote} Vise ${aim} @ RPE ${loc(now.rpe)} (${zone}).`;
 
-      // e1RM Epley du dernier set
-      const lastE1rm = estimateE1rmKg(last.weightKg, last.reps);
-
-      // Poids de travail pour la cible de l'objectif (Epley inverse)
-      const rawWeight = lastE1rm / (1 + preset.targetReps / 30);
-      const suggestedWeight = Math.round(rawWeight / inc) * inc;
-
-      // Ajustement selon RPE du dernier set vs RPE cible
-      const rpeDelta = last.rpe - preset.targetRpe;
-      let message = '';
-
-      if (!history.length || last.weightKg === 0) {
-        message = `Commence léger pour calibrer — vise ${preset.rpeZone}.`;
-      } else if (rpeDelta <= -1.5) {
-        const higher = Math.round((suggestedWeight + inc) / inc) * inc;
-        message = `Trop facile la dernière fois (RPE ${last.rpe} vs cible ${preset.targetRpe}). Monte à ${higher} kg × ${preset.targetReps}.`;
-      } else if (rpeDelta <= -0.5) {
-        message = `Légèrement en dessous de la cible (RPE ${last.rpe}). Essaie ${suggestedWeight + inc} kg × ${preset.targetReps} ou reste sur ${suggestedWeight} kg.`;
-      } else if (rpeDelta <= 0.5) {
-        message = `Tu es exactement dans la zone (RPE ${last.rpe}). Maintiens ${suggestedWeight} kg × ${preset.targetReps} @ RPE ${preset.targetRpe}.`;
-      } else if (rpeDelta <= 1.5) {
-        message = `Un peu au-dessus de la cible (RPE ${last.rpe}). Reste sur ${suggestedWeight} kg et cible ${preset.targetRpe} de RPE.`;
-      } else {
-        const lower = Math.max(0, Math.round((suggestedWeight - inc) / inc) * inc);
-        message = `RPE ${last.rpe} — c'était trop lourd pour cet objectif. Recule à ${lower} kg × ${preset.targetReps} pour rester dans la zone ${preset.rpeZone}.`;
-      }
-
-      // ── Note de périodisation (Coach Avancé, niveau 3+) ─────────────────
+      // ── Note de périodisation (Coach Avancé, niveau 3+) : 3 dernières SÉANCES ──
+      const perSession = this._pastSessionsSorted()
+        .map((s) =>
+          loadSetsOf(s.entries.filter((e) => e.exerciseId === exerciseId).flatMap((e) => e.sets)),
+        )
+        .filter((sets) => sets.length > 0);
       let periodizationNote = '';
-      if (history.length >= 3) {
-        const recent3 = history.slice(-3);
-        const avgRpe = recent3.reduce((s, h) => s + h.rpe, 0) / 3;
-        const e1rms = recent3.map((h) => estimateE1rmKg(h.weightKg, h.reps));
+      if (perSession.length >= 3) {
+        const recent3 = perSession.slice(-3);
+        const avgRpe =
+          recent3.reduce(
+            (sum, sets) => sum + sets.reduce((a, x) => a + x.rpe, 0) / sets.length,
+            0,
+          ) / 3;
+        const e1rms = recent3.map((sets) =>
+          Math.max(...sets.map((x) => estimateE1rmKg(x.weightKg, x.reps))),
+        );
         const e1rmProgression = e1rms[2]! - e1rms[0]!;
 
         if (avgRpe >= 9.0) {
@@ -3602,21 +3668,13 @@ export function seances() {
             'Fatigue accumulée détectée (RPE moyen ≥ 9 sur 3 séances). Envisage une semaine de décharge à 60 % du volume habituel.';
         } else if (e1rmProgression > 0 && avgRpe < preset.targetRpe + 0.5) {
           periodizationNote = `Bonne progression : +${loc(e1rmProgression.toFixed(1))} kg d'e1RM sur les 3 dernières séances. Continue la surcharge progressive.`;
-        } else if (Math.abs(e1rmProgression) < 1.5 && history.length >= 4) {
+        } else if (Math.abs(e1rmProgression) < 1.5 && perSession.length >= 4) {
           periodizationNote =
             "Stagnation possible : l'e1RM évolue peu depuis 3–4 séances. Envisage de changer le schéma de répétitions ou d'ajouter une série.";
         }
       }
 
-      return {
-        weightKg: suggestedWeight,
-        reps: preset.targetReps,
-        rpe: preset.targetRpe,
-        goalLabel: preset.label,
-        science: preset.science,
-        message,
-        periodizationNote,
-      };
+      return { ...base, ...now, message, periodizationNote };
     },
 
     /** Calcule le poids de travail recommandé depuis un e1RM entré manuellement. */

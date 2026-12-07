@@ -8,9 +8,12 @@ import {
   normalizeTarget,
   remainingSets,
   targetFromLine,
-  targetPrefill,
   targetSummary,
 } from '../../packages/core/src/domain/exercise-target.domain.js';
+import {
+  planNextLoad,
+  repRangeFor,
+} from '../../packages/core/src/domain/load-progression.domain.js';
 import {
   clampTemplateLine,
   parseTargetWeight,
@@ -107,15 +110,25 @@ describe('objectif de séance', () => {
     expect(targetSummary(undefined)).toBe('');
   });
 
-  it('pré-remplissage : poids visé et reps visées, sinon la référence habituelle', () => {
-    const last = { weightKg: 75, reps: 9, source: 'last' };
-    expect(targetPrefill({ sets: 4, reps: 8, rpe: 8, weightKg: 80 }, last)).toEqual({
-      weightKg: 80,
-      reps: 8,
+  // targetPrefill (poids visé prioritaire sur tout l'historique) remplacé par
+  // planNextLoad (v9.29.0) : le poids visé n'est plus qu'un point de départ.
+  it('poids visé : point de départ, ou plancher plus lourd ; ignoré sous l’historique', () => {
+    const target = { sets: 4, reps: 8, rpe: 8, weightKg: 80 };
+    const ctx = (weightKg: number) => ({
+      lastSessions: [
+        { sessionId: 'a', startedAt: '2026-11-10T10:00:00Z', sets: [{ weightKg, reps: 9 }] },
+      ],
+      range: repRangeFor(target.reps, 'hypertrophie'),
+      targetRpe: target.rpe,
+      equipment: 'barbell',
+      plannedWeightKg: target.weightKg,
     });
-    expect(targetPrefill({ sets: 4, reps: 8, rpe: 8 }, last)).toEqual({ weightKg: 75, reps: 9 });
-    expect(targetPrefill(undefined, last)).toEqual({ weightKg: 75, reps: 9 });
-    expect(targetPrefill(undefined, null)).toBeNull();
+    expect(planNextLoad(ctx(75))).toMatchObject({ weightKg: 80, reps: 8 });
+    expect(planNextLoad(ctx(90))).toMatchObject({ weightKg: 90, reps: 10 });
+    expect(planNextLoad({ ...ctx(0), lastSessions: [] })).toMatchObject({ weightKg: 80, reps: 8 });
+    expect(planNextLoad({ ...ctx(0), lastSessions: [], plannedWeightKg: undefined }).weightKg).toBe(
+      0,
+    );
   });
 });
 

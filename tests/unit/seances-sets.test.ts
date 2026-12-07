@@ -69,14 +69,56 @@ describe('séance : la dernière fois', () => {
     expect(page.lastTimeLabel('bench')).toBe('Dernière fois · 40×8 · 42,5×8 · 42,5×7');
   });
 
-  it('pré-remplit chaque nouvelle série avec la série correspondante (coach plus léger)', () => {
+  // Avant la v9.29.0 : copie de la série correspondante (40 puis 42,5). Désormais un seul
+  // plan de charge : série de tête 42,5 × 8, fourchette de l'objectif, jamais de recul.
+  it('pré-remplit chaque nouvelle série avec le plan de charge (série de tête, fourchette)', () => {
     const page = pageWith([set(40, 8), set(42.5, 8), set(42.5, 7)]);
-    page.coachGoal = 'endurance'; // cible du coach : ~35 kg × 15, pas une progression
+    page.coachGoal = 'hypertrophie'; // fourchette 8-12
     page._syncDraft();
-    expect([page.draft.weightKg, page.draft.reps]).toEqual([40, 8]);
+    expect([page.draft.weightKg, page.draft.reps]).toEqual([42.5, 9]);
     page.addSet('bench');
     page._syncDraft();
-    expect([page.draft.weightKg, page.draft.reps]).toEqual([42.5, 8]);
+    expect([page.draft.weightKg, page.draft.reps]).toEqual([42.5, 9]);
+  });
+
+  it('série du jour ratée : la suivante garde sa charge (pas de baisse automatique)', () => {
+    const page = pageWith([set(40, 10), set(40, 10)]);
+    page._syncDraft();
+    page.draft.weightKg = 45;
+    page.draft.reps = 5;
+    page.addSet('bench');
+    page._syncDraft();
+    expect([page.draft.weightKg, page.draft.reps]).toEqual([45, 11]);
+  });
+
+  it('séance en cours exclue : ses séries ne changent pas la proposition', () => {
+    const page = pageWith([set(40, 10)]);
+    const before = page._planFor('bench');
+    // La séance en cours, déjà présente dans la liste (autosauvegarde) avec une série lourde.
+    const current = page.currentSession!;
+    page.sessions = [
+      ...page.sessions,
+      { ...current, entries: [{ exerciseId: 'bench', sets: [set(60, 12)] }] } as WorkoutSession,
+    ];
+    expect(page._planFor('bench')).toEqual(before);
+    expect(page._historyForExercise('bench').map((h) => h.weightKg)).toEqual([40]);
+  });
+
+  it('le pré-remplissage, le coach et la cible affichent la même valeur', () => {
+    const page = pageWith([set(26, 17), set(26, 17), set(26, 17)]);
+    page.exercises = [{ ...BENCH, equipment: 'dumbbell', incrementKg: 2 }];
+    page.currentSession!.entries[0]!.target = { sets: 3, reps: 8, rpe: 8, weightKg: 10 };
+    page._syncDraft();
+    const advice = page.coachAdvice('bench')!;
+    expect([page.draft.weightKg, page.draft.reps]).toEqual([30, 12]);
+    expect([advice.weightKg, advice.reps, advice.rpe]).toEqual([30, 12, 8]);
+    expect(page.coachSummary('bench')).toBe('30 kg × 12 · RPE 8');
+    expect(advice.message).toContain('Vise 30 kg × 12 @ RPE 8');
+    expect(page.planLabel('bench')).toBe('30 kg × 12');
+    expect(page.planTarget('bench')).toBe('Cible : 30 kg × 12 @ RPE 8');
+    page.draft.weightKg = 0;
+    page.applyCoach('bench');
+    expect(page.draft.weightKg).toBe(30);
   });
 
   it('« Même chose » valide la série correspondante en un geste', () => {
@@ -87,8 +129,8 @@ describe('séance : la dernière fois', () => {
     expect(page.currentEntries[0]!.sets.map((s) => [s.weightKg, s.reps])).toEqual([[40, 8]]);
   });
 
-  it('la cible du coach passe devant quand elle propose de monter', () => {
-    // 60×12 à RPE 6 : trop facile pour l'hypertrophie → le coach propose plus lourd
+  it('trop facile : la proposition monte, « Même chose » reste la dernière fois', () => {
+    // 60×12 à RPE 6 sur toutes les séries : haut de la fourchette 8-12 → +1 pas
     const page = pageWith([set(60, 12, 6), set(60, 12, 6)]);
     page.coachGoal = 'hypertrophie';
     const advice = page.coachAdvice('bench')!;
@@ -96,6 +138,11 @@ describe('séance : la dernière fois', () => {
     page._syncDraft();
     expect([page.draft.weightKg, page.draft.reps]).toEqual([advice.weightKg, advice.reps]);
     expect(page.sameAsLastLabel(page.currentEntries[0]!)).toBe('60×12');
+  });
+
+  it('note de périodisation : compte des séances, pas des séries', () => {
+    const page = pageWith([set(40, 8, 9.5), set(40, 8, 9.5), set(40, 8, 9.5)]);
+    expect(page.coachAdvice('bench')!.periodizationNote).toBe('');
   });
 });
 

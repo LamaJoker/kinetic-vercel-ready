@@ -136,12 +136,50 @@ describe('pré-remplissage par le poids visé', () => {
     expect(p.coachAdvice('bench')).not.toBeNull();
   });
 
-  it('sans poids visé : comportement habituel (dernière fois ou coach)', () => {
+  it('sans poids visé : plan de charge depuis l’historique (60 × 10 → 60 × 11)', () => {
     const p = page();
     p.setActiveEntry('row');
     p._syncDraft();
-    const usual = p.setTarget('row', 0)!;
-    expect([p.draft.weightKg, p.draft.reps]).toEqual([usual.weightKg, usual.reps]);
+    expect([p.draft.weightKg, p.draft.reps]).toEqual([60, 11]);
+  });
+
+  it('poids visé plus léger que l’historique : ignoré et expliqué (« Pourquoi ? »)', () => {
+    const p = page();
+    p.setActiveEntry('bench');
+    p.currentSession!.entries[0]!.target = { sets: 4, reps: 8, rpe: 8, weightKg: 10 };
+    p._syncDraft();
+    expect([p.draft.weightKg, p.draft.reps]).toEqual([75, 9]);
+    expect(p.hasPlan('bench')).toBe(true);
+    expect(p.planLabel('bench')).toBe('75 kg × 9');
+    expect(p.planReason('bench')).toBe('Même charge, vise 9 reps.');
+    expect(p.planDetails('bench')).toContain(
+      'Ton modèle visait 10 kg, mais tu as fait 75 kg × 8 la dernière fois : on part de ton historique.',
+    );
+    expect(p.planRef('bench')).toMatch(/^Dernière fois : 75 × 8 · 75 × 8 \(Haut, 10 nov\.\)$/);
+  });
+
+  it('série du jour plus lourde que la proposition et réussie : la suivante garde sa charge', () => {
+    const p = page();
+    p.setActiveEntry('row');
+    p.currentSession!.entries[1]!.sets.push({ ...done(62.5, 11, 0) });
+    p._syncDraft();
+    expect(p.draft.weightKg).toBe(62.5);
+    expect(p.planDetails('row')).toContain(
+      'Série précédente du jour : on garde sa charge (62,5 kg).',
+    );
+  });
+
+  it('coach : cite la fourchette du modèle, pas la zone de l’objectif qu’il ignore', () => {
+    const p = page();
+    p.coachGoal = 'force';
+    const msg = p.coachAdvice('row')!.message;
+    expect(msg).toContain('(fourchette de ton modèle : 10–14 reps)');
+    expect(msg).not.toContain('3–6 reps');
+    // Séance libre : la zone de l'objectif, alignée sur sa fourchette (Hypertrophie 8–12).
+    const free = page(false);
+    free.selectedExerciseId = 'row';
+    free.addExerciseToSession();
+    expect(free.coachAdvice('row')!.message).toContain('(8–12 reps @ RPE 7–9)');
   });
 
   it('une seule fois par série : une saisie n’est jamais écrasée', () => {
@@ -173,6 +211,16 @@ describe('feuille « Objectif »', () => {
     expect(p.targetHint()).toContain('Précédent : 75×8');
     p.closeTarget();
     expect(p.targetForm).toBeNull();
+  });
+
+  it('feuille ouverte sans objectif : reps = bas de la fourchette, pas la proposition du jour', () => {
+    const p = page(false);
+    p.selectedExerciseId = 'row';
+    p.addExerciseToSession();
+    // Proposition du jour : 60 × 11 ; fourchette Hypertrophie 8-12.
+    expect(p.coachAdvice('row')!.reps).toBe(11);
+    p.openTarget('row');
+    expect(p.targetForm!.reps).toBe(8);
   });
 
   it('pour cette séance seulement : le modèle reste inchangé', async () => {

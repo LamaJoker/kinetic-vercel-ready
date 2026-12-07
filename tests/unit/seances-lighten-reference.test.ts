@@ -90,15 +90,32 @@ describe('séance allégée', () => {
     const page = pageWith([session('a', 10, 100), session('b', 12, 90, true)]);
     page._lighten = { sessionId: 'now', choice: 'apply' };
     const entry = page.currentSession!.entries[0]!;
-    expect(page.setTarget('bench', 0)?.weightKg).toBe(100); // référence non allégée
+    // Plan de charge (v9.29.0, remplace setTarget) : référence non allégée, −10 % une seule fois.
+    expect(page._planFor('bench')?.referenceWeightKg).toBe(100);
+    expect(page._planNow('bench')?.weightKg).toBe(90);
+    page._syncDraft();
+    expect(page.draft.weightKg).toBe(90);
     // « Même chose » propose la charge allégée de la référence…
     expect(page._sameAsLast(entry)?.weightKg).toBe(90);
     expect(page.sameAsLastLabel(entry)).toBe('90×8');
   });
 
+  it('séance allégée, série ratée : la suivante garde sa charge, sans −10 % de plus', () => {
+    const page = pageWith([session('a', 10, 100)]);
+    page._lighten = { sessionId: 'now', choice: 'apply' };
+    expect(page._planNow('bench')?.weightKg).toBe(90);
+    // Série faite à la charge allégée, ratée (5 reps sous la fourchette 8-12).
+    page.currentSession!.entries[0]!.sets.push({ ...set(90, 5), setIndex: 0 });
+    page._planCache = new Map();
+    expect(page._planNow('bench')?.weightKg).toBe(90); // pas 80
+    expect(page.planLabel('bench')).toBe('90 kg × 9');
+    expect(page.coachAdvice('bench')?.weightKg).toBe(90);
+  });
+
   it('séance normale après une séance allégée : la cible repart de la charge pleine', () => {
     const page = pageWith([session('a', 10, 100), session('b', 12, 90, true)]);
-    expect(page.setTarget('bench', 0)?.weightKg).toBe(100);
+    expect(page._planFor('bench')?.referenceWeightKg).toBe(100);
+    expect(page._planNow('bench')?.weightKg).toBe(100);
     // « Même chose » reste littéralement la dernière fois (hier, allégée).
     expect(page._sameAsLast(page.currentSession!.entries[0]!)?.weightKg).toBe(90);
   });

@@ -1356,26 +1356,16 @@
                     </details>
                   </template>
 
-                  <!-- Suggestion d'auto-progression — avancé -->
-                  <template
-                    x-if="progressionSuggestion(entry.exerciseId) !== null && progressionSuggestion(entry.exerciseId).strategy !== 'first_time'"
-                  >
+                  <!-- Cible (même plan que la saisie et le coach) — avancé -->
+                  <template x-if="hasPlan(entry.exerciseId)">
                     <div class="adv-only mb-3 rounded-xl bg-kinetic-elevated px-3.5 py-2.5">
-                      <p class="text-xs text-gray-500">Cible</p>
                       <p
-                        class="mt-0.5 text-base font-semibold text-white tabular-nums leading-tight"
-                      >
-                        <span
-                          x-text="$num.loc(progressionSuggestion(entry.exerciseId).suggestedWeight + ' kg × ' + progressionSuggestion(entry.exerciseId).suggestedReps)"
-                        ></span>
-                        <span
-                          class="ml-1 text-sm font-normal text-gray-400"
-                          x-text="$num.loc('@ RPE ' + progressionSuggestion(entry.exerciseId).suggestedRpe)"
-                        ></span>
-                      </p>
+                        class="text-base font-semibold text-white tabular-nums leading-tight"
+                        x-text="planTarget(entry.exerciseId)"
+                      ></p>
                       <p
                         class="mt-1 text-xs text-gray-500 leading-snug"
-                        x-text="$num.loc(progressionSuggestion(entry.exerciseId) ? progressionSuggestion(entry.exerciseId).rationale : '')"
+                        x-text="planReason(entry.exerciseId)"
                       ></p>
                     </div>
                   </template>
@@ -1549,6 +1539,23 @@
                           </button>
                         </div>
                       </div>
+                      <!-- Charge proposée et « Pourquoi ? » (plan de montée en charge) -->
+                      <template x-if="hasPlan(entry.exerciseId)">
+                        <details class="px-1 text-xs text-gray-400">
+                          <summary class="min-h-11 cursor-pointer py-3">
+                            Proposé :
+                            <span class="tabular-nums" x-text="planLabel(entry.exerciseId)"></span>
+                            · <span class="font-medium text-kinetic-neon">Pourquoi ?</span>
+                          </summary>
+                          <p class="mt-1 text-gray-300" x-text="planReason(entry.exerciseId)"></p>
+                          <ul class="mt-1 space-y-0.5">
+                            <template x-for="d in planDetails(entry.exerciseId)" :key="d">
+                              <li x-text="d"></li>
+                            </template>
+                          </ul>
+                          <p class="mt-1 text-gray-500" x-text="planRef(entry.exerciseId)"></p>
+                        </details>
+                      </template>
                     </div>
                   </template>
 
