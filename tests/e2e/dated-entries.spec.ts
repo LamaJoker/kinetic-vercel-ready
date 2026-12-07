@@ -251,7 +251,14 @@ test.describe('Séances', () => {
     const pastDay = await localDay(page, -3);
     await page.getByRole('button', { name: '+ Ajouter une séance passée' }).click();
     const sheet = page.getByRole('dialog', { name: 'Séance passée' });
-    await expect(sheet.getByLabel('Date')).toHaveValue(await localDay(page, 0));
+    // Début par défaut : il y a 61 min (séance d'une heure qui vient de finir) — entre minuit
+    // et 01:01, c'est donc la date de la veille.
+    const defaultDay = await page.evaluate(() => {
+      const d = new Date(Date.now() - 61 * 60_000);
+      const p = (n: number) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+    });
+    await expect(sheet.getByLabel('Date')).toHaveValue(defaultDay);
     await sheet.getByLabel('Date').fill(await localDay(page, 1));
     await sheet.getByLabel('Heure de début').fill('10:00');
     await sheet.getByRole('button', { name: 'Saisir les exercices' }).click();
