@@ -155,7 +155,9 @@ test.describe('Récup › Mobilité', () => {
     await expect(s).toContainText('Prépare-toi');
     await expect(s).toContainText('Mouvement 1/');
     await expect(s.getByRole('button', { name: 'Pause' })).toBeFocused();
-    await expect(s.locator('[aria-live="polite"]')).toHaveText('Prépare-toi : Cardio léger');
+    await expect(s.locator('[aria-live="polite"]')).toHaveText(
+      'Prépare-toi : Vélo ou rameur léger',
+    );
 
     await page.clock.fastForward(6_000);
     await expect(s).toContainText('C’est parti');
@@ -251,6 +253,105 @@ test.describe('Récup › Mobilité', () => {
     await waitForApp(page);
     await expect(page.getByRole('button', { name: /^Retirer « / })).toHaveCount(3);
     await expect(page.getByText(/^Aujourd’hui · /)).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
+  test('schémas animés et noms usuels : fiche, lecteur, mouvement réduit', async ({ page }) => {
+    const errors = await openDemo(page);
+    await page.goto(`${BASE}/mobilite?exo=dyn-chat-vache`);
+    await waitForApp(page);
+    const fiche = page.getByRole('region', { name: 'Fiche du mouvement' });
+    await expect(fiche.getByText('aussi appelé : Cat-cow')).toBeVisible();
+    // Schéma décoratif (le nom est écrit juste au-dessus) : caché aux lecteurs d'écran.
+    const ill = fiche.locator('.k-ill');
+    await expect(ill).toBeVisible();
+    await expect(ill).toHaveAttribute('aria-hidden', 'true');
+    await expect(ill.locator('svg title')).toHaveText('Dos rond, dos creux');
+    await expect(fiche.locator('svg[role="img"] g.k-fa')).toHaveCount(1);
+    await expect(fiche.locator('svg[role="img"] g.k-fb')).toHaveCount(1);
+    // Fondu alterné entre les deux poses.
+    expect(
+      await page.evaluate(
+        () =>
+          document.getAnimations().filter((a) => (a as CSSAnimation).animationName === 'k-pose')
+            .length,
+      ),
+    ).toBe(2);
+
+    // « Tous les mouvements » : le nom usuel sous le nom.
+    await page.goto(`${BASE}/mobilite?tous=1`);
+    await waitForApp(page);
+    await expect(page.getByRole('link', { name: /Ouverture en livre\s*Open book/ })).toBeVisible();
+
+    // Lecteur : schéma au-dessus de l'anneau, figé en pause, retourné côté droit.
+    await page.clock.install();
+    await page.goto(`${BASE}/mobilite?routine=amplitude-fente&lecture=1&version=courte`);
+    await waitForApp(page);
+    await page.getByRole('button', { name: 'Commencer' }).click();
+    const s = stage(page);
+    const box = s.locator('.k-ill');
+    await expect(box.locator('svg title')).toHaveText('Fléchisseurs de hanche à genou');
+    await expect(box).toBeVisible();
+    await expect(box).toHaveAttribute('aria-hidden', 'true');
+    await expect(box).not.toHaveClass(/k-mirror/);
+    const poseStates = () =>
+      page.evaluate(() =>
+        document
+          .getAnimations()
+          .filter((a) => (a as CSSAnimation).animationName === 'k-pose')
+          .map((a) => a.playState),
+      );
+    await s.getByRole('button', { name: 'Pause' }).click();
+    await expect(box).toHaveClass(/k-ill-paused/);
+    // Vraiment figé : la classe seule ne suffisait pas (le raccourci animation l'écrasait).
+    await expect.poll(poseStates).toEqual(['paused', 'paused']);
+    await s.getByRole('button', { name: 'Reprendre' }).click();
+    await expect(box).not.toHaveClass(/k-ill-paused/);
+    await expect.poll(poseStates).toEqual(['running', 'running']);
+    await s.getByRole('button', { name: 'Démarrer' }).click();
+    await s.getByRole('button', { name: 'Suivant' }).click();
+    await expect(s).toContainText(/côté droit/i);
+    await expect(box).toHaveClass(/k-mirror/);
+    expect(errors).toEqual([]);
+  });
+
+  test('lecteur à 390×844 : avec le schéma, la scène tient sans défiler', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const errors = await openDemo(page);
+    await page.clock.install();
+    await page.goto(`${BASE}/mobilite?routine=amplitude-fente&lecture=1&version=courte`);
+    await waitForApp(page);
+    await page.getByRole('button', { name: 'Commencer' }).click();
+    const s = stage(page);
+    // La scène elle-même (.k-stage, position fixe) : contenu ≤ hauteur visible.
+    const overflow = () => s.evaluate((el) => el.scrollHeight - el.clientHeight);
+    await s.getByRole('button', { name: 'Démarrer' }).click();
+    for (let k = 0; k < 3; k++) {
+      await expect(s.locator('.k-ill svg')).toBeVisible();
+      expect(await overflow()).toBeLessThanOrEqual(0);
+      await s.getByRole('button', { name: 'Suivant' }).click();
+    }
+    expect(errors).toEqual([]);
+  });
+
+  test('mouvement réduit : pose d’arrivée seule, aucune animation', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = await openDemo(page);
+    await page.goto(`${BASE}/mobilite?exo=st-couch`);
+    await waitForApp(page);
+    const fiche = page.getByRole('region', { name: 'Fiche du mouvement' });
+    await expect(fiche.getByText('aussi appelé : Couch stretch')).toBeVisible();
+    await expect(fiche.locator('.k-ill svg title')).toHaveText('Avant de cuisse, genou au mur');
+    await expect(fiche.locator('.k-ill')).toBeVisible();
+    await expect(fiche.locator('g.k-fa')).toBeHidden();
+    await expect(fiche.locator('g.k-fb')).toBeVisible();
+    expect(
+      await page.evaluate(
+        () =>
+          document.getAnimations().filter((a) => (a as CSSAnimation).animationName === 'k-pose')
+            .length,
+      ),
+    ).toBe(0);
     expect(errors).toEqual([]);
   });
 });

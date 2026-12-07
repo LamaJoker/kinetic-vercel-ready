@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import {
@@ -1096,5 +1097,138 @@ describe('échauffement suggéré (suggestWarmup)', () => {
     for (const ids of Object.values(MOBILITY_PATTERN_EXERCISES)) {
       for (const id of ids) expect(exerciseIds.has(id), id).toBe(true);
     }
+  });
+});
+
+describe('noms usuels et schémas des mouvements (lot 4)', () => {
+  const DIR = join(__dirname, '../../apps/web/public/exercises');
+  const files = readdirSync(DIR).filter((f) => f.endsWith('.svg'));
+  const mobFiles = files.filter((f) => f.startsWith('mob-'));
+
+  it('les noms usuels attendus sont là, uniques, de 40 caractères au plus', () => {
+    const expected: Record<string, string> = {
+      'dyn-balancier-avant': 'Leg swings',
+      'dyn-fente-araignee': 'World’s greatest stretch',
+      'dyn-chat-vache': 'Cat-cow',
+      'mob-livre-ouvert': 'Open book',
+      'dyn-glissement-mur': 'Wall slides',
+      'act-pull-apart': 'Band pull-apart',
+      'act-tirage-omoplates': 'Scap pull-ups',
+      'dyn-chenille': 'Inchworm',
+      'mob-rock-back': 'Rock back',
+      'st-couch': 'Couch stretch',
+      'st-figure4': 'Figure-4 stretch',
+      'ch-suspension': 'Dead hang',
+    };
+    for (const [id, alias] of Object.entries(expected)) expect(drill(id).alias, id).toBe(alias);
+    const aliases = MOBILITY_DRILLS.flatMap((d) => (d.alias ? [d.alias.toLowerCase()] : []));
+    expect(aliases.length).toBeGreaterThanOrEqual(40);
+    expect(new Set(aliases).size).toBe(aliases.length);
+    for (const d of MOBILITY_DRILLS) {
+      if (d.alias === undefined) continue;
+      expect(d.alias.trim().length, d.id).toBeGreaterThan(0);
+      expect(d.alias.length, d.id).toBeLessThanOrEqual(40);
+      expect(d.alias.toLowerCase(), d.id).not.toBe(d.name.toLowerCase());
+    }
+  });
+
+  it('les étapes floues ont un nom concret', () => {
+    expect(drill('gen-cardio').name).toBe('Vélo ou rameur léger');
+    expect(drill('mob-rouleau').name).toBe('Rouleau : mollet, cuisse, haut du dos');
+  });
+
+  it('validateMobilityLibrary refuse un nom usuel vide, trop long ou en double, un schéma mal nommé', () => {
+    const base = drill('dyn-chat-vache');
+    const errs = validateMobilityLibrary({
+      drills: [
+        ...MOBILITY_DRILLS,
+        { ...base, id: 'dyn-x1', alias: ' ' },
+        { ...base, id: 'dyn-x2', alias: 'x'.repeat(41) },
+        { ...base, id: 'dyn-x3', alias: 'CAT-COW' },
+        { ...base, id: 'dyn-x4', illustration: '../evil.svg' },
+      ],
+    });
+    expect(errs).toContain('mouvement dyn-x1 : nom usuel vide ou trop long');
+    expect(errs).toContain('mouvement dyn-x2 : nom usuel vide ou trop long');
+    expect(errs).toContain('nom usuel en double : cat-cow');
+    expect(errs).toContain('mouvement dyn-x4 : schéma invalide');
+  });
+
+  it('chaque schéma déclaré a son fichier, chaque mob-*.svg sert à un mouvement', () => {
+    const declared = MOBILITY_DRILLS.flatMap((d) => (d.illustration ? [d.illustration] : []));
+    expect(declared.length).toBeGreaterThanOrEqual(30);
+    for (const name of declared) expect(files, name).toContain(`${name}.svg`);
+    for (const f of mobFiles) expect(declared, f).toContain(f.replace(/\.svg$/, ''));
+    // Schémas d'exercices existants réutilisés tels quels (aucun octet de plus).
+    expect(drill('ch-gobelet-tenu').illustration).toBe('goblet-squat');
+    expect(drill('ch-squat-tempo').illustration).toBe('squat');
+    expect(drill('ch-rdl-tempo').illustration).toBe('romanian-deadlift');
+    expect(drill('ch-traction-excentrique').illustration).toBe('pull-up');
+    expect(drill('ch-mollet-excentrique').illustration).toBe('calf-raise');
+    // Vague 1 : échauffements (dyn-, act-) et étirements (st-).
+    const wave1 = MOBILITY_DRILLS.filter(
+      (d) => /^(dyn|act|st)-/.test(d.id) && d.illustration?.startsWith('mob-'),
+    );
+    expect(wave1.length).toBeGreaterThanOrEqual(20);
+  });
+
+  it.each(mobFiles)('%s : deux poses (ou une), balises sûres, nom accessible', (f) => {
+    const text = readFileSync(join(DIR, f), 'utf8');
+    const id = f.replace(/^mob-|\.svg$/g, '');
+    const d = MOBILITY_DRILLS.find((x) => x.illustration === `mob-${id}`)!;
+    expect(text).toMatch(/^<svg [^>]*viewBox="0 0 160 160" role="img" aria-label="[^"]+"/);
+    expect(text).toContain(`aria-label="${d.name}"`);
+    expect(text).toContain('<g class="k-fb">');
+    // Une seule pose seulement quand le départ se lit mal de profil.
+    if (!['ch-suspension', 'st-figure4'].includes(id)) expect(text).toContain('<g class="k-fa">');
+    expect(text).toContain('class="m"'); // muscle travaillé ou étiré en accent
+    const tags = new Set([...text.matchAll(/<([a-zA-Z]+)/g)].map((m) => m[1]));
+    for (const t of tags) {
+      expect(['svg', 'title', 'g', 'path', 'circle', 'ellipse', 'rect'], t).toContain(t);
+    }
+    expect(text).not.toMatch(/<script|<style|<animate|style=|href=|on\w+=/i);
+    expect(text.length).toBeLessThan(7000);
+  });
+
+  it('les doses, consignes et étapes relues par le kiné sont inchangées', () => {
+    const doses = JSON.stringify({
+      drills: MOBILITY_DRILLS.map((d) => [
+        d.id,
+        d.dose,
+        d.cues,
+        d.mistakes,
+        d.stop ?? null,
+        d.caution ?? null,
+        d.category,
+      ]),
+      routines: MOBILITY_ROUTINES.map((r) => [
+        r.id,
+        r.steps.map((s) => [s.drillId, s.dose ?? null, s.shortDose ?? null, !!s.optional]),
+      ]),
+    });
+    // Empreinte calculée avant l'ajout des noms usuels et des schémas (v9.31.0) : la
+    // changer demande une nouvelle relecture du contenu.
+    expect(createHash('sha256').update(doses).digest('hex')).toBe(
+      '714ce563034f82703c42bd20a278e540dc87acb80937c2b61db8090ea7302954',
+    );
+  });
+
+  it('les textes et repères relus par le kiné (notes, intro, rappels, preuves) sont inchangés', () => {
+    const texts = JSON.stringify({
+      drills: MOBILITY_DRILLS.map((d) => [d.id, d.level, d.evidence, d.joints, d.regions]),
+      routines: MOBILITY_ROUTINES.map((r) => [
+        r.id,
+        r.target,
+        r.intro,
+        r.reminder ?? null,
+        r.frequency ?? null,
+        r.sources,
+        r.steps.map((s) => [s.note ?? null, s.altDrillId ?? null]),
+      ]),
+    });
+    // Empreinte identique sur v9.31.0 et après les noms usuels et les schémas.
+    expect(createHash('sha256').update(texts).digest('hex')).toBe(
+      '5e6b0943afc6bcb9a68c13064ca3d48b184b93d25f9bd2ef58df041b4cef5a1f',
+    );
   });
 });

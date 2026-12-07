@@ -74,7 +74,14 @@ export const BUDGETS = {
   // aux séances qui ont une courbe (progression.page +0,14 KiB), dates en jours calendaires
   // (records.page +0,04 KiB). Le lot 2 avait déjà retiré ~0,4 KiB de code mort pour tenir
   // dans 420 (45 octets de marge avant ces correctifs). JS initial inchangé (120,9 KiB).
-  totalJsGzip: 421 * 1024,
+  // Décembre 2026 : relevé de 421 à 422 KiB (dépassement réel : 421,9 / 421 ; avant le lot :
+  // 420,8) pour Mobilité « vrais exos » (v9.32.0) : +1 151 octets gzip, tous hors démarrage —
+  // 48 noms usuels et 35 schémas déclarés (core-mobility +665), schéma, nom usuel et miroir
+  // dans la page /mobilite (+186), loadIllustration partagé entre Séances et Mobilité donc
+  // sorti dans son propre lot (+119 net), liste de précache du service worker pour les 28
+  // nouveaux schémas (+238, vite.config intouché). Économies cherchées : déclarer les schémas
+  // par une liste d'identifiants ne gagnait que 26 octets. JS initial : +0,1 KiB (121,0).
+  totalJsGzip: 422 * 1024,
   // Gabarits de pages (.txt) : relevé de 100 à 120 KiB en décembre 2026 (accord explicite
   // de l'utilisateur) pour les pages Amis / Ami et la section « Amis et partage » du Profil
   // (~6,6 KiB gzip) ; téléchargés à l'affichage, hors démarrage. Avant : 98,6 / 100.

@@ -309,6 +309,12 @@
 
   <!-- ─── Fiche mouvement ───────────────────────────────── -->
   <section x-show="view === 'drill'" style="display: none" aria-label="Fiche du mouvement">
+    <p x-show="drillAlias()" class="text-base text-white" x-text="drillAlias()"></p>
+    <div x-show="drillSvg()" class="mx-auto my-2 w-44">
+      <div class="k-ill-frame">
+        <div class="k-ill k-ill-anim" aria-hidden="true" x-svg="drillSvg()"></div>
+      </div>
+    </div>
     <p class="text-sm text-gray-400" x-text="drillCategory()"></p>
     <div class="k-card mt-3 mb-4 space-y-1 text-sm text-gray-400 leading-snug">
       <p>Dose : <span class="text-white tabular-nums" x-text="drillDose()"></span></p>
@@ -534,7 +540,10 @@
         <div class="k-list">
           <template x-for="d in g.drills" :key="d.id">
             <a :href="d.href" class="k-row">
-              <span class="min-w-0 flex-1 text-base text-white" x-text="d.name"></span>
+              <span class="min-w-0 flex-1 text-base text-white">
+                <span class="block" x-text="d.name"></span>
+                <span x-show="d.alias" class="block text-sm text-gray-500" x-text="d.alias"></span>
+              </span>
               <span class="text-sm text-gray-500 tabular-nums" x-text="d.dose"></span>
             </a>
           </template>
@@ -619,6 +628,13 @@
         ></p>
         <p class="mt-3 text-2xl font-bold text-white" x-text="stepName()"></p>
         <p class="k-stage-muted mt-1 text-lg tabular-nums" x-text="setLabel()"></p>
+        <div
+          x-show="stepSvg()"
+          class="k-ill k-ill-anim mt-2 aspect-square w-24"
+          aria-hidden="true"
+          :class="stepSvgClass()"
+          x-svg="stepSvg()"
+        ></div>
         <div
           x-show="!awaitingReps()"
           class="k-ring-box k-stage-accent mt-3 aspect-square w-[min(82vw,22rem)]"

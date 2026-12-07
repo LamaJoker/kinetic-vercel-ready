@@ -114,6 +114,7 @@ import { loadActiveSession } from '../lib/training/active-session';
 import { buildTrainingSnapshot, localIsoDate } from '../lib/training/next-session';
 import { notify } from '../lib/notify';
 import { notifyWriteFailed } from '../lib/write-errors';
+import { loadIllustration } from '../lib/exercise-illustrations';
 
 type View = 'list' | 'routine' | 'drill' | 'all' | 'player' | 'test';
 
@@ -333,6 +334,8 @@ export function mobilityPage() {
     sound: true,
     routine: null as MobilityRoutine | null,
     drill: null as MobilityDrill | null,
+    /** Schémas arrivés pendant que la page est ouverte : nom → texte SVG. */
+    svgs: {} as Record<string, string>,
     log: [] as MobilityLogEntry[],
     exerciseNames: {} as Record<string, string>,
     safetyOpen: false,
@@ -1280,6 +1283,29 @@ export function mobilityPage() {
 
     // ─── Fiche mouvement ─────────────────────────────────────
 
+    /** Texte SVG du schéma (public/exercises), '' tant qu'il n'est pas arrivé ou s'il n'y en a pas. */
+    _svg(name: string | undefined): string {
+      if (!name) return '';
+      const svg = this.svgs[name];
+      if (svg) return svg;
+      // Promesse mémorisée par loadIllustration : un seul téléchargement par fichier.
+      loadIllustration(name).then(
+        (text) => {
+          if (this.svgs[name] !== text) this.svgs = { ...this.svgs, [name]: text };
+        },
+        () => undefined,
+      );
+      return '';
+    },
+
+    drillSvg(): string {
+      return this._svg(this.drill?.illustration);
+    },
+
+    drillAlias(): string {
+      return this.drill?.alias ? `aussi appelé : ${this.drill.alias}` : '';
+    },
+
     drillCategory(): string {
       return this.drill ? MOBILITY_CATEGORY_LABELS[this.drill.category] : '';
     },
@@ -1370,6 +1396,7 @@ export function mobilityPage() {
         drills: MOBILITY_DRILLS.filter((d) => d.category === c).map((d) => ({
           id: d.id,
           name: d.name,
+          alias: d.alias ?? '',
           href: `/mobilite?exo=${d.id}&depuis=tous`,
           dose: formatMobilityDose(d.dose),
         })),
@@ -1536,6 +1563,17 @@ export function mobilityPage() {
 
     stepName(): string {
       return this.step()?.name ?? '';
+    },
+
+    stepSvg(): string {
+      return this._svg(getMobilityDrill(this.step()?.drillId ?? '')?.illustration);
+    },
+
+    /** Schéma figé en pause ; retourné au passage au côté droit. */
+    stepSvgClass(): string {
+      const mirror = this.step()?.side === 'D';
+      if (this.paused()) return mirror ? 'k-ill-paused k-mirror' : 'k-ill-paused';
+      return mirror ? 'k-mirror' : '';
     },
 
     setLabel(): string {

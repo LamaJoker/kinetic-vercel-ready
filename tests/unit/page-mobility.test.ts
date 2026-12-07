@@ -582,7 +582,7 @@ describe('page Mobilité : relecture (retours, journal, lecteur)', () => {
   it('« Suivant » sur une étape chronométrée : comptée seulement après la moitié du temps', async () => {
     const p = await page('?routine=echauffer-squat&lecture=1&version=courte');
     p.startPlayer();
-    expect(p.announce()).toBe('Prépare-toi : Cardio léger');
+    expect(p.announce()).toBe('Prépare-toi : Vélo ou rameur léger');
     p.next(); // Démarrer : 2 min de cardio
     expect(p.stageLabel()).toBe('C’est parti');
     vi.advanceTimersByTime(30_000);
@@ -1134,5 +1134,150 @@ describe('page Mobilité : gabarit', () => {
     expect(p.evidenceLegend()).toBe(
       'Lettre = niveau de preuve. A : méta-analyses ou revues systématiques. B : revues, essais isolés ou études de fiabilité. C : consensus de praticiens.',
     );
+  });
+});
+
+describe('page Mobilité : noms usuels et schémas', () => {
+  const svg = '<svg viewBox="0 0 160 160"><g class="k-fa"></g><g class="k-fb"></g></svg>';
+  const flush = async () => {
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+  };
+  let fetcher: ReturnType<typeof vi.fn>;
+  beforeEach(async () => {
+    const { clearIllustrationCache } =
+      await import('../../apps/web/src/lib/exercise-illustrations.js');
+    clearIllustrationCache();
+    fetcher = vi.fn(async () => ({
+      ok: true,
+      headers: { get: () => 'image/svg+xml' },
+      text: async () => svg,
+    }));
+  });
+
+  it('fiche : nom usuel, schéma vide puis arrivé, un seul téléchargement', async () => {
+    const p = await page('?exo=st-couch');
+    vi.stubGlobal('fetch', fetcher);
+    expect(p.drillAlias()).toBe('aussi appelé : Couch stretch');
+    expect(p.drillSvg()).toBe('');
+    expect(p.drillSvg()).toBe('');
+    await flush();
+    expect(p.drillSvg()).toBe(svg);
+    expect(p.drillSvg()).toBe(svg);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(fetcher).toHaveBeenCalledWith('/exercises/mob-st-couch.svg');
+  });
+
+  it('fiche sans nom usuel ni schéma : rien à afficher, aucun téléchargement', async () => {
+    const p = await page('?exo=calme-marche-respiration');
+    vi.stubGlobal('fetch', fetcher);
+    expect(p.drillAlias()).toBe('');
+    expect(p.drillSvg()).toBe('');
+    await flush();
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it('schéma d’exercice réutilisé (squat gobelet tenu)', async () => {
+    const p = await page('?exo=ch-gobelet-tenu');
+    vi.stubGlobal('fetch', fetcher);
+    p.drillSvg();
+    await flush();
+    expect(fetcher).toHaveBeenCalledWith('/exercises/goblet-squat.svg');
+  });
+
+  it('hors ligne : rien, puis nouvel essai au prochain affichage', async () => {
+    const p = await page('?exo=dyn-chat-vache');
+    const failing = vi.fn(async () => {
+      throw new Error('hors ligne');
+    });
+    vi.stubGlobal('fetch', failing);
+    expect(p.drillSvg()).toBe('');
+    await flush();
+    expect(p.drillSvg()).toBe('');
+    vi.stubGlobal('fetch', fetcher);
+    await flush();
+    expect(p.drillSvg()).toBe('');
+    await flush();
+    expect(p.drillSvg()).toBe(svg);
+  });
+
+  it('tous les mouvements : le nom usuel accompagne le nom', async () => {
+    const p = await page('?tous=1');
+    const rows = p.allGroups().flatMap((g) => g.drills);
+    expect(rows.find((d) => d.id === 'dyn-chat-vache')?.alias).toBe('Cat-cow');
+    expect(rows.find((d) => d.id === 'calme-marche-respiration')?.alias).toBe('');
+  });
+
+  it('lecteur : schéma de l’étape, figé en pause, retourné côté droit', async () => {
+    const p = await page('?routine=echauffer-squat&lecture=1&version=courte');
+    vi.stubGlobal('fetch', fetcher);
+    p.startPlayer();
+    // Première étape : vélo ou rameur, sans schéma.
+    expect(p.stepSvg()).toBe('');
+    expect(p.stepSvgClass()).toBe('');
+    const i = p.steps.findIndex((s) => s.drillId === 'dyn-squat-lent');
+    expect(i).toBeGreaterThan(0);
+    p.pi = i;
+    expect(p.stepSvg()).toBe('');
+    await flush();
+    expect(p.stepSvg()).toBe(svg);
+    expect(fetcher).toHaveBeenCalledWith('/exercises/mob-dyn-squat-lent.svg');
+    p.togglePause();
+    expect(p.stepSvgClass()).toBe('k-ill-paused');
+    const right = p.steps.findIndex((s) => s.side === 'D');
+    p.pi = right;
+    expect(p.stepSvgClass()).toBe('k-ill-paused k-mirror');
+    p.togglePause();
+    expect(p.stepSvgClass()).toBe('k-mirror');
+  });
+
+  it('gabarit : schéma en tête de fiche et dans le lecteur, nom usuel', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { resolve } = await import('node:path');
+    const html = readFileSync(resolve(__dirname, '../../apps/web/src/pages/mobility.html'), 'utf8');
+    expect(html).toContain('x-svg="drillSvg()"');
+    expect(html).toContain('x-svg="stepSvg()"');
+    expect(html).toContain(':class="stepSvgClass()"');
+    expect(html).toContain('x-text="drillAlias()"');
+    expect(html).toContain('x-text="d.alias"');
+  });
+
+  it('schémas décoratifs pour les lecteurs d’écran : le nom est déjà écrit juste au-dessus', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { resolve } = await import('node:path');
+    const html = readFileSync(resolve(__dirname, '../../apps/web/src/pages/mobility.html'), 'utf8');
+    const boxes = [...html.matchAll(/<div[^>]*x-svg="(?:drill|step)Svg\(\)"[^>]*>/g)].map(
+      (m) => m[0],
+    );
+    expect(boxes).toHaveLength(2);
+    for (const b of boxes) expect(b).toContain('aria-hidden="true"');
+    // Fiche : même cadre que « Comment exécuter » dans Séances.
+    expect(html).toMatch(/<div class="k-ill-frame">\s*<div[^>]*x-svg="drillSvg\(\)"/);
+  });
+
+  it('CSS : la pause fige vraiment les poses, l’anneau rétrécit sous le schéma', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { resolve } = await import('node:path');
+    const css = readFileSync(
+      resolve(__dirname, '../../apps/web/src/lib/exercise-illustrations.css'),
+      'utf8',
+    );
+    // Le raccourci « animation » remet play-state à running : la règle de pause doit
+    // être au moins aussi spécifique et placée après.
+    const anim = css.indexOf('.k-ill-anim .k-fa ~ .k-fb {\n  animation: k-pose');
+    const pause = css.indexOf(
+      '.k-ill-anim.k-ill-paused .k-fa ~ .k-fb {\n  animation-play-state: paused',
+    );
+    expect(anim).toBeGreaterThan(-1);
+    expect(pause).toBeGreaterThan(anim);
+    expect(css).toContain('.k-ill-anim.k-ill-paused .k-fa,');
+    expect(css).not.toContain('.k-ill-paused * {');
+    // Schéma w-24 + mt-2 = 6.5rem retirés à l'anneau : la scène garde sa hauteur.
+    const html = readFileSync(resolve(__dirname, '../../apps/web/src/pages/mobility.html'), 'utf8');
+    expect(html).toMatch(/class="k-ill k-ill-anim mt-2 aspect-square w-24"/);
+    expect(html).toContain('w-[min(82vw,22rem)]');
+    expect(css).toContain(
+      '.k-ill:has(> svg) ~ .k-ring-box {\n  width: calc(min(82vw, 22rem) - 6.5rem);',
+    );
+    expect(css).toContain('.k-ill:has(> svg) ~ .k-stage-digits {');
   });
 });

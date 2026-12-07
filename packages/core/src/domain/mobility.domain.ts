@@ -160,6 +160,10 @@ export interface MobilityDrill {
   id: string;
   /** ≤ 40 caractères. */
   name: string;
+  /** Nom usuel en salle ou chez le kiné, souvent anglais (« Couch stretch »), ≤ 40 caractères. */
+  alias?: string;
+  /** Schéma public/exercises/<illustration>.svg (« mob-… » à deux poses, ou schéma d'exercice). */
+  illustration?: string;
   category: MobilityDrillCategory;
   joints: MobilityJoint[];
   /** Muscles étirés ou activés (le premier = principal). */
@@ -443,6 +447,10 @@ function drillErrors(d: MobilityDrill, known: Set<string>): string[] {
   const w = `mouvement ${d.id}`;
   const out = [...doseErrors(w, d.dose), ...sourcesErrors(w, d.sources, known)];
   if (blank(d.name) || d.name.length > 40) out.push(`${w} : nom vide ou trop long`);
+  if (d.alias !== undefined && (blank(d.alias) || d.alias.length > 40))
+    out.push(`${w} : nom usuel vide ou trop long`);
+  if (d.illustration !== undefined && !/^[a-z0-9-]+$/.test(d.illustration))
+    out.push(`${w} : schéma invalide`);
   if (d.cues.length < 3 || d.cues.length > 5) out.push(`${w} : 3 à 5 consignes`);
   if (d.mistakes.length < 1 || d.mistakes.length > 3) out.push(`${w} : 1 à 3 erreurs`);
   if ([...d.cues, ...d.mistakes, ...(d.stop ?? [])].some(blank)) out.push(`${w} : texte vide`);
@@ -593,6 +601,8 @@ export function validateMobilityLibrary(lib: Partial<MobilityLibrary> = {}): str
     if (blank(s.citation) || blank(s.takeaway)) out.push(`source ${s.key} : texte vide`);
   }
   for (const d of drillList) out.push(...drillErrors(d, known));
+  const aliases = drillList.flatMap((d) => (d.alias ? [d.alias.toLowerCase()] : []));
+  for (const a of duplicates(aliases)) out.push(`nom usuel en double : ${a}`);
   for (const r of routineList) out.push(...routineErrors(r, drills, known));
   for (const t of tests) out.push(...testErrors(t, routineIds, drills, known));
   for (const g of goals) {

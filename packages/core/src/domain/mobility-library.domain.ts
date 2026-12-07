@@ -601,7 +601,7 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   // Montée en température
   {
     id: 'gen-cardio',
-    name: 'Cardio léger',
+    name: 'Vélo ou rameur léger',
     category: 'general',
     joints: ['cheville', 'genou', 'hanche'],
     regions: ['quads', 'calves', 'glutes'],
@@ -630,6 +630,7 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'gen-sans-materiel',
     name: 'Montées de genoux et sauts légers',
+    illustration: 'mob-gen-sans-materiel',
     category: 'general',
     joints: ['cheville', 'genou', 'hanche'],
     regions: ['quads', 'calves', 'glutes'],
@@ -660,6 +661,8 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'dyn-balancier-avant',
     name: 'Balancement de jambe avant-arrière',
+    alias: 'Leg swings',
+    illustration: 'mob-dyn-balancier-avant',
     category: 'dynamique',
     joints: ['hanche'],
     regions: ['hamstrings', 'glutes', 'quads'],
@@ -681,6 +684,7 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'dyn-balancier-lateral',
     name: 'Balancement de jambe latéral',
+    alias: 'Lateral leg swings',
     category: 'dynamique',
     joints: ['hanche'],
     regions: ['adductors', 'glutes'],
@@ -701,6 +705,7 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'dyn-fente-rotation',
     name: 'Fente avant avec rotation du buste',
+    alias: 'Lunge with twist',
     category: 'dynamique',
     joints: ['hanche', 'thoracique'],
     regions: ['quads', 'glutes', 'upper_back'],
@@ -721,6 +726,8 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'dyn-fente-araignee',
     name: 'Fente basse, coude vers la cheville',
+    alias: 'World’s greatest stretch',
+    illustration: 'mob-dyn-fente-araignee',
     category: 'dynamique',
     joints: ['hanche', 'thoracique'],
     regions: ['adductors', 'hamstrings', 'glutes', 'upper_back'],
@@ -742,6 +749,8 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'dyn-squat-lent',
     name: 'Squat au poids du corps, descente lente',
+    alias: 'Tempo air squat',
+    illustration: 'mob-dyn-squat-lent',
     category: 'dynamique',
     joints: ['cheville', 'genou', 'hanche'],
     regions: ['quads', 'glutes', 'adductors'],
@@ -763,6 +772,8 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'dyn-charniere-baton',
     name: 'Charnière de hanche avec bâton',
+    alias: 'Dowel hip hinge',
+    illustration: 'mob-dyn-charniere-baton',
     category: 'dynamique',
     joints: ['hanche', 'lombaires'],
     regions: ['hamstrings', 'glutes', 'lower_back'],
@@ -784,6 +795,7 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'dyn-cossack',
     name: 'Fente latérale de Cossack',
+    alias: 'Cossack squat',
     category: 'dynamique',
     joints: ['hanche', 'cheville', 'genou'],
     regions: ['adductors', 'quads', 'glutes'],
@@ -805,6 +817,7 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'dyn-90-90',
     name: 'Transitions 90/90 au sol',
+    alias: '90/90 hip switch',
     category: 'dynamique',
     joints: ['hanche'],
     regions: ['glutes', 'adductors'],
@@ -825,6 +838,8 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'dyn-chenille',
     name: 'Marche des mains jusqu’à la planche',
+    alias: 'Inchworm',
+    illustration: 'mob-dyn-chenille',
     category: 'dynamique',
     joints: ['hanche', 'epaule'],
     regions: ['hamstrings', 'calves', 'core', 'shoulders'],
@@ -848,6 +863,7 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'dyn-cercles-bras',
     name: 'Cercles de bras',
+    alias: 'Arm circles',
     category: 'dynamique',
     joints: ['epaule'],
     regions: ['shoulders', 'chest', 'upper_back'],
@@ -868,6 +884,8 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'dyn-passage-baton',
     name: 'Passages d’épaules au bâton',
+    alias: 'Shoulder dislocates',
+    illustration: 'mob-dyn-passage-baton',
     category: 'dynamique',
     joints: ['epaule', 'thoracique'],
     regions: ['shoulders', 'chest', 'lats'],
@@ -890,6 +908,7 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'dyn-rotation-quadrupedie',
     name: 'Rotation du haut du dos à quatre pattes',
+    alias: 'Quadruped T-spine rotation',
     category: 'dynamique',
     joints: ['thoracique'],
     regions: ['upper_back', 'lats', 'rear_delts'],
@@ -911,6 +930,8 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'dyn-chat-vache',
     name: 'Dos rond, dos creux',
+    alias: 'Cat-cow',
+    illustration: 'mob-dyn-chat-vache',
     category: 'dynamique',
     joints: ['lombaires', 'thoracique'],
     regions: ['lower_back', 'upper_back', 'core'],
@@ -932,6 +953,8 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'dyn-glissement-mur',
     name: 'Glissements de bras au mur',
+    alias: 'Wall slides',
+    illustration: 'mob-dyn-glissement-mur',
     category: 'dynamique',
     joints: ['epaule', 'thoracique'],
     regions: ['shoulders', 'traps', 'upper_back'],
@@ -955,6 +978,8 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'act-pont-fessier',
     name: 'Pont fessier',
+    alias: 'Glute bridge',
+    illustration: 'mob-act-pont-fessier',
     category: 'activation',
     joints: ['hanche'],
     regions: ['glutes', 'hamstrings', 'core'],
@@ -976,6 +1001,8 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'act-pull-apart',
     name: 'Écarté d’élastique bras tendus',
+    alias: 'Band pull-apart',
+    illustration: 'mob-act-pull-apart',
     category: 'activation',
     joints: ['epaule'],
     regions: ['rear_delts', 'upper_back', 'traps'],
@@ -996,6 +1023,7 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'act-rotation-externe',
     name: 'Rotation externe à l’élastique',
+    alias: 'Band external rotation',
     category: 'activation',
     joints: ['epaule'],
     regions: ['rear_delts', 'shoulders'],
@@ -1016,6 +1044,7 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'act-tirage-omoplates',
     name: 'Tirages d’omoplates suspendu',
+    alias: 'Scap pull-ups',
     category: 'activation',
     joints: ['epaule'],
     regions: ['lats', 'traps', 'upper_back'],
@@ -1037,6 +1066,8 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'act-pompe-scapulaire',
     name: 'Pompe des omoplates',
+    alias: 'Scap push-ups',
+    illustration: 'mob-act-pompe-scapulaire',
     category: 'activation',
     joints: ['epaule'],
     regions: ['upper_back', 'chest', 'core'],
@@ -1057,6 +1088,7 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'act-dead-bug',
     name: 'Dead bug',
+    illustration: 'mob-act-dead-bug',
     category: 'activation',
     joints: ['lombaires', 'hanche'],
     regions: ['core'],
@@ -1078,6 +1110,8 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'act-marche-laterale',
     name: 'Marche latérale avec élastique',
+    alias: 'Lateral band walk',
+    illustration: 'mob-act-marche-laterale',
     category: 'activation',
     joints: ['hanche', 'genou'],
     regions: ['glutes'],
@@ -1100,6 +1134,8 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'mob-genou-mur',
     name: 'Genou vers le mur',
+    alias: 'Knee to wall',
+    illustration: 'mob-mob-genou-mur',
     category: 'mobilisation',
     joints: ['cheville'],
     regions: ['calves'],
@@ -1122,6 +1158,7 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'mob-cheville-elastique',
     name: 'Cheville avec élastique',
+    alias: 'Banded ankle mobilization',
     category: 'mobilisation',
     joints: ['cheville'],
     regions: ['calves'],
@@ -1148,6 +1185,8 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'mob-rock-back',
     name: 'Bascule arrière à quatre pattes',
+    alias: 'Rock back',
+    illustration: 'mob-mob-rock-back',
     category: 'mobilisation',
     joints: ['hanche'],
     regions: ['adductors', 'glutes'],
@@ -1168,6 +1207,8 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'mob-extension-rouleau',
     name: 'Extension du haut du dos sur rouleau',
+    alias: 'Foam roller T-spine extension',
+    illustration: 'mob-mob-extension-rouleau',
     category: 'mobilisation',
     joints: ['thoracique'],
     regions: ['upper_back'],
@@ -1189,6 +1230,7 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'mob-livre-ouvert',
     name: 'Ouverture en livre',
+    alias: 'Open book',
     category: 'mobilisation',
     joints: ['thoracique', 'epaule'],
     regions: ['chest', 'upper_back'],
@@ -1209,7 +1251,8 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   },
   {
     id: 'mob-rouleau',
-    name: 'Rouleau sur la zone qui limite',
+    name: 'Rouleau : mollet, cuisse, haut du dos',
+    alias: 'Foam rolling',
     category: 'mobilisation',
     joints: ['cheville', 'hanche', 'thoracique'],
     regions: ['calves', 'quads', 'glutes', 'upper_back'],
@@ -1231,6 +1274,8 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'st-mollet-tendu',
     name: 'Mollet, genou tendu',
+    alias: 'Wall calf stretch',
+    illustration: 'mob-st-mollet-tendu',
     category: 'statique',
     joints: ['cheville'],
     regions: ['calves'],
@@ -1251,6 +1296,8 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'st-soleaire',
     name: 'Mollet, genou plié',
+    alias: 'Soleus stretch',
+    illustration: 'mob-st-soleaire',
     category: 'statique',
     joints: ['cheville'],
     regions: ['calves'],
@@ -1271,6 +1318,8 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'st-ischios',
     name: 'Ischio-jambiers, talon sur banc',
+    alias: 'Elevated hamstring stretch',
+    illustration: 'mob-st-ischios',
     category: 'statique',
     joints: ['hanche'],
     regions: ['hamstrings'],
@@ -1292,6 +1341,8 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'st-flechisseurs',
     name: 'Fléchisseurs de hanche à genou',
+    alias: 'Half-kneeling hip flexor stretch',
+    illustration: 'mob-st-flechisseurs',
     category: 'statique',
     joints: ['hanche'],
     regions: ['quads', 'core'],
@@ -1314,6 +1365,8 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'st-couch',
     name: 'Avant de cuisse, genou au mur',
+    alias: 'Couch stretch',
+    illustration: 'mob-st-couch',
     category: 'statique',
     joints: ['hanche', 'genou'],
     regions: ['quads'],
@@ -1336,6 +1389,7 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'st-pectoral-porte',
     name: 'Pectoraux sur montant de porte',
+    alias: 'Doorway pec stretch',
     category: 'statique',
     joints: ['epaule'],
     regions: ['chest', 'shoulders'],
@@ -1358,6 +1412,8 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'st-dorsal-priere',
     name: 'Grand dorsal en position de prière',
+    alias: 'Prayer lat stretch',
+    illustration: 'mob-st-dorsal-priere',
     category: 'statique',
     joints: ['epaule', 'thoracique'],
     regions: ['lats', 'triceps'],
@@ -1378,6 +1434,7 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'st-grenouille',
     name: 'Adducteurs en grenouille',
+    alias: 'Frog stretch',
     category: 'statique',
     joints: ['hanche'],
     regions: ['adductors'],
@@ -1400,6 +1457,8 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'st-figure4',
     name: 'Fessier en « 4 », allongé',
+    alias: 'Figure-4 stretch',
+    illustration: 'mob-st-figure4',
     category: 'statique',
     joints: ['hanche'],
     regions: ['glutes'],
@@ -1420,6 +1479,8 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'st-triceps-dorsal',
     name: 'Triceps et dorsal, bras en l’air',
+    alias: 'Overhead triceps stretch',
+    illustration: 'mob-st-triceps-dorsal',
     category: 'statique',
     joints: ['epaule'],
     regions: ['triceps', 'lats'],
@@ -1440,6 +1501,8 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'st-genoux-poitrine',
     name: 'Genoux à la poitrine',
+    alias: 'Knees to chest',
+    illustration: 'mob-st-genoux-poitrine',
     category: 'statique',
     joints: ['lombaires', 'hanche'],
     regions: ['lower_back', 'glutes'],
@@ -1461,6 +1524,8 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'pnf-ischios',
     name: 'Ischio-jambiers, contracté-relâché',
+    alias: 'PNF hamstring stretch',
+    illustration: 'mob-pnf-ischios',
     category: 'pnf',
     joints: ['hanche'],
     regions: ['hamstrings'],
@@ -1484,6 +1549,8 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'pnf-flechisseurs',
     name: 'Fléchisseurs, contracté-relâché',
+    alias: 'PNF hip flexor stretch',
+    illustration: 'mob-st-flechisseurs',
     category: 'pnf',
     joints: ['hanche'],
     regions: ['quads'],
@@ -1506,6 +1573,7 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'pnf-pectoral',
     name: 'Pectoraux, contracté-relâché',
+    alias: 'PNF pec stretch',
     category: 'pnf',
     joints: ['epaule'],
     regions: ['chest'],
@@ -1529,6 +1597,8 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'pnf-mollet',
     name: 'Mollet, contracté-relâché',
+    alias: 'PNF calf stretch',
+    illustration: 'mob-st-mollet-tendu',
     category: 'pnf',
     joints: ['cheville'],
     regions: ['calves'],
@@ -1553,6 +1623,8 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'ch-gobelet-tenu',
     name: 'Squat gobelet tenu en bas',
+    alias: 'Goblet squat hold',
+    illustration: 'goblet-squat',
     category: 'en-charge',
     joints: ['hanche', 'cheville', 'genou'],
     regions: ['adductors', 'quads', 'glutes', 'calves'],
@@ -1574,6 +1646,8 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'ch-squat-tempo',
     name: 'Squat complet, descente en 3 s',
+    alias: 'Tempo squat',
+    illustration: 'squat',
     category: 'en-charge',
     joints: ['cheville', 'genou', 'hanche'],
     regions: ['quads', 'glutes', 'adductors'],
@@ -1595,6 +1669,8 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'ch-rdl-tempo',
     name: 'Soulevé de terre roumain lent',
+    alias: 'Tempo RDL',
+    illustration: 'romanian-deadlift',
     category: 'en-charge',
     joints: ['hanche'],
     regions: ['hamstrings', 'glutes', 'lower_back'],
@@ -1638,6 +1714,8 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'ch-suspension',
     name: 'Suspension passive à la barre',
+    alias: 'Dead hang',
+    illustration: 'mob-ch-suspension',
     category: 'en-charge',
     joints: ['epaule'],
     regions: ['lats', 'forearms', 'shoulders'],
@@ -1659,6 +1737,8 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'ch-traction-excentrique',
     name: 'Descente lente de traction',
+    alias: 'Negative pull-up',
+    illustration: 'pull-up',
     category: 'en-charge',
     joints: ['epaule', 'coude-poignet'],
     regions: ['lats', 'biceps', 'upper_back'],
@@ -1679,6 +1759,8 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'ch-mollet-excentrique',
     name: 'Mollets sur marche, descente lente',
+    alias: 'Eccentric calf raise',
+    illustration: 'calf-raise',
     category: 'en-charge',
     joints: ['cheville'],
     regions: ['calves'],
@@ -1720,6 +1802,7 @@ export const MOBILITY_DRILLS: readonly MobilityDrill[] = [
   {
     id: 'calme-respiration-sol',
     name: 'Respiration jambes au mur',
+    alias: 'Legs up the wall',
     category: 'calme',
     joints: ['hanche', 'lombaires'],
     regions: ['hamstrings', 'lower_back'],

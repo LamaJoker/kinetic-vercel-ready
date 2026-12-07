@@ -82,3 +82,51 @@
 .k-ill-thumb svg {
   transform: scale(1.3) translateY(-4%);
 }
+
+/* Mobilité : schémas à deux poses (mob-*.svg). Fondu alterné départ ↔ arrivée ;
+   figé quand le lecteur est en pause ; retourné pour l'autre côté. Mouvement
+   réduit : pose d'arrivée seule, immobile. */
+@keyframes k-pose {
+  42% {
+    opacity: 1;
+  }
+  50%,
+  92% {
+    opacity: 0;
+  }
+}
+.k-ill-anim .k-fa,
+.k-ill-anim .k-fa ~ .k-fb {
+  animation: k-pose 2.4s infinite;
+}
+.k-ill-anim .k-fa ~ .k-fb {
+  animation-delay: -1.2s;
+}
+.k-ill-anim.k-ill-paused .k-fa,
+.k-ill-anim.k-ill-paused .k-fa ~ .k-fb {
+  animation-play-state: paused; /* après le raccourci animation, spécificité ≥ */
+}
+/* Lecteur : quand le schéma (w-24 + mt-2 = 6.5rem) s'affiche au-dessus de l'anneau,
+   l'anneau et ses chiffres rétrécissent d'autant : la scène garde sa hauteur.
+   Repli sans :has() (navigateurs anciens) : schéma en plus, la scène défile. */
+.k-ill:has(> svg) ~ .k-ring-box {
+  width: calc(min(82vw, 22rem) - 6.5rem);
+}
+.k-ill:has(> svg) ~ .k-ring-box .k-stage-digits {
+  font-size: min(15vw, 5rem);
+}
+/* Étape en répétitions (pas d'anneau) : le « × 10 » géant cède aussi de la place. */
+.k-ill:has(> svg) ~ .k-stage-digits {
+  font-size: min(28vw, 7rem);
+}
+.k-mirror svg {
+  transform: scaleX(-1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .k-ill .k-fa {
+    display: none;
+  }
+  .k-ill-anim .k-fa ~ .k-fb {
+    animation: none;
+  }
+}

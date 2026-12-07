@@ -21,7 +21,11 @@ const DIR = resolve(ROOT, 'apps/web/public/exercises');
 const catalog = JSON.parse(
   readFileSync(resolve(ROOT, 'apps/web/public/exercises.v1.json'), 'utf8'),
 ) as Array<{ id: string }>;
-const files = readdirSync(DIR).filter((f) => f.endsWith('.svg'));
+const allFiles = readdirSync(DIR).filter((f) => f.endsWith('.svg'));
+// Schémas de mobilité (mob-*.svg) : servis par la page Mobilité, vérifiés plus bas et dans
+// tests/domain/mobility.domain.test.ts (deux poses, plus lourds qu'un schéma d'exercice).
+const files = allFiles.filter((f) => !f.startsWith('mob-'));
+const mobFiles = allFiles.filter((f) => f.startsWith('mob-'));
 
 beforeEach(() => clearIllustrationCache());
 
@@ -106,6 +110,24 @@ describe('schémas d’exercices : fichiers', () => {
     expect(rebuildSafeSvg(tree, doc)).not.toBeNull();
     const elements = (text.match(/<[a-zA-Z]+/g) ?? []).length;
     expect(made.elements).toBe(elements); // aucun élément écarté par la liste fermée
+  });
+});
+
+describe('schémas de mobilité : fichiers', () => {
+  it('la vague 1 existe', () => {
+    expect(mobFiles.length).toBeGreaterThanOrEqual(25);
+  });
+
+  it.each(mobFiles)('%s : recréé en entier par x-svg (deux poses comprises)', (f) => {
+    const text = readFileSync(resolve(DIR, f), 'utf8');
+    const tree = parse(text);
+    const { doc, made } = countingDoc();
+    expect(rebuildSafeSvg(tree, doc)).not.toBeNull();
+    const elements = (text.match(/<[a-zA-Z]+/g) ?? []).length;
+    expect(made.elements).toBe(elements); // aucun élément écarté par la liste fermée
+    // xmlns n'est pas recopié (l'élément est créé dans l'espace de noms SVG).
+    const attrs = (text.match(/\s(?!xmlns=)[\w:-]+="/g) ?? []).length;
+    expect(made.attributes).toBe(attrs); // ni attribut (class des poses comprise)
   });
 });
 
