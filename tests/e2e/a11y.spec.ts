@@ -95,6 +95,25 @@ test.describe('A11y — Smoke (axe-core)', () => {
     await runAxe(page, 'vitalite');
   });
 
+  test('Mobilité /mobilite', async ({ page }) => {
+    await setupApp(page, '/mobilite');
+    await expect(page.getByRole('navigation', { name: 'Récupération' })).toBeVisible();
+    await runAxe(page, 'mobilite');
+  });
+
+  test('Mobilité : test d’amplitude (protocole, saisie, résultats)', async ({ page }) => {
+    await setupApp(page, '/mobilite?test=knee-to-wall');
+    await expect(page.getByRole('form', { name: 'Noter mon résultat' })).toBeVisible();
+    await runAxe(page, 'mobilite-test');
+  });
+
+  test('Mobilité : lecteur guidé', async ({ page }) => {
+    await setupApp(page, '/mobilite?routine=calme-general&lecture=1');
+    await page.getByRole('button', { name: 'Commencer' }).click();
+    await expect(page.getByRole('dialog', { name: 'Routine en cours' })).toBeVisible();
+    await runAxe(page, 'mobilite-lecteur');
+  });
+
   test('Profil /profile', async ({ page }) => {
     await setupApp(page, '/profile');
     await runAxe(page, 'profile');

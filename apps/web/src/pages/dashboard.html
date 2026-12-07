@@ -87,6 +87,13 @@
         >
           Choisir une autre séance
         </a>
+        <!-- Échauffement ciblé (Récup › Mobilité) : un lien, aucun code au démarrage -->
+        <a
+          :href="'/mobilite?seance=' + training.next.templateId"
+          class="block text-center text-sm text-gray-400 mt-1 -mb-2 py-2.5 active:opacity-60"
+        >
+          Échauffement ciblé avant la séance
+        </a>
       </div>
     </template>
 

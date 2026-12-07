@@ -9,6 +9,15 @@ import {
 import { loadSessions } from '../../apps/web/src/lib/training/storage.js';
 import { buildTrainingSnapshot } from '../../apps/web/src/lib/training/next-session.js';
 import { DEFAULT_TEMPLATES } from '../../apps/web/src/lib/training/seed.js';
+import {
+  STORAGE_KEYS,
+  buildPlayerSteps,
+  dueForRetest,
+  getMobilityRoutine,
+  normalizeRomEntries,
+  romTrend,
+  routineDurationSec,
+} from '@kinetic/core';
 
 const NOW = new Date(2026, 8, 27, 12, 0); // dimanche
 
@@ -177,5 +186,39 @@ describe('données de démo : historique nutrition', () => {
     });
     expect(e30.ok).toBe(true);
     expect(e30.ok && Math.abs(e30.maintenanceKcal - e.maintenanceKcal)).toBeLessThanOrEqual(150);
+  });
+});
+
+describe('données de démo : journal de mobilité', () => {
+  it('3 routines, étapes et durées cohérentes avec le lecteur', () => {
+    const { values } = buildDemoData(NOW);
+    const log = values.find(([k]) => k === STORAGE_KEYS.MOBILITY_LOG)?.[1] as Array<{
+      routineId: string;
+      version: 'courte' | 'complete';
+      durationSec: number;
+      stepsDone: number;
+      stepsTotal: number;
+    }>;
+    expect(log).toHaveLength(3);
+    for (const e of log) {
+      const r = getMobilityRoutine(e.routineId)!;
+      expect(r, e.routineId).toBeTruthy();
+      // Même nombre d'étapes que ce que le lecteur enregistre (this.steps.length).
+      expect(e.stepsTotal, e.routineId).toBe(buildPlayerSteps(r, e.version).length);
+      expect(e.stepsDone).toBe(e.stepsTotal);
+      expect(e.durationSec).toBeLessThanOrEqual(2 * routineDurationSec(r, e.version));
+    }
+  });
+});
+
+describe('données de démo : tests d’amplitude', () => {
+  it('genou au mur à deux dates : valides, en progrès, « à refaire »', () => {
+    const { values } = buildDemoData(NOW);
+    const raw = values.find(([k]) => k === STORAGE_KEYS.MOBILITY_ROM_TESTS)?.[1];
+    const entries = normalizeRomEntries(raw);
+    expect(entries).toHaveLength(2);
+    expect(entries.every((e) => e.testId === 'knee-to-wall')).toBe(true);
+    expect(romTrend(entries, 'knee-to-wall').direction).toBe('mieux');
+    expect(dueForRetest(entries, 'knee-to-wall', NOW)).toMatchObject({ days: 31, due: true });
   });
 });

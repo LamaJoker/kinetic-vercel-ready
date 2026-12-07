@@ -3836,6 +3836,13 @@ export function seances() {
       return !!this.currentSession && this.currentEntries.length > 0 && !this.savingSession;
     },
 
+    /** Carte « S'échauffer » : échauffement suggéré d'après le modèle de la séance en cours
+     *  (ses exercices réels sont relus par Mobilité) ; séance libre : « en-cours ». */
+    warmupHref(): string {
+      const id = this.currentSession?.templateId || 'en-cours';
+      return `/mobilite?seance=${encodeURIComponent(id)}`;
+    },
+
     async saveCurrentSession(): Promise<void> {
       // Double appui (téléphone lent) : un seul enregistrement, un seul toast, un seul
       // SESSION_SAVED (défis, objectifs, succès, rappels ne sont pas relancés).

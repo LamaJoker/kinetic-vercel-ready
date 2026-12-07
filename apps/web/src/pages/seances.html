@@ -1949,6 +1949,43 @@
         </div>
       </div>
 
+      <!-- Échauffement ciblé (Récup › Mobilité) : on navigue seulement, la séance n'est pas modifiée -->
+      <a :href="warmupHref()" class="k-card k-press flex items-center gap-3">
+        <span
+          class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-kinetic-neon/15 text-kinetic-neon"
+          aria-hidden="true"
+        >
+          <svg
+            class="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M12 21a7 7 0 0 0 7-7c0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-2 2-5 5-5 8a7 7 0 0 0 7 7Z"
+            />
+          </svg>
+        </span>
+        <span class="min-w-0 flex-1">
+          <span class="block text-base font-semibold text-white"
+            >S’échauffer : mobilité ciblée</span
+          >
+          <span class="block text-sm text-gray-400">D’après les exercices de ta séance</span>
+        </span>
+        <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
+          <path
+            d="m1 1 6 6-6 6"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </a>
+
       <!-- Finisher HIIT : minuteur plein écran, ajouté à la séance à la fin -->
       <a href="/minuteurs?finisher=1" class="k-card k-press flex items-center gap-3">
         <span
@@ -2039,6 +2076,10 @@
     <button type="button" class="k-btn-primary mt-4" @click="shareJustSaved()">
       Partager en image
     </button>
+    <!-- Facultatif : agréable, pas indispensable à la récupération (Van Hooren & Peake 2018) -->
+    <a href="/mobilite?routine=calme-general" class="k-btn-2 mt-2">
+      Retour au calme (5 min, facultatif)
+    </a>
   </section>
 
   <!-- Bilan des 7 derniers jours : carte héros quand aucune séance n'est en cours -->

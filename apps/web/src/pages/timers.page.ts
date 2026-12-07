@@ -38,7 +38,6 @@ import {
   finisherNote,
   withFinisherSet,
   type TimerConfig,
-  type TimerCue,
   type TimerClock,
   type TimerMode,
   type TimerPhase,
@@ -46,7 +45,8 @@ import {
   type TimerSnapshot,
 } from '@kinetic/core';
 import { getDeps } from '../deps';
-import { hapticLight, hapticMedium, hapticHeavy, hapticSuccess } from '../lib/haptics';
+import { hapticLight, hapticMedium, hapticSuccess } from '../lib/haptics';
+import { closeAudio, playCue, resumeAudio, unlockAudio } from '../lib/timer-audio';
 import {
   createSessionWakeLock,
   wakeLockEnabled,
@@ -92,81 +92,6 @@ const FIELDS: Record<TimerMode, FieldDef[]> = {
     { key: 'cooldownSec', label: 'Retour au calme', step: 30, unit: 'sec' },
   ],
 };
-
-// ─── Bips (Web Audio) ───────────────────────────────────────────────────────
-
-let audio: AudioContext | null = null;
-
-/** À appeler sur un geste (Démarrer) : iOS n'autorise le son qu'après un toucher. */
-function unlockAudio(): void {
-  try {
-    const Ctx =
-      window.AudioContext ??
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Ctx) return;
-    audio ??= new Ctx();
-    if (audio.state === 'suspended') void audio.resume();
-  } catch {
-    audio = null;
-  }
-}
-
-/** Quitter la page : plus aucun bip (y compris un bip différé) et contexte audio libéré. */
-function closeAudio(): void {
-  const ctx = audio;
-  audio = null;
-  try {
-    if (ctx) void ctx.close().catch(() => undefined);
-  } catch {
-    /* déjà fermé */
-  }
-}
-
-/** Bip court : oscillateur sinus avec une enveloppe douce (pas de clic). */
-function beep(freq: number, ms: number): void {
-  const ctx = audio;
-  if (!ctx) return;
-  try {
-    const t = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.value = freq;
-    gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(0.35, t + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + ms / 1000);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(t);
-    osc.stop(t + ms / 1000 + 0.03);
-  } catch {
-    /* audio indisponible : on ignore */
-  }
-}
-
-/** Son et vibration d'un signal du minuteur. */
-function playCue(cue: TimerCue, sound: boolean): void {
-  switch (cue.kind) {
-    case 'count':
-      if (sound) beep(660, 120);
-      hapticLight();
-      break;
-    case 'work':
-      if (sound) beep(990, 420);
-      hapticHeavy();
-      break;
-    case 'rest':
-      if (sound) beep(520, 380);
-      hapticMedium();
-      break;
-    default:
-      if (sound) {
-        beep(880, 180);
-        setTimeout(() => beep(1175, 420), 200);
-      }
-      hapticSuccess();
-  }
-}
 
 export function timersPage() {
   return {
@@ -336,7 +261,7 @@ export function timersPage() {
         void this._lock?.refresh();
         if (document.visibilityState !== 'visible') return;
         // iOS suspend (« interrupted ») le contexte audio en arrière-plan.
-        if (audio && audio.state !== 'running') void audio.resume().catch(() => undefined);
+        resumeAudio();
         this.tick();
       };
       document.addEventListener('visibilitychange', this._onVisible);

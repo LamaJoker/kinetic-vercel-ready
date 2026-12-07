@@ -54,7 +54,7 @@ synchro, core) est mesurée, elle.
 ## Budget des bundles (`scripts/check-bundle-size.mjs`)
 
 Seuils (gzip) : JS initial ≤ 130 KiB (ce que paie chaque ouverture de l'app), total JS
-≤ 400 KiB (écrans chargés à la demande compris, plus `sw.js`), gabarits de pages
+≤ 420 KiB (écrans chargés à la demande compris, plus `sw.js`), gabarits de pages
 (`.txt`) ≤ 120 KiB, CSS ≤ 30 KiB, tout `dist` ≤ 3 MiB. Le script affiche aussi les
 10 plus gros fichiers JS : c'est par eux qu'il faut commencer quand un seuil approche.
 
@@ -84,6 +84,15 @@ Décembre 2026 (système d'amis, accord explicite de l'utilisateur) : total JS r
 350 à 400 KiB et gabarits de 100 à 120 KiB ; tout le code des amis est dans un seul lot
 à la demande (`lib-friends`, `FRIENDS_MODULES` dans `apps/web/vite.config.ts`), JS initial
 +0,5 KiB seulement (120,5 → 120,9 KiB).
+
+Décembre 2026 (Récup › Mobilité, dépassement réel) : total JS relevé de 400 à 410 KiB.
+Le contenu rédigé et sourcé (lot `core-mobility`, 16,7 KiB) et la page `/mobilite`
+(5,2 KiB) sont chargés à la demande ; total 381,2 → 404,0 KiB, JS initial +0,2 KiB.
+Lot 2 (échauffement suggéré d'après la séance, tests d'amplitude suivis, programmes,
+minutes par muscle) : relevé de 410 à 420 KiB (total 415,5 KiB ; `core-mobility`
+22,4 KiB, page 10,5 KiB, toujours à la demande). JS initial 121,6 KiB : lots 1 et 2
+ensemble +395 octets gzip depuis l'état d'avant Mobilité (sous la règle des +512 o) ; le
+lien « Échauffement ciblé » de l'accueil est dans le gabarit, sans code.
 
 Avant cela, le seuil du total restait 350 KiB : la marge retrouvée (environ 15 KiB) couvre plusieurs
 écrans. S'il faut le relever un jour, le faire après avoir cherché des économies, avec

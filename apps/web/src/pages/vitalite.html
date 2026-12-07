@@ -12,6 +12,12 @@
     ></button>
   </div>
 
+  <!-- Onglet Récup : Routine | Mobilité (deux segments : --k-seg-n) -->
+  <nav aria-label="Récupération" class="k-seg k-seg-nav mb-4" style="--k-seg-n: 2">
+    <a href="/vitalite" class="k-seg-item on" aria-current="page">Routine</a>
+    <a href="/mobilite" class="k-seg-item">Mobilité</a>
+  </nav>
+
   <!-- Progression globale : grand anneau héros -->
   <section class="k-hero k-enter mb-4" aria-label="Progression du jour">
     <div class="flex items-center gap-5">
@@ -519,6 +525,14 @@
 
           <!-- Actions secondaires : icônes discrètes, cibles tactiles de 44 px -->
           <div class="flex items-center flex-shrink-0 pr-1.5">
+            <!-- « Mobilité 10 minutes » : ouvre les routines de souplesse -->
+            <a
+              x-show="task.id === 'morning-stretch'"
+              href="/mobilite?objectif=souplesse"
+              class="k-link min-h-[44px] flex items-center px-2 text-sm"
+              aria-label="Ouvrir les routines de mobilité"
+              >Ouvrir</a
+            >
             <button
               x-show="task.done && !$store.vitalite.isLocked(task.id)"
               @click.stop="$store.vitalite.undo(task.id)"

@@ -1,0 +1,697 @@
+<div x-data="mobilityPage" x-init="init()" class="max-w-md mx-auto px-4 pt-8 pb-8">
+  <div class="k-nav">
+    <!-- Retour vers l'écran parent (routine, tous les mouvements ou liste) ; absent de la
+         liste, qui garde la mise en page des écrans racines (date au-dessus du titre). -->
+    <template x-if="!isList()">
+      <button type="button" class="k-back" aria-label="Retour" @click="goBack()">
+        <svg
+          class="w-5 h-5"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2.4"
+            d="M15 19l-7-7 7-7"
+          />
+        </svg>
+      </button>
+    </template>
+    <span
+      x-show="isList()"
+      class="ml-auto inline-flex min-h-[44px] items-center text-xs text-gray-500"
+      x-text="$today"
+    ></span>
+    <div class="flex-1 min-w-0">
+      <h1
+        data-large-title
+        data-page-title
+        class="font-display font-bold text-white"
+        x-text="title()"
+      >
+        Mobilité
+      </h1>
+    </div>
+  </div>
+
+  <!-- Onglet Récup : Routine | Mobilité (deux segments : --k-seg-n) -->
+  <nav
+    x-show="isList()"
+    aria-label="Récupération"
+    class="k-seg k-seg-nav mb-4"
+    style="--k-seg-n: 2"
+  >
+    <a href="/vitalite" class="k-seg-item">Routine</a>
+    <a href="/mobilite" class="k-seg-item on" aria-current="page">Mobilité</a>
+  </nav>
+
+  <!-- ─── Liste ─────────────────────────────────────────── -->
+  <section x-show="view === 'list'" aria-label="Routines de mobilité">
+    <!-- Échauffement suggéré : ?seance= (Séances, accueil) ou séance du jour sous « Échauffer » -->
+    <p x-show="warmupMissing()" class="k-card mb-4 text-sm text-gray-400 leading-snug">
+      Séance introuvable : choisis un échauffement ci-dessous.
+    </p>
+    <section x-show="showWarmup()" class="k-hero mb-4" aria-labelledby="mob-warmup">
+      <h2 id="mob-warmup" class="k-card-title">Échauffement suggéré</h2>
+      <p class="mt-1 text-base text-white leading-snug" x-text="warmupTitle()"></p>
+      <ul class="mt-2 space-y-1 text-sm text-gray-400 leading-snug">
+        <template x-for="t in warmupReasons()" :key="t"><li x-text="t"></li></template>
+      </ul>
+      <button
+        type="button"
+        class="k-btn-primary mt-4"
+        @click="launchWarmup('courte')"
+        x-text="warmupBtn('courte')"
+      ></button>
+      <button
+        x-show="warmupHasFull()"
+        type="button"
+        class="k-btn-2 mt-2"
+        @click="launchWarmup('complete')"
+        x-text="warmupBtn('complete')"
+      ></button>
+      <p x-show="warmupApproach()" class="mt-3 text-sm text-gray-400 leading-snug">
+        Ensuite : tes séries d’approche chargées, directement dans la séance (calculées par
+        Kinetic).
+      </p>
+      <button x-show="canStartSeance()" type="button" class="k-btn-2 mt-3" @click="startSeance()">
+        Commencer la séance
+      </button>
+    </section>
+
+    <!-- Programme suivi (semaine en cours, séances de la semaine, retest) -->
+    <template x-if="hasProgram()">
+      <section class="k-card mb-4" aria-labelledby="mob-program">
+        <h2 id="mob-program" class="k-card-title" x-text="programCard().name"></h2>
+        <p class="mt-1 text-sm font-semibold text-white" x-text="programCard().week"></p>
+        <p class="mt-1 text-sm text-gray-400 leading-snug" x-text="programCard().phase"></p>
+        <p
+          x-show="programCard().sessions"
+          class="mt-1 text-sm text-gray-400 tabular-nums"
+          x-text="programCard().sessions"
+        ></p>
+        <p
+          x-show="programCard().retest"
+          class="mt-1 text-sm font-semibold text-white"
+          x-text="programCard().retest"
+        ></p>
+        <div class="mt-2 flex flex-wrap gap-2">
+          <template x-for="r in programCard().routines" :key="r.id">
+            <a :href="r.href" class="k-pill" x-text="r.name"></a>
+          </template>
+        </div>
+        <button type="button" class="k-link mt-2 text-sm" @click="stopProgram()">
+          Arrêter le programme
+        </button>
+      </section>
+    </template>
+
+    <div class="k-hero mb-4">
+      <p class="k-card-title" x-text="weekLabel()"></p>
+      <p class="mt-1 text-sm text-gray-400" x-text="streakLabel()"></p>
+    </div>
+
+    <!-- Quatre objectifs lisibles à 320 px : marges et texte réduits, comme les filtres à six segments -->
+    <div class="k-seg mb-2" role="group" aria-label="Objectif">
+      <template x-for="g in goals()" :key="g">
+        <button
+          type="button"
+          class="k-seg-item"
+          style="padding-inline: 0.125rem; font-size: 0.75rem"
+          @click="setGoal(g)"
+          :aria-pressed="goalPressed(g)"
+          x-text="segLabel(g)"
+        ></button>
+      </template>
+    </div>
+    <p class="mb-4 px-1 text-sm text-gray-400 leading-snug" x-text="goalIntro()"></p>
+
+    <!-- Minutes étirées par muscle (7 jours), sous Amplitude et Souplesse -->
+    <section x-show="showStretch()" class="k-card mb-4" aria-labelledby="mob-stretch">
+      <h2 id="mob-stretch" class="k-card-title">Minutes par muscle · 7 jours</h2>
+      <p x-show="stretchEmpty()" class="mt-1 text-sm text-gray-400">
+        Aucune minute d’étirement ces 7 derniers jours.
+      </p>
+      <ul class="mt-2 space-y-1">
+        <template x-for="m in stretchRows()" :key="m.key">
+          <li class="flex items-baseline gap-2 text-sm">
+            <span class="min-w-0 flex-1 text-white" x-text="m.name"></span>
+            <span x-show="m.state" class="text-xs text-gray-500" x-text="m.state"></span>
+            <span class="font-semibold text-white tabular-nums" x-text="m.minutes"></span>
+          </li>
+        </template>
+      </ul>
+      <p class="mt-2 text-xs text-gray-500 leading-snug" x-text="stretchHint()"></p>
+    </section>
+
+    <div class="k-list mb-6">
+      <template x-for="r in rows()" :key="r.id">
+        <a :href="r.href" class="k-row">
+          <span class="min-w-0 flex-1">
+            <span class="block text-base font-semibold text-white" x-text="r.name"></span>
+            <span class="block text-sm text-gray-400" x-text="r.target"></span>
+            <span class="block text-xs text-gray-500 tabular-nums" x-text="r.meta"></span>
+          </span>
+          <span class="k-badge" :title="r.equipmentTitle">
+            <span aria-hidden="true" x-text="r.equipment"></span>
+            <span class="sr-only" x-text="r.equipmentTitle"></span>
+          </span>
+        </a>
+      </template>
+    </div>
+
+    <!-- Programmes proposés sous cet objectif -->
+    <template x-for="pr in programOffers()" :key="pr.id">
+      <div class="k-card mb-4">
+        <p class="text-base font-semibold text-white" x-text="pr.name"></p>
+        <p class="mt-1 text-sm text-gray-400 leading-snug" x-text="pr.intro"></p>
+        <button
+          type="button"
+          class="k-btn-2 mt-3"
+          @click="startProgram(pr.id)"
+          :aria-label="pr.label"
+        >
+          Commencer le programme
+        </button>
+      </div>
+    </template>
+
+    <!-- Tests d'amplitude : dernière valeur, écart, date, « à refaire » au-delà de 28 j -->
+    <h2 class="k-section mb-2.5">Mes tests d’amplitude</h2>
+    <div class="k-list mb-2">
+      <template x-for="t in romRows()" :key="t.id">
+        <a :href="t.href" class="k-row">
+          <span class="min-w-0 flex-1">
+            <span class="block text-base text-white" x-text="t.name"></span>
+            <span class="block text-xs text-gray-500 tabular-nums" x-text="t.meta"></span>
+          </span>
+          <span x-show="t.work" class="k-badge">à travailler</span>
+          <span x-show="t.due" class="k-badge">à refaire</span>
+        </a>
+      </template>
+    </div>
+    <p class="mb-6 px-1 text-xs text-gray-500 leading-snug" x-text="romNote()"></p>
+
+    <h2 x-show="hasHistory()" class="k-section mb-2.5">Dernières routines</h2>
+    <div x-show="hasHistory()" class="k-list mb-6">
+      <template x-for="h in history()" :key="h.id">
+        <div class="k-row">
+          <a :href="h.href" class="min-w-0 flex-1">
+            <span class="block text-base text-white" x-text="h.name"></span>
+            <span class="block text-xs text-gray-500 tabular-nums" x-text="h.meta"></span>
+          </a>
+          <button
+            type="button"
+            class="k-link text-sm"
+            @click="deleteEntry(h.id)"
+            :aria-label="h.removeLabel"
+          >
+            Retirer
+          </button>
+        </div>
+      </template>
+    </div>
+
+    <a href="/mobilite?tous=1" class="k-card k-press mb-4 flex items-center gap-3">
+      <span class="min-w-0 flex-1 text-base font-semibold text-white">Tous les mouvements</span>
+      <span class="k-badge" x-text="drillCount()"></span>
+    </a>
+
+    <div class="k-card" role="note" aria-label="Sécurité">
+      <p class="text-sm text-gray-400 leading-snug" x-text="safety().disclaimer"></p>
+      <button
+        type="button"
+        class="k-link mt-1 text-sm"
+        @click="toggleSafety()"
+        :aria-expanded="safetyExpanded()"
+      >
+        Règles de sécurité
+      </button>
+      <div x-show="safetyOpen" class="text-sm text-gray-400 leading-snug">
+        <template x-for="g in safetyGroups()" :key="g.title">
+          <ul class="mt-2 space-y-1">
+            <li class="font-semibold text-white" x-text="g.title"></li>
+            <template x-for="t in g.items" :key="t"><li x-text="t"></li></template>
+          </ul>
+        </template>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── Fiche routine ─────────────────────────────────── -->
+  <section x-show="view === 'routine'" style="display: none" aria-label="Fiche de la routine">
+    <p class="text-sm text-gray-400" x-text="routineTarget()"></p>
+    <p class="mt-1 mb-4 text-base text-white leading-snug" x-text="routineIntro()"></p>
+
+    <div x-show="afterSession()" class="k-card mb-4 ring-1 ring-inset ring-kinetic-neon/40">
+      <p class="text-sm font-semibold text-white" x-text="afterSessionHint().title"></p>
+      <p class="text-sm text-gray-400 leading-snug" x-text="afterSessionHint().text"></p>
+    </div>
+
+    <div x-show="hasVersions()" class="k-seg mb-2" role="group" aria-label="Version">
+      <button
+        type="button"
+        class="k-seg-item"
+        @click="setVersion('courte')"
+        :aria-pressed="versionPressed('courte')"
+      >
+        Courte
+      </button>
+      <button
+        type="button"
+        class="k-seg-item"
+        @click="setVersion('complete')"
+        :aria-pressed="versionPressed('complete')"
+      >
+        Complète
+      </button>
+    </div>
+    <p class="mb-3 px-1 text-sm text-gray-400 tabular-nums" x-text="durationLabel()"></p>
+
+    <ol class="k-list mb-2">
+      <template x-for="s in stepRows()" :key="s.key">
+        <li class="k-row">
+          <span
+            class="w-6 text-center text-sm font-semibold text-gray-500 tabular-nums"
+            x-text="s.n"
+          ></span>
+          <a :href="s.href" class="min-w-0 flex-1">
+            <span class="block text-base text-white" x-text="s.name"></span>
+            <span class="block text-sm text-gray-400 tabular-nums" x-text="s.dose"></span>
+            <span x-show="s.note" class="block text-xs text-gray-500" x-text="s.note"></span>
+          </a>
+          <span x-show="s.optional" class="k-badge">optionnel</span>
+          <span class="k-badge" :title="s.evidenceTitle">
+            <span aria-hidden="true" x-text="s.evidence"></span>
+            <span class="sr-only" x-text="s.evidenceTitle"></span>
+          </span>
+        </li>
+      </template>
+    </ol>
+    <p class="mb-4 px-1 text-xs text-gray-500 leading-snug" x-text="evidenceLegend()"></p>
+
+    <div x-show="approach()" class="k-card mb-4">
+      <p class="text-sm font-semibold text-white" x-text="approachHint().title"></p>
+      <ul class="mt-1 space-y-1 text-sm text-gray-400 leading-snug">
+        <template x-for="t in approachHint().lines" :key="t"><li x-text="t"></li></template>
+      </ul>
+    </div>
+    <p x-show="frequency()" class="mb-1 px-1 text-sm text-gray-400" x-text="frequency()"></p>
+    <p x-show="reminder()" class="mb-4 px-1 text-sm text-gray-400" x-text="reminder()"></p>
+
+    <button type="button" class="k-btn-primary mb-4 h-14 text-lg font-bold" @click="launch()">
+      Lancer
+    </button>
+  </section>
+
+  <!-- ─── Fiche mouvement ───────────────────────────────── -->
+  <section x-show="view === 'drill'" style="display: none" aria-label="Fiche du mouvement">
+    <p class="text-sm text-gray-400" x-text="drillCategory()"></p>
+    <div class="k-card mt-3 mb-4 space-y-1 text-sm text-gray-400 leading-snug">
+      <p>Dose : <span class="text-white tabular-nums" x-text="drillDose()"></span></p>
+      <p>Muscles : <span class="text-white" x-text="drillZones()"></span></p>
+      <p>Articulations : <span class="text-white" x-text="drillJoints()"></span></p>
+      <p>Prépare : <span class="text-white" x-text="drillPrepares()"></span></p>
+      <p x-text="drillMeta()"></p>
+      <p x-text="drillEvidence()"></p>
+      <p x-show="drillWarning()" class="font-semibold text-white" x-text="drillWarning()"></p>
+    </div>
+    <template x-for="g in drillLists()" :key="g.title">
+      <div class="mb-4">
+        <h2 class="k-section mb-2" x-text="g.title"></h2>
+        <ul class="space-y-1 text-base text-white leading-snug">
+          <template x-for="t in g.items" :key="t"><li x-text="t"></li></template>
+        </ul>
+      </div>
+    </template>
+  </section>
+
+  <!-- ─── Test d'amplitude ─────────────────────────────── -->
+  <section x-show="view === 'test'" style="display: none" aria-label="Test d’amplitude">
+    <p class="text-sm text-gray-400" x-text="testJoint()"></p>
+    <p
+      class="mt-1 mb-4 text-sm leading-snug"
+      :class="testDue() ? 'font-semibold text-white' : 'text-gray-400'"
+      x-text="retestLabel()"
+    ></p>
+
+    <h2 class="k-section mb-2">Protocole</h2>
+    <ol class="k-list mb-4">
+      <template x-for="t in testProtocol()" :key="t.n">
+        <li class="k-row">
+          <span
+            class="w-6 text-center text-sm font-semibold text-gray-500 tabular-nums"
+            x-text="t.n"
+          ></span>
+          <span class="min-w-0 flex-1 text-base text-white leading-snug" x-text="t.text"></span>
+        </li>
+      </template>
+    </ol>
+
+    <form
+      class="k-card mb-4"
+      novalidate
+      @submit.prevent="saveTest()"
+      aria-label="Noter mon résultat"
+    >
+      <p class="k-card-title">Noter mon résultat</p>
+      <p class="mt-1 text-sm text-gray-400" x-text="testUnitHint()"></p>
+      <label for="mob-test-date" class="mt-3 block text-sm text-gray-400">Date</label>
+      <input
+        id="mob-test-date"
+        type="date"
+        class="k-field mt-1"
+        x-model="form.date"
+        :max="todayIso()"
+      />
+      <template x-if="testIsCm() && testPerSide()">
+        <div class="mt-3 flex gap-2">
+          <div class="min-w-0 flex-1">
+            <label for="mob-test-left" class="block text-sm text-gray-400">Gauche (cm)</label>
+            <input
+              id="mob-test-left"
+              type="number"
+              inputmode="decimal"
+              step="0.5"
+              class="k-field mt-1"
+              x-model="form.left"
+              :min="testCmMin()"
+              :max="testCmMax()"
+            />
+          </div>
+          <div class="min-w-0 flex-1">
+            <label for="mob-test-right" class="block text-sm text-gray-400">Droite (cm)</label>
+            <input
+              id="mob-test-right"
+              type="number"
+              inputmode="decimal"
+              step="0.5"
+              class="k-field mt-1"
+              x-model="form.right"
+              :min="testCmMin()"
+              :max="testCmMax()"
+            />
+          </div>
+        </div>
+      </template>
+      <template x-if="testIsCm() && !testPerSide()">
+        <div class="mt-3">
+          <label for="mob-test-value" class="block text-sm text-gray-400">Distance (cm)</label>
+          <input
+            id="mob-test-value"
+            type="number"
+            inputmode="decimal"
+            step="0.5"
+            class="k-field mt-1"
+            x-model="form.value"
+            :min="testCmMin()"
+            :max="testCmMax()"
+          />
+        </div>
+      </template>
+      <template x-if="!testIsCm() && testPerSide()">
+        <div class="mt-3 space-y-2">
+          <label for="mob-test-gl" class="block text-sm text-gray-400">Gauche</label>
+          <select id="mob-test-gl" class="k-field" x-model="form.left">
+            <option value="">Choisir…</option>
+            <template x-for="g in testGrades()" :key="g.value">
+              <option :value="g.value" x-text="g.label"></option>
+            </template>
+          </select>
+          <label for="mob-test-gr" class="block text-sm text-gray-400">Droite</label>
+          <select id="mob-test-gr" class="k-field" x-model="form.right">
+            <option value="">Choisir…</option>
+            <template x-for="g in testGrades()" :key="g.value">
+              <option :value="g.value" x-text="g.label"></option>
+            </template>
+          </select>
+        </div>
+      </template>
+      <template x-if="!testIsCm() && !testPerSide()">
+        <div class="mt-3">
+          <label for="mob-test-g" class="block text-sm text-gray-400">Résultat</label>
+          <select id="mob-test-g" class="k-field mt-1" x-model="form.value">
+            <option value="">Choisir…</option>
+            <template x-for="g in testGrades()" :key="g.value">
+              <option :value="g.value" x-text="g.label"></option>
+            </template>
+          </select>
+        </div>
+      </template>
+      <label for="mob-test-note" class="mt-3 block text-sm text-gray-400">Note (facultatif)</label>
+      <input id="mob-test-note" class="k-field mt-1" maxlength="200" x-model="form.note" />
+      <p
+        x-show="formError"
+        class="mt-2 text-sm font-semibold text-kinetic-coral"
+        role="alert"
+        x-text="formError"
+      ></p>
+      <button type="submit" class="k-btn-primary mt-4">Enregistrer</button>
+    </form>
+
+    <h2 class="k-section mb-2">Mes résultats</h2>
+    <p x-show="trendLabel()" class="mb-2 px-1 text-sm text-white" x-text="trendLabel()"></p>
+    <p x-show="trendRows().length === 0" class="mb-4 px-1 text-sm text-gray-400">
+      Aucun résultat pour l’instant.
+    </p>
+    <ul x-show="trendRows().length > 0" class="k-list mb-4">
+      <template x-for="e in trendRows()" :key="e.id">
+        <li class="k-row">
+          <span class="min-w-0 flex-1">
+            <span class="block text-sm text-gray-400 tabular-nums" x-text="e.date"></span>
+            <span class="block text-base text-white tabular-nums" x-text="e.text"></span>
+            <span x-show="e.note" class="block text-xs text-gray-500" x-text="e.note"></span>
+          </span>
+          <button
+            type="button"
+            class="k-link text-sm"
+            @click="deleteTest(e.id)"
+            :aria-label="e.removeLabel"
+          >
+            Retirer
+          </button>
+        </li>
+      </template>
+    </ul>
+
+    <h2 class="k-section mb-2">Repères</h2>
+    <ul class="mb-4 space-y-2">
+      <template x-for="i in testInterpret()" :key="i.key">
+        <li class="text-sm text-gray-400 leading-snug">
+          <span class="font-semibold text-white" x-text="i.label"></span>
+          <span class="k-badge" x-text="i.badge"></span>
+          <span class="block" x-text="i.when"></span>
+        </li>
+      </template>
+    </ul>
+    <p class="mb-4 px-1 text-sm text-gray-400 leading-snug" x-text="romNote()"></p>
+    <a :href="correctiveHref()" class="k-card k-press mb-4 flex items-center gap-3">
+      <span class="min-w-0 flex-1">
+        <span class="block text-base font-semibold text-white">Routine corrective</span>
+        <span class="block text-sm text-gray-400" x-text="correctiveName()"></span>
+      </span>
+    </a>
+  </section>
+
+  <!-- Sources de la routine ou du mouvement -->
+  <section x-show="hasSources()" style="display: none" aria-label="Sources">
+    <button
+      type="button"
+      class="k-link text-sm"
+      @click="toggleWhy()"
+      :aria-expanded="whyExpanded()"
+    >
+      Pourquoi ? Les sources
+    </button>
+    <ul class="mt-2 space-y-3">
+      <template x-for="src in sources()" :key="src.key">
+        <li class="text-sm text-gray-400 leading-snug">
+          <span class="block text-white" x-text="src.citation"></span>
+          <span class="block text-xs text-gray-500" x-text="src.type"></span>
+          <span x-show="whyOpen" class="block" x-text="src.takeaway"></span>
+          <a
+            x-show="src.link"
+            :href="src.link"
+            target="_blank"
+            rel="noopener"
+            class="k-link text-sm"
+            x-text="src.linkLabel"
+          ></a>
+          <span x-show="!src.verified" class="k-badge">non vérifié</span>
+        </li>
+      </template>
+    </ul>
+  </section>
+
+  <!-- ─── Tous les mouvements ───────────────────────────── -->
+  <section x-show="view === 'all'" style="display: none" aria-label="Tous les mouvements">
+    <template x-for="g in allGroups()" :key="g.key">
+      <div class="mb-4">
+        <h2 class="k-section mb-2" x-text="g.label"></h2>
+        <div class="k-list">
+          <template x-for="d in g.drills" :key="d.id">
+            <a :href="d.href" class="k-row">
+              <span class="min-w-0 flex-1 text-base text-white" x-text="d.name"></span>
+              <span class="text-sm text-gray-500 tabular-nums" x-text="d.dose"></span>
+            </a>
+          </template>
+        </div>
+      </div>
+    </template>
+  </section>
+
+  <!-- ─── Lecteur guidé ─────────────────────────────────── -->
+  <section x-show="view === 'player'" style="display: none" aria-label="Lecteur guidé">
+    <div x-show="!started" class="k-hero text-center">
+      <p class="k-card-title" x-text="playerTitle()"></p>
+      <p class="mt-1 text-sm text-gray-400 tabular-nums" x-text="playerIntro()"></p>
+      <button
+        type="button"
+        class="k-btn-primary mt-4 h-14 text-lg font-bold"
+        @click="startPlayer()"
+      >
+        Commencer
+      </button>
+    </div>
+
+    <div x-show="finished" class="k-hero text-center" aria-live="polite">
+      <p class="text-xl font-bold text-white" x-text="doneTitle()"></p>
+      <p class="mt-1 text-sm text-gray-400" x-text="doneText()"></p>
+      <p x-show="approachAfter()" class="mt-2 text-sm text-gray-400">
+        Enchaîne dans les 5 à 15 min avec tes séries d’approche.
+      </p>
+      <button
+        x-show="canStartSeance()"
+        type="button"
+        class="k-btn-primary mt-4 h-12"
+        @click="startSeance()"
+      >
+        Commencer la séance
+      </button>
+      <button type="button" class="k-btn-2 mt-4 h-12" x-ref="doneBtn" @click="leave()">
+        Revenir à Mobilité
+      </button>
+    </div>
+
+    <div
+      x-show="started && !finished"
+      class="k-stage z-[75]"
+      :class="toneClass()"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Routine en cours"
+    >
+      <p class="sr-only" aria-live="polite" x-text="announce()"></p>
+      <div class="flex items-center gap-2">
+        <button type="button" class="k-stage-btn min-h-[3rem] px-3 text-base" @click="askEnd()">
+          Terminer
+        </button>
+        <p
+          class="k-stage-muted min-w-0 flex-1 truncate text-center text-sm font-semibold tabular-nums"
+          x-text="progressLabel()"
+        ></p>
+        <button
+          type="button"
+          class="k-stage-btn min-h-[3rem] px-3 text-base"
+          @click="toggleSound()"
+          :aria-pressed="soundPressed()"
+          x-text="soundLabel()"
+        ></button>
+      </div>
+
+      <div x-show="confirmEnd" class="k-card mt-3 text-center">
+        <p class="text-base text-white">Terminer la routine maintenant ?</p>
+        <div class="mt-3 flex gap-2">
+          <button type="button" class="k-stage-btn flex-1" @click="cancelEnd()">Continuer</button>
+          <button type="button" class="k-stage-btn k-stage-go flex-1" @click="finish()">
+            Terminer
+          </button>
+        </div>
+      </div>
+
+      <div class="flex flex-1 flex-col items-center justify-center py-4 text-center">
+        <p
+          class="k-stage-accent font-display text-[2.75rem] font-extrabold uppercase leading-none tracking-wide"
+          x-text="stageLabel()"
+        ></p>
+        <p class="mt-3 text-2xl font-bold text-white" x-text="stepName()"></p>
+        <p class="k-stage-muted mt-1 text-lg tabular-nums" x-text="setLabel()"></p>
+        <div
+          x-show="!awaitingReps()"
+          class="k-ring-box k-stage-accent mt-3 aspect-square w-[min(82vw,22rem)]"
+        >
+          <svg class="k-ring" viewBox="0 0 36 36" aria-hidden="true" style="--k-ring-w: 2.2">
+            <circle class="k-ring-track" cx="18" cy="18" r="16.4" pathLength="100" />
+            <circle
+              class="k-ring-value"
+              cx="18"
+              cy="18"
+              r="16.4"
+              pathLength="100"
+              :style="ringStyle()"
+            />
+          </svg>
+          <p
+            class="k-stage-digits font-display text-[min(22vw,7.5rem)]"
+            role="timer"
+            x-text="clockText()"
+          ></p>
+        </div>
+        <p
+          x-show="awaitingReps()"
+          class="k-stage-digits k-stage-accent mt-3 font-display text-[min(42vw,11rem)]"
+          x-text="repsText()"
+        ></p>
+        <p class="k-stage-muted mt-3 text-lg leading-snug" x-text="cue()"></p>
+        <p class="k-stage-muted mt-1 text-base" x-text="stepNote()"></p>
+        <p class="mt-3 text-base font-semibold text-white" x-text="nextLabel()"></p>
+        <button
+          type="button"
+          class="k-link mt-2 text-base"
+          @click="toggleInfo()"
+          :aria-expanded="infoExpanded()"
+        >
+          Voir la fiche
+        </button>
+        <div x-show="infoOpen" class="mt-2 text-left text-base leading-snug">
+          <ul class="space-y-1">
+            <template x-for="t in stepCues()" :key="t"><li x-text="t"></li></template>
+          </ul>
+          <ul class="k-stage-muted mt-2 space-y-1">
+            <template x-for="t in stepMistakes()" :key="t"><li x-text="t"></li></template>
+          </ul>
+        </div>
+      </div>
+
+      <button
+        x-show="awaitingReps()"
+        type="button"
+        class="k-stage-btn k-stage-go mb-3 h-16 text-2xl"
+        @click="markDone()"
+      >
+        Fait
+      </button>
+      <div class="flex gap-2">
+        <button type="button" class="k-stage-btn w-24" @click="prev()" :disabled="!canPrev()">
+          Précédent
+        </button>
+        <button
+          type="button"
+          class="k-stage-btn flex-1"
+          x-ref="pauseBtn"
+          @click="togglePause()"
+          x-text="pauseLabel()"
+        ></button>
+        <button
+          type="button"
+          class="k-stage-btn w-24"
+          @click="next()"
+          x-text="nextBtnLabel()"
+        ></button>
+      </div>
+    </div>
+  </section>
+</div>

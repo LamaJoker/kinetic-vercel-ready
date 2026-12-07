@@ -103,7 +103,7 @@ initTextSize(); // taille du texte : Dynamic Type (iPhone) ou réglage du profil
 import { getDeps } from './deps';
 
 import { initRouter, navigate, preloadRoute } from './router';
-import { isBodyTab } from './lib/nav-motion';
+import { isBodyTab, isRecupTab } from './lib/nav-motion';
 import { scheduleStreakReminder } from './lib/streak-reminder';
 import { Capacitor } from '@capacitor/core';
 import { syncWeeklyRecap, syncSessionReminder, syncBackupReminder } from './lib/reminders';
@@ -191,13 +191,16 @@ Alpine.data('navShell', () => ({
   isBodyPage(this: { currentPath: string }) {
     return isBodyTab(this.currentPath);
   },
+  isRecupPage(this: { currentPath: string }) {
+    return isRecupTab(this.currentPath);
+  },
   /** Rang de l'onglet actif (0 à 4), ou -1 hors des cinq pages racines. */
   tabIndex(this: { currentPath: string }) {
     const p = this.currentPath;
     if (p === '/') return 0;
     if (p === '/seances') return 1;
     if (isBodyTab(p)) return 2;
-    if (p === '/vitalite') return 3;
+    if (isRecupTab(p)) return 3;
     if (p === '/profile') return 4;
     return -1;
   },

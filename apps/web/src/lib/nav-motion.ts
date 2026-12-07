@@ -18,7 +18,8 @@
 export type NavDirection = 'forward' | 'back' | 'tab' | 'swipe' | 'none';
 export type NavKind = 'push' | 'replace' | 'pop' | 'initial';
 
-/** Écrans racines : un par onglet de la barre (Corps = poids + mensurations + photos). */
+/** Écrans racines : un par onglet de la barre (Corps = poids + mensurations + photos ;
+ *  Récup = routine + mobilité). */
 export const ROOT_TABS: readonly string[] = [
   '/',
   '/seances',
@@ -26,6 +27,7 @@ export const ROOT_TABS: readonly string[] = [
   '/mensurations',
   '/photos',
   '/vitalite',
+  '/mobilite',
   '/profile',
 ];
 
@@ -37,8 +39,22 @@ export function isBodyTab(path: string): boolean {
   return ['/bodyweight', '/mensurations', '/photos'].includes(normalize(path));
 }
 
+/** Pages de l'onglet « Récup » de la barre du bas : Routine (/vitalite) et Mobilité. */
+export function isRecupTab(path: string): boolean {
+  return ['/vitalite', '/mobilite'].includes(normalize(path));
+}
+
 export function isRootTab(path: string): boolean {
   return ROOT_TABS.includes(normalize(path));
+}
+
+/** Écran racine en tenant compte de la requête : les fiches de Mobilité (/mobilite?routine=…,
+ *  ?exo=…, ?tous=1, ?test=…) et le lecteur (…&lecture=1) sont des sous-écrans, le geste
+ *  « retour » y reste permis. */
+export function isRootScreen(path: string, search = ''): boolean {
+  return (
+    isRootTab(path) && !(isRecupTab(path) && /[?&](routine|exo|tous|test|lecture)=/.test(search))
+  );
 }
 
 function normalize(path: string): string {

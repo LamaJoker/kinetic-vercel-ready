@@ -72,6 +72,14 @@ export const STORAGE_KEYS = {
   TRAINING_ACTIVE_SESSION: 'kinetic:training:active-session' as const,
   /** Préréglages des minuteurs HIIT (TimerPreset[], page Minuteurs) : sauvegardés. */
   TIMER_PRESETS: 'kinetic:training:timer-presets' as const,
+  /** Routines de mobilité faites (MobilityLogEntry[], Récup › Mobilité) : synchronisées. */
+  MOBILITY_LOG: 'kinetic:mobility:log' as const,
+  /** Tests d'amplitude saisis (RomTestEntry[], Récup › Mobilité › Tests) : synchronisés. */
+  MOBILITY_ROM_TESTS: 'kinetic:mobility:rom-tests' as const,
+  /** Programme de mobilité suivi ({ programId, startedAt, updatedAt }) : synchronisé (lww). */
+  MOBILITY_PROGRAM: 'kinetic:mobility:program' as const,
+  /** localStorage : dernier objectif filtré et version (courte / complète) de Mobilité ({ goal, version, sound }). */
+  MOBILITY_PREFS: 'kinetic:mobility:prefs' as const,
   /** localStorage : « Mode salle » (grand format) de la séance en cours, '1' = actif. */
   GYM_MODE: 'kinetic:gym-mode' as const,
   /** localStorage : zone affichée et rappel (14 | 28 j) de la page Mensurations { m, r }. */

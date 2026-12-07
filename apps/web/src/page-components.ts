@@ -85,6 +85,8 @@ export const PAGE_COMPONENTS: Record<string, () => Promise<ComponentMap>> = {
     import('./pages/timers.page').then((m) => ({ timersPage: m.timersPage })),
   './pages/vitalite.html': () =>
     import('./components/wellness').then((m) => ({ formHistory: m.formHistory })),
+  './pages/mobility.html': () =>
+    import('./pages/mobility.page').then((m) => ({ mobilityPage: m.mobilityPage })),
   './pages/friends.html': () =>
     import('./pages/friends.page').then((m) => ({ friendsPage: m.friendsPage })),
   './pages/friend.html': () =>

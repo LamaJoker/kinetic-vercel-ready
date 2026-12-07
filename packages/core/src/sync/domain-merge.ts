@@ -127,6 +127,8 @@ export const SYNC_MERGE_RULES: readonly SyncMergeRule[] = /* @__PURE__ */ (() =>
   exact(K.TRAINING_EXERCISES, byId(), 'Catalogue (id) : union, jamais de perte d’exercice.'),
   exact(K.TRAINING_CUSTOM_EXERCISES, byId(), 'Exercices perso (id) : union par id.'),
   exact(K.TIMER_PRESETS, byId(), 'Préréglages de minuteur (id) : union par id.'),
+  exact(K.MOBILITY_LOG, byId('doneAt', 'desc'), 'Routines de mobilité faites (id) : union par id.'),
+  exact(K.MOBILITY_ROM_TESTS, byId('date', 'desc'), 'Tests d’amplitude (id) : union par id.'),
   exact(
     K.BODYWEIGHT_ENTRIES,
     { kind: 'collection', id: ['date'], sort: { field: 'date', dir: 'asc' } },
@@ -252,6 +254,7 @@ export const SYNC_MERGE_RULES: readonly SyncMergeRule[] = /* @__PURE__ */ (() =>
   exact(K.PROGRAM_ACTIVE, LWW, 'Programme actif : un tout cohérent.'),
   exact(K.ACTIVE_PROGRAM, LWW, 'Programme du catalogue : un tout cohérent.'),
   exact(K.PROGRAM_WEEK_PLAN, LWW, 'Semaine adaptée : un tout cohérent.'),
+  exact(K.MOBILITY_PROGRAM, LWW, 'Programme de mobilité suivi : un tout cohérent.'),
   exact(K.BODYWEIGHT_GOAL, LWW, 'Objectif de poids : scalaire.'),
   exact(K.REWARDS_THEME, LWW, 'Thème choisi : scalaire.'),
   exact(K.STATS, LWW, 'Cache recalculable.'),

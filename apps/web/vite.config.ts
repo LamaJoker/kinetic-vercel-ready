@@ -364,6 +364,7 @@ export const LAZY_CORE_MODULES = [
   'domain/exercise-target.domain', // objectifs d'exercice en séance (Séances)
   'domain/session-history.domain', // historique par mois / par modèle, filtres (Séances)
   'domain/first-run-tour.domain', // visite de première utilisation (accueil, à la demande)
+  'domain/mobility.domain', // Récup › Mobilité : échauffements, amplitude, souplesse
   // règles de fusion de la synchro (premier conflit, réconciliation : lib/sync-merge.ts)
   'sync/domain-merge',
   'sync/merge-strategies',
@@ -387,6 +388,10 @@ export const LAZY_CORE_COMPANIONS: Record<string, string> = {
   'domain/body-trend.domain': 'domain/body-composition.domain',
   // types de photo, regroupement pose par pose, date EXIF des photos ajoutées (Photos)
   'domain/progress-photos.domain': 'domain/body-composition.domain',
+  // contenu de Mobilité (mouvements, routines, tests, sources) — avec sa logique
+  'domain/mobility-library.domain': 'domain/mobility.domain',
+  // tests d'amplitude suivis, programmes sur plusieurs semaines, minutes par muscle
+  'domain/mobility-tests.domain': 'domain/mobility.domain',
 };
 
 /** Modules de lib/ importés au démarrage ET par un lot à la demande (voir manualChunks). */

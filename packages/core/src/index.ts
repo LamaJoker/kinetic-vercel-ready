@@ -125,6 +125,9 @@ export * from './domain/first-run-tour.domain.js';
 export * from './domain/dated-log.domain.js';
 export * from './domain/qr.domain.js';
 export * from './domain/social-share.domain.js';
+export * from './domain/mobility.domain.js';
+export * from './domain/mobility-library.domain.js';
+export * from './domain/mobility-tests.domain.js';
 
 // ─── Use Cases (orchestration) ────────────────────────────────
 export { completeTask_usecase } from './usecases/complete-task.usecase.js';

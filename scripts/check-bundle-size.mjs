@@ -55,7 +55,19 @@ export const BUDGETS = {
   // système d'amis (pages Amis / Ami, publication des résumés, client RPC, encodeur QR :
   // ~14 KiB gzip), entièrement chargé à la demande dans le lot « lib-friends » — le JS
   // initial n'a pris que +0,5 KiB. Le total était déjà à 345,4 / 350 avant cet ajout.
-  totalJsGzip: 400 * 1024,
+  // Décembre 2026 : relevé de 400 à 410 KiB (dépassement réel, relèvement modéré autorisé
+  // par l'utilisateur) pour Récup › Mobilité : contenu rédigé et sourcé (53 mouvements,
+  // 17 routines, 6 tests, 37 sources : lot « core-mobility », 16,7 KiB gzip) et la page
+  // (/mobilite, ~5,2 KiB), tous deux chargés à la demande. Le JS initial n'a pris que
+  // +0,2 KiB (onglet Récup allumé sur /mobilite). Avant cet ajout : 381,2 / 400.
+  // Décembre 2026 : relevé de 410 à 420 KiB (dépassement réel : 415,1 / 410, relèvement
+  // modéré autorisé par l'utilisateur) pour Mobilité lot 2 : échauffement suggéré d'après
+  // la séance, tests d'amplitude suivis, programmes de plusieurs semaines, minutes par
+  // muscle (lot « core-mobility » 16,7 → 22,4 KiB, page /mobilite 5,2 → 10,5 KiB), tout
+  // chargé à la demande. JS initial : lots 1 et 2 ensemble +395 octets gzip depuis l'état
+  // d'avant Mobilité (sous la règle des +512 o : onglet Récup, imports partagés de
+  // lib-training) ; le lien de l'accueil est dans le gabarit, sans code.
+  totalJsGzip: 420 * 1024,
   // Gabarits de pages (.txt) : relevé de 100 à 120 KiB en décembre 2026 (accord explicite
   // de l'utilisateur) pour les pages Amis / Ami et la section « Amis et partage » du Profil
   // (~6,6 KiB gzip) ; téléchargés à l'affichage, hors démarrage. Avant : 98,6 / 100.

@@ -514,6 +514,10 @@ export function buildDemoData(now: Date = new Date()): DemoDataset {
         },
       ],
     ],
+    // Mobilité : trois routines faites ces derniers jours (Récup › Mobilité, historique)
+    [STORAGE_KEYS.MOBILITY_LOG, demoMobilityLog(today)],
+    // Test genou au mur fait deux fois (tendance, « à refaire » au-delà de 28 jours)
+    [STORAGE_KEYS.MOBILITY_ROM_TESTS, demoRomTests(today)],
     [
       STORAGE_KEYS.STREAK,
       {
@@ -527,6 +531,46 @@ export function buildDemoData(now: Date = new Date()): DemoDataset {
   values.push(...demoWellness(today));
   values.push(demoChallenges(sessions, values, now));
   return { sessions, values };
+}
+
+/** Journal de mobilité de démo (durées réelles des routines, sans charger leur contenu). */
+function demoMobilityLog(today: Date): unknown[] {
+  const rows: Array<[string, string, 'courte' | 'complete', number, number, number, number]> = [
+    ['demo-mob-1', 'echauffer-squat', 'courte', 1, 18, 330, 8],
+    ['demo-mob-2', 'souplesse-bas', 'complete', 2, 20, 1400, 22],
+    ['demo-mob-3', 'calme-general', 'complete', 4, 19, 300, 4],
+  ];
+  return rows.map(([id, routineId, version, daysAgo, hour, durationSec, steps]) => {
+    const at = new Date(today);
+    at.setDate(today.getDate() - daysAgo);
+    at.setHours(hour, 10, 0, 0);
+    const iso = at.toISOString();
+    return {
+      id,
+      routineId,
+      version,
+      doneAt: iso,
+      durationSec,
+      stepsDone: steps,
+      stepsTotal: steps,
+      updatedAt: iso,
+    };
+  });
+}
+
+/** Deux tests genou au mur (cm), le plus récent d'abord : 31 et 45 jours plus tôt. */
+function demoRomTests(today: Date): unknown[] {
+  const rows: Array<[string, number, number, number]> = [
+    ['demo-rom-2', 31, 8.5, 10],
+    ['demo-rom-1', 45, 7, 9.5],
+  ];
+  return rows.map(([id, daysAgo, left, right]) => {
+    const at = new Date(today);
+    at.setDate(today.getDate() - daysAgo);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const date = `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
+    return { id, testId: 'knee-to-wall', date, left, right, updatedAt: `${date}T18:00:00.000Z` };
+  });
 }
 
 type DemoFood = {

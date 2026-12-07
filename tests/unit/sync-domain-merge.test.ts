@@ -410,6 +410,94 @@ describe('collections (union par identifiant)', () => {
   });
 });
 
+// ─── Mobilité : journal des routines ─────────────────────────────────────────
+
+describe('journal de mobilité (Récup › Mobilité)', () => {
+  const entry = (id: string, doneAt: string) => ({
+    id,
+    routineId: 'echauffer-squat',
+    version: 'courte',
+    doneAt,
+    durationSec: 330,
+    stepsDone: 7,
+    stepsTotal: 7,
+    updatedAt: doneAt,
+  });
+  const a = entry('a', '2026-11-20T08:00:00.000Z');
+  const b = entry('b', '2026-11-22T08:00:00.000Z');
+  const c = entry('c', '2026-11-21T08:00:00.000Z');
+
+  it('règle synchronisée : collection par id, la plus récente en tête', () => {
+    expect(strategyNameForKey(STORAGE_KEYS.MOBILITY_LOG)).toBe('collection');
+    expect(isDeviceLocalKey(STORAGE_KEYS.MOBILITY_LOG)).toBe(false);
+  });
+
+  it('deux appareils : union des routines faites, triée par date décroissante', () => {
+    const r = resolve(STORAGE_KEYS.MOBILITY_LOG, alive([a, c]), alive([b, a]), { ancestor: DEL });
+    expect((valueOf(r) as Array<{ id: string }>).map((e) => e.id)).toEqual(['b', 'c', 'a']);
+  });
+
+  it('une routine retirée de l’historique sur un appareil ne revient pas (tombstone)', () => {
+    const del = deleteCollectionItems(STORAGE_KEYS.MOBILITY_LOG, [b, a], ['a'], null, NOW);
+    expect(del.writes[1]!.key).toBe(itemTombstoneKey(STORAGE_KEYS.MOBILITY_LOG));
+    // L'autre appareil a encore `a` et a ajouté `c` : `a` reste supprimée, `c` est gardée.
+    const r = resolve(STORAGE_KEYS.MOBILITY_LOG, alive([c, a]), alive(del.items), {
+      ancestor: DEL,
+      itemTombstones: del.tombstones,
+    });
+    expect((valueOf(r) as Array<{ id: string }>).map((e) => e.id)).toEqual(['b', 'c']);
+  });
+});
+
+// ─── Mobilité : tests d'amplitude et programme suivi ─────────────────────────
+
+describe('tests d’amplitude et programme de mobilité', () => {
+  const rom = (id: string, date: string) => ({
+    id,
+    testId: 'knee-to-wall',
+    date,
+    left: 8,
+    right: 10,
+    updatedAt: `${date}T08:00:00.000Z`,
+  });
+  const a = rom('a', '2026-10-20');
+  const b = rom('b', '2026-11-22');
+  const c = rom('c', '2026-11-05');
+
+  it('tests : collection par id synchronisée, la plus récente date en tête', () => {
+    expect(strategyNameForKey(STORAGE_KEYS.MOBILITY_ROM_TESTS)).toBe('collection');
+    expect(isDeviceLocalKey(STORAGE_KEYS.MOBILITY_ROM_TESTS)).toBe(false);
+    const r = resolve(STORAGE_KEYS.MOBILITY_ROM_TESTS, alive([a, c]), alive([b, a]), {
+      ancestor: DEL,
+    });
+    expect((valueOf(r) as Array<{ id: string }>).map((e) => e.id)).toEqual(['b', 'c', 'a']);
+  });
+
+  it('un test retiré sur un appareil ne revient pas (tombstone)', () => {
+    const del = deleteCollectionItems(STORAGE_KEYS.MOBILITY_ROM_TESTS, [b, a], ['a'], null, NOW);
+    expect(del.writes[1]!.key).toBe(itemTombstoneKey(STORAGE_KEYS.MOBILITY_ROM_TESTS));
+    const r = resolve(STORAGE_KEYS.MOBILITY_ROM_TESTS, alive([c, a]), alive(del.items), {
+      ancestor: DEL,
+      itemTombstones: del.tombstones,
+    });
+    expect((valueOf(r) as Array<{ id: string }>).map((e) => e.id)).toEqual(['b', 'c']);
+  });
+
+  it('programme suivi : un seul objet, dernière écriture gagne (copie de l’autre)', () => {
+    expect(strategyNameForKey(STORAGE_KEYS.MOBILITY_PROGRAM)).toBe('lww');
+    expect(isDeviceLocalKey(STORAGE_KEYS.MOBILITY_PROGRAM)).toBe(false);
+    const local = {
+      programId: 'squat-profond-6-semaines',
+      startedAt: '2026-11-30',
+      updatedAt: 'x',
+    };
+    const server = { programId: '', startedAt: '', updatedAt: 'y' };
+    const r = resolve(STORAGE_KEYS.MOBILITY_PROGRAM, alive(local), alive(server));
+    expect(valueOf(r)).toEqual(local);
+    expect(r.recovery).toEqual([{ value: server, reason: 'conflict' }]);
+  });
+});
+
 // ─── Ensembles ───────────────────────────────────────────────────────────────
 
 describe('ensembles', () => {

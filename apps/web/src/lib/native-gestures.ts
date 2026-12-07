@@ -36,7 +36,7 @@
 import { Capacitor } from '@capacitor/core';
 import { STORAGE_KEYS } from '@kinetic/core';
 import {
-  isRootTab,
+  isRootScreen,
   currentHistoryIdx,
   forceNextDirection,
   takeForcedDirection,
@@ -289,7 +289,8 @@ function initEdgeSwipeBack(): void {
     if (e.touches.length !== 1) return;
     const t = e.touches[0]!;
     if (t.clientX > EDGE_ZONE_PX) return;
-    if (isRootTab(window.location.pathname) || currentHistoryIdx() <= 0) return;
+    if (isRootScreen(window.location.pathname, window.location.search)) return;
+    if (currentHistoryIdx() <= 0) return;
     if (overlayOpen() || horizontalOwner(e.target)) return;
     host = outlet();
     if (!host) return;
