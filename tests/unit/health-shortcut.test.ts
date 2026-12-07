@@ -1,0 +1,488 @@
+/**
+ * Apple Santé via Raccourcis, côté app (lib/health-shortcut.ts) : plateforme, lancement du
+ * raccourci, import du lien de retour (écritures groupées, événement), import automatique
+ * (une fois par jour, anti-boucle de 6 h, jamais pendant une séance), journal de debug masqué.
+ */
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import type { StorageWrite } from '@kinetic/core';
+import { InMemoryStorage } from '../helpers/stubs';
+
+const platform = { native: false, name: 'web' };
+vi.mock('@capacitor/core', () => ({
+  Capacitor: {
+    isNativePlatform: () => platform.native,
+    getPlatform: () => platform.name,
+    isPluginAvailable: () => false,
+  },
+  registerPlugin: () => ({}),
+}));
+
+class Storage extends InMemoryStorage {
+  batches: StorageWrite[][] = [];
+  async setMany(writes: readonly StorageWrite[]): Promise<void> {
+    this.batches.push([...writes]);
+    for (const w of writes) {
+      if (w.remove) await this.remove(w.key);
+      else await this.set(w.key, w.value);
+    }
+  }
+}
+let storage = new Storage();
+vi.mock('../../apps/web/src/deps.js', () => ({ getDeps: vi.fn(async () => ({ storage })) }));
+
+import {
+  HEALTH_CANCEL_PREFIX,
+  HEALTH_ERROR_PREFIX,
+  HEALTH_LINK_PREFIX,
+  HEALTH_NO_DATA_MESSAGE,
+  HEALTH_WEIGHT_OK_PREFIX,
+  STORAGE_KEYS,
+  localIsoDay as localIsoDayOf,
+} from '@kinetic/core';
+import {
+  AUTO_IMPORT_MIN_GAP_MS,
+  autoImportDue,
+  autoImportIfDue,
+  HEALTH_EXPIRED_MESSAGE,
+  healthReturn,
+  healthShortcutsAvailable,
+  importHealthLink,
+  importMessage,
+  launchHealthImport,
+  readShortcutPrefs,
+  shortcutHealthToday,
+  startHealthLaunch,
+  todayFromHealthDays,
+  writeShortcutPrefs,
+} from '../../apps/web/src/lib/health-shortcut.js';
+import { debugUrl } from '../../apps/web/src/lib/mobile.js';
+
+const NOW = new Date(2026, 11, 7, 20, 0);
+const local = new Map<string, string>();
+const events: Array<{ type: string; detail?: unknown }> = [];
+const win = {
+  location: { href: 'capacitor://localhost/', pathname: '/' },
+  dispatchEvent: (e: { type: string; detail?: unknown }) => void events.push(e),
+  open: vi.fn(),
+};
+
+const testWin = win as typeof win & { __kineticTestIosShortcuts?: boolean };
+
+beforeEach(() => {
+  delete testWin.__kineticTestIosShortcuts;
+  storage = new Storage();
+  local.clear();
+  events.length = 0;
+  platform.native = true;
+  platform.name = 'ios';
+  win.location.href = 'capacitor://localhost/';
+  win.location.pathname = '/';
+  vi.stubGlobal('window', win);
+  vi.stubGlobal('localStorage', {
+    getItem: (k: string) => local.get(k) ?? null,
+    setItem: (k: string, v: string) => void local.set(k, String(v)),
+    removeItem: (k: string) => void local.delete(k),
+  });
+  vi.stubGlobal(
+    'CustomEvent',
+    class {
+      constructor(
+        public type: string,
+        init?: { detail?: unknown },
+      ) {
+        this.detail = init?.detail;
+      }
+      detail: unknown;
+    },
+  );
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
+/** Lien de retour sans jeton (forme seulement). */
+const link = (lines: string[]) =>
+  `${HEALTH_LINK_PREFIX}d=${encodeURIComponent(['v=1', ...lines].join('\n'))}`;
+/** Lien de retour d'un lancement fait par Kinetic (jeton en attente), comme x-success. */
+const launched = (lines: string[], now = NOW) =>
+  `${HEALTH_LINK_PREFIX}n=${startHealthLaunch('import', now)}&result=${encodeURIComponent(['v=1', ...lines].join('\n'))}`;
+const toasts = () =>
+  events
+    .filter((e) => e.type === STORAGE_KEYS.EVENT_NOTIFY)
+    .map((e) => e.detail as { kind: string; message: string });
+
+describe('plateforme', () => {
+  it('iPhone natif seulement : ni le web, ni Android', () => {
+    expect(healthShortcutsAvailable()).toBe(true);
+    platform.name = 'android';
+    expect(healthShortcutsAvailable()).toBe(false);
+    platform.native = false;
+    platform.name = 'web';
+    expect(healthShortcutsAvailable()).toBe(false);
+  });
+
+  it('mode test : seulement dans le build E2E, avec le drapeau', () => {
+    platform.native = false;
+    platform.name = 'web';
+    testWin.__kineticTestIosShortcuts = true;
+    expect(healthShortcutsAvailable()).toBe(false); // build normal : drapeau ignoré
+    vi.stubEnv('VITE_E2E', 'true');
+    expect(healthShortcutsAvailable()).toBe(true);
+    delete testWin.__kineticTestIosShortcuts;
+    expect(healthShortcutsAvailable()).toBe(false);
+  });
+});
+
+describe('réglages de l’iPhone', () => {
+  it('désactivés par défaut ; lecture tolérante', () => {
+    expect(readShortcutPrefs()).toEqual({ auto: false, sendWeights: false });
+    writeShortcutPrefs({ auto: true, sendWeights: false });
+    expect(readShortcutPrefs()).toEqual({ auto: true, sendWeights: false });
+    local.set(STORAGE_KEYS.HEALTH_SHORTCUT_PREFS, '{pas du json');
+    expect(readShortcutPrefs()).toEqual({ auto: false, sendWeights: false });
+    local.set(STORAGE_KEYS.HEALTH_SHORTCUT_PREFS, '{"auto":"yes"}');
+    expect(readShortcutPrefs().auto).toBe(false);
+  });
+});
+
+describe('launchHealthImport', () => {
+  it('ouvre Raccourcis avec les séances récentes en entrée et note le lancement', async () => {
+    await storage.set(STORAGE_KEYS.TRAINING_SESSION('s1'), {
+      id: 's1',
+      name: 'Push',
+      startedAt: new Date(2026, 11, 7, 18, 30).toISOString(),
+      endedAt: new Date(2026, 11, 7, 19, 42).toISOString(),
+      entries: [],
+    });
+    const url = await launchHealthImport(NOW);
+    expect(url).toMatch(
+      /^shortcuts:\/\/x-callback-url\/run-shortcut\?name=Kinetic%20Sant%C3%A9&input=text&text=/,
+    );
+    const params = new URLSearchParams(url!.split('?')[1]);
+    const pending = JSON.parse(local.get(STORAGE_KEYS.HEALTH_PENDING)!) as {
+      import: { n: string; at: string };
+    };
+    expect(pending.import).toEqual({
+      n: expect.stringMatching(/^[0-9a-f]{32}$/),
+      at: NOW.toISOString(),
+    });
+    const n = pending.import.n;
+    expect(JSON.parse(params.get('text')!)).toEqual({
+      v: 1,
+      jours: 14,
+      seances: [{ debut: '2026-12-07 18:30', fin: '2026-12-07 19:42' }],
+      n,
+    });
+    expect(params.get('x-success')).toBe(`${HEALTH_LINK_PREFIX}n=${n}`);
+    expect(params.get('x-error')).toBe(`${HEALTH_ERROR_PREFIX}n=${n}`);
+    expect(params.get('x-cancel')).toBe(`${HEALTH_CANCEL_PREFIX}n=${n}`);
+    expect(win.location.href).toBe(url);
+    // Un nouveau lancement tire un nouveau jeton.
+    await launchHealthImport(NOW);
+    expect(JSON.parse(local.get(STORAGE_KEYS.HEALTH_PENDING)!).import.n).not.toBe(n);
+  });
+
+  it('mode test E2E : URL gardée, Raccourcis non ouvert', async () => {
+    vi.stubEnv('VITE_E2E', 'true');
+    platform.native = false;
+    testWin.__kineticTestIosShortcuts = true;
+    const url = await launchHealthImport(NOW);
+    expect((win as { __kineticLastShortcutUrl?: string }).__kineticLastShortcutUrl).toBe(url);
+    expect(win.location.href).toBe('capacitor://localhost/');
+  });
+
+  it('hors iPhone : rien', async () => {
+    platform.name = 'android';
+    expect(await launchHealthImport(NOW)).toBeNull();
+    expect(local.has(STORAGE_KEYS.HEALTH_PENDING)).toBe(false);
+  });
+});
+
+describe('importHealthLink', () => {
+  const lines = [
+    'pas=2026-12-06_6 240;2026-12-07_9 100',
+    'som=2026-12-06T23:00_2026-12-07T06:40_Sommeil essentiel',
+    'fcr=2026-12-07T07:00_58',
+    'poids=2026-12-07T07:30_80,2',
+  ];
+  const payload = link(lines);
+
+  it('écrit tout en un seul lot, prévient la routine, puis « Rien de nouveau »', async () => {
+    const r = await importHealthLink(launched(lines), NOW);
+    expect(r).toEqual({ ok: true, changes: 3 });
+    expect(storage.batches).toHaveLength(1);
+    expect(storage.batches[0]!.map((w) => w.key).sort()).toEqual(
+      [STORAGE_KEYS.BODYWEIGHT_ENTRIES, STORAGE_KEYS.HEALTH_DAYS].sort(),
+    );
+    expect(await storage.get(STORAGE_KEYS.HEALTH_DAYS)).toMatchObject({
+      '2026-12-07': { steps: 9100, sleepMin: 460, rhr: 58 },
+    });
+    expect(events.some((e) => e.type === STORAGE_KEYS.EVENT_HEALTH_IMPORTED)).toBe(true);
+    expect(toasts().at(-1)).toEqual({
+      kind: 'success',
+      message: 'Santé importée : 2 jours, 1 pesée',
+    });
+    expect(local.get(STORAGE_KEYS.HEALTH_LAST_IMPORT)).toBe(NOW.toISOString());
+
+    const again = await importHealthLink(launched(lines), new Date(NOW.getTime() + 60_000));
+    expect(again).toEqual({ ok: true, changes: 0 });
+    expect(storage.batches).toHaveLength(1); // aucune écriture
+    expect(toasts().at(-1)).toEqual({ kind: 'info', message: 'Rien de nouveau dans Santé' });
+  });
+
+  it('pesée manuelle du même jour intacte ; jour écarté ignoré', async () => {
+    const manual = { date: '2026-12-07', weight: 81, bodyFatPct: null, note: 'x', updatedAt: 'u' };
+    await storage.set(STORAGE_KEYS.BODYWEIGHT_ENTRIES, [manual]);
+    await storage.set(STORAGE_KEYS.HEALTH_DISMISSED_WEIGHTS, ['2026-12-06']);
+    await importHealthLink(launched(['poids=2026-12-07T07:30_80;2026-12-06T07:30_79']), NOW);
+    expect(await storage.get(STORAGE_KEYS.BODYWEIGHT_ENTRIES)).toEqual([manual]);
+  });
+
+  it('lien sans le jeton du lancement (autre app, page web) : refusé, rien d’écrit', async () => {
+    for (const url of [
+      payload, // aucun jeton
+      `${HEALTH_LINK_PREFIX}n=${'f'.repeat(32)}&d=${encodeURIComponent('v=1\npas=2026-12-07_9000')}`,
+    ]) {
+      expect(await importHealthLink(url, NOW)).toEqual({ ok: false, changes: 0 });
+    }
+    startHealthLaunch('import', NOW); // lancement fait, mais faux jeton : toujours refusé
+    expect(await importHealthLink(payload, NOW)).toEqual({ ok: false, changes: 0 });
+    expect(storage.batches).toEqual([]);
+    expect(toasts().every((t) => t.message === HEALTH_EXPIRED_MESSAGE)).toBe(true);
+    expect(local.has(STORAGE_KEYS.HEALTH_LAST_IMPORT)).toBe(false);
+  });
+
+  it('jeton à usage unique et valable 15 min : lien rejoué ou trop tardif refusé', async () => {
+    const url = launched(lines);
+    expect(await importHealthLink(url, NOW)).toMatchObject({ ok: true });
+    expect(await importHealthLink(url, NOW)).toEqual({ ok: false, changes: 0 }); // rejoué
+    const late = launched(lines);
+    expect(await importHealthLink(late, new Date(NOW.getTime() + 16 * 60_000))).toEqual({
+      ok: false,
+      changes: 0,
+    });
+    expect(toasts().at(-1)).toEqual({ kind: 'error', message: HEALTH_EXPIRED_MESSAGE });
+    expect(storage.batches).toHaveLength(1);
+  });
+
+  it('message d’abord, puis la routine (ses +XP s’affichent après)', async () => {
+    const order: string[] = [];
+    (win as { Alpine?: unknown }).Alpine = {
+      store: () => ({
+        syncHealth: async () => void order.push(`routine après ${toasts().length}`),
+      }),
+    };
+    try {
+      await importHealthLink(launched(lines), NOW);
+    } finally {
+      delete (win as { Alpine?: unknown }).Alpine;
+    }
+    expect(order).toEqual(['routine après 1']);
+  });
+
+  it('Santé n’a rien donné : message pour vérifier l’accès de Raccourcis', async () => {
+    const n = startHealthLaunch('import', NOW);
+    expect(await importHealthLink(`${HEALTH_LINK_PREFIX}n=${n}&result=`, NOW)).toEqual({
+      ok: false,
+      changes: 0,
+    });
+    expect(toasts().at(-1)).toEqual({ kind: 'error', message: HEALTH_NO_DATA_MESSAGE });
+    expect(await importHealthLink(launched([]), NOW)).toEqual({ ok: true, changes: 0 });
+    expect(toasts().at(-1)).toEqual({ kind: 'info', message: HEALTH_NO_DATA_MESSAGE });
+  });
+
+  it('lien refusé : message d’erreur, rien d’écrit', async () => {
+    const n = startHealthLaunch('import', NOW);
+    const r = await importHealthLink(
+      `${HEALTH_LINK_PREFIX}n=${n}&d=${encodeURIComponent('v=9')}`,
+      NOW,
+    );
+    expect(r).toEqual({ ok: false, changes: 0 });
+    expect(storage.batches).toEqual([]);
+    expect(toasts()).toEqual([
+      { kind: 'error', message: 'Mets à jour le raccourci Kinetic Santé.' },
+    ]);
+    expect(local.has(STORAGE_KEYS.HEALTH_LAST_IMPORT)).toBe(false);
+  });
+
+  it('hors iPhone (Android, web) : lien ignoré, comme avant', async () => {
+    platform.name = 'android';
+    expect(await importHealthLink(payload, NOW)).toEqual({ ok: false, changes: 0 });
+    expect(storage.size).toBe(0);
+    expect(events).toEqual([]);
+  });
+
+  it('résumé : jours, pesées, séances (seulement ce qui est > 0) ; valeurs ignorées signalées', () => {
+    const base = { changes: 3, days: 0, weights: 0, sessions: 0, received: 3, rejected: 0 };
+    expect(importMessage({ ...base, days: 14, weights: 2, sessions: 1 })).toBe(
+      'Santé importée : 14 jours, 2 pesées, 1 séance',
+    );
+    expect(importMessage({ ...base, weights: 1 })).toBe('Santé importée : 1 pesée');
+    expect(importMessage({ ...base, days: 1, rejected: 2 })).toBe(
+      'Santé importée : 1 jour (2 valeurs ignorées)',
+    );
+    expect(importMessage({ ...base, rejected: 1 })).toBe('Santé importée (1 valeur ignorée)');
+    expect(importMessage({ ...base, changes: 0, days: 2 })).toBe('Rien de nouveau dans Santé');
+    expect(importMessage({ ...base, changes: 0, received: 0, rejected: 3 })).toBe(
+      'Rien de nouveau dans Santé (3 valeurs ignorées)',
+    );
+    expect(importMessage({ ...base, changes: 0, received: 0 })).toBe(HEALTH_NO_DATA_MESSAGE);
+  });
+});
+
+describe('autres retours de Raccourcis (erreur, annulation, pesée)', () => {
+  it('raccourci introuvable ou en erreur, import annulé : message, avec le jeton seulement', async () => {
+    let n = startHealthLaunch('import', NOW);
+    await healthReturn(`${HEALTH_ERROR_PREFIX}n=${n}&errorMessage=x`, NOW);
+    expect(toasts().at(-1)).toEqual({
+      kind: 'error',
+      message:
+        "Le raccourci « Kinetic Santé » n'a pas marché. Vérifie qu'il est installé sous ce nom.",
+    });
+    n = startHealthLaunch('import', NOW);
+    await healthReturn(`${HEALTH_CANCEL_PREFIX}n=${n}`, NOW);
+    expect(toasts().at(-1)).toEqual({ kind: 'info', message: 'Import Santé annulé.' });
+    // Rejoué, ou sans lancement : rien.
+    await healthReturn(`${HEALTH_CANCEL_PREFIX}n=${n}`, NOW);
+    await healthReturn(`${HEALTH_ERROR_PREFIX}n=${'a'.repeat(32)}`, NOW);
+    expect(toasts()).toHaveLength(2);
+  });
+
+  it('« Pesée envoyée à Santé » seulement après un envoi lancé par Kinetic', async () => {
+    await healthReturn(`${HEALTH_WEIGHT_OK_PREFIX}ok=1`, NOW);
+    expect(toasts()).toEqual([]);
+    const n = startHealthLaunch('weight', NOW);
+    // Le jeton d'un import ne vaut pas pour une pesée.
+    await healthReturn(`${HEALTH_WEIGHT_OK_PREFIX}n=${startHealthLaunch('import', NOW)}`, NOW);
+    expect(toasts()).toEqual([]);
+    await healthReturn(`${HEALTH_WEIGHT_OK_PREFIX}n=${n}`, NOW);
+    expect(toasts()).toEqual([{ kind: 'success', message: 'Pesée envoyée à Santé' }]);
+  });
+
+  it('hors iPhone (Android, web) : rien, même avec un jeton', async () => {
+    const n = startHealthLaunch('weight', NOW);
+    platform.name = 'android';
+    await healthReturn(`${HEALTH_WEIGHT_OK_PREFIX}n=${n}`, NOW);
+    await healthReturn(`${HEALTH_CANCEL_PREFIX}n=${n}`, NOW);
+    await healthReturn(launched(['pas=2026-12-07_9000']), NOW);
+    expect(events).toEqual([]);
+    expect(storage.size).toBe(0);
+  });
+
+  it('jetons en attente illisibles : tolérés (lien refusé)', async () => {
+    const payload = link(['pas=2026-12-07_9000']);
+    local.set(STORAGE_KEYS.HEALTH_PENDING, '{pas du json');
+    expect(await importHealthLink(payload, NOW)).toEqual({ ok: false, changes: 0 });
+    local.set(STORAGE_KEYS.HEALTH_PENDING, JSON.stringify({ import: { n: 1, at: 2 } }));
+    expect(await importHealthLink(payload, NOW)).toEqual({ ok: false, changes: 0 });
+  });
+});
+
+describe('import automatique', () => {
+  const base = {
+    available: true,
+    prefs: { auto: true, sendWeights: false },
+    lastImport: null,
+    lastLaunch: null,
+    now: NOW,
+    sessionActive: false,
+    onboarding: false,
+  };
+
+  it('au plus une fois par jour', () => {
+    expect(autoImportDue(base)).toBe(true);
+    expect(autoImportDue({ ...base, lastImport: new Date(2026, 11, 7, 8).toISOString() })).toBe(
+      false,
+    );
+    expect(autoImportDue({ ...base, lastImport: new Date(2026, 11, 6, 23).toISOString() })).toBe(
+      true,
+    );
+  });
+
+  it('anti-boucle : 6 h entre deux lancements (raccourci absent ou en échec)', () => {
+    const at = (ms: number) => new Date(NOW.getTime() - ms).toISOString();
+    expect(autoImportDue({ ...base, lastLaunch: at(AUTO_IMPORT_MIN_GAP_MS - 60_000) })).toBe(false);
+    expect(autoImportDue({ ...base, lastLaunch: at(AUTO_IMPORT_MIN_GAP_MS) })).toBe(true);
+    expect(autoImportDue({ ...base, lastLaunch: at(-3600_000) })).toBe(true); // horloge reculée
+  });
+
+  it('jamais pendant une séance, l’accueil de première utilisation, sans option ni iPhone', () => {
+    expect(autoImportDue({ ...base, sessionActive: true })).toBe(false);
+    expect(autoImportDue({ ...base, onboarding: true })).toBe(false);
+    expect(autoImportDue({ ...base, prefs: { auto: false, sendWeights: false } })).toBe(false);
+    expect(autoImportDue({ ...base, available: false })).toBe(false);
+  });
+
+  it('autoImportIfDue lit le stockage puis lance une seule fois', async () => {
+    writeShortcutPrefs({ auto: true, sendWeights: false });
+    expect(await autoImportIfDue(NOW)).toBe(false); // pas de profil : première utilisation
+    await storage.set(STORAGE_KEYS.USER_PROFILE, { version: 1 });
+    await storage.set(STORAGE_KEYS.TRAINING_ACTIVE_SESSION, { startedAt: 'x' });
+    expect(await autoImportIfDue(NOW)).toBe(false); // séance en cours
+    await storage.remove(STORAGE_KEYS.TRAINING_ACTIVE_SESSION);
+    expect(await autoImportIfDue(NOW)).toBe(true);
+    expect(win.location.href).toMatch(/^shortcuts:/);
+    // Retour dans l'app sans lien (raccourci absent) : pas de relance avant 6 h.
+    expect(await autoImportIfDue(new Date(NOW.getTime() + 60_000))).toBe(false);
+  });
+
+  it('import annulé (x-cancel) : jeton consommé, mais pas de relance avant 6 h', async () => {
+    writeShortcutPrefs({ auto: true, sendWeights: false });
+    await storage.set(STORAGE_KEYS.USER_PROFILE, { version: 1 });
+    expect(await autoImportIfDue(NOW)).toBe(true);
+    const { n } = JSON.parse(local.get(STORAGE_KEYS.HEALTH_PENDING)!).import as { n: string };
+    const soon = new Date(NOW.getTime() + 60_000);
+    await healthReturn(`${HEALTH_CANCEL_PREFIX}n=${n}`, soon);
+    expect(JSON.parse(local.get(STORAGE_KEYS.HEALTH_PENDING)!).import).toEqual({
+      n: '',
+      at: NOW.toISOString(),
+    });
+    expect(await autoImportIfDue(soon)).toBe(false);
+    expect(await autoImportIfDue(new Date(NOW.getTime() + AUTO_IMPORT_MIN_GAP_MS))).toBe(true);
+  });
+});
+
+describe('pas et sommeil du jour (routine)', () => {
+  it('lit le jour même seulement', async () => {
+    expect(await todayFromHealthDays(NOW)).toEqual({ steps: null, sleepMinutes: null });
+    await storage.set(STORAGE_KEYS.HEALTH_DAYS, {
+      '2026-12-06': { steps: 12000, sleepMin: 500, at: 'x' },
+      '2026-12-07': { steps: 9100, at: 'x' },
+    });
+    expect(await todayFromHealthDays(NOW)).toEqual({ steps: 9100, sleepMinutes: null });
+  });
+});
+
+describe('shortcutHealthToday (routine, à l’ouverture)', () => {
+  it('complète ce qui manque avec HEALTH_DAYS et lance l’import automatique dû', async () => {
+    const today = localIsoDayOf(new Date());
+    await storage.set(STORAGE_KEYS.HEALTH_DAYS, {
+      [today]: { steps: 9100, sleepMin: 450, at: 'x' },
+    });
+    await storage.set(STORAGE_KEYS.USER_PROFILE, { version: 1 });
+    writeShortcutPrefs({ auto: true, sendWeights: false });
+    expect(await shortcutHealthToday({ steps: null, sleepMinutes: 300 })).toEqual({
+      steps: 9100,
+      sleepMinutes: 300,
+    });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(win.location.href).toMatch(/^shortcuts:/);
+  });
+
+  it('valeurs déjà connues (HealthKit) : gardées', async () => {
+    expect(await shortcutHealthToday({ steps: 5, sleepMinutes: 6 })).toEqual({
+      steps: 5,
+      sleepMinutes: 6,
+    });
+  });
+});
+
+describe('journal de debug', () => {
+  it('le lien de retour de Santé n’y est jamais écrit', () => {
+    const url = link(['poids=2026-12-07T07:30_80,2']);
+    expect(debugUrl(url)).toBe(`open/sante (${url.length} car.)`);
+    expect(debugUrl(url)).not.toContain('poids');
+    expect(debugUrl('com.lamajoker.kinetic://open/eau')).toBe('com.lamajoker.kinetic://open/eau');
+  });
+});

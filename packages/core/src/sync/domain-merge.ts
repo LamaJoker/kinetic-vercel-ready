@@ -165,6 +165,11 @@ export const SYNC_MERGE_RULES: readonly SyncMergeRule[] = /* @__PURE__ */ (() =>
     'Récents : identité = aliment, usage le plus récent gagne, du plus récent au plus ancien.',
   ),
   exact(K.NUTRITION_RECIPES, byId(), 'Recettes (id, updatedAt déjà présent).'),
+  exact(
+    K.HEALTH_ACTIVITIES,
+    byId('start', 'desc'),
+    'Activités importées de Santé (id = sante:début:type) : union, les plus récentes en tête.',
+  ),
   exact(K.VITALITE_CUSTOM_TASKS, byId(), 'Tâches perso (id).'),
   exact(K.VITALITE_TASKS, byId(), 'Définition des tâches (id).'),
   exact(
@@ -182,6 +187,11 @@ export const SYNC_MERGE_RULES: readonly SyncMergeRule[] = /* @__PURE__ */ (() =>
   // ── Ensembles ──
   exact(K.VITALITE_HIDDEN_TASKS, SET, 'Tâches masquées : ensemble (réafficher = retrait).'),
   prefix(K.VITALITE_DONE_PREFIX, SET, 'Tâches cochées du jour : ensemble (annuler = retrait).'),
+  exact(
+    K.HEALTH_DISMISSED_WEIGHTS,
+    SET,
+    'Jours de pesée supprimés : jamais réimportés de Santé, sur aucun appareil.',
+  ),
   exact(K.COMPLETED_KEYS, SET, 'Clés d’idempotence : ensemble.'),
   exact(K.AWARDED_IDS, SET, 'Bonus déjà accordés : ensemble.'),
   exact(K.ACHIEVEMENTS_UNLOCKED, SET, 'Badges : ensemble croissant.'),
@@ -190,6 +200,16 @@ export const SYNC_MERGE_RULES: readonly SyncMergeRule[] = /* @__PURE__ */ (() =>
   prefix(prefixOf(K.PROGRAM_COMPLETED_DAYS), SET, 'Jours de programme faits : ensemble.'),
 
   // ── Objets indexés ──
+  exact(
+    K.HEALTH_DAYS,
+    { kind: 'map', entry: { kind: 'newest', stamp: 'at' } },
+    'Données Santé par jour : le plus récent (champ at) gagne pour un même jour.',
+  ),
+  exact(
+    K.HEALTH_SESSION_METRICS,
+    { kind: 'map', entry: { kind: 'newest', stamp: 'at' } },
+    'Mesures Santé par séance (à part de la séance : pas de copie « (conflit) ») : la plus récente gagne.',
+  ),
   exact(
     K.WELLNESS_CHECKINS,
     { kind: 'map', entry: { kind: 'newest', stamp: 'at' } },

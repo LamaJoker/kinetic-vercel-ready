@@ -835,3 +835,88 @@ describe('suppressions d’éléments (clé sœur)', () => {
     expect(asItemTombstones('x')).toEqual({});
   });
 });
+
+// ─── Apple Santé (raccourci iPhone) ──────────────────────────────────────────
+
+describe('Apple Santé : règles de fusion', () => {
+  it('stratégies des nouvelles clés, toutes synchronisées', () => {
+    expect(strategyNameForKey(STORAGE_KEYS.HEALTH_DAYS)).toBe('map');
+    expect(strategyNameForKey(STORAGE_KEYS.HEALTH_SESSION_METRICS)).toBe('map');
+    expect(strategyNameForKey(STORAGE_KEYS.HEALTH_ACTIVITIES)).toBe('collection');
+    expect(strategyNameForKey(STORAGE_KEYS.HEALTH_DISMISSED_WEIGHTS)).toBe('set');
+    for (const k of [
+      STORAGE_KEYS.HEALTH_DAYS,
+      STORAGE_KEYS.HEALTH_SESSION_METRICS,
+      STORAGE_KEYS.HEALTH_ACTIVITIES,
+      STORAGE_KEYS.HEALTH_DISMISSED_WEIGHTS,
+    ])
+      expect(isDeviceLocalKey(k)).toBe(false);
+  });
+
+  it('jours Santé de deux appareils : union, l’import le plus récent gagne pour un même jour', () => {
+    const a = {
+      '2026-12-06': { steps: 5000, at: '2026-12-06T20:00:00Z' },
+      '2026-12-07': { steps: 100, at: '2026-12-07T07:00:00Z' },
+    };
+    const b = { '2026-12-07': { steps: 9000, at: '2026-12-07T20:00:00Z' } };
+    const r = resolve(STORAGE_KEYS.HEALTH_DAYS, alive(a), alive(b), { ancestor: DEL });
+    expect(valueOf(r)).toEqual({ '2026-12-07': b['2026-12-07'], '2026-12-06': a['2026-12-06'] });
+  });
+
+  it('mesures de séance : jamais de copie « (conflit) » de la séance', () => {
+    const local = { s1: { kcal: 300, at: '2026-12-07T20:00:00Z' } };
+    const server = { s2: { kcal: 200, hrAvg: 120, at: '2026-12-06T20:00:00Z' } };
+    const r = resolve(STORAGE_KEYS.HEALTH_SESSION_METRICS, alive(local), alive(server), {
+      ancestor: DEL,
+    });
+    expect(valueOf(r)).toEqual({ ...server, ...local });
+    expect(r.recovery).toBeUndefined();
+  });
+
+  it('jours écartés : union (une pesée supprimée ne revient sur aucun appareil)', () => {
+    const r = resolve(
+      STORAGE_KEYS.HEALTH_DISMISSED_WEIGHTS,
+      alive(['2026-12-01']),
+      alive(['2026-12-03']),
+      { ancestor: DEL },
+    );
+    expect([...(valueOf(r) as string[])].sort()).toEqual(['2026-12-01', '2026-12-03']);
+  });
+
+  describe('pesée manuelle contre pesée Santé du même jour : la manuelle gagne', () => {
+    const manual = {
+      date: '2026-12-07',
+      weight: 80,
+      bodyFatPct: null,
+      note: null,
+      updatedAt: '2026-12-07T07:00:00Z',
+    };
+    const sante = {
+      date: '2026-12-07',
+      weight: 79.4,
+      bodyFatPct: 15.2,
+      note: null,
+      source: 'sante',
+      healthAt: '2026-12-07T08:30',
+    };
+    it('manuelle sur cet appareil, Santé sur le serveur', () => {
+      const r = resolve(STORAGE_KEYS.BODYWEIGHT_ENTRIES, alive([manual]), alive([sante]), {
+        ancestor: DEL,
+      });
+      expect(valueOf(r)).toEqual([manual]);
+    });
+    it('Santé sur cet appareil, manuelle sur le serveur', () => {
+      const r = resolve(STORAGE_KEYS.BODYWEIGHT_ENTRIES, alive([sante]), alive([manual]), {
+        ancestor: DEL,
+      });
+      expect(valueOf(r)).toEqual([manual]);
+    });
+    it('même avec un ancêtre Santé commun modifié des deux côtés', () => {
+      const newer = { ...sante, weight: 79.1, healthAt: '2026-12-07T09:00' };
+      const r = resolve(STORAGE_KEYS.BODYWEIGHT_ENTRIES, alive([newer]), alive([manual]), {
+        ancestor: alive([sante]),
+      });
+      expect(valueOf(r)).toEqual([manual]);
+    });
+  });
+});

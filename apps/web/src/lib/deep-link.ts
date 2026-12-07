@@ -14,8 +14,12 @@ export const FRIEND_INVITE_PREFIX = 'com.lamajoker.kinetic://amis';
 /** Code d'invitation lisible dans un lien (alphabet sans ambiguïté, tiret toléré). */
 const INVITE_PARAM = /[?&](?:invite|code)=([23456789A-Za-z-]{8,9})(?:[&#]|$)/;
 
-/** Action déclenchée par un raccourci, en plus d'ouvrir la page. */
-export type ShortcutAction = 'start-today' | 'log-weight' | 'add-water' | 'checkin';
+/**
+ * Action déclenchée par un raccourci, en plus d'ouvrir la page. `health` : retour de l'app
+ * Raccourcis (Apple Santé, lib/health-shortcut.ts : open/sante, sante-erreur, sante-annule,
+ * sante-pesee), sans changer de page ; le lien entier est gardé (jeton et données vérifiés).
+ */
+export type ShortcutAction = 'start-today' | 'log-weight' | 'add-water' | 'checkin' | 'health';
 
 /**
  * Liens des raccourcis → page ouverte et action. Titres et textes affichés :
@@ -32,8 +36,19 @@ export const SHORTCUT_LINKS: Readonly<
 };
 
 export interface DeepLink {
+  /** Page à ouvrir ; vide : rester sur la page en cours. */
   route: string;
   action: ShortcutAction | null;
+  /** Lien complet, gardé seulement pour les retours de Santé (jeton et données vérifiés). */
+  url?: string;
+}
+
+/**
+ * Lien de retour de Santé dans le journal de debug : jamais son contenu (données de
+ * santé), seulement sa longueur. Null pour un autre lien.
+ */
+export function maskHealthLink(url: string): string | null {
+  return url.startsWith(`${DEEP_LINK_PREFIX}sante`) ? `open/sante (${url.length} car.)` : null;
 }
 
 export function shortcutUrl(slug: string): string {
@@ -53,6 +68,7 @@ export function parseDeepLink(url: string): DeepLink | null {
   if (!url.startsWith(DEEP_LINK_PREFIX)) return null;
   const page = url.slice(DEEP_LINK_PREFIX.length).split(/[?#]/)[0] ?? '';
   if (!/^[a-z][a-z-]*$/.test(page)) return { route: '/', action: null };
+  if (/^sante(-erreur|-annule|-pesee)?$/.test(page)) return { route: '', action: 'health', url };
   const shortcut = Object.prototype.hasOwnProperty.call(SHORTCUT_LINKS, page)
     ? SHORTCUT_LINKS[page]
     : undefined;
@@ -98,8 +114,11 @@ export interface SessionMemory {
 export function firstLaunchUrl(url: string, memory: SessionMemory | null): boolean {
   try {
     if (!memory) return true;
-    if (memory.getItem(STORAGE_KEYS.DEEP_LINK_LAUNCH) === url) return false;
-    memory.setItem(STORAGE_KEYS.DEEP_LINK_LAUNCH, url);
+    // Retour de Santé : jamais ses données en mémoire, seulement sa forme masquée (le lien
+    // de lancement ne change pas pendant une session : aucune confusion possible).
+    const seen = maskHealthLink(url) ?? url;
+    if (memory.getItem(STORAGE_KEYS.DEEP_LINK_LAUNCH) === seen) return false;
+    memory.setItem(STORAGE_KEYS.DEEP_LINK_LAUNCH, seen);
   } catch {
     /* sessionStorage indisponible : on traite le lien */
   }

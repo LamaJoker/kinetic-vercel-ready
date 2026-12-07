@@ -122,6 +122,13 @@ export interface BackupPreview {
 
 /** Préfixe des journaux de nutrition (`kinetic:nutrition:log:<date>`). */
 const NUTRITION_LOG_PREFIX = STORAGE_KEYS.NUTRITION_LOG('');
+/** Données d'Apple Santé importées par le raccourci iPhone (clés IndexedDB synchronisées). */
+const HEALTH_KEYS: readonly string[] = [
+  STORAGE_KEYS.HEALTH_DAYS,
+  STORAGE_KEYS.HEALTH_SESSION_METRICS,
+  STORAGE_KEYS.HEALTH_ACTIVITIES,
+  STORAGE_KEYS.HEALTH_DISMISSED_WEIGHTS,
+];
 
 const CATEGORIES: ReadonlyArray<{ label: string; match: (key: string) => boolean }> = [
   { label: 'Pesées', match: (k) => k === STORAGE_KEYS.BODYWEIGHT_ENTRIES },
@@ -129,12 +136,16 @@ const CATEGORIES: ReadonlyArray<{ label: string; match: (key: string) => boolean
   { label: 'Modèles de séance', match: (k) => k === STORAGE_KEYS.TRAINING_TEMPLATES },
   { label: 'Exercices perso', match: (k) => k === STORAGE_KEYS.TRAINING_CUSTOM_EXERCISES },
   { label: 'Jours de nutrition', match: (k) => k.startsWith(NUTRITION_LOG_PREFIX) },
+  { label: 'Données Santé', match: (k) => HEALTH_KEYS.includes(k) },
 ];
 
 function countOf(key: string, value: unknown): number {
   if (value === null || value === undefined) return 0;
   if (key.startsWith(NUTRITION_LOG_PREFIX)) return 1;
-  return Array.isArray(value) ? value.length : 1;
+  if (Array.isArray(value)) return value.length;
+  // Données Santé : jours, séances mesurées.
+  if (HEALTH_KEYS.includes(key) && typeof value === 'object') return Object.keys(value).length;
+  return 1;
 }
 
 export function isBackupTooNew(bundle: Pick<BackupBundle, 'schemaVersion'>): boolean {

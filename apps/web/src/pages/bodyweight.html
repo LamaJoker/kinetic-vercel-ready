@@ -63,7 +63,7 @@
         <p
           x-show="latest && latest.bodyFatPct"
           class="text-sm text-gray-400 mt-2 tabular-nums"
-          x-text="$num.loc((latest && latest.bodyFatPct ? latest.bodyFatPct.toFixed(1) : '0') + ' % de masse grasse saisie')"
+          x-text="bodyFatLabel"
         ></p>
       </div>
 

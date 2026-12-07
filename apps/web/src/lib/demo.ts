@@ -538,6 +538,8 @@ export function buildDemoData(now: Date = new Date()): DemoDataset {
     [STORAGE_KEYS.MOBILITY_LOG, demoMobilityLog(today)],
     // Test genou au mur fait deux fois (tendance, « à refaire » au-delà de 28 jours)
     [STORAGE_KEYS.MOBILITY_ROM_TESTS, demoRomTests(today)],
+    // Apple Santé (raccourci iPhone) : 14 jours de pas, sommeil, FC repos, VFC (Récup)
+    ...demoHealth(today, lastTrained),
     [
       STORAGE_KEYS.STREAK,
       {
@@ -551,6 +553,50 @@ export function buildDemoData(now: Date = new Date()): DemoDataset {
   values.push(...demoWellness(today));
   values.push(demoChallenges(sessions, values, now));
   return { sessions, values };
+}
+
+/**
+ * Données Santé de démo (comme importées par le raccourci) : 14 jours plausibles, et les
+ * mesures de la montre sur la dernière séance. Sans tirage aléatoire (le reste de la
+ * démo ne bouge pas).
+ */
+function demoHealth(
+  today: Date,
+  lastSession: WorkoutSession | undefined,
+): Array<[StorageKey, unknown]> {
+  const at = today.toISOString();
+  const days: Record<string, unknown> = {};
+  for (let i = 0; i < 14; i++) {
+    const day = new Date(today);
+    day.setDate(today.getDate() - i);
+    const w = (i * 7) % 5; // variation régulière, de 0 à 4
+    const sleepMin = 400 + w * 15;
+    days[localIsoDate(day)] = {
+      steps: i === 0 ? 4200 : 6500 + w * 900,
+      kcal: i === 0 ? 210 : 380 + w * 60,
+      exMin: i === 0 ? 12 : 22 + w * 6,
+      sleepMin,
+      sleep: {
+        deep: 55 + w * 4,
+        core: sleepMin - 150 - w * 4,
+        rem: 95,
+        awake: 18,
+        asleep: 0,
+      },
+      rhr: (i < 7 ? 57 : 59) + (w % 2),
+      hrv: (i < 7 ? 48 : 44) + w,
+      at,
+      // Marque de la démo : un vrai import remplace le jour, la sortie de démo ne retire qu'elle.
+      demo: true,
+    };
+  }
+  const values: Array<[StorageKey, unknown]> = [[STORAGE_KEYS.HEALTH_DAYS, days]];
+  if (lastSession)
+    values.push([
+      STORAGE_KEYS.HEALTH_SESSION_METRICS,
+      { [lastSession.id]: { kcal: 318, hrAvg: 126, at } },
+    ]);
+  return values;
 }
 
 /** Journal de mobilité de démo (durées réelles des routines, sans charger leur contenu). */
@@ -877,6 +923,22 @@ function isDemoItem(key: StorageKey, item: unknown, flagged: boolean): boolean {
  */
 async function removeDemoKey(storage: StoragePort, key: StorageKey): Promise<void> {
   const value = await storage.get<unknown>(key);
+  // Données Santé par jour ou par séance : seules celles de la démo partent (un vrai
+  // import fait pendant la démo est gardé).
+  if (
+    (key === STORAGE_KEYS.HEALTH_DAYS || key === STORAGE_KEYS.HEALTH_SESSION_METRICS) &&
+    value &&
+    typeof value === 'object' &&
+    !Array.isArray(value)
+  ) {
+    const kept = Object.entries(value).filter(
+      ([k, v]) => !k.startsWith('demo-') && (v as { demo?: unknown } | null)?.demo !== true,
+    );
+    if (kept.length > 0) {
+      await storage.set(key, Object.fromEntries(kept));
+      return;
+    }
+  }
   if (Array.isArray(value)) {
     const flagged = value.some(
       (item: unknown) => !!item && (item as { demo?: unknown }).demo === true,

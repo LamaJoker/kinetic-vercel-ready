@@ -263,3 +263,59 @@ describe('données de démo : même exercice dans deux séances', () => {
     }
   });
 });
+
+describe('données de démo : Apple Santé (raccourci iPhone)', () => {
+  it('14 jours plausibles et les mesures de la montre sur la dernière séance', async () => {
+    const { vitalTrend, HEALTH_LIMITS } = await import('@kinetic/core');
+    const { values, sessions } = buildDemoData(NOW);
+    const days = values.find(([k]) => k === STORAGE_KEYS.HEALTH_DAYS)?.[1] as Record<
+      string,
+      { steps: number; sleepMin: number; rhr: number; hrv: number }
+    >;
+    expect(Object.keys(days)).toHaveLength(14);
+    for (const d of Object.values(days)) {
+      expect(d.steps).toBeLessThanOrEqual(HEALTH_LIMITS.steps.max);
+      expect(d.rhr).toBeGreaterThanOrEqual(HEALTH_LIMITS.restingHr.min);
+      expect(d.hrv).toBeLessThanOrEqual(HEALTH_LIMITS.hrv.max);
+      expect(d.sleepMin).toBeGreaterThan(360);
+    }
+    // Les cartes de Récupération ont de quoi afficher une tendance.
+    expect(vitalTrend(days, 'rhr', NOW)).toMatchObject({ n: 7, delta: expect.any(Number) });
+    const metrics = values.find(([k]) => k === STORAGE_KEYS.HEALTH_SESSION_METRICS)?.[1];
+    expect(Object.keys(metrics as object)).toEqual([sessions.at(-1)!.id]);
+  });
+
+  it('quitter la démo ne retire que ses données Santé : un vrai import fait pendant est gardé', async () => {
+    const { applyHealthImport, parseHealthPayload, HEALTH_LINK_PREFIX } =
+      await import('@kinetic/core');
+    const storage = new InMemoryStorage();
+    await loadDemoData(storage, NOW);
+    const demoDays = (await storage.get(STORAGE_KEYS.HEALTH_DAYS)) as Record<string, object>;
+    // Vrai import (aujourd'hui : pas seulement) et vraie séance mesurée.
+    const parsed = parseHealthPayload(
+      `${HEALTH_LINK_PREFIX}d=${encodeURIComponent('v=1\npas=2026-09-27_9100')}`,
+      NOW,
+    );
+    if (!parsed.ok) throw new Error(parsed.message);
+    const r = applyHealthImport(
+      { days: demoDays, weights: [], dismissed: [], metrics: null, activities: [], sessions: [] },
+      parsed.data,
+      NOW,
+    );
+    expect(r.days['2026-09-27']).toEqual({ steps: 9100, at: NOW.toISOString() }); // jour de démo remplacé
+    await storage.set(STORAGE_KEYS.HEALTH_DAYS, r.days);
+    const metrics = (await storage.get(STORAGE_KEYS.HEALTH_SESSION_METRICS)) as object;
+    await storage.set(STORAGE_KEYS.HEALTH_SESSION_METRICS, {
+      ...metrics,
+      vraie: { kcal: 300, at: 'x' },
+    });
+
+    await clearDemoData(storage);
+    expect(await storage.get(STORAGE_KEYS.HEALTH_DAYS)).toEqual({
+      '2026-09-27': { steps: 9100, at: NOW.toISOString() },
+    });
+    expect(await storage.get(STORAGE_KEYS.HEALTH_SESSION_METRICS)).toEqual({
+      vraie: { kcal: 300, at: 'x' },
+    });
+  });
+});

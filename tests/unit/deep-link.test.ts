@@ -4,6 +4,7 @@ import {
   createDeepLinkGate,
   deepLinkRoute,
   firstLaunchUrl,
+  maskHealthLink,
   parseDeepLink,
   shortcutUrl,
 } from '../../apps/web/src/lib/deep-link.js';
@@ -123,6 +124,19 @@ describe('firstLaunchUrl', () => {
     expect(firstLaunchUrl(shortcutUrl('pesee'), m)).toBe(true);
   });
 
+  it('lien de Santé : seule sa forme masquée est gardée, jamais ses données', () => {
+    const stored = new Map<string, string>();
+    const m = {
+      getItem: (k: string) => stored.get(k) ?? null,
+      setItem: (k: string, v: string) => void stored.set(k, v),
+    };
+    const url = 'com.lamajoker.kinetic://open/sante?n=x&result=poids%3D2026-12-07_80';
+    expect(firstLaunchUrl(url, m)).toBe(true);
+    expect([...stored.values()].join()).not.toMatch(/poids|result|2026|80/);
+    expect([...stored.values()]).toEqual([`open/sante (${url.length} car.)`]);
+    expect(firstLaunchUrl(url, m)).toBe(false); // rechargement : pas rejoué
+  });
+
   it('traite le lien sans mémoire de session', () => {
     expect(firstLaunchUrl('x', null)).toBe(true);
     const broken = {
@@ -172,5 +186,39 @@ describe('parseDeepLink : invitation d’un ami', () => {
       action: null,
     });
     expect(parseDeepLink('com.lamajoker.kinetic://amisx?invite=ABCD2345')).toBeNull();
+  });
+});
+
+describe('retours d’Apple Santé (app Raccourcis)', () => {
+  it('open/sante?d=… → import Santé, sans changer de page, lien gardé', () => {
+    const url = 'com.lamajoker.kinetic://open/sante?d=v%3D1%0Apas%3D2026-12-07_9000';
+    expect(parseDeepLink(url)).toEqual({ route: '', action: 'health', url });
+  });
+
+  it('open/sante-pesee, sante-erreur, sante-annule : lien gardé (jeton vérifié ensuite)', () => {
+    for (const slug of ['sante-pesee', 'sante-erreur', 'sante-annule']) {
+      const url = `com.lamajoker.kinetic://open/${slug}?n=abc`;
+      expect(parseDeepLink(url)).toEqual({ route: '', action: 'health', url });
+    }
+  });
+
+  it('les autres liens ne gardent pas l’URL', () => {
+    expect(parseDeepLink('com.lamajoker.kinetic://open/eau?source=siri')).toEqual({
+      route: '/',
+      action: 'add-water',
+    });
+    expect(parseDeepLink('com.lamajoker.kinetic://open/santex?d=1')).toEqual({
+      route: '/santex',
+      action: null,
+    });
+  });
+
+  it('journal de debug : le contenu du lien Santé est masqué', () => {
+    const url = `com.lamajoker.kinetic://open/sante?d=${'x'.repeat(500)}`;
+    expect(maskHealthLink(url)).toBe(`open/sante (${url.length} car.)`);
+    expect(maskHealthLink('com.lamajoker.kinetic://open/sante-pesee?ok=1')).toBe(
+      'open/sante (45 car.)',
+    );
+    expect(maskHealthLink('com.lamajoker.kinetic://open/eau')).toBeNull();
   });
 });

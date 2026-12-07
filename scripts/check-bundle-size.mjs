@@ -89,7 +89,18 @@ export const BUDGETS = {
   // santé est importé par le store vitalite au démarrage : le déplacer dans un lot à la
   // demande n'aurait rien retiré du total. Aucun code mort trouvé à retirer (les exports
   // non utilisés par l'app sont déjà éliminés au build). JS initial : +0,26 KiB (121,2).
-  totalJsGzip: 423 * 1024,
+  // Décembre 2026 : relevé de 423 à 433 KiB (dépassement réel : 431,9 / 423 ; avant le lot :
+  // 422,7) pour Apple Santé via Raccourcis, lot A (v9.34.0) : +9 466 octets gzip, tous hors
+  // démarrage sauf 499 — lot « core-health-import » (+5 308 : lecture et bornes du lien de
+  // retour, jeton de lancement, x-callback-url, dates ISO, sommeil par nuit, pesées,
+  // rattachement aux séances, import idempotent), lib/health-shortcut (+2 586 : lancement,
+  // import groupé, retours erreur / annulation, import auto, tâches décochées à la main),
+  // page Poids (+406 : relecture après import, libellé « (Santé) »), démo (+294),
+  // shortcut-actions (+228), règles de synchro (+163), sauvegarde (+85). Bornes du poids et
+  // de la masse grasse reprises de la saisie (aucune table dupliquée). JS initial : +499
+  // octets (121,7 : clés de stockage, garde iPhone de la routine, liens de retour masqués
+  // dans le journal de debug). Marge laissée : ~1 KiB ; le lot B devra relever encore.
+  totalJsGzip: 433 * 1024,
   // Gabarits de pages (.txt) : relevé de 100 à 120 KiB en décembre 2026 (accord explicite
   // de l'utilisateur) pour les pages Amis / Ami et la section « Amis et partage » du Profil
   // (~6,6 KiB gzip) ; téléchargés à l'affichage, hors démarrage. Avant : 98,6 / 100.

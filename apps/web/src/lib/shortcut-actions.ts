@@ -148,8 +148,18 @@ async function addGlass(open: OpenRoute): Promise<void> {
 }
 
 /** Exécute l'action d'un raccourci (la page cible est ouverte par l'action). */
-export async function runShortcutAction(action: ShortcutAction, open: OpenRoute): Promise<void> {
+export async function runShortcutAction(
+  action: ShortcutAction,
+  open: OpenRoute,
+  url?: string,
+): Promise<void> {
   switch (action) {
+    case 'health': {
+      // Retours de l'app Raccourcis : iPhone seulement, jeton du lancement exigé.
+      const { healthReturn } = await import('./health-shortcut');
+      await healthReturn(url ?? '');
+      return;
+    }
     case 'start-today':
       await startToday(open);
       return;

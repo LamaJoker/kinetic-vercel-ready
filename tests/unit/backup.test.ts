@@ -194,3 +194,30 @@ describe('F5 : restauration avec aperçu et annulation', () => {
     expect(s.snapshot()).toEqual(before);
   });
 });
+
+describe('sauvegarde : données Apple Santé (raccourci iPhone)', () => {
+  it('clés Santé sauvegardées, comptées sous « Données Santé » dans l’aperçu', async () => {
+    for (const k of [
+      STORAGE_KEYS.HEALTH_DAYS,
+      STORAGE_KEYS.HEALTH_SESSION_METRICS,
+      STORAGE_KEYS.HEALTH_ACTIVITIES,
+      STORAGE_KEYS.HEALTH_DISMISSED_WEIGHTS,
+    ])
+      expect(isBackedUpKey(k), k).toBe(true);
+    const s = new InMemoryStorage();
+    await s.set(STORAGE_KEYS.HEALTH_DAYS, { '2026-12-07': { steps: 1, at: 'x' } });
+    const data = await snapshotStorage(s);
+    expect(Object.keys(data)).toEqual([STORAGE_KEYS.HEALTH_DAYS]);
+    const preview = await previewRestore(s, {
+      sessions: [],
+      data: {
+        [STORAGE_KEYS.HEALTH_DAYS]: {
+          '2026-12-06': { steps: 1, at: 'x' },
+          '2026-12-07': { steps: 2, at: 'x' },
+        },
+        [STORAGE_KEYS.HEALTH_DISMISSED_WEIGHTS]: ['2026-12-01'],
+      },
+    });
+    expect(preview.lines).toEqual([{ label: 'Données Santé', inBackup: 3, onDevice: 1 }]);
+  });
+});

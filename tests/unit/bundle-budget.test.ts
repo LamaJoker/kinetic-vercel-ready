@@ -98,6 +98,11 @@ describe('vite.config : tendance du poids (body-trend) hors du démarrage', () =
     expect(chunkOf('domain/load-progression.domain.ts')).toBe('core-exercise-target');
   });
 
+  it('Apple Santé via Raccourcis (health-import) : lot à la demande, hors démarrage', () => {
+    expect(LAZY_CORE_MODULES).toContain('domain/health-import.domain');
+    expect(chunkOf('domain/health-import.domain.ts')).toBe('core-health-import');
+  });
+
   it('muscles principal / secondaires rangés avec la carte des muscles, hors démarrage', () => {
     expect(LAZY_CORE_COMPANIONS['domain/exercise-muscles.domain']).toBe('domain/muscle-map.domain');
     expect(chunkOf('domain/exercise-muscles.domain.ts')).toBe('core-muscle-map');

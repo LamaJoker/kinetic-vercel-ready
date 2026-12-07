@@ -3,7 +3,7 @@ import { STORAGE_KEYS } from '@kinetic/core';
 // Import statique : le client est déjà chargé au démarrage (store auth). Un import()
 // du point d'entrée du paquet garderait TOUS ses exports dans le lot de démarrage.
 import { closeAllLocalDatabases, supabase } from '@kinetic/adapters-web';
-import { createDeepLinkGate, firstLaunchUrl, parseDeepLink } from './deep-link';
+import { createDeepLinkGate, firstLaunchUrl, maskHealthLink, parseDeepLink } from './deep-link';
 import { currentHistoryIdx } from './nav-motion';
 import { pageBackground } from './palette';
 import { notify } from './notify';
@@ -64,7 +64,7 @@ const deepLinkGate = createDeepLinkGate();
  * Lien interne (widget, notification, raccourci) : ouvre la page et lance
  * l'action éventuelle. Faux si ce n'est pas un lien interne (retour OAuth…).
  */
-function handleDeepLink(url: string): boolean {
+export function handleDeepLink(url: string): boolean {
   const link = parseDeepLink(url);
   if (!link) return false;
   if (!deepLinkGate(url)) return true;
@@ -74,12 +74,29 @@ function handleDeepLink(url: string): boolean {
   }
   const action = link.action;
   void import('./shortcut-actions')
-    .then(({ runShortcutAction }) => runShortcutAction(action, openRoute))
+    .then(({ runShortcutAction }) => runShortcutAction(action, openRoute, link.url))
     .catch((err) => {
       debugLog(`shortcut ${action}: ${String(err).slice(0, 200)}`);
-      openRoute(link.route);
+      // Route vide (retour de Santé) : on reste sur la page en cours.
+      if (link.route) openRoute(link.route);
     });
   return true;
+}
+
+/** URL écrite dans le journal de debug : retour de Santé masqué, jetons retirés. */
+export function debugUrl(url: string): string {
+  return maskHealthLink(url) ?? redactAuthUrl(url).slice(0, 200);
+}
+
+// Build E2E seulement (absent du bundle de production) : lancement de l'import Santé et
+// lien profond simulé, comme s'il arrivait de l'app Raccourcis
+// (tests/e2e/health-shortcuts.spec.ts).
+if (import.meta.env.VITE_E2E === 'true' && typeof window !== 'undefined') {
+  Object.assign(window, {
+    __kineticTestDeepLink: handleDeepLink,
+    __kineticTestHealthLaunch: () =>
+      import('./health-shortcut').then(({ launchHealthImport }) => launchHealthImport()),
+  });
 }
 
 function sessionMemory(): Storage | null {
@@ -135,7 +152,7 @@ export async function initMobile(): Promise<void> {
     // (appUrlOpen ne se déclenche PAS dans ce cas)
     const launch = await CapApp.getLaunchUrl();
     if (launch?.url) {
-      debugLog(`launchUrl: ${redactAuthUrl(launch.url).slice(0, 200)}`);
+      debugLog(`launchUrl: ${debugUrl(launch.url)}`);
       if (parseDeepLink(launch.url)) {
         // Après un rechargement de la page, le même lien revient : ne pas rejouer l'action.
         if (firstLaunchUrl(launch.url, sessionMemory())) handleDeepLink(launch.url);
@@ -154,7 +171,7 @@ export async function initMobile(): Promise<void> {
 
     // ── Cas 2 : app en ARRIÈRE-PLAN → deep link reçu ───────────────────
     CapApp.addListener('appUrlOpen', async ({ url }) => {
-      debugLog(`appUrlOpen: ${redactAuthUrl(url).slice(0, 200)}`);
+      debugLog(`appUrlOpen: ${debugUrl(url)}`);
       if (handleDeepLink(url)) return;
       if (!url.startsWith('com.lamajoker.kinetic://')) return;
       if (supabase) await handleOAuthCallback(supabase, url);

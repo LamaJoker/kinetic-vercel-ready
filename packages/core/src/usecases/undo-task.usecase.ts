@@ -97,7 +97,7 @@ export async function undoTask_usecase(
 
   notifier.notify({
     kind: 'info',
-    message: `Tache "${task.title}" annulee - ${xpRemoved} XP retires`,
+    message: `Tâche « ${task.title} » annulée : ${xpRemoved} XP retirés`,
   });
 
   return { ok: true, undone: true, xpRemoved };

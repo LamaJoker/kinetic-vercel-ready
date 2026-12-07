@@ -365,6 +365,7 @@ export const LAZY_CORE_MODULES = [
   'domain/session-history.domain', // historique par mois / par modèle, filtres (Séances)
   'domain/first-run-tour.domain', // visite de première utilisation (accueil, à la demande)
   'domain/mobility.domain', // Récup › Mobilité : échauffements, amplitude, souplesse
+  'domain/health-import.domain', // Apple Santé via Raccourcis (iPhone, import par lien)
   // règles de fusion de la synchro (premier conflit, réconciliation : lib/sync-merge.ts)
   'sync/domain-merge',
   'sync/merge-strategies',

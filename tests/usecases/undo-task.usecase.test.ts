@@ -31,6 +31,21 @@ describe('undoTask_usecase', () => {
     expect(await deps.storage.get(`kinetic:xp:earned:${today}`)).toEqual({ xp: 0 });
   });
 
+  it('message en français correct (accents, guillemets)', async () => {
+    const today = deps.clock.todayIsoDate();
+    const task = createTask({ id: 'sleep', title: 'Dormir 7 h ou plus', xp: 50, createdAt: today });
+    await deps.storage.set(`kinetic:vitalite:done:${today}`, ['sleep']);
+    await deps.storage.set('kinetic:xp', { xp: 80 });
+    await undoTask_usecase(
+      { storage: deps.storage, clock: deps.clock, notifier: deps.notifier },
+      { task, idempotencyKey: `vitalite:sleep:${today}` },
+    );
+    expect(deps.notifier.calls).toContainEqual({
+      kind: 'info',
+      message: 'Tâche « Dormir 7 h ou plus » annulée : 50 XP retirés',
+    });
+  });
+
   it('retire aussi le bonus si son idempotency key existe', async () => {
     const today = deps.clock.todayIsoDate();
     const task = createTask({ id: 'stretch', title: 'Stretch', xp: 50, createdAt: today });

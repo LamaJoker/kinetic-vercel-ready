@@ -12,6 +12,7 @@ import { sanitizeUserInput } from '../lib/security';
 import { syncWidget } from '../lib/widget';
 import { syncRoutineReminder } from '../lib/reminders';
 import { readHealthToday, SLEEP_GOAL_MIN, STEPS_GOAL } from '../lib/health';
+import { healthShortcutsAvailable } from '../lib/health-shortcut-gate';
 import { hapticSuccess } from '../lib/haptics';
 import { announceLevelUp, celebrate, highestLevelUp, routineCelebration } from '../lib/celebration';
 import { notify } from '../lib/notify';
@@ -99,6 +100,9 @@ function daysBetween(isoA: string, isoB: string): number {
     Math.abs(new Date(isoB).getTime() - new Date(isoA).getTime()) / (1000 * 60 * 60 * 24),
   );
 }
+
+/** Module Santé (raccourci iPhone, tâches décochées à la main), chargé à la demande. */
+const healthShortcut = () => import('../lib/health-shortcut');
 
 function todayIso(): string {
   const d = new Date();
@@ -386,6 +390,13 @@ export function vitaliteStore() {
             : entry,
         );
 
+        // Décochée à la main : Santé ne la recoche plus aujourd'hui (pas d'XP en boucle).
+        if (taskId === STEPS_TASK || taskId === SLEEP_TASK)
+          await healthShortcut().then(
+            (m) => m.rememberAutoOff(today, taskId),
+            () => undefined,
+          );
+
         await this._refreshXpStore();
         void syncDailyLog({
           storage: deps.storage,
@@ -661,15 +672,35 @@ export function vitaliteStore() {
       return `--p: ${this.progress}`;
     },
 
-    /** Lit Health Connect et valide les tâches pas / sommeil quand l'objectif est atteint. */
+    /**
+     * Lit Health Connect (ou, sur iPhone, les données importées par le raccourci Santé) et
+     * valide les tâches pas / sommeil quand l'objectif est atteint.
+     */
     async syncHealth(): Promise<void> {
-      const { steps, sleepMinutes } = await readHealthToday();
+      let { steps, sleepMinutes } = await readHealthToday();
+      // iPhone : données importées par le raccourci Santé (et import automatique si c'est l'heure).
+      if (healthShortcutsAvailable()) {
+        try {
+          ({ steps, sleepMinutes } = await (
+            await healthShortcut()
+          ).shortcutHealthToday({ steps, sleepMinutes }));
+        } catch {
+          /* données Santé illisibles : rien de plus */
+        }
+      }
       this.healthSteps = steps;
       this.healthSleep = sleepMinutes;
       const reached: string[] = [];
       if (steps !== null && steps >= STEPS_GOAL) reached.push(STEPS_TASK);
       if (sleepMinutes !== null && sleepMinutes >= SLEEP_GOAL_MIN) reached.push(SLEEP_TASK);
-      for (const id of reached) {
+      const off =
+        reached.length > 0
+          ? await healthShortcut().then(
+              (m) => m.healthAutoOff(todayIso()),
+              () => [],
+            )
+          : [];
+      for (const id of reached.filter((r) => !off.includes(r))) {
         const task = this.tasks.find((entry) => entry.id === id);
         if (task && !task.done) await this.complete(id, false);
       }

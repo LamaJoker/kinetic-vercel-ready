@@ -39,12 +39,22 @@ function daysAgo(n: number): string {
 }
 
 const events: Event[] = [];
+const listeners = new Map<string, Set<() => void>>();
 
 beforeEach(() => {
   stored.clear();
   events.length = 0;
+  listeners.clear();
   vi.clearAllMocks();
-  vi.stubGlobal('window', { dispatchEvent: (e: Event) => void events.push(e) });
+  vi.stubGlobal('window', {
+    dispatchEvent: (e: Event) => {
+      events.push(e);
+      for (const fn of listeners.get(e.type) ?? []) fn();
+    },
+    addEventListener: (type: string, fn: () => void) =>
+      void listeners.set(type, (listeners.get(type) ?? new Set()).add(fn)),
+    removeEventListener: (type: string, fn: () => void) => void listeners.get(type)?.delete(fn),
+  });
   vi.stubGlobal('document', { getElementById: () => null });
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -314,5 +324,99 @@ describe('objectif de poids peu plausible (garde-fou)', () => {
     s.onGoalChange();
     await s.addEntry();
     expect(stored.get(GOAL)).toBe(70);
+  });
+});
+
+describe('pesées et Apple Santé (raccourci iPhone)', () => {
+  it('supprimer une pesée écarte ce jour des prochains imports Santé', async () => {
+    const s = bodyweight();
+    s.entries = [bw(daysAgo(3), 81), bw(daysAgo(1), 80)];
+    stored.set(STORAGE_KEYS.HEALTH_DISMISSED_WEIGHTS, [daysAgo(20)]);
+    await s.removeEntry(daysAgo(1));
+    expect(stored.get(STORAGE_KEYS.HEALTH_DISMISSED_WEIGHTS)).toEqual(
+      [daysAgo(20), daysAgo(1)].sort(),
+    );
+    await s.removeEntry(daysAgo(3));
+    await s.removeEntry(daysAgo(3)); // jour déjà écarté : pas de doublon
+    expect(stored.get(STORAGE_KEYS.HEALTH_DISMISSED_WEIGHTS)).toEqual(
+      [daysAgo(20), daysAgo(3), daysAgo(1)].sort(),
+    );
+  });
+
+  it('jours écartés : seuls les 35 derniers sont gardés (Santé ne renvoie rien d’avant)', async () => {
+    const s = bodyweight();
+    s.entries = [bw(daysAgo(1), 80)];
+    stored.set(STORAGE_KEYS.HEALTH_DISMISSED_WEIGHTS, ['2020-01-01', daysAgo(36), daysAgo(35)]);
+    await s.removeEntry(daysAgo(1));
+    expect(stored.get(STORAGE_KEYS.HEALTH_DISMISSED_WEIGHTS)).toEqual([daysAgo(35), daysAgo(1)]);
+  });
+
+  it('déplacer une pesée à une autre date écarte l’ancien jour (pas de doublon recréé par Santé)', async () => {
+    const s = bodyweight();
+    const sante = { ...bw(daysAgo(3), 79.4), source: 'sante', healthAt: `${daysAgo(3)}T07:30` };
+    s.entries = [sante];
+    s.startEdit(sante);
+    s.newDate = daysAgo(2);
+    await s.addEntry();
+    expect(
+      (stored.get(STORAGE_KEYS.BODYWEIGHT_ENTRIES) as Array<{ date: string }>).map((e) => e.date),
+    ).toEqual([daysAgo(2)]);
+    expect(stored.get(STORAGE_KEYS.HEALTH_DISMISSED_WEIGHTS)).toEqual([daysAgo(3)]);
+    // Même date gardée : rien d'écarté.
+    stored.delete(STORAGE_KEYS.HEALTH_DISMISSED_WEIGHTS);
+    s.startEdit(s.entries[0]!);
+    s.newWeight = 79;
+    await s.addEntry();
+    expect(stored.has(STORAGE_KEYS.HEALTH_DISMISSED_WEIGHTS)).toBe(false);
+  });
+
+  it('import Santé pendant que la page est ouverte : pesées relues, jamais effacées par la saisie suivante', async () => {
+    stored.set(STORAGE_KEYS.BODYWEIGHT_ENTRIES, [bw(daysAgo(5), 81)]);
+    const s = bodyweight();
+    await s.init();
+    expect(s.entries).toHaveLength(1);
+    // L'import écrit une pesée Santé, puis prévient la page.
+    const imported = { ...bw(daysAgo(1), 80.2), source: 'sante', healthAt: `${daysAgo(1)}T07:30` };
+    stored.set(STORAGE_KEYS.BODYWEIGHT_ENTRIES, [bw(daysAgo(5), 81), imported]);
+    window.dispatchEvent(new Event(STORAGE_KEYS.EVENT_HEALTH_IMPORTED));
+    await vi.waitFor(() => expect(s.entries).toHaveLength(2));
+    s.newWeight = 79.8;
+    await s.addEntry();
+    expect(
+      (stored.get(STORAGE_KEYS.BODYWEIGHT_ENTRIES) as Array<{ date: string }>).map((e) => e.date),
+    ).toEqual([daysAgo(5), daysAgo(1), daysAgo(0)]);
+    // Page quittée : plus d'écoute ; init() rappelé : une seule écoute.
+    await s.init();
+    expect(listeners.get(STORAGE_KEYS.EVENT_HEALTH_IMPORTED)?.size).toBe(1);
+    s.destroy();
+    expect(listeners.get(STORAGE_KEYS.EVENT_HEALTH_IMPORTED)?.size).toBe(0);
+  });
+
+  it('masse grasse : « saisie » ou « (Santé) » selon l’origine de la pesée', () => {
+    const s = bodyweight();
+    s.entries = [{ ...bw(daysAgo(1), 80), bodyFatPct: 18 }];
+    expect(s.bodyFatLabel).toBe('18,0 % de masse grasse saisie');
+    s.entries = [{ ...bw(daysAgo(1), 80), bodyFatPct: 15.2, source: 'sante' }];
+    expect(s.bodyFatLabel).toBe('15,2 % de masse grasse (Santé)');
+  });
+
+  it('modifier une pesée venue de Santé en fait une saisie à soi (updatedAt, sans source)', async () => {
+    const s = bodyweight();
+    const sante = {
+      ...bw(daysAgo(2), 79.4),
+      source: 'sante',
+      healthAt: `${daysAgo(2)}T07:30`,
+    };
+    s.entries = [sante];
+    s.startEdit(sante);
+    s.newWeight = 79.6;
+    await s.addEntry();
+    const saved = (
+      stored.get(STORAGE_KEYS.BODYWEIGHT_ENTRIES) as Array<Record<string, unknown>>
+    )[0]!;
+    expect(saved).toMatchObject({ date: daysAgo(2), weight: 79.6 });
+    expect(saved.updatedAt).toEqual(expect.any(String));
+    expect(saved).not.toHaveProperty('source');
+    expect(saved).not.toHaveProperty('healthAt');
   });
 });

@@ -222,6 +222,26 @@ export const STORAGE_KEYS = {
   REST_ALERT_ASKED: 'kinetic:restAlert:asked' as const, // localStorage, permission d'alerte de repos déjà demandée
   BACKUP_REMINDED_AT: 'kinetic:backup:remindedAt' as const, // localStorage, dernier rappel de sauvegarde programmé
   HEALTH_ENABLED: 'kinetic:health:enabled' as const, // localStorage, Health Connect activé
+  // ─── Apple Santé via Raccourcis (health-import.domain) ───────
+  /** Données Santé par jour { 'AAAA-MM-JJ': HealthDayRecord } (35 jours) : synchronisées. */
+  HEALTH_DAYS: 'kinetic:health:days' as const,
+  /** Énergie et FC moyenne mesurées pendant une séance { idSéance: HealthSessionMetric } : synchronisées. */
+  HEALTH_SESSION_METRICS: 'kinetic:health:session-metrics' as const,
+  /** Activités détaillées de Santé (HealthActivity[], 90 jours) : synchronisées. */
+  HEALTH_ACTIVITIES: 'kinetic:health:activities' as const,
+  /** Jours dont la pesée a été supprimée : jamais réimportée de Santé (string[]) : synchronisés. */
+  HEALTH_DISMISSED_WEIGHTS: 'kinetic:health:dismissed-weights' as const,
+  /** localStorage : réglages de l'iPhone { auto, sendWeights }. */
+  HEALTH_SHORTCUT_PREFS: 'kinetic:health:shortcut' as const,
+  /** localStorage : date ISO du dernier import réussi. */
+  HEALTH_LAST_IMPORT: 'kinetic:health:last-import' as const,
+  /**
+   * localStorage : derniers lancements { import?, weight? : { n: jeton, at: ISO } } (liens de
+   * retour ; `n` vidé une fois le retour reçu, `at` garde l'heure pour l'anti-boucle).
+   */
+  HEALTH_PENDING: 'kinetic:health:pending' as const,
+  /** localStorage : tâches pas / sommeil décochées à la main { day, ids } (plus validées par Santé ce jour-là). */
+  HEALTH_AUTO_OFF: 'kinetic:health:auto-off' as const,
   DAILY_LOG: (date: string) => `kinetic:dailyLog:${date}` as const,
   PWA_INSTALL_DISMISSED: 'kinetic:pwa:install-dismissed' as const, // localStorage, timestamp du dernier dismiss
   PROGRESS_PHOTOS: 'kinetic:progress-photos' as const, // IDB, blobs photos compressés
@@ -276,6 +296,7 @@ export const STORAGE_KEYS = {
   EVENT_WAKE_LOCK_CHANGED: 'kinetic:wake-lock-changed' as const, // réglage « Garder l'écran allumé en séance »
   EVENT_REFRESH: 'kinetic:refresh' as const, // tirer pour rafraîchir (lib/native-gestures.ts)
   EVENT_CHECKIN_SAVED: 'kinetic:checkin-saved' as const, // check-in du matin enregistré (components/wellness.ts)
+  EVENT_HEALTH_IMPORTED: 'kinetic:health-imported' as const, // données Santé importées (lib/health-shortcut.ts)
   EVENT_NEW_DAY: 'kinetic:new-day' as const, // passage à minuit, application restée ouverte (main.ts)
   ERRORS_LAST_FLUSH: 'kinetic:errors:last-flush' as const, // localStorage, throttle exfiltration
 } as const;

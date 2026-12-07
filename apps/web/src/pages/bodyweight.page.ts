@@ -37,6 +37,9 @@ interface BodyweightEntry {
   note: string | null;
   /** Date de modification (fusion de la synchro : la plus récente l'emporte). */
   updatedAt?: string;
+  /** 'sante' : importée d'Apple Santé (sans updatedAt). Une modification la rend manuelle. */
+  source?: string;
+  healthAt?: string;
 }
 
 /** Tracé lissé (lib/smooth-path.ts), partagé avec l'historique nutrition. */
@@ -78,6 +81,33 @@ export function bodyweightChartGeometry(
 }
 
 const STORAGE_KEY_ENTRIES = STORAGE_KEYS.BODYWEIGHT_ENTRIES;
+
+/**
+ * Ajoute le jour à HEALTH_DISMISSED_WEIGHTS (pesée manuelle ou venue de Santé) : l'import
+ * suivant ne la recrée pas. Seuls les 35 derniers jours sont gardés (Santé ne renvoie rien
+ * de plus ancien). Sans effet bloquant : la suppression reste faite si l'écriture échoue.
+ */
+async function dismissHealthWeight(
+  storage: { get<T>(k: string): Promise<T | null>; set<T>(k: string, v: T): Promise<void> },
+  date: string,
+): Promise<void> {
+  try {
+    const list = await storage.get<unknown>(STORAGE_KEYS.HEALTH_DISMISSED_WEIGHTS);
+    const from = new Date();
+    from.setDate(from.getDate() - 35);
+    const oldest = localIsoDate(from);
+    const days = Array.isArray(list)
+      ? list.filter((d): d is string => typeof d === 'string' && d >= oldest)
+      : [];
+    if (!days.includes(date) || days.length !== (list as unknown[]).length)
+      await storage.set(
+        STORAGE_KEYS.HEALTH_DISMISSED_WEIGHTS,
+        [...new Set([...days, date])].sort(),
+      );
+  } catch (err) {
+    console.warn('[bodyweight] jour écarté non enregistré :', err);
+  }
+}
 /** Pesées montrées avant « Tout afficher (N) ». */
 export const BW_HISTORY_LIMIT = 10;
 /** Libellés des périodes (« Aucune pesée sur 90 j »). */
@@ -104,6 +134,8 @@ export function bodyweight() {
     undoEntries: null as BodyweightEntry[] | null,
     undoLabel: '',
     _undoTimer: null as ReturnType<typeof setTimeout> | null,
+    /** Écoute de l'import Apple Santé (pesées relues). */
+    _onHealth: null as (() => void) | null,
     goalWeight: null as number | null,
     /** Objectif modifié dans cette visite : seul un objectif modifié bloque ou est enregistré. */
     goalDirty: false,
@@ -150,6 +182,13 @@ export function bodyweight() {
     /** Poids actuel : la pesée la plus RÉCENTE par date (une saisie passée ne le change pas). */
     get latest(): BodyweightEntry | null {
       return latestByDate(this.entries);
+    },
+
+    /** « 15,2 % de masse grasse saisie », ou « (Santé) » pour une pesée importée. */
+    get bodyFatLabel(): string {
+      const e = this.latest;
+      const pct = loc((e?.bodyFatPct ?? 0).toFixed(1));
+      return `${pct} % de masse grasse ${e?.source === 'sante' ? '(Santé)' : 'saisie'}`;
     },
 
     get maxDate(): string {
@@ -350,6 +389,31 @@ export function bodyweight() {
       } catch (err) {
         console.error('[bodyweight] init failed:', err);
       }
+      // Import Apple Santé pendant que la page est ouverte : pesées relues, sinon la
+      // prochaine saisie réécrirait la liste sans les pesées importées.
+      if (this._onHealth)
+        window.removeEventListener(STORAGE_KEYS.EVENT_HEALTH_IMPORTED, this._onHealth);
+      this._onHealth = () => void this.reloadEntries();
+      window.addEventListener(STORAGE_KEYS.EVENT_HEALTH_IMPORTED, this._onHealth);
+    },
+
+    /** Pesées relues du stockage ; l'annulation en attente (liste périmée) est abandonnée. */
+    async reloadEntries(): Promise<void> {
+      try {
+        const deps = await getDeps();
+        const stored = await deps.storage.get(STORAGE_KEY_ENTRIES);
+        this.entries = Array.isArray(stored) ? sortByDate(stored as BodyweightEntry[]) : [];
+        this.undoEntries = null;
+      } catch (err) {
+        console.warn('[bodyweight] pesées non relues :', err);
+      }
+    },
+
+    destroy(): void {
+      if (this._onHealth)
+        window.removeEventListener(STORAGE_KEYS.EVENT_HEALTH_IMPORTED, this._onHealth);
+      this._onHealth = null;
+      if (this._undoTimer) clearTimeout(this._undoTimer);
     },
 
     async addEntry(): Promise<void> {
@@ -380,6 +444,8 @@ export function bodyweight() {
       try {
         const deps = await getDeps();
         await deps.storage.set(STORAGE_KEY_ENTRIES, next);
+        // Pesée déplacée à une autre date : l'ancien jour n'est pas recréé par Santé.
+        if (editing && editing !== date) await dismissHealthWeight(deps.storage, editing);
         // Seul un objectif modifié ET plausible est écrit (jamais 15 kg ni -5 kg).
         const goal = goalWeightValue(this.goalWeight);
         if (this.goalDirty && goal !== null && !goalWeightIssue(goal)) {
@@ -443,6 +509,8 @@ export function bodyweight() {
       try {
         const deps = await getDeps();
         await deps.storage.set(STORAGE_KEY_ENTRIES, next);
+        // Jour écarté : la pesée ne revient pas au prochain import d'Apple Santé.
+        await dismissHealthWeight(deps.storage, date);
         this.entries = next;
         if (this.editingDate === date) this._resetForm();
         window.dispatchEvent(new Event(BODY_CHANGED_EVENT));
