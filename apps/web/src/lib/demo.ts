@@ -57,10 +57,10 @@ const START_KG: Record<string, [number, number]> = {
 
 /**
  * Mollets aussi en fin de Legs A (déjà en Legs B, même charge) : un même exercice dans
- * deux séances, pour montrer l'historique et la courbe par séance. Même charge exprès :
- * le plan de charge et le pré-remplissage lisent encore la dernière fois TOUTES séances
- * confondues (un exercice léger en Legs B ferait proposer la charge légère en Legs A).
- * Sans tirage aléatoire, pour ne rien changer au reste du jeu de données.
+ * deux séances, pour montrer l'historique et la courbe par séance. Le plan de charge
+ * lit désormais l'historique du modèle en cours (Legs A contre Legs A) ; la même charge
+ * reste pour garder une progression régulière toutes séances confondues (séance libre,
+ * première fois dans un modèle). Sans tirage aléatoire, pour ne rien changer au reste.
  */
 const SHARED_EXERCISE = { templateId: 'tpl-legs-a', exerciseId: 'calfraise', reps: [15, 15, 14] };
 

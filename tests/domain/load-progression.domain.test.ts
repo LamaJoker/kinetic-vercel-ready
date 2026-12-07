@@ -5,6 +5,7 @@ import {
   repRangeFor,
   defaultIncrementKg,
   isLowerBodyLift,
+  preferSessionType,
   type ProgressionContext,
   type ProgressionSessionInput,
 } from '@kinetic/core';
@@ -402,5 +403,55 @@ describe('planNextLoad : relecture v9.29.0', () => {
   it('fourchette exposée : minReps et maxReps', () => {
     const plan = planNextLoad(ctx([session([s(40, 10)])], { range: repRangeFor(12, 'force') }));
     expect(plan).toMatchObject({ minReps: 12, maxReps: 16 });
+  });
+});
+
+describe('planNextLoad : historique du même type de séance (jamais léger contre lourd)', () => {
+  // Squat en Legs A (5 reps, lourd) et en Legs B (12 reps, 70 kg visés).
+  const legsB = (w: number, reps: number, day: number) =>
+    session([s(w, reps, 8), s(w, reps, 8)], day, { name: 'Legs B', typeKey: 't:legs-b' });
+  const legsA = (day: number) =>
+    session([s(100, 5, 8), s(100, 5, 8)], day, { name: 'Legs A', typeKey: 't:legs-a' });
+  const legsBctx = (history: ProgressionSessionInput[]) =>
+    ctx(history, {
+      range: repRangeFor(12, 'hypertrophie'),
+      plannedWeightKg: 70,
+      lowerBody: true,
+      typeKey: 't:legs-b',
+    });
+
+  it('Legs B après un Legs A lourd : on part de la dernière séance Legs B, pas de 100 kg', () => {
+    const plan = planNextLoad(legsBctx([legsB(70, 12, 1), legsA(3)]));
+    expect(plan).toMatchObject({ action: 'add_reps', weightKg: 70, reps: 13 });
+    expect(plan.referenceWeightKg).toBe(70);
+    expect(plan.referenceLabel).toBe('70 × 12 · 70 × 12 (Legs B, 1 déc.)');
+  });
+
+  it('première fois dans ce type : repli sur l’historique toutes séances', () => {
+    const plan = planNextLoad(legsBctx([legsA(3)]));
+    expect(plan.referenceWeightKg).toBe(100);
+    expect(plan.referenceLabel).toContain('(Legs A, 3 déc.)');
+  });
+
+  it('séance sans type (libre) : dernière séance toutes séances confondues', () => {
+    const plan = planNextLoad({ ...legsBctx([legsB(70, 12, 1), legsA(3)]), typeKey: undefined });
+    expect(plan.referenceWeightKg).toBe(100);
+  });
+
+  it('séance du type sans série en charge : repli sur l’historique global', () => {
+    const empty = session([s(0, 10, 8, 'warmup')], 2, { name: 'Legs B', typeKey: 't:legs-b' });
+    const plan = planNextLoad(legsBctx([empty, legsA(3)]));
+    expect(plan.referenceWeightKg).toBe(100);
+  });
+
+  it('preferSessionType : le type s’il a des éléments, sinon tout', () => {
+    const items = [
+      { id: 1, k: 'a' },
+      { id: 2, k: 'b' },
+    ];
+    const keyOf = (x: { k: string }) => x.k;
+    expect(preferSessionType(items, 'b', keyOf).map((x) => x.id)).toEqual([2]);
+    expect(preferSessionType(items, 'c', keyOf).map((x) => x.id)).toEqual([1, 2]);
+    expect(preferSessionType(items, undefined, keyOf).map((x) => x.id)).toEqual([1, 2]);
   });
 });

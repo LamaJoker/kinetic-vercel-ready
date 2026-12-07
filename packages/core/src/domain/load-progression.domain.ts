@@ -7,7 +7,8 @@
  * égale jusqu'au haut de la fourchette, puis on monte d'un pas et on repart du bas.
  * Le « Poids visé » d'un modèle n'est qu'un point de départ : ignoré dès que
  * l'historique est plus lourd. Hors décharge, jamais moins de 90 % de la dernière
- * charge de travail.
+ * charge de travail. Exercice présent dans plusieurs modèles : historique du modèle
+ * en cours dès qu'il en a un (jamais léger contre lourd), sinon toutes les séances.
  *
  * Sources : Helms, Morgan, Valdez — Muscle & Strength Pyramid (2019) ;
  * Schoenfeld — Science & Development of Muscle Hypertrophy (2020) ; charte RPE RTS
@@ -34,6 +35,8 @@ export interface ProgressionSessionInput {
   startedAt: string;
   name?: string | undefined;
   lightened?: boolean | undefined;
+  /** Type de la séance (modèle) : voir `ProgressionContext.typeKey`. */
+  typeKey?: string | undefined;
   sets: ReadonlyArray<ProgressionSet>;
 }
 
@@ -52,6 +55,11 @@ export interface ProgressionContext {
   bodyweight?: boolean | undefined;
   /** Gros mouvement du bas du corps (pas de 5 kg à la barre). */
   lowerBody?: boolean | undefined;
+  /**
+   * Type de la séance en cours (modèle) : seules ses séances servent de référence
+   * quand il en a au moins une (jamais léger contre lourd) ; sinon toutes.
+   */
+  typeKey?: string | undefined;
 }
 
 export type LoadAction =
@@ -95,6 +103,19 @@ export function repRangeFor(targetReps: number | undefined, goal: CoachGoalKey):
   const r = Math.floor(Number(targetReps));
   if (r >= 1) return { min: r, max: r + 4 };
   return GOAL_RANGES[goal] ?? GOAL_RANGES.hypertrophie;
+}
+
+/**
+ * Éléments du type `typeKey` s'il y en a au moins un, sinon tous (première fois
+ * dans ce modèle, séance libre : `typeKey` absent).
+ */
+export function preferSessionType<T>(
+  items: readonly T[],
+  typeKey: string | null | undefined,
+  keyOf: (item: T) => string | null | undefined,
+): T[] {
+  const same = typeKey ? items.filter((x) => keyOf(x) === typeKey) : [];
+  return same.length ? same : [...items];
 }
 
 /** Squat, soulevé de terre, presse : gros mouvements du bas du corps. */
@@ -200,9 +221,13 @@ export function planNextLoad(ctx: ProgressionContext): LoadPlan {
   const rpe = Number(ctx.targetRpe) > 0 ? Number(ctx.targetRpe) : 8;
   const planned = Number(ctx.plannedWeightKg) > 0 ? Number(ctx.plannedWeightKg) : 0;
 
-  // 0. Référence : séances non allégées avec au moins une série de travail en charge
-  // (à défaut, les séances allégées : mieux qu'aucune référence).
-  const all = ctx.lastSessions.map(refOf).filter((r): r is Ref => r !== null);
+  // 0. Référence : séances du type en cours s'il en a (sinon toutes), non allégées avec
+  // au moins une série de travail en charge (à défaut, les allégées : mieux que rien).
+  const all = preferSessionType(
+    ctx.lastSessions.map(refOf).filter((r): r is Ref => r !== null),
+    ctx.typeKey,
+    (r) => r.session.typeKey,
+  );
   const full = all.filter((r) => r.session.lightened !== true);
   const refs = full.length ? full : all;
   const ref = refs.at(-1);

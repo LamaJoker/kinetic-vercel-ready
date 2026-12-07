@@ -300,6 +300,11 @@ create policy "own sets" on workout_sets
 > fourchette de reps, série de tête (back-off ignorées), décharge après 2 séances en
 > échec, jamais moins de 90 % de la dernière charge hors décharge. `suggestProgression`
 > ci-dessous reste dans le domaine (testé) mais n'est plus branché sur l'interface.
+>
+> **v9.33.0** — Exercice présent dans plusieurs modèles (squat en Legs A et Legs B) : le
+> plan de charge, la décharge et la périodisation partent de l'historique du modèle en
+> cours dès qu'il en a un (sinon, séance libre ou première fois : toutes les séances) ;
+> « Dernière fois » affiche le nom actuel du modèle.
 
 `packages/core/src/domain/progression.domain.ts`
 

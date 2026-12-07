@@ -108,6 +108,7 @@ import {
   type HistoryGrouping,
   type SessionType,
   sessionTypeMap,
+  HISTORY_FREE,
   resolveSessionFilter,
   seriesByType,
   type TypeSeries,
@@ -121,6 +122,7 @@ import {
   targetSummary,
   type ExerciseTarget,
   planNextLoad,
+  preferSessionType,
   planForSetIndex,
   repRangeFor,
   isLowerBodyLift,
@@ -634,9 +636,11 @@ export function seances() {
       notify('success', `Remplacé par "${replacement.name}".`);
     },
     // Plans de charge (_planFor) : par exercice, objectif et séance en cours ; vidés
-    // quand les séances enregistrées changent (sessionsCacheVersion).
+    // quand les séances enregistrées changent (sessionsCacheVersion) ou les types de
+    // séance (modèle renommé : nom dans « Dernière fois »).
     _planCache: new Map<string, LoadPlan | null>(),
     _suggestionCacheVersion: '',
+    _planTypes: null as Map<string, SessionType> | null,
     _exercisesByGroupCache: null as ExerciseGroup[] | null,
     _exercisesByGroupVersion: -1,
     restPresets: [
@@ -2226,12 +2230,36 @@ export function seances() {
         .sort((a, b) => a.startedAt.localeCompare(b.startedAt));
     },
 
+    /** Type de la séance en cours pour le plan de charge ('' : séance libre ou aucune). */
+    _planTypeKey(): string {
+      const key = this.currentSession ? this._typeOf(this.currentSession).key : '';
+      return key === HISTORY_FREE ? '' : key;
+    },
+
+    /**
+     * Séries en charge de l'exercice par séance passée (de la plus ancienne à la plus
+     * récente) : celles du modèle en cours s'il en a, sinon toutes (cf. planNextLoad).
+     */
+    _planSessionSets(exerciseId: string): SetEntry[][] {
+      const types = this._typeMap();
+      const list = this._pastSessionsSorted().flatMap((s) => {
+        const sets = loadSetsOf(
+          s.entries.filter((e) => e.exerciseId === exerciseId).flatMap((e) => e.sets),
+        );
+        return sets.length ? [{ key: types.get(s.id)?.key, sets }] : [];
+      });
+      return preferSessionType(list, this._planTypeKey(), (x) => x.key).map((x) => x.sets);
+    },
+
     /** Historique de sets pour un exercice, séance en cours exclue (du plus ancien au plus récent). */
     _historyForExercise(exerciseId: string): PerformedSet[] {
-      return this._pastSessionsSorted().flatMap((s) =>
-        loadSetsOf(s.entries.filter((e) => e.exerciseId === exerciseId).flatMap((e) => e.sets)).map(
-          (set) => ({ reps: set.reps, weightKg: set.weightKg, rpe: set.rpe, at: set.performedAt }),
-        ),
+      return this._planSessionSets(exerciseId).flatMap((sets) =>
+        sets.map((set) => ({
+          reps: set.reps,
+          weightKg: set.weightKg,
+          rpe: set.rpe,
+          at: set.performedAt,
+        })),
       );
     },
 
@@ -2243,23 +2271,28 @@ export function seances() {
     _planFor(exerciseId: string): LoadPlan | null {
       if (!exerciseId || this.isTimed(exerciseId)) return null;
       const version = sessionsCacheVersion(this.sessions);
-      if (this._suggestionCacheVersion !== version) {
+      const types = this._typeMap();
+      if (this._suggestionCacheVersion !== version || rawOf(this._planTypes) !== types) {
         this._planCache = new Map();
         this._suggestionCacheVersion = version;
+        this._planTypes = types;
       }
       const entry = this.currentEntries.find((e) => e.exerciseId === exerciseId);
       const t = entry?.target;
       const key = `${exerciseId}|${this.currentSession?.id}|${this.coachGoal}|${t?.reps}|${t?.rpe}|${t?.weightKg}`;
       if (this._planCache.has(key)) return this._planCache.get(key) ?? null;
       const ex = this.exercises.find((e) => e.id === exerciseId);
+      // Nom ACTUEL du modèle (comme l'historique) ; type : référence du même modèle.
       const lastSessions = this._pastSessionsSorted().flatMap((s) => {
         const sets = s.entries.filter((e) => e.exerciseId === exerciseId).flatMap((e) => e.sets);
+        const type = types.get(s.id);
         return sets.length
           ? [
               {
                 sessionId: s.id,
                 startedAt: s.startedAt,
-                name: s.name,
+                name: type?.label ?? s.name,
+                typeKey: type?.key,
                 lightened: s.lightened,
                 sets,
               },
@@ -2276,6 +2309,7 @@ export function seances() {
         plannedWeightKg: t?.weightKg,
         bodyweight: ex?.equipment === 'bodyweight',
         lowerBody: isLowerBodyLift(`${exerciseId} ${ex?.name ?? ''}`),
+        typeKey: this._planTypeKey(),
       });
       this._planCache.set(key, plan);
       return plan;
@@ -3762,11 +3796,7 @@ export function seances() {
       const message = `${plan.reason.replace(/\.?$/, '.')}${lightNote} Vise ${aim} @ RPE ${loc(now.rpe)} (${zone}).`;
 
       // ── Note de périodisation (Coach Avancé, niveau 3+) : 3 dernières SÉANCES ──
-      const perSession = this._pastSessionsSorted()
-        .map((s) =>
-          loadSetsOf(s.entries.filter((e) => e.exerciseId === exerciseId).flatMap((e) => e.sets)),
-        )
-        .filter((sets) => sets.length > 0);
+      const perSession = this._planSessionSets(exerciseId);
       let periodizationNote = '';
       if (perSession.length >= 3) {
         const recent3 = perSession.slice(-3);
