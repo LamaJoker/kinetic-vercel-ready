@@ -90,6 +90,11 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      # Écran réduit à 720×1600 (-skin, densité 320 posée par run-emulator.sh) au lieu des
+      # 1080×2400 du pixel_6 : 2,25 fois moins de pixels à composer pour le rendu logiciel
+      # (swiftshader), qui perdait l'émulateur sur /achievements. Le mode GPU reste
+      # swiftshader_indirect : une seule variable à la fois (piste suivante : swangle_indirect).
+      # La clé du cache change avec la taille : l'instantané doit avoir le même écran.
       - name: AVD cache
         uses: actions/cache@v4
         id: avd-cache
@@ -97,7 +102,7 @@ jobs:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
-          key: avd-${{ env.API_LEVEL }}-google_apis-x86_64-pixel_6-c3r3g
+          key: avd-${{ env.API_LEVEL }}-google_apis-x86_64-pixel_6-c3r3g-720x1600
 
       - name: Create AVD snapshot
         if: steps.avd-cache.outputs.cache-hit != 'true'
@@ -112,7 +117,7 @@ jobs:
           heap-size: 512M
           disk-size: 6000M
           force-avd-creation: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -skin 720x1600 -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: false
           script: echo "Instantané de l'AVD créé pour le cache."
 
@@ -128,9 +133,25 @@ jobs:
           heap-size: 512M
           disk-size: 6000M
           force-avd-creation: false
-          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-snapshot-save -no-window -skin 720x1600 -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: KINETIC_REPEAT=2 bash tests/android/run-emulator.sh apps/web/android/app/build/outputs/apk/debug/app-debug.apk android-test
+
+      # Émulateur perdu (processus disparu, port 5554 refusé) : mémoire du runner, noyau
+      # (OOM, segfault de qemu) et rapports de plantage de l'émulateur, joints à l'artefact.
+      - name: Emulator diagnostics
+        if: always()
+        run: |
+          mkdir -p android-test
+          {
+            echo "--- dmesg (oom, killed process, qemu, emulator, segfault)"
+            sudo dmesg -T | grep -iE 'oom|killed process|qemu|emulator|segfault' | tail -50 || true
+            echo "--- free -m"
+            free -m
+            echo "--- /tmp/android-runner"
+            ls -la /tmp/android-runner/ || true
+          } 2>&1 | tee android-test/emulator-diagnostics.txt
+          cp /tmp/android-runner/emu-crash-*.db android-test/ 2>/dev/null || true
 
       - uses: actions/upload-artifact@v7
         if: always()

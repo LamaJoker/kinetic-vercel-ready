@@ -26,6 +26,7 @@
  * Chargé à la demande (stub dans lazy-directives.ts). Styles : styles/gestes.css → .k-swipe*.
  */
 import { hapticTap } from './haptics';
+import { prefersReducedMotion } from './nav-motion';
 
 export const SWIPE_COMMIT_RATIO = 0.35;
 export const SWIPE_MAX_COMMIT_PX = 140;
@@ -76,14 +77,6 @@ interface SwipeState {
 }
 
 const states = new WeakMap<HTMLElement, SwipeState>();
-
-function reducedMotion(): boolean {
-  try {
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  } catch {
-    return false;
-  }
-}
 
 function setup(host: HTMLElement): SwipeState {
   const state: SwipeState = { actions: {}, destroy: () => undefined };
@@ -149,7 +142,7 @@ function setup(host: HTMLElement): SwipeState {
     // (action refusée ou sans effet), elle revient.
     const width = host.getBoundingClientRect().width || 400;
     place(-width, true);
-    await new Promise((r) => setTimeout(r, reducedMotion() ? 0 : SWIPE_OUT_MS));
+    await new Promise((r) => setTimeout(r, prefersReducedMotion() ? 0 : SWIPE_OUT_MS));
     try {
       await Promise.resolve(action());
     } finally {

@@ -207,6 +207,67 @@ test.describe('Parcours fonctionnels', () => {
     expect(widths.some((w) => w !== '0%')).toBe(true);
   });
 
+  test('succès : rendu allégé (8 cartes animées au plus par cascade, médailles sans filtre)', async ({
+    page,
+  }) => {
+    // Écran de téléphone : la coupure de la cascade ne vaut que sous 768 px.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await goto(page, '/achievements');
+    await expect(page.locator('.k-medal-emoji').first()).toBeAttached();
+    const report = await page.evaluate(() => {
+      const lists = [...document.querySelectorAll('.k-stagger')];
+      const medals = [...document.querySelectorAll<HTMLElement>('.k-medal-emoji')];
+      const locked = document.querySelector('.k-medal.is-locked .k-medal-emoji');
+      const cards = [...document.querySelectorAll<HTMLElement>('.k-stagger > .k-card')];
+      return {
+        medals: medals.length,
+        // Par cascade : enfants dont l'animation d'entrée est active
+        animated: Math.max(
+          0,
+          ...lists.map(
+            (l) =>
+              [...l.children].filter((k) => getComputedStyle(k).animationName !== 'none').length,
+          ),
+        ),
+        filtered: medals.filter((m) => getComputedStyle(m).filter !== 'none').length,
+        lockedColor: locked ? getComputedStyle(locked).color : null,
+        lockedShadow: locked ? getComputedStyle(locked).textShadow : null,
+        // Cartes hors écran non dessinées : style réellement appliqué
+        cardsNotSkippable: cards.filter(
+          (c) =>
+            (getComputedStyle(c) as CSSStyleDeclaration & { contentVisibility?: string })
+              .contentVisibility !== 'auto',
+        ).length,
+        cards: cards.length,
+      };
+    });
+    expect(report.medals).toBeGreaterThan(20);
+    expect(report.animated).toBeLessThanOrEqual(8);
+    expect(report.filtered).toBe(0);
+    expect(report.lockedColor).toBe('rgba(0, 0, 0, 0)');
+    // Glyphe transparent : la silhouette tient tout entière dans l'ombre
+    expect(report.lockedShadow).toMatch(/^rgba\(0, 0, 0, 0\.(32|18)\) 0px 0px 0px$/);
+    expect(report.cards).toBeGreaterThan(20);
+    expect(report.cardsNotSkippable).toBe(0);
+  });
+
+  test('succès : sur grand écran, la cascade reste entière (pas de 9e carte avant la 2e)', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 1000 });
+    await goto(page, '/achievements');
+    await expect(page.locator('.k-medal-emoji').first()).toBeAttached();
+    const grid = await page.evaluate(() => {
+      const cards = [...document.querySelectorAll<HTMLElement>('.k-stagger > .k-card')];
+      return {
+        cards: cards.length,
+        still: cards.filter((c) => getComputedStyle(c).animationName === 'none').length,
+      };
+    });
+    expect(grid.cards).toBeGreaterThan(20);
+    expect(grid.still).toBe(0);
+  });
+
   test('pages légales accessibles sans compte', async ({ page }) => {
     for (const path of ['/legal/cgu', '/legal/confidentialite']) {
       await page.goto(`${BASE}${path}`);

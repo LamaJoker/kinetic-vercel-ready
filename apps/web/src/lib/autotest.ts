@@ -82,6 +82,18 @@ export function parsePlan(raw: string): AutotestPlan | null {
   }
 }
 
+/**
+ * Attribut posé sur <html> pendant un parcours automatique : styles.css y coupe
+ * animations et transitions, `prefersReducedMotion()` (nav-motion.ts) répond oui, donc
+ * pas de View Transition. Le rendu logiciel de l'émulateur Android de GitHub ne tenait
+ * pas les dizaines d'animations simultanées de /achievements.
+ */
+export const AUTOTEST_ATTR = 'data-autotest';
+
+export function markAutotest(root: Pick<Element, 'setAttribute'>): void {
+  root.setAttribute(AUTOTEST_ATTR, '');
+}
+
 /** Résultat d'une promesse, ou `label` après `ms` millisecondes. */
 function within<T>(p: Promise<T>, ms: number, label: string): Promise<T | string> {
   return Promise.race([p, new Promise<string>((r) => setTimeout(() => r(label), ms))]);
@@ -190,6 +202,7 @@ export async function runAutotest(openRoute: (route: string) => void): Promise<v
     await Filesystem.deleteFile({ path: PLAN_FILE, directory });
     return;
   }
+  markAutotest(document.documentElement);
   // Diagnostic joint à chaque étape : ce que l'écran affiche vraiment et les erreurs JS,
   // invisibles sinon dans les journaux du simulateur.
   const errors: string[] = [];

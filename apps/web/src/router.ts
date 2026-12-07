@@ -247,7 +247,11 @@ let renderedPath: string | null = null;
 /** Jeton de la View Transition en cours (on ne nettoie que la sienne). */
 let navToken = 0;
 
-/** View Transitions disponibles (WKWebView iOS 18+, WebView Chrome 111+) et souhaitées. */
+/**
+ * View Transitions disponibles (WKWebView iOS 18+, WebView Chrome 111+) et souhaitées :
+ * jamais sous mouvement réduit ni pendant un parcours automatique (`data-autotest`,
+ * pris en compte par `prefersReducedMotion`).
+ */
 function canViewTransition(): boolean {
   return (
     typeof document !== 'undefined' &&

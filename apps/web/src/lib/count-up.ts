@@ -13,11 +13,14 @@
  *   (IntersectionObserver) ; hors écran, rien ne bouge. Loin de l'écran, le
  *   texte reste la vraie valeur (lecteur d'écran, capture de toute la page) ;
  *   le point de départ (0) n'est posé qu'à l'approche, juste avant l'animation.
- * - Mouvement réduit (prefers-reduced-motion) : aucune animation, x-text seul.
+ * - Mouvement réduit (prefers-reduced-motion, ou parcours automatique) : aucune
+ *   animation, x-text seul.
  * - Texte sans nombre (« — ») : affiché tel quel ; le nombre suivant repart de 0.
  *
  * Chargé au démarrage (main.ts) : le tableau de bord, premier écran, l'utilise.
  */
+
+import { prefersReducedMotion } from './nav-motion';
 
 export const COUNT_DURATION_MS = 600;
 
@@ -95,20 +98,12 @@ export function finishCountUps(): void {
   for (const finish of [...finishers]) finish();
 }
 
-function reducedMotion(): boolean {
-  try {
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  } catch {
-    return false;
-  }
-}
-
 /**
  * Branche l'animation sur un élément dont le texte est écrit par x-text.
  * Retourne la fonction de nettoyage.
  */
 export function bindCountUp(el: HTMLElement): () => void {
-  if (typeof MutationObserver === 'undefined' || reducedMotion()) return () => undefined;
+  if (typeof MutationObserver === 'undefined' || prefersReducedMotion()) return () => undefined;
 
   let shown: number | null = null; // valeur affichée (en cours d'animation ou finale)
   let pendingText: string | null = null; // texte final en attente de visibilité

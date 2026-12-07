@@ -122,10 +122,17 @@ export function takeForcedDirection(): NavDirection | null {
   return d;
 }
 
-/** Vrai si l'utilisateur a demandé à réduire les animations. */
+/**
+ * Vrai si l'utilisateur a demandé à réduire les animations, ou pendant un parcours
+ * automatique (`data-autotest` sur <html>, lib/autotest.ts) : ni View Transition ni
+ * animation pilotée en JS dans les émulateurs.
+ */
 export function prefersReducedMotion(): boolean {
   try {
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return (
+      globalThis.document?.documentElement?.hasAttribute?.('data-autotest') === true ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
   } catch {
     return false;
   }

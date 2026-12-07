@@ -134,7 +134,14 @@
       <template x-if="ready && completed.length > 0">
         <div class="mt-4">
           <h3 class="text-sm font-semibold text-gray-400 mb-2 px-1">Défis réussis</h3>
-          <div class="flex gap-3 overflow-x-auto pb-1 -mx-4 px-4">
+          <!-- isolate : ce défilement horizontal est un calque composé ; sans contexte
+               d'empilement propre, toute la page en dessous était recomposée avec lui -->
+          <div
+            class="flex gap-3 overflow-x-auto pb-1 -mx-4 px-4 isolate"
+            role="group"
+            aria-label="Défis réussis"
+            tabindex="0"
+          >
             <template x-for="c in completed" :key="c.id">
               <div
                 class="k-card flex-shrink-0 w-36 flex flex-col items-center text-center px-3 pt-4 pb-3"
@@ -259,7 +266,12 @@
   <!-- Grille de médailles -->
   <div class="grid grid-cols-2 gap-3 k-stagger" x-show="filteredCatalog.length > 0">
     <template x-for="ach in filteredCatalog" :key="ach.id">
-      <div class="k-card relative flex flex-col items-center text-center px-3 pt-5 pb-4">
+      <!-- content-visibility : les cartes hors écran ne sont pas dessinées (rendu allégé,
+           toujours lues par les lecteurs d'écran et la recherche dans la page). 12rem de
+           contenu + 2,25rem de marges intérieures ≈ 228 px, la hauteur médiane mesurée (202 à 262 px) -->
+      <div
+        class="k-card relative flex flex-col items-center text-center px-3 pt-5 pb-4 [content-visibility:auto] [contain-intrinsic-size:auto_12rem]"
+      >
         <!-- Médaillon : dégradé de catégorie, anneau de métal selon le rang, reflet ;
              verrouillé = silhouette grisée + cadenas (finitions.css § 6) -->
         <span

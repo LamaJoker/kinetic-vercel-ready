@@ -21,6 +21,12 @@ adb shell svc power stayon true || true
 adb shell input keyevent KEYCODE_WAKEUP || true
 adb shell wm dismiss-keyguard || true
 adb shell cmd uimode night yes || true
+# Écran 720×1600 à 320 dpi (360 dp de large, comme un téléphone courant) : l'émulateur est
+# lancé avec -skin 720x1600 ; « wm size » le garantit si l'option n'a pas pris.
+adb shell wm size 720x1600 || true
+adb shell wm density 320 || true
+adb shell wm size || true
+adb shell wm density || true
 adb shell getprop ro.build.version.release
 # Version de la WebView réellement utilisée (le paquet diffère selon l'image système).
 adb shell dumpsys webviewupdate 2>/dev/null | grep -m1 -i "current webview package" || true

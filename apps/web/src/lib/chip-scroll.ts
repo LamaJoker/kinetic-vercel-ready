@@ -14,6 +14,8 @@
  * Mouvement réduit : défilement immédiat.
  */
 
+import { prefersReducedMotion } from './nav-motion';
+
 /** Marge laissée autour du choix actif quand on le ramène à l'écran (px). */
 export const CHIP_SCROLL_MARGIN = 24;
 
@@ -52,14 +54,6 @@ export function chipFades(
 
 const ACTIVE_SELECTOR = ":scope > :is(.on, [aria-pressed='true'], [aria-selected='true'])";
 
-function reducedMotion(): boolean {
-  try {
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  } catch {
-    return false;
-  }
-}
-
 /** Branche la rangée ; renvoie la fonction de nettoyage. */
 export function bindChipScroll(el: HTMLElement): () => void {
   const updateFades = (): void => {
@@ -86,7 +80,7 @@ export function bindChipScroll(el: HTMLElement): () => void {
       active.offsetWidth,
     );
     if (target !== Math.round(el.scrollLeft)) {
-      const behavior: ScrollBehavior = smooth && !reducedMotion() ? 'smooth' : 'auto';
+      const behavior: ScrollBehavior = smooth && !prefersReducedMotion() ? 'smooth' : 'auto';
       if (typeof el.scrollTo === 'function') el.scrollTo({ left: target, behavior });
       else el.scrollLeft = target;
     }

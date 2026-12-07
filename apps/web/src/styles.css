@@ -1267,6 +1267,16 @@ a.bg-kinetic-neon:is(.rounded-xl, .rounded-full, .rounded-2xl):active {
 .k-stagger > :nth-child(n + 8) {
   animation-delay: 245ms;
 }
+/* Au-delà du 8e enfant, pas d'animation sur téléphone : une grille de 40 médailles
+   animées à la fois (/achievements) saturait le compositeur des téléphones modestes et
+   de l'émulateur Android de la CI. Sur un écran de téléphone, ces éléments sont sous la
+   ligne de flottaison et s'affichent tels quels ; sur tablette ou ordinateur, le 9e est
+   visible dès le chargement : la cascade reste entière, sinon il apparaîtrait avant le 2e. */
+@media (max-width: 767px) {
+  .k-stagger > :nth-child(n + 9) {
+    animation: none;
+  }
+}
 /* Les calques fixes (modales, minuteur) n'entrent pas en cascade ; un fond de
    feuille modale garde son propre fondu */
 #app-outlet.k-route-in > * > .fixed,
@@ -1413,6 +1423,17 @@ html[data-density='advanced'] .adv-badge {
   a.bg-kinetic-neon:active {
     transform: none !important;
   }
+}
+/* Parcours automatique (simulateur iPhone, émulateur Android : lib/autotest.ts pose
+   data-autotest sur <html>) : animations et transitions coupées comme ci-dessus, pour
+   épargner le rendu logiciel des émulateurs et figer les captures. */
+[data-autotest] *,
+[data-autotest] *::before,
+[data-autotest] *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════

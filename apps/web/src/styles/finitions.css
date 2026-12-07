@@ -525,7 +525,9 @@
   position: relative;
   font-size: 2rem;
   line-height: 1;
-  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.3));
+  /* Ombre portée en text-shadow, pas en filter: drop-shadow : un filtre par médaille
+     (40 sur /achievements) crée autant de calques à composer. */
+  text-shadow: 0 2px 2px rgba(0, 0, 0, 0.3);
 }
 /* Reflet diagonal (verre poli) par-dessus la face */
 .k-medal-face::after {
@@ -555,11 +557,13 @@
   opacity: 0.25;
 }
 .k-medal.is-locked .k-medal-emoji {
-  filter: grayscale(1) brightness(0);
-  opacity: 0.32;
+  /* Silhouette noire translucide sans filtre : glyphe transparent, ombre nette noire
+     (même rendu que l'ancien grayscale(1) brightness(0) à opacité 0,32 / 0,18). */
+  color: transparent;
+  text-shadow: 0 0 0 rgba(0, 0, 0, 0.32);
 }
 [data-mode='light'] .k-medal.is-locked .k-medal-emoji {
-  opacity: 0.18;
+  text-shadow: 0 0 0 rgba(0, 0, 0, 0.18);
 }
 .k-medal-lock {
   position: absolute;
