@@ -152,4 +152,17 @@ describe('Pesées : pesée venue de Santé', () => {
     expect(page.editingFromHealth).toBe(false);
     vi.unstubAllGlobals();
   });
+  it('Health Connect et Garmin : pesées importées aussi (aide, étiquette)', () => {
+    vi.stubGlobal('document', { getElementById: () => null });
+    const page = bodyweight();
+    page.entries = [
+      { date: '2026-12-05', weight: 80.4, bodyFatPct: null, note: null, source: 'hc' },
+      { date: '2026-12-06', weight: 80.2, bodyFatPct: null, note: null, source: 'garmin' },
+    ];
+    expect(page.sourceBadge(page.entries[0])).toBe('Health Connect');
+    expect(page.sourceBadge(page.entries[1])).toBe('Garmin');
+    page.startEdit(page.entries[1]!);
+    expect(page.editingFromHealth).toBe(true);
+    vi.unstubAllGlobals();
+  });
 });

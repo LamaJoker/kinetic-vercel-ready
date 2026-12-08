@@ -687,9 +687,7 @@
       <label class="k-row cursor-pointer select-none" x-show="healthState === 'available'">
         <span class="flex-1 min-w-0">
           <span class="block text-base text-white" x-text="healthLabel">Health Connect</span>
-          <span class="block text-xs text-gray-500"
-            >Enregistre tes pesées, lit tes pas et ton sommeil pour cocher la routine</span
-          >
+          <span class="block text-xs text-gray-500" x-text="healthHint"></span>
         </span>
         <input
           type="checkbox"
@@ -702,6 +700,38 @@
           class="relative flex-shrink-0 w-[51px] h-[31px] rounded-full bg-kinetic-raised transition-colors duration-200 peer-checked:bg-kinetic-teal peer-focus-visible:ring-2 peer-focus-visible:ring-kinetic-neon after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:w-[27px] after:h-[27px] after:rounded-full after:bg-white after:shadow-md after:transition-transform after:duration-200 peer-checked:after:translate-x-5"
         ></span>
       </label>
+      <button type="button" class="k-row" x-show="hcNeedsPerms" @click="askHcPerms()">
+        <span class="flex-1 min-w-0">
+          <span class="block text-base text-kinetic-neon" x-text="hcPermsTitle"></span>
+          <span class="block text-xs text-gray-500" x-text="hcPermsHint"></span>
+        </span>
+      </button>
+      <button type="button" class="k-row" x-show="hcExtra" :disabled="hcBusy" @click="importHc()">
+        <span class="flex-1 min-w-0">
+          <span class="block text-base text-kinetic-neon">Importer maintenant</span>
+          <span class="block text-xs text-gray-500" x-text="hcImportHint"></span>
+        </span>
+      </button>
+      <details class="k-row-sep relative group" x-show="hcExtra">
+        <summary class="k-row cursor-pointer">
+          <span class="flex-1 min-w-0 text-base text-white">Relier ta montre Garmin</span>
+          <svg
+            class="k-chevron group-open:rotate-90"
+            viewBox="0 0 8 14"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M1 1l6 6-6 6"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </summary>
+        <p class="px-4 pb-3 whitespace-pre-line text-xs text-gray-400" x-text="hcGuide"></p>
+      </details>
       <button
         type="button"
         class="k-row"
@@ -711,7 +741,7 @@
         <span class="flex-1 min-w-0">
           <span class="block text-base text-white">Installer Health Connect</span>
           <span class="block text-xs text-gray-500"
-            >Nécessaire pour relier tes pas, ton sommeil et ton poids</span
+            >Nécessaire pour relier ta montre, tes pas, ton sommeil et ton poids</span
           >
         </span>
         <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">

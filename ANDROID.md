@@ -149,7 +149,19 @@ the first time a reminder is enabled.
 - **Health Connect** (`src/lib/health.ts`, plugin `@capgo/capacitor-health`):
   opt-in from Profile → Santé. Writes weigh-ins (weight, body fat) and reads
   today's steps and last night's sleep to tick the "8 000 pas" and "Dormir 7 h"
-  routine tasks. Requires Android 8+ (minSdk 26) and the Health Connect app
+  routine tasks. Since v9.35 it also imports, at most every 2 h when the app opens
+  (and with Profile → Santé → « Importer maintenant »), weigh-ins from other apps
+  (Garmin Connect, a smart scale; Kinetic's own are skipped), workouts, resting heart
+  rate, HRV, active calories, sleep stages and heart rate / energy over recent Kinetic
+  sessions (`src/lib/health-connect-import.ts`, `core/domain/hc-import.domain.ts`).
+  Testers enrolled before v9.35 get « Autoriser les nouvelles données » in Profile
+  (asked on tap only). **Garmin watch**: Garmin Connect must share with Health
+  Connect first (Garmin Connect › Plus › Paramètres › Applications connectées ›
+  Health Connect, allow everything); Profile → Santé → « Relier ta montre Garmin »
+  shows these steps in the app. Body Battery, stress and Garmin HRV never reach
+  Health Connect (they come with the Garmin Personal API, lot G2). Daily totals
+  are read in 24 h buckets starting at local midnight; a 23 h / 25 h day (DST
+  change) is queried on its own. Requires Android 8+ (minSdk 26) and the Health Connect app
   (built in from Android 14). Health Connect shows the privacy policy from
   `health_connect_privacy_policy_url` in `res/values/strings.xml`.
 - **Barcode camera** (`src/lib/barcode-camera.ts`, plugin

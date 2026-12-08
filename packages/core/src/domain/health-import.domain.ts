@@ -133,6 +133,33 @@ export interface HealthWorkoutRow {
   end: string;
   type: HealthWorkoutType;
   kcal: number | null;
+  /** `hc:<platformId>` ou `garmin:<activityId>` ; absent : `sante:<début>:<type>`. */
+  id?: string;
+  hrAvg?: number | null;
+  /** Distance en km, au dixième. */
+  km?: number | null;
+}
+
+/**
+ * Source d'un import : raccourci Apple Santé, Health Connect (Android) ou API Garmin.
+ * Priorité garmin > hc > sante ; une valeur absente ou inconnue (données d'avant) = `sante`.
+ */
+export type HealthSource = 'sante' | 'hc' | 'garmin';
+export const HEALTH_SOURCE_RANK: Readonly<Record<HealthSource, number>> = {
+  sante: 0,
+  hc: 1,
+  garmin: 2,
+};
+/** Rang d'une source lue dans des données synchronisées (inconnue → 0, comme `sante`). */
+export function sourceRank(source: unknown): number {
+  return typeof source === 'string' &&
+    Object.prototype.hasOwnProperty.call(HEALTH_SOURCE_RANK, source)
+    ? HEALTH_SOURCE_RANK[source as HealthSource]
+    : 0;
+}
+/** Source d'une activité, d'après le préfixe de son identifiant. */
+function activityRank(id: unknown): number {
+  return sourceRank(typeof id === 'string' ? id.slice(0, id.indexOf(':')) : '');
 }
 
 export interface HealthPayload {
@@ -246,6 +273,27 @@ export function localMinute(d: Date): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
+/**
+ * Instant (ms) mesuré par Health Connect ou Garmin → instant local « AAAA-MM-JJTHH:mm », s'il
+ * tombe entre `now − 35 j` et aujourd'hui (jamais demain), sinon null.
+ */
+export function instantToLocal(ms: unknown, now: Date): string | null {
+  if (typeof ms !== 'number' || !Number.isFinite(ms)) return null;
+  const at = localMinute(new Date(ms));
+  return ms >= now.getTime() - HEALTH_LIMITS.pastDays * DAY_MS && at.slice(0, 10) <= dayOf(now)
+    ? at
+    : null;
+}
+
+/** Jour « AAAA-MM-JJ » réel, entre `now − 35 j` et aujourd'hui. */
+export function healthDayOk(day: unknown, now: Date): day is string {
+  return (
+    typeof day === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(day) &&
+    healthDate(day, now, false) !== null
+  );
+}
+
 function minuteMs(instant: string): number {
   return readDate(instant)?.ms ?? Number.NaN;
 }
@@ -291,12 +339,15 @@ export function sleepStageOf(label: unknown): SleepStage | null {
 
 /** Type d'activité d'un libellé Santé, ramené à une liste fermée (« autre » à défaut). */
 export function workoutTypeOf(label: unknown): HealthWorkoutType {
-  const s = normalize(label);
-  if (/muscu|strength|force|haltero|weight/.test(s)) return 'muscu';
-  if (/hiit|fractionn|interval/.test(s)) return 'hiit';
+  // « strength_training » (Garmin), « bikingStationary » (Health Connect) : mots séparés.
+  const s = normalize(
+    typeof label === 'string' ? label.slice(0, 60).replace(/([a-z])([A-Z])/g, '$1 $2') : label,
+  ).replace(/_/g, ' ');
+  if (/muscu|strength|force|haltero|weight|calisthen/.test(s)) return 'muscu';
+  if (/hiit|fractionn|interval|cross ?train|boot ?camp|cardio/.test(s)) return 'hiit';
   if (/course|running|\brun\b|jogging/.test(s)) return 'course';
   if (/marche|walk|randonnee|hiking/.test(s)) return 'marche';
-  if (/velo|cycl|bike/.test(s)) return 'velo';
+  if (/velo|cycl|bik|\bride\b/.test(s)) return 'velo';
   if (/natation|swim|nage/.test(s)) return 'natation';
   if (/yoga|pilates|etirement|stretch/.test(s)) return 'yoga';
   return 'autre';
@@ -615,9 +666,12 @@ export interface HealthWeightEntry {
   bodyFatPct?: number | null;
   note?: string | null;
   updatedAt?: string;
-  /** `'sante'` : pesée importée d'Apple Santé (sans `updatedAt` : une saisie à la main gagne). */
+  /**
+   * Pesée importée (sans `updatedAt` : une saisie à la main gagne) : `'sante'` (Apple Santé),
+   * `'hc'` (Health Connect) ou `'garmin'`. Absent : saisie à la main.
+   */
   source?: string;
-  /** Instant local de la mesure dans Santé. */
+  /** Instant local de la mesure dans la source. */
   healthAt?: string;
 }
 
@@ -627,16 +681,25 @@ export interface WeightImportPlan<T> {
   updated: number;
 }
 
+/** Pesée importée (Santé, Health Connect, Garmin), par opposition à une saisie à la main. */
+export function importedWeightSource(source: unknown): source is HealthSource {
+  return (
+    typeof source === 'string' && Object.prototype.hasOwnProperty.call(HEALTH_SOURCE_RANK, source)
+  );
+}
+
 /**
- * Pesées Santé à ajouter : la dernière mesure de chaque jour (masse grasse du même jour).
- * Un jour écarté (`dismissed`) ou qui a déjà une pesée saisie à la main n'est jamais touché ;
- * une pesée Santé identique ne change pas (relancer l'import ne change rien).
+ * Pesées importées à ajouter : la dernière mesure de chaque jour (masse grasse du même jour).
+ * Un jour écarté (`dismissed`, quelle que soit la source) ou qui a déjà une pesée saisie à la
+ * main n'est jamais touché ; une pesée d'une source plus prioritaire non plus
+ * (HEALTH_SOURCE_RANK) ; une pesée identique ne change pas (relancer l'import ne change rien).
  */
 export function planWeightImport<T extends { date: string }>(
   entries: readonly T[],
   weights: readonly HealthInstantValue[],
   fats: readonly HealthInstantValue[],
   dismissed: readonly string[],
+  source: HealthSource = 'sante',
 ): WeightImportPlan<T> {
   const lastOfDay = (list: readonly HealthInstantValue[]) => {
     const m = new Map<string, HealthInstantValue>();
@@ -660,7 +723,7 @@ export function planWeightImport<T extends { date: string }>(
       weight: w.value,
       bodyFatPct: lastFat.get(day)?.value ?? null,
       note: null,
-      source: 'sante',
+      source,
       healthAt: w.at,
     };
     const idx = next.findIndex((e) => e.date === day);
@@ -670,11 +733,14 @@ export function planWeightImport<T extends { date: string }>(
       continue;
     }
     const cur = next[idx] as HealthWeightEntry;
-    if (cur.source !== 'sante') continue; // saisie à la main (même ancienne) : jamais écrasée
+    // Saisie à la main (même ancienne), ou pesée d'une source plus prioritaire : jamais écrasée.
+    if (!importedWeightSource(cur.source) || sourceRank(cur.source) > HEALTH_SOURCE_RANK[source])
+      continue;
     if (
       cur.weight === entry.weight &&
       (cur.bodyFatPct ?? null) === entry.bodyFatPct &&
-      cur.healthAt === entry.healthAt
+      cur.healthAt === entry.healthAt &&
+      cur.source === source
     )
       continue;
     next[idx] = entry;
@@ -698,6 +764,8 @@ export interface HealthSessionLike {
 export interface HealthSessionMetric {
   kcal: number | null;
   hrAvg?: number;
+  /** Source de la mesure (absente : `sante`). */
+  src?: HealthSource;
   /** Début de la séance mesurée (absent avant ce champ) : séance déplacée → mesure périmée. */
   start?: string;
   at: string;
@@ -775,20 +843,31 @@ function shortcutDate(ms: number): string {
   return localMinute(new Date(ms)).replace('T', ' ');
 }
 
-export function buildImportRequest(
+/**
+ * Fenêtres (ms) des séances récentes à mesurer : au plus 3, terminées depuis moins de 3 jours,
+ * de 10 à 300 min, sans mesure valable d'une source au moins aussi prioritaire que `source`.
+ */
+export function pendingSessionWindows(
   sessions: readonly HealthSessionLike[],
   metrics: Readonly<Record<string, unknown>> | null,
   now: Date,
-  nonce?: string,
-): HealthImportRequest {
+  source: HealthSource = 'sante',
+): Array<{ start: number; end: number }> {
   const since = now.getTime() - HEALTH_REQUEST.withinDays * DAY_MS;
-  const windows = sessions
-    .filter(
-      (s) =>
-        !metrics ||
-        !Object.prototype.hasOwnProperty.call(metrics, s.id) ||
-        !metricFitsSession(metrics[s.id], s.startedAt),
-    )
+  return sessions
+    .filter((s) => {
+      const m =
+        metrics && Object.prototype.hasOwnProperty.call(metrics, s.id) ? metrics[s.id] : null;
+      return (
+        !m ||
+        !metricFitsSession(m, s.startedAt) ||
+        sourceRank(isObject(m) ? m.src : undefined) < HEALTH_SOURCE_RANK[source] ||
+        // Android, Garmin : sans FC (montre pas encore synchronisée), redemandée 3 jours.
+        (source !== 'sante' &&
+          sourceRank(isObject(m) ? m.src : undefined) === HEALTH_SOURCE_RANK[source] &&
+          !(isObject(m) && typeof m.hrAvg === 'number'))
+      );
+    })
     .map((s) => sessionWindow(s))
     .filter((w): w is { start: number; end: number } => {
       if (!w || w.end === null) return false;
@@ -802,6 +881,15 @@ export function buildImportRequest(
     })
     .sort((a, b) => b.end - a.end)
     .slice(0, HEALTH_REQUEST.maxSessions);
+}
+
+export function buildImportRequest(
+  sessions: readonly HealthSessionLike[],
+  metrics: Readonly<Record<string, unknown>> | null,
+  now: Date,
+  nonce?: string,
+): HealthImportRequest {
+  const windows = pendingSessionWindows(sessions, metrics, now);
   return {
     v: HEALTH_PAYLOAD_VERSION,
     jours: HEALTH_REQUEST.days,
@@ -921,6 +1009,8 @@ export interface HealthDayRecord {
   sleep?: SleepNight['stages'];
   rhr?: number;
   hrv?: number;
+  /** Source la plus prioritaire qui a écrit ce jour (absente : `sante`). */
+  by?: HealthSource;
   at: string;
 }
 export type HealthDays = Record<string, HealthDayRecord>;
@@ -932,6 +1022,8 @@ export interface HealthActivity {
   end: string;
   type: HealthWorkoutType;
   kcal?: number;
+  hrAvg?: number;
+  km?: number;
 }
 
 export interface HealthImportState<W extends { date: string }> {
@@ -990,19 +1082,30 @@ function maxByDay(list: readonly HealthDayValue[]): Map<string, number> {
 }
 
 /**
- * Applique un import validé : jours (Santé fait foi, champ par champ, 35 jours gardés),
- * pesées (planWeightImport), métriques des séances, activités. Pur et idempotent :
- * appliquer deux fois la même charge donne le même état, avec `changes = 0` la 2e fois.
+ * Deux activités sont-elles la même, vue par deux sources (Health Connect et Garmin) ?
+ * Débuts à 3 min près et durées proches (3 min ou 10 % de la plus longue). Le type n'est pas
+ * comparé : « weightlifting » d'un côté, « strength_training » de l'autre.
  */
-export function applyHealthImport<W extends { date: string }>(
-  state: HealthImportState<W>,
-  data: HealthPayload,
-  now: Date,
-): HealthImportResult<W> {
-  const nowIso = now.toISOString();
-  let changes = 0;
+export function sameActivity(
+  a: { start: string; end: string },
+  b: { start: string; end: string },
+): boolean {
+  const [as, ae, bs, be] = [a.start, a.end, b.start, b.end].map(minuteMs) as [
+    number,
+    number,
+    number,
+    number,
+  ];
+  const da = ae - as;
+  const db = be - bs;
+  return (
+    Math.abs(as - bs) <= 3 * 60_000 &&
+    Math.abs(da - db) <= Math.max(3 * 60_000, 0.1 * Math.max(da, db))
+  );
+}
 
-  // Jours
+/** Champs du jour d'une charge, par jour. */
+function incomingDays(data: HealthPayload): Map<string, Omit<HealthDayRecord, 'at'>> {
   const incoming = new Map<string, Omit<HealthDayRecord, 'at'>>();
   const put = (day: string, patch: Omit<HealthDayRecord, 'at'>): void => {
     incoming.set(day, { ...incoming.get(day), ...patch });
@@ -1014,98 +1117,187 @@ export function applyHealthImport<W extends { date: string }>(
     put(d, { sleepMin: n.sleepMin, sleep: n.stages });
   for (const [d, v] of averageByDay(data.restingHr)) put(d, { rhr: v });
   for (const [d, v] of averageByDay(data.hrv)) put(d, { hrv: v });
+  return incoming;
+}
 
-  const oldest = addDays(dayOf(now), -HEALTH_LIMITS.keepDays);
-  const prevDays = isObject(state.days) ? state.days : {};
+/** Jours : 35 gardés ; la source la plus prioritaire d'un jour garde ses champs. */
+function mergeDays(
+  prev: unknown,
+  incoming: Map<string, Omit<HealthDayRecord, 'at'>>,
+  oldest: string,
+  source: HealthSource,
+  nowIso: string,
+): { days: HealthDays; changed: boolean; changes: number } {
+  const rank = HEALTH_SOURCE_RANK[source];
+  const tag = source === 'sante' ? {} : { by: source };
   const days: HealthDays = {};
-  let daysChanged = false;
-  for (const [d, rec] of Object.entries(prevDays)) {
+  let changed = false;
+  let changes = 0;
+  for (const [d, rec] of Object.entries(isObject(prev) ? prev : {})) {
     if (d >= oldest && isObject(rec)) days[d] = rec as unknown as HealthDayRecord;
-    else daysChanged = true;
+    else changed = true;
   }
   for (const [d, patch] of incoming) {
     if (d < oldest) continue;
     const cur = days[d];
     // Jour de la démo (`demo: true`) : remplacé, jamais mêlé aux vraies données.
-    const base = cur && (cur as { demo?: unknown }).demo !== true ? cur : {};
-    const merged = { ...base, ...patch, at: nowIso } as HealthDayRecord;
+    const base = cur && (cur as { demo?: unknown }).demo !== true ? cur : null;
+    const merged = (
+      !base || rank >= sourceRank(base.by)
+        ? { ...base, ...patch, ...tag, at: nowIso }
+        : { ...patch, ...base, at: nowIso }
+    ) as HealthDayRecord;
     if (cur && sameRecord(cur, merged)) continue;
     days[d] = merged;
-    daysChanged = true;
+    changed = true;
     changes++;
   }
+  return { days, changed, changes };
+}
 
-  // Pesées
-  const dismissed = Array.isArray(state.dismissed)
-    ? state.dismissed.filter((d): d is string => typeof d === 'string')
-    : [];
-  const plan = planWeightImport(state.weights ?? [], data.weight, data.bodyFat, dismissed);
-  changes += plan.added + plan.updated;
+/** Valeur déjà enregistrée (données synchronisées : bornée), sinon null. */
+function kept(rec: unknown, key: string, b: Bounds): number | null {
+  const v = isObject(rec) ? rec[key] : undefined;
+  return typeof v === 'number' && Number.isFinite(v) && inRange(v, b) ? v : null;
+}
 
-  // Métriques de séance
-  const metrics: Record<string, HealthSessionMetric> = isObject(state.metrics)
-    ? ({ ...state.metrics } as Record<string, HealthSessionMetric>)
+/**
+ * Métriques de séance : une mesure valable d'une source plus prioritaire est gardée. Même
+ * source (hors `sante`, inchangé) : une valeur déjà lue n'est pas effacée par une relecture
+ * qui ne l'a pas (FC arrivée avant ou après l'énergie).
+ */
+function mergeMetrics(
+  prev: unknown,
+  sessions: readonly HealthSessionLike[],
+  rows: readonly HealthSessionRow[],
+  source: HealthSource,
+  nowIso: string,
+): { metrics: Record<string, HealthSessionMetric>; changes: number } {
+  const metrics: Record<string, HealthSessionMetric> = isObject(prev)
+    ? ({ ...prev } as Record<string, HealthSessionMetric>)
     : {};
-  let sessionChanges = 0;
-  const startOf = new Map(state.sessions.map((s) => [s.id, s.startedAt]));
-  for (const [id, m] of Object.entries(matchSessionMetrics(state.sessions, data.sessions))) {
+  let changes = 0;
+  const startOf = new Map(sessions.map((s) => [s.id, s.startedAt]));
+  for (const [id, m] of Object.entries(matchSessionMetrics(sessions, rows))) {
     const start = startOf.get(id);
+    const cur = metrics[id];
+    const same =
+      source !== 'sante' &&
+      isObject(cur) &&
+      typeof start === 'string' &&
+      metricFitsSession(cur, start) &&
+      sourceRank(cur.src) === HEALTH_SOURCE_RANK[source];
+    const hrAvg = m.hrAvg ?? (same ? kept(cur, 'hrAvg', HEALTH_LIMITS.sessionHr) : null);
     const next: HealthSessionMetric = {
-      kcal: m.kcal,
-      ...(m.hrAvg !== null ? { hrAvg: m.hrAvg } : {}),
+      kcal: m.kcal ?? (same ? kept(cur, 'kcal', HEALTH_LIMITS.sessionKcal) : null),
+      ...(hrAvg !== null ? { hrAvg } : {}),
       ...(typeof start === 'string' ? { start } : {}),
+      ...(source === 'sante' ? {} : { src: source }),
       at: nowIso,
     };
-    const cur = metrics[id];
     if (cur && sameRecord(cur, next)) continue;
+    const keep =
+      isObject(cur) &&
+      typeof start === 'string' &&
+      metricFitsSession(cur, start) &&
+      sourceRank(cur.src) > HEALTH_SOURCE_RANK[source];
+    if (keep) continue;
     metrics[id] = next;
-    sessionChanges++;
+    changes++;
   }
+  return { metrics, changes };
+}
 
-  // Activités (90 jours, les plus récentes en tête)
-  const oldestActivity = addDays(dayOf(now), -HEALTH_LIMITS.keepActivityDays);
-  const prevActivities = Array.isArray(state.activities)
-    ? (state.activities.filter((a) => isObject(a) && typeof a.id === 'string') as HealthActivity[])
+/** Activités (90 jours, les plus récentes en tête) ; déjà vue par une source ≥ : ignorée. */
+function mergeActivities(
+  prev: unknown,
+  workouts: readonly HealthWorkoutRow[],
+  oldest: string,
+  source: HealthSource,
+): { activities: HealthActivity[]; changed: boolean; changes: number } {
+  const rank = HEALTH_SOURCE_RANK[source];
+  const prevList = Array.isArray(prev)
+    ? (prev.filter((a) => isObject(a) && typeof a.id === 'string') as HealthActivity[])
     : [];
-  const activities = prevActivities.filter((a) => String(a.start) >= oldestActivity);
-  const dropped = activities.length !== prevActivities.length;
-  let activityChanges = 0;
-  for (const w of data.workouts) {
+  const activities = prevList.filter((a) => String(a.start) >= oldest);
+  let changes = 0;
+  for (const w of workouts) {
     const act: HealthActivity = {
-      id: `sante:${w.start}:${w.type}`,
+      id: w.id ?? `sante:${w.start}:${w.type}`,
       start: w.start,
       end: w.end,
       type: w.type,
       ...(w.kcal !== null ? { kcal: w.kcal } : {}),
+      ...(typeof w.hrAvg === 'number' ? { hrAvg: w.hrAvg } : {}),
+      ...(typeof w.km === 'number' ? { km: w.km } : {}),
     };
-    if (act.start < oldestActivity) continue;
+    const seen = activities.some(
+      (a) =>
+        a.id !== act.id &&
+        typeof a.start === 'string' &&
+        typeof a.end === 'string' &&
+        activityRank(a.id) >= rank &&
+        sameActivity(a, act),
+    );
+    if (act.start < oldest || seen) continue;
     const idx = activities.findIndex((a) => a.id === act.id);
+    // FC moyenne : rattachée tant que la séance Kinetic était à mesurer ; gardée ensuite.
+    const prevHr = idx >= 0 ? kept(activities[idx], 'hrAvg', HEALTH_LIMITS.sessionHr) : null;
+    if (act.hrAvg === undefined && prevHr !== null) act.hrAvg = prevHr;
     if (idx >= 0 && sameRecord(activities[idx]!, act)) continue;
     if (idx >= 0) activities[idx] = act;
     else activities.push(act);
-    activityChanges++;
+    changes++;
   }
-  if (activityChanges > 0) activities.sort((a, b) => (a.start < b.start ? 1 : -1));
-  changes += sessionChanges + activityChanges;
+  if (changes > 0) activities.sort((a, b) => (a.start < b.start ? 1 : -1));
+  return { activities, changed: changes > 0 || activities.length !== prevList.length, changes };
+}
 
+/**
+ * Applique un import validé de `source` : jours (35 gardés ; la source la plus prioritaire
+ * d'un jour, `by`, garde ses champs, une source moins prioritaire ne comble que les champs
+ * absents), pesées (planWeightImport), métriques des séances (même règle de priorité),
+ * activités (une activité déjà vue par une source au moins aussi prioritaire est ignorée).
+ * Pur et idempotent : appliquer deux fois la même charge donne `changes = 0` la 2e fois.
+ * `sante` (raccourci iPhone) n'écrit jamais `by` ni `src`. Seul changement pour lui : deux
+ * activités qui se recouvrent (sameActivity, ex. Strava et la montre) ne comptent qu'une fois.
+ */
+export function applyHealthImport<W extends { date: string }>(
+  state: HealthImportState<W>,
+  data: HealthPayload,
+  now: Date,
+  source: HealthSource = 'sante',
+): HealthImportResult<W> {
+  const nowIso = now.toISOString();
+  const incoming = incomingDays(data);
+  const oldest = addDays(dayOf(now), -HEALTH_LIMITS.keepDays);
+  const d = mergeDays(state.days, incoming, oldest, source, nowIso);
+  const dismissed = Array.isArray(state.dismissed)
+    ? state.dismissed.filter((x): x is string => typeof x === 'string')
+    : [];
+  const plan = planWeightImport(state.weights ?? [], data.weight, data.bodyFat, dismissed, source);
+  const weights = plan.added + plan.updated;
+  const m = mergeMetrics(state.metrics, state.sessions, data.sessions, source, nowIso);
+  const a = mergeActivities(
+    state.activities,
+    data.workouts,
+    addDays(dayOf(now), -HEALTH_LIMITS.keepActivityDays),
+    source,
+  );
   return {
-    days,
+    days: d.days,
     weights: plan.entries,
-    metrics,
-    activities,
+    metrics: m.metrics,
+    activities: a.activities,
     changed: {
-      days: daysChanged,
-      weights: plan.added + plan.updated > 0,
-      metrics: sessionChanges > 0,
-      activities: dropped || activityChanges > 0,
+      days: d.changed,
+      weights: weights > 0,
+      metrics: m.changes > 0,
+      activities: a.changed,
     },
-    changes,
-    counts: {
-      weights: plan.added + plan.updated,
-      sessions: sessionChanges,
-      activities: activityChanges,
-    },
-    dayCount: [...incoming.keys()].filter((d) => d >= oldest).length,
+    changes: d.changes + weights + m.changes + a.changes,
+    counts: { weights, sessions: m.changes, activities: a.changes },
+    dayCount: [...incoming.keys()].filter((x) => x >= oldest).length,
   };
 }
 
@@ -1268,25 +1460,36 @@ const WORKOUT_LABELS: Readonly<Record<HealthWorkoutType, string>> = {
 
 /**
  * Activités détaillées (HEALTH_ACTIVITIES) des 14 derniers jours, plus récentes d'abord :
- * « Hier · Marche · 42 min · 180 kcal » (espaces insécables avant les unités). Type
- * inconnu → « Activité » ; dates illisibles ou à venir, identifiant en double → ignorée.
+ * « Hier · Course · 42 min · 6,1 km · 380 kcal » (espaces insécables avant les unités). Type
+ * inconnu → « Activité » ; dates illisibles ou à venir, identifiant en double → ignorée. Une
+ * activité vue par deux sources (sameActivity) n'est affichée qu'une fois : celle de la
+ * source la plus prioritaire (garmin > hc > sante), même après la fusion de deux appareils.
  */
 export function activityRows(list: unknown, now: Date): Array<{ id: string; text: string }> {
   if (!Array.isArray(list)) return [];
   const today = dayOf(now);
   const oldest = addDays(today, -14);
   const seen = new Set<string>();
+  const kept: Array<{ start: string; end: string }> = [];
   return list
-    .flatMap((a: unknown) => {
-      if (!isObject(a) || typeof a.id !== 'string' || typeof a.start !== 'string') return [];
+    .filter(
+      (a: unknown): a is Record<string, unknown> & { id: string; start: string; end: string } =>
+        isObject(a) &&
+        typeof a.id === 'string' &&
+        typeof a.start === 'string' &&
+        typeof a.end === 'string',
+    )
+    .sort((a, b) => activityRank(b.id) - activityRank(a.id))
+    .flatMap((a) => {
       const start = minuteMs(a.start);
-      const end = typeof a.end === 'string' ? minuteMs(a.end) : Number.NaN;
+      const end = minuteMs(a.end);
       const min = Math.round((end - start) / 60_000);
       if (!inRange(min, HEALTH_LIMITS.workoutMin) || a.start < oldest || start > now.getTime())
         return [];
       // Donnée altérée : un identifiant en double casserait la liste (:key) ; le 1er compte.
-      if (seen.has(a.id)) return [];
+      if (seen.has(a.id) || kept.some((k) => sameActivity(k, a))) return [];
       seen.add(a.id);
+      kept.push(a);
       const type = Object.prototype.hasOwnProperty.call(WORKOUT_LABELS, a.type as string)
         ? (a.type as HealthWorkoutType)
         : 'autre';
@@ -1294,9 +1497,17 @@ export function activityRows(list: unknown, now: Date): Array<{ id: string; text
         typeof a.kcal === 'number' && inRange(a.kcal, HEALTH_LIMITS.workoutKcal) && a.kcal > 0
           ? ` · ${Math.round(a.kcal)}\u00a0kcal`
           : '';
+      const km =
+        typeof a.km === 'number' && a.km > 0 && a.km <= 1000
+          ? ` · ${round1(a.km).toLocaleString('fr-FR')}\u00a0km`
+          : '';
       const when = dayLabel(dayOf(new Date(start)), today);
       return [
-        { id: a.id, start, text: `${when} · ${WORKOUT_LABELS[type]} · ${min}\u00a0min${kcal}` },
+        {
+          id: a.id,
+          start,
+          text: `${when} · ${WORKOUT_LABELS[type]} · ${min}\u00a0min${km}${kcal}`,
+        },
       ];
     })
     .sort((a, b) => b.start - a.start)

@@ -398,6 +398,14 @@ describe('pesées et Apple Santé (raccourci iPhone)', () => {
     expect(s.bodyFatLabel).toBe('18,0 % de masse grasse saisie');
     s.entries = [{ ...bw(daysAgo(1), 80), bodyFatPct: 15.2, source: 'sante' }];
     expect(s.bodyFatLabel).toBe('15,2 % de masse grasse (Santé)');
+    s.entries = [{ ...bw(daysAgo(1), 80), bodyFatPct: 15.2, source: 'garmin' }];
+    expect(s.bodyFatLabel).toBe('15,2 % de masse grasse (Garmin)');
+    s.entries = [{ ...bw(daysAgo(1), 80), bodyFatPct: 15.2, source: 'hc' }];
+    expect(s.bodyFatLabel).toBe('15,2 % de masse grasse (Health Connect)');
+    // Source inconnue (donnée synchronisée altérée) : comme une saisie, jamais de texte libre.
+    s.entries = [{ ...bw(daysAgo(1), 80), bodyFatPct: 15.2, source: '<b>x</b>' }];
+    expect(s.bodyFatLabel).toBe('15,2 % de masse grasse saisie');
+    expect(s.sourceBadge({ ...bw(daysAgo(1), 80), source: 'toString' })).toBe('');
   });
 
   it('modifier une pesée venue de Santé en fait une saisie à soi (updatedAt, sans source)', async () => {

@@ -23,6 +23,7 @@ import {
   stampUpdatedAt,
   conflictCopyId,
   asItemTombstones,
+  activityRows,
 } from '@kinetic/core';
 import type { ConflictInput, SyncKeyState, ConflictResolution } from '@kinetic/core';
 
@@ -881,6 +882,41 @@ describe('Apple Santé : règles de fusion', () => {
       { ancestor: DEL },
     );
     expect([...(valueOf(r) as string[])].sort()).toEqual(['2026-12-01', '2026-12-03']);
+  });
+
+  it('Health Connect et Garmin : jours avec `by` en newest(at) ; activités en union, une ligne affichée', () => {
+    const a = { '2026-12-07': { steps: 9000, by: 'hc', at: '2026-12-07T20:00:00Z' } };
+    const b = { '2026-12-07': { steps: 9100, rhr: 55, by: 'garmin', at: '2026-12-07T21:00:00Z' } };
+    const days = resolve(STORAGE_KEYS.HEALTH_DAYS, alive(a), alive(b), { ancestor: DEL });
+    expect(valueOf(days)).toEqual(b);
+    const hc = { id: 'hc:abc', start: '2026-12-06T07:00', end: '2026-12-06T07:42', type: 'course' };
+    const garmin = {
+      id: 'garmin:123',
+      start: '2026-12-06T07:01',
+      end: '2026-12-06T07:43',
+      type: 'course',
+      km: 6.1,
+    };
+    const acts = resolve(STORAGE_KEYS.HEALTH_ACTIVITIES, alive([hc]), alive([garmin]), {
+      ancestor: DEL,
+    });
+    const merged = valueOf(acts) as Array<{ id: string }>;
+    expect(merged.map((x) => x.id).sort()).toEqual(['garmin:123', 'hc:abc']);
+    // Dédoublonnage à l'affichage : résiste à la fusion de deux appareils.
+    expect(activityRows(merged, new Date(2026, 11, 7, 20, 0)).map((r) => r.id)).toEqual([
+      'garmin:123',
+    ]);
+  });
+
+  it('pesées Health Connect ou Garmin : la saisie manuelle gagne aussi', () => {
+    const manual = { date: '2026-12-07', weight: 80, updatedAt: '2026-12-07T07:00:00Z' };
+    for (const source of ['hc', 'garmin']) {
+      const imported = { date: '2026-12-07', weight: 79.4, source, healthAt: '2026-12-07T08:30' };
+      const r = resolve(STORAGE_KEYS.BODYWEIGHT_ENTRIES, alive([imported]), alive([manual]), {
+        ancestor: DEL,
+      });
+      expect(valueOf(r)).toEqual([manual]);
+    }
   });
 
   describe('pesée manuelle contre pesée Santé du même jour : la manuelle gagne', () => {

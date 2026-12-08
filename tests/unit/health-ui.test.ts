@@ -497,12 +497,17 @@ describe('gabarits', () => {
   it('Récupération : cartes sous l’hôte, mention fixe sur les séances de muscu', () => {
     expect(vitaliteHtml).toMatch(/<template x-if="ready">\s*<div x-data="healthVitals">/);
     expect(vitaliteHtml).toContain('Ces activités ne comptent pas dans tes séances de muscu.');
+    // Note neutre : Android (Health Connect) et Garmin aussi, plus « Apple Santé » en dur.
+    expect(vitaliteHtml).toContain('Données importées de ta montre.');
+    expect(vitaliteHtml).not.toMatch(/Données d.Apple Santé/);
     // Légende des chiffres de chaque jour.
     expect(vitaliteHtml).toContain('pas · kcal actives · min d’exercice');
   });
 
-  it('Pesées et Séances : étiquette « Santé », texte par x-text seulement', () => {
-    expect(bodyHtml).toContain(`x-show="entry.source === 'sante'" class="k-badge">Santé</span>`);
+  it('Pesées et Séances : étiquette de la source (Santé, Health Connect, Garmin), x-text seulement', () => {
+    expect(bodyHtml).toContain(
+      `<span x-show="sourceBadge(entry)" class="k-badge" x-text="sourceBadge(entry)"></span>`,
+    );
     expect(bodyHtml).toContain('elle devient une saisie à toi');
     // Mode Modifier (390 px) : la date ne se coupe plus (« 7 / déc. »), l'étiquette passe dessous.
     expect(bodyHtml).toContain(

@@ -27,7 +27,6 @@ import {
   HEALTH_SHORTCUT_NAME,
   HEALTH_WEIGHT_SHORTCUT_NAME,
   STORAGE_KEYS,
-  applyHealthImport,
   buildImportRequest,
   buildWeightRequest,
   healthLinkNonce,
@@ -37,13 +36,13 @@ import {
   shortcutRunUrl,
   weightSendNeeded,
   type HealthPendingLaunch,
-  type StorageWrite,
 } from '@kinetic/core';
 import { getDeps } from '../deps';
 import { loadSessions } from './training/storage';
 import { notify } from './notify';
 import { healthShortcutsAvailable, testIphone } from './health-shortcut-gate';
 import { healthEnabled, healthPlatform } from './health';
+import { healthImported, importParts, plural, storeHealthImport } from './health-store';
 
 export { healthShortcutsAvailable };
 
@@ -255,8 +254,6 @@ export interface HealthImportOutcome {
   changes: number;
 }
 
-const plural = (n: number, word: string): string => `${n} ${word}${n > 1 ? 's' : ''}`;
-
 export interface ImportSummary {
   changes: number;
   /** Jours avec des mesures du jour (pas, énergie, sommeil, cœur). */
@@ -275,17 +272,12 @@ export interface ImportSummary {
  */
 export function importMessage(s: ImportSummary): string {
   if (s.received === 0 && s.rejected === 0) return HEALTH_NO_DATA_MESSAGE;
-  const parts = [
-    s.days > 0 ? plural(s.days, 'jour') : '',
-    s.weights > 0 ? plural(s.weights, 'pesée') : '',
-    s.sessions > 0 ? plural(s.sessions, 'séance') : '',
-    s.activities > 0 ? plural(s.activities, 'activité') : '',
-  ].filter((p) => p !== '');
+  const parts = importParts(s);
   const base =
     s.changes === 0
       ? 'Rien de nouveau dans Santé'
-      : parts.length > 0
-        ? `Santé importée : ${parts.join(', ')}`
+      : parts !== ''
+        ? `Santé importée : ${parts}`
         : 'Santé importée';
   return s.rejected > 0
     ? `${base} (${plural(s.rejected, 'valeur')} ignorée${s.rejected > 1 ? 's' : ''})`
@@ -320,41 +312,8 @@ export async function importHealthLink(
     importAttemptDone(true);
     return { ok: false, changes: 0 };
   }
-  const deps = await getDeps();
-  const K = STORAGE_KEYS;
   try {
-    const [days, weights, dismissed, metrics, activities, sessions] = await Promise.all([
-      deps.storage.get<unknown>(K.HEALTH_DAYS),
-      deps.storage.get<unknown>(K.BODYWEIGHT_ENTRIES),
-      deps.storage.get<unknown>(K.HEALTH_DISMISSED_WEIGHTS),
-      deps.storage.get<unknown>(K.HEALTH_SESSION_METRICS),
-      deps.storage.get<unknown>(K.HEALTH_ACTIVITIES),
-      loadSessions(deps.storage),
-    ]);
-    const result = applyHealthImport(
-      {
-        days,
-        weights: Array.isArray(weights)
-          ? (weights as Array<{ date: string }>).filter(
-              (w) => !!w && typeof w === 'object' && typeof w.date === 'string',
-            )
-          : [],
-        dismissed,
-        metrics,
-        activities,
-        sessions,
-      },
-      parsed.data,
-      now,
-    );
-    const writes: StorageWrite[] = [];
-    if (result.changed.days) writes.push({ key: K.HEALTH_DAYS, value: result.days });
-    if (result.changed.weights) writes.push({ key: K.BODYWEIGHT_ENTRIES, value: result.weights });
-    if (result.changed.metrics)
-      writes.push({ key: K.HEALTH_SESSION_METRICS, value: result.metrics });
-    if (result.changed.activities)
-      writes.push({ key: K.HEALTH_ACTIVITIES, value: result.activities });
-    if (writes.length > 0) await deps.storage.setMany(writes);
+    const result = await storeHealthImport(parsed.data, 'sante', now);
     // Santé n'a rien donné (accès refusé) : « Dernier import » n'avance pas.
     const empty = parsed.received === 0 && parsed.rejected === 0;
     if (!empty) writeIso(STORAGE_KEYS.HEALTH_LAST_IMPORT, now);
@@ -374,9 +333,7 @@ export async function importHealthLink(
     // Santé n'a rien donné (accès refusé) : essai échoué pour le Profil.
     importAttemptDone(empty);
     // Page Poids ouverte : pesées relues (bodyweight.page.ts).
-    window.dispatchEvent(
-      new CustomEvent(K.EVENT_HEALTH_IMPORTED, { detail: { changes: result.changes } }),
-    );
+    healthImported(result.changes);
     // Routine : tâches pas et sommeil relues tout de suite.
     const alpine = (window as { Alpine?: { store(name: string): unknown } }).Alpine;
     void (

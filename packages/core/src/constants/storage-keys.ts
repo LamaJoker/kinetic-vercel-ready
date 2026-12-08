@@ -242,6 +242,8 @@ export const STORAGE_KEYS = {
   HEALTH_PENDING: 'kinetic:health:pending' as const,
   /** localStorage : tâches pas / sommeil décochées à la main { day, ids } (plus validées par Santé ce jour-là). */
   HEALTH_AUTO_OFF: 'kinetic:health:auto-off' as const,
+  /** localStorage, propre à l'appareil : import Health Connect { lastImport?, lastAttempt? } (ISO). */
+  HEALTH_HC_STATE: 'kinetic:health:hc-state' as const,
   DAILY_LOG: (date: string) => `kinetic:dailyLog:${date}` as const,
   PWA_INSTALL_DISMISSED: 'kinetic:pwa:install-dismissed' as const, // localStorage, timestamp du dernier dismiss
   PROGRESS_PHOTOS: 'kinetic:progress-photos' as const, // IDB, blobs photos compressés

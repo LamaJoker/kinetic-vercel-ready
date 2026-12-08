@@ -2,6 +2,8 @@
  * Health Connect (application Android) et Apple Santé (IPA d'essai iPhone) : enregistre
  * les pesées et lit les pas et le sommeil pour valider automatiquement les tâches
  * correspondantes de la routine. Sans effet sur le web ni dans l'IPA iPhone normale.
+ * Android lit aussi le cœur, l'énergie, les pesées et les activités d'autres apps (Garmin
+ * Connect…) : import à la demande, lib/health-connect-import.ts.
  */
 import { Capacitor } from '@capacitor/core';
 import { STORAGE_KEYS, localDayDate } from '@kinetic/core';
@@ -10,8 +12,21 @@ import type { HealthDataType, HealthSample } from '@capgo/capacitor-health';
 export const STEPS_GOAL = 8000;
 export const SLEEP_GOAL_MIN = 7 * 60;
 
+/** iPhone (IPA d'essai HealthKit) : inchangé, pas de nouvelle feuille d'autorisation. */
 const READ: HealthDataType[] = ['steps', 'sleep'];
-const WRITE: HealthDataType[] = ['weight', 'bodyFat'];
+/** Android : aussi le cœur, l'énergie, les pesées d'autres apps et les séances (Garmin…). */
+export const READ_ANDROID: HealthDataType[] = [
+  ...READ,
+  'restingHeartRate',
+  'heartRateVariability',
+  'heartRate',
+  'calories',
+  'distance', // distance des séances (queryWorkouts)
+  'weight',
+  'bodyFat',
+  'workouts',
+];
+export const WRITE: HealthDataType[] = ['weight', 'bodyFat'];
 
 export interface HealthToday {
   steps: number | null;
@@ -24,7 +39,7 @@ export interface HealthToday {
  * `.then` que la résolution d'une promesse lui demande — d'où « "Health.then()" is not
  * implemented on android » et chaque appel Health Connect en échec (vu au test Android).
  */
-async function loadPlugin(): Promise<{
+export async function loadPlugin(): Promise<{
   health: (typeof import('@capgo/capacitor-health'))['Health'];
 }> {
   const { Health } = await import('@capgo/capacitor-health');
@@ -88,13 +103,17 @@ export async function enableHealth(): Promise<boolean> {
   try {
     const status = await (
       await loadPlugin()
-    ).health.requestAuthorization({ read: READ, write: WRITE });
+    ).health.requestAuthorization({
+      read: platform === 'android' ? READ_ANDROID : READ,
+      write: WRITE,
+    });
     const granted =
       platform === 'ios' || status.readAuthorized.length + status.writeAuthorized.length > 0;
     setHealthEnabled(granted);
     return granted;
-  } catch (err) {
-    console.warn('[health] authorization failed:', err);
+  } catch {
+    // Jamais l'objet d'erreur natif (il peut citer des données de santé).
+    console.warn('[health] authorization failed');
     setHealthEnabled(false);
     return false;
   }
@@ -148,8 +167,8 @@ export async function writeBodyweight(
         endDate: at,
       });
     }
-  } catch (err) {
-    console.warn('[health] weight write failed:', err);
+  } catch {
+    console.warn('[health] weight write failed');
   }
 }
 
@@ -218,8 +237,8 @@ export async function readHealthToday(now: Date = new Date()): Promise<HealthTod
     // iPhone : lecture refusée dans Santé = liste vide sans erreur → rien, pas un faux 0.
     if (platform !== 'ios' || samples.length > 0)
       steps = Math.round(samples.reduce((sum, sample) => sum + sample.value, 0));
-  } catch (err) {
-    console.warn('[health] steps read failed:', err);
+  } catch {
+    console.warn('[health] steps read failed');
   }
 
   let sleep: number | null = null;
@@ -236,8 +255,8 @@ export async function readHealthToday(now: Date = new Date()): Promise<HealthTod
     if (platform === 'ios') sleep = unionSleepMinutes(nights);
     else if (nights.length > 0)
       sleep = Math.round(nights.reduce((sum, s) => sum + sleepMinutes(s), 0));
-  } catch (err) {
-    console.warn('[health] sleep read failed:', err);
+  } catch {
+    console.warn('[health] sleep read failed');
   }
 
   return { steps, sleepMinutes: sleep };

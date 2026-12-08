@@ -168,7 +168,7 @@ export const SYNC_MERGE_RULES: readonly SyncMergeRule[] = /* @__PURE__ */ (() =>
   exact(
     K.HEALTH_ACTIVITIES,
     byId('start', 'desc'),
-    'Activités importées de Santé (id = sante:début:type) : union, les plus récentes en tête.',
+    'Activités importées (id = sante:début:type, hc:… ou garmin:…) : union, les plus récentes en tête.',
   ),
   exact(K.VITALITE_CUSTOM_TASKS, byId(), 'Tâches perso (id).'),
   exact(K.VITALITE_TASKS, byId(), 'Définition des tâches (id).'),
@@ -190,7 +190,7 @@ export const SYNC_MERGE_RULES: readonly SyncMergeRule[] = /* @__PURE__ */ (() =>
   exact(
     K.HEALTH_DISMISSED_WEIGHTS,
     SET,
-    'Jours de pesée supprimés : jamais réimportés de Santé, sur aucun appareil.',
+    'Jours de pesée supprimés : jamais réimportés (Santé, Health Connect), sur aucun appareil.',
   ),
   exact(K.COMPLETED_KEYS, SET, 'Clés d’idempotence : ensemble.'),
   exact(K.AWARDED_IDS, SET, 'Bonus déjà accordés : ensemble.'),
@@ -203,12 +203,12 @@ export const SYNC_MERGE_RULES: readonly SyncMergeRule[] = /* @__PURE__ */ (() =>
   exact(
     K.HEALTH_DAYS,
     { kind: 'map', entry: { kind: 'newest', stamp: 'at' } },
-    'Données Santé par jour : le plus récent (champ at) gagne pour un même jour.',
+    'Données santé par jour (Santé, Health Connect) : le plus récent (champ at) gagne pour un même jour.',
   ),
   exact(
     K.HEALTH_SESSION_METRICS,
     { kind: 'map', entry: { kind: 'newest', stamp: 'at' } },
-    'Mesures Santé par séance (à part de la séance : pas de copie « (conflit) ») : la plus récente gagne.',
+    'Mesures de la montre par séance (à part de la séance : pas de copie « (conflit) ») : la plus récente gagne.',
   ),
   exact(
     K.WELLNESS_CHECKINS,

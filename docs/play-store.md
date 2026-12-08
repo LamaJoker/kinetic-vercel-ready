@@ -91,6 +91,17 @@ Les captures utilisent les données de démonstration de l'application.
 **Annonces** : l'application ne contient pas d'annonces.
 **Application de santé** : déclarer « Fitness » ; pas de fonction médicale.
 
+**Health Connect** (Play Console › Contenu de l'app › Health Connect) : déclarer chaque
+type lu ou écrit, avec sa justification.
+
+| Permission                                      | Justification                                                        |
+| ----------------------------------------------- | -------------------------------------------------------------------- |
+| Pas, sommeil (lecture)                          | cocher les tâches « 8 000 pas » et « Dormir 7 h » de la routine      |
+| Poids, masse grasse (lecture, écriture)         | enregistrer les pesées ; relire celles d'une balance ou d'une montre |
+| FC au repos, VFC (lecture)                      | carte « Cœur et récupération »                                       |
+| Fréquence cardiaque, calories actives (lecture) | énergie et FC moyenne d'une séance de musculation                    |
+| Séances d'exercice, distance (lecture)          | journal « Activités » (course, vélo, natation…)                      |
+
 ## Vérifications sur un vrai téléphone avant l'envoi
 
 - [ ] Installation de l'APK de publication, premier lancement, démonstration

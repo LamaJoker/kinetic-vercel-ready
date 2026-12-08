@@ -399,6 +399,8 @@ export const LAZY_CORE_COMPANIONS: Record<string, string> = {
   'domain/exercise-muscles.domain': 'domain/muscle-map.domain',
   // mesures de la montre sur une séance (Apple Santé) — avec l'historique (Séances)
   'domain/health-session.domain': 'domain/session-history.domain',
+  // Health Connect élargi (Android : pesées, activités, cœur) — avec l'import Santé commun
+  'domain/hc-import.domain': 'domain/health-import.domain',
 };
 
 /** Modules de lib/ importés au démarrage ET par un lot à la demande (voir manualChunks). */

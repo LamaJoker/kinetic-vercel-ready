@@ -13,6 +13,7 @@ import { syncWidget } from '../lib/widget';
 import { syncRoutineReminder } from '../lib/reminders';
 import { readHealthToday, SLEEP_GOAL_MIN, STEPS_GOAL } from '../lib/health';
 import { healthShortcutsAvailable } from '../lib/health-shortcut-gate';
+import { deviceHealthDue } from '../lib/device-health-gate';
 import { hapticSuccess } from '../lib/haptics';
 import { announceLevelUp, celebrate, highestLevelUp, routineCelebration } from '../lib/celebration';
 import { notify } from '../lib/notify';
@@ -676,7 +677,12 @@ export function vitaliteStore() {
      * Lit Health Connect (ou, sur iPhone, les données importées par le raccourci Santé) et
      * valide les tâches pas / sommeil quand l'objectif est atteint.
      */
-    async syncHealth(): Promise<void> {
+    async syncHealth(opts?: { noAuto?: boolean }): Promise<void> {
+      // Android : import Health Connect élargi (pesées, activités, cœur), au plus toutes les 2 h.
+      if (!opts?.noAuto && deviceHealthDue(new Date()))
+        void import('../lib/device-health')
+          .then((m) => m.deviceHealthSync({ manual: false }))
+          .catch(() => undefined);
       let { steps, sleepMinutes } = await readHealthToday();
       // iPhone : données importées par le raccourci Santé (et import automatique si c'est l'heure).
       if (healthShortcutsAvailable()) {

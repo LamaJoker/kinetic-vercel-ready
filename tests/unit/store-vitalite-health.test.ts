@@ -15,6 +15,12 @@ vi.mock('../../apps/web/src/lib/health-shortcut.js', async (orig) => ({
   ...(await orig<typeof import('../../apps/web/src/lib/health-shortcut.js')>()),
   shortcutHealthToday: vi.fn(),
 }));
+// Android : import Health Connect élargi (garde du démarrage et module à la demande simulés).
+const device = vi.hoisted(() => ({ due: false, sync: vi.fn(async () => undefined) }));
+vi.mock('../../apps/web/src/lib/device-health-gate.js', () => ({
+  deviceHealthDue: () => device.due,
+}));
+vi.mock('../../apps/web/src/lib/device-health.js', () => ({ deviceHealthSync: device.sync }));
 // Décocher une tâche : seul le retrait des XP est simulé.
 vi.mock('@kinetic/core', async (orig) => ({
   ...(await orig<typeof import('@kinetic/core')>()),
@@ -64,6 +70,28 @@ describe('vitalité × Health Connect', () => {
     await store.syncHealth();
     expect(complete).toHaveBeenLastCalledWith('sleep-routine', false);
     expect(complete).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('vitalité × import Health Connect élargi (Android)', () => {
+  beforeEach(() => {
+    vi.mocked(getDeps).mockResolvedValue({} as never);
+    vi.mocked(readHealthToday).mockResolvedValue({ steps: null, sleepMinutes: null });
+    device.sync.mockClear();
+  });
+  afterEach(() => {
+    device.due = false;
+  });
+
+  it('lancé seulement si la garde le juge dû, jamais avec noAuto (pas de boucle)', async () => {
+    const store = vitaliteStore();
+    await store.syncHealth();
+    await vi.waitFor(() => expect(device.sync).not.toHaveBeenCalled());
+    device.due = true;
+    await store.syncHealth({ noAuto: true });
+    expect(device.sync).not.toHaveBeenCalled();
+    await store.syncHealth();
+    await vi.waitFor(() => expect(device.sync).toHaveBeenCalledWith({ manual: false }));
   });
 });
 

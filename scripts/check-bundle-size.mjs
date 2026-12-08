@@ -132,7 +132,30 @@ export const BUDGETS = {
   // clairs (accès à Santé, raccourci trop ancien, « installe d'abord le raccourci »). Le
   // contrôle des délais a été mis en commun (−90 o). JS initial inchangé (121,8).
   // Gabarits : 122 716 / 122 880 o (non relevé).
-  totalJsGzip: 439 * 1024,
+  // Décembre 2026 : relevé de 439 à 443 KiB (dépassement réel : 453 208 o pour 449 536 ;
+  // avant le lot : 448 607 o, soit 929 o de marge) pour Garmin, lot G1 (Health Connect élargi,
+  // Android) : +4 601 o gzip, tous hors démarrage sauf 265 — lot « core-health-import »
+  // (7,00 → 8,53 KiB : lecture bornée des réponses Health Connect, pesées de Kinetic
+  // ignorées, priorité garmin > hc > sante pour les jours, pesées, mesures de séance et
+  // activités, dédoublonnage des activités, km), lib/device-health + health-connect-import
+  // (+1,86 KiB, Android seulement : lectures isolées, fenêtres des séances, permissions sans
+  // feuille, anti-boucle, verrou), lib/health-store (+0,71 KiB, écriture commune sortie de
+  // health-shortcut qui perd 0,32 KiB), Profil (+0,46 KiB : « Autoriser les nouvelles
+  // données », « Importer maintenant »), Pesées (+0,09 KiB : source affichée). Économies :
+  // l'orchestrateur et l'import Health Connect partagent un lot, la table des sources sert
+  // aux trois sources, aucune table de bornes dupliquée. JS initial : +265 o (122,0 : garde
+  // de 2 h, permissions Android, clé d'état). Gabarits : 122 771 / 122 880 o (non relevé).
+  // Le lot G2 (API Garmin) devra relever encore (~ +4 KiB estimés).
+  // Puis relevé de 443 à 444 KiB (dépassement réel : 453 947 o pour 453 632) par les
+  // correctifs des relectures du lot G1 : +738 o gzip, tous hors démarrage — guide « Relier
+  // ta montre Garmin » (texte dans profile.page, ~ +200 o, pour ne pas dépasser les
+  // gabarits : 122 875 / 122 880 o), totaux par jour justes au changement d'heure
+  // (dayRanges), panne totale distinguée d'un Health Connect vide, message d'un toucher
+  // pendant un import automatique, FC des activités et des séances gardée d'un import à
+  // l'autre, « Ouvrir Health Connect » / « Import en cours… », « Dernier import » relu après
+  // un import automatique. Économies : guide en un seul
+  // x-text (−50 o de gabarit), import du Profil mis en commun (−16 o), chevron retiré.
+  totalJsGzip: 444 * 1024,
   // Gabarits de pages (.txt) : relevé de 100 à 120 KiB en décembre 2026 (accord explicite
   // de l'utilisateur) pour les pages Amis / Ami et la section « Amis et partage » du Profil
   // (~6,6 KiB gzip) ; téléchargés à l'affichage, hors démarrage. Avant : 98,6 / 100.

@@ -68,6 +68,15 @@ import {
 const IOS_HEALTH_ACCESS = 'app Santé › ta photo › Apps › Kinetic';
 /** Messages Santé iPhone à lire ou retenir : plus longs que le toast habituel. */
 const IOS_HEALTH_TOAST_MS = 10000;
+/**
+ * Android : relier une montre Garmin (Garmin Connect → Health Connect). Menus de Garmin
+ * Connect à revérifier à chaque refonte de l'app Garmin.
+ */
+const HC_GARMIN_GUIDE =
+  '1. Ouvre Garmin Connect › Plus › Paramètres › Applications connectées › Health Connect.\n' +
+  '2. Active le partage et coche tout : pas, sommeil, cœur, poids, activités.\n' +
+  '3. Reviens ici et touche « Importer maintenant ».\n' +
+  'Body Battery, stress et variabilité cardiaque ne passent pas par Health Connect : bientôt avec ta clé Garmin.';
 
 /** Période du bilan PDF (REPORT_PERIODS, @kinetic/core). */
 type PdfPeriod = ReportPeriodKey;
@@ -294,6 +303,13 @@ export function profile() {
     guestBusy: false,
     healthState: 'unsupported' as 'unsupported' | 'not-installed' | 'available',
     healthOn: false,
+    /** Android : nouvelles permissions Health Connect manquantes, demande déjà faite, import en cours. */
+    hcMissing: 0,
+    hcAsked: false,
+    hcBusy: false,
+    hcLastLabel: '',
+    hcGuide: HC_GARMIN_GUIDE,
+    _onHcImport: null as (() => void) | null,
     /** Section « Apple Santé (via Raccourcis) » chargée (iPhone seulement). */
     shortcutsReady: false,
     themeMode: 'dark' as ThemeMode,
@@ -471,6 +487,8 @@ export function profile() {
         this.widgetPinSupported = await canPinWidget();
         this.healthState = await healthAvailability();
         this.healthOn = this.healthState === 'available' && healthEnabled();
+        void this._loadHc();
+        this._watchHc();
         this.themeMode = getThemeMode();
         this.density = getDisplayDensity();
         this.textSize = getTextSizePref();
@@ -547,6 +565,95 @@ export function profile() {
       return healthPlatform() === 'ios' ? 'Apple Santé' : 'Health Connect';
     },
 
+    /** Sous-titre de l'interrupteur (l'IPA d'essai iPhone ne lit que les pas et le sommeil). */
+    get healthHint(): string {
+      return healthPlatform() === 'android'
+        ? 'Enregistre tes pesées, lit tes pas, ton sommeil, ton cœur et tes activités'
+        : 'Enregistre tes pesées, lit tes pas et ton sommeil pour cocher la routine';
+    },
+
+    /** Android, Health Connect activé : import et nouvelles permissions. */
+    get hcExtra(): boolean {
+      return this.healthOn && healthPlatform() === 'android';
+    },
+    get hcNeedsPerms(): boolean {
+      return this.hcExtra && this.hcMissing > 0;
+    },
+    /** Après un refus, Android ne montre plus la feuille : la ligne ouvre Health Connect. */
+    get hcPermsTitle(): string {
+      return this.hcAsked ? 'Ouvrir Health Connect' : 'Autoriser les nouvelles données';
+    },
+    get hcPermsHint(): string {
+      return this.hcAsked
+        ? 'Ouvre Health Connect › Autorisations des applis › Kinetic et active tout'
+        : 'Ton cœur au repos, tes activités, tes pesées Garmin et tes calories';
+    },
+    get hcImportHint(): string {
+      return this.hcBusy ? 'Import en cours…' : this.hcLastLabel;
+    },
+
+    /** Android : un import automatique (ouverture de l'app) met à jour « Dernier import ». */
+    _watchHc(): void {
+      if (healthPlatform() !== 'android' || this._onHcImport) return;
+      this._onHcImport = () => void this._loadHc();
+      window.addEventListener(STORAGE_KEYS.EVENT_HEALTH_IMPORTED, this._onHcImport);
+    },
+
+    destroy(): void {
+      if (this._onHcImport)
+        window.removeEventListener(STORAGE_KEYS.EVENT_HEALTH_IMPORTED, this._onHcImport);
+      this._onHcImport = null;
+    },
+
+    /** Permissions manquantes (sans feuille) et dernier import, chargés à la demande. */
+    async _loadHc(): Promise<void> {
+      if (!this.hcExtra) return;
+      try {
+        const st = await (await import('../lib/device-health')).hcProfileState();
+        this.hcMissing = st.missing;
+        this.hcLastLabel = st.label;
+      } catch {
+        /* module indisponible : lignes masquées */
+      }
+    },
+
+    /**
+     * « Autoriser les nouvelles données » : la feuille Health Connect, sur un toucher seulement.
+     * Encore refusé : Android ne la montre plus, on ouvre les réglages de Health Connect.
+     */
+    async askHcPerms(): Promise<void> {
+      if (this.hcAsked) {
+        await openHealthSettings();
+        return;
+      }
+      const missing = await (await import('../lib/device-health')).requestHcPermissions();
+      this.hcMissing = missing.length;
+      if (missing.length === 0) {
+        await this.importHc();
+        return;
+      }
+      this.hcAsked = true;
+      notify('info', `${this.hcPermsHint}.`);
+    },
+
+    /**
+     * « Importer maintenant » (sans délai minimal) ; bouton inactif pendant l'import.
+     * `manual = false` : juste après l'activation, attend le premier import (lancé par la
+     * routine, même verrou) pour mettre à jour « Dernier import » sans recharger la page.
+     */
+    async importHc(manual = true): Promise<void> {
+      if (this.hcBusy) return;
+      this.hcBusy = true;
+      try {
+        await (await import('../lib/device-health')).deviceHealthSync({ manual });
+        await this._loadHc();
+      } catch {
+        /* message déjà affiché par l'import */
+      } finally {
+        this.hcBusy = false;
+      }
+    },
+
     /** `event` : le `change` de la case, recalée sur l'état réel en fin d'appel. */
     async toggleHealth(event?: Event): Promise<void> {
       await this._toggleHealth();
@@ -568,7 +675,9 @@ export function profile() {
       this.healthOn = await enableHealth();
       const ios = healthPlatform() === 'ios';
       if (this.healthOn) {
+        // Android : premier import Health Connect lancé par la routine (lib/device-health).
         void (Alpine.store('vitalite') as { syncHealth(): Promise<void> }).syncHealth();
+        if (healthPlatform() === 'android') void this._loadHc().then(() => this.importHc(false));
         // HealthKit ne dit jamais si la lecture est permise : chemin pour vérifier.
         if (ios)
           notify(

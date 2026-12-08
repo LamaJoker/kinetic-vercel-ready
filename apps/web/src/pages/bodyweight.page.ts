@@ -38,10 +38,15 @@ interface BodyweightEntry {
   note: string | null;
   /** Date de modification (fusion de la synchro : la plus récente l'emporte). */
   updatedAt?: string;
-  /** 'sante' : importée d'Apple Santé (sans updatedAt). Une modification la rend manuelle. */
+  /**
+   * Pesée importée (sans updatedAt) : 'sante' (Apple Santé), 'hc' (Health Connect), 'garmin'.
+   * Une modification la rend manuelle.
+   */
   source?: string;
   healthAt?: string;
 }
+
+const SOURCE_LABELS = { sante: 'Santé', hc: 'Health Connect', garmin: 'Garmin' } as const;
 
 /** Tracé lissé (lib/smooth-path.ts), partagé avec l'historique nutrition. */
 export { smoothPath };
@@ -185,11 +190,17 @@ export function bodyweight() {
       return latestByDate(this.entries);
     },
 
-    /** « 15,2 % de masse grasse saisie », ou « (Santé) » pour une pesée importée. */
+    /** « 15,2 % de masse grasse saisie », ou « (Garmin) » pour une pesée importée. */
     get bodyFatLabel(): string {
       const e = this.latest;
       const pct = loc((e?.bodyFatPct ?? 0).toFixed(1));
-      return `${pct} % de masse grasse ${e?.source === 'sante' ? '(Santé)' : 'saisie'}`;
+      const src = this.sourceBadge(e);
+      return `${pct} % de masse grasse ${src ? `(${src})` : 'saisie'}`;
+    },
+    /** Source d'une pesée importée (« Santé », « Health Connect », « Garmin »), '' si saisie. */
+    sourceBadge(e: BodyweightEntry | null | undefined): string {
+      const s = e?.source;
+      return s === 'sante' || s === 'hc' || s === 'garmin' ? SOURCE_LABELS[s] : '';
     },
 
     get maxDate(): string {
@@ -279,9 +290,9 @@ export function bodyweight() {
         ? `Une pesée existe déjà le ${this.formatDate(t.date)} (${loc(t.weight.toFixed(1))} kg). La remplacer ? Les autres jours ne changent pas.`
         : '';
     },
-    /** Pesée importée d'Apple Santé en cours de modification (elle devient manuelle). */
+    /** Pesée importée (Santé, Health Connect, Garmin) en cours de modification : devient manuelle. */
     get editingFromHealth(): boolean {
-      return this.entries.some((e) => e.date === this.editingDate && e.source === 'sante');
+      return this.entries.some((e) => e.date === this.editingDate && !!this.sourceBadge(e));
     },
     get formTitle(): string {
       return this.editingDate ? 'Modifier la pesée' : 'Nouvelle pesée';

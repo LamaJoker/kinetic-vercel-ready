@@ -170,6 +170,17 @@ describe('readHealthToday', () => {
     health.queryAggregated.mockRejectedValueOnce(new Error('denied'));
     health.readSamples.mockResolvedValueOnce({ samples: [] });
     expect(await readHealthToday(now)).toEqual({ steps: null, sleepMinutes: null });
+    // Message fixe : jamais l'objet d'erreur natif dans les journaux.
+    health.queryAggregated.mockResolvedValueOnce({ samples: [] });
+    health.readSamples.mockRejectedValueOnce(new Error('sommeil 7 h 12'));
+    await readHealthToday(now);
+    health.saveSample.mockRejectedValueOnce(new Error('poids 80,2 kg'));
+    await writeBodyweight(80.2);
+    health.requestAuthorization.mockRejectedValueOnce(new Error('boom 80,2'));
+    await enableHealth();
+    expect(warn.mock.calls.length).toBeGreaterThanOrEqual(4);
+    for (const call of warn.mock.calls) expect(call.every((a) => typeof a === 'string')).toBe(true);
+    expect(JSON.stringify(warn.mock.calls)).not.toMatch(/denied|7 h 12|80,2/);
     warn.mockRestore();
   });
 });
