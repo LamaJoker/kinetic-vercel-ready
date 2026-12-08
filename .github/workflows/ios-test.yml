@@ -18,6 +18,9 @@ env:
 jobs:
   simulator:
     runs-on: macos-15
+    # Si GitHub n'a aucun Mac libre, la tâche est annulée au bout de 15 min (« not acquired
+    # by Runner ») : c'est de la capacité, pas un échec de l'app. Pour relancer, pousser
+    # une modification de ce fichier, de apps/web/** ou de tests/ios/**.
     # Une seule tâche Mac à la fois : en parallèle, elles attendaient toutes une
     # machine et GitHub les annulait au bout de 15 minutes.
     concurrency:
