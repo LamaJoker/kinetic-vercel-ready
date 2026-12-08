@@ -2550,11 +2550,8 @@
                           x-show="s.durationMin"
                           x-text="$num.loc(s.durationMin + ' min')"
                         ></span>
-                        <span x-show="s.caloriesKcal" class="mx-1">·</span>
-                        <span
-                          x-show="s.caloriesKcal"
-                          x-text="'~' + s.caloriesKcal + ' kcal'"
-                        ></span>
+                        <span x-show="sessionKcal(s)" class="mx-1">·</span>
+                        <span x-show="sessionKcal(s)" x-text="sessionKcal(s)"></span>
                       </p>
                     </div>
                     <!-- Tonnage en grand chiffre -->
@@ -2596,6 +2593,15 @@
                       x-text="formatTime(s.startedAt) + (s.endedAt ? ' → ' + formatTime(s.endedAt) : '')"
                     ></span>
                   </div>
+
+                  <!-- Mesures de la montre (Apple Santé) : à la place de l'estimation -->
+                  <p
+                    x-show="watchLabel(s)"
+                    class="mb-3 flex items-center gap-2 text-sm text-white tabular-nums"
+                  >
+                    <span class="k-badge">Santé</span>
+                    <span x-text="watchLabel(s)"></span>
+                  </p>
 
                   <!-- Modification : nom et date -->
                   <template x-if="isEditingSession(s.id)">

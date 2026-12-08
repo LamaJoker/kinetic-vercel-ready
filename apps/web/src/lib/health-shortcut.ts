@@ -101,7 +101,13 @@ export function lastHealthImportAt(): string | null {
 
 /** `import` : raccourci « Kinetic Santé » ; `weight` : envoi d'une pesée à Santé (lot C). */
 export type HealthLaunchKind = 'import' | 'weight';
-type PendingLaunches = Partial<Record<HealthLaunchKind, HealthPendingLaunch>>;
+/**
+ * `used` : jeton du lancement déjà revenu (un 2e retour du même lancement est ignoré) ;
+ * `failed` : ce retour était un échec (Profil : « Dernier essai : échoué »).
+ */
+type PendingLaunches = Partial<
+  Record<HealthLaunchKind, HealthPendingLaunch & { used?: string; failed?: boolean }>
+>;
 
 function readPending(): PendingLaunches {
   try {
@@ -148,10 +154,53 @@ export function takeHealthLaunch(kind: HealthLaunchKind, url: string, now: Date)
   );
   if (ok) {
     // Jeton consommé ; l'heure du lancement reste (anti-boucle de l'import automatique).
-    pending[kind] = { n: '', at: p!.at };
+    pending[kind] = { n: '', at: p!.at, used: p!.n };
     writePending(pending);
   }
   return ok;
+}
+
+/**
+ * Le lien est-il un 2e retour d'un lancement déjà revenu ? Le raccourci rouvre Kinetic par
+ * « Ouvrir les URL », puis Raccourcis appelle encore x-success ou x-error : ce doublon est
+ * ignoré sans message (le jeton n'est plus valable, mais ce n'est pas un lien étranger).
+ */
+export function healthLaunchAnswered(kind: HealthLaunchKind, url: string): boolean {
+  const used = readPending()[kind]?.used;
+  return typeof used === 'string' && used !== '' && healthLinkNonce(url) === used;
+}
+
+/**
+ * Dernier lancement de « Kinetic Santé » : date, retour reçu ou non (Profil : « Le
+ * raccourci n'a rien renvoyé »), retour en échec (« Dernier essai : échoué »).
+ */
+export function importLaunchState(): { at: string | null; answered: boolean; failed: boolean } {
+  const p = readPending().import;
+  return { at: lastLaunchAt(), answered: !!p && p.n === '', failed: p?.failed === true };
+}
+
+/** Prévient le Profil qu'un retour du raccourci vient d'être traité (réussi ou non). */
+export const HEALTH_ATTEMPT_EVENT = STORAGE_KEYS.EVENT_HEALTH_ATTEMPT;
+
+/** Retour du lancement d'import traité : échec retenu (ou non), puis le Profil est prévenu. */
+function importAttemptDone(failed: boolean): void {
+  const pending = readPending();
+  if (pending.import) {
+    pending.import.failed = failed;
+    writePending(pending);
+  }
+  window.dispatchEvent(new CustomEvent(HEALTH_ATTEMPT_EVENT));
+}
+
+/**
+ * Un import attend-il sa réponse (jeton non consommé, moins de 15 min) ? Sert à reconnaître
+ * un raccourci qui renvoie le lien sans le bon `n` (« [n] » resté tel quel, oublié).
+ */
+function importAwaited(now: Date): boolean {
+  const p = readPending().import;
+  return (
+    !!p && typeof p.n === 'string' && typeof p.at === 'string' && launchTokenValid(p.n, p, now)
+  );
 }
 
 // ─── Lancement du raccourci ──────────────────────────────────────────────────
@@ -201,17 +250,18 @@ const plural = (n: number, word: string): string => `${n} ${word}${n > 1 ? 's' :
 
 export interface ImportSummary {
   changes: number;
-  /** Jours couverts par les données reçues. */
+  /** Jours avec des mesures du jour (pas, énergie, sommeil, cœur). */
   days: number;
   weights: number;
   sessions: number;
+  activities: number;
   /** Éléments valides reçus (0 et rien de rejeté : Santé n'a rien donné). */
   received: number;
   rejected: number;
 }
 
 /**
- * Message de fin d'import : « Santé importée : 14 jours, 2 pesées, 1 séance »,
+ * Message de fin d'import : « Santé importée : 14 jours, 2 pesées, 1 séance, 2 activités »,
  * « Rien de nouveau dans Santé », ou l'absence de données (accès à Santé refusé).
  */
 export function importMessage(s: ImportSummary): string {
@@ -220,6 +270,7 @@ export function importMessage(s: ImportSummary): string {
     s.days > 0 ? plural(s.days, 'jour') : '',
     s.weights > 0 ? plural(s.weights, 'pesée') : '',
     s.sessions > 0 ? plural(s.sessions, 'séance') : '',
+    s.activities > 0 ? plural(s.activities, 'activité') : '',
   ].filter((p) => p !== '');
   const base =
     s.changes === 0
@@ -234,6 +285,9 @@ export function importMessage(s: ImportSummary): string {
 
 /** Lien sans le jeton du dernier lancement : rien n'est lu ni écrit. */
 export const HEALTH_EXPIRED_MESSAGE = "Lien Santé expiré. Relance l'import depuis Kinetic.";
+/** Lien sans `n` lisible pendant un import en attente : raccourci mal construit (rien écrit). */
+export const HEALTH_NO_CODE_MESSAGE =
+  "Le raccourci n'a pas renvoyé le code n. Vérifie la dernière étape du guide.";
 
 /**
  * Valide le lien du raccourci et écrit en UNE fois les clés modifiées. Rien n'est écrit si
@@ -245,12 +299,16 @@ export async function importHealthLink(
 ): Promise<HealthImportOutcome> {
   if (!healthShortcutsAvailable()) return { ok: false, changes: 0 };
   if (!takeHealthLaunch('import', url, now)) {
-    notify('error', HEALTH_EXPIRED_MESSAGE);
+    // Même refus dans tous les cas (rien n'est lu ni écrit) ; seul le message change.
+    if (healthLaunchAnswered('import', url)) return { ok: false, changes: 0 };
+    const noCode = healthLinkNonce(url) === null && importAwaited(now);
+    notify('error', noCode ? HEALTH_NO_CODE_MESSAGE : HEALTH_EXPIRED_MESSAGE);
     return { ok: false, changes: 0 };
   }
   const parsed = parseHealthPayload(url, now);
   if (!parsed.ok) {
     notify('error', parsed.message);
+    importAttemptDone(true);
     return { ok: false, changes: 0 };
   }
   const deps = await getDeps();
@@ -297,10 +355,13 @@ export async function importHealthLink(
         days: result.dayCount,
         weights: result.counts.weights,
         sessions: result.counts.sessions,
+        activities: result.counts.activities,
         received: parsed.received,
         rejected: parsed.rejected,
       }),
     );
+    // Santé n'a rien donné (accès refusé) : essai échoué pour le Profil.
+    importAttemptDone(parsed.received === 0 && parsed.rejected === 0);
     // Page Poids ouverte : pesées relues (bodyweight.page.ts).
     window.dispatchEvent(
       new CustomEvent(K.EVENT_HEALTH_IMPORTED, { detail: { changes: result.changes } }),
@@ -314,6 +375,7 @@ export async function importHealthLink(
   } catch (err) {
     console.warn('[health] import failed:', err);
     notify('error', 'Import Santé impossible. Réessaie.');
+    importAttemptDone(true);
     return { ok: false, changes: 0 };
   }
 }
@@ -339,6 +401,7 @@ export async function healthReturn(url: string, now: Date = new Date()): Promise
       `Le raccourci « ${HEALTH_SHORTCUT_NAME} » n'a pas marché. Vérifie qu'il est installé sous ce nom.`,
     );
   else if (url.startsWith(HEALTH_CANCEL_PREFIX)) notify('info', 'Import Santé annulé.');
+  importAttemptDone(true);
 }
 
 // ─── Import automatique ──────────────────────────────────────────────────────

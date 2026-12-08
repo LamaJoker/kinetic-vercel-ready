@@ -17,9 +17,9 @@ gratuit** et un outil d'installation gratuit, **AltStore** (le plus simple) ou
   Si le délai passe, Kinetic ne s'ouvre plus jusqu'au renouvellement ; **tes données
   restent sur le téléphone**.
 - Trois applications installées de cette façon au maximum.
-- Pas de widget (il demande un compte développeur payant). Apple Santé n'est pas dans
-  l'app normale : une **version d'essai** séparée permet de vérifier s'il fonctionne
-  avec ton compte (voir [Essai Apple Santé](#essai-apple-santé)).
+- Pas de widget (il demande un compte développeur payant). Pas d'accès direct à Apple
+  Santé non plus : Kinetic passe par l'app Raccourcis (voir
+  [Apple Santé via Raccourcis](#apple-santé-via-raccourcis)).
   Les rappels (routine, séance, bilan, sauvegarde) fonctionnent.
 
 > **AltStore PAL ne convient pas.** La version européenne d'AltStore (« PAL »),
@@ -62,7 +62,117 @@ façon : il remplace l'ancien et garde tes données.
 Pour renouveler la signature avant les 7 jours : ouvre AltStore → **My Apps** →
 **Refresh All**, avec l'ordinateur allumé (AltServer ouvert) sur le même Wi-Fi.
 
-## Essai Apple Santé
+## Apple Santé via Raccourcis
+
+Avec un compte Apple gratuit, AltStore retire l'accès direct à Santé (HealthKit). Kinetic
+passe donc par l'app **Raccourcis** d'Apple, qui, elle, a accès à Santé : Kinetic lance
+le raccourci **« Kinetic Santé »**, le raccourci lit Santé puis rouvre Kinetic avec les
+données dans le lien. Ça marche avec l'app normale (`kinetic-vX.Y.Z.ipa`).
+
+Ce qui est importé : pas, énergie active, minutes d'exercice, sommeil, FC au repos, VFC,
+poids, masse grasse, et l'énergie et la FC moyenne mesurées par la montre pendant tes
+séances Kinetic. Tout reste sur ton iPhone (et dans ta synchro si tu l'as activée).
+
+### Utiliser l'import
+
+1. Installe le raccourci (ci-dessous) avec le nom exact **Kinetic Santé**.
+2. Dans Kinetic : **Profil → Apple Santé (via Raccourcis) → Importer maintenant**.
+   Raccourcis s'ouvre un instant puis revient dans Kinetic.
+3. Au premier import, iOS demande trois accords :
+   - autoriser « Kinetic Santé » à **lire Santé** : coche tout ;
+   - autoriser Raccourcis à **ouvrir Kinetic** : « Toujours autoriser » ;
+   - selon ta version d'iOS, confirmer que Kinetic peut **lancer un raccourci**.
+4. Option **Importer chaque jour à l'ouverture** : Kinetic lance le raccourci tout seul à
+   la première ouverture de la journée (jamais pendant une séance).
+
+### Créer le raccourci (une seule fois)
+
+Compte 20 à 30 minutes. Les noms d'actions sont ceux de l'app Raccourcis en français ;
+tape-les dans la recherche des actions. Les dates doivent avoir **exactement** le format
+indiqué : sinon Kinetic les refuse (« valeurs ignorées »).
+
+1. **Raccourcis → +**, renomme le raccourci **Kinetic Santé** (accent compris).
+2. Ajoute **« Obtenir le dictionnaire »** avec, en entrée, **Entrée du raccourci**.
+   Kinetic y envoie `n` (le code du lancement), `jours` (14) et `seances` (les créneaux
+   de tes dernières séances, champs `debut` et `fin`, au format `2026-12-07 18:30`).
+3. **Pas** : ajoute **« Rechercher des échantillons de santé »** : type **Nombre de
+   pas**, **Date de début** dans les **14** derniers jours, **Regrouper par : Jour**.
+4. Ajoute **« Répéter avec chaque élément »** sur ces échantillons. Dans la boucle :
+   - **« Formater la date »** : la **Date de début** de l'élément, format
+     **Personnalisé** `yyyy-MM-dd` ;
+   - **« Texte »** : la date formatée, `_`, puis la **Valeur** de l'élément
+     (exemple : `2026-12-07_9100`).
+     Après la boucle : **« Combiner le texte »** des résultats avec le séparateur
+     **Personnalisé** `;`. Renomme la variable (par exemple « Pas »).
+5. Refais les étapes 3 et 4 pour **Énergie active** (kcal) et **Minutes d'exercice**.
+6. **Sommeil** : **Analyse du sommeil**, **8** derniers jours, **sans regroupement**.
+   Dans la boucle, Texte `début_fin_Valeur`, les deux dates au format
+   `yyyy-MM-dd'T'HH:mm` (exemple : `2026-12-06T23:10_2026-12-07T06:40_Sommeil essentiel`).
+7. **Cœur et corps** : **Fréquence cardiaque au repos**, **Variabilité de la fréquence
+   cardiaque**, **Poids** (en kg) et **Masse grasse**, **14** derniers jours, sans
+   regroupement. Texte `date_Valeur`, date au format `yyyy-MM-dd'T'HH:mm`
+   (exemple : `2026-12-07T07:30_80,2`).
+8. **Séances** : **« Répéter avec chaque élément »** sur la valeur `seances` du
+   dictionnaire. Dans la boucle, prends `debut` et `fin` de l'élément, puis :
+   - **Énergie active** entre `debut` et `fin` → **« Calculer les statistiques »** :
+     **Somme** ;
+   - **Fréquence cardiaque** entre `debut` et `fin` → **Moyenne** ;
+   - Texte `debut_somme_moyenne`, avec `debut` **tel quel** (exemple :
+     `2026-12-07 18:30_312_128`). Rien de mesuré : laisse le champ vide.
+9. Un **« Texte »** final, **une ligne par donnée** (mets chaque variable après le `=`) :
+
+   ```text
+   v=1
+   r=1
+   pas=…
+   kcal=…
+   ex=…
+   som=…
+   fcr=…
+   vfc=…
+   poids=…
+   mg=…
+   seance=…
+   ```
+
+   `fcr` = FC au repos, `vfc` = variabilité, `mg` = masse grasse. N'ajoute pas `ent=` :
+   cette ligne est réservée.
+
+10. **« Encoder l'URL »** sur ce texte, puis **« Ouvrir les URL »** avec cette adresse
+    (bouton **Copier** dans le guide de l'app) :
+
+    ```text
+    com.lamajoker.kinetic://open/sante?n=[n]&d=[texte encodé]
+    ```
+
+    Remplace `[n]` par la valeur `n` du dictionnaire et `[texte encodé]` par le résultat
+    d'« Encoder l'URL ». Sans le bon `n`, Kinetic refuse le lien (une autre app ou une
+    page web ne peut rien glisser dans tes données).
+
+Astuce : une fois le raccourci prêt, **Partager → Copier le lien iCloud** donne un lien
+pour le réinstaller en un geste (sur un autre iPhone ou après une réinstallation) : garde-le
+dans tes notes.
+
+### Messages de Kinetic
+
+| Message                                           | Quoi faire                                                                                                                                                                         |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| « Santé importée : 14 jours, 3 pesées, 1 séance » | Tout va bien.                                                                                                                                                                      |
+| « Le raccourci « Kinetic Santé » n'a pas marché » | Raccourci absent ou mal nommé : vérifie le nom exact.                                                                                                                              |
+| « Le raccourci n'a rien renvoyé »                 | Le raccourci s'est arrêté avant « Ouvrir les URL », ou Raccourcis n'a pas le droit d'ouvrir Kinetic.                                                                               |
+| « Le raccourci n'a pas renvoyé le code n »        | Étape 10 : `[n]` n'a pas été remplacé par la valeur `n` du dictionnaire.                                                                                                           |
+| « Aucune donnée reçue de Santé »                  | Raccourcis n'a pas accès à Santé : **app Santé → ta photo → Apps → Raccourcis**, active tout (ou **Réglages → Apps → Santé → Accès aux données et appareils** sur iOS 18 et plus). |
+| « … valeurs ignorées »                            | Une date n'a pas le bon format (étapes 4, 6, 7) ou une valeur est hors bornes.                                                                                                     |
+| « Lien Santé expiré »                             | Lien trop ancien (plus de 15 minutes) ou rejoué : relance l'import depuis Kinetic.                                                                                                 |
+
+Le Profil garde aussi **« Dernier essai : échoué »** sous le bouton tant qu'un import n'a
+pas réussi.
+
+## Essai Apple Santé (HealthKit)
+
+> Avec un compte Apple **gratuit**, cet essai échoue (AltStore retire l'accès HealthKit) :
+> utilise plutôt [Apple Santé via Raccourcis](#apple-santé-via-raccourcis). L'essai reste
+> utile seulement avec un compte qui garde l'autorisation HealthKit.
 
 Chaque version publie, en plus de `kinetic-vX.Y.Z.ipa`, un fichier
 **`kinetic-health-test.ipa`** : la même application, qui peut en plus **enregistrer tes

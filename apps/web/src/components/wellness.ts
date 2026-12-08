@@ -9,6 +9,8 @@
  *    annuler le dernier, objectif réglable (ou d'après le poids), 7 jours ;
  *    coche « Boire 2 L d'eau » à l'objectif.
  *  - `formHistory`  (Récupération) : courbe des 30 derniers jours.
+ *  - `healthVitalsHost` (Récupération) : charge les cartes Apple Santé
+ *    (components/health-vitals.ts) seulement s'il y a des données Santé.
  *
  * Calculs : packages/core wellness.domain. Données : STORAGE_KEYS.WELLNESS_*
  * (incluses dans la sauvegarde, cf. lib/backup.ts).
@@ -52,6 +54,7 @@ import { getDeps } from '../deps';
 import { hapticLight, hapticSuccess } from '../lib/haptics';
 import type { ScrubData } from '../lib/chart-scrub';
 import { notify } from '../lib/notify';
+import { loadLazyComponent } from '../lib/lazy-component';
 
 const SLEEP_TASK = 'sleep-routine';
 const JOURNAL_TASK = 'journaling';
@@ -604,6 +607,48 @@ export function formHistory() {
         dots +
         '</svg>'
       );
+    },
+  };
+}
+
+/**
+ * Récupération : cartes Apple Santé (via Raccourcis), chargées à la demande seulement si
+ * HEALTH_DAYS ou HEALTH_ACTIVITIES ont des données (synchro comprise), ou après un import.
+ */
+export function healthVitalsHost() {
+  return {
+    ready: false,
+    _onImport: null as (() => void) | null,
+
+    async init(): Promise<void> {
+      this._onImport = () => void this.check();
+      window.addEventListener(STORAGE_KEYS.EVENT_HEALTH_IMPORTED, this._onImport);
+      await this.check();
+    },
+
+    destroy(): void {
+      if (this._onImport)
+        window.removeEventListener(STORAGE_KEYS.EVENT_HEALTH_IMPORTED, this._onImport);
+      this._onImport = null;
+    },
+
+    async check(): Promise<void> {
+      if (this.ready) return;
+      try {
+        const deps = await getDeps();
+        const [days, activities] = await Promise.all([
+          deps.storage.get<unknown>(STORAGE_KEYS.HEALTH_DAYS),
+          deps.storage.get<unknown>(STORAGE_KEYS.HEALTH_ACTIVITIES),
+        ]);
+        const present =
+          (!!days && typeof days === 'object' && Object.keys(days).length > 0) ||
+          (Array.isArray(activities) && activities.length > 0);
+        if (!present) return;
+        await loadLazyComponent('healthVitals');
+        this.ready = true;
+      } catch (err) {
+        console.warn('[santé] cartes indisponibles :', err);
+      }
     },
   };
 }

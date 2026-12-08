@@ -354,6 +354,151 @@
     </div>
   </div>
 
+  <!-- Apple Santé via l'app Raccourcis (iPhone seulement, components/health-shortcuts.ts) -->
+  <template x-if="shortcutsReady">
+    <section x-data="healthShortcuts" aria-labelledby="health-sc-title" class="mb-8">
+      <h2 id="health-sc-title" class="k-section mb-2.5">Apple Santé (via Raccourcis)</h2>
+      <div class="k-list">
+        <button type="button" class="k-row" :disabled="busy" @click="importNow()">
+          <span class="flex-1 min-w-0">
+            <span class="block text-base text-kinetic-neon">Importer maintenant</span>
+            <span class="block text-xs text-gray-500" x-text="importLabel"></span>
+          </span>
+        </button>
+        <button type="button" class="k-row" @click="openGuide()">
+          <span class="flex-1 min-w-0 text-base text-white">Installer le raccourci</span>
+          <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
+            <path
+              d="M1 1l6 6-6 6"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+        <label class="k-row cursor-pointer select-none">
+          <span class="flex-1 min-w-0">
+            <span class="block text-base text-white">Importer chaque jour à l'ouverture</span>
+            <span class="block text-xs text-gray-500"
+              >Chaque jour, à la première ouverture, Kinetic lance le raccourci : l'app Raccourcis
+              s'ouvre une seconde puis revient.</span
+            >
+          </span>
+          <input
+            type="checkbox"
+            class="peer sr-only"
+            :checked="auto"
+            @change="toggleAuto($event)"
+          />
+          <span
+            aria-hidden="true"
+            class="relative flex-shrink-0 w-[51px] h-[31px] rounded-full bg-kinetic-raised transition-colors duration-200 peer-checked:bg-kinetic-teal peer-focus-visible:ring-2 peer-focus-visible:ring-kinetic-neon after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:w-[27px] after:h-[27px] after:rounded-full after:bg-white after:shadow-md after:transition-transform after:duration-200 peer-checked:after:translate-x-5"
+          ></span>
+        </label>
+      </div>
+      <p x-show="noReturn" class="k-caption mt-2 !text-kinetic-coral" role="alert">
+        Le raccourci n'a rien renvoyé. Vérifie qu'il s'appelle exactement «&nbsp;Kinetic
+        Santé&nbsp;».
+        <button type="button" class="k-link text-sm" @click="openGuide()">Voir le guide</button>
+      </p>
+      <p x-show="lastFailed" class="k-caption mt-2 !text-kinetic-coral">
+        Dernier essai : échoué.
+        <button type="button" class="k-link text-sm" @click="openGuide()">Voir le guide</button>
+      </p>
+      <p class="k-caption mt-2">
+        Pas, sommeil, cœur, pesées et calories de tes séances, lus dans Santé par l'app Raccourcis.
+        Rien ne quitte ton iPhone, sauf ta synchro.
+      </p>
+
+      <!-- Feuille : guide d'installation du raccourci (détail : docs/iphone.md) -->
+      <div
+        x-show="guideOpen"
+        @click.self="closeGuide()"
+        @keydown.escape.window="closeGuide()"
+        class="k-backdrop fixed"
+        style="display: none"
+      >
+        <div class="k-sheet" role="dialog" aria-modal="true" aria-labelledby="health-guide-title">
+          <div class="flex items-start justify-between gap-3">
+            <h3 id="health-guide-title" class="font-display font-bold text-xl text-white">
+              Installer «&nbsp;Kinetic Santé&nbsp;»
+            </h3>
+            <button type="button" class="k-link flex-shrink-0 text-sm" @click="closeGuide()">
+              Fermer
+            </button>
+          </div>
+          <p class="mt-1.5 text-sm text-gray-400">
+            Le raccourci lit Santé puis rouvre Kinetic avec tes données. Tu le crées une seule fois
+            dans l'app Raccourcis (compte 20 à 30 minutes). Son nom doit être exactement
+            <span class="text-white">Kinetic Santé</span>.
+          </p>
+          <ol class="mt-4 list-decimal space-y-2 pl-5 text-sm text-gray-300">
+            <li>Raccourcis › + › nomme-le «&nbsp;Kinetic Santé&nbsp;».</li>
+            <li>«&nbsp;Obtenir le dictionnaire&nbsp;» de l'Entrée du raccourci.</li>
+            <li>
+              «&nbsp;Rechercher des échantillons de santé&nbsp;» : Nombre de pas, 14 derniers jours,
+              regroupés par Jour.
+            </li>
+            <li>
+              «&nbsp;Répéter avec chaque élément&nbsp;» : «&nbsp;Formater la date&nbsp;» (format
+              personnalisé yyyy-MM-dd), puis un Texte date_Valeur. Après la boucle : «&nbsp;Combiner
+              le texte&nbsp;» avec «&nbsp;;&nbsp;».
+            </li>
+            <li>Pareil pour Énergie active et Minutes d'exercice.</li>
+            <li>
+              Analyse du sommeil, 8 jours, sans regroupement : Texte début_fin_Valeur, dates au
+              format yyyy-MM-dd'T'HH:mm.
+            </li>
+            <li>
+              FC au repos, Variabilité de la FC, Poids (kg), Masse grasse, 14 jours : Texte
+              date_Valeur, date au format yyyy-MM-dd'T'HH:mm.
+            </li>
+            <li>
+              Pour chaque élément de «&nbsp;seances&nbsp;» du dictionnaire : somme de l'Énergie
+              active et moyenne de la Fréquence cardiaque entre debut et fin, en Texte
+              debut_somme_moyenne.
+            </li>
+            <li>
+              Un Texte, une ligne par donnée : v=1, r=1, pas=, kcal=, ex=, som=, fcr=, vfc=, poids=,
+              mg=, seance= (ent= est réservé : ne l'ajoute pas).
+            </li>
+            <li>
+              «&nbsp;Encoder l'URL&nbsp;» ce texte, puis «&nbsp;Ouvrir les URL&nbsp;» avec cette
+              adresse, où [n] est la valeur n du dictionnaire :
+              <span class="mt-1 flex items-start gap-2">
+                <span class="min-w-0 break-words text-white"
+                  >com.lamajoker.kinetic://<wbr />open/sante?<wbr />n=[n]&amp;<wbr />d=[texte
+                  encodé]</span
+                >
+                <button
+                  type="button"
+                  class="k-link flex-shrink-0 text-sm"
+                  @click="copyReturnUrl()"
+                  x-text="copyLabel"
+                ></button>
+              </span>
+            </li>
+          </ol>
+          <h4 class="mt-5 text-sm font-semibold text-white">Au premier import</h4>
+          <ul class="mt-1.5 list-disc space-y-1 pl-5 text-sm text-gray-300">
+            <li>Autorise «&nbsp;Kinetic Santé&nbsp;» à lire Santé : coche tout.</li>
+            <li>Autorise Raccourcis à ouvrir Kinetic : «&nbsp;Toujours autoriser&nbsp;».</li>
+            <li>Selon ta version d'iOS, confirme que Kinetic peut lancer un raccourci.</li>
+          </ul>
+          <a
+            href="https://github.com/LamaJoker/kinetic-vercel-ready/blob/main/docs/iphone.md#apple-santé-via-raccourcis"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="k-link mt-4 text-sm"
+            >Guide détaillé, étape par étape</a
+          >
+          <button type="button" class="k-btn-2 mt-4" @click="closeGuide()">OK</button>
+        </div>
+      </div>
+    </section>
+  </template>
+
   <!-- Rappels et widget (application Android) -->
   <div x-show="nativeApp">
     <h2 class="k-section mb-2.5" x-text="androidApp ? 'Rappels et widget' : 'Rappels'">

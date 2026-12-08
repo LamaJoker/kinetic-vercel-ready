@@ -22,6 +22,10 @@ export const LAZY_COMPONENTS: Record<string, () => Promise<Factory>> = {
   waterTracker: () => import('../components/wellness').then((m) => m.waterTracker),
   challengesPanel: () => import('../components/challenges').then((m) => m.challengesPanel),
   challengeCard: () => import('../components/challenges').then((m) => m.challengeCard),
+  // Récupération : cartes Apple Santé (via Raccourcis), seulement s'il y a des données.
+  healthVitals: () => import('../components/health-vitals').then((m) => m.healthVitals),
+  // Profil : section Apple Santé (via Raccourcis) et guide, seulement sur iPhone.
+  healthShortcuts: () => import('../components/health-shortcuts').then((m) => m.healthShortcuts),
 };
 
 const loaded = new Map<string, Promise<void>>();

@@ -165,7 +165,9 @@ describe('parseHealthPayload : forme du lien', () => {
     expect(parseHealthPayload(`${HEALTH_LINK_PREFIX}x=1`, NOW)).toEqual(noData);
     expect(parseHealthPayload(`${HEALTH_LINK_PREFIX}n=abc&d=`, NOW)).toEqual(noData);
     expect(parseHealthPayload(`${HEALTH_LINK_PREFIX}result=%0A%20`, NOW)).toEqual(noData);
-    expect(HEALTH_NO_DATA_MESSAGE).toMatch(/Réglages › Santé/);
+    // Chemin valable d'iOS 15 à iOS 18+ (« Réglages › Santé » n'existe plus en iOS 18).
+    expect(HEALTH_NO_DATA_MESSAGE).toContain('app Santé › ta photo › Apps › Raccourcis');
+    expect(HEALTH_NO_DATA_MESSAGE).not.toMatch(/Réglages › Santé/);
     // Version seule : lien valide, mais aucune valeur reçue (l'app affiche le même message).
     expect(parse([])).toMatchObject({ ok: true, received: 0, rejected: 0 });
     expect(parse(['pas=2026-12-07_9000;2026-12-07_x'])).toMatchObject({ received: 1, rejected: 1 });
@@ -582,6 +584,17 @@ describe('séances : rattachement et demande', () => {
     expect(buildImportRequest([], null, NOW).seances).toEqual([]);
   });
 
+  it('buildImportRequest : séance déplacée depuis sa mesure, redemandée sur son nouveau créneau', () => {
+    const moved = { s1: { kcal: 312, start: at(7, 16, 0), at: 'x' } };
+    expect(buildImportRequest([s1], moved, NOW).seances).toEqual([
+      { debut: '2026-12-07 18:30', fin: '2026-12-07 19:42' },
+    ]);
+    // Même créneau, ou mesure d'avant ce champ (sans `start`) : déjà enrichie.
+    const same = { s1: { kcal: 312, start: s1.startedAt, at: 'x' } };
+    expect(buildImportRequest([s1], same, NOW).seances).toEqual([]);
+    expect(buildImportRequest([s1], { s1: { kcal: 1, at: 'x' } }, NOW).seances).toEqual([]);
+  });
+
   it('shortcutRunUrl : x-callback-url, nom et entrée encodés, retours avec le jeton', () => {
     const url = shortcutRunUrl(HEALTH_SHORTCUT_NAME, '{"v":1}', 'abc123');
     expect(url).toBe(
@@ -646,11 +659,31 @@ describe('applyHealthImport', () => {
         source: 'sante',
       }),
     ]);
-    expect(out.metrics).toEqual({ s1: { kcal: 312, hrAvg: 128, at: NOW.toISOString() } });
+    // `start` : début de la séance mesurée (séance déplacée ensuite : mesure plus montrée).
+    expect(out.metrics).toEqual({
+      s1: { kcal: 312, hrAvg: 128, start: session.startedAt, at: NOW.toISOString() },
+    });
     expect(out.changed).toEqual({ days: true, weights: true, metrics: true, activities: false });
     expect(out.changes).toBe(4);
     expect(out.counts).toEqual({ weights: 1, sessions: 1, activities: 0 });
     expect(out.dayCount).toBe(2);
+  });
+
+  it('jours comptés : seulement ceux qui ont des mesures du jour (pas les pesées seules)', () => {
+    const weightsOnly = applyHealthImport(
+      empty,
+      data(['poids=2026-12-06T07:30_80,4;2026-12-07T07:30_80,2']),
+      NOW,
+    );
+    expect(weightsOnly.counts.weights).toBe(2);
+    expect(weightsOnly.dayCount).toBe(0);
+    const activitiesOnly = applyHealthImport(
+      empty,
+      data(['ent=2026-12-06T07:00_2026-12-06T07:40_Marche_150']),
+      NOW,
+    );
+    expect(activitiesOnly.counts.activities).toBe(1);
+    expect(activitiesOnly.dayCount).toBe(0);
   });
 
   it('jour de la démo : remplacé par le vrai import, jamais mêlé', () => {

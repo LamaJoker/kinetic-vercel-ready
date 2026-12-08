@@ -100,7 +100,30 @@ export const BUDGETS = {
   // de la masse grasse reprises de la saisie (aucune table dupliquée). JS initial : +499
   // octets (121,7 : clés de stockage, garde iPhone de la routine, liens de retour masqués
   // dans le journal de debug). Marge laissée : ~1 KiB ; le lot B devra relever encore.
-  totalJsGzip: 433 * 1024,
+  // Décembre 2026 : relevé de 433 à 437 KiB (dépassement réel : 436,4 / 433 ; avant le lot :
+  // 431,9) pour Apple Santé via Raccourcis, lot B (interface) : +4 570 octets gzip, tous hors
+  // démarrage sauf 38 — lot « core-health-import » (≈ +1,3 KiB : tendances FC repos / VFC bornées,
+  // conseil de récupération, mini-barres, journal Activités, état du dernier import), cartes
+  // Récupération (health-vitals, ≈ +1,2 KiB, à la demande), section Profil et guide
+  // (health-shortcuts, +943 o, iPhone seulement), hôte des cartes (wellness ≈ +0,2 KiB), mesures de
+  // la montre dans Séances (health-session dans le lot de l'historique ≈ +0,2 KiB, seances.page
+  // ≈ +0,2 KiB), 2e retour du même lancement ignoré (health-shortcut ≈ +0,1 KiB). JS initial :
+  // +38 octets (121,8 : deux entrées de LAZY_COMPONENTS). Gabarits : +1,9 KiB (118,9 / 120,
+  // non relevé : le guide in-app reste court, le détail est dans docs/iphone.md).
+  // Décembre 2026 : relevé de 437 à 438 KiB (dépassement réel : 447 522 o pour 447 488, soit
+  // 34 octets de trop après allègement ; avant : 436,4 KiB) pour les correctifs des relectures
+  // du lot B, ≈ +0,6 KiB, tous hors démarrage : Profil (health-shortcuts 943 → 1 140 o :
+  // copie de l'adresse de retour, contrôle « rien renvoyé » app restée ouverte, « Dernier
+  // essai : échoué »), retour du raccourci (health-shortcut ≈ +0,2 KiB : message « code n »,
+  // échec retenu, activités comptées), « core-health-import » (≈ +0,2 KiB : activités datées
+  // et dédoublonnées, mesure liée au début de la séance, conseil arrondi comme le chiffre
+  // affiché), Séances (≈ +0,1 KiB : relecture après un import). Un bouton « raccourci tout
+  // fait » (lien iCloud pas encore publié) a été retiré et le composant du Profil allégé
+  // (≈ −0,1 KiB) pour rester sobre. En échange, l'import ne télécharge plus le lot de
+  // l'historique des séances (−2,4 KiB par import, non compté ici : bornes des séances en
+  // deux tables, avec un test d'égalité).
+  // JS initial inchangé (121,8). Gabarits : 119,2 / 120 (non relevé).
+  totalJsGzip: 438 * 1024,
   // Gabarits de pages (.txt) : relevé de 100 à 120 KiB en décembre 2026 (accord explicite
   // de l'utilisateur) pour les pages Amis / Ami et la section « Amis et partage » du Profil
   // (~6,6 KiB gzip) ; téléchargés à l'affichage, hors démarrage. Avant : 98,6 / 100.

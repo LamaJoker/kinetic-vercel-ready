@@ -43,10 +43,13 @@ import {
   AUTO_IMPORT_MIN_GAP_MS,
   autoImportDue,
   autoImportIfDue,
+  HEALTH_ATTEMPT_EVENT,
   HEALTH_EXPIRED_MESSAGE,
+  HEALTH_NO_CODE_MESSAGE,
   healthReturn,
   healthShortcutsAvailable,
   importHealthLink,
+  importLaunchState,
   importMessage,
   launchHealthImport,
   readShortcutPrefs,
@@ -246,11 +249,45 @@ describe('importHealthLink', () => {
     ]) {
       expect(await importHealthLink(url, NOW)).toEqual({ ok: false, changes: 0 });
     }
+    expect(toasts().every((t) => t.message === HEALTH_EXPIRED_MESSAGE)).toBe(true);
     startHealthLaunch('import', NOW); // lancement fait, mais faux jeton : toujours refusé
+    const wrong = `${HEALTH_LINK_PREFIX}n=${'f'.repeat(32)}&d=${encodeURIComponent('v=1\npas=2026-12-07_9000')}`;
+    expect(await importHealthLink(wrong, NOW)).toEqual({ ok: false, changes: 0 });
+    expect(toasts().at(-1)?.message).toBe(HEALTH_EXPIRED_MESSAGE);
+    // Sans jeton pendant un lancement : refusé aussi (message du constat suivant).
     expect(await importHealthLink(payload, NOW)).toEqual({ ok: false, changes: 0 });
     expect(storage.batches).toEqual([]);
-    expect(toasts().every((t) => t.message === HEALTH_EXPIRED_MESSAGE)).toBe(true);
     expect(local.has(STORAGE_KEYS.HEALTH_LAST_IMPORT)).toBe(false);
+  });
+
+  it('n absent ou resté « [n] » pendant un lancement : « code n » (pas « expiré »), rien d’écrit', async () => {
+    const text = encodeURIComponent(['v=1', ...lines].join('\n'));
+    // Jamais lancé : un lien sans jeton reste « expiré » (lien étranger).
+    await importHealthLink(`${HEALTH_LINK_PREFIX}d=${text}`, NOW);
+    expect(toasts().at(-1)?.message).toBe(HEALTH_EXPIRED_MESSAGE);
+    const n = startHealthLaunch('import', NOW);
+    for (const url of [
+      `${HEALTH_LINK_PREFIX}d=${text}`,
+      `${HEALTH_LINK_PREFIX}n=&d=${text}`,
+      `${HEALTH_LINK_PREFIX}n=[n]&d=${text}`,
+      `${HEALTH_LINK_PREFIX}n=%5Bn%5D&d=${text}`,
+    ]) {
+      expect(await importHealthLink(url, NOW)).toEqual({ ok: false, changes: 0 });
+      expect(toasts().at(-1)).toEqual({ kind: 'error', message: HEALTH_NO_CODE_MESSAGE });
+    }
+    expect(HEALTH_NO_CODE_MESSAGE).toBe(
+      "Le raccourci n'a pas renvoyé le code n. Vérifie la dernière étape du guide.",
+    );
+    expect(storage.batches).toEqual([]);
+    expect(local.has(STORAGE_KEYS.HEALTH_LAST_IMPORT)).toBe(false);
+    // Le lancement reste en attente : le bon lien passe ensuite.
+    expect(await importHealthLink(`${HEALTH_LINK_PREFIX}n=${n}&d=${text}`, NOW)).toMatchObject({
+      ok: true,
+    });
+    // Lancement trop ancien (plus de 15 min) : de nouveau « expiré ».
+    startHealthLaunch('import', NOW);
+    await importHealthLink(`${HEALTH_LINK_PREFIX}d=${text}`, new Date(NOW.getTime() + 16 * 60_000));
+    expect(toasts().at(-1)?.message).toBe(HEALTH_EXPIRED_MESSAGE);
   });
 
   it('jeton à usage unique et valable 15 min : lien rejoué ou trop tardif refusé', async () => {
@@ -264,6 +301,62 @@ describe('importHealthLink', () => {
     });
     expect(toasts().at(-1)).toEqual({ kind: 'error', message: HEALTH_EXPIRED_MESSAGE });
     expect(storage.batches).toHaveLength(1);
+  });
+
+  it('2e retour du même lancement (« Ouvrir les URL » puis x-success / x-error) : ignoré sans message', async () => {
+    const n = startHealthLaunch('import', NOW);
+    expect(importLaunchState()).toEqual({ at: NOW.toISOString(), answered: false, failed: false });
+    const text = encodeURIComponent(['v=1', ...lines].join('\n'));
+    // Le raccourci rouvre Kinetic lui-même (d=…)…
+    expect(await importHealthLink(`${HEALTH_LINK_PREFIX}n=${n}&d=${text}`, NOW)).toMatchObject({
+      ok: true,
+    });
+    expect(importLaunchState()).toEqual({ at: NOW.toISOString(), answered: true, failed: false });
+    const before = toasts().length;
+    // … puis Raccourcis appelle encore x-success (result vide) : rien, pas de « Lien expiré ».
+    expect(await importHealthLink(`${HEALTH_LINK_PREFIX}n=${n}&result=`, NOW)).toEqual({
+      ok: false,
+      changes: 0,
+    });
+    await healthReturn(`${HEALTH_ERROR_PREFIX}n=${n}&errorCode=4`, NOW);
+    expect(toasts()).toHaveLength(before);
+    expect(storage.batches).toHaveLength(1);
+    // Un jeton inconnu reste refusé avec le message.
+    await importHealthLink(`${HEALTH_LINK_PREFIX}n=${'e'.repeat(32)}&result=`, NOW);
+    expect(toasts().at(-1)).toEqual({ kind: 'error', message: HEALTH_EXPIRED_MESSAGE });
+  });
+
+  it('jamais lancé : pas de lancement en attente', () => {
+    expect(importLaunchState()).toEqual({ at: null, answered: false, failed: false });
+  });
+
+  it('dernier essai échoué (erreur, annulation, rien reçu, lien refusé) : retenu jusqu’au lancement suivant', async () => {
+    const attempts = () => events.filter((e) => e.type === HEALTH_ATTEMPT_EVENT).length;
+    let n = startHealthLaunch('import', NOW);
+    await healthReturn(`${HEALTH_ERROR_PREFIX}n=${n}`, NOW);
+    expect(importLaunchState()).toMatchObject({ answered: true, failed: true });
+    expect(attempts()).toBe(1);
+    n = startHealthLaunch('import', NOW);
+    expect(importLaunchState()).toMatchObject({ answered: false, failed: false });
+    await healthReturn(`${HEALTH_CANCEL_PREFIX}n=${n}`, NOW);
+    expect(importLaunchState().failed).toBe(true);
+    n = startHealthLaunch('import', NOW);
+    await importHealthLink(`${HEALTH_LINK_PREFIX}n=${n}&result=`, NOW);
+    expect(importLaunchState().failed).toBe(true);
+    await importHealthLink(launched([]), NOW); // version seule : Santé n'a rien donné
+    expect(importLaunchState().failed).toBe(true);
+    n = startHealthLaunch('import', NOW);
+    await importHealthLink(`${HEALTH_LINK_PREFIX}n=${n}&d=${encodeURIComponent('v=9')}`, NOW);
+    expect(importLaunchState().failed).toBe(true);
+    // Le 2e retour du même lancement (ignoré) ne change rien.
+    n = startHealthLaunch('import', NOW);
+    const text = encodeURIComponent(['v=1', ...lines].join('\n'));
+    await importHealthLink(`${HEALTH_LINK_PREFIX}n=${n}&d=${text}`, NOW);
+    expect(importLaunchState()).toMatchObject({ answered: true, failed: false });
+    const before = attempts();
+    await healthReturn(`${HEALTH_ERROR_PREFIX}n=${n}`, NOW);
+    expect(importLaunchState().failed).toBe(false);
+    expect(attempts()).toBe(before);
   });
 
   it('message d’abord, puis la routine (ses +XP s’affichent après)', async () => {
@@ -313,11 +406,23 @@ describe('importHealthLink', () => {
     expect(events).toEqual([]);
   });
 
-  it('résumé : jours, pesées, séances (seulement ce qui est > 0) ; valeurs ignorées signalées', () => {
-    const base = { changes: 3, days: 0, weights: 0, sessions: 0, received: 3, rejected: 0 };
+  it('résumé : jours, pesées, séances, activités (seulement ce qui est > 0) ; valeurs ignorées signalées', () => {
+    const base = {
+      changes: 3,
+      days: 0,
+      weights: 0,
+      sessions: 0,
+      activities: 0,
+      received: 3,
+      rejected: 0,
+    };
     expect(importMessage({ ...base, days: 14, weights: 2, sessions: 1 })).toBe(
       'Santé importée : 14 jours, 2 pesées, 1 séance',
     );
+    expect(importMessage({ ...base, days: 14, weights: 3, activities: 2 })).toBe(
+      'Santé importée : 14 jours, 3 pesées, 2 activités',
+    );
+    expect(importMessage({ ...base, activities: 1 })).toBe('Santé importée : 1 activité');
     expect(importMessage({ ...base, weights: 1 })).toBe('Santé importée : 1 pesée');
     expect(importMessage({ ...base, days: 1, rejected: 2 })).toBe(
       'Santé importée : 1 jour (2 valeurs ignorées)',
@@ -328,6 +433,24 @@ describe('importHealthLink', () => {
       'Rien de nouveau dans Santé (3 valeurs ignorées)',
     );
     expect(importMessage({ ...base, changes: 0, received: 0 })).toBe(HEALTH_NO_DATA_MESSAGE);
+  });
+});
+
+describe('message de fin d’import (lien réel)', () => {
+  it('pesées seules : « 2 pesées », sans « 2 jours » ; activités seules comptées', async () => {
+    await importHealthLink(launched(['poids=2026-12-06T07:30_80,4;2026-12-07T07:30_80,2']), NOW);
+    expect(toasts().at(-1)).toEqual({ kind: 'success', message: 'Santé importée : 2 pesées' });
+    await importHealthLink(
+      launched([
+        'pas=2026-12-07_9000',
+        'ent=2026-12-06T07:00_2026-12-06T07:40_Marche_150;2026-12-07T07:00_2026-12-07T07:30_Course_',
+      ]),
+      NOW,
+    );
+    expect(toasts().at(-1)).toEqual({
+      kind: 'success',
+      message: 'Santé importée : 1 jour, 2 activités',
+    });
   });
 });
 
@@ -437,6 +560,8 @@ describe('import automatique', () => {
     expect(JSON.parse(local.get(STORAGE_KEYS.HEALTH_PENDING)!).import).toEqual({
       n: '',
       at: NOW.toISOString(),
+      used: n, // 2e retour du même lancement reconnu (ignoré sans message)
+      failed: true, // Profil : « Dernier essai : échoué »
     });
     expect(await autoImportIfDue(soon)).toBe(false);
     expect(await autoImportIfDue(new Date(NOW.getTime() + AUTO_IMPORT_MIN_GAP_MS))).toBe(true);

@@ -297,6 +297,7 @@ export const STORAGE_KEYS = {
   EVENT_REFRESH: 'kinetic:refresh' as const, // tirer pour rafraîchir (lib/native-gestures.ts)
   EVENT_CHECKIN_SAVED: 'kinetic:checkin-saved' as const, // check-in du matin enregistré (components/wellness.ts)
   EVENT_HEALTH_IMPORTED: 'kinetic:health-imported' as const, // données Santé importées (lib/health-shortcut.ts)
+  EVENT_HEALTH_ATTEMPT: 'kinetic:health-attempt' as const, // retour du raccourci Santé traité, réussi ou non (Profil)
   EVENT_NEW_DAY: 'kinetic:new-day' as const, // passage à minuit, application restée ouverte (main.ts)
   ERRORS_LAST_FLUSH: 'kinetic:errors:last-flush' as const, // localStorage, throttle exfiltration
 } as const;

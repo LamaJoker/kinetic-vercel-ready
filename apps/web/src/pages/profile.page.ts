@@ -145,6 +145,8 @@ import {
 import { fullReload } from '../lib/full-reload';
 import { forgetDeviceAccount } from '../lib/device-account';
 import { notify } from '../lib/notify';
+import { healthShortcutsAvailable } from '../lib/health-shortcut-gate';
+import { loadLazyComponent } from '../lib/lazy-component';
 
 /** Images des photos de progrès du compte (base d'images locale). Faux si l'effacement a échoué. */
 async function wipeLocalPhotos(storage: StoragePort): Promise<boolean> {
@@ -292,6 +294,8 @@ export function profile() {
     guestBusy: false,
     healthState: 'unsupported' as 'unsupported' | 'not-installed' | 'available',
     healthOn: false,
+    /** Section « Apple Santé (via Raccourcis) » chargée (iPhone seulement). */
+    shortcutsReady: false,
     themeMode: 'dark' as ThemeMode,
     density: 'simple' as DisplayDensity,
     /** Réglage « Taille du texte » (lib/text-size.ts). */
@@ -407,6 +411,12 @@ export function profile() {
     },
 
     async init(): Promise<void> {
+      // Apple Santé via Raccourcis (iPhone) : sans attendre le reste du Profil.
+      if (healthShortcutsAvailable())
+        void loadLazyComponent('healthShortcuts').then(
+          () => (this.shortcutsReady = true),
+          () => undefined,
+        );
       try {
         const deps = await getDeps();
         void import('../lib/demo')

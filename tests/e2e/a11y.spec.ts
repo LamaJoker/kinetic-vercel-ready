@@ -95,6 +95,26 @@ test.describe('A11y — Smoke (axe-core)', () => {
     await runAxe(page, 'vitalite');
   });
 
+  test('Vitalité avec les cartes Apple Santé (démo)', async ({ page }) => {
+    await setupApp(page, '/onboarding');
+    await page.getByRole('button', { name: 'Voir la démo' }).click();
+    await page.waitForURL('http://localhost:3000/', { timeout: 15_000 });
+    await page.goto('http://localhost:3000/vitalite');
+    await expect(page.getByRole('heading', { name: 'Cœur et récupération' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Activités · 7 jours' })).toBeVisible();
+    await runAxe(page, 'vitalite-sante');
+  });
+
+  test('Profil : section et guide Apple Santé (iPhone simulé)', async ({ page }) => {
+    await page.addInitScript(() => {
+      (window as Window & { __kineticTestIosShortcuts?: boolean }).__kineticTestIosShortcuts = true;
+    });
+    await setupApp(page, '/profile');
+    await page.getByRole('button', { name: 'Installer le raccourci' }).click();
+    await expect(page.getByRole('dialog', { name: 'Installer « Kinetic Santé »' })).toBeVisible();
+    await runAxe(page, 'profile-sante');
+  });
+
   test('Mobilité /mobilite', async ({ page }) => {
     await setupApp(page, '/mobilite');
     await expect(page.getByRole('navigation', { name: 'Récupération' })).toBeVisible();

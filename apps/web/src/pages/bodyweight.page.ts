@@ -278,6 +278,10 @@ export function bodyweight() {
         ? `Une pesée existe déjà le ${this.formatDate(t.date)} (${loc(t.weight.toFixed(1))} kg). La remplacer ? Les autres jours ne changent pas.`
         : '';
     },
+    /** Pesée importée d'Apple Santé en cours de modification (elle devient manuelle). */
+    get editingFromHealth(): boolean {
+      return this.entries.some((e) => e.date === this.editingDate && e.source === 'sante');
+    },
     get formTitle(): string {
       return this.editingDate ? 'Modifier la pesée' : 'Nouvelle pesée';
     },

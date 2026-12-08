@@ -283,6 +283,9 @@
         />
       </label>
     </div>
+    <p x-show="editingFromHealth" class="k-caption -mt-1 mb-3">
+      Pesée venue d'Apple Santé : une fois modifiée, elle devient une saisie à toi.
+    </p>
     <p
       x-show="dateError"
       class="k-caption -mt-1 mb-3 !text-kinetic-coral"
@@ -463,7 +466,10 @@
             </svg>
           </span>
           <div class="flex-1 min-w-0">
-            <p class="text-base text-white" x-text="formatDate(entry.date)"></p>
+            <p class="flex flex-wrap items-center gap-x-2 text-base text-white">
+              <span class="whitespace-nowrap" x-text="formatDate(entry.date)"></span>
+              <span x-show="entry.source === 'sante'" class="k-badge">Santé</span>
+            </p>
             <p
               class="text-xs text-gray-500 truncate"
               x-show="entry.note || entry.bodyFatPct"

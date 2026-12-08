@@ -397,6 +397,8 @@ export const LAZY_CORE_COMPANIONS: Record<string, string> = {
   'domain/mobility-tests.domain': 'domain/mobility.domain',
   // muscle principal / secondaires (Mes exercices), rubriques du choix d'exercice (Séances)
   'domain/exercise-muscles.domain': 'domain/muscle-map.domain',
+  // mesures de la montre sur une séance (Apple Santé) — avec l'historique (Séances)
+  'domain/health-session.domain': 'domain/session-history.domain',
 };
 
 /** Modules de lib/ importés au démarrage ET par un lot à la demande (voir manualChunks). */

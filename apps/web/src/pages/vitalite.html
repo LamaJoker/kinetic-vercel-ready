@@ -100,6 +100,59 @@
     </template>
   </section>
 
+  <!-- Apple Santé (via Raccourcis) : cœur, récupération, activités (components/health-vitals.ts) -->
+  <div x-data="healthVitalsHost">
+    <template x-if="ready">
+      <div x-data="healthVitals">
+        <section x-show="hasHeart" class="k-card mb-4" aria-labelledby="vit-heart-title">
+          <h2 id="vit-heart-title" class="k-card-title">Cœur et récupération</h2>
+          <dl class="mt-3 grid grid-cols-2 gap-3">
+            <div class="min-w-0 text-kinetic-coral">
+              <dt class="text-xs font-semibold text-gray-400">FC au repos · 7 j</dt>
+              <dd
+                class="mt-0.5 text-sm font-semibold text-white tabular-nums"
+                x-text="rhrLabel"
+              ></dd>
+              <dd class="mt-2" x-svg="rhrSvg()"></dd>
+            </div>
+            <div class="min-w-0 text-kinetic-teal">
+              <dt class="text-xs font-semibold text-gray-400">VFC · 7 j</dt>
+              <dd
+                class="mt-0.5 text-sm font-semibold text-white tabular-nums"
+                x-text="hrvLabel"
+              ></dd>
+              <dd class="mt-2" x-svg="hrvSvg()"></dd>
+            </div>
+          </dl>
+          <p class="mt-3 text-sm" :class="adviceClass" x-text="adviceText"></p>
+        </section>
+        <section x-show="hasActivity" class="k-card mb-4" aria-labelledby="vit-act-title">
+          <h2 id="vit-act-title" class="k-card-title">Activités · 7 jours</h2>
+          <p x-show="week.length" class="mt-0.5 text-xs text-gray-500">
+            Chaque jour : pas · kcal actives · min d’exercice
+          </p>
+          <ul class="mt-2 divide-y divide-white/10">
+            <template x-for="r in week" :key="r.day">
+              <li class="flex items-baseline justify-between gap-3 py-2 text-sm">
+                <span class="flex-shrink-0 text-white" x-text="r.label"></span>
+                <span
+                  class="min-w-0 text-right text-gray-400 tabular-nums"
+                  x-text="dayText(r)"
+                ></span>
+              </li>
+            </template>
+            <template x-for="a in workouts" :key="a.id">
+              <li class="py-2 text-sm text-white" x-text="a.text"></li>
+            </template>
+          </ul>
+          <p class="mt-2 text-xs text-gray-500">
+            Données d'Apple Santé. Ces activités ne comptent pas dans tes séances de muscu.
+          </p>
+        </section>
+      </div>
+    </template>
+  </div>
+
   <!-- Actions rapides -->
   <div class="flex gap-2 mb-6">
     <button

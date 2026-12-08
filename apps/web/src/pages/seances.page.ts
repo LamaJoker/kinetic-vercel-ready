@@ -130,6 +130,9 @@ import {
   IN_TEMPLATES_LABEL,
   partitionByTemplates,
   templateExerciseIds,
+  healthSessionMetric,
+  sessionKcalLabel,
+  watchMetricLabel,
 } from '@kinetic/core';
 import { UuidGenerator } from '@kinetic/adapters-web';
 import { getDeps } from '../deps';
@@ -475,6 +478,13 @@ export function seances() {
     exercises: [] as Exercise[],
     templates: [] as WorkoutTemplate[],
     sessions: [] as WorkoutSession[],
+    /**
+     * Mesures de la montre par séance (Apple Santé, HEALTH_SESSION_METRICS), telles que
+     * stockées : une Map (une clé « __proto__ » synchronisée reste une clé ordinaire), lue
+     * bornée à l'affichage (healthSessionMetric).
+     */
+    watchMetrics: new Map<string, unknown>(),
+    _onHealthImported: null as (() => void) | null,
     userProfile: null as UserProfile | null,
     latestBodyweight: null as number | null,
 
@@ -777,6 +787,7 @@ export function seances() {
         this.templates = await loadTemplates(deps.storage);
         this.sessions = await loadSessions(deps.storage);
         this.userProfile = await loadUserProfile(deps.storage);
+        await this._loadWatchMetrics();
 
         // Charger le dernier poids corporel
         const bwEntries = await deps.storage.get<Array<{ weight: number }>>(
@@ -904,9 +915,43 @@ export function seances() {
       document.addEventListener('visibilitychange', this._onHide);
       document.addEventListener('resume', this._onHide); // Capacitor : app au premier plan
       window.addEventListener('pagehide', this._onHide);
+      // Import Apple Santé pendant que l'écran est ouvert : mesures de la montre relues.
+      this._onHealthImported = () => void this._loadWatchMetrics().catch(() => undefined);
+      window.addEventListener(STORAGE_KEYS.EVENT_HEALTH_IMPORTED, this._onHealthImported);
       // La séance reprise (ou démarrée pendant le chargement) est réenregistrée.
       if (this.currentSession) persist();
       sync();
+    },
+
+    /**
+     * Mesures de la montre (import Apple Santé) : séparées de la séance, sans effet sur l'XP,
+     * les records ni le volume. Donnée synchronisée : seuls des nombres bornés sont gardés.
+     */
+    async _loadWatchMetrics(): Promise<void> {
+      const deps = await getDeps();
+      const raw = await deps.storage.get<Record<string, unknown>>(
+        STORAGE_KEYS.HEALTH_SESSION_METRICS,
+      );
+      this.watchMetrics =
+        raw && typeof raw === 'object' && !Array.isArray(raw)
+          ? new Map(Object.entries(raw))
+          : new Map<string, unknown>();
+    },
+
+    /** « 312 kcal » (montre) ou « ~280 kcal » (estimation) dans la ligne de l'historique. */
+    sessionKcal(s: WorkoutSession): string {
+      return sessionKcalLabel(
+        s.caloriesKcal,
+        healthSessionMetric(this.watchMetrics.get(s.id), s.startedAt),
+      );
+    },
+
+    /**
+     * « Montre : 312 kcal · FC moy. 128 » (vide sans mesure, ou si la séance a été déplacée
+     * depuis l'import : la mesure portait sur l'ancien créneau).
+     */
+    watchLabel(s: WorkoutSession): string {
+      return watchMetricLabel(healthSessionMetric(this.watchMetrics.get(s.id), s.startedAt));
     },
 
     /** Retour au premier plan : temps restant recalculé, repos fini pendant l'absence → terminé. */
@@ -1028,6 +1073,7 @@ export function seances() {
         this.templates = await loadTemplates(deps.storage);
         this.sessions = await loadSessions(deps.storage);
         this.userProfile = await loadUserProfile(deps.storage);
+        await this._loadWatchMetrics();
       } catch (err) {
         console.warn('[seances] refresh failed:', err);
       }
@@ -1049,6 +1095,10 @@ export function seances() {
         document.removeEventListener('resume', this._onHide);
         window.removeEventListener('pagehide', this._onHide);
         this._onHide = null;
+      }
+      if (this._onHealthImported) {
+        window.removeEventListener(STORAGE_KEYS.EVENT_HEALTH_IMPORTED, this._onHealthImported);
+        this._onHealthImported = null;
       }
       // Minuteurs seulement : le repos reste enregistré et son alerte système
       // programmée sonne même si on a quitté l'écran Séances.

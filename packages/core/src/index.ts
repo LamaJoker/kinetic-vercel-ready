@@ -131,6 +131,7 @@ export * from './domain/mobility.domain.js';
 export * from './domain/mobility-library.domain.js';
 export * from './domain/mobility-tests.domain.js';
 export * from './domain/health-import.domain.js';
+export * from './domain/health-session.domain.js';
 
 // ─── Use Cases (orchestration) ────────────────────────────────
 export { completeTask_usecase } from './usecases/complete-task.usecase.js';

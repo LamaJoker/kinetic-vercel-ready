@@ -1,5 +1,5 @@
 /**
- * Apple Santé via l'app Raccourcis d'iPhone (docs/raccourcis/, spec « Santé via Raccourcis »).
+ * Apple Santé via l'app Raccourcis d'iPhone (guide : docs/iphone.md, « Apple Santé via Raccourcis »).
  *
  * Aller : Kinetic lance le raccourci « Kinetic Santé » par x-callback-url
  * (`shortcuts://x-callback-url/run-shortcut?…&x-success=…`, `shortcutRunUrl`) avec, en
@@ -80,6 +80,8 @@ export const HEALTH_LIMITS = {
   sleepPhaseMin: { min: 1, max: 960 },
   restingHr: { min: 25, max: 150 },
   hrv: { min: 5, max: 300 },
+  // Mêmes valeurs que HEALTH_SESSION_LIMITS (health-session.domain, test d'égalité) : deux
+  // tables pour que ce lot ne charge pas celui de l'historique des séances.
   sessionKcal: { min: 0, max: 3000 },
   sessionHr: { min: 30, max: 230 },
   workoutMin: { min: 1, max: 600 },
@@ -160,7 +162,7 @@ export type HealthParseResult =
 
 /** Santé n'a rien donné : le plus souvent, Raccourcis n'a pas (encore) accès à Santé. */
 export const HEALTH_NO_DATA_MESSAGE =
-  'Aucune donnée reçue de Santé. Vérifie que Raccourcis a accès à Santé (Réglages › Santé › Accès aux données).';
+  'Aucune donnée reçue de Santé. Vérifie que Raccourcis a accès à Santé (app Santé › ta photo › Apps › Raccourcis : active tout).';
 
 const FAILURE_MESSAGES: Readonly<Record<HealthParseFailure, string>> = {
   format: 'Lien Santé illisible.',
@@ -696,7 +698,23 @@ export interface HealthSessionLike {
 export interface HealthSessionMetric {
   kcal: number | null;
   hrAvg?: number;
+  /** Début de la séance mesurée (absent avant ce champ) : séance déplacée → mesure périmée. */
+  start?: string;
   at: string;
+}
+
+/**
+ * La mesure gardée vaut-elle pour ce début de séance ? Faux si la séance a été déplacée
+ * depuis (plus d'une minute d'écart) ; vrai pour une mesure sans `start` (données d'avant).
+ * Même règle que healthSessionMetric (health-session.domain, gardée en double pour que ce
+ * lot ne charge pas celui de l'historique).
+ */
+function metricFitsSession(m: unknown, startedAt: string): boolean {
+  const start = isObject(m) ? m.start : undefined;
+  if (start === undefined) return true;
+  const diff =
+    typeof start === 'string' ? Math.abs(Date.parse(start) - Date.parse(startedAt)) : NaN;
+  return diff <= 60_000;
 }
 
 function sessionWindow(s: HealthSessionLike): { start: number; end: number | null } | null {
@@ -765,7 +783,12 @@ export function buildImportRequest(
 ): HealthImportRequest {
   const since = now.getTime() - HEALTH_REQUEST.withinDays * DAY_MS;
   const windows = sessions
-    .filter((s) => !metrics || !Object.prototype.hasOwnProperty.call(metrics, s.id))
+    .filter(
+      (s) =>
+        !metrics ||
+        !Object.prototype.hasOwnProperty.call(metrics, s.id) ||
+        !metricFitsSession(metrics[s.id], s.startedAt),
+    )
     .map((s) => sessionWindow(s))
     .filter((w): w is { start: number; end: number } => {
       if (!w || w.end === null) return false;
@@ -845,7 +868,7 @@ export interface HealthImportResult<W extends { date: string }> {
   changes: number;
   /** Pesées, séances (énergie, FC) et activités ajoutées ou modifiées (message de fin). */
   counts: { weights: number; sessions: number; activities: number };
-  /** Jours couverts par les données reçues. */
+  /** Jours avec des mesures du jour (pas, énergie, sommeil, cœur) : pesées et activités à part. */
   dayCount: number;
 }
 
@@ -939,10 +962,13 @@ export function applyHealthImport<W extends { date: string }>(
     ? ({ ...state.metrics } as Record<string, HealthSessionMetric>)
     : {};
   let sessionChanges = 0;
+  const startOf = new Map(state.sessions.map((s) => [s.id, s.startedAt]));
   for (const [id, m] of Object.entries(matchSessionMetrics(state.sessions, data.sessions))) {
+    const start = startOf.get(id);
     const next: HealthSessionMetric = {
       kcal: m.kcal,
       ...(m.hrAvg !== null ? { hrAvg: m.hrAvg } : {}),
+      ...(typeof start === 'string' ? { start } : {}),
       at: nowIso,
     };
     const cur = metrics[id];
@@ -977,7 +1003,6 @@ export function applyHealthImport<W extends { date: string }>(
   if (activityChanges > 0) activities.sort((a, b) => (a.start < b.start ? 1 : -1));
   changes += sessionChanges + activityChanges;
 
-  const covered = new Set([...incoming.keys(), ...data.weight.map((w) => w.at.slice(0, 10))]);
   return {
     days,
     weights: plan.entries,
@@ -995,11 +1020,32 @@ export function applyHealthImport<W extends { date: string }>(
       sessions: sessionChanges,
       activities: activityChanges,
     },
-    dayCount: covered.size,
+    dayCount: [...incoming.keys()].filter((d) => d >= oldest).length,
   };
 }
 
 // ─── Tendances (Récupération) ────────────────────────────────────────────────
+
+/** Champs d'un jour affichés dans Récupération. */
+export type HealthDayField = 'rhr' | 'hrv' | 'steps' | 'kcal' | 'exMin' | 'sleepMin';
+
+/** Bornes d'affichage (données synchronisées : une valeur hors bornes est ignorée). */
+const FIELD_BOUNDS: Readonly<Record<HealthDayField, Bounds>> = {
+  rhr: HEALTH_LIMITS.restingHr,
+  hrv: HEALTH_LIMITS.hrv,
+  steps: HEALTH_LIMITS.steps,
+  kcal: HEALTH_LIMITS.kcalDay,
+  exMin: HEALTH_LIMITS.exerciseMin,
+  sleepMin: { min: 0, max: 1440 },
+};
+
+/** Valeur d'un champ d'un jour, si c'est un nombre dans les bornes. */
+function dayValue(days: unknown, day: string, field: HealthDayField): number | null {
+  if (!isObject(days)) return null;
+  const rec = days[day];
+  const v = isObject(rec) ? rec[field] : undefined;
+  return typeof v === 'number' && Number.isFinite(v) && inRange(v, FIELD_BOUNDS[field]) ? v : null;
+}
 
 export interface VitalTrend {
   /** Moyenne des 7 derniers jours (aujourd'hui compris), arrondie au dixième. */
@@ -1011,19 +1057,13 @@ export interface VitalTrend {
 }
 
 /** Moyenne sur 7 jours comparée aux 7 jours d'avant ; null avec moins de 3 valeurs. */
-export function vitalTrend(
-  days: unknown,
-  field: 'rhr' | 'hrv' | 'steps' | 'kcal' | 'exMin' | 'sleepMin',
-  now: Date,
-): VitalTrend | null {
-  if (!isObject(days)) return null;
+export function vitalTrend(days: unknown, field: HealthDayField, now: Date): VitalTrend | null {
   const today = dayOf(now);
   const window = (from: number, to: number): number[] => {
     const out: number[] = [];
     for (let i = from; i < to; i++) {
-      const rec = days[addDays(today, -i)];
-      const v = isObject(rec) ? rec[field] : undefined;
-      if (typeof v === 'number' && Number.isFinite(v)) out.push(v);
+      const v = dayValue(days, addDays(today, -i), field);
+      if (v !== null) out.push(v);
     }
     return out;
   };
@@ -1033,4 +1073,164 @@ export function vitalTrend(
   const prev = window(7, 14);
   const a = round1(avg(cur));
   return { avg: a, delta: prev.length >= 3 ? round1(a - avg(prev)) : null, n: cur.length };
+}
+
+/** Seuils du conseil de récupération : FC au repos +3 bpm, VFC −10 % sur une semaine. */
+export const HEALTH_ALERT = { rhrRise: 3, hrvDropPct: 10 } as const;
+
+export interface RecoveryAdvice {
+  /** `watch` : signal à surveiller ; `ok` : stable ; `wait` : pas encore de tendance. */
+  tone: 'ok' | 'watch' | 'wait';
+  text: string;
+}
+
+/** Une phrase simple d'après les tendances de la FC au repos et de la VFC. */
+export function recoveryAdvice(rhr: VitalTrend | null, hrv: VitalTrend | null): RecoveryAdvice {
+  // Même arrondi que le chiffre affiché (vitalLabel) : « +3 bpm » n'est jamais « stable ».
+  const rhrUp = !!rhr && rhr.delta !== null && Math.round(rhr.delta) >= HEALTH_ALERT.rhrRise;
+  const before = hrv && hrv.delta !== null ? hrv.avg - hrv.delta : 0;
+  const hrvDown =
+    !!hrv &&
+    hrv.delta !== null &&
+    before > 0 &&
+    (-hrv.delta / before) * 100 >= HEALTH_ALERT.hrvDropPct - 1e-9;
+  if (rhrUp && hrvDown)
+    return {
+      tone: 'watch',
+      text: 'FC au repos en hausse et VFC en baisse : accorde-toi une journée calme.',
+    };
+  if (rhrUp) return { tone: 'watch', text: 'FC au repos en hausse : pense à mieux récupérer.' };
+  if (hrvDown)
+    return {
+      tone: 'watch',
+      text: 'VFC en baisse : ton corps récupère moins bien, vas-y doucement.',
+    };
+  if (rhr?.delta == null && hrv?.delta == null)
+    return { tone: 'wait', text: 'Encore quelques jours de mesures pour voir une tendance.' };
+  return { tone: 'ok', text: 'Tes signaux de récupération sont stables.' };
+}
+
+/** « 58 bpm · −2 bpm vs semaine d'avant » (« — » sans moyenne). */
+export function vitalLabel(t: VitalTrend | null, unit: 'bpm' | 'ms'): string {
+  if (!t) return '—';
+  const base = `${Math.round(t.avg)} ${unit}`;
+  if (t.delta === null) return base;
+  const d = Math.round(t.delta);
+  const diff = d === 0 ? 'stable' : d > 0 ? `+${d} ${unit}` : `−${-d} ${unit}`;
+  return `${base} · ${diff} vs semaine d’avant`;
+}
+
+/** Valeurs des 14 derniers jours, du plus ancien à aujourd'hui (null : pas de mesure). */
+export function vitalBars(days: unknown, field: HealthDayField, now: Date): Array<number | null> {
+  const today = dayOf(now);
+  return Array.from({ length: 14 }, (_, i) => dayValue(days, addDays(today, i - 13), field));
+}
+
+/** HEALTH_DAYS a-t-il au moins une valeur affichable sur les 35 derniers jours ? */
+export function hasHealthDays(days: unknown, now: Date = new Date()): boolean {
+  if (!isObject(days)) return false;
+  const oldest = addDays(dayOf(now), -HEALTH_LIMITS.keepDays);
+  return Object.keys(days).some(
+    (d) =>
+      d >= oldest &&
+      (Object.keys(FIELD_BOUNDS) as HealthDayField[]).some((f) => dayValue(days, d, f) !== null),
+  );
+}
+
+/** « Aujourd'hui », « Hier », « ven. 4 ». */
+function dayLabel(day: string, today: string): string {
+  if (day === today) return 'Aujourd’hui';
+  if (day === addDays(today, -1)) return 'Hier';
+  return new Date(readDate(day)!.ms).toLocaleDateString('fr-FR', {
+    weekday: 'short',
+    day: 'numeric',
+  });
+}
+
+export interface ActivityDay {
+  day: string;
+  label: string;
+  steps: number | null;
+  kcal: number | null;
+  exMin: number | null;
+}
+
+/** Pas, kcal actives et minutes d'exercice des 7 derniers jours (le plus récent en tête). */
+export function activityWeek(days: unknown, now: Date): ActivityDay[] {
+  const today = dayOf(now);
+  const out: ActivityDay[] = [];
+  for (let i = 0; i < 7; i++) {
+    const day = addDays(today, -i);
+    const [steps, kcal, exMin] = (['steps', 'kcal', 'exMin'] as const).map((f) =>
+      dayValue(days, day, f),
+    );
+    if (steps === null && kcal === null && exMin === null) continue;
+    out.push({ day, label: dayLabel(day, today), steps, kcal, exMin } as ActivityDay);
+  }
+  return out;
+}
+
+const WORKOUT_LABELS: Readonly<Record<HealthWorkoutType, string>> = {
+  marche: 'Marche',
+  course: 'Course',
+  velo: 'Vélo',
+  natation: 'Natation',
+  muscu: 'Musculation',
+  hiit: 'HIIT',
+  yoga: 'Yoga',
+  autre: 'Activité',
+};
+
+/**
+ * Activités détaillées (HEALTH_ACTIVITIES) des 14 derniers jours, plus récentes d'abord :
+ * « Hier · Marche · 42 min · 180 kcal » (espaces insécables avant les unités). Type
+ * inconnu → « Activité » ; dates illisibles ou à venir, identifiant en double → ignorée.
+ */
+export function activityRows(list: unknown, now: Date): Array<{ id: string; text: string }> {
+  if (!Array.isArray(list)) return [];
+  const today = dayOf(now);
+  const oldest = addDays(today, -14);
+  const seen = new Set<string>();
+  return list
+    .flatMap((a: unknown) => {
+      if (!isObject(a) || typeof a.id !== 'string' || typeof a.start !== 'string') return [];
+      const start = minuteMs(a.start);
+      const end = typeof a.end === 'string' ? minuteMs(a.end) : Number.NaN;
+      const min = Math.round((end - start) / 60_000);
+      if (!inRange(min, HEALTH_LIMITS.workoutMin) || a.start < oldest || start > now.getTime())
+        return [];
+      // Donnée altérée : un identifiant en double casserait la liste (:key) ; le 1er compte.
+      if (seen.has(a.id)) return [];
+      seen.add(a.id);
+      const type = Object.prototype.hasOwnProperty.call(WORKOUT_LABELS, a.type as string)
+        ? (a.type as HealthWorkoutType)
+        : 'autre';
+      const kcal =
+        typeof a.kcal === 'number' && inRange(a.kcal, HEALTH_LIMITS.workoutKcal) && a.kcal > 0
+          ? ` · ${Math.round(a.kcal)}\u00a0kcal`
+          : '';
+      const when = dayLabel(dayOf(new Date(start)), today);
+      return [
+        { id: a.id, start, text: `${when} · ${WORKOUT_LABELS[type]} · ${min}\u00a0min${kcal}` },
+      ];
+    })
+    .sort((a, b) => b.start - a.start)
+    .slice(0, 10)
+    .map(({ id, text }) => ({ id, text }));
+}
+
+/** « Dernier import : aujourd'hui à 8 h 02 », « … hier à … », « … le 28 nov. à … », « Jamais importé ». */
+export function lastImportLabel(iso: string | null, now: Date): string {
+  const ms = iso ? Date.parse(iso) : Number.NaN;
+  if (!Number.isFinite(ms)) return 'Jamais importé';
+  const at = new Date(ms);
+  const day = dayOf(at);
+  const today = dayOf(now);
+  const when =
+    day === today
+      ? 'aujourd’hui'
+      : day === addDays(today, -1)
+        ? 'hier'
+        : `le ${at.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`;
+  return `Dernier import : ${when} à ${at.getHours()} h ${String(at.getMinutes()).padStart(2, '0')}`;
 }
