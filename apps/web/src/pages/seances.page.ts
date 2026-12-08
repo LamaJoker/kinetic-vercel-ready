@@ -156,7 +156,13 @@ import { estimateE1rmKg } from '../lib/training/rpe';
 import { createDerivedCache, localDayKey } from '../lib/derived-cache';
 import { rawOf } from '../lib/reactive-raw';
 import { notifyWriteFailed } from '../lib/write-errors';
-import { bestE1rmByExercise, mergeTimedBest, prWithCurrent } from '../lib/pr-index';
+import {
+  bestE1rmByExercise,
+  mergeTimedBest,
+  prSetIndex,
+  prWithCurrent,
+  timedPrSetIndexes,
+} from '../lib/pr-index';
 import { estimateStrengthWorkoutCaloriesKcal } from '../lib/training/calories';
 import type { UserProfile } from '../lib/user/types';
 import { loadUserProfile } from '../lib/user/storage';
@@ -1131,10 +1137,14 @@ export function seances() {
     },
 
     pr(exerciseId: string): number | null {
-      const history = rawOf(this.sessions);
-      const index = records.get('e1rm', [history], () => bestE1rmByExercise(history));
       // Séries déjà ajoutées à la séance en cours comprises (lues via le proxy : réactif).
-      return prWithCurrent(index.get(exerciseId), this.currentSession, exerciseId);
+      return prWithCurrent(this._historyPr(exerciseId), this.currentSession, exerciseId);
+    },
+
+    /** Meilleur e1RM de l'historique seul (séance en cours exclue). */
+    _historyPr(exerciseId: string): number | undefined {
+      const history = rawOf(this.sessions);
+      return records.get('e1rm', [history], () => bestE1rmByExercise(history)).get(exerciseId);
     },
 
     /** True si la série en cours serait un nouveau PR */
@@ -1146,11 +1156,13 @@ export function seances() {
       return best === null ? current > 0 : current > best;
     },
 
-    /** True si une série donnée est un PR */
-    isSetPr(exerciseId: string, weightKg: number, reps: number): boolean {
-      const best = this.pr(exerciseId);
-      const e1rm = estimateE1rmKg(weightKg, reps);
-      return best !== null && e1rm >= best - 0.1;
+    /**
+     * Badge PR d'une série de la séance : elle BAT strictement le record de
+     * l'historique (une égalité n'en est pas un) et c'est la première à atteindre
+     * le nouveau maximum de la séance (retour bêta : « même perf ≠ PR »).
+     */
+    isSetPr(entry: SessionExerciseEntry, set: SetEntry): boolean {
+      return prSetIndex(this._historyPr(entry.exerciseId), entry.sets) === set.setIndex;
     },
 
     /** e1RM d'une série */
@@ -1162,6 +1174,11 @@ export function seances() {
 
     exerciseName(id: string): string {
       return this.exercises.find((e) => e.id === id)?.name ?? id;
+    },
+
+    /** Exercice perso : modifiable (muscles, matériel…) via /exercices?modifier=<id>. */
+    isCustomExercise(id: string | null): boolean {
+      return !!this.exercises.find((e) => e.id === id)?.custom;
     },
 
     formatDate(iso: string): string {
@@ -1984,21 +2001,21 @@ export function seances() {
 
     /** Records chronométrés (séances passées + séance en cours). */
     _bestTimed(exerciseId: string): TimedBest | null {
-      const history = rawOf(this.sessions);
-      const past = records.get(`timed:${exerciseId}`, [history], () =>
-        bestTimed(history, exerciseId),
-      );
+      const past = this._pastTimed(exerciseId);
       const current = this.currentSession ? bestTimed([this.currentSession], exerciseId) : null;
       return mergeTimedBest(past, current);
     },
 
-    /** Série chronométrée égale au record de durée (ou de distance). */
-    isTimedSetPr(exerciseId: string, set: SetEntry): boolean {
-      const best = this._bestTimed(exerciseId);
-      if (!best || isWarmupSet(set)) return false;
-      const d = Number(set.durationSec) || 0;
-      const m = Number(set.distanceM) || 0;
-      return (d > 0 && d >= best.durationSec) || (m > 0 && m >= best.distanceM);
+    /** Comme `isSetPr`, pour la durée (ou la distance) d'une série chronométrée. */
+    isTimedSetPr(entry: SessionExerciseEntry, set: SetEntry): boolean {
+      const r = timedPrSetIndexes(this._pastTimed(entry.exerciseId), entry.sets);
+      return r.duration === set.setIndex || r.distance === set.setIndex;
+    },
+
+    /** Records chronométrés de l'historique seul. */
+    _pastTimed(exerciseId: string): TimedBest | null {
+      const history = rawOf(this.sessions);
+      return records.get(`timed:${exerciseId}`, [history], () => bestTimed(history, exerciseId));
     },
 
     /** La durée (ou distance) saisie battrait le record. */
@@ -4117,9 +4134,11 @@ export function seances() {
       const firstLabel = pts[0]!.label;
       const lastLabel = pts.at(-1)!.label;
       const dates = `<text x="${padL}" y="${H - 4}" fill="currentColor" font-size="11">${firstLabel}</text><text x="${plotR}" y="${H - 4}" fill="currentColor" font-size="11" text-anchor="end">${lastLabel}</text>`;
+      // Record : la première fois que le maximum est atteint (une égalité plus tard n'en est pas un).
+      const recordAt = pts.findIndex((p) => p.y >= maxY);
       const circles = pts
-        .map((p) => {
-          const isRecord = p.y >= maxY;
+        .map((p, i) => {
+          const isRecord = i === recordAt;
           const value = timedProgress ? fmt(p.y) : p.y.toFixed(1);
           const slot = series.find((g) => g.points.includes(p))?.slot ?? 0;
           return `<circle cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y).toFixed(1)}" r="${isRecord ? 5 : 3}" class="${isRecord ? `${RECORD_FILL} stroke-kinetic-surface` : SERIES_CLS[slot]}"${isRecord ? ' stroke-width="2.5"' : ' fill="currentColor"'}><title>${p.label} : ${value}</title></circle>`;

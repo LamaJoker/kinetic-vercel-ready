@@ -163,12 +163,22 @@ describe('PERF-06 : records précalculés', () => {
       expect(page._bestTimed('plank')).toEqual(bestTimed(all, 'plank'));
       expect(page._bestTimed('bench')).toEqual(bestTimed(all, 'bench'));
     }
-    // isSetPr : une série égale au record (à 0,1 kg près) est un record.
+    // isSetPr : v9.35.1 (retour bêta « même perf ≠ PR ») — avant, une série ÉGALE au
+    // record (à 0,1 kg près) portait le badge. Désormais elle doit le battre
+    // strictement ; détail dans pr-tie-not-record.test.ts.
     page.currentSession = null;
     const best = page.pr('squat')!;
     const reps = 1;
-    expect(page.isSetPr('squat', best / (1 + reps / 30), reps)).toBe(true);
-    expect(page.isSetPr('squat', best / (1 + reps / 30) - 5, reps)).toBe(false);
+    const at = (weightKg: number) => {
+      const entry = {
+        exerciseId: 'squat',
+        sets: [{ setIndex: 0, weightKg, reps, performedAt: '' }],
+      };
+      return page.isSetPr(entry, entry.sets[0]!);
+    };
+    expect(at(best / (1 + reps / 30))).toBe(false);
+    expect(at(best / (1 + reps / 30) + 2.5)).toBe(true);
+    expect(at(best / (1 + reps / 30) - 5)).toBe(false);
   });
 
   it('une seule passe sur l’historique pour toute une séance affichée (lectures comptées)', () => {
@@ -181,9 +191,11 @@ describe('PERF-06 : records précalculés', () => {
       for (const id of EXERCISES.slice(0, 5)) {
         page.prLabel(id);
         page.isNewPr(id, 100, 5);
+        const entry = page.currentSession!.entries[0]!;
         for (let k = 0; k < 4; k++) {
-          page.isSetPr(id, 80 + k, 5);
-          page.isSetPr(id, 80 + k, 5);
+          const set = { setIndex: k, weightKg: 80 + k, reps: 5, performedAt: '' };
+          page.isSetPr({ ...entry, exerciseId: id }, set);
+          page.isSetPr({ ...entry, exerciseId: id }, set);
         }
       }
     }

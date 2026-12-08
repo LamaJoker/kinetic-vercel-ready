@@ -117,6 +117,14 @@
                 </svg>
               </button>
             </div>
+            <button
+              type="button"
+              class="k-link -mt-1 mb-3 text-sm"
+              x-show="isCustom(line.exerciseId)"
+              @click="editExercise(line.exerciseId)"
+            >
+              Modifier l’exercice
+            </button>
             <div class="grid grid-cols-3 gap-2 text-center">
               <div>
                 <p class="text-xs text-gray-500">Séries</p>

@@ -62,6 +62,8 @@
 | **Mobilité : noms usuels et schémas animés**     | ✅ v9.32.0                     | `core/domain/mobility-library.domain.ts` (`alias`, `illustration`)                                                      |
 | **Apple Santé (via Raccourcis, iPhone)**         | ✅ v9.34.0                     | `core/domain/health-import.domain.ts`, `lib/health-shortcut.ts`                                                         |
 | **Garmin (Health Connect + API Personal)**       | ✅ v9.35.0                     | `core/domain/garmin-import.domain.ts`, `core/domain/hc-import.domain.ts`, `lib/garmin/`, `lib/health-connect-import.ts` |
+| **Modifier un exo perso depuis modèle/séance**   | ✅ v9.35.1                     | `template-editor.page.ts` (`isCustom`, `/exercices?modifier=<id>`, même id : historique gardé)                          |
+| **PR = record battu, pas égalé**                 | ✅ v9.35.1                     | `lib/pr-index.ts` (`prSetIndex`, `timedPrSetIndexes`) : badge sur la 1re série au nouveau max                           |
 | Apple Santé direct (IPA d'essai HealthKit)       | 🧪 optionnelle (compte payant) | `lib/health.ts` (`healthPlatform`), `scripts/ios-health-test.mjs`                                                       |
 | Estimation e1RM (Epley)                          | ✅ existant                    | `lib/training/rpe.ts`                                                                                                   |
 | **Suggestion automatique de progression**        | ✅ **NEW**                     | `core/domain/progression.domain.ts`                                                                                     |

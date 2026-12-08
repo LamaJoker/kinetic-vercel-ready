@@ -36,6 +36,7 @@ import {
 import type { ContextMenuAction, ContextMenuRequest } from '../lib/context-menu';
 import { getDeps } from '../deps';
 import { navigate } from '../router';
+import { currentHistoryIdx } from '../lib/nav-motion';
 import { loadActiveSession } from '../lib/training/active-session';
 import { readEditedTemplateId } from '../lib/training/template-editor-nav';
 import {
@@ -73,6 +74,8 @@ export function templateEditor() {
   return {
     view: 'template' as View,
     backView: 'exercises' as View,
+    /** Ouvert par un lien direct (/exercices?modifier=<id>, depuis Séances) : on y revient. */
+    fromLink: false,
     loading: true,
     saving: false,
     templateId: '',
@@ -107,6 +110,12 @@ export function templateEditor() {
         if (window.location.pathname.startsWith('/exercices')) {
           this.view = 'exercises';
           await this.refreshUsage();
+          // « Modifier l'exercice » depuis Séances (ligne de séance, feuille Historique).
+          const id = new URLSearchParams(window.location.search).get('modifier');
+          if (id && this.isCustom(id)) {
+            this.editExercise(id);
+            this.fromLink = true;
+          }
         } else {
           const id = readEditedTemplateId();
           const t = templates.find((x) => x.id === id);
@@ -137,6 +146,11 @@ export function templateEditor() {
     },
     get isExerciseView(): boolean {
       return this.view === 'exercise';
+    },
+
+    /** Exercice perso (modifiable : muscles, matériel… ; même id, historique gardé). */
+    isCustom(id: string): boolean {
+      return this.customs.some((c) => c.id === id);
     },
 
     exerciseName(id: string): string {
@@ -304,7 +318,8 @@ export function templateEditor() {
     editExercise(id: string): void {
       const ex = this.customs.find((c) => c.id === id);
       if (!ex) return;
-      this.backView = 'exercises';
+      // Depuis « Mes exercices » ou une ligne du modèle : retour au même écran.
+      this.backView = this.view;
       const { primary, secondaries } = splitMuscles(ex.muscles);
       this.form = {
         id: ex.id,
@@ -324,7 +339,13 @@ export function templateEditor() {
       this.view = 'exercise';
     },
     cancelExercise(): void {
-      this.view = this.backView;
+      this._leaveForm();
+    },
+    /** Retour à l'écran d'avant le formulaire (Séances si ouvert par un lien direct). */
+    _leaveForm(): void {
+      if (!this.fromLink) this.view = this.backView;
+      else if (currentHistoryIdx() > 0) window.history.back();
+      else navigate('/seances', true);
     },
     /** Options du formulaire, plus les clés stockées hors formulaire (Chaîne postérieure…). */
     get primaryOptions() {
@@ -409,11 +430,11 @@ export function templateEditor() {
       // Revenir à « Reps × charge » efface la mesure enregistrée auparavant.
       if (!input.measure) exercise.measure = 'reps';
       await this.writeCustoms(upsertById(this.customs, exercise));
-      if (this.backView === 'template') {
+      if (this.backView === 'template' && !previous) {
         this.addLine(exercise.id);
         this.picking = false;
       }
-      this.view = this.backView;
+      this._leaveForm();
       notify('success', previous ? 'Exercice mis à jour.' : 'Exercice créé.');
     },
 

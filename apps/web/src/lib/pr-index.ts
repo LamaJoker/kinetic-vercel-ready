@@ -16,6 +16,11 @@ interface SetLike {
   reps: number;
   kind?: string | undefined;
 }
+interface IndexedSet extends SetLike {
+  setIndex: number;
+  durationSec?: number | undefined;
+  distanceM?: number | undefined;
+}
 interface EntryLike {
   exerciseId: string;
   sets: readonly SetLike[];
@@ -63,6 +68,43 @@ export function prWithCurrent(
   const entry = current?.entries.find((e) => e.exerciseId === exerciseId);
   if (entry) best = Math.max(best, bestE1rmOfSets(entry.sets));
   return best > 0 ? best : null;
+}
+
+/**
+ * Série record de la séance en cours (son `setIndex`), -1 sinon : la première série
+ * de travail qui atteint le meilleur e1RM de la séance, si celui-ci BAT strictement
+ * le record de l'historique (séance en cours exclue). Une égalité n'est pas un
+ * record, le premier essai d'un exercice non plus (même règle que la célébration).
+ */
+export function prSetIndex(historyBest: number | undefined, sets: readonly IndexedSet[]): number {
+  let best = historyBest ?? 0;
+  let index = -1;
+  if (best > 0)
+    for (const set of workSetsOf(sets)) {
+      const e1rm = estimateE1rmKg(set.weightKg, set.reps);
+      if (e1rm > best) {
+        best = e1rm;
+        index = set.setIndex;
+      }
+    }
+  return index;
+}
+
+/** Comme `prSetIndex`, pour la durée et la distance d'une série chronométrée. */
+export function timedPrSetIndexes(
+  history: TimedBest | null,
+  sets: readonly IndexedSet[],
+): { duration: number; distance: number } {
+  let d = history?.durationSec ?? 0;
+  let m = history?.distanceM ?? 0;
+  const r = { duration: -1, distance: -1 };
+  for (const set of workSetsOf(sets)) {
+    const sd = Number(set.durationSec) || 0;
+    const sm = Number(set.distanceM) || 0;
+    if (d > 0 && sd > d) [d, r.duration] = [sd, set.setIndex];
+    if (m > 0 && sm > m) [m, r.distance] = [sm, set.setIndex];
+  }
+  return r;
 }
 
 /**

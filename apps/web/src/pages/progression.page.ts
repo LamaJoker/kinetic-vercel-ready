@@ -629,7 +629,8 @@ export function progression() {
         .join('');
 
       // Record (jaune) et dernière valeur (halo bleu)
-      const bestIdx = ys.lastIndexOf(rawMax);
+      // Première fois au maximum : une égalité plus tard n'est pas un nouveau record.
+      const bestIdx = ys.indexOf(rawMax);
       const lastIdx = pts.length - 1;
       const [bx, by] = xy[bestIdx]!;
       const [lx, ly] = xy[lastIdx]!;

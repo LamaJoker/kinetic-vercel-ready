@@ -900,6 +900,14 @@
                     Ajoute un autre exercice juste avant ou après pour former un superset.
                   </p>
                   <a
+                    x-show="isCustomExercise(entry.exerciseId)"
+                    :href="'/exercices?modifier=' + entry.exerciseId"
+                    class="k-row k-row-sep active:!bg-kinetic-raised"
+                  >
+                    <span class="min-w-0 flex-1 text-base text-white">Modifier l’exercice</span>
+                    <span class="text-xs text-gray-500">Muscles, matériel…</span>
+                  </a>
+                  <a
                     :href="'/progression?goal=' + entry.exerciseId"
                     class="k-row k-row-sep active:!bg-kinetic-raised"
                   >
@@ -1207,7 +1215,7 @@
                             <span class="mx-0.5 text-gray-500" aria-hidden="true">×</span>
                             <span class="text-lg font-semibold" x-text="s.reps"></span>
                             <span
-                              x-show="isSetPr(entry.exerciseId, s.weightKg, s.reps)"
+                              x-show="isSetPr(entry, s)"
                               class="ml-1.5 self-center text-[11px] font-bold text-kinetic-electric"
                               >PR</span
                             >
@@ -1225,7 +1233,7 @@
                               x-text="$num.loc(timedMain(s))"
                             ></span>
                             <span
-                              x-show="isTimedSetPr(entry.exerciseId, s)"
+                              x-show="isTimedSetPr(entry, s)"
                               class="ml-1.5 self-center text-[11px] font-bold text-kinetic-electric"
                               >PR</span
                             >
@@ -1240,7 +1248,7 @@
                           ></span>
                           <span
                             class="text-right text-sm tabular-nums"
-                            :class="isSetPr(entry.exerciseId, s.weightKg, s.reps) ? 'font-semibold text-kinetic-electric' : 'text-gray-500'"
+                            :class="isSetPr(entry, s) ? 'font-semibold text-kinetic-electric' : 'text-gray-500'"
                             x-text="setSideValue(s)"
                           ></span>
                         </button>
@@ -3225,6 +3233,12 @@
             </li>
           </template>
         </ol>
+        <a
+          x-show="isCustomExercise(exHistoryFor)"
+          :href="'/exercices?modifier=' + exHistoryFor"
+          class="k-link mt-4 block text-center"
+          >Modifier l’exercice</a
+        >
         <button type="button" class="k-btn-primary mt-5" @click="closeHistory()">Fermer</button>
       </div>
     </div>
