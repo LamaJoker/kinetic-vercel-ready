@@ -899,6 +899,25 @@ describe('Apple Santé : règles de fusion', () => {
     }
   });
 
+  it('coach transversal : la source de la VFC (`hrvBy`) voyage avec le jour (newest(at), aucune règle nouvelle)', () => {
+    const sante = { '2026-12-07': { hrv: 38, hrvBy: 'sante:38', at: '2026-12-07T08:00:00Z' } };
+    const garmin = {
+      '2026-12-07': { hrv: 52, hrvBy: 'garmin:52', by: 'garmin', at: '2026-12-07T09:00:00Z' },
+    };
+    for (const [l, r] of [
+      [sante, garmin],
+      [garmin, sante],
+    ] as const) {
+      const days = resolve(STORAGE_KEYS.HEALTH_DAYS, alive(l), alive(r), { ancestor: DEL });
+      expect(valueOf(days)).toEqual(garmin);
+    }
+    // Check-in : `sleepFrom` garde la même règle (le plus récent du jour).
+    const a = { '2026-12-07': { date: '2026-12-07', sleepHours: 7, sleepFrom: 'montre', at: 'b' } };
+    const b = { '2026-12-07': { date: '2026-12-07', sleepHours: 6.5, at: 'a' } };
+    const ci = resolve(STORAGE_KEYS.WELLNESS_CHECKINS, alive(a), alive(b), { ancestor: DEL });
+    expect(valueOf(ci)).toEqual(a);
+  });
+
   it('Health Connect et Garmin : jours avec `by` en newest(at) ; activités en union, une ligne affichée', () => {
     const a = { '2026-12-07': { steps: 9000, by: 'hc', at: '2026-12-07T20:00:00Z' } };
     const b = { '2026-12-07': { steps: 9100, rhr: 55, by: 'garmin', at: '2026-12-07T21:00:00Z' } };

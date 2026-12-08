@@ -654,6 +654,9 @@ describe('applyHealthImport', () => {
       sleep: { deep: 0, core: 460, rem: 0, awake: 0, asleep: 0 },
       rhr: 58,
       hrv: 45,
+      // Coach transversal (lot 1) : la VFC garde sa source avec sa valeur (SDNN d'Apple Santé
+      // jamais comparé au rMSSD d'une montre Garmin / Health Connect).
+      hrvBy: 'sante:45',
       at: NOW.toISOString(),
     });
     expect(out.days['2026-12-06']).toMatchObject({ steps: 6240 });
@@ -732,7 +735,7 @@ describe('applyHealthImport', () => {
     expect(twice.metrics).toEqual(once.metrics);
   });
 
-  it('champ par champ : un import sans sommeil garde le sommeil déjà importé ; 35 jours gardés', () => {
+  it('champ par champ : un import sans sommeil garde le sommeil déjà importé ; 63 jours gardés', () => {
     const prev = {
       '2026-12-01': { steps: 1, sleepMin: 400, at: 'a' },
       '2026-10-01': { steps: 2, at: 'b' },
@@ -771,6 +774,99 @@ describe('applyHealthImport', () => {
     );
     expect(out.days['2026-12-07']).toMatchObject({ steps: 10 });
     expect(out.metrics).toEqual({});
+  });
+});
+
+describe('applyHealthImport : 63 jours gardés et source de la VFC', () => {
+  const empty = {
+    days: null,
+    weights: null,
+    dismissed: null,
+    metrics: null,
+    activities: null,
+    sessions: [],
+  };
+  const payload = (patch: Partial<HealthPayload>): HealthPayload => ({ ...data([]), ...patch });
+
+  it('garde 63 jours (référence de 4 semaines + marge pour les jours manquants)', () => {
+    expect(HEALTH_LIMITS.keepDays).toBe(63);
+    const out = applyHealthImport(
+      {
+        ...empty,
+        days: {
+          '2026-10-06': { rhr: 60, at: 'a' }, // J−62 : gardé
+          '2026-10-04': { rhr: 61, at: 'b' }, // J−64 : retiré
+        },
+      },
+      payload({ steps: [{ day: '2026-12-07', value: 10 }] }),
+      NOW,
+    );
+    expect(Object.keys(out.days).sort()).toEqual(['2026-10-06', '2026-12-07']);
+  });
+
+  it('chaque source écrit sa VFC avec sa source ; une relecture identique ne change rien', () => {
+    const hrv = [{ at: '2026-12-07T03:00', value: 52 }];
+    const g = applyHealthImport(empty, payload({ hrv }), NOW, 'garmin');
+    expect(g.days['2026-12-07']).toMatchObject({ hrv: 52, hrvBy: 'garmin:52', by: 'garmin' });
+    const again = applyHealthImport({ ...empty, days: g.days }, payload({ hrv }), NOW, 'garmin');
+    expect(again.changes).toBe(0);
+  });
+
+  it('une source plus prioritaire sans VFC garde la VFC d’avant avec SA source', () => {
+    const sante = applyHealthImport(
+      empty,
+      payload({ hrv: [{ at: '2026-12-07T08:00', value: 38 }] }),
+      NOW,
+    );
+    const g = applyHealthImport(
+      { ...empty, days: sante.days },
+      payload({ steps: [{ day: '2026-12-07', value: 8000 }] }),
+      NOW,
+      'garmin',
+    );
+    expect(g.days['2026-12-07']).toMatchObject({ hrv: 38, hrvBy: 'sante:38', by: 'garmin' });
+  });
+
+  it('une source moins prioritaire comble une VFC absente avec sa source', () => {
+    const days = { '2026-12-07': { steps: 8000, by: 'garmin', at: 'a' } };
+    const hc = applyHealthImport(
+      { ...empty, days },
+      payload({ hrv: [{ at: '2026-12-07T03:00', value: 47 }] }),
+      NOW,
+      'hc',
+    );
+    expect(hc.days['2026-12-07']).toMatchObject({ hrv: 47, hrvBy: 'hc:47', by: 'garmin' });
+    // …mais ne remplace pas la VFC d'une source plus prioritaire.
+    const g = { '2026-12-07': { hrv: 55, hrvBy: 'garmin:55', by: 'garmin', at: 'a' } };
+    const hc2 = applyHealthImport(
+      { ...empty, days: g },
+      payload({ hrv: [{ at: '2026-12-07T03:00', value: 47 }] }),
+      NOW,
+      'hc',
+    );
+    expect(hc2.days['2026-12-07']).toMatchObject({ hrv: 55, hrvBy: 'garmin:55' });
+  });
+
+  it('jour d’avant sans source de VFC : sa source (by, sinon Santé) est fixée avant la fusion', () => {
+    const days = {
+      '2026-12-07': { hrv: 49, by: 'hc', at: 'a' },
+      '2026-12-06': { hrv: 36, at: 'b' },
+      // Source qui ne va pas avec la valeur (VFC réécrite par une version d'avant) : by.
+      '2026-12-05': { hrv: 40, hrvBy: 'garmin:41', by: 'hc', at: 'c' },
+    };
+    const steps = ['2026-12-07', '2026-12-06', '2026-12-05'].map((day) => ({ day, value: 100 }));
+    const g = applyHealthImport({ ...empty, days }, payload({ steps }), NOW, 'garmin');
+    expect(g.days['2026-12-07']).toMatchObject({ hrv: 49, hrvBy: 'hc:49', by: 'garmin' });
+    expect(g.days['2026-12-06']).toMatchObject({ hrv: 36, hrvBy: 'sante:36', by: 'garmin' });
+    expect(g.days['2026-12-05']).toMatchObject({ hrv: 40, hrvBy: 'hc:40', by: 'garmin' });
+    // VFC illisible (données synchronisées) : aucune source inventée.
+    const bad = applyHealthImport(
+      { ...empty, days: { '2026-12-07': { hrv: Number.NaN, at: 'a' } } },
+      payload({ steps: [{ day: '2026-12-07', value: 1 }] }),
+      NOW,
+      'garmin',
+    );
+    expect(bad.days['2026-12-07']).not.toHaveProperty('hrvBy');
   });
 });
 

@@ -366,6 +366,8 @@ export const LAZY_CORE_MODULES = [
   'domain/first-run-tour.domain', // visite de première utilisation (accueil, à la demande)
   'domain/mobility.domain', // Récup › Mobilité : échauffements, amplitude, souplesse
   'domain/health-import.domain', // Apple Santé via Raccourcis (iPhone, import par lien)
+  // coach transversal : constats croisés, synthèse, adaptation de séance (Séances, accueil, Récupération)
+  'domain/coach.domain',
   // règles de fusion de la synchro (premier conflit, réconciliation : lib/sync-merge.ts)
   'sync/domain-merge',
   'sync/merge-strategies',
@@ -375,6 +377,8 @@ export const LAZY_CORE_MODULES = [
  * (module → module hôte) : pas de lot de plus à nommer dans le JS de démarrage.
  */
 export const LAZY_CORE_COMPANIONS: Record<string, string> = {
+  // textes, étiquettes et lexique interdit du coach — avec son moteur
+  'domain/coach-text.domain': 'domain/coach.domain',
   // exercices de mes modèles en tête (Records, Progression, Séances) — avec l'historique
   'domain/template-exercises.domain': 'domain/session-history.domain',
   // portions usuelles des aliments (« 1 tranche · 35 g ») — avec la bibliothèque Nutrition

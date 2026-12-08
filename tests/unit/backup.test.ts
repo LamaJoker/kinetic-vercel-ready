@@ -220,4 +220,22 @@ describe('sauvegarde : données Apple Santé (raccourci iPhone)', () => {
     });
     expect(preview.lines).toEqual([{ label: 'Données Santé', inBackup: 3, onDevice: 1 }]);
   });
+
+  it('coach transversal : source de la VFC (hrvBy) et sommeil venu de la montre gardés tels quels', async () => {
+    const s = new InMemoryStorage();
+    const day = { hrv: 52, hrvBy: 'garmin:52', by: 'garmin', at: 'x' };
+    const checkIn = {
+      date: '2026-12-07',
+      sleep: 'good',
+      sleepHours: 7.5,
+      sleepFrom: 'montre',
+      energy: 4,
+      soreness: 'none',
+    };
+    await s.set(STORAGE_KEYS.HEALTH_DAYS, { '2026-12-07': day });
+    await s.set(STORAGE_KEYS.WELLNESS_CHECKINS, { '2026-12-07': checkIn });
+    const data = await snapshotStorage(s);
+    expect(data[STORAGE_KEYS.HEALTH_DAYS]).toEqual({ '2026-12-07': day });
+    expect(data[STORAGE_KEYS.WELLNESS_CHECKINS]).toEqual({ '2026-12-07': checkIn });
+  });
 });

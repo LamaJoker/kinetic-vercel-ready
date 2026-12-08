@@ -5,6 +5,7 @@ import {
   formHistory,
   formLevel,
   formScore,
+  formScoreWithoutSleep,
   formatWater,
   glassSize,
   lastDays,
@@ -36,6 +37,13 @@ describe('score de forme', () => {
     const a = formScore({ sleep: 'good', sleepHours: 5, energy: 3, soreness: 'light' });
     const b = formScore({ sleep: 'good', energy: 3, soreness: 'light' });
     expect(a).toBeLessThan(b);
+  });
+
+  it('score sans le sommeil (nuit mesurée par la montre) : énergie et courbatures sur 100', () => {
+    expect(formScoreWithoutSleep({ energy: 5, soreness: 'none' })).toBe(100);
+    expect(formScoreWithoutSleep({ energy: 1, soreness: 'heavy' })).toBe(6);
+    // énergie 3 → 0,5 ; légères 0,6 : (0,175 + 0,15) / 0,6
+    expect(formScoreWithoutSleep({ energy: 3, soreness: 'light' })).toBe(54);
   });
 
   it('pondération 40 / 35 / 25', () => {
@@ -78,6 +86,22 @@ describe('check-ins', () => {
     expect(normalizeCheckIn({ ...c('21/11/2026') })).toBeNull();
     expect(normalizeCheckIn({ ...c('2026-11-21'), sleepHours: 7.3 })?.sleepHours).toBe(7.25);
     expect(normalizeCheckIn({ ...c('2026-11-21'), sleepHours: 40 })?.sleepHours).toBeUndefined();
+  });
+
+  it('heures venues de la montre : sleepFrom gardé seulement avec des heures valides', () => {
+    // Coach transversal (lot 1) : des heures pré-remplies par la montre ne sont pas une
+    // déclaration (pas de double comptage avec la nuit mesurée).
+    expect(
+      normalizeCheckIn({ ...c('2026-11-21'), sleepHours: 7.5, sleepFrom: 'montre' })?.sleepFrom,
+    ).toBe('montre');
+    expect(normalizeCheckIn({ ...c('2026-11-21'), sleepFrom: 'montre' })).not.toHaveProperty(
+      'sleepFrom',
+    );
+    expect(
+      normalizeCheckIn({ ...c('2026-11-21'), sleepHours: 7, sleepFrom: 'autre' }),
+    ).not.toHaveProperty('sleepFrom');
+    // Données d'avant : rien ne change.
+    expect(normalizeCheckIn({ ...c('2026-11-21'), sleepHours: 7 })).not.toHaveProperty('sleepFrom');
   });
 
   it('un check-in par jour, modifiable, historique borné', () => {

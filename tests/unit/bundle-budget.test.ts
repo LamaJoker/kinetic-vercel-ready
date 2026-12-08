@@ -169,6 +169,30 @@ describe('moduleLevelCalls : garde-fou des modules du lot à la demande', () => 
   });
 });
 
+describe('vite.config : coach transversal hors du démarrage', () => {
+  const output = (
+    viteConfig as { build: { rollupOptions: { output: { manualChunks(id: string): unknown } } } }
+  ).build.rollupOptions.output;
+  const chunkOf = (rel: string) =>
+    output.manualChunks(resolve(__dirname, '../../packages/core/src', rel));
+
+  it('moteur et textes dans le lot core-coach, sans appel au chargement du module', () => {
+    expect(LAZY_CORE_MODULES).toContain('domain/coach.domain');
+    expect(LAZY_CORE_COMPANIONS['domain/coach-text.domain']).toBe('domain/coach.domain');
+    expect(chunkOf('domain/coach.domain.ts')).toBe('core-coach');
+    expect(chunkOf('domain/coach-text.domain.ts')).toBe('core-coach');
+    for (const m of ['coach.domain', 'coach-text.domain']) {
+      const src = readFileSync(
+        resolve(__dirname, `../../packages/core/src/domain/${m}.ts`),
+        'utf8',
+      );
+      expect(moduleLevelCalls(src), m).toEqual([]);
+      // N'importe que des types du lot de l'import Santé (sinon tout ce lot serait chargé).
+      expect(src).not.toMatch(/^import \{[^}]*\} from '\.\/health-import\.domain\.js'/m);
+    }
+  });
+});
+
 describe('vite.config : photos de progrès (poses, EXIF) hors du démarrage', () => {
   const output = (
     viteConfig as { build: { rollupOptions: { output: { manualChunks(id: string): unknown } } } }

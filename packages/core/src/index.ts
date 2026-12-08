@@ -67,7 +67,6 @@ export * from './domain/rpe-chart.domain.js';
 export * from './domain/openfoodfacts.domain.js';
 export * from './domain/analytics.domain.js';
 export * from './domain/weekly-review.domain.js';
-export * from './domain/deload-advisor.domain.js';
 export * from './domain/exercise-cues.domain.js';
 export * from './domain/goals.domain.js';
 export * from './domain/workout-generator.domain.js';
@@ -76,7 +75,6 @@ export * from './domain/plate-calculator.domain.js';
 export * from './domain/achievements.domain.js';
 export * from './domain/heatmap.domain.js';
 export * from './domain/workout-share.domain.js';
-export * from './domain/deload.domain.js';
 export * from './domain/profile-share.domain.js';
 export * from './domain/programs-catalog.domain.js';
 export * from './domain/exercise-substitution.domain.js';
@@ -134,6 +132,20 @@ export * from './domain/health-import.domain.js';
 export * from './domain/hc-import.domain.js';
 export * from './domain/garmin-import.domain.js';
 export * from './domain/health-session.domain.js';
+// Coach transversal (lot à la demande core-coach, textes compagnons).
+export * from './domain/coach.domain.js';
+export {
+  ADAPT_DETAIL,
+  COACH_FOOTER,
+  COACH_FORBIDDEN,
+  COACH_LIMITES,
+  COACH_PRO_TEXT,
+  FAMILLE_LABELS,
+  FIABILITE_LABELS,
+  NATURE_LABELS,
+  OPTION_TEXTS,
+  forbiddenIn,
+} from './domain/coach-text.domain.js';
 
 // ─── Use Cases (orchestration) ────────────────────────────────
 export { completeTask_usecase } from './usecases/complete-task.usecase.js';

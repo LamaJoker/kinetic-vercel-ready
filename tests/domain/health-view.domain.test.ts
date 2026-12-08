@@ -139,7 +139,9 @@ describe('hasHealthDays', () => {
     expect(hasHealthDays({ [day(0)]: { at: 'x' } })).toBe(false);
     expect(hasHealthDays({ [day(0)]: { steps: -5 } })).toBe(false);
     expect(hasHealthDays({ [day(0)]: { steps: 4200, at: 'x' } })).toBe(true);
-    expect(hasHealthDays({ [day(-40)]: { rhr: 58 } })).toBe(false);
+    // Historique gardé : 63 jours depuis le coach transversal (35 avant) — 40 jours : gardé.
+    expect(hasHealthDays({ [day(-40)]: { rhr: 58 } })).toBe(true);
+    expect(hasHealthDays({ [day(-70)]: { rhr: 58 } })).toBe(false);
   });
 });
 

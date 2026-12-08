@@ -114,7 +114,7 @@ réduisant volume ET intensité). Les gaps identifiés sont désormais comblés 
   set de la dernière séance (`pickTopSet`), plus le dernier set littéral.
 - ✅ **e1RM RPE-aware** — `estimatedE1rmFromRpe()` ; la charge cible d'augmentation
   est calculée via la charte RTS, plus un `+increment` aveugle.
-- ✅ **Deload via volume (MEV/MRV)** — `deload-advisor.domain.ts` :
+- ✅ **Deload via volume (MEV/MRV)** (retiré en v9.36 : jamais branché, remplacé par le coach transversal) — `deload-advisor.domain.ts` :
   `buildDeloadRecommendation()` combine volume hebdo/muscle vs MRV (repères RP/
   Israetel) ET `needsDeload()` (fatigue RPE) en une reco de planification.
 

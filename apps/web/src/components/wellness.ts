@@ -126,6 +126,8 @@ export function formCheckin() {
     energy: 0,
     soreness: null as Soreness | null,
     hours: null as number | null,
+    /** Heures pré-remplies par la nuit mesurée (null : aucune) ; gardées telles quelles = « montre ». */
+    watchHours: null as number | null,
 
     sleepOptions: (['bad', 'ok', 'good'] as const).map((value) => ({
       value,
@@ -153,6 +155,7 @@ export function formCheckin() {
         const min = Number(v?.healthSleep);
         if (Number.isFinite(min) && min > 0) {
           this.hours = Math.round((min / 60) * 4) / 4;
+          this.watchHours = this.hours;
           this.sleep = sleepQualityFromHours(this.hours);
           this.showHours = true;
         }
@@ -167,6 +170,7 @@ export function formCheckin() {
       this.soreness = c?.soreness ?? null;
       this.hours = c?.sleepHours ?? null;
       this.showHours = c?.sleepHours !== undefined;
+      this.watchHours = c?.sleepFrom === 'montre' ? (c.sleepHours ?? null) : null;
     },
 
     /** Carte résultat (anneau) ; sinon les questions. */
@@ -216,7 +220,10 @@ export function formCheckin() {
     pickSleep(v: SleepQuality): void {
       this.sleep = v;
       // Qualité choisie à la main : les heures précises (si incohérentes) s'effacent.
-      if (this.hours !== null && sleepQualityFromHours(this.hours) !== v) this.hours = null;
+      if (this.hours !== null && sleepQualityFromHours(this.hours) !== v) {
+        this.hours = null;
+        this.watchHours = null;
+      }
       hapticLight();
       void this._maybeSave();
     },
@@ -232,12 +239,17 @@ export function formCheckin() {
     },
     toggleHours(): void {
       this.showHours = !this.showHours;
-      if (this.showHours && this.hours === null) this.hours = 7;
+      if (this.showHours && this.hours === null) {
+        this.hours = 7;
+        this.watchHours = null;
+      }
       if (this.showHours) this.sleep = sleepQualityFromHours(this.hours ?? 7);
     },
     bumpHours(delta: number): void {
       const next = Math.max(0, Math.min(14, (this.hours ?? 7) + delta));
       this.hours = Math.round(next * 4) / 4;
+      // Heures retouchées à la main : c'est une déclaration, même revenue à la valeur mesurée.
+      this.watchHours = null;
       this.sleep = sleepQualityFromHours(this.hours);
       hapticLight();
       void this._maybeSave();
@@ -280,6 +292,10 @@ export function formCheckin() {
         soreness: this.soreness,
         at: new Date().toISOString(),
         ...(this.showHours && this.hours !== null ? { sleepHours: this.hours } : {}),
+        // Heures de la montre non retouchées : mesure, pas déclaration (coach transversal).
+        ...(this.showHours && this.hours !== null && this.hours === this.watchHours
+          ? { sleepFrom: 'montre' as const }
+          : {}),
       };
       this.saving = true;
       try {

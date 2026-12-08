@@ -25,6 +25,12 @@ export interface CheckIn {
   sleep: SleepQuality;
   /** Heures de sommeil précises (facultatif, prioritaire sur la qualité). */
   sleepHours?: number;
+  /**
+   * `'montre'` : heures pré-remplies par la nuit mesurée et gardées telles quelles (pas une
+   * déclaration : le coach ne les compte pas deux fois avec la nuit mesurée). Absent :
+   * heures saisies (ou check-in d'avant ce champ). Seulement avec `sleepHours`.
+   */
+  sleepFrom?: 'montre';
   /** 1 (vidé) à 5 (au top). */
   energy: number;
   soreness: Soreness;
@@ -81,13 +87,27 @@ export function sleepScore(c: Pick<CheckIn, 'sleep' | 'sleepHours'>): number {
   return SLEEP_QUALITY_SCORE[c.sleep] ?? SLEEP_QUALITY_SCORE.ok;
 }
 
+/** Parts de l'énergie et des courbatures (0–1). */
+function energyScore(c: Pick<CheckIn, 'energy'>): number {
+  return clamp((Math.round(Number(c.energy) || 3) - 1) / 4, 0, 1);
+}
+function sorenessScore(c: Pick<CheckIn, 'soreness'>): number {
+  return SORENESS_SCORE[c.soreness] ?? SORENESS_SCORE.light;
+}
+
 /** Score de forme du jour, 0–100. */
 export function formScore(
   c: Pick<CheckIn, 'sleep' | 'sleepHours' | 'energy' | 'soreness'>,
 ): number {
-  const energy = clamp((Math.round(Number(c.energy) || 3) - 1) / 4, 0, 1);
-  const soreness = SORENESS_SCORE[c.soreness] ?? SORENESS_SCORE.light;
-  return Math.round(100 * (0.4 * sleepScore(c) + 0.35 * energy + 0.25 * soreness));
+  return Math.round(100 * (0.4 * sleepScore(c) + 0.35 * energyScore(c) + 0.25 * sorenessScore(c)));
+}
+
+/**
+ * Score de forme sans le sommeil (énergie 35 / courbatures 25, ramenés sur 100) : quand la
+ * nuit est déjà mesurée par la montre, le coach ne compte pas le sommeil deux fois.
+ */
+export function formScoreWithoutSleep(c: Pick<CheckIn, 'energy' | 'soreness'>): number {
+  return Math.round((100 * (0.35 * energyScore(c) + 0.25 * sorenessScore(c))) / 0.6);
 }
 
 export function formLevel(score: number): FormLevel {
@@ -112,7 +132,10 @@ export function normalizeCheckIn(raw: unknown): CheckIn | null {
   const energy = Math.round(Number(r.energy));
   if (!Number.isFinite(energy) || energy < 1 || energy > 5) return null;
   const out: CheckIn = { date: r.date, sleep, energy, soreness };
-  if (validHours(r.sleepHours)) out.sleepHours = Math.round(r.sleepHours * 4) / 4;
+  if (validHours(r.sleepHours)) {
+    out.sleepHours = Math.round(r.sleepHours * 4) / 4;
+    if (r.sleepFrom === 'montre') out.sleepFrom = 'montre';
+  }
   if (typeof r.at === 'string') out.at = r.at;
   return out;
 }

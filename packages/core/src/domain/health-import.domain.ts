@@ -88,8 +88,11 @@ export const HEALTH_LIMITS = {
   workoutKcal: { min: 0, max: 3000 },
   /** Body Battery et stress (Garmin). */
   score: { min: 0, max: 100 },
-  /** Jours gardés dans HEALTH_DAYS et activités gardées (jours). */
-  keepDays: 35,
+  /**
+   * Jours gardés dans HEALTH_DAYS (63 : référence de 4 semaines du coach + fenêtre de 7 jours,
+   * avec de la marge pour les jours manquants) et activités gardées (jours).
+   */
+  keepDays: 63,
   keepActivityDays: 90,
 } as const;
 
@@ -1016,6 +1019,14 @@ export interface HealthDayRecord {
   sleep?: SleepNight['stages'];
   rhr?: number;
   hrv?: number;
+  /**
+   * Source de `hrv`, avec la valeur qu'elle a écrite : « garmin:52 ». SDNN pour `sante`
+   * (Apple Santé), rMSSD pour `hc` et `garmin` : jamais comparés entre eux. Valable seulement
+   * si la valeur correspond à `hrv` (une version d'avant qui réécrit `hrv` ne la met pas à
+   * jour) ; sinon, ou absente (données d'avant) : `by`, sinon `sante`. Voir `hrvSourceOf`
+   * (coach.domain).
+   */
+  hrvBy?: `${HealthSource}:${number}`;
   /** Body Battery (pic du jour) et stress moyen du jour, 0–100 (Garmin). */
   bb?: number;
   stress?: number;
@@ -1133,7 +1144,19 @@ function incomingDays(data: HealthPayload): Map<string, Omit<HealthDayRecord, 'a
   return incoming;
 }
 
-/** Jours : 35 gardés ; la source la plus prioritaire d'un jour garde ses champs. */
+/** Source de la VFC d'un jour déjà enregistré (même règle que `hrvSourceOf`, coach.domain). */
+function keptHrvTag(rec: HealthDayRecord): HealthDayRecord['hrvBy'] | undefined {
+  if (typeof rec.hrv !== 'number' || !Number.isFinite(rec.hrv)) return undefined;
+  const m = /^(sante|hc|garmin):(\d+(?:\.\d+)?)$/.exec(String(rec.hrvBy ?? ''));
+  if (m && Number(m[2]) === rec.hrv) return rec.hrvBy;
+  const by = sourceRank(rec.by) > 0 ? (rec.by as HealthSource) : 'sante';
+  return `${by}:${rec.hrv}`;
+}
+
+/**
+ * Jours : 63 gardés ; la source la plus prioritaire d'un jour garde ses champs. La VFC garde
+ * sa propre source (`hrvBy`), fixée avant la fusion pour un jour d'avant qui n'en a pas.
+ */
 function mergeDays(
   prev: unknown,
   incoming: Map<string, Omit<HealthDayRecord, 'at'>>,
@@ -1154,7 +1177,10 @@ function mergeDays(
     if (d < oldest) continue;
     const cur = days[d];
     // Jour de la démo (`demo: true`) : remplacé, jamais mêlé aux vraies données.
-    const base = cur && (cur as { demo?: unknown }).demo !== true ? cur : null;
+    const kept = cur && (cur as { demo?: unknown }).demo !== true ? cur : null;
+    const hrvBy = kept ? keptHrvTag(kept) : undefined;
+    const base = kept && hrvBy ? { ...kept, hrvBy } : kept;
+    if (typeof patch.hrv === 'number') patch.hrvBy = `${source}:${patch.hrv}`;
     const merged = (
       !base || rank >= sourceRank(base.by)
         ? { ...base, ...patch, ...tag, at: nowIso }
@@ -1267,7 +1293,7 @@ function mergeActivities(
 }
 
 /**
- * Applique un import validé de `source` : jours (35 gardés ; la source la plus prioritaire
+ * Applique un import validé de `source` : jours (63 gardés ; la source la plus prioritaire
  * d'un jour, `by`, garde ses champs, une source moins prioritaire ne comble que les champs
  * absents), pesées (planWeightImport), métriques des séances (même règle de priorité),
  * activités (une activité déjà vue par une source au moins aussi prioritaire est ignorée).
@@ -1431,7 +1457,7 @@ export function vitalBars(days: unknown, field: HealthDayField, now: Date): Arra
   return Array.from({ length: 14 }, (_, i) => dayValue(days, addDays(today, i - 13), field));
 }
 
-/** HEALTH_DAYS a-t-il au moins une valeur affichable sur les 35 derniers jours ? */
+/** HEALTH_DAYS a-t-il au moins une valeur affichable sur les 63 derniers jours ? */
 export function hasHealthDays(days: unknown, now: Date = new Date()): boolean {
   if (!isObject(days)) return false;
   const oldest = addDays(dayOf(now), -HEALTH_LIMITS.keepDays);

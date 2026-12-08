@@ -155,6 +155,56 @@ describe('check-in du matin', () => {
     expect(f.hours).toBe(7.5);
     expect(f.sleep).toBe('good');
   });
+
+  it('heures de la montre gardées telles quelles : marquées « montre » ; corrigées : déclarées', async () => {
+    vitalite.healthSleep = 450;
+    const f = formCheckin();
+    await f.init();
+    f.pickEnergy(4);
+    f.pickSoreness('none');
+    await vi.waitFor(async () => {
+      const log = await storage.get<Record<string, Record<string, unknown>>>(
+        STORAGE_KEYS.WELLNESS_CHECKINS,
+      );
+      expect(log![localDay(new Date())]).toMatchObject({ sleepHours: 7.5, sleepFrom: 'montre' });
+    });
+    // Rouvert dans la journée : la marque reste tant que les heures ne changent pas.
+    const again = formCheckin();
+    await again.init();
+    again.edit();
+    again.pickEnergy(3);
+    await vi.waitFor(async () => {
+      const log = await storage.get<Record<string, Record<string, unknown>>>(
+        STORAGE_KEYS.WELLNESS_CHECKINS,
+      );
+      expect(log![localDay(new Date())]).toMatchObject({ energy: 3, sleepFrom: 'montre' });
+    });
+    // Heures corrigées à la main : c'est une déclaration.
+    again.bumpHours(-0.5);
+    await vi.waitFor(async () => {
+      const log = await storage.get<Record<string, Record<string, unknown>>>(
+        STORAGE_KEYS.WELLNESS_CHECKINS,
+      );
+      expect(log![localDay(new Date())]!.sleepHours).toBe(7);
+      expect(log![localDay(new Date())]).not.toHaveProperty('sleepFrom');
+    });
+  });
+
+  it('sans nuit mesurée : heures saisies sans marque « montre »', async () => {
+    const f = formCheckin();
+    await f.init();
+    f.toggleHours();
+    f.bumpHours(0.5);
+    f.pickEnergy(4);
+    f.pickSoreness('none');
+    await vi.waitFor(async () => {
+      const log = await storage.get<Record<string, Record<string, unknown>>>(
+        STORAGE_KEYS.WELLNESS_CHECKINS,
+      );
+      expect(log![localDay(new Date())]!.sleepHours).toBe(7.5);
+      expect(log![localDay(new Date())]).not.toHaveProperty('sleepFrom');
+    });
+  });
 });
 
 describe('eau', () => {
