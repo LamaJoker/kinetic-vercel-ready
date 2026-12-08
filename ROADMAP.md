@@ -1,6 +1,6 @@
 # Kinetic — Roadmap
 
-> **Novembre 2026 — usage personnel.** L'offre Pro (entitlements), le push web,
+> **Décembre 2026 — usage personnel.** L'offre Pro (entitlements), le push web,
 > le coach IA et l'interface anglaise ont été retirés du client : tout est gratuit,
 > en français, et les rappels passent par l'application Android. Les fonctions
 > serveur (`supabase/functions`) et les migrations restent en place mais ne sont
@@ -8,9 +8,44 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification du code : **2026-05-28**.
+> livrées et dépassées). Dernière vérification : **2026-12-08** (v9.35.0).
 
-## État réel vérifié
+## Livré de v9.28 à v9.35
+
+Vérifié dans le journal git, `PRODUCT.md` et le code :
+
+- ✅ **v9.28 — Mobilité** (Récup › Mobilité, `/mobilite`) : 53 mouvements, 17 routines,
+  6 tests d'amplitude, lecteur guidé, échauffement suggéré d'après la séance.
+- ✅ **v9.29 — Montée en charge unifiée** : un seul moteur (`planNextLoad`) pour le
+  pré-remplissage, le coach, « Cible » et « Proposé · Pourquoi ? » ; le poids visé du
+  modèle n'est plus qu'un point de départ. Puis (v9.33) historique du modèle en cours :
+  jamais une séance légère comparée à une lourde.
+- ✅ **v9.30 — Historique et courbes par séance d'origine** (segments « Toutes | Legs A |
+  Legs B », séance du record sur `/records`).
+- ✅ **v9.31 — Muscle principal et secondaires** des exercices perso (½ série par
+  secondaire dans l'onglet Muscles).
+- ✅ **v9.32 — Mobilité** : noms usuels et schémas animés (35 mouvements).
+- ✅ **v9.33 — Essai Apple Santé** : IPA HealthKit séparée, inutilisable avec AltStore
+  gratuit (l'accès HealthKit est retiré) ; n'est plus publiée. `/achievements` allégée.
+- ✅ **v9.34 — Apple Santé via l'app Raccourcis** (compte Apple gratuit) : « Kinetic
+  Santé » importe pas, sommeil, FC au repos, VFC, pesées et mesures de séance ;
+  « Kinetic Pesée » (option) envoie les pesées à Santé. Voir `docs/iphone.md`,
+  `docs/raccourcis/`.
+- ✅ **v9.35 — Garmin** : Health Connect élargi sur Android (pesées, activités, cœur,
+  calories, sommeil par phases) et clé API Personal Garmin (Body Battery, stress, VFC ;
+  iPhone et Android). Priorité Garmin > Health Connect > Santé, saisies à la main jamais
+  remplacées. Voir `docs/android.md`.
+
+## À venir
+
+- **Coach transversal** (en préparation) : croiser entraînement, poids, sommeil, FC,
+  VFC, Body Battery et nutrition dans une même lecture. Chaque élément dit sa nature :
+  **mesure** (montre, balance), **déclaration** (saisie, ressenti) ou **interprétation**
+  (déduite par Kinetic). Des repères et des pistes, **jamais de diagnostic**.
+
+---
+
+## État vérifié au 2026-05-28 (historique)
 
 Côté **suivi d'entraînement, l'app est quasi feature-complete**. Constaté fichier
 par fichier dans `kinetic-prod` :
@@ -50,10 +85,11 @@ gates UI sur la couche insight + checkout Stripe + webhook (Edge Function Supaba
   (~4,99 €/mois) = intelligence : auto-progression, deload, analytics avancées, AI
   coach, scan nutrition, export.
 
-**2. iOS natif + Health.** Le shell Android existe déjà ; **iOS natif n'est pas
-configuré** (pas de scripts `ios:`). `health-sync.ts` est un stub : Apple Health /
-Google Fit nécessitent le plugin `@capacitor-community/health` + permissions
-natives. Décider : (a) publier l'app iOS native ? (b) activer le plugin Health ?
+**2. iOS natif + Health — ✅ TRANCHÉ.** iOS natif configuré (`apps/web/ios`),
+`.ipa` publiée avec chaque version et installée par AltStore ou SideStore
+(`docs/iphone.md`). Santé : Health Connect sur Android (`@capgo/capacitor-health`),
+Apple Santé par l'app Raccourcis sur iPhone (v9.34, HealthKit direct impossible
+avec un compte Apple gratuit), Garmin par Health Connect et l'API Personal (v9.35).
 
 ---
 
@@ -98,7 +134,8 @@ réduisant volume ET intensité). Les gaps identifiés sont désormais comblés 
 
 - **Profil public hébergé** (au-delà du token `workout-share`/`profile-share`
   déjà codé). **M.**
-- **Health sync réel** — dépend de P0-2. **L.**
+- ~~**Health sync réel**~~ ✅ **livré** : Health Connect, Apple Santé via
+  Raccourcis (v9.34), Garmin (v9.35). Suite : coach transversal (voir « À venir »).
 - ~~**Scanner code-barres nutrition** (OpenFoodFacts)~~ ✅ **livré 2026-06-18** :
   `openfoodfacts.domain.ts` (parseur pur — normalise les données crowdsourcées :
   kcal/kJ/Atwater, marques, portions) + `lib/openfoodfacts.ts` (fetch) + méthode

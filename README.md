@@ -19,6 +19,14 @@ Application mobile PWA progressive pour la productivité et le fitness, construi
 - **Android** : APK dans les [versions](https://github.com/LamaJoker/kinetic-vercel-ready/releases) ; voir [`ANDROID.md`](ANDROID.md) ; montre Garmin : [`docs/android.md`](docs/android.md).
 - **iPhone** : `.ipa` dans les mêmes versions, à installer gratuitement avec AltStore ou SideStore ; voir [`docs/iphone.md`](docs/iphone.md).
 
+## Santé et montres
+
+- **Android** : Health Connect (pas, sommeil par phases, FC au repos, VFC, pesées, activités, calories).
+- **iPhone** : Apple Santé par l'app Raccourcis, avec un compte Apple gratuit (v9.34) ; raccourcis décrits dans [`docs/raccourcis/`](docs/raccourcis/). L'accès HealthKit direct demande un compte développeur payant.
+- **Garmin** (v9.35) : par Health Connect et par la clé API Personal Garmin (Body Battery, stress, VFC), sur iPhone et Android ; voir [`docs/android.md`](docs/android.md).
+
+Les données arrivent dans Récupération, Séances, Pesées et la routine ; une saisie à la main n'est jamais remplacée.
+
 ## 👀 Aperçu
 
 | Séance du jour                                                                                                                                                                             | Chargement de barre                                                                                                                                                          | Progression                                                                                                                                                                | Poids corporel                                                                                                                                                  |
@@ -253,9 +261,12 @@ Fonctionnalités offline :
 
 ## 🗺️ Roadmap
 
-- **Phase 1** ✅ — Onboarding, tâches, XP, streaks, PWA offline
-- **Phase 2** 🔄 — Adaptation hebdomadaire, progressive overload, coach banner
-- **Phase 3** 📋 — Push notifications, AI coach, analytics avancées, mode social
+Version actuelle : **9.35.0**. Détail dans [`ROADMAP.md`](ROADMAP.md).
+
+- ✅ Entraînement : séances, montée en charge expliquée (v9.29), historique par séance d'origine (v9.30), muscles principal et secondaires (v9.31)
+- ✅ Récupération : Mobilité avec routines guidées et schémas animés (v9.28, v9.32)
+- ✅ Santé : Health Connect, Apple Santé via Raccourcis (v9.34), Garmin (v9.35)
+- 📋 À venir : coach transversal (entraînement, poids, sommeil, FC, VFC, Body Battery, nutrition), qui distingue mesures, déclarations et interprétations, sans diagnostic
 
 ---
 

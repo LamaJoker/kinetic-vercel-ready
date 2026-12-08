@@ -178,16 +178,14 @@ Toutes les variables, leurs valeurs par défaut et le comportement en échec fer
 
 ## Bugs connus / limites actuelles
 
-- **Pas de push notifications persistantes** : le SW a le handler `push` mais il manque l'inscription VAPID + endpoint backend pour les programmer. Phase 3 de la roadmap.
+- **Pas de push web** : le client n'inscrit plus d'abonnement (push web retiré) ; le handler `push` du SW reste inutilisé. Les rappels passent par les notifications locales de l'app Android.
 - **Résolution de conflit Last-Write-Wins par clé** : deux appareils qui modifient _la même_ clé hors-ligne → la dernière écriture gagne. Les séances ont une clé chacune, donc l'ajout de séances en parallèle ne perd rien (voir ADR 0004).
 - **Mode guest vs connecté** : changement de mode = rechargement de page requis (le singleton `getDeps()` se reset via `resetDeps()` au logout, mais la transition guest→connecté à chaud n'est pas gérée).
 - **E2E en mode invité uniquement** : l'auth et la synchro Supabase ne sont pas encore couvertes de bout en bout (prochaine étape : `supabase start` en CI).
 
 ## Roadmap
 
-- **Phase 1 (current)** : PWA offline-first + gamification XP/streak + auth Supabase
-- **Phase 2** : onboarding, génération de programmes, adaptation hebdomadaire
-- **Phase 3** : push notifications (VAPID), sync delta, recommandations IA
+Voir [ROADMAP.md](ROADMAP.md) (livré jusqu'à v9.35, à venir : coach transversal).
 
 ## Dépannage
 
