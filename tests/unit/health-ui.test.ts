@@ -20,6 +20,9 @@ const h = vi.hoisted(() => ({
   prefs: { auto: false, sendWeights: false },
   lastImport: null as string | null,
   loadLazy: vi.fn(async (_name: string) => undefined),
+  /** IPA d'essai : plugin HealthKit présent ; Apple Santé activé (accès accordé). */
+  plugin: false,
+  healthOn: false,
 }));
 
 vi.mock('alpinejs', () => ({ default: { store: () => undefined, data: () => undefined } }));
@@ -27,6 +30,10 @@ vi.mock('../../apps/web/src/deps.js', () => ({
   getDeps: vi.fn(async () => ({ storage: h.storage })),
 }));
 vi.mock('../../apps/web/src/lib/lazy-component.js', () => ({ loadLazyComponent: h.loadLazy }));
+vi.mock('../../apps/web/src/lib/health.js', () => ({
+  healthPlatform: () => (h.plugin ? 'ios' : null),
+  healthEnabled: () => h.healthOn,
+}));
 vi.mock('../../apps/web/src/lib/health-shortcut.js', () => ({
   launchHealthImport: h.launch,
   importLaunchState: () => h.launchState,
@@ -43,6 +50,7 @@ import {
 } from '../../apps/web/src/components/health-vitals.js';
 import {
   HEALTH_RETURN_URL_TEXT,
+  HEALTH_WEIGHT_RETURN_URL_TEXT,
   NO_RETURN_AFTER_MS,
   healthShortcuts,
   noReturnSuspected,
@@ -192,7 +200,7 @@ describe('Profil : Apple Santé (via Raccourcis)', () => {
   it('état du dernier import, import maintenant, option quotidienne', async () => {
     const c = healthShortcuts();
     c.init();
-    expect(c.importLabel).toBe('Jamais importé');
+    expect(c.importLabel).toMatch(/^Jamais importé/);
     const today = new Date();
     today.setHours(8, 2, 0, 0);
     h.lastImport = today.toISOString();
@@ -215,6 +223,70 @@ describe('Profil : Apple Santé (via Raccourcis)', () => {
     expect(c.guideOpen).toBe(false);
     c.destroy();
     expect(listeners.get('visibilitychange')?.size ?? 0).toBe(0);
+  });
+
+  it('envoi des pesées : option gardée sur l’appareil ; « Installer » ouvre le guide', () => {
+    const c = healthShortcuts();
+    c.init();
+    expect(c.sendWeights).toBe(false);
+    expect(c.weightsByPlugin).toBe(false);
+    // Dit ce que fait le raccourci et que Raccourcis va s'ouvrir.
+    expect(c.weightsHint).toBe(
+      "À chaque pesée, Kinetic l'écrit dans Santé avec le raccourci «\u00a0Kinetic Pesée\u00a0» (Raccourcis s'ouvre une seconde).",
+    );
+    c.toggleWeights({ target: { checked: true } } as unknown as Event);
+    expect(c.sendWeights).toBe(true);
+    expect(h.prefs).toEqual({ auto: false, sendWeights: true });
+    c.toggleWeights({ target: { checked: false } } as unknown as Event);
+    expect(h.prefs.sendWeights).toBe(false);
+    // Liens iCloud pas encore publiés : le guide, jamais une autre adresse.
+    const open = vi.fn();
+    vi.stubGlobal('window', { ...target, open });
+    expect(c.weightIcloud).toBe('');
+    c.installShortcut();
+    expect(c.guideOpen).toBe(true);
+    c.installWeightShortcut();
+    expect(open).not.toHaveBeenCalled();
+    c.destroy();
+  });
+
+  it('IPA d’essai : option grisée seulement si Apple Santé écrit vraiment (accès accordé)', () => {
+    h.plugin = true;
+    try {
+      // AltStore gratuit : plugin présent, HealthKit refusé → le raccourci reste possible.
+      const free = healthShortcuts();
+      free.init();
+      expect(free.weightsByPlugin).toBe(false);
+      free.destroy();
+      h.healthOn = true;
+      const paid = healthShortcuts();
+      paid.init();
+      expect(paid.weightsByPlugin).toBe(true);
+      expect(paid.weightsHint).toBe('Déjà envoyées par Apple Santé.');
+      paid.destroy();
+    } finally {
+      h.plugin = h.healthOn = false;
+    }
+  });
+
+  it('jamais importé : invite à installer le raccourci d’abord', () => {
+    const c = healthShortcuts();
+    c.init();
+    expect(c.importLabel).toBe("Jamais importé : installe d'abord le raccourci (ci-dessous).");
+    c.destroy();
+  });
+
+  it('copie de l’adresse de retour de « Kinetic Pesée »', async () => {
+    const writeText = vi.fn(async (_t: string) => undefined);
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    const c = healthShortcuts();
+    await c.copyWeightUrl();
+    expect(writeText).toHaveBeenCalledWith(HEALTH_WEIGHT_RETURN_URL_TEXT);
+    expect(HEALTH_WEIGHT_RETURN_URL_TEXT).toBe(
+      'com.lamajoker.kinetic://open/sante-pesee?n=[n]&ok=1',
+    );
+    expect(c.copyWeightLabel).toBe('Copiée');
+    expect(c.copyLabel).toBe('Copier');
   });
 
   it('« Le raccourci n’a rien renvoyé » : 20 s après un lancement manuel sans retour', async () => {
@@ -343,8 +415,61 @@ describe('gabarits', () => {
     expect(profileHtml).toMatch(/aria-labelledby="health-guide-title"\s*>\s*<div[^>]*>\s*<h3/);
     expect(profileHtml).toContain('@click="copyReturnUrl()"');
     expect(profileHtml).toContain('x-show="lastFailed"');
-    // Pas de guillemet fermant seul à la ligne : espaces insécables dans « … ».
-    expect(profileHtml).toContain('Installer «&nbsp;Kinetic Santé&nbsp;»');
+    // La feuille couvre les deux raccourcis.
+    expect(profileHtml).toContain('>\n              Installer les raccourcis Santé\n');
+  });
+
+  it('Profil : option « Envoyer mes pesées à Santé » et étapes de « Kinetic Pesée »', () => {
+    expect(profileHtml).toContain('Envoyer mes pesées à Santé');
+    expect(profileHtml).toContain(':disabled="weightsByPlugin"');
+    expect(profileHtml).toContain('@change="toggleWeights($event)"');
+    expect(profileHtml).toContain('@click="installShortcut()"');
+    expect(profileHtml).toContain('«&nbsp;Kinetic Pesée&nbsp;»');
+    expect(profileHtml).toContain(
+      'com.lamajoker.kinetic://<wbr />open/sante-pesee?<wbr />n=[n]&amp;<wbr />ok=1',
+    );
+    // Étapes complètes : nom exact, [n] expliqué, copie, autorisation d'écrire dans Santé.
+    expect(profileHtml).toContain('Raccourcis › + › nomme-le «&nbsp;Kinetic Pesée&nbsp;»');
+    expect(profileHtml).toContain('Date : champ date');
+    expect(profileHtml).toContain('@click="copyWeightUrl()"');
+    expect(profileHtml).toContain(
+      'Au premier envoi, autorise «&nbsp;Kinetic Pesée&nbsp;» à écrire dans Santé',
+    );
+    // Limites dites clairement : correction, suppression, autre appareil.
+    expect(profileHtml).toContain("fais-le aussi dans l'app Santé");
+    expect(profileHtml).toContain('saisies sur cet iPhone');
+  });
+
+  it('docs : pas de promesse « pas de doublon » ; corrections et autres appareils expliqués', () => {
+    const pesee = readFileSync(resolve(WEB, '../../../docs/raccourcis/kinetic-pesee.md'), 'utf8');
+    const iphone = readFileSync(resolve(WEB, '../../../docs/iphone.md'), 'utf8');
+    for (const doc of [pesee, iphone]) {
+      expect(doc).not.toMatch(/pas de doublon/i);
+      expect(doc).toContain("aussi dans l'app Santé");
+      expect(doc).toContain('saisies sur cet iPhone');
+    }
+  });
+
+  it('confidentialité : Raccourcis, et l’IPA d’essai HealthKit toujours décrite', () => {
+    const legal = readFileSync(resolve(WEB, 'pages/legal-confidentialite.html'), 'utf8');
+    expect(legal).toContain('Raccourcis');
+    expect(legal).toContain("IPA d'essai");
+  });
+
+  it('définitions de référence : docs/raccourcis/ cite chaque clé et chaque lien', async () => {
+    const { HEALTH_PAYLOAD_KEYS, HEALTH_SHORTCUT_NAME, HEALTH_WEIGHT_SHORTCUT_NAME } =
+      await import('@kinetic/core');
+    const sante = readFileSync(resolve(WEB, '../../../docs/raccourcis/kinetic-sante.md'), 'utf8');
+    const pesee = readFileSync(resolve(WEB, '../../../docs/raccourcis/kinetic-pesee.md'), 'utf8');
+    for (const k of HEALTH_PAYLOAD_KEYS) expect(sante, k).toContain(`${k}=`);
+    expect(sante).toContain(HEALTH_SHORTCUT_NAME);
+    expect(sante).toContain('com.lamajoker.kinetic://open/sante?n=[n]&d=');
+    expect(pesee).toContain(HEALTH_WEIGHT_SHORTCUT_NAME);
+    expect(pesee).toContain('com.lamajoker.kinetic://open/sante-pesee?n=[n]&ok=1');
+    for (const k of ['"v"', '"kg"', '"mg"', '"date"', '"n"']) expect(pesee, k).toContain(k);
+    const iphone = readFileSync(resolve(WEB, '../../../docs/iphone.md'), 'utf8');
+    expect(iphone).toContain('raccourcis/kinetic-sante.md');
+    expect(iphone).toContain('raccourcis/kinetic-pesee.md');
   });
 
   it('guide détaillé : docs/iphone.md décrit vraiment le raccourci', () => {

@@ -1,4 +1,5 @@
 ﻿import { writeBodyweight } from '../lib/health';
+import { healthShortcutsAvailable } from '../lib/health-shortcut-gate';
 import { localIsoDate } from '../lib/widget';
 import { loc } from '../lib/num';
 import {
@@ -459,6 +460,13 @@ export function bodyweight() {
         window.dispatchEvent(new Event(BODY_CHANGED_EVENT));
         // Santé : datée du jour de la pesée (une pesée passée n'y devient pas le poids actuel).
         void writeBodyweight(entry.weight, entry.bodyFatPct, date);
+        // iPhone : raccourci « Kinetic Pesée » (option du Profil), chargé à la demande.
+        if (healthShortcutsAvailable()) {
+          const prev = before.find((e) => e.date === date);
+          void import('../lib/health-shortcut')
+            .then((m) => m.sendWeightToHealth(entry, date, prev))
+            .catch(() => null);
+        }
         this._resetForm();
         // Pesée hors de la période affichée : on affiche tout pour la voir dans l'historique.
         if (this.period < 9999 && date < periodStartDay(this.period)) {

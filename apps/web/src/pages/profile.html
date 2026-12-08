@@ -365,7 +365,7 @@
             <span class="block text-xs text-gray-500" x-text="importLabel"></span>
           </span>
         </button>
-        <button type="button" class="k-row" @click="openGuide()">
+        <button type="button" class="k-row" @click="installShortcut()">
           <span class="flex-1 min-w-0 text-base text-white">Installer le raccourci</span>
           <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
             <path
@@ -396,6 +396,23 @@
             class="relative flex-shrink-0 w-[51px] h-[31px] rounded-full bg-kinetic-raised transition-colors duration-200 peer-checked:bg-kinetic-teal peer-focus-visible:ring-2 peer-focus-visible:ring-kinetic-neon after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:w-[27px] after:h-[27px] after:rounded-full after:bg-white after:shadow-md after:transition-transform after:duration-200 peer-checked:after:translate-x-5"
           ></span>
         </label>
+        <label class="k-row cursor-pointer select-none">
+          <span class="flex-1 min-w-0">
+            <span class="block text-base text-white">Envoyer mes pesées à Santé</span>
+            <span class="block text-xs text-gray-500" x-text="weightsHint"></span>
+          </span>
+          <input
+            type="checkbox"
+            class="peer sr-only"
+            :checked="sendWeights"
+            :disabled="weightsByPlugin"
+            @change="toggleWeights($event)"
+          />
+          <span
+            aria-hidden="true"
+            class="relative flex-shrink-0 w-[51px] h-[31px] rounded-full bg-kinetic-raised transition-colors duration-200 peer-checked:bg-kinetic-teal peer-focus-visible:ring-2 peer-focus-visible:ring-kinetic-neon after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:w-[27px] after:h-[27px] after:rounded-full after:bg-white after:shadow-md after:transition-transform after:duration-200 peer-checked:after:translate-x-5 peer-disabled:opacity-40"
+          ></span>
+        </label>
       </div>
       <p x-show="noReturn" class="k-caption mt-2 !text-kinetic-coral" role="alert">
         Le raccourci n'a rien renvoyé. Vérifie qu'il s'appelle exactement «&nbsp;Kinetic
@@ -422,7 +439,7 @@
         <div class="k-sheet" role="dialog" aria-modal="true" aria-labelledby="health-guide-title">
           <div class="flex items-start justify-between gap-3">
             <h3 id="health-guide-title" class="font-display font-bold text-xl text-white">
-              Installer «&nbsp;Kinetic Santé&nbsp;»
+              Installer les raccourcis Santé
             </h3>
             <button type="button" class="k-link flex-shrink-0 text-sm" @click="closeGuide()">
               Fermer
@@ -486,6 +503,45 @@
             <li>Autorise Raccourcis à ouvrir Kinetic : «&nbsp;Toujours autoriser&nbsp;».</li>
             <li>Selon ta version d'iOS, confirme que Kinetic peut lancer un raccourci.</li>
           </ul>
+          <h4 class="mt-5 text-sm font-semibold text-white">
+            Envoyer tes pesées : «&nbsp;Kinetic Pesée&nbsp;»
+          </h4>
+          <button
+            type="button"
+            x-show="weightIcloud"
+            class="k-link mt-1.5 text-sm"
+            @click="installWeightShortcut()"
+          >
+            Ajouter par le lien iCloud
+          </button>
+          <ol class="mt-1.5 list-decimal space-y-2 pl-5 text-sm text-gray-300">
+            <li>Raccourcis › + › nomme-le «&nbsp;Kinetic Pesée&nbsp;».</li>
+            <li>«&nbsp;Obtenir le dictionnaire&nbsp;» de l'Entrée du raccourci.</li>
+            <li>
+              «&nbsp;Enregistrer un échantillon de santé&nbsp;» : type Poids, Valeur : champ kg,
+              Date : champ date.
+            </li>
+            <li>«&nbsp;Si&nbsp;» mg a une valeur : pareil, type Masse grasse, Valeur mg (en %).</li>
+            <li>
+              «&nbsp;Ouvrir les URL&nbsp;», où [n] est la valeur n du dictionnaire :
+              <span class="mt-1 flex items-start gap-2">
+                <span class="min-w-0 break-words text-white"
+                  >com.lamajoker.kinetic://<wbr />open/sante-pesee?<wbr />n=[n]&amp;<wbr />ok=1</span
+                >
+                <button
+                  type="button"
+                  class="k-link flex-shrink-0 text-sm"
+                  @click="copyWeightUrl()"
+                  x-text="copyWeightLabel"
+                ></button>
+              </span>
+            </li>
+            <li>Au premier envoi, autorise «&nbsp;Kinetic Pesée&nbsp;» à écrire dans Santé.</li>
+          </ol>
+          <p class="mt-2 text-sm text-gray-400">
+            Seules les pesées saisies sur cet iPhone partent. Une pesée corrigée s'ajoute dans Santé
+            ; supprimée ou déplacée, elle y reste : fais-le aussi dans l'app Santé.
+          </p>
           <a
             href="https://github.com/LamaJoker/kinetic-vercel-ready/blob/main/docs/iphone.md#apple-santé-via-raccourcis"
             target="_blank"

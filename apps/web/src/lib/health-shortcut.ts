@@ -10,6 +10,9 @@
  *   une autre app ou une page web ne peut rien injecter), le valide et écrit d'un coup les
  *   données (HEALTH_DAYS, pesées, métriques de séance, activités), puis prévient la page
  *   Poids et la routine (EVENT_HEALTH_IMPORTED).
+ * - `sendWeightToHealth` (option « Envoyer mes pesées à Santé ») lance « Kinetic Pesée »
+ *   après une pesée saisie dans Kinetic ; le raccourci l'écrit dans Santé puis rouvre
+ *   `open/sante-pesee?n=<jeton>&ok=1`.
  * - `autoImportIfDue` (via `shortcutHealthToday`, appelé par la routine à l'ouverture et au
  *   retour dans l'app) : import automatique (option), au plus une fois par jour, jamais
  *   pendant une séance, au plus un lancement toutes les 6 h (pas de boucle si le raccourci
@@ -22,14 +25,17 @@ import {
   HEALTH_NO_DATA_MESSAGE,
   HEALTH_WEIGHT_OK_PREFIX,
   HEALTH_SHORTCUT_NAME,
+  HEALTH_WEIGHT_SHORTCUT_NAME,
   STORAGE_KEYS,
   applyHealthImport,
   buildImportRequest,
+  buildWeightRequest,
   healthLinkNonce,
   launchTokenValid,
   localIsoDay,
   parseHealthPayload,
   shortcutRunUrl,
+  weightSendNeeded,
   type HealthPendingLaunch,
   type StorageWrite,
 } from '@kinetic/core';
@@ -37,11 +43,14 @@ import { getDeps } from '../deps';
 import { loadSessions } from './training/storage';
 import { notify } from './notify';
 import { healthShortcutsAvailable, testIphone } from './health-shortcut-gate';
+import { healthEnabled, healthPlatform } from './health';
 
 export { healthShortcutsAvailable };
 
 /** Délai minimal entre deux lancements automatiques. */
 export const AUTO_IMPORT_MIN_GAP_MS = 6 * 3600_000;
+/** Pas d'import automatique dans les 5 min après l'envoi d'une pesée (un seul aller-retour). */
+export const WEIGHT_SEND_QUIET_MS = 5 * 60_000;
 
 // ─── Réglages de l'appareil (localStorage) ───────────────────────────────────
 
@@ -126,9 +135,9 @@ function writePending(p: PendingLaunches): void {
   }
 }
 
-/** Date ISO du dernier lancement de « Kinetic Santé » (anti-boucle), même déjà revenu. */
-function lastLaunchAt(): string | null {
-  const at = readPending().import?.at;
+/** Date ISO du dernier lancement de ce type (anti-boucle), même déjà revenu. */
+function lastLaunchAt(kind: HealthLaunchKind = 'import'): string | null {
+  const at = readPending()[kind]?.at;
   return typeof at === 'string' && Number.isFinite(Date.parse(at)) ? at : null;
 }
 
@@ -346,7 +355,9 @@ export async function importHealthLink(
     if (result.changed.activities)
       writes.push({ key: K.HEALTH_ACTIVITIES, value: result.activities });
     if (writes.length > 0) await deps.storage.setMany(writes);
-    writeIso(STORAGE_KEYS.HEALTH_LAST_IMPORT, now);
+    // Santé n'a rien donné (accès refusé) : « Dernier import » n'avance pas.
+    const empty = parsed.received === 0 && parsed.rejected === 0;
+    if (!empty) writeIso(STORAGE_KEYS.HEALTH_LAST_IMPORT, now);
     // Message d'abord : les validations de tâches (+XP) de la routine s'affichent après.
     notify(
       result.changes > 0 ? 'success' : 'info',
@@ -361,7 +372,7 @@ export async function importHealthLink(
       }),
     );
     // Santé n'a rien donné (accès refusé) : essai échoué pour le Profil.
-    importAttemptDone(parsed.received === 0 && parsed.rejected === 0);
+    importAttemptDone(empty);
     // Page Poids ouverte : pesées relues (bodyweight.page.ts).
     window.dispatchEvent(
       new CustomEvent(K.EVENT_HEALTH_IMPORTED, { detail: { changes: result.changes } }),
@@ -394,14 +405,58 @@ export async function healthReturn(url: string, now: Date = new Date()): Promise
     if (takeHealthLaunch('weight', url, now)) notify('success', 'Pesée envoyée à Santé');
     return;
   }
-  if (!takeHealthLaunch('import', url, now)) return;
-  if (url.startsWith(HEALTH_ERROR_PREFIX))
+  const error = url.startsWith(HEALTH_ERROR_PREFIX);
+  if (!takeHealthLaunch('import', url, now)) {
+    // Erreur d'un envoi de pesée (annulation par l'utilisateur et 2e retour d'un envoi
+    // réussi : sans message ; le jeton d'une annulation expire seul en 15 min).
+    if (error && takeHealthLaunch('weight', url, now)) notify('error', HEALTH_WEIGHT_FAILED);
+    return;
+  }
+  if (error)
     notify(
       'error',
-      `Le raccourci « ${HEALTH_SHORTCUT_NAME} » n'a pas marché. Vérifie qu'il est installé sous ce nom.`,
+      `Le raccourci «\u00a0${HEALTH_SHORTCUT_NAME}\u00a0» n'a pas marché. Vérifie qu'il est installé sous ce nom.`,
     );
   else if (url.startsWith(HEALTH_CANCEL_PREFIX)) notify('info', 'Import Santé annulé.');
   importAttemptDone(true);
+}
+
+/** Raccourci « Kinetic Pesée » absent ou en erreur (la pesée reste enregistrée dans Kinetic). */
+export const HEALTH_WEIGHT_FAILED = `Pesée gardée dans Kinetic, pas envoyée à Santé : vérifie le raccourci «\u00a0${HEALTH_WEIGHT_SHORTCUT_NAME}\u00a0» et son accès à Santé.`;
+
+// ─── Envoi des pesées à Santé (« Kinetic Pesée ») ────────────────────────────
+
+/**
+ * Après une pesée saisie dans Kinetic : lance « Kinetic Pesée » pour l'écrire dans Santé.
+ * Seulement sur iPhone, option activée, sauf si Apple Santé écrit déjà (IPA d'essai avec
+ * l'accès HealthKit accordé, lib/health.ts), et si le poids ou la masse grasse du jour
+ * changent (`prev` : pesée de ce jour avant la saisie ; une pesée venue de Santé gardée
+ * telle quelle n'est pas renvoyée). Une correction s'AJOUTE dans Santé (le raccourci ne
+ * peut rien supprimer) : le guide demande de retirer l'ancienne dans l'app Santé. Au
+ * prochain import, Santé renvoie ces pesées : ignorées, puisqu'une saisie manuelle existe
+ * ce jour-là (planWeightImport). Renvoie l'URL lancée, sinon null.
+ */
+export function sendWeightToHealth(
+  entry: { weight: number; bodyFatPct: number | null },
+  day: string,
+  prev: { weight?: unknown; bodyFatPct?: unknown } | null | undefined,
+  now: Date = new Date(),
+): string | null {
+  if (!healthShortcutsAvailable() || !readShortcutPrefs().sendWeights) return null;
+  if ((healthPlatform() === 'ios' && healthEnabled()) || !weightSendNeeded(prev, entry))
+    return null;
+  const request = buildWeightRequest(entry.weight, entry.bodyFatPct, day, now, '');
+  if (!request) return null;
+  // Jeton tiré seulement pour une pesée valable (sinon le lancement précédent resterait).
+  request.n = startHealthLaunch('weight', now);
+  const url = shortcutRunUrl(
+    HEALTH_WEIGHT_SHORTCUT_NAME,
+    JSON.stringify(request),
+    request.n,
+    HEALTH_WEIGHT_OK_PREFIX,
+  );
+  openShortcutUrl(url);
+  return url;
 }
 
 // ─── Import automatique ──────────────────────────────────────────────────────
@@ -411,6 +466,8 @@ export interface AutoImportContext {
   prefs: HealthShortcutPrefs;
   lastImport: string | null;
   lastLaunch: string | null;
+  /** Dernier envoi d'une pesée (« Kinetic Pesée ») : pas d'import juste derrière. */
+  lastWeightLaunch?: string | null;
   now: Date;
   sessionActive: boolean;
   onboarding: boolean;
@@ -420,12 +477,15 @@ export interface AutoImportContext {
 export function autoImportDue(c: AutoImportContext): boolean {
   if (!c.available || !c.prefs.auto || c.onboarding || c.sessionActive) return false;
   if (c.lastImport && localIsoDay(new Date(c.lastImport)) === localIsoDay(c.now)) return false;
-  if (c.lastLaunch) {
-    const gap = c.now.getTime() - Date.parse(c.lastLaunch);
-    // Horloge reculée (date future) : on ne bloque pas indéfiniment.
-    if (gap >= 0 && gap < AUTO_IMPORT_MIN_GAP_MS) return false;
-  }
-  return true;
+  // Lancé il y a moins de `ms` ? Horloge reculée (date future) : on ne bloque pas indéfiniment.
+  const recent = (at: string | null | undefined, ms: number): boolean => {
+    const gap = c.now.getTime() - Date.parse(at ?? '');
+    return gap >= 0 && gap < ms;
+  };
+  return (
+    !recent(c.lastLaunch, AUTO_IMPORT_MIN_GAP_MS) &&
+    !recent(c.lastWeightLaunch, WEIGHT_SEND_QUIET_MS)
+  );
 }
 
 /** À l'ouverture et au retour dans l'app : lance l'import si c'est le moment. */
@@ -443,6 +503,7 @@ export async function autoImportIfDue(now: Date = new Date()): Promise<boolean> 
     prefs,
     lastImport: lastHealthImportAt(),
     lastLaunch: lastLaunchAt(),
+    lastWeightLaunch: lastLaunchAt('weight'),
     now,
     sessionActive: active !== null,
     onboarding: !profile || window.location.pathname === '/onboarding',

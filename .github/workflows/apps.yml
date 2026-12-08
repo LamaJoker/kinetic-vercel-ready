@@ -4,6 +4,11 @@ on:
   push:
     branches: [main, 'claude/**']
   workflow_dispatch:
+    inputs:
+      health_test_ipa:
+        description: "Construire aussi l'IPA d'essai HealthKit (compte développeur payant seulement)"
+        type: boolean
+        default: false
 
 env:
   NODE_VERSION: '22'
@@ -229,8 +234,12 @@ jobs:
       # Santé, textes NSHealth* et signature ad hoc avec l'entitlement HealthKit
       # (apps/web/ios/health-test/App.entitlements). L'IPA normale est déjà envoyée
       # ci-dessus et reste inchangée ; un échec ici ne bloque pas la publication.
-      # Mode d'emploi du test : docs/iphone.md.
+      # OPTIONNELLE (v9.34.0) : avec un compte Apple gratuit, AltStore retire l'entitlement
+      # et l'essai ne peut jamais marcher (Apple Santé passe par Raccourcis, docs/iphone.md).
+      # Construite seulement à la demande (Run workflow, case health_test_ipa), pour un
+      # futur compte développeur payant, et jamais jointe à la release.
       - name: Build Apple Health test IPA
+        if: github.event_name == 'workflow_dispatch' && inputs.health_test_ipa
         id: health
         continue-on-error: true
         shell: bash
@@ -305,6 +314,11 @@ jobs:
           path: out
           merge-multiple: true
 
+      # L'IPA d'essai HealthKit (construite à la demande) n'est jamais publiée : avec un
+      # compte Apple gratuit, elle ne peut pas accéder à Santé.
+      - name: Keep the Apple Health test IPA out of the release
+        run: rm -f out/kinetic-health-test.ipa
+
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
@@ -328,8 +342,7 @@ jobs:
             **iPhone :** installe `kinetic-v${{ needs.android.outputs.version }}.ipa` avec SideStore ou
             AltStore et ton compte Apple (gratuit). Mode d'emploi : `docs/iphone.md` dans le dépôt.
 
-            **Essai Apple Santé (iPhone) :** `kinetic-health-test.ipa` est une version d'essai qui
-            relie pesées, pas et sommeil à Santé. Elle remplace l'app installée (données gardées) ;
-            si Santé reste inaccessible, réinstalle l'IPA normale. Détails : `docs/iphone.md`.
+            **Apple Santé (iPhone) :** passe par l'app Raccourcis (raccourcis « Kinetic Santé » et
+            « Kinetic Pesée »), avec l'IPA normale et un compte Apple gratuit. Guide : `docs/iphone.md`.
 
             **Essayer sans compte :** au premier lancement, choisis « Voir la démo ».

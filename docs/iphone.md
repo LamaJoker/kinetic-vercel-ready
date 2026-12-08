@@ -149,90 +149,82 @@ indiqué : sinon Kinetic les refuse (« valeurs ignorées »).
     d'« Encoder l'URL ». Sans le bon `n`, Kinetic refuse le lien (une autre app ou une
     page web ne peut rien glisser dans tes données).
 
-Astuce : une fois le raccourci prêt, **Partager → Copier le lien iCloud** donne un lien
-pour le réinstaller en un geste (sur un autre iPhone ou après une réinstallation) : garde-le
-dans tes notes.
+Définition de référence (format exact, bornes, points à vérifier) :
+[raccourcis/kinetic-sante.md](raccourcis/kinetic-sante.md).
+
+### Partager le raccourci (lien iCloud)
+
+Une fois le raccourci prêt, **Partager → Copier le lien iCloud** donne un lien pour le
+réinstaller en un geste (sur un autre iPhone ou après une réinstallation) : garde-le dans
+tes notes. Quand ce lien est mis dans Kinetic (`HEALTH_SHORTCUT_ICLOUD_URL`, et
+`HEALTH_WEIGHT_SHORTCUT_ICLOUD_URL` pour « Kinetic Pesée »), **Installer le raccourci**
+l'ouvre directement au lieu du guide.
+
+Kinetic ne fournit pas de fichier `.shortcut` tout prêt : iOS n'importe qu'un raccourci
+signé, et la signature (`shortcuts sign`) passe par une validation d'Apple avec un compte
+iCloud connecté, impossible dans la construction automatique.
+
+### Envoyer tes pesées à Santé
+
+Facultatif. Avec l'option **Profil → Apple Santé (via Raccourcis) → Envoyer mes pesées à
+Santé**, chaque pesée que tu saisis dans Kinetic part aussi dans Santé, par un 2e
+raccourci nommé exactement **Kinetic Pesée** (accent compris) :
+
+1. **Raccourcis → +**, nomme-le **Kinetic Pesée**.
+2. **« Obtenir le dictionnaire »** de l'**Entrée du raccourci**. Kinetic y envoie `kg`,
+   `mg` (masse grasse en %, seulement si tu l'as saisie), `date` et `n`.
+3. **« Enregistrer un échantillon de santé »** : type **Poids**, valeur `kg` (unité kg),
+   date `date`.
+4. **« Si »** `mg` **a une valeur** : un 2e **« Enregistrer un échantillon de santé »**,
+   type **Masse grasse**, valeur `mg` (unité %), date `date`.
+5. **« Ouvrir les URL »** avec cette adresse (`[n]` = la valeur `n` du dictionnaire) :
+
+   ```text
+   com.lamajoker.kinetic://open/sante-pesee?n=[n]&ok=1
+   ```
+
+Au premier envoi, autorise « Kinetic Pesée » à **écrire** dans Santé (Poids, Masse
+grasse). Raccourcis s'ouvre un instant à chaque pesée, puis revient : « Pesée envoyée à
+Santé ». Vérifie une fois dans **Santé → Parcourir → Mesures → Masse grasse** que la valeur
+est bien en % (15,2 %, pas 1 520 %). Détails : [raccourcis/kinetic-pesee.md](raccourcis/kinetic-pesee.md).
+
+- Une pesée passée est datée de **midi** ce jour-là (elle ne devient pas ton poids actuel).
+- Modifier seulement la note, ou garder une pesée venue de Santé, ne renvoie rien.
+- Le raccourci ne peut qu'ajouter : une pesée **corrigée** s'ajoute à côté de l'ancienne
+  dans Santé, et une pesée **supprimée ou déplacée** dans Kinetic y reste.
+  Fais-le aussi dans l'app Santé (**Parcourir → Mesures → Poids → Afficher toutes les
+  données**). Kinetic, lui, garde ta saisie : l'ancienne ne revient pas au prochain import.
+- Seules les pesées saisies sur cet iPhone partent : une pesée saisie sur le web ou un
+  autre appareil, puis synchronisée, n'est pas envoyée.
+- Pas d'import automatique dans les 5 minutes après un envoi (un seul passage par
+  Raccourcis).
+- Avec l'IPA d'essai HealthKit et Apple Santé activé, l'option est grisée : les pesées
+  partent déjà par Apple Santé.
 
 ### Messages de Kinetic
 
-| Message                                           | Quoi faire                                                                                                                                                                         |
-| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| « Santé importée : 14 jours, 3 pesées, 1 séance » | Tout va bien.                                                                                                                                                                      |
-| « Le raccourci « Kinetic Santé » n'a pas marché » | Raccourci absent ou mal nommé : vérifie le nom exact.                                                                                                                              |
-| « Le raccourci n'a rien renvoyé »                 | Le raccourci s'est arrêté avant « Ouvrir les URL », ou Raccourcis n'a pas le droit d'ouvrir Kinetic.                                                                               |
-| « Le raccourci n'a pas renvoyé le code n »        | Étape 10 : `[n]` n'a pas été remplacé par la valeur `n` du dictionnaire.                                                                                                           |
-| « Aucune donnée reçue de Santé »                  | Raccourcis n'a pas accès à Santé : **app Santé → ta photo → Apps → Raccourcis**, active tout (ou **Réglages → Apps → Santé → Accès aux données et appareils** sur iOS 18 et plus). |
-| « … valeurs ignorées »                            | Une date n'a pas le bon format (étapes 4, 6, 7) ou une valeur est hors bornes.                                                                                                     |
-| « Lien Santé expiré »                             | Lien trop ancien (plus de 15 minutes) ou rejoué : relance l'import depuis Kinetic.                                                                                                 |
+| Message                                            | Quoi faire                                                                                                                                                                         |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| « Santé importée : 14 jours, 3 pesées, 1 séance »  | Tout va bien.                                                                                                                                                                      |
+| « Le raccourci « Kinetic Santé » n'a pas marché »  | Raccourci absent ou mal nommé : vérifie le nom exact.                                                                                                                              |
+| « Le raccourci n'a rien renvoyé »                  | Le raccourci s'est arrêté avant « Ouvrir les URL », ou Raccourcis n'a pas le droit d'ouvrir Kinetic.                                                                               |
+| « Le raccourci n'a pas renvoyé le code n »         | Étape 10 : `[n]` n'a pas été remplacé par la valeur `n` du dictionnaire.                                                                                                           |
+| « Aucune donnée reçue de Santé »                   | Raccourcis n'a pas accès à Santé : **app Santé → ta photo → Apps → Raccourcis**, active tout (ou **Réglages → Apps → Santé → Accès aux données et appareils** sur iOS 18 et plus). |
+| « … valeurs ignorées »                             | Une date n'a pas le bon format (étapes 4, 6, 7) ou une valeur est hors bornes.                                                                                                     |
+| « Lien Santé expiré »                              | Lien trop ancien (plus de 15 minutes) ou rejoué : relance l'import depuis Kinetic.                                                                                                 |
+| « Pesée gardée dans Kinetic, pas envoyée à Santé » | Raccourci « Kinetic Pesée » absent, mal nommé, en erreur, ou sans accès en écriture à Santé. La pesée reste dans Kinetic.                                                          |
 
 Le Profil garde aussi **« Dernier essai : échoué »** sous le bouton tant qu'un import n'a
 pas réussi.
 
-## Essai Apple Santé (HealthKit)
+### Accès direct HealthKit (compte développeur payant seulement)
 
-> Avec un compte Apple **gratuit**, cet essai échoue (AltStore retire l'accès HealthKit) :
-> utilise plutôt [Apple Santé via Raccourcis](#apple-santé-via-raccourcis). L'essai reste
-> utile seulement avec un compte qui garde l'autorisation HealthKit.
-
-Chaque version publie, en plus de `kinetic-vX.Y.Z.ipa`, un fichier
-**`kinetic-health-test.ipa`** : la même application, qui peut en plus **enregistrer tes
-pesées** (poids et masse grasse) dans Santé et **lire tes pas et ton sommeil** pour cocher
-les tâches de la routine (comme Health Connect sur Android).
-
-Apple réserve l'accès à Santé aux applications signées avec l'autorisation « HealthKit ».
-Elle est incluse dans ce fichier, mais **AltStore la re-signe avec ton compte Apple** :
-avec un compte gratuit, personne ne peut garantir qu'elle est conservée. Seul cet essai
-le dira.
-
-### Installer l'essai
-
-1. Fais une sauvegarde : **Profil → Données → JSON**.
-2. Télécharge `kinetic-health-test.ipa` sur la page des versions, puis
-   **AltStore → My Apps → +** comme pour l'app normale. Il **remplace** Kinetic (même
-   application) et **garde tes données** ; il ne prend pas de place en plus parmi les
-   trois applications du compte gratuit.
-   - Si AltStore refuse l'installation (message sur une autorisation ou un
-     « entitlement » non pris en charge), note le message exact : Santé n'est pas
-     possible avec ce compte. L'app normale reste installée.
-
-### Quoi vérifier
-
-1. Ouvre Kinetic → **Profil**. Une section **Santé** avec la ligne **« Apple Santé »**
-   apparaît (elle n'existe pas dans l'app normale) : c'est bien la version d'essai.
-2. Active **Apple Santé**. La feuille d'Apple « Kinetic souhaite accéder à tes données
-   Santé » doit s'ouvrir : coche tout, puis **Autoriser**.
-   - Message « Apple Santé refuse Kinetic : cette installation n'a pas l'accès
-     HealthKit. Réinstalle l'app normale, tes données restent. » : AltStore a retiré
-     l'autorisation. Santé n'est pas possible avec ce compte ; reviens à l'app normale
-     (plus bas). L'interrupteur repasse sur « éteint ».
-   - L'app se ferme d'un coup : note-le, c'est un défaut de la version d'essai.
-3. Vérifie les accès dans l'**app Santé → ta photo en haut à droite → Apps → Kinetic**
-   (c'est le chemin que rappelle Kinetic après l'activation ; il marche sur toutes les
-   versions d'iOS). Autres chemins : **Réglages → Apps → Santé → Accès aux données et
-   appareils → Kinetic** sur iOS 18 et plus, **Réglages → Santé → Accès aux données et
-   appareils → Kinetic** avant iOS 18. Tu dois y voir :
-   - en **écriture** : Poids, Masse grasse ;
-   - en **lecture** : Pas, Sommeil.
-4. **Pesée :** saisis un poids (avec la masse grasse) dans Kinetic. Dans l'app Santé →
-   Parcourir → Mesures → Poids, la pesée apparaît avec Kinetic comme source ; la masse
-   grasse doit être la même valeur en % (par exemple 15,2 %, pas 1 520 %).
-5. **Pas et sommeil :** ferme Kinetic (retour à l'écran d'accueil) puis rouvre-le. Si tu
-   as fait 8 000 pas aujourd'hui ou dormi 7 h cette nuit (d'après Santé), la tâche
-   correspondante de la routine se coche toute seule. Le check-in du matin propose
-   aussi les heures de sommeil mesurées.
-   - Sans Apple Watch, l'iPhone enregistre seulement le temps « au lit » (programme de
-     sommeil) : c'est lui qui est alors compté.
-   - Si tu as refusé les pas dans la feuille d'Apple, la tâche des pas n'affiche pas de
-     compteur (Santé ne dit pas qu'il a refusé : Kinetic ne voit simplement aucun pas).
-
-Dis ensuite ce qui a marché ou non (installation, feuille d'autorisation, pesée, pas,
-sommeil) : cela décidera si Apple Santé peut entrer dans l'app normale.
-
-### Revenir à l'app normale
-
-Installe le `kinetic-vX.Y.Z.ipa` habituel de la même façon : il remplace l'essai et garde
-tes données. Dans Santé, tu peux retirer les accès de Kinetic au même endroit qu'à
-l'étape 3 ; les pesées déjà écrites restent dans Santé (supprimables depuis l'app Santé).
+Avec un compte Apple **gratuit**, AltStore retire l'autorisation HealthKit : une app ne
+peut pas lire ni écrire Santé directement. C'est pourquoi Kinetic passe par Raccourcis.
+L'ancienne IPA d'essai `kinetic-health-test.ipa` n'est donc **plus publiée** avec les
+versions. Son code reste dans le dépôt pour un futur compte développeur payant : elle se
+construit à la demande (**Actions → Applications → Run workflow**, case
+`health_test_ipa`) et n'est jamais jointe à la page des versions.
 
 ## SideStore (sans ordinateur après l'installation)
 

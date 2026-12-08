@@ -7,12 +7,12 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { StorageWrite } from '@kinetic/core';
 import { InMemoryStorage } from '../helpers/stubs';
 
-const platform = { native: false, name: 'web' };
+const platform = { native: false, name: 'web', plugin: false };
 vi.mock('@capacitor/core', () => ({
   Capacitor: {
     isNativePlatform: () => platform.native,
     getPlatform: () => platform.name,
-    isPluginAvailable: () => false,
+    isPluginAvailable: () => platform.plugin,
   },
   registerPlugin: () => ({}),
 }));
@@ -41,11 +41,13 @@ import {
 } from '@kinetic/core';
 import {
   AUTO_IMPORT_MIN_GAP_MS,
+  WEIGHT_SEND_QUIET_MS,
   autoImportDue,
   autoImportIfDue,
   HEALTH_ATTEMPT_EVENT,
   HEALTH_EXPIRED_MESSAGE,
   HEALTH_NO_CODE_MESSAGE,
+  HEALTH_WEIGHT_FAILED,
   healthReturn,
   healthShortcutsAvailable,
   importHealthLink,
@@ -53,6 +55,7 @@ import {
   importMessage,
   launchHealthImport,
   readShortcutPrefs,
+  sendWeightToHealth,
   shortcutHealthToday,
   startHealthLaunch,
   todayFromHealthDays,
@@ -78,6 +81,7 @@ beforeEach(() => {
   events.length = 0;
   platform.native = true;
   platform.name = 'ios';
+  platform.plugin = false;
   win.location.href = 'capacitor://localhost/';
   win.location.pathname = '/';
   vi.stubGlobal('window', win);
@@ -383,6 +387,8 @@ describe('importHealthLink', () => {
     expect(toasts().at(-1)).toEqual({ kind: 'error', message: HEALTH_NO_DATA_MESSAGE });
     expect(await importHealthLink(launched([]), NOW)).toEqual({ ok: true, changes: 0 });
     expect(toasts().at(-1)).toEqual({ kind: 'info', message: HEALTH_NO_DATA_MESSAGE });
+    // Rien reçu : « Dernier import » n'avance pas (seul « Dernier essai : échoué » s'affiche).
+    expect(local.has(STORAGE_KEYS.HEALTH_LAST_IMPORT)).toBe(false);
   });
 
   it('lien refusé : message d’erreur, rien d’écrit', async () => {
@@ -394,7 +400,10 @@ describe('importHealthLink', () => {
     expect(r).toEqual({ ok: false, changes: 0 });
     expect(storage.batches).toEqual([]);
     expect(toasts()).toEqual([
-      { kind: 'error', message: 'Mets à jour le raccourci Kinetic Santé.' },
+      {
+        kind: 'error',
+        message: 'Ton raccourci «\u00a0Kinetic Santé\u00a0» est trop ancien : reprends le guide.',
+      },
     ]);
     expect(local.has(STORAGE_KEYS.HEALTH_LAST_IMPORT)).toBe(false);
   });
@@ -461,7 +470,7 @@ describe('autres retours de Raccourcis (erreur, annulation, pesée)', () => {
     expect(toasts().at(-1)).toEqual({
       kind: 'error',
       message:
-        "Le raccourci « Kinetic Santé » n'a pas marché. Vérifie qu'il est installé sous ce nom.",
+        "Le raccourci «\u00a0Kinetic Santé\u00a0» n'a pas marché. Vérifie qu'il est installé sous ce nom.",
     });
     n = startHealthLaunch('import', NOW);
     await healthReturn(`${HEALTH_CANCEL_PREFIX}n=${n}`, NOW);
@@ -499,6 +508,94 @@ describe('autres retours de Raccourcis (erreur, annulation, pesée)', () => {
     expect(await importHealthLink(payload, NOW)).toEqual({ ok: false, changes: 0 });
     local.set(STORAGE_KEYS.HEALTH_PENDING, JSON.stringify({ import: { n: 1, at: 2 } }));
     expect(await importHealthLink(payload, NOW)).toEqual({ ok: false, changes: 0 });
+  });
+});
+
+describe('envoi des pesées à Santé (« Kinetic Pesée »)', () => {
+  const entry = { weight: 72.4, bodyFatPct: 15.2 };
+  const input = (url: string) =>
+    JSON.parse(new URLSearchParams(url.split('?')[1]).get('text')!) as Record<string, unknown>;
+
+  it('option activée : lance « Kinetic Pesée » avec le JSON et un jeton gardé', () => {
+    writeShortcutPrefs({ auto: false, sendWeights: true });
+    const url = sendWeightToHealth(entry, '2026-12-07', undefined, NOW)!;
+    expect(url).toMatch(/^shortcuts:\/\/x-callback-url\/run-shortcut\?name=Kinetic%20Pes%C3%A9e&/);
+    const n = JSON.parse(local.get(STORAGE_KEYS.HEALTH_PENDING)!).weight.n as string;
+    expect(input(url)).toEqual({ v: 1, kg: 72.4, mg: 15.2, date: '2026-12-07 20:00', n });
+    expect(new URLSearchParams(url.split('?')[1]).get('x-success')).toBe(
+      `${HEALTH_WEIGHT_OK_PREFIX}n=${n}`,
+    );
+    expect(win.location.href).toBe(url);
+    // Un import en attente garde son propre jeton.
+    expect(JSON.parse(local.get(STORAGE_KEYS.HEALTH_PENDING)!).import).toBeUndefined();
+  });
+
+  it('pesée d’un jour passé : datée de midi', () => {
+    writeShortcutPrefs({ auto: false, sendWeights: true });
+    const url = sendWeightToHealth({ weight: 80, bodyFatPct: null }, '2026-12-01', null, NOW)!;
+    expect(input(url)).toMatchObject({ kg: 80, date: '2026-12-01 12:00' });
+    expect(input(url)).not.toHaveProperty('mg');
+  });
+
+  it('rien sans l’option, hors iPhone, avec le plugin HealthKit ou sans changement', () => {
+    expect(sendWeightToHealth(entry, '2026-12-07', undefined, NOW)).toBeNull();
+    writeShortcutPrefs({ auto: false, sendWeights: true });
+    platform.name = 'android';
+    expect(sendWeightToHealth(entry, '2026-12-07', undefined, NOW)).toBeNull();
+    platform.name = 'ios';
+    // IPA d'essai avec Apple Santé activé : le plugin écrit déjà dans Santé (pas de double envoi).
+    platform.plugin = true;
+    local.set(STORAGE_KEYS.HEALTH_ENABLED, '1');
+    expect(sendWeightToHealth(entry, '2026-12-07', undefined, NOW)).toBeNull();
+    local.delete(STORAGE_KEYS.HEALTH_ENABLED);
+    platform.plugin = false;
+    // Pesée venue de Santé gardée telle quelle (note modifiée) : Santé l'a déjà.
+    const prev = { ...entry, source: 'sante', note: null };
+    expect(sendWeightToHealth(entry, '2026-12-07', prev, NOW)).toBeNull();
+    // Pesée non valable ou jour futur : ni lancement ni jeton.
+    expect(
+      sendWeightToHealth({ weight: 900, bodyFatPct: null }, '2026-12-07', null, NOW),
+    ).toBeNull();
+    expect(sendWeightToHealth(entry, '2026-12-08', null, NOW)).toBeNull();
+    expect(local.has(STORAGE_KEYS.HEALTH_PENDING)).toBe(false);
+    expect(win.location.href).toBe('capacitor://localhost/');
+  });
+
+  it('retour : « Pesée envoyée à Santé », puis le 2e retour (x-error, iOS 26.5) ignoré', async () => {
+    writeShortcutPrefs({ auto: false, sendWeights: true });
+    const url = sendWeightToHealth(entry, '2026-12-07', undefined, NOW)!;
+    const n = input(url).n as string;
+    await healthReturn(`${HEALTH_WEIGHT_OK_PREFIX}n=${n}&ok=1`, NOW);
+    await healthReturn(`${HEALTH_ERROR_PREFIX}n=${n}&errorCode=4`, NOW);
+    expect(toasts()).toEqual([{ kind: 'success', message: 'Pesée envoyée à Santé' }]);
+  });
+
+  it('raccourci absent ou en erreur : la pesée reste dans Kinetic, message', async () => {
+    writeShortcutPrefs({ auto: false, sendWeights: true });
+    const n = input(sendWeightToHealth(entry, '2026-12-07', undefined, NOW)!).n as string;
+    await healthReturn(`${HEALTH_CANCEL_PREFIX}n=${n}`, NOW);
+    expect(toasts()).toEqual([]);
+    const n2 = input(sendWeightToHealth(entry, '2026-12-07', undefined, NOW)!).n as string;
+    await healthReturn(`${HEALTH_ERROR_PREFIX}n=${n2}&errorMessage=introuvable`, NOW);
+    expect(toasts()).toEqual([{ kind: 'error', message: HEALTH_WEIGHT_FAILED }]);
+    // Nom jamais coupé à 320 px (espaces insécables) ; l'accès à Santé est cité.
+    expect(HEALTH_WEIGHT_FAILED).toBe(
+      'Pesée gardée dans Kinetic, pas envoyée à Santé : vérifie le raccourci «\u00a0Kinetic Pesée\u00a0» et son accès à Santé.',
+    );
+    // Rejoué : rien de plus.
+    await healthReturn(`${HEALTH_ERROR_PREFIX}n=${n2}`, NOW);
+    expect(toasts()).toHaveLength(1);
+  });
+  it('IPA d’essai sans accès HealthKit (AltStore gratuit, Apple Santé non activé) : envoi par le raccourci', () => {
+    writeShortcutPrefs({ auto: false, sendWeights: true });
+    platform.plugin = true;
+    expect(sendWeightToHealth(entry, '2026-12-07', undefined, NOW)).toMatch(/^shortcuts:/);
+  });
+
+  it('correction d’une pesée envoyée : renvoyée (Santé ne garde que l’ajout ; le guide le dit)', () => {
+    writeShortcutPrefs({ auto: false, sendWeights: true });
+    const url = sendWeightToHealth({ weight: 71.4, bodyFatPct: 15.2 }, '2026-12-07', entry, NOW)!;
+    expect(input(url)).toMatchObject({ kg: 71.4 });
   });
 });
 
@@ -548,6 +645,20 @@ describe('import automatique', () => {
     expect(win.location.href).toMatch(/^shortcuts:/);
     // Retour dans l'app sans lien (raccourci absent) : pas de relance avant 6 h.
     expect(await autoImportIfDue(new Date(NOW.getTime() + 60_000))).toBe(false);
+  });
+
+  it('juste après l’envoi d’une pesée : pas de 2e aller-retour vers Raccourcis', async () => {
+    const at = (ms: number) => new Date(NOW.getTime() - ms).toISOString();
+    expect(autoImportDue({ ...base, lastWeightLaunch: at(60_000) })).toBe(false);
+    expect(autoImportDue({ ...base, lastWeightLaunch: at(WEIGHT_SEND_QUIET_MS) })).toBe(true);
+    expect(autoImportDue({ ...base, lastWeightLaunch: at(-3600_000) })).toBe(true); // horloge reculée
+    writeShortcutPrefs({ auto: true, sendWeights: true });
+    await storage.set(STORAGE_KEYS.USER_PROFILE, { version: 1 });
+    sendWeightToHealth({ weight: 72.4, bodyFatPct: null }, '2026-12-07', null, NOW);
+    const back = new Date(NOW.getTime() + 30_000);
+    expect(await autoImportIfDue(back)).toBe(false);
+    expect(JSON.parse(local.get(STORAGE_KEYS.HEALTH_PENDING)!).import).toBeUndefined();
+    expect(await autoImportIfDue(new Date(NOW.getTime() + WEIGHT_SEND_QUIET_MS))).toBe(true);
   });
 
   it('import annulé (x-cancel) : jeton consommé, mais pas de relance avant 6 h', async () => {

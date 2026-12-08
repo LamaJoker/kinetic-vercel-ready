@@ -167,7 +167,7 @@ export const HEALTH_NO_DATA_MESSAGE =
 const FAILURE_MESSAGES: Readonly<Record<HealthParseFailure, string>> = {
   format: 'Lien Santé illisible.',
   size: 'Données trop longues.',
-  version: 'Mets à jour le raccourci Kinetic Santé.',
+  version: 'Ton raccourci «\u00a0Kinetic Santé\u00a0» est trop ancien : reprends le guide.',
   empty: HEALTH_NO_DATA_MESSAGE,
 };
 
@@ -814,15 +814,100 @@ export function buildImportRequest(
  * Lien qui lance un raccourci avec un texte en entrée, par x-callback-url : Raccourcis
  * rouvre Kinetic par `x-success` (avec `result`), `x-error` (raccourci absent ou en
  * erreur) ou `x-cancel` (annulé). Le jeton `nonce` est dans chacun de ces liens.
+ * `success` : lien de réussite (import : `open/sante?`, envoi d'une pesée : `open/sante-pesee?`).
  */
-export function shortcutRunUrl(name: string, inputText: string, nonce: string): string {
+export function shortcutRunUrl(
+  name: string,
+  inputText: string,
+  nonce: string,
+  success: string = HEALTH_LINK_PREFIX,
+): string {
   const back = (prefix: string) => encodeURIComponent(`${prefix}n=${nonce}`);
   return (
     `shortcuts://x-callback-url/run-shortcut?name=${encodeURIComponent(name)}` +
     `&input=text&text=${encodeURIComponent(inputText)}` +
-    `&x-success=${back(HEALTH_LINK_PREFIX)}&x-error=${back(HEALTH_ERROR_PREFIX)}` +
+    `&x-success=${back(success)}&x-error=${back(HEALTH_ERROR_PREFIX)}` +
     `&x-cancel=${back(HEALTH_CANCEL_PREFIX)}`
   );
+}
+
+// ─── Kinetic → Santé : envoi d'une pesée (raccourci « Kinetic Pesée ») ───────
+
+/** Nom exact du raccourci d'écriture (définition : docs/raccourcis/kinetic-pesee.md). */
+export const HEALTH_WEIGHT_SHORTCUT_NAME = 'Kinetic Pesée';
+
+/**
+ * Liens iCloud des deux raccourcis, une fois partagés (« Partager › Copier le lien
+ * iCloud »). Vides tant qu'ils ne sont pas publiés : le Profil montre alors le guide.
+ * Seule une adresse `https://www.icloud.com/shortcuts/<id>` est utilisée
+ * (`icloudShortcutLink`).
+ */
+export const HEALTH_SHORTCUT_ICLOUD_URL = '';
+export const HEALTH_WEIGHT_SHORTCUT_ICLOUD_URL = '';
+
+/** Lien iCloud d'un raccourci s'il a la forme attendue, sinon null (jamais une autre adresse). */
+export function icloudShortcutLink(url: unknown): string | null {
+  return typeof url === 'string' &&
+    /^https:\/\/www\.icloud\.com\/shortcuts\/[0-9a-f]{32}$/.test(url)
+    ? url
+    : null;
+}
+
+/** Entrée JSON de « Kinetic Pesée ». `mg` : masse grasse en %, seulement si mesurée. */
+export interface HealthWeightRequest {
+  v: number;
+  kg: number;
+  mg?: number;
+  /** « AAAA-MM-JJ HH:mm » local. */
+  date: string;
+  /** Jeton du lancement, renvoyé par le raccourci dans `open/sante-pesee?n=…`. */
+  n: string;
+}
+
+/**
+ * Entrée de « Kinetic Pesée » pour une pesée saisie dans Kinetic. Datée de maintenant
+ * pour aujourd'hui, de midi pour un jour passé (comme l'envoi direct à Santé, lib/health.ts :
+ * une pesée passée ne devient pas le poids actuel). Null si la valeur ou le jour n'est pas
+ * valable (hors bornes de saisie, jour futur ou mal formé) : rien n'est envoyé.
+ */
+export function buildWeightRequest(
+  kg: unknown,
+  bodyFatPct: unknown,
+  day: string,
+  now: Date,
+  nonce: string,
+): HealthWeightRequest | null {
+  if (typeof kg !== 'number' || !Number.isFinite(kg) || kg <= 0 || bodyweightIssue(kg)) return null;
+  const today = dayOf(now);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !readDate(day) || day > today) return null;
+  const mg =
+    typeof bodyFatPct === 'number' &&
+    Number.isFinite(bodyFatPct) &&
+    bodyFatPct > 0 &&
+    !bodyFatPctIssue(bodyFatPct)
+      ? bodyFatPct
+      : null;
+  return {
+    v: HEALTH_PAYLOAD_VERSION,
+    kg,
+    ...(mg !== null ? { mg } : {}),
+    date: day === today ? shortcutDate(now.getTime()) : `${day} 12:00`,
+    n: nonce,
+  };
+}
+
+/**
+ * Faut-il envoyer la pesée à Santé ? Oui pour une nouvelle pesée, ou si le poids ou la
+ * masse grasse du jour changent (la correction s'ajoute dans Santé, qui garde l'ancienne
+ * valeur : le guide dit de la supprimer dans l'app Santé). Non si seule la note change, ou
+ * pour une pesée venue de Santé gardée telle quelle : Santé l'a déjà.
+ */
+export function weightSendNeeded(
+  prev: { weight?: unknown; bodyFatPct?: unknown } | null | undefined,
+  next: { weight: number; bodyFatPct: number | null },
+): boolean {
+  if (!prev) return true;
+  return prev.weight !== next.weight || (prev.bodyFatPct ?? null) !== next.bodyFatPct;
 }
 
 // ─── Application d'un import ─────────────────────────────────────────────────

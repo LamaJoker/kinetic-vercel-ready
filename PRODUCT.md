@@ -53,19 +53,20 @@
 
 ### 🧠 Suivi intelligent — _partiellement livré dans cette branche_
 
-| Feature                                          | État        | Module                                                                |
-| ------------------------------------------------ | ----------- | --------------------------------------------------------------------- |
-| Tracking poids / reps / RPE                      | ✅ existant | `lib/training/types.ts`                                               |
-| Historique par exercice                          | ✅ existant | stockage IDB                                                          |
-| **Historique et courbe par séance d'origine**    | ✅ v9.30.0  | `core/domain/session-history.domain.ts` (`sessionType`, filtres)      |
-| **Muscle principal et secondaires (exos perso)** | ✅ v9.31.0  | `core/domain/exercise-muscles.domain.ts` (½ série par secondaire)     |
-| **Mobilité : noms usuels et schémas animés**     | ✅ v9.32.0  | `core/domain/mobility-library.domain.ts` (`alias`, `illustration`)    |
-| **Apple Santé (IPA d'essai iPhone)**             | 🧪 v9.33.0  | `lib/health.ts` (`healthPlatform`), `scripts/ios-health-test.mjs`     |
-| Estimation e1RM (Epley)                          | ✅ existant | `lib/training/rpe.ts`                                                 |
-| **Suggestion automatique de progression**        | ✅ **NEW**  | `core/domain/progression.domain.ts`                                   |
-| **Charte RPE→%1RM (RTS) + charge cible**         | ✅ **NEW**  | `core/domain/rpe-chart.domain.ts` (branché dans `suggestProgression`) |
-| **Détection de deload (fatigue chronique)**      | ✅ **NEW**  | `needsDeload()`                                                       |
-| Suggestion de charge de départ (profil-aware)    | ✅ existant | `suggestStartingWeight()` (sexe/niveau/poids)                         |
+| Feature                                          | État                           | Module                                                                |
+| ------------------------------------------------ | ------------------------------ | --------------------------------------------------------------------- |
+| Tracking poids / reps / RPE                      | ✅ existant                    | `lib/training/types.ts`                                               |
+| Historique par exercice                          | ✅ existant                    | stockage IDB                                                          |
+| **Historique et courbe par séance d'origine**    | ✅ v9.30.0                     | `core/domain/session-history.domain.ts` (`sessionType`, filtres)      |
+| **Muscle principal et secondaires (exos perso)** | ✅ v9.31.0                     | `core/domain/exercise-muscles.domain.ts` (½ série par secondaire)     |
+| **Mobilité : noms usuels et schémas animés**     | ✅ v9.32.0                     | `core/domain/mobility-library.domain.ts` (`alias`, `illustration`)    |
+| **Apple Santé (via Raccourcis, iPhone)**         | ✅ v9.34.0                     | `core/domain/health-import.domain.ts`, `lib/health-shortcut.ts`       |
+| Apple Santé direct (IPA d'essai HealthKit)       | 🧪 optionnelle (compte payant) | `lib/health.ts` (`healthPlatform`), `scripts/ios-health-test.mjs`     |
+| Estimation e1RM (Epley)                          | ✅ existant                    | `lib/training/rpe.ts`                                                 |
+| **Suggestion automatique de progression**        | ✅ **NEW**                     | `core/domain/progression.domain.ts`                                   |
+| **Charte RPE→%1RM (RTS) + charge cible**         | ✅ **NEW**                     | `core/domain/rpe-chart.domain.ts` (branché dans `suggestProgression`) |
+| **Détection de deload (fatigue chronique)**      | ✅ **NEW**                     | `needsDeload()`                                                       |
+| Suggestion de charge de départ (profil-aware)    | ✅ existant                    | `suggestStartingWeight()` (sexe/niveau/poids)                         |
 
 ### 📅 Planification avancée
 
@@ -300,6 +301,13 @@ create policy "own sets" on workout_sets
 > fourchette de reps, série de tête (back-off ignorées), décharge après 2 séances en
 > échec, jamais moins de 90 % de la dernière charge hors décharge. `suggestProgression`
 > ci-dessous reste dans le domaine (testé) mais n'est plus branché sur l'interface.
+>
+> **v9.34.0** — Apple Santé sur iPhone par l'app Raccourcis (compte Apple gratuit) :
+> « Kinetic Santé » importe pas, activité, sommeil, FC au repos, VFC, pesées et mesures de
+> la montre pendant les séances (Profil, Récupération, Séances, Pesées) ; « Kinetic Pesée »
+> (option) envoie les pesées saisies dans Kinetic à Santé. Liens validés et bornés, jeton à
+> usage unique. Définitions : `docs/raccourcis/`. L'IPA d'essai HealthKit n'est plus publiée
+> (construction à la demande pour un compte payant).
 >
 > **v9.33.0** — Exercice présent dans plusieurs modèles (squat en Legs A et Legs B) : le
 > plan de charge, la décharge et la périodisation partent de l'historique du modèle en

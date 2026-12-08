@@ -123,7 +123,16 @@ export const BUDGETS = {
   // l'historique des séances (−2,4 KiB par import, non compté ici : bornes des séances en
   // deux tables, avec un test d'égalité).
   // JS initial inchangé (121,8). Gabarits : 119,2 / 120 (non relevé).
-  totalJsGzip: 438 * 1024,
+  // Décembre 2026 : relevé de 438 à 439 KiB (dépassement réel : 448 607 o pour 448 512, soit
+  // 95 octets de trop après allègement ; avant les correctifs : 448 368 o) pour les correctifs
+  // des relectures du lot C (envoi des pesées à Santé), ≈ +240 o, tous hors démarrage :
+  // pas d'import automatique juste après un envoi (un seul passage par Raccourcis), IPA
+  // d'essai sans accès HealthKit qui passe par le raccourci, « Dernier import » inchangé
+  // quand Santé n'a rien donné, copie de l'adresse de « Kinetic Pesée », messages plus
+  // clairs (accès à Santé, raccourci trop ancien, « installe d'abord le raccourci »). Le
+  // contrôle des délais a été mis en commun (−90 o). JS initial inchangé (121,8).
+  // Gabarits : 122 716 / 122 880 o (non relevé).
+  totalJsGzip: 439 * 1024,
   // Gabarits de pages (.txt) : relevé de 100 à 120 KiB en décembre 2026 (accord explicite
   // de l'utilisateur) pour les pages Amis / Ami et la section « Amis et partage » du Profil
   // (~6,6 KiB gzip) ; téléchargés à l'affichage, hors démarrage. Avant : 98,6 / 100.

@@ -111,7 +111,9 @@ test.describe('A11y — Smoke (axe-core)', () => {
     });
     await setupApp(page, '/profile');
     await page.getByRole('button', { name: 'Installer le raccourci' }).click();
-    await expect(page.getByRole('dialog', { name: 'Installer « Kinetic Santé »' })).toBeVisible();
+    await expect(
+      page.getByRole('dialog', { name: 'Installer les raccourcis Santé' }),
+    ).toBeVisible();
     await runAxe(page, 'profile-sante');
   });
 

@@ -111,8 +111,29 @@ describe('workflow apps.yml', () => {
     expect(step).toContain('grep -q "com.apple.developer.healthkit"');
     expect(step).toContain('kinetic-health-test.ipa');
     expect(step).toMatch(/if: steps\.health\.outcome == 'success'\n\s+with:\n\s+name: ios-health/);
-    // Publication : tous les artefacts (dont l'essai Santé), même si l'iPhone échoue.
+    // Publication : tous les artefacts (sauf l'essai Santé, retiré), même si l'iPhone échoue.
     expect(yml).toContain('files: out/*');
     expect(yml).toContain("needs.android.result == 'success'");
+  });
+  it('essai Santé optionnel (v9.34.0) : à la demande seulement, jamais dans la release', () => {
+    // Entrée manuelle, désactivée par défaut.
+    expect(yml).toMatch(
+      /workflow_dispatch:\n\s+inputs:\n\s+health_test_ipa:\n[^\n]*\n\s+type: boolean\n\s+default: false/,
+    );
+    const step = ios.slice(ios.indexOf('- name: Build Apple Health test IPA'));
+    expect(step).toMatch(
+      /^- name: Build Apple Health test IPA\n\s+if: github\.event_name == 'workflow_dispatch' && inputs\.health_test_ipa\n\s+id: health/,
+    );
+    // L'IPA normale, elle, n'a pas de condition.
+    expect(ios.slice(0, ios.indexOf('- name: Build Apple Health test IPA'))).not.toContain(
+      'inputs.health_test_ipa',
+    );
+    // Release : l'essai est retiré avant la publication, et n'est plus annoncé.
+    const release = yml.slice(yml.indexOf('\n  release:'));
+    const rm = release.indexOf('rm -f out/kinetic-health-test.ipa');
+    expect(rm).toBeGreaterThan(release.indexOf('download-artifact'));
+    expect(rm).toBeLessThan(release.indexOf('action-gh-release'));
+    expect(release).not.toContain('**Essai Apple Santé');
+    expect(release).toContain('Raccourcis');
   });
 });

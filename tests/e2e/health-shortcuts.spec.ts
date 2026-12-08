@@ -12,6 +12,8 @@
  * Lot B (interface) : section du Profil (import, guide, option quotidienne), retour par
  * « Ouvrir les URL » puis 2e retour ignoré, cartes Récupération, étiquette « Santé » des
  * Pesées ; démo web : cartes et mesures de la montre dans Séances ; web sans la section.
+ * Lot C (Kinetic → Santé) : option « Envoyer mes pesées à Santé », lancement de « Kinetic
+ * Pesée » avec le JSON de la pesée, retour « Pesée envoyée à Santé » (2e retour ignoré).
  * Les dates sont calculées DANS la page (jour local du navigateur).
  */
 import { test, expect, type Page } from '@playwright/test';
@@ -172,7 +174,7 @@ test.describe('Apple Santé via Raccourcis', () => {
     const today = await localDay(page, 0);
 
     expect(await shortcutReturn(page, ['v=7', `pas=${today}_99999`])).toBe(true);
-    await expect(toast(page, 'Mets à jour le raccourci Kinetic Santé.')).toBeVisible();
+    await expect(toast(page, /^Ton raccourci «\sKinetic Santé\s» est trop ancien/)).toBeVisible();
 
     await page.waitForTimeout(3200);
     expect(
@@ -261,11 +263,18 @@ test.describe('Apple Santé via Raccourcis', () => {
 
     // Guide d'installation (feuille).
     await section.getByRole('button', { name: 'Installer le raccourci' }).click();
-    const guide = page.getByRole('dialog', { name: /^Installer «\sKinetic Santé\s»$/ });
+    const guide = page.getByRole('dialog', { name: 'Installer les raccourcis Santé' });
     await expect(guide).toBeVisible();
     await expect(guide.getByText(/«\sToujours autoriser\s»/)).toBeVisible();
-    // Adresse de retour : bouton « Copier » ; lien vers le guide détaillé (section Raccourcis).
-    await expect(guide.getByRole('button', { name: 'Copier' })).toBeVisible();
+    // Adresses de retour (« Kinetic Santé », « Kinetic Pesée ») : un bouton « Copier » chacune ;
+    // lien vers le guide détaillé (section Raccourcis).
+    const copy = guide.getByRole('button', { name: 'Copier' });
+    await expect(copy).toHaveCount(2);
+    await expect(copy.first()).toBeVisible();
+    await expect(
+      guide.getByText('Raccourcis › + › nomme-le «\u00a0Kinetic Pesée\u00a0».'),
+    ).toBeVisible();
+    await expect(guide.getByText(/fais-le aussi dans l'app Santé/)).toBeVisible();
     await expect(guide.getByRole('link', { name: /Guide détaillé/ })).toHaveAttribute(
       'href',
       /docs\/iphone\.md#apple-santé-via-raccourcis$/,
@@ -349,6 +358,91 @@ test.describe('Apple Santé via Raccourcis', () => {
     await expect(section.getByText('Dernier essai : échoué.')).toBeVisible();
     await section.getByRole('button', { name: 'Voir le guide' }).click();
     await expect(page.getByRole('dialog', { name: /Installer/ })).toBeVisible();
+  });
+
+  test('pesée saisie : envoyée à Santé par « Kinetic Pesée » (option du Profil)', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => {
+      if (m.type() === 'error') errors.push(m.text());
+    });
+    await goto(page, '/profile', true);
+    const section = page.locator('section', {
+      has: page.getByRole('heading', { name: 'Apple Santé (via Raccourcis)' }),
+    });
+    await section.scrollIntoViewIfNeeded();
+    const send = section.getByRole('checkbox', { name: /Envoyer mes pesées à Santé/ });
+    await expect(send).not.toBeChecked();
+    await expect(
+      section.getByText(/écrit dans Santé avec le raccourci «\sKinetic Pesée\s»/),
+    ).toBeVisible();
+    await section.getByText('Envoyer mes pesées à Santé').click();
+    await expect(send).toBeChecked();
+    expect(await page.evaluate(() => localStorage.getItem('kinetic:health:shortcut'))).toContain(
+      '"sendWeights":true',
+    );
+    // Guide : étapes du 2e raccourci (lien iCloud pas encore publié : pas de bouton).
+    await section.getByRole('button', { name: 'Installer le raccourci' }).click();
+    const guide = page.getByRole('dialog', { name: /Installer/ });
+    await expect(guide.getByRole('heading', { name: /Kinetic Pesée/ })).toBeVisible();
+    await expect(guide.getByText(/open\/sante-pesee\?n=\[n\]&ok=1/)).toBeVisible();
+    await expect(guide.getByRole('button', { name: /lien iCloud/ })).toBeHidden();
+    await guide.getByRole('button', { name: 'OK' }).click();
+
+    await page.goto(`${BASE}/bodyweight`);
+    await waitForApp(page);
+    await page.locator('input[x-model\\.number="newWeight"]').fill('72.4');
+    await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+    await expect(page.getByText('72,4 kg').first()).toBeVisible();
+    const launch = await page.waitForFunction(
+      () => (window as Window & { __kineticLastShortcutUrl?: string }).__kineticLastShortcutUrl,
+    );
+    const url = String(await launch.jsonValue());
+    expect(url).toMatch(/^shortcuts:\/\/x-callback-url\/run-shortcut\?name=Kinetic%20Pes%C3%A9e&/);
+    const query = new URLSearchParams(url.split('?')[1]);
+    const input = JSON.parse(query.get('text')!) as Record<string, unknown>;
+    const today = await localDay(page, 0);
+    expect(input).toMatchObject({ v: 1, kg: 72.4 });
+    expect(input).not.toHaveProperty('mg');
+    expect(String(input.date)).toMatch(new RegExp(`^${today} \\d{2}:\\d{2}$`));
+    expect(input.n).toMatch(/^[0-9a-f]{32}$/);
+
+    // Le raccourci rouvre Kinetic (« Ouvrir les URL »), puis Raccourcis appelle x-error
+    // (iOS 26.5) : un seul message, la pesée reste.
+    await page.evaluate(
+      (n) =>
+        (window as TestWindow).__kineticTestDeepLink?.(
+          `com.lamajoker.kinetic://open/sante-pesee?n=${n}&ok=1`,
+        ),
+      String(input.n),
+    );
+    await expect(toast(page, 'Pesée envoyée à Santé')).toBeVisible();
+    await page.evaluate(
+      (u) => (window as TestWindow).__kineticTestDeepLink?.(u),
+      query.get('x-error')!,
+    );
+    await page.waitForTimeout(800);
+    await expect(toast(page, /pas envoyée à Santé/)).toHaveCount(0);
+    await expect(page).toHaveURL(`${BASE}/bodyweight`);
+    await expect(page.locator('li.k-row', { hasText: '72,4 kg' })).toBeVisible();
+    expect(errors.filter((e) => /Content Security Policy|Alpine|is not defined/i.test(e))).toEqual(
+      [],
+    );
+  });
+
+  test('option coupée : la pesée n’ouvre pas Raccourcis', async ({ page }) => {
+    await goto(page, '/bodyweight', true);
+    await page.locator('input[x-model\\.number="newWeight"]').fill('81');
+    await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+    await expect(page.getByText('81,0 kg').first()).toBeVisible();
+    await page.waitForTimeout(800);
+    expect(
+      await page.evaluate(
+        () => (window as Window & { __kineticLastShortcutUrl?: string }).__kineticLastShortcutUrl,
+      ),
+    ).toBeUndefined();
   });
 
   test('web : pas de section Raccourcis dans le Profil', async ({ page }) => {

@@ -1,7 +1,7 @@
 /**
  * Profil › « Apple Santé (via Raccourcis) » : état du dernier import, « Importer
- * maintenant », guide d'installation du raccourci (feuille), import chaque jour à
- * l'ouverture. Seulement dans l'app iPhone (ou le mode test du build E2E) : chargé à la
+ * maintenant », guide d'installation des raccourcis (feuille, ou lien iCloud une fois
+ * publié), import chaque jour à l'ouverture, envoi des pesées à Santé (« Kinetic Pesée »). Seulement dans l'app iPhone (ou le mode test du build E2E) : chargé à la
  * demande (LAZY_COMPONENTS) par le Profil après healthShortcutsAvailable().
  *
  * « Le raccourci n'a rien renvoyé » : 20 s après un import lancé ici (au retour dans l'app,
@@ -9,7 +9,14 @@
  * (raccourci absent, mal nommé ou arrêté), un message renvoie vers le guide. Un retour en
  * échec (erreur, annulation, rien reçu) laisse « Dernier essai : échoué » sous le bouton.
  */
-import { STORAGE_KEYS, lastImportLabel } from '@kinetic/core';
+import {
+  HEALTH_SHORTCUT_ICLOUD_URL,
+  HEALTH_WEIGHT_SHORTCUT_ICLOUD_URL,
+  STORAGE_KEYS,
+  icloudShortcutLink,
+  lastImportLabel,
+} from '@kinetic/core';
+import { healthEnabled, healthPlatform } from '../lib/health';
 import {
   HEALTH_ATTEMPT_EVENT,
   importLaunchState,
@@ -26,6 +33,18 @@ const RETURN_GRACE_MS = 1500;
 
 /** Adresse que le raccourci ouvre à la fin (guide, bouton « Copier »). */
 export const HEALTH_RETURN_URL_TEXT = 'com.lamajoker.kinetic://open/sante?n=[n]&d=[texte encodé]';
+/** Adresse que « Kinetic Pesée » ouvre à la fin. */
+export const HEALTH_WEIGHT_RETURN_URL_TEXT = 'com.lamajoker.kinetic://open/sante-pesee?n=[n]&ok=1';
+
+/** Copie une adresse du guide ; renvoie le texte du bouton. */
+async function copyText(text: string): Promise<string> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return 'Copiée';
+  } catch {
+    return 'Copie impossible';
+  }
+}
 
 /** Aucun retour de Raccourcis après un lancement manuel ? */
 export function noReturnSuspected(
@@ -42,6 +61,9 @@ export function noReturnSuspected(
 export function healthShortcuts() {
   return {
     auto: false,
+    sendWeights: false,
+    /** IPA d'essai avec Apple Santé activé (accès HealthKit) : les pesées y partent déjà. */
+    weightsByPlugin: false,
     lastImport: null as string | null,
     now: new Date(),
     busy: false,
@@ -51,6 +73,7 @@ export function healthShortcuts() {
     lastFailed: false,
     /** Bouton de copie de l'adresse de retour : « Copier », « Copiée », « Copie impossible ». */
     copyLabel: 'Copier',
+    copyWeightLabel: 'Copier',
     _manualAt: null as number | null,
     _timer: 0 as ReturnType<typeof setTimeout> | 0,
     _noReturnTimer: 0 as ReturnType<typeof setTimeout> | 0,
@@ -58,6 +81,8 @@ export function healthShortcuts() {
     _onVisible: null as (() => void) | null,
 
     init(): void {
+      // AltStore gratuit : plugin présent mais accès refusé (Apple Santé non activé).
+      this.weightsByPlugin = healthPlatform() === 'ios' && healthEnabled();
       this.refresh();
       // Retour du raccourci traité (import réussi, ou essai réussi ou non) : état relu.
       this._onImport = () => {
@@ -88,14 +113,17 @@ export function healthShortcuts() {
     },
 
     refresh(): void {
-      this.auto = readShortcutPrefs().auto;
+      const prefs = readShortcutPrefs();
+      this.auto = prefs.auto;
+      this.sendWeights = prefs.sendWeights && !this.weightsByPlugin;
       this.lastImport = lastHealthImportAt();
       this.lastFailed = importLaunchState().failed;
       this.now = new Date();
     },
 
     get importLabel(): string {
-      return lastImportLabel(this.lastImport, this.now);
+      const label = lastImportLabel(this.lastImport, this.now);
+      return this.lastImport ? label : `${label} : installe d'abord le raccourci (ci-dessous).`;
     },
 
     checkReturn(): void {
@@ -130,14 +158,40 @@ export function healthShortcuts() {
       writeShortcutPrefs({ ...readShortcutPrefs(), auto: on });
     },
 
+    get weightsHint(): string {
+      return this.weightsByPlugin
+        ? 'Déjà envoyées par Apple Santé.'
+        : "À chaque pesée, Kinetic l'écrit dans Santé avec le raccourci «\u00a0Kinetic Pesée\u00a0» (Raccourcis s'ouvre une seconde).";
+    },
+
+    toggleWeights(event: Event): void {
+      const on = (event.target as HTMLInputElement | null)?.checked === true;
+      this.sendWeights = on && !this.weightsByPlugin;
+      writeShortcutPrefs({ ...readShortcutPrefs(), sendWeights: this.sendWeights });
+    },
+
+    /** Lien iCloud de « Kinetic Pesée » s'il est publié, sinon vide (étapes du guide). */
+    get weightIcloud(): string {
+      return icloudShortcutLink(HEALTH_WEIGHT_SHORTCUT_ICLOUD_URL) ?? '';
+    },
+
+    /** « Installer le raccourci » : lien iCloud s'il est publié, sinon le guide. */
+    installShortcut(): void {
+      const url = icloudShortcutLink(HEALTH_SHORTCUT_ICLOUD_URL);
+      if (url) window.open(url, '_blank', 'noopener');
+      else this.openGuide();
+    },
+
+    installWeightShortcut(): void {
+      if (this.weightIcloud) window.open(this.weightIcloud, '_blank', 'noopener');
+    },
+
     /** Copie l'adresse de retour (à coller dans « Ouvrir les URL » du raccourci). */
     async copyReturnUrl(): Promise<void> {
-      try {
-        await navigator.clipboard.writeText(HEALTH_RETURN_URL_TEXT);
-        this.copyLabel = 'Copiée';
-      } catch {
-        this.copyLabel = 'Copie impossible';
-      }
+      this.copyLabel = await copyText(HEALTH_RETURN_URL_TEXT);
+    },
+    async copyWeightUrl(): Promise<void> {
+      this.copyWeightLabel = await copyText(HEALTH_WEIGHT_RETURN_URL_TEXT);
     },
 
     openGuide(): void {

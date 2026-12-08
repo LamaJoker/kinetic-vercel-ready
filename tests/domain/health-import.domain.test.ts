@@ -13,8 +13,14 @@ import {
   HEALTH_NO_DATA_MESSAGE,
   HEALTH_WEIGHT_OK_PREFIX,
   HEALTH_PAYLOAD_KEYS,
+  HEALTH_SHORTCUT_ICLOUD_URL,
   HEALTH_SHORTCUT_NAME,
+  HEALTH_WEIGHT_SHORTCUT_ICLOUD_URL,
+  HEALTH_WEIGHT_SHORTCUT_NAME,
   applyHealthImport,
+  buildWeightRequest,
+  icloudShortcutLink,
+  weightSendNeeded,
   buildImportRequest,
   buildSleepNights,
   healthLinkNonce,
@@ -148,7 +154,7 @@ describe('parseHealthPayload : forme du lien', () => {
     expect(parseHealthPayload(link(['pas=2026-12-07_9000']), NOW)).toEqual({
       ok: false,
       reason: 'version',
-      message: 'Mets à jour le raccourci Kinetic Santé.',
+      message: 'Ton raccourci «\u00a0Kinetic Santé\u00a0» est trop ancien : reprends le guide.',
     });
     expect(parseHealthPayload(link(['v=2']), NOW)).toMatchObject({ reason: 'version' });
   });
@@ -840,5 +846,88 @@ describe('jeton de lancement (lien ouvert par une autre app refusé)', () => {
     expect(launchTokenValid(null, pending, NOW)).toBe(false);
     expect(launchTokenValid(N, null, NOW)).toBe(false);
     expect(launchTokenValid(N, { n: N, at: 'pas une date' }, NOW)).toBe(false);
+  });
+});
+
+describe('Kinetic → Santé : envoi d’une pesée (« Kinetic Pesée »)', () => {
+  const N = 'a'.repeat(32);
+
+  it('JSON du raccourci : maintenant pour aujourd’hui, midi pour un jour passé', () => {
+    expect(buildWeightRequest(72.4, 15.2, '2026-12-07', NOW, N)).toEqual({
+      v: 1,
+      kg: 72.4,
+      mg: 15.2,
+      date: '2026-12-07 20:00',
+      n: N,
+    });
+    expect(buildWeightRequest(80, null, '2026-12-01', NOW, N)).toEqual({
+      v: 1,
+      kg: 80,
+      date: '2026-12-01 12:00',
+      n: N,
+    });
+    // JSON lisible par « Obtenir le dictionnaire » : nombres, point décimal.
+    expect(JSON.stringify(buildWeightRequest(72.4, 15.2, '2026-12-07', NOW, N))).toBe(
+      `{"v":1,"kg":72.4,"mg":15.2,"date":"2026-12-07 20:00","n":"${N}"}`,
+    );
+  });
+
+  it('rien d’envoyé pour une valeur ou un jour non valables', () => {
+    for (const kg of [0, -5, 15, 500, Number.NaN, Infinity, '72', null])
+      expect(buildWeightRequest(kg, null, '2026-12-07', NOW, N), String(kg)).toBeNull();
+    for (const day of [
+      '2026-12-08',
+      '2027-01-01',
+      '2026-02-31',
+      '07/12/2026',
+      '',
+      '2026-12-07T08:00',
+    ])
+      expect(buildWeightRequest(72, null, day, NOW, N), day).toBeNull();
+    // Masse grasse hors bornes, nulle ou absente : seulement le poids.
+    for (const mg of [0, 1, 90, Number.NaN, '15', null, undefined])
+      expect(buildWeightRequest(72, mg, '2026-12-07', NOW, N), String(mg)).not.toHaveProperty('mg');
+  });
+
+  it('weightSendNeeded : nouvelle pesée ou valeur changée, jamais un doublon', () => {
+    expect(weightSendNeeded(undefined, { weight: 72, bodyFatPct: null })).toBe(true);
+    expect(weightSendNeeded(null, { weight: 72, bodyFatPct: null })).toBe(true);
+    const prev = { weight: 72, bodyFatPct: 15, note: 'matin', source: 'sante' };
+    expect(weightSendNeeded(prev, { weight: 72, bodyFatPct: 15 })).toBe(false);
+    expect(weightSendNeeded(prev, { weight: 72.2, bodyFatPct: 15 })).toBe(true);
+    expect(weightSendNeeded(prev, { weight: 72, bodyFatPct: null })).toBe(true);
+    expect(weightSendNeeded({ weight: 72 }, { weight: 72, bodyFatPct: null })).toBe(false);
+  });
+
+  it('lien iCloud : seulement https://www.icloud.com/shortcuts/<id>', () => {
+    const id = '0123456789abcdef0123456789abcdef';
+    expect(icloudShortcutLink(`https://www.icloud.com/shortcuts/${id}`)).toBe(
+      `https://www.icloud.com/shortcuts/${id}`,
+    );
+    for (const bad of [
+      '',
+      null,
+      `http://www.icloud.com/shortcuts/${id}`,
+      `https://icloud.com/shortcuts/${id}`,
+      `https://www.icloud.com.evil.fr/shortcuts/${id}`,
+      `https://www.icloud.com/shortcuts/${id}?x=1`,
+      `https://www.icloud.com/shortcuts/${id}#x`,
+      `https://www.icloud.com/shortcuts/../${id}`,
+      `javascript:alert(1)//https://www.icloud.com/shortcuts/${id}`,
+      'https://www.icloud.com/shortcuts/',
+    ])
+      expect(icloudShortcutLink(bad), String(bad)).toBeNull();
+    // Constantes publiées : vides (guide) ou de la bonne forme.
+    for (const url of [HEALTH_SHORTCUT_ICLOUD_URL, HEALTH_WEIGHT_SHORTCUT_ICLOUD_URL])
+      expect(url === '' || icloudShortcutLink(url) === url).toBe(true);
+  });
+
+  it('lancement : nom encodé, réussite vers open/sante-pesee avec le jeton', () => {
+    const url = shortcutRunUrl(HEALTH_WEIGHT_SHORTCUT_NAME, '{"v":1}', N, HEALTH_WEIGHT_OK_PREFIX);
+    expect(url).toMatch(/^shortcuts:\/\/x-callback-url\/run-shortcut\?name=Kinetic%20Pes%C3%A9e&/);
+    const q = new URLSearchParams(url.split('?')[1]);
+    expect(q.get('x-success')).toBe(`${HEALTH_WEIGHT_OK_PREFIX}n=${N}`);
+    expect(q.get('x-error')).toBe(`${HEALTH_ERROR_PREFIX}n=${N}`);
+    expect(healthLinkNonce(`${HEALTH_WEIGHT_OK_PREFIX}n=${N}&ok=1`)).toBe(N);
   });
 });
