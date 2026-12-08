@@ -1,0 +1,61 @@
+[
+  {
+    "activityId": 98765432101,
+    "activityName": "Course du matin",
+    "startTimeLocal": "2026-12-06 08:00:00",
+    "startTimeGMT": "2026-12-06 07:00:00",
+    "endTimeGMT": "2026-12-06 07:42:00",
+    "activityType": { "typeKey": "running", "typeId": 1 },
+    "duration": 2520.4,
+    "calories": 440,
+    "bmrCalories": 60,
+    "averageHR": 148,
+    "maxHR": 171,
+    "distance": 6123.4,
+    "ownerId": 1,
+    "ownerFullName": "Personne Inventée",
+    "ownerDisplayName": "inventee",
+    "ownerProfileImageUrlSmall": "https://example.invalid/a.png",
+    "startLatitude": 45.0,
+    "startLongitude": 5.0,
+    "endLatitude": 45.0,
+    "endLongitude": 5.0,
+    "locationName": "Ville inventée"
+  },
+  {
+    "activityId": 98765432100,
+    "activityName": "Muscu",
+    "startTimeGMT": "2026-12-05 17:30:00",
+    "endTimeGMT": "2026-12-05 18:40:00",
+    "activityType": { "typeKey": "strength_training" },
+    "duration": 4200,
+    "calories": 310,
+    "averageHR": 112,
+    "maxHR": 150,
+    "distance": 0,
+    "summarizedExerciseSets": [
+      { "category": "BENCH_PRESS", "reps": 30, "sets": 3, "volume": 2400 }
+    ],
+    "totalSets": 12
+  },
+  {
+    "activityId": 98765432099,
+    "startTimeGMT": "2026-12-04 06:00:00",
+    "endTimeGMT": "2026-12-04 06:50:00",
+    "activityType": { "typeKey": "lap_swimming" },
+    "duration": 3000,
+    "calories": 4500,
+    "averageHR": 250,
+    "distance": 1500
+  },
+  {
+    "activityId": 98765432098,
+    "startTimeGMT": "2026-10-01 06:00:00",
+    "endTimeGMT": "2026-10-01 07:00:00",
+    "activityType": { "typeKey": "cycling" },
+    "duration": 3600,
+    "calories": 600,
+    "averageHR": 130,
+    "distance": 25000
+  }
+]

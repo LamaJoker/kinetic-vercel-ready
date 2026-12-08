@@ -884,6 +884,21 @@ describe('Apple Santé : règles de fusion', () => {
     expect([...(valueOf(r) as string[])].sort()).toEqual(['2026-12-01', '2026-12-03']);
   });
 
+  it('Garmin : Body Battery, stress et `by` gardés tels quels par la fusion (newest(at))', () => {
+    const older = { '2026-12-06': { steps: 9000, at: '2026-12-06T08:00:00Z' } };
+    const garmin = {
+      '2026-12-06': { steps: 9100, bb: 72, stress: 31, by: 'garmin', at: '2026-12-06T21:00:00Z' },
+      '2026-12-07': { bb: 64, stress: 27, by: 'garmin', at: '2026-12-07T21:00:00Z' },
+    };
+    for (const [l, r] of [
+      [older, garmin],
+      [garmin, older],
+    ] as const) {
+      const days = resolve(STORAGE_KEYS.HEALTH_DAYS, alive(l), alive(r), { ancestor: DEL });
+      expect(valueOf(days)).toEqual(garmin);
+    }
+  });
+
   it('Health Connect et Garmin : jours avec `by` en newest(at) ; activités en union, une ligne affichée', () => {
     const a = { '2026-12-07': { steps: 9000, by: 'hc', at: '2026-12-07T20:00:00Z' } };
     const b = { '2026-12-07': { steps: 9100, rhr: 55, by: 'garmin', at: '2026-12-07T21:00:00Z' } };

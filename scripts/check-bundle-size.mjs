@@ -155,11 +155,48 @@ export const BUDGETS = {
   // l'autre, « Ouvrir Health Connect » / « Import en cours… », « Dernier import » relu après
   // un import automatique. Économies : guide en un seul
   // x-text (−50 o de gabarit), import du Profil mis en commun (−16 o), chevron retiré.
-  totalJsGzip: 444 * 1024,
+  // Décembre 2026 : relevé de 444 à 451 KiB (dépassement réel : 461 287 o pour 454 656 ;
+  // avant le lot : 453 947 o) pour Garmin, lot G2 (API Personal Garmin, v9.35.0) : +7 340 o
+  // gzip, tous hors démarrage sauf 211 — lot « core-health-import » (+2 657 : lecture bornée
+  // des réponses Garmin en liste blanche de champs, heures GMT sans « Z », nuits par jour de
+  // réveil, pesées en g ou kg, FC de séance depuis la FC de la journée, fenêtre de 28 jours,
+  // chemins en liste blanche, expiration de la clé, Body Battery / stress / « /100 »),
+  // lib/garmin (sync.js +2 234 : échange de la clé, jeton en mémoire, nouvel échange sur
+  // 401, codes d'erreur sans message natif, lectures séquentielles, état de l'appareil,
+  // rappel d'expiration), section du Profil (garmin-connect +1 452, app seulement),
+  // device-health (+276 : Garmin après Health Connect, une source à la main), health-store
+  // (+246 : pas et sommeil du jour relus pour la routine, sortis de health-shortcut −62),
+  // Récupération (health-vitals +117 : lignes Body Battery et Stress moyen), Profil
+  // (profile.page +78), démo (+18), lot partagé page-achievements (+78). Économies : un seul appel
+  // « dailysummaries » au lieu de 4 points d'accès, guide court (détail dans
+  // docs/android.md), textes de la section mis dans le composant pour les gabarits, import
+  // direct de la synchro dans le composant (−185 o de table d'imports), aucune table de
+  // bornes dupliquée. JS initial : +211 o (stores, kinetic-core ; 122,2 KiB, +476 o depuis la
+  // v9.34 : garde Garmin du démarrage, repli de la routine sur HEALTH_DAYS, clés de l'appareil).
+  // Puis relevé de 451 à 452 KiB (dépassement réel : 461 991 o pour 461 824, soit 167 o de
+  // trop après allègement ; avant : 461 287 o) par les correctifs des relectures du lot G2 :
+  // +704 o gzip, tous hors démarrage — section Garmin du Profil (garmin-connect 1 452 →
+  // 1 675 o : « Remplacer la clé », champ réaffiché pour une clé refusée ou expirée, « Colle
+  // d'abord ta clé », date confirmée, guide plus clair, Profil relu à la fin de chaque
+  // synchro), lib/garmin (arrêt au premier échec réseau / 429, 403 d'un GET ≠ clé refusée,
+  // tout 4xx de l'échange = clé refusée, synchro « partial » visible, rappel quotidien d'une
+  // clé refusée, garde de 2 h même clé expirée), core-health-import (kcal actives
+  // `calories − bmrCalories`, pesées datées par calendarDate), device-health (toucher d'une
+  // autre source relancé après l'import en cours), Profil (clé Garmin effacée avec
+  // l'appareil ou le compte), Récupération (barres de 0 à 100). Économies (−383 o de JS) :
+  // lien direct vers connect.garmin.com au lieu du plugin Browser, présentation et aide de
+  // la date dans le gabarit. JS initial inchangé. Gabarits : 123 413 / 123 904 o (non relevé).
+  totalJsGzip: 452 * 1024,
   // Gabarits de pages (.txt) : relevé de 100 à 120 KiB en décembre 2026 (accord explicite
   // de l'utilisateur) pour les pages Amis / Ami et la section « Amis et partage » du Profil
   // (~6,6 KiB gzip) ; téléchargés à l'affichage, hors démarrage. Avant : 98,6 / 100.
-  totalTemplatesGzip: 120 * 1024,
+  // Puis relevé de 120 à 121 KiB pour Garmin, lot G2 (dépassement réel : 123 226 o pour
+  // 122 880 ; avant le lot : 122 875 o, soit 5 o de marge) : section « Garmin Connect » du
+  // Profil (+374 o : champ de clé masqué, date d'expiration, « Enregistrer », « Synchroniser
+  // maintenant », « Supprimer la clé », guide repliable), Récupération −23 o (lignes de la
+  // carte en x-for). Après allègement : textes (web, confidentialité, guide) et alertes
+  // fusionnées passés dans le JS (−92 o).
+  totalTemplatesGzip: 121 * 1024,
   totalCssGzip: 30 * 1024, // 30 KiB gzip pour tout le CSS
 };
 

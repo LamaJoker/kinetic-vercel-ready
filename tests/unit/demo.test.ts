@@ -270,7 +270,7 @@ describe('données de démo : Apple Santé (raccourci iPhone)', () => {
     const { values, sessions } = buildDemoData(NOW);
     const days = values.find(([k]) => k === STORAGE_KEYS.HEALTH_DAYS)?.[1] as Record<
       string,
-      { steps: number; sleepMin: number; rhr: number; hrv: number }
+      { steps: number; sleepMin: number; rhr: number; hrv: number; bb: number; stress: number }
     >;
     expect(Object.keys(days)).toHaveLength(14);
     for (const d of Object.values(days)) {
@@ -278,9 +278,16 @@ describe('données de démo : Apple Santé (raccourci iPhone)', () => {
       expect(d.rhr).toBeGreaterThanOrEqual(HEALTH_LIMITS.restingHr.min);
       expect(d.hrv).toBeLessThanOrEqual(HEALTH_LIMITS.hrv.max);
       expect(d.sleepMin).toBeGreaterThan(360);
+      for (const v of [d.bb, d.stress]) {
+        expect(v).toBeGreaterThanOrEqual(HEALTH_LIMITS.score.min);
+        expect(v).toBeLessThanOrEqual(HEALTH_LIMITS.score.max);
+      }
     }
     // Les cartes de Récupération ont de quoi afficher une tendance.
     expect(vitalTrend(days, 'rhr', NOW)).toMatchObject({ n: 7, delta: expect.any(Number) });
+    // Body Battery et stress (Garmin) aussi.
+    expect(vitalTrend(days, 'bb', NOW)).toMatchObject({ n: 7, delta: expect.any(Number) });
+    expect(vitalTrend(days, 'stress', NOW)).toMatchObject({ n: 7, delta: expect.any(Number) });
     const metrics = values.find(([k]) => k === STORAGE_KEYS.HEALTH_SESSION_METRICS)?.[1];
     expect(Object.keys(metrics as object)).toEqual([sessions.at(-1)!.id]);
   });

@@ -103,6 +103,13 @@ describe('vite.config : tendance du poids (body-trend) hors du démarrage', () =
     expect(chunkOf('domain/health-import.domain.ts')).toBe('core-health-import');
   });
 
+  it('Health Connect et API Garmin : rangés avec l’import Santé commun, hors démarrage', () => {
+    for (const m of ['domain/hc-import.domain', 'domain/garmin-import.domain']) {
+      expect(LAZY_CORE_COMPANIONS[m]).toBe('domain/health-import.domain');
+      expect(chunkOf(`${m}.ts`)).toBe('core-health-import');
+    }
+  });
+
   it('muscles principal / secondaires rangés avec la carte des muscles, hors démarrage', () => {
     expect(LAZY_CORE_COMPANIONS['domain/exercise-muscles.domain']).toBe('domain/muscle-map.domain');
     expect(chunkOf('domain/exercise-muscles.domain.ts')).toBe('core-muscle-map');

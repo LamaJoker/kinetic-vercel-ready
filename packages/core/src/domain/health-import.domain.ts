@@ -86,6 +86,8 @@ export const HEALTH_LIMITS = {
   sessionHr: { min: 30, max: 230 },
   workoutMin: { min: 1, max: 600 },
   workoutKcal: { min: 0, max: 3000 },
+  /** Body Battery et stress (Garmin). */
+  score: { min: 0, max: 100 },
   /** Jours gardés dans HEALTH_DAYS et activités gardées (jours). */
   keepDays: 35,
   keepActivityDays: 90,
@@ -173,6 +175,11 @@ export interface HealthPayload {
   bodyFat: HealthInstantValue[];
   sessions: HealthSessionRow[];
   workouts: HealthWorkoutRow[];
+  /** Garmin : nuits déjà résumées par jour de réveil (remplacent `sleep` pour ce jour). */
+  nights?: Array<{ day: string; sleepMin: number; stages: SleepNight['stages'] }>;
+  /** Garmin : Body Battery (pic du jour) et stress moyen du jour, 0–100. */
+  bodyBattery?: HealthDayValue[];
+  stress?: HealthDayValue[];
 }
 
 export type HealthParseFailure = 'format' | 'size' | 'version' | 'empty';
@@ -1009,6 +1016,9 @@ export interface HealthDayRecord {
   sleep?: SleepNight['stages'];
   rhr?: number;
   hrv?: number;
+  /** Body Battery (pic du jour) et stress moyen du jour, 0–100 (Garmin). */
+  bb?: number;
+  stress?: number;
   /** Source la plus prioritaire qui a écrit ce jour (absente : `sante`). */
   by?: HealthSource;
   at: string;
@@ -1117,6 +1127,9 @@ function incomingDays(data: HealthPayload): Map<string, Omit<HealthDayRecord, 'a
     put(d, { sleepMin: n.sleepMin, sleep: n.stages });
   for (const [d, v] of averageByDay(data.restingHr)) put(d, { rhr: v });
   for (const [d, v] of averageByDay(data.hrv)) put(d, { hrv: v });
+  for (const n of data.nights ?? []) put(n.day, { sleepMin: n.sleepMin, sleep: n.stages });
+  for (const [d, v] of maxByDay(data.bodyBattery ?? [])) put(d, { bb: v });
+  for (const [d, v] of maxByDay(data.stress ?? [])) put(d, { stress: v });
   return incoming;
 }
 
@@ -1304,7 +1317,15 @@ export function applyHealthImport<W extends { date: string }>(
 // ─── Tendances (Récupération) ────────────────────────────────────────────────
 
 /** Champs d'un jour affichés dans Récupération. */
-export type HealthDayField = 'rhr' | 'hrv' | 'steps' | 'kcal' | 'exMin' | 'sleepMin';
+export type HealthDayField =
+  | 'rhr'
+  | 'hrv'
+  | 'steps'
+  | 'kcal'
+  | 'exMin'
+  | 'sleepMin'
+  | 'bb'
+  | 'stress';
 
 /** Bornes d'affichage (données synchronisées : une valeur hors bornes est ignorée). */
 const FIELD_BOUNDS: Readonly<Record<HealthDayField, Bounds>> = {
@@ -1314,6 +1335,8 @@ const FIELD_BOUNDS: Readonly<Record<HealthDayField, Bounds>> = {
   kcal: HEALTH_LIMITS.kcalDay,
   exMin: HEALTH_LIMITS.exerciseMin,
   sleepMin: { min: 0, max: 1440 },
+  bb: HEALTH_LIMITS.score,
+  stress: HEALTH_LIMITS.score,
 };
 
 /** Valeur d'un champ d'un jour, si c'est un nombre dans les bornes. */
@@ -1387,13 +1410,18 @@ export function recoveryAdvice(rhr: VitalTrend | null, hrv: VitalTrend | null): 
   return { tone: 'ok', text: 'Tes signaux de récupération sont stables.' };
 }
 
-/** « 58 bpm · −2 bpm vs semaine d'avant » (« — » sans moyenne). */
-export function vitalLabel(t: VitalTrend | null, unit: 'bpm' | 'ms'): string {
+/**
+ * « 58 bpm · −2 bpm vs semaine d'avant », « 72/100 · +5 vs semaine d'avant » (Body Battery,
+ * stress : sans espace, écart sans unité) ; « — » sans moyenne.
+ */
+export function vitalLabel(t: VitalTrend | null, unit: 'bpm' | 'ms' | '/100'): string {
   if (!t) return '—';
-  const base = `${Math.round(t.avg)} ${unit}`;
+  const score = unit === '/100';
+  const base = score ? `${Math.round(t.avg)}/100` : `${Math.round(t.avg)} ${unit}`;
   if (t.delta === null) return base;
   const d = Math.round(t.delta);
-  const diff = d === 0 ? 'stable' : d > 0 ? `+${d} ${unit}` : `−${-d} ${unit}`;
+  const u = score ? '' : ` ${unit}`;
+  const diff = d === 0 ? 'stable' : d > 0 ? `+${d}${u}` : `−${-d}${u}`;
   return `${base} · ${diff} vs semaine d’avant`;
 }
 

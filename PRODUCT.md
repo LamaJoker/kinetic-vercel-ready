@@ -53,20 +53,21 @@
 
 ### 🧠 Suivi intelligent — _partiellement livré dans cette branche_
 
-| Feature                                          | État                           | Module                                                                |
-| ------------------------------------------------ | ------------------------------ | --------------------------------------------------------------------- |
-| Tracking poids / reps / RPE                      | ✅ existant                    | `lib/training/types.ts`                                               |
-| Historique par exercice                          | ✅ existant                    | stockage IDB                                                          |
-| **Historique et courbe par séance d'origine**    | ✅ v9.30.0                     | `core/domain/session-history.domain.ts` (`sessionType`, filtres)      |
-| **Muscle principal et secondaires (exos perso)** | ✅ v9.31.0                     | `core/domain/exercise-muscles.domain.ts` (½ série par secondaire)     |
-| **Mobilité : noms usuels et schémas animés**     | ✅ v9.32.0                     | `core/domain/mobility-library.domain.ts` (`alias`, `illustration`)    |
-| **Apple Santé (via Raccourcis, iPhone)**         | ✅ v9.34.0                     | `core/domain/health-import.domain.ts`, `lib/health-shortcut.ts`       |
-| Apple Santé direct (IPA d'essai HealthKit)       | 🧪 optionnelle (compte payant) | `lib/health.ts` (`healthPlatform`), `scripts/ios-health-test.mjs`     |
-| Estimation e1RM (Epley)                          | ✅ existant                    | `lib/training/rpe.ts`                                                 |
-| **Suggestion automatique de progression**        | ✅ **NEW**                     | `core/domain/progression.domain.ts`                                   |
-| **Charte RPE→%1RM (RTS) + charge cible**         | ✅ **NEW**                     | `core/domain/rpe-chart.domain.ts` (branché dans `suggestProgression`) |
-| **Détection de deload (fatigue chronique)**      | ✅ **NEW**                     | `needsDeload()`                                                       |
-| Suggestion de charge de départ (profil-aware)    | ✅ existant                    | `suggestStartingWeight()` (sexe/niveau/poids)                         |
+| Feature                                          | État                           | Module                                                                                                                  |
+| ------------------------------------------------ | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| Tracking poids / reps / RPE                      | ✅ existant                    | `lib/training/types.ts`                                                                                                 |
+| Historique par exercice                          | ✅ existant                    | stockage IDB                                                                                                            |
+| **Historique et courbe par séance d'origine**    | ✅ v9.30.0                     | `core/domain/session-history.domain.ts` (`sessionType`, filtres)                                                        |
+| **Muscle principal et secondaires (exos perso)** | ✅ v9.31.0                     | `core/domain/exercise-muscles.domain.ts` (½ série par secondaire)                                                       |
+| **Mobilité : noms usuels et schémas animés**     | ✅ v9.32.0                     | `core/domain/mobility-library.domain.ts` (`alias`, `illustration`)                                                      |
+| **Apple Santé (via Raccourcis, iPhone)**         | ✅ v9.34.0                     | `core/domain/health-import.domain.ts`, `lib/health-shortcut.ts`                                                         |
+| **Garmin (Health Connect + API Personal)**       | ✅ v9.35.0                     | `core/domain/garmin-import.domain.ts`, `core/domain/hc-import.domain.ts`, `lib/garmin/`, `lib/health-connect-import.ts` |
+| Apple Santé direct (IPA d'essai HealthKit)       | 🧪 optionnelle (compte payant) | `lib/health.ts` (`healthPlatform`), `scripts/ios-health-test.mjs`                                                       |
+| Estimation e1RM (Epley)                          | ✅ existant                    | `lib/training/rpe.ts`                                                                                                   |
+| **Suggestion automatique de progression**        | ✅ **NEW**                     | `core/domain/progression.domain.ts`                                                                                     |
+| **Charte RPE→%1RM (RTS) + charge cible**         | ✅ **NEW**                     | `core/domain/rpe-chart.domain.ts` (branché dans `suggestProgression`)                                                   |
+| **Détection de deload (fatigue chronique)**      | ✅ **NEW**                     | `needsDeload()`                                                                                                         |
+| Suggestion de charge de départ (profil-aware)    | ✅ existant                    | `suggestStartingWeight()` (sexe/niveau/poids)                                                                           |
 
 ### 📅 Planification avancée
 
@@ -301,6 +302,15 @@ create policy "own sets" on workout_sets
 > fourchette de reps, série de tête (back-off ignorées), décharge après 2 séances en
 > échec, jamais moins de 90 % de la dernière charge hors décharge. `suggestProgression`
 > ci-dessous reste dans le domaine (testé) mais n'est plus branché sur l'interface.
+>
+> **v9.35.0** — Garmin : pesées, activités (avec distance), sommeil par phases, pas,
+> kcal actives, FC au repos, VFC, Body Battery et stress. Deux voies qui se complètent :
+> Health Connect sur Android (élargi : pesées d'autres apps, activités, cœur, calories ;
+> « Autoriser les nouvelles données » pour les testeurs déjà inscrits) et la clé API
+> Personal Garmin (Profil › Garmin Connect, app iPhone et Android ; clé gardée sur le
+> téléphone seulement). Priorité Garmin > Health Connect > Santé, saisies à la main jamais
+> remplacées, activités dédoublonnées. Récupération : lignes Body Battery et Stress moyen.
+> Guide : `docs/android.md`.
 >
 > **v9.34.0** — Apple Santé sur iPhone par l'app Raccourcis (compte Apple gratuit) :
 > « Kinetic Santé » importe pas, activité, sommeil, FC au repos, VFC, pesées et mesures de

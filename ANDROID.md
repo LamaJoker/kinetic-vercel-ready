@@ -74,7 +74,7 @@ adb install apps/web/android/app/build/outputs/apk/debug/app-debug.apk
    ```
 
 The version shown in the store comes from `apps/web/package.json` (`version`):
-`9.34.0` becomes `versionName 9.34.0` / `versionCode 93400`. Bump it before every
+`9.35.0` becomes `versionName 9.35.0` / `versionCode 93500`. Bump it before every
 upload — Play refuses a `versionCode` it has already seen.
 
 ### Signed APKs from GitHub Actions
@@ -159,7 +159,11 @@ the first time a reminder is enabled.
   Connect first (Garmin Connect › Plus › Paramètres › Applications connectées ›
   Health Connect, allow everything); Profile → Santé → « Relier ta montre Garmin »
   shows these steps in the app. Body Battery, stress and Garmin HRV never reach
-  Health Connect (they come with the Garmin Personal API, lot G2). Daily totals
+  Health Connect: they come with the **Garmin Personal API** (Profile → Garmin Connect,
+  key created by each user on connect.garmin.com, kept in this device's localStorage only,
+  read through native `CapacitorHttp` because Garmin blocks the WebView by CORS;
+  `src/lib/garmin/`, `core/domain/garmin-import.domain.ts`). Tester guide:
+  `docs/android.md`. Daily totals
   are read in 24 h buckets starting at local midnight; a 23 h / 25 h day (DST
   change) is queried on its own. Requires Android 8+ (minSdk 26) and the Health Connect app
   (built in from Android 14). Health Connect shows the privacy policy from

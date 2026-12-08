@@ -58,9 +58,9 @@ import {
   sendWeightToHealth,
   shortcutHealthToday,
   startHealthLaunch,
-  todayFromHealthDays,
   writeShortcutPrefs,
 } from '../../apps/web/src/lib/health-shortcut.js';
+import { todayFromHealthDays } from '../../apps/web/src/lib/health-store.js';
 import { debugUrl } from '../../apps/web/src/lib/mobile.js';
 
 const NOW = new Date(2026, 11, 7, 20, 0);

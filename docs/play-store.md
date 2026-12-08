@@ -82,6 +82,10 @@ Les captures utilisent les données de démonstration de l'application.
   pas de partage à des fins commerciales.
 - Chiffrées en transit : oui. Suppression possible : oui, depuis Profil, puis
   « Supprimer mon compte ».
+- Garmin (option, v9.35) : avec une clé API Personal créée par l'utilisateur, l'app lit
+  ses données Garmin (pas, sommeil, cœur, Body Battery, stress, activités, pesées)
+  directement depuis Garmin vers le téléphone. La clé reste sur l'appareil (jamais envoyée
+  aux serveurs de Kinetic) ; les données importées suivent les règles ci-dessus.
 - Photos : restent sur l'appareil, non collectées.
 - Coach IA, s'il est activé : la question et un résumé des séances sont transmis
   à un sous-traitant pour générer la réponse — à déclarer comme partage.

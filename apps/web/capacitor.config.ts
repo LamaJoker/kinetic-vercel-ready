@@ -25,6 +25,9 @@ const config: CapacitorConfig = {
   appId: 'com.lamajoker.kinetic',
   appName: 'Kinetic',
   webDir: 'dist',
+  // Jamais de journal du pont natif, même en build debug (APK de bêta) : il écrirait dans
+  // logcat chaque appel (en-têtes : clé et jeton Garmin) et chaque réponse (tests/unit/garmin).
+  loggingBehavior: 'none',
   android: {
     allowMixedContent: false,
   },

@@ -1,0 +1,43 @@
+{
+  "data": [
+    {
+      "calendarDate": "2026-12-05",
+      "source": "garmin",
+      "includesWellnessData": true,
+      "movement": { "steps": { "value": 8532, "count": null }, "distance": { "value": 6400 } },
+      "calories": { "burnedActive": 512, "total": 2410 },
+      "heartRate": { "restingValue": 54, "maxValue": 151 },
+      "intensityMinutes": { "moderate": 20, "vigorous": 12 },
+      "stress": { "avgLevel": 31, "qualifier": "balanced" },
+      "bodyBattery": {
+        "maxValue": 78,
+        "minValue": 21,
+        "latestValue": 30,
+        "chargedValue": 60,
+        "drainedValue": 55
+      }
+    },
+    {
+      "calendarDate": "2026-12-06",
+      "source": "garmin",
+      "includesWellnessData": true,
+      "movement": { "steps": { "value": 10240, "count": null } },
+      "calories": { "burnedActive": 640 },
+      "heartRate": { "restingValue": 55 },
+      "intensityMinutes": { "moderate": 35, "vigorous": 0 },
+      "stress": { "avgLevel": -1, "qualifier": "unknown" },
+      "bodyBattery": { "maxValue": 64, "minValue": 15, "latestValue": 22 }
+    },
+    {
+      "calendarDate": "2026-12-07",
+      "source": "garmin",
+      "includesWellnessData": true,
+      "movement": { "steps": { "value": 3120, "count": null } },
+      "calories": { "burnedActive": 150 },
+      "heartRate": { "restingValue": 52 },
+      "intensityMinutes": { "moderate": 0, "vigorous": 0 },
+      "stress": { "avgLevel": 27, "qualifier": "balanced_awake" },
+      "bodyBattery": { "maxValue": 81, "minValue": 52, "latestValue": 52 }
+    }
+  ]
+}

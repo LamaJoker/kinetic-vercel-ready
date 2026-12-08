@@ -7,6 +7,7 @@
 import {
   STORAGE_KEYS,
   applyHealthImport,
+  localIsoDay,
   type HealthImportResult,
   type HealthPayload,
   type HealthSource,
@@ -81,4 +82,21 @@ export function importParts(s: {
   ]
     .filter((p) => p !== '')
     .join(', ');
+}
+
+/**
+ * Pas d'aujourd'hui et sommeil de la nuit dernière, lus dans HEALTH_DAYS (routine : raccourci
+ * iPhone, ou Garmin quand Health Connect ne donne rien).
+ */
+export async function todayFromHealthDays(
+  now: Date = new Date(),
+): Promise<{ steps: number | null; sleepMinutes: number | null }> {
+  const deps = await getDeps();
+  const days = await deps.storage.get<Record<string, { steps?: unknown; sleepMin?: unknown }>>(
+    STORAGE_KEYS.HEALTH_DAYS,
+  );
+  const rec = days && typeof days === 'object' ? days[localIsoDay(now)] : undefined;
+  const num = (v: unknown): number | null =>
+    typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null;
+  return { steps: num(rec?.steps), sleepMinutes: num(rec?.sleepMin) };
 }

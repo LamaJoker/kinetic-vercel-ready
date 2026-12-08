@@ -16,9 +16,20 @@ vi.mock('../../apps/web/src/lib/health-shortcut.js', async (orig) => ({
   shortcutHealthToday: vi.fn(),
 }));
 // Android : import Health Connect élargi (garde du démarrage et module à la demande simulés).
-const device = vi.hoisted(() => ({ due: false, sync: vi.fn(async () => undefined) }));
+const device = vi.hoisted(() => ({
+  due: false,
+  garmin: false,
+  sync: vi.fn(async () => undefined),
+}));
 vi.mock('../../apps/web/src/lib/device-health-gate.js', () => ({
   deviceHealthDue: () => device.due,
+  garminKeySet: () => device.garmin,
+}));
+// Clé Garmin : pas et sommeil du jour relus dans HEALTH_DAYS (module à la demande simulé).
+const garminToday = vi.hoisted(() => vi.fn());
+vi.mock('../../apps/web/src/lib/health-store.js', async (orig) => ({
+  ...(await orig<typeof import('../../apps/web/src/lib/health-store.js')>()),
+  todayFromHealthDays: garminToday,
 }));
 vi.mock('../../apps/web/src/lib/device-health.js', () => ({ deviceHealthSync: device.sync }));
 // Décocher une tâche : seul le retrait des XP est simulé.
@@ -92,6 +103,41 @@ describe('vitalité × import Health Connect élargi (Android)', () => {
     expect(device.sync).not.toHaveBeenCalled();
     await store.syncHealth();
     await vi.waitFor(() => expect(device.sync).toHaveBeenCalledWith({ manual: false }));
+  });
+});
+
+describe('vitalité × Garmin (clé enregistrée)', () => {
+  beforeEach(() => {
+    vi.mocked(getDeps).mockResolvedValue({} as never);
+    garminToday.mockReset();
+  });
+  afterEach(() => {
+    device.garmin = false;
+  });
+
+  it('l’appareil ne donne rien : pas et sommeil importés de Garmin ; sinon l’appareil gagne', async () => {
+    device.garmin = true;
+    garminToday.mockResolvedValue({ steps: 10240, sleepMinutes: 430 });
+    const store = vitaliteStore();
+    store.tasks = [task('evening-walk'), task('sleep-routine')];
+    const complete = vi.spyOn(store, 'complete').mockResolvedValue(undefined);
+    vi.mocked(readHealthToday).mockResolvedValueOnce({ steps: 5000, sleepMinutes: null });
+    await store.syncHealth();
+    expect(store.healthSteps).toBe(5000);
+    expect(store.healthSleep).toBe(430);
+    expect(complete).toHaveBeenCalledWith('sleep-routine', false);
+    expect(complete).not.toHaveBeenCalledWith('evening-walk', false);
+    // Tout vient de l'appareil : HEALTH_DAYS n'est pas relu.
+    garminToday.mockClear();
+    vi.mocked(readHealthToday).mockResolvedValueOnce({ steps: 9000, sleepMinutes: 400 });
+    await store.syncHealth();
+    expect(garminToday).not.toHaveBeenCalled();
+  });
+
+  it('sans clé Garmin : HEALTH_DAYS jamais relu (hors iPhone)', async () => {
+    vi.mocked(readHealthToday).mockResolvedValueOnce({ steps: null, sleepMinutes: null });
+    await vitaliteStore().syncHealth();
+    expect(garminToday).not.toHaveBeenCalled();
   });
 });
 

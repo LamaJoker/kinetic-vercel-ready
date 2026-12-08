@@ -31,7 +31,8 @@ vi.mock('../../apps/web/src/lib/device-health.js', () => ({
   deviceHealthSync: h.sync,
 }));
 
-import { profile } from '../../apps/web/src/pages/profile.page.js';
+import { STORAGE_KEYS } from '@kinetic/core';
+import { forgetDeviceHealth, profile } from '../../apps/web/src/pages/profile.page.js';
 
 beforeEach(() => {
   h.notify.mockReset();
@@ -114,7 +115,7 @@ describe('profil — Santé', () => {
 
   it('Android : sous-titre élargi ; iPhone : inchangé (pas de cœur ni d’activités lus)', () => {
     h.platform = 'android';
-    expect(profile().healthHint).toContain('ton cœur et tes activités');
+    expect(profile().healthHint).toContain('ton cœur et tes activités (montre Garmin comprise)');
     h.platform = 'ios';
     expect(profile().healthHint).toBe(
       'Enregistre tes pesées, lit tes pas et ton sommeil pour cocher la routine',
@@ -172,7 +173,7 @@ describe('profil — Santé', () => {
     page.hcMissing = 2;
     await page.askHcPerms();
     expect(page.hcNeedsPerms).toBe(false);
-    expect(h.sync).toHaveBeenCalledWith({ manual: true });
+    expect(h.sync).toHaveBeenCalledWith({ manual: true, only: 'hc' });
     h.sync.mockClear();
     page.hcBusy = true;
     await page.importHc();
@@ -238,10 +239,35 @@ describe('profil — Santé', () => {
     const page = profile();
     page.healthState = 'available';
     await page.toggleHealth();
-    await vi.waitFor(() => expect(h.sync).toHaveBeenCalledWith({ manual: false }));
+    await vi.waitFor(() => expect(h.sync).toHaveBeenCalledWith({ manual: false, only: 'hc' }));
     expect(page.hcImportHint).toBe('Import en cours…');
     finish();
     await vi.waitFor(() => expect(page.hcBusy).toBe(false));
     expect(page.hcLastLabel).toBe('Dernier import : aujourd’hui à 20 h 00');
+  });
+
+  it('effacer l’appareil ou le compte : clé Garmin et états des imports effacés', async () => {
+    const local = new Map<string, string>([
+      [STORAGE_KEYS.GARMIN_KEY, 'clé-inventée'],
+      [STORAGE_KEYS.GARMIN_KEY_EXPIRES, '2027-01-01'],
+      [STORAGE_KEYS.GARMIN_STATE, '{}'],
+      [STORAGE_KEYS.HEALTH_HC_STATE, '{}'],
+      ['kinetic:autre', 'gardé'],
+    ]);
+    vi.stubGlobal('localStorage', { removeItem: (k: string) => void local.delete(k) });
+    try {
+      forgetDeviceHealth();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect([...local.keys()]).toEqual(['kinetic:autre']);
+    const { readFileSync } = await import('node:fs');
+    const { resolve } = await import('node:path');
+    const src = readFileSync(
+      resolve(__dirname, '../../apps/web/src/pages/profile.page.ts'),
+      'utf8',
+    );
+    for (const fn of ['async doReset()', 'async confirmDeleteAccount()'])
+      expect(src.slice(src.indexOf(fn)).split('\n    },')[0]).toContain('forgetDeviceHealth();');
   });
 });

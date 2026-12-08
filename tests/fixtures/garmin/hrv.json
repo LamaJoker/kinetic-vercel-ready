@@ -1,0 +1,7 @@
+{
+  "hrvSummaries": [
+    { "calendarDate": "2026-12-05", "weeklyAvg": 47, "lastNightAvg": 44, "status": "BALANCED" },
+    { "calendarDate": "2026-12-06", "weeklyAvg": 47, "lastNightAvg": null, "status": "BALANCED" },
+    { "calendarDate": "2026-12-07", "weeklyAvg": 48, "lastNightAvg": 52, "status": "BALANCED" }
+  ]
+}

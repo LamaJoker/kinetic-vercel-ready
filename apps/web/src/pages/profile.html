@@ -756,7 +756,99 @@
       </button>
     </div>
     <div class="mb-8" aria-hidden="true" x-show="healthState !== 'unsupported'"></div>
+  </div>
 
+  <!-- Garmin Connect : clé API Personal (components/garmin-connect.ts), juste après Santé ; web : une ligne -->
+  <section aria-labelledby="garmin-title" class="mb-8">
+    <h2 id="garmin-title" class="k-section mb-2.5">Garmin Connect</h2>
+    <p class="k-caption" x-show="!garminApp" x-text="garminWebText"></p>
+    <template x-if="garminReady">
+      <div x-data="garminConnect">
+        <p class="k-caption mb-2.5" x-show="!hasKey">
+          Pour ton Body Battery, ton stress et ta VFC, colle ici ta clé Garmin personnelle
+          (gratuite).<span x-show="android">
+            Pas, sommeil, poids et activités passent aussi par Health Connect (section Santé).</span
+          >
+        </p>
+        <div class="k-list">
+          <label for="f-garmin-key" class="k-row" x-show="askKey">
+            <span class="flex-shrink-0 text-base text-white">Ta clé API</span>
+            <input
+              id="f-garmin-key"
+              type="password"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              placeholder="Colle-la ici"
+              x-model="keyInput"
+              class="flex-1 min-w-0 bg-transparent text-right text-base text-white focus:outline-none"
+            />
+          </label>
+          <label for="f-garmin-exp" class="k-row">
+            <span class="flex-shrink-0">
+              <span class="block text-base text-white">Elle expire le</span>
+              <span class="block text-xs text-gray-500">Facultatif : rappel 7 j avant</span>
+            </span>
+            <input
+              id="f-garmin-exp"
+              type="date"
+              x-model="expiresInput"
+              @change="saveExpiry()"
+              class="flex-1 min-w-0 bg-transparent text-right text-base text-white tabular-nums focus:outline-none"
+            />
+          </label>
+          <button type="button" class="k-row" x-show="askKey" :disabled="busy" @click="save()">
+            <span class="flex-1 min-w-0 text-base text-kinetic-neon">Enregistrer</span>
+          </button>
+          <button type="button" class="k-row" x-show="hasKey" :disabled="busy" @click="syncNow()">
+            <span class="flex-1 min-w-0">
+              <span class="block text-base text-kinetic-neon">Synchroniser maintenant</span>
+              <span class="block text-xs text-gray-500" x-text="syncHint"></span>
+            </span>
+          </button>
+        </div>
+        <p x-show="alert" class="k-caption mt-2 !text-kinetic-coral" x-text="alert"></p>
+        <div class="k-list mt-2.5" x-show="hasKey">
+          <button type="button" class="k-row" x-show="!askKey" @click="replace()">
+            <span class="flex-1 min-w-0 text-base text-white">Remplacer la clé</span>
+          </button>
+          <button type="button" class="k-row" @click="remove()">
+            <span class="flex-1 min-w-0 text-base text-kinetic-coral">Supprimer la clé</span>
+          </button>
+        </div>
+        <details class="k-list mt-2.5 group" :open="!hasKey">
+          <summary class="k-row cursor-pointer">
+            <span class="flex-1 min-w-0 text-base text-white">Créer ta clé (2 min)</span>
+            <svg
+              class="k-chevron group-open:rotate-90"
+              viewBox="0 0 8 14"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M1 1l6 6-6 6"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </summary>
+          <p class="px-4 pb-3 whitespace-pre-line text-xs text-gray-400" x-text="guide"></p>
+          <a
+            href="https://connect.garmin.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="k-row k-row-sep text-base text-kinetic-neon"
+            >Ouvrir connect.garmin.com</a
+          >
+        </details>
+        <p class="k-caption mt-2" x-text="privacy"></p>
+      </div>
+    </template>
+  </section>
+
+  <div x-show="nativeApp">
     <!-- Raccourcis : liens internes (icône de l'app, app Raccourcis d'iPhone) -->
     <section x-data="appShortcuts" aria-labelledby="shortcuts-title">
       <h2 id="shortcuts-title" class="k-section mb-2.5">Raccourcis</h2>

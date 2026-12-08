@@ -244,6 +244,14 @@ export const STORAGE_KEYS = {
   HEALTH_AUTO_OFF: 'kinetic:health:auto-off' as const,
   /** localStorage, propre à l'appareil : import Health Connect { lastImport?, lastAttempt? } (ISO). */
   HEALTH_HC_STATE: 'kinetic:health:hc-state' as const,
+  /**
+   * localStorage, propre à l'appareil, JAMAIS synchronisé ni sauvegardé : clé API Personal
+   * Garmin (lib/garmin), sa date d'expiration saisie (« AAAA-MM-JJ ») et l'état de la synchro
+   * { lastSync?, lastAttempt?, error?, remindedDay? }.
+   */
+  GARMIN_KEY: 'kinetic:garmin:key' as const,
+  GARMIN_KEY_EXPIRES: 'kinetic:garmin:key-expires' as const,
+  GARMIN_STATE: 'kinetic:garmin:state' as const,
   DAILY_LOG: (date: string) => `kinetic:dailyLog:${date}` as const,
   PWA_INSTALL_DISMISSED: 'kinetic:pwa:install-dismissed' as const, // localStorage, timestamp du dernier dismiss
   PROGRESS_PHOTOS: 'kinetic:progress-photos' as const, // IDB, blobs photos compressés
@@ -299,7 +307,7 @@ export const STORAGE_KEYS = {
   EVENT_REFRESH: 'kinetic:refresh' as const, // tirer pour rafraîchir (lib/native-gestures.ts)
   EVENT_CHECKIN_SAVED: 'kinetic:checkin-saved' as const, // check-in du matin enregistré (components/wellness.ts)
   EVENT_HEALTH_IMPORTED: 'kinetic:health-imported' as const, // données Santé importées (lib/health-shortcut.ts)
-  EVENT_HEALTH_ATTEMPT: 'kinetic:health-attempt' as const, // retour du raccourci Santé traité, réussi ou non (Profil)
+  EVENT_HEALTH_ATTEMPT: 'kinetic:health-attempt' as const, // retour du raccourci Santé ou fin d'une synchro Garmin, réussi ou non (Profil)
   EVENT_NEW_DAY: 'kinetic:new-day' as const, // passage à minuit, application restée ouverte (main.ts)
   ERRORS_LAST_FLUSH: 'kinetic:errors:last-flush' as const, // localStorage, throttle exfiltration
 } as const;

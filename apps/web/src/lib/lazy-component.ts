@@ -26,6 +26,8 @@ export const LAZY_COMPONENTS: Record<string, () => Promise<Factory>> = {
   healthVitals: () => import('../components/health-vitals').then((m) => m.healthVitals),
   // Profil : section Apple Santé (via Raccourcis) et guide, seulement sur iPhone.
   healthShortcuts: () => import('../components/health-shortcuts').then((m) => m.healthShortcuts),
+  // Profil : clé API Personal Garmin, seulement dans l'app (iPhone, Android).
+  garminConnect: () => import('../components/garmin-connect').then((m) => m.garminConnect),
 };
 
 const loaded = new Map<string, Promise<void>>();

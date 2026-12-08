@@ -61,6 +61,37 @@ import {
 } from '../lib/health';
 
 /**
+ * Garmin Connect (API Personal) : dans l'app seulement (Garmin bloque le navigateur par CORS).
+ * Build E2E : `window.__kineticTestGarmin` simule l'app (tests/e2e/garmin.spec.ts).
+ */
+function garminInApp(): boolean {
+  return (
+    Capacitor.isNativePlatform() ||
+    (import.meta.env.VITE_E2E === 'true' && '__kineticTestGarmin' in window)
+  );
+}
+
+/**
+ * État santé propre à l'appareil, hors StoragePort (clé Garmin, sa date, états des imports
+ * Garmin et Health Connect) : effacé avec les données de l'appareil ou le compte, sinon la
+ * clé survivrait et la synchro reprendrait sans l'historique.
+ */
+export function forgetDeviceHealth(): void {
+  for (const k of [
+    STORAGE_KEYS.GARMIN_KEY,
+    STORAGE_KEYS.GARMIN_KEY_EXPIRES,
+    STORAGE_KEYS.GARMIN_STATE,
+    STORAGE_KEYS.HEALTH_HC_STATE,
+  ]) {
+    try {
+      localStorage.removeItem(k);
+    } catch {
+      /* localStorage indisponible */
+    }
+  }
+}
+
+/**
  * iPhone : pas d'écran de réglages à ouvrir, seulement ce chemin à suivre. Par l'app
  * Santé, il vaut d'iOS 15 à iOS 18+ (« Réglages › Santé » est devenu « Réglages › Apps ›
  * Santé » en iOS 18).
@@ -76,7 +107,7 @@ const HC_GARMIN_GUIDE =
   '1. Ouvre Garmin Connect › Plus › Paramètres › Applications connectées › Health Connect.\n' +
   '2. Active le partage et coche tout : pas, sommeil, cœur, poids, activités.\n' +
   '3. Reviens ici et touche « Importer maintenant ».\n' +
-  'Body Battery, stress et variabilité cardiaque ne passent pas par Health Connect : bientôt avec ta clé Garmin.';
+  'Body Battery, stress et variabilité cardiaque ne passent pas par Health Connect : ajoute ta clé Garmin (section Garmin Connect).';
 
 /** Période du bilan PDF (REPORT_PERIODS, @kinetic/core). */
 type PdfPeriod = ReportPeriodKey;
@@ -312,6 +343,10 @@ export function profile() {
     _onHcImport: null as (() => void) | null,
     /** Section « Apple Santé (via Raccourcis) » chargée (iPhone seulement). */
     shortcutsReady: false,
+    /** Garmin Connect (clé API) : dans l'app seulement ; section chargée à la demande. */
+    garminApp: garminInApp(),
+    garminWebText: 'Disponible dans l’app Kinetic (Android ou iPhone).',
+    garminReady: false,
     themeMode: 'dark' as ThemeMode,
     density: 'simple' as DisplayDensity,
     /** Réglage « Taille du texte » (lib/text-size.ts). */
@@ -398,6 +433,7 @@ export function profile() {
         else await (await getDeps()).storage.clear().catch(() => undefined);
         // Compte supprimé : l'appareil n'a plus de compte (pas de « session expirée »).
         forgetDeviceAccount();
+        forgetDeviceHealth();
         await signOut().catch(() => undefined);
         try {
           sessionStorage.setItem(ACCOUNT_DELETED_FLAG, '1');
@@ -431,6 +467,11 @@ export function profile() {
       if (healthShortcutsAvailable())
         void loadLazyComponent('healthShortcuts').then(
           () => (this.shortcutsReady = true),
+          () => undefined,
+        );
+      if (this.garminApp)
+        void loadLazyComponent('garminConnect').then(
+          () => (this.garminReady = true),
           () => undefined,
         );
       try {
@@ -568,7 +609,7 @@ export function profile() {
     /** Sous-titre de l'interrupteur (l'IPA d'essai iPhone ne lit que les pas et le sommeil). */
     get healthHint(): string {
       return healthPlatform() === 'android'
-        ? 'Enregistre tes pesées, lit tes pas, ton sommeil, ton cœur et tes activités'
+        ? 'Enregistre tes pesées, lit tes pas, ton sommeil, ton cœur et tes activités (montre Garmin comprise)'
         : 'Enregistre tes pesées, lit tes pas et ton sommeil pour cocher la routine';
     },
 
@@ -645,7 +686,7 @@ export function profile() {
       if (this.hcBusy) return;
       this.hcBusy = true;
       try {
-        await (await import('../lib/device-health')).deviceHealthSync({ manual });
+        await (await import('../lib/device-health')).deviceHealthSync({ manual, only: 'hc' });
         await this._loadHc();
       } catch {
         /* message déjà affiché par l'import */
@@ -1298,6 +1339,7 @@ export function profile() {
         // les données effacées ensuite).
         const photosWiped = await wipeLocalPhotos(deps.storage);
         await deps.storage.clear();
+        forgetDeviceHealth();
         window.dispatchEvent(
           new CustomEvent(STORAGE_KEYS.EVENT_NOTIFY, {
             detail: photosWiped

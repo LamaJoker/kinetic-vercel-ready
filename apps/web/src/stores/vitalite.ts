@@ -13,7 +13,7 @@ import { syncWidget } from '../lib/widget';
 import { syncRoutineReminder } from '../lib/reminders';
 import { readHealthToday, SLEEP_GOAL_MIN, STEPS_GOAL } from '../lib/health';
 import { healthShortcutsAvailable } from '../lib/health-shortcut-gate';
-import { deviceHealthDue } from '../lib/device-health-gate';
+import { deviceHealthDue, garminKeySet } from '../lib/device-health-gate';
 import { hapticSuccess } from '../lib/haptics';
 import { announceLevelUp, celebrate, highestLevelUp, routineCelebration } from '../lib/celebration';
 import { notify } from '../lib/notify';
@@ -678,7 +678,7 @@ export function vitaliteStore() {
      * valide les tâches pas / sommeil quand l'objectif est atteint.
      */
     async syncHealth(opts?: { noAuto?: boolean }): Promise<void> {
-      // Android : import Health Connect élargi (pesées, activités, cœur), au plus toutes les 2 h.
+      // Android (Health Connect) et clé Garmin : import automatique, au plus toutes les 2 h.
       if (!opts?.noAuto && deviceHealthDue(new Date()))
         void import('../lib/device-health')
           .then((m) => m.deviceHealthSync({ manual: false }))
@@ -693,6 +693,14 @@ export function vitaliteStore() {
         } catch {
           /* données Santé illisibles : rien de plus */
         }
+      }
+      // Clé Garmin : pas et sommeil importés (HEALTH_DAYS) quand l'appareil ne donne rien.
+      if ((steps === null || sleepMinutes === null) && garminKeySet()) {
+        const t = await import('../lib/health-store')
+          .then((m) => m.todayFromHealthDays())
+          .catch(() => ({ steps: null, sleepMinutes: null }));
+        steps ??= t.steps;
+        sleepMinutes ??= t.sleepMinutes;
       }
       this.healthSteps = steps;
       this.healthSleep = sleepMinutes;

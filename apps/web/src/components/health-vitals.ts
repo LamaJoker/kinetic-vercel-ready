@@ -1,6 +1,7 @@
 /**
- * Récupération › cartes Apple Santé (via Raccourcis) : « Cœur et récupération » (FC au repos
- * et VFC sur 7 jours, tendance, mini-barres sur 14 jours, conseil simple) et « Activités »
+ * Récupération › cartes santé (Apple Santé, Health Connect, Garmin) : « Cœur et récupération »
+ * (FC au repos, VFC, Body Battery et stress moyen sur 7 jours, tendance, mini-barres sur
+ * 14 jours, conseil simple d'après la FC et la VFC) et « Activités »
  * (pas, kcal actives, minutes d'exercice des 7 derniers jours ; activités détaillées si le
  * raccourci les envoie).
  *
@@ -19,28 +20,64 @@ import {
   vitalLabel,
   vitalTrend,
   type ActivityDay,
+  type HealthDayField,
   type RecoveryAdvice,
   type VitalTrend,
 } from '@kinetic/core';
 import { getDeps } from '../deps';
 
-/** Mini-barres des 14 derniers jours (la dernière, aujourd'hui, en couleur pleine). */
-export function barsSvg(values: ReadonlyArray<number | null>, label: string): string {
+/**
+ * Mini-barres des 14 derniers jours (la dernière, aujourd'hui, en couleur pleine). Échelle
+ * min–max des valeurs, ou `range` fixe (scores sur 100 : un écart de 5 reste petit).
+ */
+export function barsSvg(
+  values: ReadonlyArray<number | null>,
+  label: string,
+  range?: { min: number; max: number },
+): string {
   const nums = values.filter((v): v is number => v !== null);
   if (nums.length === 0) return '';
-  const min = Math.min(...nums);
-  const max = Math.max(...nums);
+  const min = range?.min ?? Math.min(...nums);
+  const max = range?.max ?? Math.max(...nums);
   const span = max - min || 1;
   const bars = values
     .map((v, i) => {
       if (v === null) return '';
       // Au moins 4 de haut : la plus petite valeur reste visible.
-      const h = (4 + ((v - min) / span) * 24).toFixed(1);
+      const h = (4 + Math.min(1, Math.max(0, (v - min) / span)) * 24).toFixed(1);
       const op = i === values.length - 1 ? '1' : '0.45';
       return `<rect x="${i * 10 + 1.5}" y="${(30 - +h).toFixed(1)}" width="7" height="${h}" rx="2" fill="currentColor" fill-opacity="${op}"/>`;
     })
     .join('');
   return `<svg viewBox="0 0 140 30" class="w-full h-8" role="img" aria-label="${label}">${bars}</svg>`;
+}
+
+/** Lignes de la carte « Cœur et récupération » (une ligne n'apparaît qu'avec des mesures). */
+const VITALS: ReadonlyArray<{
+  field: HealthDayField;
+  title: string;
+  unit: 'bpm' | 'ms' | '/100';
+  /** Classe complète (Tailwind ne voit pas les classes composées). */
+  color: string;
+}> = [
+  {
+    field: 'rhr',
+    title: 'FC au repos',
+    unit: 'bpm',
+    color: 'text-kinetic-coral',
+  },
+  { field: 'hrv', title: 'VFC', unit: 'ms', color: 'text-kinetic-teal' },
+  // Garmin : maximum du jour et moyenne, sur 100 (barres de 0 à 100).
+  { field: 'bb', title: 'Body Battery max', unit: '/100', color: 'text-kinetic-gold' },
+  { field: 'stress', title: 'Stress moyen', unit: '/100', color: 'text-kinetic-purple' },
+];
+
+export interface VitalRow {
+  key: HealthDayField;
+  title: string;
+  text: string;
+  svg: string;
+  cls: string;
 }
 
 const fmt = (n: number): string => Math.round(n).toLocaleString('fr-FR');
@@ -99,21 +136,29 @@ export function healthVitals() {
     get hrv(): VitalTrend | null {
       return vitalTrend(this.days, 'hrv', this.now);
     },
-    get rhrBars(): Array<number | null> {
-      return vitalBars(this.days, 'rhr', this.now);
-    },
-    get hrvBars(): Array<number | null> {
-      return vitalBars(this.days, 'hrv', this.now);
+    /** FC au repos et VFC toujours (si mesurées) ; Body Battery et stress (Garmin) s'il y en a. */
+    get vitals(): VitalRow[] {
+      return VITALS.flatMap((v) => {
+        const bars = vitalBars(this.days, v.field, this.now);
+        if (!bars.some((b) => b !== null)) return [];
+        return [
+          {
+            key: v.field,
+            title: `${v.title} · 7 j`,
+            text: vitalLabel(vitalTrend(this.days, v.field, this.now), v.unit),
+            svg: barsSvg(
+              bars,
+              `${v.title}, 14 derniers jours`,
+              v.unit === '/100' ? { min: 0, max: 100 } : undefined,
+            ),
+            cls: `min-w-0 ${v.color}`,
+          },
+        ];
+      });
     },
     /** Carte « Cœur et récupération » : au moins une mesure sur 14 jours. */
     get hasHeart(): boolean {
-      return [...this.rhrBars, ...this.hrvBars].some((v) => v !== null);
-    },
-    get rhrLabel(): string {
-      return vitalLabel(this.rhr, 'bpm');
-    },
-    get hrvLabel(): string {
-      return vitalLabel(this.hrv, 'ms');
+      return this.vitals.length > 0;
     },
     get advice(): RecoveryAdvice {
       return recoveryAdvice(this.rhr, this.hrv);
@@ -124,13 +169,6 @@ export function healthVitals() {
     get adviceClass(): string {
       return this.advice.tone === 'watch' ? 'text-kinetic-coral' : 'text-gray-400';
     },
-    rhrSvg(): string {
-      return barsSvg(this.rhrBars, 'FC au repos, 14 derniers jours');
-    },
-    hrvSvg(): string {
-      return barsSvg(this.hrvBars, 'VFC, 14 derniers jours');
-    },
-
     get week(): ActivityDay[] {
       return hasHealthDays(this.days, this.now) ? activityWeek(this.days, this.now) : [];
     },

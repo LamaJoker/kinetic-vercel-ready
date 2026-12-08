@@ -104,11 +104,15 @@ describe('Récupération : cartes Santé', () => {
     const c = healthVitals();
     await c.init();
     expect(c.hasHeart).toBe(true);
-    expect(c.rhrLabel).toBe('61 bpm · +4 bpm vs semaine d’avant');
-    expect(c.hrvLabel).toBe('48 ms · stable vs semaine d’avant');
+    const [rhr, hrv, ...others] = c.vitals;
+    expect(rhr!.text).toBe('61 bpm · +4 bpm vs semaine d’avant');
+    expect(hrv!.text).toBe('48 ms · stable vs semaine d’avant');
+    // Sans Garmin : ni Body Battery ni stress.
+    expect(others).toEqual([]);
     expect(c.adviceText).toBe('FC au repos en hausse : pense à mieux récupérer.');
     expect(c.adviceClass).toBe('text-kinetic-coral');
-    expect(c.rhrSvg().match(/<rect /g)).toHaveLength(14);
+    expect(rhr!.svg.match(/<rect /g)).toHaveLength(14);
+    expect(rhr!.svg).toContain('aria-label="FC au repos, 14 derniers jours"');
     expect(c.week).toHaveLength(7);
     expect(c.week[0]!.label).toBe('Aujourd’hui');
     expect(c.hasActivity).toBe(true);
@@ -122,9 +126,46 @@ describe('Récupération : cartes Santé', () => {
     await c.init();
     expect(c.hasHeart).toBe(false);
     expect(c.hasActivity).toBe(false);
-    expect(c.rhrSvg()).toBe('');
-    expect(c.rhrLabel).toBe('—');
+    // Aucune ligne (ni FC au repos, ni VFC, ni Body Battery, ni stress).
+    expect(c.vitals).toEqual([]);
     expect(c.adviceText).toBe('Encore quelques jours de mesures pour voir une tendance.');
+  });
+
+  it('Garmin : Body Battery et stress moyen en « /100 », avec la FC au repos', async () => {
+    await h.storage.set(
+      STORAGE_KEYS.HEALTH_DAYS,
+      days((i) => ({ rhr: 55, bb: i < 7 ? 72 : 67, stress: i < 7 ? 31 : 34 })),
+    );
+    const c = healthVitals();
+    await c.init();
+    expect(c.vitals.map((v) => [v.key, v.title, v.text, v.cls])).toEqual([
+      [
+        'rhr',
+        'FC au repos · 7 j',
+        '55 bpm · stable vs semaine d’avant',
+        'min-w-0 text-kinetic-coral',
+      ],
+      // Maximum du jour (Garmin) ; couleurs distinctes de la FC au repos.
+      [
+        'bb',
+        'Body Battery max · 7 j',
+        '72/100 · +5 vs semaine d’avant',
+        'min-w-0 text-kinetic-gold',
+      ],
+      [
+        'stress',
+        'Stress moyen · 7 j',
+        '31/100 · −3 vs semaine d’avant',
+        'min-w-0 text-kinetic-purple',
+      ],
+    ]);
+    expect(c.vitals[1]!.svg).toContain('aria-label="Body Battery max, 14 derniers jours"');
+    // Barres de 0 à 100 : 67 et 72 ont presque la même hauteur (pas un écart min–max).
+    const heights = [...c.vitals[1]!.svg.matchAll(/height="([\d.]+)"/g)].map((m) => +m[1]!);
+    expect(Math.min(...heights)).toBeGreaterThan(19);
+    expect(Math.max(...heights)).toBeLessThan(22);
+    // Le conseil reste fondé sur la FC au repos et la VFC seulement.
+    expect(c.adviceText).toBe('Tes signaux de récupération sont stables.');
   });
 
   it('relit les données après un import', async () => {
@@ -161,6 +202,14 @@ describe('Récupération : cartes Santé', () => {
     expect(svg.match(/<rect /g)).toHaveLength(2);
     expect(barsSvg([null, null], 'x')).toBe('');
     expect(barsSvg([60, 60], 'x')).not.toContain('NaN');
+    // Échelle fixe (scores sur 100) : hauteur proportionnelle à la valeur, bornée.
+    const fixed = barsSvg([0, 50, 100, 140], 'x', { min: 0, max: 100 });
+    expect([...fixed.matchAll(/height="([\d.]+)"/g)].map((m) => m[1])).toEqual([
+      '4.0',
+      '16.0',
+      '28.0',
+      '28.0',
+    ]);
   });
 
   it('ligne d’un jour : seulement ce qui est mesuré', () => {

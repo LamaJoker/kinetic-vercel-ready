@@ -1,0 +1,23 @@
+{
+  "dailyWeightSummaries": [
+    {
+      "summaryDate": "2026-12-06",
+      "numOfWeightEntries": 1,
+      "latestWeight": {
+        "calendarDate": "2026-12-06",
+        "weight": 80250.0,
+        "bodyFat": 15.2,
+        "sourceType": "INDEX_SCALE"
+      }
+    },
+    {
+      "summaryDate": "2026-12-05",
+      "latestWeight": { "calendarDate": "2026-12-05", "weight": 80.6, "bodyFat": null }
+    },
+    {
+      "summaryDate": "2026-12-04",
+      "latestWeight": { "calendarDate": "2026-12-04", "weight": 5000 }
+    }
+  ],
+  "totalAverage": { "weight": null, "bmi": null, "bodyFat": null }
+}

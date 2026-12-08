@@ -42,7 +42,13 @@ import { loadSessions } from './training/storage';
 import { notify } from './notify';
 import { healthShortcutsAvailable, testIphone } from './health-shortcut-gate';
 import { healthEnabled, healthPlatform } from './health';
-import { healthImported, importParts, plural, storeHealthImport } from './health-store';
+import {
+  healthImported,
+  importParts,
+  plural,
+  storeHealthImport,
+  todayFromHealthDays,
+} from './health-store';
 
 export { healthShortcutsAvailable };
 
@@ -500,20 +506,6 @@ export function rememberAutoOff(day: string, taskId: string): void {
   } catch {
     /* localStorage indisponible */
   }
-}
-
-/** Pas d'aujourd'hui et sommeil de la nuit dernière, lus dans HEALTH_DAYS. */
-export async function todayFromHealthDays(
-  now: Date = new Date(),
-): Promise<{ steps: number | null; sleepMinutes: number | null }> {
-  const deps = await getDeps();
-  const days = await deps.storage.get<Record<string, { steps?: unknown; sleepMin?: unknown }>>(
-    STORAGE_KEYS.HEALTH_DAYS,
-  );
-  const rec = days && typeof days === 'object' ? days[localIsoDay(now)] : undefined;
-  const num = (v: unknown): number | null =>
-    typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null;
-  return { steps: num(rec?.steps), sleepMinutes: num(rec?.sleepMin) };
 }
 
 /**

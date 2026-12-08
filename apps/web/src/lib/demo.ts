@@ -585,6 +585,9 @@ function demoHealth(
       },
       rhr: (i < 7 ? 57 : 59) + (w % 2),
       hrv: (i < 7 ? 48 : 44) + w,
+      // Body Battery et stress moyen (Garmin) : récupération qui s'améliore.
+      bb: (i < 7 ? 72 : 66) + w,
+      stress: (i < 7 ? 28 : 33) + w,
       at,
       // Marque de la démo : un vrai import remplace le jour, la sortie de démo ne retire qu'elle.
       demo: true,
