@@ -122,7 +122,10 @@ jobs:
 
   ios:
     name: Application iPhone (non signée)
-    runs-on: macos-15
+    # Mac Intel : en décembre 2026, GitHub signale un manque de Mac arm64 (« capacity
+    # constraints ») et a annulé trois fois de suite cette tâche, faute de machine en
+    # 15 min. Même Xcode, cible iOS générique : l'IPA ne dépend pas de la puce du Mac.
+    runs-on: macos-15-intel
     # Sur main seulement (publication) : sur la branche de travail, « Test iPhone »
     # compile déjà l'app ; deux tâches Mac par envoi se disputaient les machines et
     # GitHub annulait l'une d'elles (parfois la compilation de publication).
