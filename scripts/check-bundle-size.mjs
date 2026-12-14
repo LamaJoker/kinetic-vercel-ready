@@ -186,7 +186,13 @@ export const BUDGETS = {
   // l'appareil ou le compte), Récupération (barres de 0 à 100). Économies (−383 o de JS) :
   // lien direct vers connect.garmin.com au lieu du plugin Browser, présentation et aide de
   // la date dans le gabarit. JS initial inchangé. Gabarits : 123 413 / 123 904 o (non relevé).
-  totalJsGzip: 452 * 1024,
+  // Puis relevé de 452 à 453 KiB (dépassement réel en CI : « Production Build » du commit
+  // 76a506a à 452,0 KiB, au-dessus de 462 848 o ; la CI compte ~300 o de plus qu'en local,
+  // métadonnées de build). Cause : moteur du coach transversal lot 1 (VFC par source
+  // `hrvBy`, `formScoreWithoutSleep`, marque `sleepFrom`, 63 jours de santé) puis la
+  // « dernière fois » du même modèle (v9.35.2, `lastPerformanceIndex`, ≈ +220 o). En local :
+  // 462 761 o. Relèvement accordé pour le coach (jusqu'à ~459 KiB) ; seul 1 KiB est pris.
+  totalJsGzip: 453 * 1024,
   // Gabarits de pages (.txt) : relevé de 100 à 120 KiB en décembre 2026 (accord explicite
   // de l'utilisateur) pour les pages Amis / Ami et la section « Amis et partage » du Profil
   // (~6,6 KiB gzip) ; téléchargés à l'affichage, hors démarrage. Avant : 98,6 / 100.
