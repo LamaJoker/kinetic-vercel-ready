@@ -552,6 +552,57 @@ export const MOBILITY_SOURCES: readonly MobilitySource[] = [
       'Le test de Thomas modifié n’est valable que si le bassin est bien contrôlé ; sinon il rate beaucoup de raideurs.',
   },
   {
+    key: 'bennell1998',
+    citation: 'Bennell KL et al. Aust J Physiother 44(3):175-180',
+    year: 1998,
+    type: 'fiabilite',
+    verified: true,
+    takeaway:
+      'La fente genou-mur est très fiable, que l’on note l’angle du tibia ou la distance au mur (accord entre évaluateurs 0,97 et 0,99).',
+  },
+  {
+    key: 'banwell2019',
+    citation: 'Banwell HA, Uden H, Marshall N, Altmann C, Williams CM. J Foot Ankle Res 12:37',
+    year: 2019,
+    type: 'fiabilite',
+    doi: '10.1186/s13047-019-0347-9',
+    verified: true,
+    takeaway:
+      'Le niveau d’un téléphone mesure l’angle du tibia en fente aussi bien qu’un inclinomètre numérique. Chez 21 jeunes adultes en bonne santé, l’angle moyen était d’environ 30° (± 5°).',
+  },
+  {
+    key: 'gill2020',
+    citation:
+      'Gill TK, Shanahan EM, Tucker GR, Buchbinder R, Hill CL. BMC Musculoskelet Disord 21:676',
+    year: 2020,
+    type: 'transversale',
+    doi: '10.1186/s12891-020-03665-9',
+    verified: true,
+    takeaway:
+      'Dans la population adulte générale, le bras monte en moyenne vers 160° vers l’avant (161° chez les hommes, 158° chez les femmes), en dessous des 180° des manuels, et moins avec l’âge.',
+  },
+  {
+    key: 'fleisig2022',
+    citation:
+      'Fleisig GS, Slowik JS, Daggett M, Rothermich MA, Cain EL, Wilk KE. JSES Int 7(1):132-137',
+    year: 2022,
+    type: 'transversale',
+    doi: '10.1016/j.jseint.2022.09.008',
+    verified: true,
+    takeaway:
+      'Sur 6 635 personnes, l’élévation du bras vers l’avant baisse d’environ 15° entre moins de 20 ans et plus de 60 ans ; pas d’écart net entre hommes et femmes.',
+  },
+  {
+    key: 'shimizu2022',
+    citation: 'Shimizu et al. JSES Int',
+    year: 2022,
+    type: 'fiabilite',
+    doi: '10.1016/j.jseint.2022.04.005',
+    verified: true,
+    takeaway:
+      'Mesurée seul, debout, avec un téléphone, l’amplitude de l’épaule concorde bien avec celle du goniomètre d’un examinateur (corrélations de 0,72 à 0,97).',
+  },
+  {
     key: 'kim2015',
     citation: 'Kim SH et al. J Phys Ther Sci',
     year: 2015,
@@ -2220,6 +2271,45 @@ export const ROM_TESTS: readonly RomTest[] = [
     sources: ['powden2015', 'kim2015', 'fong2011'],
   },
   {
+    id: 'fente-angle-tibia',
+    name: 'Angle du tibia en fente',
+    joint: 'cheville',
+    perSide: true,
+    measure: { kind: 'deg', min: 0, max: 70, higherIsBetter: true, sensor: 'tibia' },
+    protocol: [
+      'Même position que le genou au mur : pied avant à la distance la plus grande où le genou touche encore, talon au sol.',
+      'Pose le téléphone à plat contre l’avant du tibia, juste sous le genou, le bord long dans l’axe du tibia.',
+      'Ne bouge plus : l’app lit l’angle du tibia par rapport à la verticale dès qu’il est stable.',
+      'Sans capteur, mesure avec une appli de niveau ou d’inclinomètre et note l’angle.',
+      'Fais pareil de l’autre côté.',
+    ],
+    interpret: [
+      {
+        label: 'Fiable, au téléphone aussi',
+        when: 'L’angle du tibia en fente est aussi fiable que la distance au mur, et le téléphone vaut un inclinomètre.',
+        evidence: 'B',
+        verified: true,
+      },
+      {
+        label: 'Repère : environ 30°',
+        when: 'Chez de jeunes adultes en bonne santé, l’angle moyen était d’environ 30° (± 5°), mesuré au téléphone.',
+        evidence: 'B',
+        verified: true,
+      },
+      {
+        label: 'Écart entre les côtés',
+        when: 'Plus de 5° d’écart entre gauche et droite (repère indicatif).',
+        evidence: 'C',
+        verified: false,
+      },
+    ],
+    asymmetryCm: 5,
+    correctiveRoutineId: 'amplitude-squat',
+    correctiveDrillIds: ['mob-genou-mur', 'st-soleaire', 'mob-cheville-elastique'],
+    retestDays: [14, 28],
+    sources: ['bennell1998', 'banwell2019', 'powden2015'],
+  },
+  {
     id: 'squat-profond',
     name: 'Squat profond au poids du corps',
     joint: 'hanche',
@@ -2320,6 +2410,45 @@ export const ROM_TESTS: readonly RomTest[] = [
     correctiveDrillIds: ['st-dorsal-priere', 'dyn-glissement-mur', 'mob-extension-rouleau'],
     retestDays: [14, 28],
     sources: ['konrad2024'],
+  },
+  {
+    id: 'flexion-epaule-angle',
+    name: 'Bras levé, angle mesuré',
+    joint: 'epaule',
+    perSide: true,
+    measure: { kind: 'deg', min: 0, max: 180, higherIsBetter: true, sensor: 'bras' },
+    protocol: [
+      'Debout, dos et bas du dos contre le mur.',
+      'Tiens le téléphone dans la main, à plat contre l’intérieur de l’avant-bras, le haut vers les doigts.',
+      'Bras tendu le long du corps, ne bouge plus : l’app prend ce point de départ.',
+      'Monte le bras tendu devant toi jusqu’en haut, sans cambrer, et garde 2 s : l’app lit l’angle.',
+      'Fais pareil de l’autre côté.',
+    ],
+    interpret: [
+      {
+        label: 'Mesure au téléphone fiable',
+        when: 'Seul, debout, avec un téléphone, l’angle concorde bien avec celui d’un examinateur.',
+        evidence: 'B',
+        verified: true,
+      },
+      {
+        label: 'Repère : environ 160°',
+        when: 'Moyenne des adultes : vers 160°, pas 180°. Compte environ 15° de moins après 60 ans qu’avant 20 ans.',
+        evidence: 'B',
+        verified: true,
+      },
+      {
+        label: 'Écart entre les côtés',
+        when: 'Plus de 10° d’écart entre gauche et droite (repère indicatif).',
+        evidence: 'C',
+        verified: false,
+      },
+    ],
+    asymmetryCm: 10,
+    correctiveRoutineId: 'amplitude-overhead',
+    correctiveDrillIds: ['st-dorsal-priere', 'dyn-glissement-mur', 'mob-extension-rouleau'],
+    retestDays: [14, 28],
+    sources: ['shimizu2022', 'gill2020', 'fleisig2022'],
   },
   {
     id: 'rotation-thoracique',

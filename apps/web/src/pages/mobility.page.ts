@@ -55,6 +55,13 @@ import {
   normalizeRomEntries,
   programProgress,
   romAsymmetry,
+  romReferenceText,
+  elevationDeg,
+  hangingAxisSign,
+  steadyAngle,
+  tiltFromVerticalDeg,
+  trimSamples,
+  type AngleSample,
   romNeedsWork,
   romTrend,
   suggestWarmup,
@@ -102,6 +109,7 @@ import { getDeps } from '../deps';
 import { currentHistoryIdx } from '../lib/nav-motion';
 import { navigate } from '../router';
 import { hapticLight, hapticSuccess } from '../lib/haptics';
+import { requestMotionPermission, watchGravity } from '../lib/motion-sensor';
 import { closeAudio, playCue, resumeAudio, unlockAudio } from '../lib/timer-audio';
 import {
   createSessionWakeLock,
@@ -133,6 +141,15 @@ interface RomForm {
   right: string;
   value: string;
   note: string;
+}
+
+/** Mesure d'un angle au téléphone (tests en degrés). */
+interface RomMeasureState {
+  side: '' | 'left' | 'right' | 'value';
+  /** ref : position de départ ; wait : 3 s pour se placer ; go : lecture ; done / error. */
+  phase: '' | 'ref' | 'wait' | 'go' | 'done' | 'error';
+  deg: number | null;
+  msg: string;
 }
 
 const GOALS: readonly MobilityGoal[] = ['echauffer', 'amplitude', 'souplesse', 'calme'];
@@ -200,6 +217,9 @@ let autoStart = false;
 /** Écran (page) qui détient le contexte audio : lui seul le ferme en partant. */
 let audioOwner: number | null = null;
 let instances = 0;
+/** Écoute du capteur en cours (hors état Alpine : fonctions, pas des données). */
+let measStop: (() => void) | null = null;
+let measTimer: ReturnType<typeof setInterval> | null = null;
 
 /** Tâche « Mobilité 10 minutes » de la routine Récup, cochée dès 8 min de mobilité dans la
  *  journée (marge pour les routines courtes ; même tâche, aucune récompense en plus). */
@@ -276,6 +296,7 @@ function shortDate(day: string): string {
 function romUnit(test: RomTest, v: number | undefined): string {
   if (v === undefined || !Number.isFinite(v)) return '–';
   if (test.measure.kind === 'cm') return `${dec(v)} cm`;
+  if (test.measure.kind === 'deg') return `${dec(v)}°`;
   return test.measure.grades.find((g) => g.value === v)?.label ?? '–';
 }
 
@@ -284,12 +305,13 @@ const lowerFirst = (t: string): string => t.charAt(0).toLowerCase() + t.slice(1)
 /** « G 8 cm · D 11,5 cm · écart 3,5 cm », « 4 cm » ou « G partiel · D touche sans cambrer ». */
 export function romEntryText(e: RomTestEntry, test: RomTest): string {
   if (!test.perSide) return romUnit(test, e.value);
+  const graded = test.measure.kind === 'grade';
   const side = (v: number | undefined) =>
-    test.measure.kind === 'cm' ? romUnit(test, v) : lowerFirst(romUnit(test, v));
+    graded ? lowerFirst(romUnit(test, v)) : romUnit(test, v);
   const parts = [`G ${side(e.left)}`, `D ${side(e.right)}`];
-  const asym = test.measure.kind === 'cm' ? romAsymmetry(e, test) : null;
+  const asym = graded ? null : romAsymmetry(e, test);
   if (asym && asym.diff > 0)
-    parts.push(`écart ${dec(asym.diff)} cm${asym.flagged ? ' (à surveiller)' : ''}`);
+    parts.push(`écart ${romUnit(test, asym.diff)}${asym.flagged ? ' (à surveiller)' : ''}`);
   return parts.join(' · ');
 }
 
@@ -301,8 +323,9 @@ function romField(raw: string, test: RomTest): number | undefined {
   if (t === '') return undefined;
   const v = Number(t);
   if (!Number.isFinite(v)) return Number.NaN;
-  if (test.measure.kind === 'cm') {
-    return v < test.measure.min || v > test.measure.max ? Number.NaN : Math.round(v * 10) / 10;
+  if (test.measure.kind !== 'grade') {
+    const step = test.measure.kind === 'deg' ? 1 : 10;
+    return v < test.measure.min || v > test.measure.max ? Number.NaN : Math.round(v * step) / step;
   }
   return test.measure.grades.some((g) => g.value === v) ? v : Number.NaN;
 }
@@ -352,6 +375,7 @@ export function mobilityPage() {
     test: null as RomTest | null,
     form: { date: '', left: '', right: '', value: '', note: '' } as RomForm,
     formError: '',
+    meas: { side: '', phase: '', deg: null, msg: '' } as RomMeasureState,
     programState: null as MobilityProgramState | null,
     /** Séance cherchée (lecture finie) : avant, rien n'est « introuvable ». */
     seanceLoaded: false,
@@ -571,6 +595,7 @@ export function mobilityPage() {
 
     destroy(): void {
       this._stopTicking();
+      this.stopMeasure();
       if (audioOwner === this._id) {
         closeAudio();
         audioOwner = null;
@@ -876,6 +901,7 @@ export function mobilityPage() {
         note: '',
       };
       this.formError = '';
+      this.cancelMeasure();
     },
 
     testJoint(): string {
@@ -899,13 +925,26 @@ export function mobilityPage() {
       return !!this.test?.perSide;
     },
 
-    testIsCm(): boolean {
-      return this.test?.measure.kind === 'cm';
+    /** Mesure chiffrée (cm ou degrés) plutôt qu'une note à choisir. */
+    testIsNumeric(): boolean {
+      return !!this.test && this.test.measure.kind !== 'grade';
+    },
+
+    /** « cm » ou « ° ». */
+    testUnit(): string {
+      return this.test?.measure.kind === 'deg' ? '°' : 'cm';
+    },
+
+    testStep(): string {
+      return this.test?.measure.kind === 'deg' ? '1' : '0.5';
     },
 
     testUnitHint(): string {
       const m = this.test?.measure;
       if (!m) return '';
+      if (m.kind === 'deg') {
+        return 'En degrés : plus c’est grand, mieux c’est. Mesure avec le téléphone, ou saisis l’angle lu avec une appli de niveau.';
+      }
       if (m.kind === 'cm') {
         return m.higherIsBetter
           ? 'En cm : plus c’est grand, mieux c’est.'
@@ -916,12 +955,142 @@ export function mobilityPage() {
 
     testCmMin(): number {
       const m = this.test?.measure;
-      return m?.kind === 'cm' ? m.min : 0;
+      return m && m.kind !== 'grade' ? m.min : 0;
     },
 
     testCmMax(): number {
       const m = this.test?.measure;
-      return m?.kind === 'cm' ? m.max : 0;
+      return m && m.kind !== 'grade' ? m.max : 0;
+    },
+
+    // ─── Mesure au téléphone (tests en degrés) ──────────────
+
+    testHasSensor(): boolean {
+      return this.test?.measure.kind === 'deg';
+    },
+
+    measuring(): boolean {
+      return this.meas.phase === 'ref' || this.meas.phase === 'wait' || this.meas.phase === 'go';
+    },
+
+    measLive(): string {
+      return this.meas.deg === null ? '–' : `${this.meas.deg}°`;
+    },
+
+    /** Consigne de l'étape en cours, ou résultat / erreur. */
+    measText(): string {
+      const bras = this.test?.measure.kind === 'deg' && this.test.measure.sensor === 'bras';
+      const side = this.meas.side === 'left' ? 'gauche' : this.meas.side === 'right' ? 'droit' : '';
+      switch (this.meas.phase) {
+        case 'ref':
+          return `Bras ${side} tendu le long du corps, téléphone dans la main : ne bouge plus.`;
+        case 'wait':
+          return 'Mets-toi en position et pose le téléphone sur le tibia…';
+        case 'go':
+          return bras
+            ? 'Monte le bras tendu jusqu’en haut, sans cambrer, et garde 2 s.'
+            : 'Téléphone contre le tibia, ne bouge plus.';
+        default:
+          return this.meas.msg;
+      }
+    },
+
+    measureLabel(side: 'left' | 'right' | 'value'): string {
+      const where = side === 'left' ? ' à gauche' : side === 'right' ? ' à droite' : '';
+      return `Mesurer${where} avec le téléphone`;
+    },
+
+    /**
+     * Mesure un angle avec l'accéléromètre : point de départ bras le long du corps
+     * (« bras »), ou 3 s pour se placer (« tibia ») ; valeur retenue une fois stable,
+     * puis copiée dans le champ du côté mesuré.
+     */
+    async startMeasure(side: 'left' | 'right' | 'value'): Promise<void> {
+      const m = this.test?.measure;
+      if (!m || m.kind !== 'deg') return;
+      this.stopMeasure();
+      // En premier : iOS n'affiche la demande d'accès que pendant le toucher.
+      const ok = await requestMotionPermission();
+      if (!ok) {
+        this.meas = {
+          side,
+          phase: 'error',
+          deg: null,
+          msg: 'Accès aux capteurs de mouvement refusé : saisis l’angle à la main.',
+        };
+        return;
+      }
+      const bras = m.sensor === 'bras';
+      const started = Date.now();
+      const readyAt = bras ? started : started + 3000;
+      let sign: 1 | -1 | null = null;
+      let refSign: 1 | -1 | null = null;
+      let refSince = 0;
+      let samples: AngleSample[] = [];
+      let lastEvent = 0;
+      this.meas = { side, phase: bras ? 'ref' : 'wait', deg: null, msg: '' };
+      measStop = watchGravity((g, now) => {
+        lastEvent = now;
+        if (bras && sign === null) {
+          const s = hangingAxisSign(g);
+          if (s !== refSign) {
+            refSign = s;
+            refSince = now;
+          }
+          if (s !== null && now - refSince >= 1000) {
+            sign = s;
+            this.meas.phase = 'go';
+            hapticLight();
+          }
+          return;
+        }
+        const deg = bras ? elevationDeg(g, sign!) : tiltFromVerticalDeg(g);
+        if (deg === null) return;
+        this.meas.deg = Math.round(deg);
+        if (now < readyAt) return;
+        if (this.meas.phase === 'wait') this.meas.phase = 'go';
+        samples = trimSamples([...samples, { t: now, deg }], now);
+        const v = steadyAngle(samples, now, bras ? { holdMs: 2000, minDeg: 60 } : { minDeg: 5 });
+        if (v !== null) this._finishMeasure(Math.min(m.max, Math.max(m.min, v)));
+      });
+      measTimer = setInterval(() => {
+        const now = Date.now();
+        if (lastEvent === 0 && now - started > 2500) {
+          this._failMeasure(
+            'Pas de capteur de mouvement ici : mesure avec une appli de niveau et saisis l’angle.',
+          );
+        } else if (now - started > 45_000) {
+          this._failMeasure('Mesure trop longue : recommence en gardant le téléphone immobile.');
+        }
+      }, 500);
+    },
+
+    _finishMeasure(v: number): void {
+      const side = this.meas.side;
+      if (!side) return;
+      this.stopMeasure();
+      this.form[side] = String(v);
+      const ref = this.test ? romReferenceText(this.test.id, v) : null;
+      this.meas = { side, phase: 'done', deg: v, msg: `Mesuré : ${v}°.${ref ? ` ${ref}` : ''}` };
+      hapticSuccess();
+    },
+
+    _failMeasure(msg: string): void {
+      this.stopMeasure();
+      this.meas = { ...this.meas, phase: 'error', msg };
+    },
+
+    /** Arrête l'écoute du capteur (la dernière consigne reste affichée). */
+    stopMeasure(): void {
+      measStop?.();
+      measStop = null;
+      if (measTimer) clearInterval(measTimer);
+      measTimer = null;
+    },
+
+    cancelMeasure(): void {
+      this.stopMeasure();
+      this.meas = { side: '', phase: '', deg: null, msg: '' };
     },
 
     testGrades() {
@@ -974,7 +1143,14 @@ export function mobilityPage() {
       if (tr.direction === null) return '';
       if (tr.direction === 'stable') return 'Depuis ton premier test : stable.';
       const n = tr.change!;
-      const unit = t.measure.kind === 'cm' ? ' cm' : Math.abs(n) > 1 ? ' niveaux' : ' niveau';
+      const unit =
+        t.measure.kind === 'cm'
+          ? ' cm'
+          : t.measure.kind === 'deg'
+            ? '°'
+            : Math.abs(n) > 1
+              ? ' niveaux'
+              : ' niveau';
       const sign = n > 0 ? '+' : '';
       return `Depuis ton premier test : ${sign}${dec(n)}${unit} (${tr.direction}).`;
     },
@@ -998,9 +1174,9 @@ export function mobilityPage() {
       const nums = Object.values(vals).filter((v) => v !== undefined);
       if (nums.length === 0 || nums.some((v) => Number.isNaN(v))) {
         this.formError =
-          t.measure.kind === 'cm'
-            ? `Indique une valeur entre ${t.measure.min} et ${t.measure.max} cm.`
-            : 'Choisis un résultat.';
+          t.measure.kind === 'grade'
+            ? 'Choisis un résultat.'
+            : `Indique une valeur entre ${t.measure.min} et ${t.measure.max}${t.measure.kind === 'deg' ? '°' : ' cm'}.`;
         return;
       }
       if (date > this.todayIso()) {

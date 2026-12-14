@@ -135,7 +135,12 @@ export type MobilitySourceKey =
   | 'kim2015'
   | 'fong2011'
   | 'pallares2021'
-  | 'warneke2024';
+  | 'warneke2024'
+  | 'bennell1998'
+  | 'banwell2019'
+  | 'gill2020'
+  | 'fleisig2022'
+  | 'shimizu2022';
 
 export interface MobilityDose {
   /** Séries (≥ 1). */
@@ -235,8 +240,17 @@ export interface MobilityRoutine {
 
 export type RomMeasure =
   | { kind: 'cm'; min: number; max: number; higherIsBetter: boolean }
+  /**
+   * Angle en degrés, mesurable avec le téléphone posé sur le segment (inclinomètre) :
+   * « tibia » = inclinaison du tibia par rapport à la verticale (0° = tibia vertical),
+   * « bras » = élévation du bras depuis le bras le long du corps (0° à 180°).
+   */
+  | { kind: 'deg'; min: number; max: number; higherIsBetter: boolean; sensor: RomSensor }
   /** Notes : la valeur la plus haute est la meilleure. */
   | { kind: 'grade'; grades: { value: number; label: string }[] };
+
+/** Façon de mesurer un angle avec le téléphone (voir inclinometer.domain). */
+export type RomSensor = 'tibia' | 'bras';
 
 export interface RomInterpretation {
   label: string;
@@ -255,7 +269,7 @@ export interface RomTest {
   /** 3 à 6 étapes. */
   protocol: string[];
   interpret: RomInterpretation[];
-  /** Écart gauche/droite signalé, en cm (indicatif). */
+  /** Écart gauche/droite signalé, dans l'unité du test (cm ou degrés, indicatif). */
   asymmetryCm?: number;
   correctiveRoutineId: string;
   correctiveDrillIds: string[];
@@ -569,7 +583,8 @@ function testErrors(
   const [a, b] = t.retestDays;
   if (!isPositiveInt(a) || !isPositiveInt(b) || a > b) out.push(`${w} : délai de retest invalide`);
   const m = t.measure;
-  if (m.kind === 'cm' ? !(m.min < m.max) : m.grades.length < 2) out.push(`${w} : mesure invalide`);
+  if (m.kind === 'grade' ? m.grades.length < 2 : !(m.min < m.max))
+    out.push(`${w} : mesure invalide`);
   if (t.asymmetryCm !== undefined && !(t.asymmetryCm > 0)) out.push(`${w} : écart invalide`);
   return out;
 }

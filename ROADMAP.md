@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-14** (v9.39.0).
+> livrées et dépassées). Dernière vérification : **2026-12-14** (v9.40.0).
 
 ## Livré de v9.28 à v9.37
 
@@ -78,6 +78,13 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
   (e1RM à exercices égaux, en % depuis la première séance de la période), du volume, des
   reps et du RPE moyen ; bilan des 3 dernières séances contre les 3 premières ; périodes
   3 mois / 6 mois / 1 an / tout ; détail par exercice (meilleure série, avant → après).
+- ✅ **v9.40.0 — Tests de mobilité mesurés au téléphone** : deux tests en degrés, « Angle du
+  tibia en fente » et « Bras levé, angle mesuré ». L'accéléromètre lit l'angle du segment
+  (téléphone posé sur le tibia ou tenu contre l'avant-bras), le retient une fois stable et
+  le situe face à la moyenne publiée (tibia ≈ 30° ± 5°, Banwell 2019 ; bras ≈ 160°, Gill
+  2020). Sources vérifiées : Bennell 1998, Banwell 2019, Shimizu 2022, Gill 2020, Fleisig 2022. Saisie à la main possible (appli de niveau). Pas de mesure de distance au mur (aucun
+  capteur fiable côté web) ni de vidéos d'autres applis (droits) : protocole et repères
+  sourcés à la place.
 
 ## À venir
 

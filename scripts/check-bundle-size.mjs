@@ -206,7 +206,12 @@ export const BUDGETS = {
   // 2 605 o (483 885 o en local) — core-template-progress ≈ 1 000 o (calcul force / volume /
   // reps / RPE, bilan), lib/line-chart (courbe partagée avec Progression), seances.page
   // (carte, menu « Évolution »). Marge gardée pour l'écart CI (~300 o).
-  totalJsGzip: 474 * 1024,
+  // Puis relevé de 474 à 478 KiB (signalé à l'utilisateur avec la livraison) pour la mesure
+  // au téléphone des tests de mobilité (v9.40.0) : dépassement réel de 1 572 o (486 948 o en
+  // local) — deux tests en degrés avec protocole, repères et 5 sources vérifiées
+  // (core-mobility), inclinomètre pur (accéléromètre, valeur stable), lib/motion-sensor et
+  // mobility.page (mesure guidée). Tout hors démarrage ; marge pour l'écart CI (~300 o).
+  totalJsGzip: 478 * 1024,
   // Gabarits de pages (.txt) : relevé de 100 à 120 KiB en décembre 2026 (accord explicite
   // de l'utilisateur) pour les pages Amis / Ami et la section « Amis et partage » du Profil
   // (~6,6 KiB gzip) ; téléchargés à l'affichage, hors démarrage. Avant : 98,6 / 100.

@@ -129,6 +129,7 @@ export * from './domain/social-share.domain.js';
 export * from './domain/mobility.domain.js';
 export * from './domain/mobility-library.domain.js';
 export * from './domain/mobility-tests.domain.js';
+export * from './domain/inclinometer.domain.js';
 export * from './domain/health-import.domain.js';
 export * from './domain/hc-import.domain.js';
 export * from './domain/garmin-import.domain.js';

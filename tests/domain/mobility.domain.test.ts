@@ -82,10 +82,10 @@ const PREFIX: Record<MobilityDrill['category'], string> = {
 
 describe('contenu Mobilité : volume', () => {
   it('compte les éléments prévus par la conception', () => {
-    expect(MOBILITY_SOURCES).toHaveLength(37);
+    expect(MOBILITY_SOURCES).toHaveLength(42);
     expect(MOBILITY_DRILLS).toHaveLength(53);
     expect(MOBILITY_ROUTINES).toHaveLength(17);
-    expect(ROM_TESTS).toHaveLength(6);
+    expect(ROM_TESTS).toHaveLength(8);
     expect(MOBILITY_GOALS.map((g) => g.goal)).toEqual([
       'echauffer',
       'amplitude',

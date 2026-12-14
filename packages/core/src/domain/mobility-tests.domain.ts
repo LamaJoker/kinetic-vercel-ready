@@ -67,7 +67,7 @@ export function romValue(entry: RomTestEntry, test: RomTest): number | null {
   if (isNum(entry.value)) return entry.value;
   const sides = [entry.left, entry.right].filter(isNum);
   if (sides.length === 0) return null;
-  const higher = test.measure.kind === 'cm' ? test.measure.higherIsBetter : true;
+  const higher = test.measure.kind === 'grade' ? true : test.measure.higherIsBetter;
   return higher ? Math.min(...sides) : Math.max(...sides);
 }
 
@@ -99,7 +99,7 @@ export function romTrend(entries: readonly RomTestEntry[], testId: string): RomT
   const a = romValue(points[0]!, test);
   const b = romValue(points[points.length - 1]!, test);
   if (a === null || b === null) return { points, change: null, direction: null };
-  const higher = test.measure.kind === 'cm' ? test.measure.higherIsBetter : true;
+  const higher = test.measure.kind === 'grade' ? true : test.measure.higherIsBetter;
   const change = Math.round((higher ? b - a : a - b) * 10) / 10;
   return {
     points,
@@ -163,12 +163,41 @@ export function romNeedsWork(entry: RomTestEntry, test: RomTest): boolean | null
   return limit === undefined ? null : v < limit;
 }
 
+/**
+ * Moyennes publiées des tests en degrés, pour situer une mesure : angle du tibia en
+ * fente ≈ 30° ± 5° chez de jeunes adultes (banwell2019), élévation du bras ≈ 160° chez
+ * l'adulte (gill2020). Un repère, pas un diagnostic.
+ */
+export const ROM_ANGLE_REFERENCE: Readonly<
+  Record<string, { mean: number; sd?: number; who: string }>
+> = {
+  'fente-angle-tibia': { mean: 30, sd: 5, who: 'jeunes adultes en bonne santé' },
+  'flexion-epaule-angle': { mean: 160, who: 'adultes' },
+};
+
+/**
+ * Situe un angle par rapport à la moyenne publiée : « dans la moyenne des jeunes adultes
+ * en bonne santé (≈ 30°) », « 12° sous la moyenne des adultes (≈ 160°) ». Null si le test
+ * n'a pas de repère ou si la valeur n'est pas un nombre.
+ */
+export function romReferenceText(testId: string, deg: number): string | null {
+  const ref = ROM_ANGLE_REFERENCE[testId];
+  if (!ref || !isNum(deg)) return null;
+  const band = ref.sd ?? 5;
+  const diff = Math.round(deg - ref.mean);
+  const where = `la moyenne des ${ref.who} (≈ ${ref.mean}°)`;
+  if (Math.abs(diff) <= band) return `Dans ${where}.`;
+  return diff < 0 ? `${-diff}° sous ${where}.` : `${diff}° au-dessus de ${where}.`;
+}
+
 /** Schémas de mouvement que chaque test concerne (pour l'échauffement suggéré). */
 export const ROM_TEST_PATTERNS: Readonly<Record<string, readonly MobilityPattern[]>> = {
   'knee-to-wall': ['squat', 'fente'],
   'squat-profond': ['squat'],
   'toe-touch': ['hinge'],
   'flexion-epaule-mur': ['poussee-v', 'tirage-v'],
+  'fente-angle-tibia': ['squat', 'fente'],
+  'flexion-epaule-angle': ['poussee-v', 'tirage-v'],
   'rotation-thoracique': ['poussee-v'],
   'thomas-modifie': ['fente', 'hip-thrust'],
 };

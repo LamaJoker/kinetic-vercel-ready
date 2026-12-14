@@ -46,6 +46,21 @@ vi.mock('../../apps/web/src/lib/wake-lock', () => ({
   wakeLockEnabled: () => lock.enabled,
   createSessionWakeLock: () => ({ setSessionActive: lock.setSessionActive, refresh: lock.refresh }),
 }));
+const motion = vi.hoisted(() => ({
+  granted: true,
+  cb: null as null | ((g: { x: number; y: number; z: number }, now: number) => void),
+  stop: vi.fn(),
+}));
+vi.mock('../../apps/web/src/lib/motion-sensor', () => ({
+  requestMotionPermission: async () => motion.granted,
+  watchGravity: (cb: (g: { x: number; y: number; z: number }, now: number) => void) => {
+    motion.cb = cb;
+    return () => {
+      motion.cb = null;
+      motion.stop();
+    };
+  },
+}));
 const nav = vi.hoisted(() => ({ navigate: vi.fn() }));
 vi.mock('../../apps/web/src/router', () => nav);
 const recup = vi.hoisted(() => ({
@@ -951,7 +966,7 @@ describe('page Mobilité : séance, tests d’amplitude, programmes', () => {
     const k2w = list.romRows().find((r) => r.id === 'knee-to-wall')!;
     expect(k2w).toMatchObject({ due: true, work: true, href: '/mobilite?test=knee-to-wall' });
     expect(k2w.meta).toBe('G 7 cm · D 9,5 cm · écart 2,5 cm (à surveiller) · 20 oct.');
-    expect(list.romRows()).toHaveLength(6);
+    expect(list.romRows()).toHaveLength(8);
     expect(list.romRows().find((r) => r.id === 'toe-touch')!.meta).toBe('Pas encore fait');
 
     const p = await page('?test=knee-to-wall');
@@ -996,7 +1011,7 @@ describe('page Mobilité : séance, tests d’amplitude, programmes', () => {
 
   it('test à notes : choix obligatoire, date future refusée', async () => {
     const p = await page('?test=squat-profond');
-    expect(p.testIsCm()).toBe(false);
+    expect(p.testIsNumeric()).toBe(false);
     expect(p.testPerSide()).toBe(false);
     expect(p.testGrades()).toHaveLength(3);
     await p.saveTest();
@@ -1279,5 +1294,111 @@ describe('page Mobilité : noms usuels et schémas', () => {
       '.k-ill:has(> svg) ~ .k-ring-box {\n  width: calc(min(82vw, 22rem) - 6.5rem);',
     );
     expect(css).toContain('.k-ill:has(> svg) ~ .k-stage-digits {');
+  });
+});
+
+describe('page Mobilité : mesure d’angle au téléphone', () => {
+  const G = 9.81;
+  const rad = (d: number) => (d * Math.PI) / 180;
+  /** Téléphone incliné de `deg` par rapport à la verticale (axe y, signe iOS négatif). */
+  const tilt = (deg: number, sign = -1) => ({
+    x: 0,
+    y: sign * G * Math.cos(rad(deg)),
+    z: G * Math.sin(rad(deg)),
+  });
+  /** Envoie la même mesure toutes les 100 ms pendant `ms`. */
+  function feed(g: { x: number; y: number; z: number }, ms: number) {
+    for (let t = 0; t < ms; t += 100) {
+      vi.advanceTimersByTime(100);
+      motion.cb?.(g, Date.now());
+    }
+  }
+  beforeEach(() => {
+    motion.granted = true;
+    motion.cb = null;
+    motion.stop.mockClear();
+  });
+
+  it('tibia : 3 s pour se placer, angle stable copié dans le côté mesuré, repère publié', async () => {
+    const p = await page('?test=fente-angle-tibia');
+    expect(p.testHasSensor()).toBe(true);
+    expect(p.testIsNumeric()).toBe(true);
+    expect(p.testUnit()).toBe('°');
+    expect(p.measureLabel('left')).toBe('Mesurer à gauche avec le téléphone');
+    await p.startMeasure('left');
+    expect(p.meas.phase).toBe('wait');
+    expect(p.measuring()).toBe(true);
+    // Pendant la mise en place, l'angle s'affiche mais n'est pas retenu.
+    feed(tilt(10), 2500);
+    expect(p.meas.phase).toBe('wait');
+    expect(p.measLive()).toBe('10°');
+    feed(tilt(33), 2000);
+    expect(p.meas.phase).toBe('done');
+    expect(p.form.left).toBe('33');
+    expect(p.measText()).toBe(
+      'Mesuré : 33°. Dans la moyenne des jeunes adultes en bonne santé (≈ 30°).',
+    );
+    expect(motion.stop).toHaveBeenCalled();
+    // Le même téléphone, signes d'axes d'Android : même angle.
+    await p.startMeasure('right');
+    feed(tilt(22, 1), 5000);
+    expect(p.form.right).toBe('22');
+    expect(p.measText()).toMatch(/^Mesuré : 22°\. 8° sous la moyenne/);
+    await p.saveTest();
+    expect(store.get(STORAGE_KEYS.MOBILITY_ROM_TESTS)).toEqual([
+      expect.objectContaining({ testId: 'fente-angle-tibia', left: 33, right: 22 }),
+    ]);
+    expect(p.trendRows()[0]!.text).toBe('G 33° · D 22° · écart 11° (à surveiller)');
+  });
+
+  it('bras : départ bras le long du corps, puis angle retenu bras levé', async () => {
+    const p = await page('?test=flexion-epaule-angle');
+    await p.startMeasure('right');
+    expect(p.meas.phase).toBe('ref');
+    expect(p.measText()).toMatch(/^Bras droit tendu le long du corps/);
+    feed(tilt(0), 1200);
+    expect(p.meas.phase).toBe('go');
+    // Passage par l'horizontale : pas retenu tant que ça bouge.
+    for (const d of [30, 60, 90, 120, 150]) feed(tilt(d), 200);
+    expect(p.meas.phase).toBe('go');
+    feed(tilt(155), 2500);
+    expect(p.meas.phase).toBe('done');
+    expect(p.form.right).toBe('155');
+    expect(p.measText()).toBe('Mesuré : 155°. Dans la moyenne des adultes (≈ 160°).');
+  });
+
+  it('sans capteur ou accès refusé : message, saisie à la main', async () => {
+    const p = await page('?test=fente-angle-tibia');
+    await p.startMeasure('left');
+    vi.advanceTimersByTime(3000);
+    expect(p.meas.phase).toBe('error');
+    expect(p.measText()).toMatch(/Pas de capteur de mouvement/);
+    expect(motion.stop).toHaveBeenCalled();
+    motion.granted = false;
+    await p.startMeasure('left');
+    expect(p.measText()).toMatch(/refusé/);
+    // Annuler efface la consigne.
+    p.cancelMeasure();
+    expect(p.meas.phase).toBe('');
+    // Tests sans capteur : pas de bouton.
+    const q = await page('?test=knee-to-wall');
+    expect(q.testHasSensor()).toBe(false);
+    expect(q.testUnit()).toBe('cm');
+    await q.startMeasure('left');
+    expect(q.meas.phase).toBe('');
+  });
+
+  it('saisie à la main en degrés : bornes et arrondi au degré', async () => {
+    const p = await page('?test=flexion-epaule-angle');
+    p.form.left = '190';
+    await p.saveTest();
+    expect(p.formError).toBe('Indique une valeur entre 0 et 180°.');
+    p.form.left = '150,4';
+    p.form.right = '';
+    await p.saveTest();
+    expect(p.formError).toBe('');
+    expect(store.get(STORAGE_KEYS.MOBILITY_ROM_TESTS)).toEqual([
+      expect.objectContaining({ testId: 'flexion-epaule-angle', left: 150 }),
+    ]);
   });
 });

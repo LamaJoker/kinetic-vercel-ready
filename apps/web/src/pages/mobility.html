@@ -373,15 +373,17 @@
         x-model="form.date"
         :max="todayIso()"
       />
-      <template x-if="testIsCm() && testPerSide()">
+      <template x-if="testIsNumeric() && testPerSide()">
         <div class="mt-3 flex gap-2">
           <div class="min-w-0 flex-1">
-            <label for="mob-test-left" class="block text-sm text-gray-400">Gauche (cm)</label>
+            <label for="mob-test-left" class="block text-sm text-gray-400"
+              >Gauche (<span x-text="testUnit()"></span>)</label
+            >
             <input
               id="mob-test-left"
               type="number"
               inputmode="decimal"
-              step="0.5"
+              :step="testStep()"
               class="k-field mt-1"
               x-model="form.left"
               :min="testCmMin()"
@@ -389,12 +391,14 @@
             />
           </div>
           <div class="min-w-0 flex-1">
-            <label for="mob-test-right" class="block text-sm text-gray-400">Droite (cm)</label>
+            <label for="mob-test-right" class="block text-sm text-gray-400"
+              >Droite (<span x-text="testUnit()"></span>)</label
+            >
             <input
               id="mob-test-right"
               type="number"
               inputmode="decimal"
-              step="0.5"
+              :step="testStep()"
               class="k-field mt-1"
               x-model="form.right"
               :min="testCmMin()"
@@ -403,14 +407,16 @@
           </div>
         </div>
       </template>
-      <template x-if="testIsCm() && !testPerSide()">
+      <template x-if="testIsNumeric() && !testPerSide()">
         <div class="mt-3">
-          <label for="mob-test-value" class="block text-sm text-gray-400">Distance (cm)</label>
+          <label for="mob-test-value" class="block text-sm text-gray-400"
+            >Mesure (<span x-text="testUnit()"></span>)</label
+          >
           <input
             id="mob-test-value"
             type="number"
             inputmode="decimal"
-            step="0.5"
+            :step="testStep()"
             class="k-field mt-1"
             x-model="form.value"
             :min="testCmMin()"
@@ -418,7 +424,7 @@
           />
         </div>
       </template>
-      <template x-if="!testIsCm() && testPerSide()">
+      <template x-if="!testIsNumeric() && testPerSide()">
         <div class="mt-3 space-y-2">
           <label for="mob-test-gl" class="block text-sm text-gray-400">Gauche</label>
           <select id="mob-test-gl" class="k-field" x-model="form.left">
@@ -436,7 +442,7 @@
           </select>
         </div>
       </template>
-      <template x-if="!testIsCm() && !testPerSide()">
+      <template x-if="!testIsNumeric() && !testPerSide()">
         <div class="mt-3">
           <label for="mob-test-g" class="block text-sm text-gray-400">Résultat</label>
           <select id="mob-test-g" class="k-field mt-1" x-model="form.value">
@@ -447,6 +453,55 @@
           </select>
         </div>
       </template>
+      <div x-show="testHasSensor()" class="mt-3" aria-label="Mesure au téléphone">
+        <template x-if="testPerSide()">
+          <div class="flex gap-2">
+            <button
+              type="button"
+              class="k-btn-2 min-w-0 flex-1 px-2 text-sm"
+              :disabled="measuring()"
+              @click="startMeasure('left')"
+              x-text="measureLabel('left')"
+            ></button>
+            <button
+              type="button"
+              class="k-btn-2 min-w-0 flex-1 px-2 text-sm"
+              :disabled="measuring()"
+              @click="startMeasure('right')"
+              x-text="measureLabel('right')"
+            ></button>
+          </div>
+        </template>
+        <template x-if="!testPerSide()">
+          <button
+            type="button"
+            class="k-btn-2 w-full px-2 text-sm"
+            :disabled="measuring()"
+            @click="startMeasure('value')"
+            x-text="measureLabel('value')"
+          ></button>
+        </template>
+        <div x-show="meas.phase" id="mob-measure" class="mt-3 text-center" role="status">
+          <p
+            x-show="measuring()"
+            class="text-4xl font-bold text-white tabular-nums"
+            x-text="measLive()"
+          ></p>
+          <p
+            class="mt-1 text-sm leading-snug"
+            :class="meas.phase === 'error' ? 'font-semibold text-kinetic-coral' : 'text-white'"
+            x-text="measText()"
+          ></p>
+          <button
+            x-show="measuring()"
+            type="button"
+            class="k-link mt-2 text-sm"
+            @click="cancelMeasure()"
+          >
+            Annuler la mesure
+          </button>
+        </div>
+      </div>
       <label for="mob-test-note" class="mt-3 block text-sm text-gray-400">Note (facultatif)</label>
       <input id="mob-test-note" class="k-field mt-1" maxlength="200" x-model="form.note" />
       <p

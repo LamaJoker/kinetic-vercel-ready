@@ -400,6 +400,7 @@ export const LAZY_CORE_COMPANIONS: Record<string, string> = {
   'domain/mobility-library.domain': 'domain/mobility.domain',
   // tests d'amplitude suivis, programmes sur plusieurs semaines, minutes par muscle
   'domain/mobility-tests.domain': 'domain/mobility.domain',
+  'domain/inclinometer.domain': 'domain/mobility.domain', // mesure d'angle au téléphone
   // muscle principal / secondaires (Mes exercices), rubriques du choix d'exercice (Séances)
   'domain/exercise-muscles.domain': 'domain/muscle-map.domain',
   // mesures de la montre sur une séance (Apple Santé) — avec l'historique (Séances)
