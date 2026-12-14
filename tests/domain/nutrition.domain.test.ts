@@ -5,6 +5,8 @@ import {
   buildNutritionPlan,
   macroProgress,
   mealTimingPlan,
+  proteinReferenceKg,
+  toUserMeasurements,
 } from '@kinetic/core';
 import type { UserMeasurements } from '@kinetic/core';
 
@@ -175,5 +177,89 @@ describe('macroProgress', () => {
     const good = macroProgress({ kcal: 2500, proteinG: 180, carbsG: 280, fatG: 78 }, target);
     const noP = macroProgress({ kcal: 2500, proteinG: 0, carbsG: 280, fatG: 78 }, target);
     expect(good.score).toBeGreaterThan(noP.score);
+  });
+});
+
+// Profils extrêmes : la cible ne descend pas sous les planchers, les macros font
+// toujours le total annoncé et les protéines ne suivent pas la masse grasse.
+const sumKcal = (m: { proteinG: number; carbsG: number; fatG: number }) =>
+  m.proteinG * 4 + m.carbsG * 4 + m.fatG * 9;
+
+describe('buildNutritionPlan — profils extrêmes', () => {
+  const smallSenior: UserMeasurements = {
+    sex: 'female',
+    ageYears: 70,
+    heightCm: 150,
+    weightKg: 45,
+    bodyFatPct: null,
+    activity: 'sedentary',
+    goal: 'lose_fat',
+  };
+
+  it('un déficit ne descend jamais sous le métabolisme de base ni sous 1200 / 1500 kcal', () => {
+    for (const sex of ['female', 'male'] as const) {
+      for (const weightKg of [45, 60, 80, 120]) {
+        const m = { ...smallSenior, sex, weightKg, heightCm: 165, ageYears: 40 };
+        const plan = buildNutritionPlan(m);
+        const floor = Math.min(plan.tdeeKcal, Math.max(plan.bmrKcal, sex === 'male' ? 1500 : 1200));
+        expect(plan.targetKcal).toBeGreaterThanOrEqual(floor);
+      }
+    }
+  });
+
+  it("besoin très bas : reste à l'entretien et le dit (pas de cible sous 1000 kcal)", () => {
+    const plan = buildNutritionPlan(smallSenior);
+    // Avant : 890 kcal (TDEE 1112 − 20 %), sous le métabolisme de base (927).
+    expect(plan.targetKcal).toBe(plan.tdeeKcal);
+    expect(plan.weeklyFatLossG).toBeNull();
+    expect(plan.notes.some((n) => n.startsWith('Déficit limité'))).toBe(true);
+  });
+
+  it('les macros font le total annoncé, à ±10 kcal, sur une grille de profils', () => {
+    const goals = ['lose_fat', 'gain_muscle', 'recomp', 'performance', 'maintain'] as const;
+    for (const goal of goals)
+      for (const weightKg of [40, 55, 75, 100, 150, 200])
+        for (const heightCm of [150, 175, 200]) {
+          const plan = buildNutritionPlan({ ...male75kg, goal, weightKg, heightCm });
+          expect(Math.abs(sumKcal(plan.macros) - plan.macros.kcal)).toBeLessThanOrEqual(10);
+          expect(plan.macros.kcal).toBe(plan.targetKcal);
+          expect(plan.macros.carbsG).toBeGreaterThanOrEqual(100);
+          expect(plan.macros.fatG).toBeGreaterThanOrEqual(Math.round(0.5 * weightKg));
+        }
+  });
+
+  it('surpoids : protéines calculées sur le poids d’un IMC de 25, pas le poids total', () => {
+    const heavy = { ...male75kg, weightKg: 130, heightCm: 175, goal: 'lose_fat' as const };
+    expect(proteinReferenceKg(heavy)).toBeCloseTo(25 * 1.75 * 1.75, 5);
+    const plan = buildNutritionPlan(heavy);
+    // Avant : min(130 × 2.4 = 312 g, plafond 35 %) ≈ 229 g. Maintenant ≈ 2.4 × 76.6 = 184 g.
+    expect(plan.macros.proteinG).toBe(184);
+    // Poids normal : rien ne change.
+    expect(proteinReferenceKg(male75kg)).toBe(75);
+  });
+});
+
+describe('toUserMeasurements — validation du profil stocké', () => {
+  const raw = { ...male75kg, version: 1, createdAt: 'x' };
+
+  it('garde un profil valide tel quel', () => {
+    expect(toUserMeasurements(raw)).toEqual(male75kg);
+  });
+
+  it('refuse un profil sans les mesures indispensables ou hors bornes', () => {
+    expect(toUserMeasurements(null)).toBeNull();
+    expect(toUserMeasurements('x')).toBeNull();
+    expect(toUserMeasurements({ ...raw, weightKg: undefined })).toBeNull();
+    expect(toUserMeasurements({ ...raw, weightKg: '75' })).toBeNull();
+    expect(toUserMeasurements({ ...raw, heightCm: 0 })).toBeNull();
+    expect(toUserMeasurements({ ...raw, ageYears: Number.NaN })).toBeNull();
+    expect(toUserMeasurements({ ...raw, sex: 'other' })).toBeNull();
+  });
+
+  it('activité, objectif et % de masse grasse invalides ont un repli sûr', () => {
+    const m = toUserMeasurements({ ...raw, activity: 'x', goal: undefined, bodyFatPct: 80 });
+    expect(m).toMatchObject({ activity: 'moderate', goal: 'maintain', bodyFatPct: null });
+    const plan = buildNutritionPlan(m!);
+    expect(Number.isFinite(plan.targetKcal)).toBe(true);
   });
 });

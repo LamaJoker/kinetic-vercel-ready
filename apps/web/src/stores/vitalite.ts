@@ -8,7 +8,7 @@
 } from '@kinetic/core';
 import type { Task } from '@kinetic/core';
 import { getDeps } from '../deps';
-import { sanitizeUserInput } from '../lib/security';
+import { cleanUserText, decodeLegacyEntities } from '../lib/security';
 import { syncWidget } from '../lib/widget';
 import { syncRoutineReminder } from '../lib/reminders';
 import { readHealthToday, SLEEP_GOAL_MIN, STEPS_GOAL } from '../lib/health';
@@ -219,7 +219,11 @@ export function vitaliteStore() {
           withTimeout(deps.storage.get<string[]>(KEY_HIDDEN_TASKS)),
           withTimeout(deps.storage.get<Record<string, string>>(KEY_INTERVAL_LAST_DONE)),
         ]);
-        this.customSpecs = customSpecs ?? [];
+        // Titres d'avant v9.37.1 encodés en entités HTML (« &amp; ») : décodés à la lecture.
+        this.customSpecs = (customSpecs ?? []).map((spec) => ({
+          ...spec,
+          title: decodeLegacyEntities(spec.title),
+        }));
         const doneIds = doneIdsRaw ?? [];
         this.hiddenIds = hiddenIds ?? [];
         this._intervalLastDone = intervalLastDone ?? {};
@@ -421,13 +425,10 @@ export function vitaliteStore() {
 
     async addCustomTask(): Promise<void> {
       this.addFormError = '';
-      const title = sanitizeUserInput(this.newTaskTitle, 60);
+      // Texte brut (affiché par x-text) : « Pain & beurre » reste « Pain & beurre ».
+      const title = cleanUserText(this.newTaskTitle, 60);
       if (!title) {
         this.addFormError = 'Le titre est requis.';
-        return;
-      }
-      if (title.length > 60) {
-        this.addFormError = 'Titre trop long (max 60 car.).';
         return;
       }
 

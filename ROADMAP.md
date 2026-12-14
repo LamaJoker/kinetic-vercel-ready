@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-14** (v9.37.0).
+> livrées et dépassées). Dernière vérification : **2026-12-14** (v9.37.1).
 
 ## Livré de v9.28 à v9.37
 
@@ -49,6 +49,12 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
   d'écran, « + Ajouter un repas » sous les anneaux, jour vide engageant ; fil des amis qui
   mêle séances et records récents (sans nouvel appel serveur) et carte « Fil des amis » sur
   l'accueil (compte connecté, masquée sinon).
+- ✅ **v9.37.1 — Revue technique externe** : profil validé avant tout calcul nutritionnel
+  (plus de NaN), plancher calorique d'un déficit (métabolisme de base, 1200 / 1500 kcal),
+  protéines calculées sur le poids d'un IMC de 25 en surpoids, macros qui font toujours le
+  total annoncé, même cible à l'inscription et dans Nutrition ; titres des tâches perso
+  gardés en texte brut (« & » ne s'affiche plus « &amp; ») ; OpenFoodFacts autorisé par la
+  CSP web ; code mort (CSP et limite de débit côté client) retiré.
 
 ## À venir
 
@@ -58,6 +64,13 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
   croiser entraînement, poids, sommeil, FC, VFC, Body Battery et nutrition dans une même lecture. Chaque élément dit sa nature :
   **mesure** (montre, balance), **déclaration** (saisie, ressenti) ou **interprétation**
   (déduite par Kinetic). Des repères et des pistes, **jamais de diagnostic**.
+- **Mobilité — relecture par un kiné** : les niveaux de preuve A/B/C portent sur la méthode,
+  pas sur chaque geste. Avant de présenter la bibliothèque comme « validée », la faire relire
+  par un kinésithérapeute (choix, consignes, dose, contre-indications) et tracer qui a
+  validé quoi et quand. Aujourd'hui l'app la présente comme contenu éducatif.
+- **CSP** : `style-src 'unsafe-inline'` reste nécessaire (76 attributs `style` et 65
+  `:style` Alpine) ; risque faible tant que `script-src` est `'self'` seul. L'app native
+  (Capacitor) n'a pas de CSP : en ajouter une demande de recenser les hôtes appelés en natif.
 
 ---
 

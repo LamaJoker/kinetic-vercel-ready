@@ -56,6 +56,62 @@ export function tdeeKcal(m: UserMeasurements): number {
   return Math.round(bmrKcal(m) * ACTIVITY_MULT[m.activity]);
 }
 
+const SEXES: readonly Sex[] = ['male', 'female'];
+const ACTIVITIES = Object.keys(ACTIVITY_MULT) as ActivityLevel[];
+const GOALS: readonly Goal[] = ['lose_fat', 'gain_muscle', 'recomp', 'performance', 'maintain'];
+
+/** Bornes plausibles d'un adulte : au-delà, les équations ne sont plus valables. */
+export const MEASUREMENT_BOUNDS = {
+  ageYears: [12, 100],
+  heightCm: [120, 230],
+  weightKg: [30, 250],
+} as const;
+
+function inRange(v: unknown, [min, max]: readonly [number, number]): number | null {
+  return typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : null;
+}
+
+/**
+ * Valide un profil lu du stockage avant tout calcul. Sexe, âge, taille et poids
+ * sont indispensables et bornés (sinon null : pas de plan faux, avec NaN).
+ * Activité et objectif inconnus retombent sur « modéré » et « maintien » ;
+ * un % de masse grasse hors 5–60 % est ignoré.
+ */
+export function toUserMeasurements(raw: unknown): UserMeasurements | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  const sex = SEXES.includes(r['sex'] as Sex) ? (r['sex'] as Sex) : null;
+  const ageYears = inRange(r['ageYears'], MEASUREMENT_BOUNDS.ageYears);
+  const heightCm = inRange(r['heightCm'], MEASUREMENT_BOUNDS.heightCm);
+  const weightKg = inRange(r['weightKg'], MEASUREMENT_BOUNDS.weightKg);
+  if (!sex || ageYears === null || heightCm === null || weightKg === null) return null;
+  return {
+    sex,
+    ageYears,
+    heightCm,
+    weightKg,
+    bodyFatPct: inRange(r['bodyFatPct'], [5, 60]),
+    activity: ACTIVITIES.includes(r['activity'] as ActivityLevel)
+      ? (r['activity'] as ActivityLevel)
+      : 'moderate',
+    goal: GOALS.includes(r['goal'] as Goal) ? (r['goal'] as Goal) : 'maintain',
+  };
+}
+
+/** Plancher calorique d'un déficit sans suivi : jamais sous le métabolisme de base. */
+const MIN_KCAL: Record<Sex, number> = { female: 1200, male: 1500 };
+
+/**
+ * Poids de référence des protéines : le poids réel, plafonné à celui d'un IMC de 25.
+ * Les g/kg de l'ISSN sont établis sur des sportifs à masse grasse modérée ; appliqués
+ * au poids total d'une personne en surpoids, ils surestiment le besoin (la masse
+ * grasse n'en demande pas). Même principe que le « poids ajusté » en diététique.
+ */
+export function proteinReferenceKg(m: UserMeasurements): number {
+  const h = m.heightCm / 100;
+  return Math.min(m.weightKg, 25 * h * h);
+}
+
 export function buildNutritionPlan(m: UserMeasurements): NutritionPlan {
   const bmr = bmrKcal(m);
   const tdee = tdeeKcal(m);
@@ -66,9 +122,23 @@ export function buildNutritionPlan(m: UserMeasurements): NutritionPlan {
     performance: 0,
     maintain: 0,
   };
-  const target = Math.round(tdee + deltas[m.goal]);
+  const notes: string[] = ['Calculs TDEE ±10 % — réévalue si poids stagne 2 semaines.'];
 
-  // Protéines : ISSN 2023 (1.6–2.4 g/kg selon objectif)
+  let target = Math.round(tdee + deltas[m.goal]);
+  // Plancher : un déficit ne descend ni sous le métabolisme de base, ni sous
+  // 1200 (femme) / 1500 kcal (homme), seuils usuels d'un régime sans suivi médical.
+  // Si l'estimation d'entretien est elle-même plus basse, on reste à l'entretien.
+  const floor = Math.min(tdee, Math.max(bmr, MIN_KCAL[m.sex]));
+  if (target < tdee && target < floor) {
+    target = floor;
+    notes.push(
+      'Déficit limité : ton besoin estimé est bas. Pour aller plus loin, demande conseil à un professionnel de santé.',
+    );
+  }
+
+  // Protéines : ISSN 2017/2023 — 1.6 g/kg suffit à la plupart ; en déficit, des
+  // apports plus hauts (≈ 2.3–3.1 g/kg de masse maigre, Helms 2014) limitent la perte
+  // musculaire. 2.4 g/kg du poids de référence reste dans cette fourchette.
   const protFactors: Record<Goal, number> = {
     lose_fat: 2.4,
     gain_muscle: 1.8,
@@ -76,29 +146,32 @@ export function buildNutritionPlan(m: UserMeasurements): NutritionPlan {
     performance: 1.8,
     maintain: 1.6,
   };
-  // Protéines : plafonnées au min(g/kg selon objectif, 35% des kcal).
-  // Le plafond à 35% kcal évite qu'un déficit très agressif (ex: 1200 kcal)
-  // pousse les protéines à des niveaux irréalistes (> 3 g/kg) qui surchargeraient
-  // les reins et déplaceraient totalement glucides + lipides.
-  // Limite connue : en déficit modéré (≥ 1600 kcal), la contrainte g/kg s'applique
-  // avant le plafond 35% kcal → résultat correct. En déficit sévère (< 1400 kcal),
-  // le plafond 35% peut sous-estimer légèrement (157 g vs 192 g pour 80 kg).
-  // Source : ISSN Position Stand 2023, Helms 2014 (déficit ≤ 25% TDEE recommandé).
-  const proteinG = Math.round(Math.min(m.weightKg * protFactors[m.goal], (target * 0.35) / 4));
+  // Plafond à 35 % des kcal : un déficit marqué ne pousse pas les protéines à des
+  // niveaux irréalistes qui écraseraient glucides et lipides.
+  const proteinG = Math.round(
+    Math.min(proteinReferenceKg(m) * protFactors[m.goal], (target * 0.35) / 4),
+  );
 
-  // Lipides : min 0.5 g/kg + 28 % kcal
-  const fatG = Math.round(Math.max(0.5 * m.weightKg, (target * 0.28) / 9));
+  // Lipides : 28 % des kcal, jamais sous 0.5 g/kg. Glucides : le reste, au moins 100 g.
+  const fatMin = Math.round(0.5 * m.weightKg);
+  let fatG = Math.max(fatMin, Math.round((target * 0.28) / 9));
+  let carbsG = Math.round((target - proteinG * 4 - fatG * 9) / 4);
+  if (carbsG < 100) {
+    // Glucides sous leur minimum : on prend d'abord sur les lipides, jusqu'à leur plancher.
+    carbsG = 100;
+    fatG = Math.max(fatMin, Math.floor((target - proteinG * 4 - carbsG * 4) / 9));
+  }
+  // Les macros affichées font toujours le total annoncé : si les planchers le
+  // dépassent encore (cas extrême), c'est la cible qui suit, pas l'inverse.
+  target = Math.max(target, proteinG * 4 + carbsG * 4 + fatG * 9);
 
-  // Glucides : calories restantes (min 100 g/j)
-  const carbsG = Math.max(100, Math.round((target - proteinG * 4 - fatG * 9) / 4));
-
-  const notes: string[] = ['Calculs TDEE ±10 % — réévalue si poids stagne 2 semaines.'];
   if (m.goal === 'lose_fat')
     notes.push('Cible : −0.5 à 1 % du poids / semaine (préserver la masse).');
   if (m.goal === 'gain_muscle')
     notes.push('Cible : +0.25–0.5 kg / semaine novice, +0.1 kg intermédiaire.');
   if (proteinG / m.weightKg >= 2) notes.push('Protéines élevées : 4–5 prises de 30–40 g / repas.');
 
+  const delta = target - tdee;
   return {
     bmrKcal: bmr,
     tdeeKcal: tdee,
@@ -114,7 +187,7 @@ export function buildNutritionPlan(m: UserMeasurements): NutritionPlan {
       ),
     },
     notes,
-    weeklyFatLossG: deltas[m.goal] < 0 ? Math.round(((-deltas[m.goal] * 7) / 7700) * 1000) : null,
+    weeklyFatLossG: delta < 0 ? Math.round(((-delta * 7) / 7700) * 1000) : null,
   };
 }
 

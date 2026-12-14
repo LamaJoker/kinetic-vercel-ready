@@ -1,3 +1,4 @@
+import { buildNutritionPlan, toUserMeasurements } from '@kinetic/core';
 import type { ActivityLevel, UserGoal, UserProfile } from './types';
 
 function clampInt(n: number, min: number, max: number): number {
@@ -51,7 +52,14 @@ export function goalDeltaKcal(goal: UserGoal): number {
   }
 }
 
+/**
+ * Cible affichée à l'inscription : la même que l'onglet Nutrition (buildNutritionPlan,
+ * déficit −20 % plafonné et planchers compris), pour ne pas annoncer deux chiffres.
+ * Repli sur l'ancien delta fixe seulement si le brouillon est hors bornes.
+ */
 export function estimateTargetCaloriesKcal(profile: UserProfile): number {
+  const measures = toUserMeasurements(profile);
+  if (measures) return buildNutritionPlan(measures).targetKcal;
   const tdee = estimateTdeeKcal(profile);
   return Math.round(tdee + goalDeltaKcal(profile.goal));
 }

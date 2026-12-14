@@ -87,6 +87,15 @@ describe('vitaliteStore.init', () => {
     expect(custom).toBeDefined();
     expect(custom?.title).toBe('Custom Task');
   });
+
+  it('decodes titles saved HTML-encoded before v9.37.1', async () => {
+    await storage.set('kinetic:vitalite:custom-tasks', [
+      { id: 'custom-2', title: 'Pain &amp; beurre', icon: '🍞', xp: 40, priority: 'med' as const },
+    ]);
+    const store = vitaliteStore();
+    await store.init();
+    expect(store.tasks.find((t) => t.id === 'custom-2')?.title).toBe('Pain & beurre');
+  });
 });
 
 describe('vitaliteStore.complete', () => {
@@ -640,16 +649,32 @@ describe('vitaliteStore.addCustomTask', () => {
     expect(store.tasks.some((t) => t.title === '')).toBe(false);
   });
 
-  it('sets addFormError when sanitized title exceeds 60 chars (HTML entity expansion)', async () => {
+  // Changé volontairement (v9.37.1) : ce test vérifiait qu'un titre de 60 « < » était
+  // refusé « trop long » à cause de l'encodage HTML (60 → 240 caractères). C'était le
+  // bug : un titre valide était rejeté, et un « & » s'affichait « &amp; ». Le titre est
+  // désormais gardé en texte brut, borné à 60 caractères.
+  it('keeps special characters as plain text, within 60 chars', async () => {
     const store = vitaliteStore();
     await store.init();
 
-    // '<'.repeat(60) → sanitize keeps 60 chars then replaces each '<' with '&lt;'
-    // (4 chars), resulting in 240 chars > 60 → triggers the length guard
     store.newTaskTitle = '<'.repeat(60);
     await store.addCustomTask();
+    expect(store.addFormError).toBe('');
+    expect(store.tasks.some((t) => t.title === '<'.repeat(60))).toBe(true);
 
-    expect(store.addFormError).toContain('trop long');
+    store.newTaskTitle = '  Pain & beurre « bio »  ';
+    await store.addCustomTask();
+    const persisted = (await storage.get<{ title: string }[]>('kinetic:vitalite:custom-tasks'))!;
+    expect(persisted.map((s) => s.title)).toContain('Pain & beurre « bio »');
+    expect(store.tasks.some((t) => t.title === 'Pain & beurre « bio »')).toBe(true);
+  });
+
+  it('truncates an over-long title to 60 chars instead of rejecting it', async () => {
+    const store = vitaliteStore();
+    await store.init();
+    store.newTaskTitle = 'x'.repeat(80);
+    await store.addCustomTask();
+    expect(store.tasks.some((t) => t.title === 'x'.repeat(60))).toBe(true);
   });
 
   it('resets the form after successful add', async () => {

@@ -10,6 +10,7 @@ import {
   STORAGE_KEYS,
   NUTRITION_PERIODS,
   buildNutritionPlan,
+  toUserMeasurements,
   dayIntake,
   daySpan,
   estimateMaintenance,
@@ -337,13 +338,8 @@ export function nutritionHistory() {
     /** Objectifs actuels : plan enregistré, sinon calculé du profil (sans l'écrire). */
     _targets(plan: NutritionPlan | null, profile: Record<string, unknown> | null): Targets | null {
       let p = plan;
-      if (!p?.macros && profile && typeof profile['weightKg'] === 'number') {
-        try {
-          p = buildNutritionPlan(profile as unknown as Parameters<typeof buildNutritionPlan>[0]);
-        } catch {
-          p = null;
-        }
-      }
+      const measures = p?.macros ? null : toUserMeasurements(profile);
+      if (measures) p = buildNutritionPlan(measures);
       const m = p?.macros;
       return m && m.kcal > 0
         ? { kcal: m.kcal, proteinG: m.proteinG, carbsG: m.carbsG, fatG: m.fatG }

@@ -8,7 +8,7 @@
  * écriture vise un jour explicite (par défaut le jour affiché), jamais « aujourd'hui »
  * en douce.
  */
-import { buildNutritionPlan, macroProgress, STORAGE_KEYS } from '@kinetic/core';
+import { buildNutritionPlan, macroProgress, STORAGE_KEYS, toUserMeasurements } from '@kinetic/core';
 import type { NutritionPlan } from '@kinetic/core';
 import { getDeps } from '../deps';
 import { fetchFoodByBarcode, normalizeBarcode } from '../lib/openfoodfacts';
@@ -209,10 +209,10 @@ export function nutritionStore() {
       try {
         const deps = await getDeps();
         const profile = await deps.storage.get<Record<string, unknown>>(STORAGE_KEYS.USER_PROFILE);
-        if (!profile) return;
-        const plan = buildNutritionPlan(
-          profile as unknown as Parameters<typeof buildNutritionPlan>[0],
-        );
+        // Profil incomplet ou hors bornes : pas de plan plutôt qu'un plan faux (NaN).
+        const measures = toUserMeasurements(profile);
+        if (!measures) return;
+        const plan = buildNutritionPlan(measures);
         this.plan = plan;
         await deps.storage.set(KEY_PLAN, plan);
       } catch (err) {

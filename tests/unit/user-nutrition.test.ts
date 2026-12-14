@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { buildNutritionPlan, toUserMeasurements } from '@kinetic/core';
 import {
   activityMultiplier,
   estimateBmrKcal,
@@ -114,15 +115,27 @@ describe('estimateTargetCaloriesKcal', () => {
     expect(Number.isInteger(result)).toBe(true);
   });
 
-  it('is lower for fat loss goal', () => {
-    const fat = estimateTargetCaloriesKcal({ ...baseProfile, goal: 'lose_fat' });
+  // Changé volontairement : la cible de l'inscription reprend celle de l'onglet
+  // Nutrition (buildNutritionPlan) au lieu d'un delta fixe −400 / +250 qui
+  // affichait un autre chiffre que la page Nutrition pour le même profil.
+  it('is lower for fat loss goal, same value as the Nutrition plan', () => {
+    const fatProfile = { ...baseProfile, goal: 'lose_fat' as const };
+    const fat = estimateTargetCaloriesKcal(fatProfile);
     const perf = estimateTargetCaloriesKcal({ ...baseProfile, goal: 'performance' });
-    expect(fat).toBe(perf - 400);
+    expect(fat).toBeLessThan(perf);
+    expect(fat).toBe(buildNutritionPlan(toUserMeasurements(fatProfile)!).targetKcal);
   });
 
-  it('is higher for muscle gain goal', () => {
-    const muscle = estimateTargetCaloriesKcal({ ...baseProfile, goal: 'gain_muscle' });
+  it('is higher for muscle gain goal, same value as the Nutrition plan', () => {
+    const muscleProfile = { ...baseProfile, goal: 'gain_muscle' as const };
+    const muscle = estimateTargetCaloriesKcal(muscleProfile);
     const perf = estimateTargetCaloriesKcal({ ...baseProfile, goal: 'performance' });
-    expect(muscle).toBe(perf + 250);
+    expect(muscle).toBeGreaterThan(perf);
+    expect(muscle).toBe(buildNutritionPlan(toUserMeasurements(muscleProfile)!).targetKcal);
+  });
+
+  it('falls back to the fixed delta when the draft is out of bounds', () => {
+    const odd = { ...baseProfile, weightKg: 20, goal: 'lose_fat' as const };
+    expect(estimateTargetCaloriesKcal(odd)).toBe(Math.round(estimateTdeeKcal(odd) - 400));
   });
 });

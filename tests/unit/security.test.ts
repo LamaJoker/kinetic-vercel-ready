@@ -2,89 +2,68 @@
  * tests/unit/security.test.ts
  *
  * Tests du module sécurité (apps/web/src/lib/security.ts).
- * Couvre : sanitizeUserInput, sanitizeEmail, sanitizeNumber, checkRateLimit.
+ * Couvre : cleanUserText, decodeLegacyEntities, sanitizeEmail, sanitizeNumber, isValidEmail.
+ * buildCSPString et checkRateLimit (code mort) ont été retirés en v9.37.1 : la CSP
+ * réelle est testée dans csp-header.test.ts, les limites de débit sont côté serveur.
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 // M5 FIX: importer les vraies fonctions au lieu d'une ré-implémentation inline
 import {
-  sanitizeUserInput,
+  cleanUserText,
+  decodeLegacyEntities,
   sanitizeEmail,
   sanitizeNumber,
-  checkRateLimit,
   isValidEmail,
-  buildCSPString,
-  _clearRateLimitStoreForTesting,
 } from '../../apps/web/src/lib/security.js';
 
-describe('buildCSPString', () => {
-  it('returns a non-empty string', () => {
-    const csp = buildCSPString();
-    expect(typeof csp).toBe('string');
-    expect(csp.length).toBeGreaterThan(0);
-  });
-
-  it("includes default-src 'self'", () => {
-    expect(buildCSPString()).toContain("default-src 'self'");
-  });
-
-  it('emits directives that have no sources as bare names (upgrade-insecure-requests)', () => {
-    // upgrade-insecure-requests has an empty sources array — should appear without trailing value
-    const csp = buildCSPString();
-    expect(csp).toContain('upgrade-insecure-requests');
-    expect(csp).not.toMatch(/upgrade-insecure-requests\s+\S/);
-  });
-
-  it('separates directives with semicolons', () => {
-    expect(buildCSPString()).toContain(';');
-  });
-});
-
 describe('Security Module', () => {
-  describe('sanitizeUserInput', () => {
+  // cleanUserText remplace sanitizeUserInput (v9.37.1) : le texte est affiché avec
+  // x-text (textContent), qui ne l'interprète jamais ; l'encodage HTML faisait
+  // apparaître « &amp; » à l'écran. Les anciens tests d'encodage sont remplacés par
+  // ceux du comportement voulu (texte brut conservé).
+  describe('cleanUserText', () => {
     it('passe les chaînes normales sans modification', () => {
-      expect(sanitizeUserInput('Hello world')).toBe('Hello world');
+      expect(cleanUserText('Hello world')).toBe('Hello world');
     });
 
-    it('encode les balises HTML en entités (whitelist encoding)', () => {
-      const result = sanitizeUserInput('<script>alert(1)</script>');
-      expect(result).toBe('&lt;script&gt;alert(1)&lt;/script&gt;');
-      expect(result).not.toContain('<');
-      expect(result).not.toContain('>');
+    it('garde les caractères spéciaux tels quels (texte brut, pas HTML)', () => {
+      expect(cleanUserText('Pain & beurre')).toBe('Pain & beurre');
+      expect(cleanUserText('l\'eau "froide"')).toBe('l\'eau "froide"');
+      expect(cleanUserText('<script>alert(1)</script>')).toBe('<script>alert(1)</script>');
     });
 
-    it('encode les guillemets doubles', () => {
-      expect(sanitizeUserInput('"value"')).toBe('&quot;value&quot;');
-    });
-
-    it('encode les apostrophes', () => {
-      expect(sanitizeUserInput("it's")).toBe('it&#x27;s');
-    });
-
-    it('encode les esperluettes', () => {
-      expect(sanitizeUserInput('a & b')).toBe('a &amp; b');
-    });
-
-    it("conserve le texte javascript: sans le modifier (ce n'est pas du HTML)", () => {
-      // La nouvelle implémentation encode les chars dangereux <> " ' &
-      // mais ne supprime pas les protocoles — c'est safe car on encode toujours
-      const result = sanitizeUserInput('javascript:alert(1)');
-      expect(result).not.toContain('<');
-      expect(result).not.toContain('>');
+    it('remplace les caractères de contrôle et les retours à la ligne par des espaces', () => {
+      expect(cleanUserText('a\u0000b\nc\u007f')).toBe('a b c');
     });
 
     it('tronque à maxLength', () => {
-      const long = 'a'.repeat(600);
-      expect(sanitizeUserInput(long, 500).length).toBe(500);
+      expect(cleanUserText('a'.repeat(600), 500).length).toBe(500);
+      expect(cleanUserText('é&'.repeat(40), 60).length).toBe(60);
     });
 
     it('retourne vide pour null/undefined', () => {
-      expect(sanitizeUserInput(null)).toBe('');
-      expect(sanitizeUserInput(undefined)).toBe('');
+      expect(cleanUserText(null)).toBe('');
+      expect(cleanUserText(undefined)).toBe('');
     });
 
     it('trim les espaces', () => {
-      expect(sanitizeUserInput('  hello  ')).toBe('hello');
+      expect(cleanUserText('  hello  ')).toBe('hello');
+    });
+  });
+
+  describe('decodeLegacyEntities', () => {
+    it('décode les titres encodés avant v9.37.1', () => {
+      expect(decodeLegacyEntities('Pain &amp; beurre')).toBe('Pain & beurre');
+      expect(decodeLegacyEntities('it&#x27;s &quot;ok&quot; &lt;3 &gt;')).toBe('it\'s "ok" <3 >');
+    });
+
+    it("ne décode qu'une fois (« &amp;lt; » redevient « &lt; », pas « < »)", () => {
+      expect(decodeLegacyEntities('&amp;lt;')).toBe('&lt;');
+    });
+
+    it('laisse intact un texte sans entité', () => {
+      expect(decodeLegacyEntities('Marcher 8 000 pas')).toBe('Marcher 8 000 pas');
     });
   });
 
@@ -158,55 +137,6 @@ describe('Security Module', () => {
 
     it('arrondit à 2 décimales', () => {
       expect(sanitizeNumber(3.14159, 0, 100)).toBe(3.14);
-    });
-  });
-
-  describe('checkRateLimit', () => {
-    beforeEach(() => {
-      _clearRateLimitStoreForTesting();
-    });
-
-    it('permet les requêtes sous la limite', () => {
-      const r = checkRateLimit('test-action', 5, 60000);
-      expect(r.allowed).toBe(true);
-      expect(r.remaining).toBe(4);
-    });
-
-    it('bloque après avoir atteint la limite', () => {
-      for (let i = 0; i < 3; i++) {
-        checkRateLimit('magic-link', 3, 300000);
-      }
-      const r = checkRateLimit('magic-link', 3, 300000);
-      expect(r.allowed).toBe(false);
-      expect(r.remaining).toBe(0);
-    });
-
-    it('remet le compteur à zéro après la fenêtre', () => {
-      const now = Date.now();
-      vi.useFakeTimers();
-      vi.setSystemTime(now);
-
-      checkRateLimit('reset-test', 1, 1000);
-      checkRateLimit('reset-test', 1, 1000);
-      const blocked = checkRateLimit('reset-test', 1, 1000);
-      expect(blocked.allowed).toBe(false);
-
-      // Avancer le temps de 1001ms
-      vi.setSystemTime(now + 1001);
-      const after = checkRateLimit('reset-test', 1, 1000);
-      expect(after.allowed).toBe(true);
-
-      vi.useRealTimers();
-    });
-
-    it('isole les différentes actions', () => {
-      for (let i = 0; i < 5; i++) checkRateLimit('action-A', 5, 60000);
-      const r = checkRateLimit('action-A', 5, 60000);
-      expect(r.allowed).toBe(false);
-
-      // action-B est indépendante
-      const rB = checkRateLimit('action-B', 5, 60000);
-      expect(rB.allowed).toBe(true);
     });
   });
 });
