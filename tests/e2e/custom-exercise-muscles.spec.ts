@@ -59,6 +59,11 @@ test('exercice perso : muscle principal et secondaires', async ({ page }) => {
   await expect(triceps).toContainText('✓');
   await expect(page.getByText('comptent pour une demi-série')).toBeVisible();
 
+  // Contraste mesuré une fois les transitions des puces terminées : en plein fondu du
+  // bouton tout juste coché, axe lisait une couleur intermédiaire (échec desktop).
+  await page.evaluate(() =>
+    Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))),
+  );
   const a11y = await new AxeBuilder({ page }).include('#app-outlet').analyze();
   expect(a11y.violations.map((v) => v.id)).toEqual([]);
 
