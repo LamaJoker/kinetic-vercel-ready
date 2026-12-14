@@ -17,10 +17,11 @@ env:
 
 jobs:
   simulator:
-    # Mac Intel, comme l'IPA de publication (apps.yml) : en décembre 2026, GitHub manque de
-    # Mac arm64 (« capacity constraints ») et annulait la tâche faute de machine. La cible
-    # « generic/platform=iOS Simulator » compile aussi pour x86_64 : même parcours.
-    runs-on: macos-15-intel
+    # Mac arm64 obligatoire : essayé sur macos-15-intel en décembre 2026, le simulateur y est
+    # trop lent pour un résultat fiable (80 s pour lancer l'app, jusqu'à ~270 s avant le premier
+    # écran, un parcours resté noir plus de 5 min). L'IPA de publication, simple compilation,
+    # reste sur Intel (apps.yml).
+    runs-on: macos-15
     # Si GitHub n'a aucun Mac libre, la tâche est annulée au bout de 15 min (« not acquired
     # by Runner ») : c'est de la capacité, pas un échec de l'app. Pour relancer, pousser
     # une modification de ce fichier, de apps/web/** ou de tests/ios/**. Envoyer d'abord sur
@@ -109,7 +110,7 @@ jobs:
         if: always()
         run: |
           mkdir -p ios-test
-          xcrun simctl spawn ${{ steps.sim.outputs.udid }} log show --last 10m --style compact \
+          xcrun simctl spawn ${{ steps.sim.outputs.udid }} log show --last 60m --style compact \
             --predicate 'process == "App"' > ios-test/app.log 2>&1 || true
           grep -iE "error|fault|exception|⚡️  \[error\]|ERROR MESSAGE" ios-test/app.log | tail -80 > ios-test/errors.log || true
           cp -R ~/Library/Logs/DiagnosticReports/App* ios-test/ 2>/dev/null || true
