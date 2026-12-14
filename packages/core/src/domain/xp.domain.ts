@@ -108,14 +108,7 @@ export function getNewLevel(xpBefore: number, xpAfter: number): Level | null {
 
 // ─── Récompenses par niveau ──────────────────────────────────────────────────
 
-export type RewardKind =
-  | 'base'
-  | 'history'
-  | 'coach'
-  | 'xp_boost'
-  | 'streak_freeze'
-  | 'theme'
-  | 'badge';
+export type RewardKind = 'base' | 'history' | 'xp_boost' | 'streak_freeze' | 'theme' | 'badge';
 
 export interface Reward {
   /** Niveau requis pour débloquer cette récompense. */
@@ -148,11 +141,11 @@ export const REWARDS: readonly Reward[] = [
   },
   {
     level: 3,
-    emoji: '🎯',
-    title: 'Coach Avancé',
+    emoji: '🎨',
+    title: 'Thème Cyber',
     description:
-      'Un palier de plus : le coach de séance (charges, « Adapter la séance ? ») est déjà ouvert à tous.',
-    kind: 'coach',
+      "Ta première couleur d'accent en plus : Cyber, un bleu électrique. À choisir dans Profil.",
+    kind: 'theme',
   },
   {
     level: 4,
@@ -179,7 +172,7 @@ export const REWARDS: readonly Reward[] = [
     level: 7,
     emoji: '🎨',
     title: 'Thèmes de couleur',
-    description: '5 palettes de couleurs débloquées : Électrique, Cyber, Violet, Phoenix, Fantôme.',
+    description: '3 palettes de plus : Violet, Phoenix et Fantôme.',
     kind: 'theme',
   },
   {

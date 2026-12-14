@@ -30,14 +30,23 @@ export interface Theme {
   emoji: string;
   neon: string; // couleur hex de prévisualisation
   accent: string;
+  /** Niveau qui débloque la palette (Électrique : par défaut ; Cyber : 3 ; les autres : 7). */
+  level: number;
 }
 
 export const THEMES: readonly Theme[] = [
-  { id: 'electrique', label: 'Électrique', emoji: '', neon: '#FF7A66', accent: '#FF5C8A' },
-  { id: 'cyber', label: 'Cyber', emoji: '', neon: '#00E0FF', accent: '#0070FF' },
-  { id: 'violet', label: 'Violet', emoji: '', neon: '#C060FF', accent: '#FF40A0' },
-  { id: 'phoenix', label: 'Phoenix', emoji: '', neon: '#FFD200', accent: '#FF3C32' },
-  { id: 'fantome', label: 'Fantôme', emoji: '', neon: '#E5E5EA', accent: '#8E96B4' },
+  {
+    id: 'electrique',
+    label: 'Électrique',
+    emoji: '',
+    neon: '#FF7A66',
+    accent: '#FF5C8A',
+    level: 1,
+  },
+  { id: 'cyber', label: 'Cyber', emoji: '', neon: '#00E0FF', accent: '#0070FF', level: 3 },
+  { id: 'violet', label: 'Violet', emoji: '', neon: '#C060FF', accent: '#FF40A0', level: 7 },
+  { id: 'phoenix', label: 'Phoenix', emoji: '', neon: '#FFD200', accent: '#FF3C32', level: 7 },
+  { id: 'fantome', label: 'Fantôme', emoji: '', neon: '#E5E5EA', accent: '#8E96B4', level: 7 },
 ] as const;
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -209,9 +218,18 @@ export function rewardsStore() {
       return this._currentLevel() >= 6;
     },
 
-    /** Vrai si les thèmes de couleur sont débloqués (niveau ≥ 7). */
+    /**
+     * Vrai si le choix de couleur est ouvert : niveau 3 (Cyber, en plus de l'Électrique
+     * par défaut), puis Violet, Phoenix et Fantôme au niveau 7.
+     */
     get hasColorThemes(): boolean {
-      return this._currentLevel() >= 7;
+      return this._currentLevel() >= 3;
+    },
+
+    /** Palettes proposées dans Profil : celles que le niveau actuel débloque. */
+    get availableThemes(): readonly Theme[] {
+      const lv = this._currentLevel();
+      return THEMES.filter((t) => t.level <= lv);
     },
 
     /** Vrai si le badge Légende est obtenu (niveau 8). */

@@ -162,6 +162,15 @@ describe('getRewardForLevel', () => {
     expect(getRewardForLevel(999)).toBeUndefined();
   });
 
+  it('niveau 3 : le thème Cyber (plus de « Coach Avancé », le coach est ouvert à tous)', () => {
+    const reward = getRewardForLevel(3);
+    expect(reward?.kind).toBe('theme');
+    expect(reward?.title).toBe('Thème Cyber');
+    expect(getRewardForLevel(7)?.description).toBe(
+      '3 palettes de plus : Violet, Phoenix et Fantôme.',
+    );
+  });
+
   it('returns correct reward for level 8 (legend badge)', () => {
     const reward = getRewardForLevel(8);
     expect(reward).toBeDefined();

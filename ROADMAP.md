@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-14** (v9.37.2).
+> livrées et dépassées). Dernière vérification : **2026-12-14** (v9.37.3).
 
 ## Livré de v9.28 à v9.37
 
@@ -62,12 +62,14 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
   jamais de « NaN kg ») ; XP, routine, nutrition et récompenses relus après un changement
   de compte sans rechargement et après une synchro d'un autre appareil ; Récup › Routine :
   les tâches du jour avant les lectures (Forme, Lecture croisée, santé).
+- ✅ **v9.37.3 — Palier 3 : thème Cyber** : l'ex-« Coach Avancé », qui ne débloquait plus
+  rien (le coach est ouvert à tous), ouvre le choix de couleur avec Cyber ; Violet, Phoenix
+  et Fantôme restent au niveau 7.
 
 ## À venir
 
 - **Coach transversal — suite** (lots 1 à 3 livrés en v9.36) : affiner les seuils avec
-  l'usage réel des bêta-testeurs, et décider du contenu du palier « Coach Avancé » (niveau 3),
-  qui ne débloque plus rien depuis le retrait de la note de périodisation. Principe inchangé :
+  l'usage réel des bêta-testeurs. Principe inchangé :
   croiser entraînement, poids, sommeil, FC, VFC, Body Battery et nutrition dans une même lecture. Chaque élément dit sa nature :
   **mesure** (montre, balance), **déclaration** (saisie, ressenti) ou **interprétation**
   (déduite par Kinetic). Des repères et des pistes, **jamais de diagnostic**.

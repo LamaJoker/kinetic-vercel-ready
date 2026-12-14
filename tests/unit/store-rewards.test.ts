@@ -99,12 +99,30 @@ describe('rewardsStore getters (via _currentLevel mock)', () => {
     });
   });
 
+  // Changé volontairement (v9.37.3) : le palier 3 (ex-« Coach Avancé », qui ne débloquait
+  // plus rien) ouvre le choix de couleur avec Cyber ; Violet, Phoenix et Fantôme restent
+  // au niveau 7.
   describe('hasColorThemes', () => {
-    it('true at level 7+', () => {
+    it('true at level 3+', () => {
+      expect(makeStoreWithLevel(3).hasColorThemes).toBe(true);
       expect(makeStoreWithLevel(7).hasColorThemes).toBe(true);
     });
-    it('false below level 7', () => {
-      expect(makeStoreWithLevel(6).hasColorThemes).toBe(false);
+    it('false below level 3', () => {
+      expect(makeStoreWithLevel(2).hasColorThemes).toBe(false);
+    });
+  });
+
+  describe('availableThemes', () => {
+    const ids = (lv: number) => makeStoreWithLevel(lv).availableThemes.map((t) => t.id);
+    it('niveau 1-2 : la palette par défaut seule', () => {
+      expect(ids(2)).toEqual(['electrique']);
+    });
+    it('niveau 3 à 6 : Électrique + Cyber', () => {
+      expect(ids(3)).toEqual(['electrique', 'cyber']);
+      expect(ids(6)).toEqual(['electrique', 'cyber']);
+    });
+    it('niveau 7+ : les cinq palettes', () => {
+      expect(ids(7)).toEqual(['electrique', 'cyber', 'violet', 'phoenix', 'fantome']);
     });
   });
 
