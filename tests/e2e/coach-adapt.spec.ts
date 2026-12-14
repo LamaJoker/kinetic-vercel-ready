@@ -34,7 +34,12 @@ async function openSession(
   checkIn: { sleep: string; energy: number; soreness: string },
 ): Promise<string[]> {
   const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('pageerror', (e) => {
+    // WebKit signale ainsi une requête annulée par une navigation (catalogue
+    // d'exercices préchargé, puis rechargement de la page) : sans rapport avec le
+    // coach ; même filtre que seance-steppers-touch.spec.ts.
+    if (!/due to access control checks/.test(e.message)) errors.push(e.message);
+  });
   page.on('console', (m) => {
     if (/Alpine|CSP|is not defined/i.test(m.text()) && m.type() !== 'log') errors.push(m.text());
   });
