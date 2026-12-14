@@ -258,6 +258,11 @@ test.describe('Kinetic App — PWA & Offline', () => {
       async () => {
         if (!('serviceWorker' in navigator)) return true; // pas de SW = test skip
         if (!navigator.serviceWorker.controller) return false;
+        // Contrôleur présent ≠ activation terminée : passer hors ligne pendant l'activation
+        // (clients.claim, ménage des caches) laissait la navigation suivante sans SW sur
+        // CI (ERR_INTERNET_DISCONNECTED, page blanche), une fois sur deux sur desktop-chrome.
+        const reg = await navigator.serviceWorker.getRegistration('/');
+        if (reg?.active?.state !== 'activated' || reg.installing || reg.waiting) return false;
         let hasShell = false;
         let hasStatic = false;
         const keys = await caches.keys();
