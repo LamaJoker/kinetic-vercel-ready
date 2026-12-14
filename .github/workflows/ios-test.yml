@@ -17,7 +17,10 @@ env:
 
 jobs:
   simulator:
-    runs-on: macos-15
+    # Mac Intel, comme l'IPA de publication (apps.yml) : en décembre 2026, GitHub manque de
+    # Mac arm64 (« capacity constraints ») et annulait la tâche faute de machine. La cible
+    # « generic/platform=iOS Simulator » compile aussi pour x86_64 : même parcours.
+    runs-on: macos-15-intel
     # Si GitHub n'a aucun Mac libre, la tâche est annulée au bout de 15 min (« not acquired
     # by Runner ») : c'est de la capacité, pas un échec de l'app. Pour relancer, pousser
     # une modification de ce fichier, de apps/web/** ou de tests/ios/**. Envoyer d'abord sur
