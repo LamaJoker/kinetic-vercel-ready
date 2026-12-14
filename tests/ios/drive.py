@@ -59,8 +59,11 @@ def run_once(it):
 
     seen = 0
     scanner_seen = []
-    deadline = time.time() + 420
-    while time.time() < deadline:
+    # Démarrage à froid (première installation, Mac Intel de GitHub : jusqu'à ~270 s avant
+    # le premier écran) : 300 s pour le premier écran, puis 480 s pour le parcours.
+    start_deadline = time.time() + 300
+    deadline = start_deadline + 480
+    while time.time() < deadline and (seen or time.time() < start_deadline):
         try:
             with open(step_file) as fh:
                 step = json.load(fh)
@@ -69,6 +72,7 @@ def run_once(it):
         if step and step["step"] != seen:
             seen = step["step"]
             if seen == 1:
+                deadline = min(deadline, time.time() + 480)
                 print(f"premier écran de démo affiché après {time.time() - t0:.1f} s", flush=True)
                 try:
                     with open(os.path.join(docs, "kinetic-autotest-demo.json")) as fh:
