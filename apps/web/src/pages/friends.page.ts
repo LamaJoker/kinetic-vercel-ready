@@ -2,7 +2,8 @@
  * Page « Amis » (/amis) — docs/architecture/friends.md § 7.
  *
  * Écrans : compte requis (invité / déconnecté) → premier réglage (pseudo, avatar,
- * confidentialité « Rien » par défaut) → amis, demandes, fil des séances avec 💪.
+ * confidentialité « Rien » par défaut) → amis, demandes, fil des séances (avec 💪) et des
+ * records récents des amis (lib/friends/feed.ts), mêlés et triés par date.
  * Invitation : code de 8 caractères, lien web, lien de l'app, QR (encodeur maison,
  * @kinetic/core), partage natif ou copie. Tout texte venant d'un ami est affiché en
  * x-text (jamais interprété).
@@ -54,6 +55,13 @@ import {
   rememberPendingInvite,
 } from '../lib/friends/state';
 import { copyText, shareLink, type ShareOutcome, type ShareTarget } from '../lib/friends/share';
+import {
+  loadFriendRecords,
+  mergeFeed,
+  recordText,
+  type FeedEntry,
+  type FeedRecordItem,
+} from '../lib/friends/feed';
 import { hapticSuccess, hapticTap, hapticWarning } from '../lib/haptics';
 import { notify } from '../lib/notify';
 
@@ -98,6 +106,18 @@ const SEND_MESSAGES: Record<SendRequestStatus, string> = {
   unknown_code: 'Code inconnu. Vérifie les 8 caractères.',
 };
 
+/** Textes d'explication de la page, affichés en x-text (gabarit plus léger). */
+const FRIENDS_TEXTS = {
+  guest:
+    'Les amis passent par le cloud : pour ajouter quelqu’un et voir ses séances, connecte-toi. En mode invité, tes données restent uniquement sur cet appareil et rien n’est partagé.',
+  offline: 'Les amis ont besoin du réseau. Tes séances restent enregistrées sur l’appareil.',
+  noSearch:
+    'Pas de recherche publique : seuls ceux à qui tu donnes ton code peuvent te demander en ami, et tu choisis d’accepter.',
+  noFriends:
+    'Partage ton code ou ton lien : ton ami l’ouvre, et tu acceptes sa demande (ou lui la tienne).',
+  emptyFeed: 'Séances et records apparaissent ici quand tes amis choisissent de les partager.',
+} as const;
+
 export function friendsPage(deps: FriendsPageDeps = defaultDeps) {
   return {
     status: 'loading' as FriendsStatus,
@@ -115,6 +135,9 @@ export function friendsPage(deps: FriendsPageDeps = defaultDeps) {
     feedNext: null as FeedCursor | null,
     feedLoading: false,
     feedError: '',
+    /** Records récents des amis qui partagent leurs stats (friend_profile). */
+    records: [] as FeedRecordItem[],
+    recordsLoading: false,
 
     // Premier réglage
     handleInput: '',
@@ -139,6 +162,7 @@ export function friendsPage(deps: FriendsPageDeps = defaultDeps) {
     colors: [...SOCIAL_AVATAR_COLORS] as string[],
     visibilityOptions: VISIBILITY_OPTIONS,
     neverShared: NEVER_SHARED,
+    t: FRIENDS_TEXTS,
 
     _remote: null as FriendsRemote | null,
     _initRun: null as Promise<void> | null,
@@ -191,6 +215,7 @@ export function friendsPage(deps: FriendsPageDeps = defaultDeps) {
         this.status = 'ready';
         this.pendingCode = peekPendingInvite();
         void this.loadFeed(true);
+        void this.loadRecords();
       } catch (err) {
         this._fail(err);
       }
@@ -483,6 +508,37 @@ export function friendsPage(deps: FriendsPageDeps = defaultDeps) {
 
     loadMore(): Promise<void> {
       return this.loadFeed(false);
+    },
+
+    /** Records des amis (un appel par ami qui partage ses stats) ; échec = fil sans records. */
+    async loadRecords(): Promise<void> {
+      const remote = this._remote;
+      if (!remote) return;
+      this.recordsLoading = true;
+      try {
+        this.records = await loadFriendRecords(remote, this.friends);
+      } catch {
+        this.records = [];
+      } finally {
+        this.recordsLoading = false;
+      }
+    },
+
+    /** « Rien pour l'instant » : tout est chargé, sans séance ni record, sans erreur. */
+    get feedEmpty(): boolean {
+      return (
+        !this.feedLoading && !this.recordsLoading && !this.feedError && this.entries.length === 0
+      );
+    },
+
+    /** Fil affiché : séances et records mêlés, du plus récent au plus ancien, sans doublon. */
+    get entries(): FeedEntry[] {
+      return mergeFeed(this.feed, this.records, this.feedNext !== null);
+    },
+
+    /** « 🏆 Paul : record au squat 120 kg × 5 » */
+    recordLine(item: FeedRecordItem): string {
+      return `🏆 ${item.handle} : ${recordText(item.rec)}`;
     },
 
     async toggleReact(item: FeedItem): Promise<void> {

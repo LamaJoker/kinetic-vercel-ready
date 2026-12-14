@@ -21,6 +21,7 @@ import { ric } from '../lib/performance';
 import {
   loadChallengeCard,
   loadCoachCard,
+  loadFriendsFeedCard,
   loadMuscleMap,
   loadStrengthGoals,
   loadWeekPlan,
@@ -50,6 +51,19 @@ export function ringPercent(value: number, total: number): number {
   return Math.max(0, Math.min(100, Math.round((value / total) * 100)));
 }
 
+/**
+ * Carte « Fil des amis » : son module (lot « lib-friends ») n'est chargé qu'avec un compte
+ * connecté (pas invité, pas de session expirée) et le réseau. La carte elle-même se masque
+ * ensuite s'il n'y a ni profil social, ni ami, ni rien dans le fil.
+ */
+export function friendsCardWanted(
+  auth: { user?: { id?: string } | null; sessionExpired?: boolean } | null | undefined,
+  online: boolean,
+): boolean {
+  const id = auth?.user?.id;
+  return online && !!id && id !== 'guest' && auth?.sessionExpired !== true;
+}
+
 export function dashboard() {
   return {
     greeting: '',
@@ -77,6 +91,8 @@ export function dashboard() {
     coachReady: false,
     /** Défi le plus proche (components/challenges.ts, à la demande). */
     challengeReady: false,
+    /** Fil des amis (lib/friends/feed-card.ts, à la demande, compte connecté). */
+    friendsReady: false,
     /** « Ton bilan de novembre est prêt » : les 3 premiers jours du mois. */
     recapTeaser: null as { title: string; href: string } | null,
 
@@ -296,6 +312,16 @@ export function dashboard() {
      * chargé seulement ces jours-là).
      */
     _loadMotivation(): void {
+      const online = typeof navigator === 'undefined' || navigator.onLine !== false;
+      if (
+        friendsCardWanted(Alpine.store('auth') as Parameters<typeof friendsCardWanted>[0], online)
+      )
+        void loadFriendsFeedCard().then(
+          () => {
+            this.friendsReady = true;
+          },
+          (err: unknown) => console.warn('[dashboard] fil des amis indisponible :', err),
+        );
       if (this._allSessions.length > 0) {
         void loadChallengeCard().then(
           () => {

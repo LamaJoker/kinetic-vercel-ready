@@ -103,7 +103,7 @@ initTextSize(); // taille du texte : Dynamic Type (iPhone) ou réglage du profil
 import { getDeps } from './deps';
 
 import { initRouter, navigate, preloadRoute } from './router';
-import { isBodyTab, isRecupTab } from './lib/nav-motion';
+import { isBodyTab, isNutritionTab, isRecupTab } from './lib/nav-motion';
 import { scheduleStreakReminder } from './lib/streak-reminder';
 import { Capacitor } from '@capacitor/core';
 import { syncWeeklyRecap, syncSessionReminder, syncBackupReminder } from './lib/reminders';
@@ -188,20 +188,24 @@ Alpine.data('navShell', () => ({
   setPath(this: { currentPath: string }, path: string) {
     this.currentPath = path;
   },
+  isNutritionPage(this: { currentPath: string }) {
+    return isNutritionTab(this.currentPath);
+  },
   isBodyPage(this: { currentPath: string }) {
     return isBodyTab(this.currentPath);
   },
   isRecupPage(this: { currentPath: string }) {
     return isRecupTab(this.currentPath);
   },
-  /** Rang de l'onglet actif (0 à 4), ou -1 hors des cinq pages racines. */
+  /** Rang de l'onglet actif (0 à 5), ou -1 hors des six onglets. */
   tabIndex(this: { currentPath: string }) {
     const p = this.currentPath;
     if (p === '/') return 0;
     if (p === '/seances') return 1;
-    if (isBodyTab(p)) return 2;
-    if (isRecupTab(p)) return 3;
-    if (p === '/profile') return 4;
+    if (isNutritionTab(p)) return 2;
+    if (isBodyTab(p)) return 3;
+    if (isRecupTab(p)) return 4;
+    if (p === '/profile') return 5;
     return -1;
   },
   /** Pastille active de la barre d'onglets : glisse sous l'onglet courant

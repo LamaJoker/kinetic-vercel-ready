@@ -23,6 +23,7 @@ export type NavKind = 'push' | 'replace' | 'pop' | 'initial';
 export const ROOT_TABS: readonly string[] = [
   '/',
   '/seances',
+  '/nutrition',
   '/bodyweight',
   '/mensurations',
   '/photos',
@@ -33,6 +34,11 @@ export const ROOT_TABS: readonly string[] = [
 
 /** Écrans plein cadre : on les enchaîne en fondu, jamais en glissé. */
 const FULLSCREEN: readonly string[] = ['/onboarding', '/login', '/auth-callback', '/auth/callback'];
+
+/** Pages de l'onglet « Nutrition » de la barre du bas : journal du jour et historique. */
+export function isNutritionTab(path: string): boolean {
+  return ['/nutrition', '/nutrition-historique'].includes(normalize(path));
+}
 
 /** Pages de l'onglet « Corps » de la barre du bas : Poids, Mensurations, Photos de progrès. */
 export function isBodyTab(path: string): boolean {

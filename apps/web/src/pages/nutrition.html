@@ -1,16 +1,7 @@
 <div x-data="nutrition" x-init="init()" class="max-w-md mx-auto px-4 pt-8 pb-8">
   <!-- En-tête -->
+  <!-- Onglet de la barre du bas : pas de bouton retour -->
   <div class="k-nav">
-    <a href="/" class="k-back" aria-label="Retour">
-      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-        <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2.4"
-          d="M15 19l-7-7 7-7"
-        />
-      </svg>
-    </a>
     <h1 data-large-title class="text-3xl font-display font-bold tracking-tight text-white">
       Nutrition
     </h1>
@@ -21,9 +12,10 @@
 
   <!-- Aucun plan -->
   <div x-show="!$store.nutrition.plan" class="k-empty">
-    <p>Aucun plan nutritionnel</p>
+    <p class="text-4xl mb-3" aria-hidden="true">🥗</p>
+    <p>Tes objectifs t’attendent</p>
     <p class="text-sm text-gray-500 mt-1 mb-5">
-      Complète ton profil pour obtenir tes objectifs de macros.
+      Complète ton profil : Kinetic calcule tes calories et tes macros du jour.
     </p>
     <a href="/onboarding" class="k-btn">Configurer mon profil</a>
   </div>
@@ -111,7 +103,12 @@
   <section x-show="$store.nutrition.plan" class="k-hero k-enter mb-8">
     <div class="flex items-center gap-5">
       <!-- Anneaux : calories (accent) puis protéines, glucides, lipides -->
-      <div class="k-ring-box w-[8.25rem] h-[8.25rem]">
+      <div
+        class="k-ring-box w-[8.25rem] h-[8.25rem]"
+        role="img"
+        :aria-label="ringsAria"
+        data-nutrition-rings
+      >
         <svg class="k-ring" viewBox="0 0 36 36" aria-hidden="true">
           <g class="text-kinetic-neon" style="--k-ring-w: 3.3">
             <circle class="k-ring-track" cx="18" cy="18" r="15.9" pathLength="100" />
@@ -223,6 +220,10 @@
         </div>
       </template>
     </div>
+    <p x-show="emptyHint" class="mt-5 text-sm text-gray-400" x-text="emptyHint"></p>
+    <button type="button" @click="openAdd('')" class="k-btn-primary mt-5" data-nutrition-quick-add>
+      + Ajouter un repas
+    </button>
   </section>
 
   <!-- ── Journal du jour : un bloc par repas (protéines du repas en violet) ── -->
@@ -368,38 +369,15 @@
       <div class="k-row flex-wrap">
         <span class="flex-1 min-w-0 text-base text-white">Repas par jour</span>
         <div class="k-seg w-48" role="group" aria-label="Repas par jour">
-          <button
-            type="button"
-            class="k-seg-item"
-            @click="setMealsPerDay(3)"
-            :aria-pressed="prefs.mealsPerDay === 3 ? 'true' : 'false'"
-          >
-            3
-          </button>
-          <button
-            type="button"
-            class="k-seg-item"
-            @click="setMealsPerDay(4)"
-            :aria-pressed="prefs.mealsPerDay === 4 ? 'true' : 'false'"
-          >
-            4
-          </button>
-          <button
-            type="button"
-            class="k-seg-item"
-            @click="setMealsPerDay(5)"
-            :aria-pressed="prefs.mealsPerDay === 5 ? 'true' : 'false'"
-          >
-            5
-          </button>
-          <button
-            type="button"
-            class="k-seg-item"
-            @click="setMealsPerDay(6)"
-            :aria-pressed="prefs.mealsPerDay === 6 ? 'true' : 'false'"
-          >
-            6
-          </button>
+          <template x-for="n in mealCounts" :key="n">
+            <button
+              type="button"
+              class="k-seg-item"
+              @click="setMealsPerDay(n)"
+              :aria-pressed="prefs.mealsPerDay === n ? 'true' : 'false'"
+              x-text="n"
+            ></button>
+          </template>
         </div>
       </div>
       <label for="f-protein-meal" class="k-row cursor-text">

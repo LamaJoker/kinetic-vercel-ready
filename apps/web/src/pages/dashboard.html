@@ -288,6 +288,36 @@
     </div>
   </template>
 
+  <!-- Fil des amis : 3 derniers éléments (lib/friends/feed-card.ts, compte connecté) -->
+  <template x-if="friendsReady">
+    <section
+      x-data="friendsFeedCard"
+      x-show="lines.length"
+      class="k-card mb-3"
+      aria-labelledby="ff-title"
+      data-friends-card
+    >
+      <div class="flex items-center justify-between">
+        <h2 id="ff-title" class="k-card-title">Fil des amis</h2>
+        <a href="/amis" class="k-link text-sm">Tout voir</a>
+      </div>
+      <template x-for="l in lines" :key="l.key">
+        <a :href="l.href" class="flex items-center gap-3 mt-3">
+          <span
+            class="w-9 h-9 flex-shrink-0 rounded-full flex items-center justify-center"
+            :style="l.avatarStyle"
+            aria-hidden="true"
+            x-text="l.emoji"
+          ></span>
+          <span class="flex-1 min-w-0">
+            <span class="block text-sm font-semibold text-white truncate" x-text="l.title"></span>
+            <span class="block text-xs text-gray-400" x-text="l.sub"></span>
+          </span>
+        </a>
+      </template>
+    </section>
+  </template>
+
   <!-- Programme suivi : planning de la semaine qui s'adapte (components/week-plan.ts, à la demande) -->
   <div @k-plan-today.window="onPlanToday($event)">
     <template x-if="weekPlanReady">
@@ -478,7 +508,8 @@
     </div>
   </div>
 
-  <!-- Raccourcis : grandes icônes dans des pastilles dégradées (finitions.css § 5) -->
+  <!-- Raccourcis : grandes icônes dans des pastilles dégradées (finitions.css § 5). Nutrition
+       est dans la barre du bas (v9.37.0) : sa tuile a laissé la place à Succès. -->
   <div class="grid grid-cols-3 gap-3 mb-3">
     <a href="/progression" class="k-card k-tile k-press">
       <span class="k-tile-ico" data-tone="info" aria-hidden="true">
@@ -511,23 +542,6 @@
         </svg>
       </span>
       <span class="k-tile-label">Records</span>
-    </a>
-    <a href="/nutrition" class="k-card k-tile k-press">
-      <span class="k-tile-ico" data-tone="teal" aria-hidden="true">
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path
-            d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10ZM2 21c0-3 1.85-5.36 5.08-6"
-          />
-        </svg>
-      </span>
-      <span class="k-tile-label">Nutrition</span>
     </a>
     <a href="/bodyweight" class="k-card k-tile k-press">
       <span class="k-tile-ico" data-tone="coral" aria-hidden="true">
@@ -579,31 +593,7 @@
       </span>
       <span class="k-tile-label">Outils</span>
     </a>
-    <!-- Minuteurs HIIT : sur toute la largeur, en ligne -->
-    <a
-      href="/minuteurs"
-      class="k-card k-tile k-press col-span-3 !min-h-0 !flex-row !justify-start !gap-4 !px-4 !py-3"
-    >
-      <span class="k-tile-ico" data-tone="coral" aria-hidden="true">
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <circle cx="12" cy="13" r="8" />
-          <path d="M12 9v4l2.5 2.5M9 2h6" />
-        </svg>
-      </span>
-      <span class="k-tile-label">Minuteurs HIIT</span>
-    </a>
-    <!-- 7e tuile : sur toute la largeur, en ligne (pas de tuile seule sur sa rangée) -->
-    <a
-      href="/achievements"
-      class="k-card k-tile k-press col-span-3 !min-h-0 !flex-row !justify-start !gap-4 !px-4 !py-3"
-    >
+    <a href="/achievements" class="k-card k-tile k-press">
       <span class="k-tile-ico" data-tone="neon" aria-hidden="true">
         <svg
           viewBox="0 0 24 24"
@@ -623,6 +613,26 @@
         ></span>
       </span>
       <span class="k-tile-label">Succès</span>
+    </a>
+    <!-- Minuteurs HIIT : sur toute la largeur, en ligne -->
+    <a
+      href="/minuteurs"
+      class="k-card k-tile k-press col-span-3 !min-h-0 !flex-row !justify-start !gap-4 !px-4 !py-3"
+    >
+      <span class="k-tile-ico" data-tone="coral" aria-hidden="true">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <circle cx="12" cy="13" r="8" />
+          <path d="M12 9v4l2.5 2.5M9 2h6" />
+        </svg>
+      </span>
+      <span class="k-tile-label">Minuteurs HIIT</span>
     </a>
   </div>
 

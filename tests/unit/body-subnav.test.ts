@@ -87,7 +87,8 @@ describe('sous-navigation de l’onglet Corps', () => {
     expect(navDirection('/photos', '/records', 'push')).toBe('forward');
     const main = readFileSync(resolve(__dirname, '../../apps/web/src/main.ts'), 'utf8');
     expect(main).toContain('return isBodyTab(this.currentPath);');
-    expect(main).toContain('if (isBodyTab(p)) return 2;');
+    // v9.37.0 : l'onglet Nutrition s'insère en 3e position, Corps passe au rang 3 (sur 0 à 5).
+    expect(main).toContain('if (isBodyTab(p)) return 3;');
   });
 
   it('la carte masse grasse garde un lien vers les mensurations quand une estimation existe', () => {

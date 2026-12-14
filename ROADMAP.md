@@ -40,6 +40,11 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
   nature (mesure, déclaration, interprétation), sa source et sa fiabilité, « Pourquoi ? »
   partagé ; référence sur 4 semaines des cartes santé ; scores calculés marqués
   « Estimation Kinetic » ; historique du coach synchronisé (lot 3, v9.36.0).
+- ✅ **v9.37 — Nutrition à portée de pouce et fil des amis** : onglet « Nutrition » dans la
+  barre du bas (6 onglets, lisibles dès 320 px) ; anneaux du jour étiquetés pour les lecteurs
+  d'écran, « + Ajouter un repas » sous les anneaux, jour vide engageant ; fil des amis qui
+  mêle séances et records récents (sans nouvel appel serveur) et carte « Fil des amis » sur
+  l'accueil (compte connecté, masquée sinon).
 
 ## À venir
 

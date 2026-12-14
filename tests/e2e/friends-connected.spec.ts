@@ -10,6 +10,8 @@
  * code d'un ami), accepter une demande, fil et 💪, profil d'un ami, retrait, confidentialité
  * (de l'ami et la mienne), invitation reçue par lien, hors-ligne, Profil › Amis et partage,
  * clavier (focus des feuilles, Échap), accessibilité (axe) en sombre et en clair.
+ * v9.37.0 : le fil mêle séances et records récents des amis (friend_profile, sans nouveau
+ * RPC) ; carte « Fil des amis » sur l'accueil, masquée sans ami ou hors ligne.
  */
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
@@ -30,7 +32,7 @@ test.use({ serviceWorkers: 'block' });
 const today = () => new Date().toISOString();
 const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
 
-function seed(opts: { withMe?: boolean } = {}): FakeFriendsBackend {
+function seed(opts: { withMe?: boolean; friends?: boolean } = {}): FakeFriendsBackend {
   const be = new FakeFriendsBackend();
   if (opts.withMe !== false) {
     be.addUser({
@@ -63,7 +65,7 @@ function seed(opts: { withMe?: boolean } = {}): FakeFriendsBackend {
     avatar_color: '#a855f7',
     invite_code: 'DANZ2345',
   });
-  if (opts.withMe !== false) {
+  if (opts.withMe !== false && opts.friends !== false) {
     be.befriend(BOB);
     be.requestFrom(CHLOE);
   }
@@ -276,7 +278,9 @@ test.describe('Amis (connecté)', () => {
     await expect(undo).toHaveText('💪 1');
     await expect.poll(() => be.reactions.get(be.sessions[0]!.id)?.has(ME)).toBe(true);
 
-    // Profil de Bob : stats, records, séances.
+    // Profil de Bob : stats, records, séances. Le fil de /amis lit déjà friend_profile pour
+    // les records des amis qui partagent leurs stats (v9.37.0) : on compte l'appel de la fiche.
+    const profileCalls = count(be, 'friend_profile');
     await list.filter({ hasText: 'Bob' }).click();
     await expect(page).toHaveURL(new RegExp(`/ami\\?id=${BOB}$`));
     const ready = page.getByTestId('friend-ready');
@@ -286,7 +290,7 @@ test.describe('Amis (connecté)', () => {
     await expect(ready).toContainText('Squat');
     await expect(ready).toContainText('120 kg × 5');
     await expect(ready.getByRole('button', { name: 'Retirer mon 💪' })).toHaveText('💪 1');
-    expect(count(be, 'friend_profile')).toBe(1);
+    expect(count(be, 'friend_profile')).toBe(profileCalls + 1);
 
     // Retirer : confirmation (Échap annule, focus rendu), puis retrait effectif.
     const removeRow = ready.getByRole('button', { name: /Retirer de mes amis/ });
@@ -325,11 +329,24 @@ test.describe('Amis (connecté)', () => {
     be.setVisibility(BOB, 'stats');
     await page.reload();
     await expect(page.getByTestId('friends-ready')).toBeVisible();
-    await expect(page.getByText('Rien pour l’instant', { exact: true })).toBeVisible();
     await expect(page.getByTestId('friends-feed').getByText('Push A')).toHaveCount(0);
+    // Ses stats restent partagées (v9.37.0) : son record reste dans le fil, seul.
+    await expect(page.locator('[data-feed-record]')).toHaveText([
+      /🏆 Bob : record au squat 120 kg × 5\s*aujourd'hui/,
+    ]);
+    await expect(page.getByText('Rien pour l’instant', { exact: true })).toBeHidden();
     await expect(
       page.locator('a.k-row[href^="/ami?id="]').filter({ hasText: 'Bob' }),
     ).toContainText('Partage ses stats');
+    // Puis plus rien du tout : le fil est vide.
+    be.setVisibility(BOB, 'none');
+    await page.reload();
+    await expect(page.getByTestId('friends-ready')).toBeVisible();
+    await expect(page.getByText('Rien pour l’instant', { exact: true })).toBeVisible();
+    await expect(page.locator('[data-feed-record]')).toHaveCount(0);
+    await expect(
+      page.locator('a.k-row[href^="/ami?id="]').filter({ hasText: 'Bob' }),
+    ).toContainText('Ne partage rien pour l’instant');
 
     // Mon réglage, depuis la feuille « Réglage » (focus, Échap).
     const open = page.getByRole('button', { name: 'Réglage' });
@@ -442,6 +459,76 @@ test.describe('Amis (connecté)', () => {
     expect(errors).toEqual([]);
   });
 
+  test('fil des amis : séances et records mêlés par date, sans doublon ; 💪 inchangé', async ({
+    page,
+  }) => {
+    const be = seed();
+    // Un 2e record, plus ancien que la séance d'hier : rangé après elle.
+    be.stats.set(BOB, {
+      ...be.stats.get(BOB)!,
+      recentRecords: [
+        { exercise: 'Squat', date: today().slice(0, 10), weightKg: 120, reps: 5 },
+        { exercise: 'Développé couché', date: daysAgo(3).slice(0, 10), weightKg: 95, reps: 3 },
+      ],
+    });
+    const errors = await openApp(page, be, '/amis');
+    const feed = page.getByTestId('friends-feed');
+    await expect(feed.getByText('Push A')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Fil de tes amis' })).toBeVisible();
+    const items = feed.locator('[data-feed-record], article');
+    await expect(items).toHaveCount(3);
+    await expect(items.nth(0)).toContainText('🏆 Bob : record au squat 120 kg × 5');
+    await expect(items.nth(1)).toContainText('Push A');
+    await expect(items.nth(2)).toContainText('🏆 Bob : record au développé couché 95 kg × 3');
+    // Le record mène à la fiche de l'ami ; les 💪 restent sur les séances seulement.
+    await expect(items.nth(0)).toHaveAttribute('href', `/ami?id=${BOB}`);
+    await expect(items.nth(0).getByRole('button')).toHaveCount(0);
+    await expect(items.nth(1).getByRole('button', { name: 'Envoyer un 💪' })).toBeVisible();
+    // Recharger ne duplique rien.
+    await page.reload();
+    await expect(feed.getByText('Push A')).toBeVisible();
+    await expect(items).toHaveCount(3);
+    expect(errors).toEqual([]);
+  });
+
+  test('accueil : carte « Fil des amis » (3 derniers, Tout voir) ; masquée sans ami, hors ligne', async ({
+    page,
+  }) => {
+    const be = seed();
+    const errors = await openApp(page, be, '/');
+    const card = page.locator('[data-friends-card]');
+    await expect(card).toBeVisible({ timeout: 15_000 });
+    await expect(card.getByRole('heading', { name: 'Fil des amis' })).toBeVisible();
+    const lines = card.locator('a[href^="/ami?id="]');
+    await expect(lines).toHaveCount(2);
+    await expect(lines.nth(0)).toContainText('🏆 Bob : record au squat 120 kg × 5');
+    await expect(lines.nth(1)).toContainText('💪 Bob : Push A');
+    await expect(lines.nth(1)).toContainText('hier · 1 h 02');
+    await card.getByRole('link', { name: 'Tout voir' }).click();
+    await expect(page).toHaveURL(`${APP_ORIGIN}/amis`);
+    await expect(page.getByTestId('friends-ready')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('accueil : carte masquée sans un mot sans ami, sans profil social ou hors ligne', async ({
+    page,
+  }) => {
+    // Profil social sans ami.
+    const be = seed({ friends: false });
+    const errors = await openApp(page, be, '/');
+    await expect.poll(() => count(be, 'list_friends'), { timeout: 15_000 }).toBeGreaterThan(0);
+    await page.waitForTimeout(500);
+    await expect(page.locator('[data-friends-card]')).toBeHidden();
+    await expect(page.getByText('Fil des amis')).toBeHidden();
+    // Hors ligne (le serveur ne répond plus) : rien d'affiché, aucune erreur sur l'accueil.
+    be.offline = true;
+    await page.reload();
+    await page.waitForTimeout(1_500);
+    await expect(page.locator('[data-friends-card]')).toBeHidden();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
   for (const theme of ['dark', 'light'] as const) {
     test(`accessibilité (${theme}) : Amis, feuille d’invitation, profil d’un ami`, async ({
       page,
@@ -449,6 +536,7 @@ test.describe('Amis (connecté)', () => {
       const be = seed();
       const errors = await openApp(page, be, '/amis', { theme });
       await expect(page.getByTestId('friends-feed').getByText('Push A')).toBeVisible();
+      await expect(page.locator('[data-feed-record]').first()).toBeVisible();
       await expectNoSeriousA11y(page, `amis-${theme}`);
       await page.getByTestId('friends-invite').click();
       await expect(page.getByRole('dialog', { name: 'Inviter un ami' })).toBeVisible();
@@ -456,6 +544,10 @@ test.describe('Amis (connecté)', () => {
       await page.goto(`${APP_ORIGIN}/ami?id=${BOB}`);
       await expect(page.getByTestId('friend-ready')).toBeVisible();
       await expectNoSeriousA11y(page, `ami-${theme}`);
+      // Accueil : carte « Fil des amis ».
+      await page.goto(`${APP_ORIGIN}/`);
+      await expect(page.locator('[data-friends-card]')).toBeVisible({ timeout: 15_000 });
+      await expectNoSeriousA11y(page, `accueil-fil-${theme}`);
       expect(errors).toEqual([]);
     });
   }

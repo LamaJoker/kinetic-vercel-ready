@@ -28,6 +28,8 @@ export const LAZY_COMPONENTS: Record<string, () => Promise<Factory>> = {
   healthShortcuts: () => import('../components/health-shortcuts').then((m) => m.healthShortcuts),
   // Coach transversal : ligne de l'accueil, « Lecture croisée » de Récupération.
   coachCard: () => import('../components/coach-card').then((m) => m.coachCard),
+  // Accueil : carte « Fil des amis » (compte connecté seulement, lot « lib-friends »).
+  friendsFeedCard: () => import('./friends/feed-card').then((m) => m.friendsFeedCard),
   // Profil : clé API Personal Garmin, seulement dans l'app (iPhone, Android).
   garminConnect: () => import('../components/garmin-connect').then((m) => m.garminConnect),
 };
@@ -89,6 +91,11 @@ export function loadWellness(): Promise<void> {
 /** Coach transversal (accueil, Récupération). */
 export function loadCoachCard(): Promise<void> {
   return loadLazyComponent('coachCard');
+}
+
+/** Fil des amis (accueil). */
+export function loadFriendsFeedCard(): Promise<void> {
+  return loadLazyComponent('friendsFeedCard');
 }
 
 /** Défis : section de la page Succès. */

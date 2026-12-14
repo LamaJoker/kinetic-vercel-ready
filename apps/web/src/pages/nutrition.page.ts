@@ -170,6 +170,36 @@ export function macroViews(bars: readonly MacroBarLike[]): MacroView[] {
   });
 }
 
+/** Nombre entier lisible (« 1 850 »), 0 pour une valeur absente ou négative. */
+const int = (n: number): string =>
+  Math.max(0, Math.round(Number.isFinite(n) ? n : 0)).toLocaleString('fr-FR');
+
+/**
+ * Texte des anneaux du jour pour les lecteurs d'écran (role="img") : chaque anneau avec
+ * sa valeur, son objectif et sa part, ex. « Calories : 1 200 sur 2 000 kcal (60 %). ».
+ */
+export function nutritionRingsAria(
+  kcal: number,
+  kcalTarget: number,
+  bars: readonly { label: string; consumed: number; target?: number }[],
+): string {
+  const line = (label: string, v: number, t: number, unit: string) =>
+    `${label} : ${int(v)} sur ${int(t)} ${unit} (${clampPct(v, t)} %).`;
+  return [
+    line('Calories', kcal, kcalTarget, 'kcal'),
+    ...bars.map((b) => line(b.label, b.consumed, b.target ?? 0, 'g')),
+  ].join(' ');
+}
+
+/** Message d'un jour encore vide (rien de noté), '' dès le premier aliment. */
+export function nutritionEmptyHint(kcal: number, isToday: boolean, isPlanned: boolean): string {
+  if (kcal > 0) return '';
+  if (isToday)
+    return 'Rien de noté aujourd’hui : ajoute ton premier repas, les anneaux se remplissent au fil de la journée.';
+  if (isPlanned) return 'Prévois tes repas : ils compteront dans les anneaux de ce jour.';
+  return 'Rien de noté ce jour-là : tu peux encore l’ajouter.';
+}
+
 /** Copie brute (sans Proxy Alpine), clonable par IndexedDB. */
 function plain<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
@@ -299,6 +329,8 @@ export function nutrition() {
     trainingToday: new Date().getDay() !== 0 && new Date().getDay() !== 6,
     newMeal: emptyMeal(mealSlotForHour(new Date().getHours()) as string),
     mealSlots: [...MEAL_SLOTS] as string[],
+    /** Choix « Repas par jour » (segments). */
+    mealCounts: [3, 4, 5, 6],
 
     // ── Feuille : ajout (onglets), recette, copie d'un autre jour ─────────────
     sheetMode: 'add' as SheetMode,
@@ -510,6 +542,28 @@ export function nutrition() {
         | { plan: NutritionPlan | null; consumed?: { kcal: number } }
         | undefined;
       return ringVar(clampPct(store?.consumed?.kcal ?? 0, store?.plan?.macros?.kcal ?? 0));
+    },
+
+    /** Anneaux lus par les lecteurs d'écran : valeurs, objectifs et parts en clair. */
+    get ringsAria(): string {
+      const store = Alpine.store('nutrition') as
+        | {
+            plan: NutritionPlan | null;
+            consumed?: { kcal: number };
+            macroBars?: { label: string; consumed: number; target: number }[];
+          }
+        | undefined;
+      return nutritionRingsAria(
+        store?.consumed?.kcal ?? 0,
+        store?.plan?.macros?.kcal ?? 0,
+        store?.macroBars ?? [],
+      );
+    },
+
+    /** Jour vide : invitation à noter le premier repas (sous les anneaux). */
+    get emptyHint(): string {
+      const store = Alpine.store('nutrition') as { consumed?: { kcal: number } } | undefined;
+      return nutritionEmptyHint(store?.consumed?.kcal ?? 0, this.isToday, this.isPlanned);
     },
 
     /** Anneaux intérieurs des macros, dans l'ordre protéines, glucides, lipides. */

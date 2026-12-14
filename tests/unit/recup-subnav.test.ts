@@ -92,15 +92,18 @@ describe('sous-navigation de l’onglet Récup', () => {
     expect(gestures).toContain('isRootScreen(window.location.pathname, window.location.search)');
   });
 
-  it('barre du bas : tabIndex → 3 et aria-current sur Récup pour les deux pages', () => {
+  it('barre du bas : tabIndex → 4 et aria-current sur Récup pour les deux pages', () => {
     const main = readFileSync(resolve(WEB, 'src/main.ts'), 'utf8');
-    expect(main).toContain('if (isRecupTab(p)) return 3;');
+    // v9.37.0 : l'onglet Nutrition s'insère après Séances, Récup passe du rang 3 au rang 4.
+    expect(main).toContain('if (isRecupTab(p)) return 4;');
     expect(main).toContain('return isRecupTab(this.currentPath);');
     const index = readFileSync(resolve(WEB, 'index.html'), 'utf8');
     expect(index).toMatch(/href="\/vitalite"\s+:aria-current="isRecupPage\(\) \? 'page' : null"/);
-    // Toujours cinq onglets (pas de 6e onglet « Mobilité »).
+    // Six onglets depuis la v9.37.0 (Accueil, Séances, Nutrition, Corps, Récup, Profil) :
+    // Nutrition a rejoint la barre ; toujours pas d'onglet « Mobilité » à part.
     const bar = index.slice(index.indexOf('k-tab-pill'));
-    expect(bar.match(/class="k-tab /g)?.length).toBe(5);
+    expect(bar.match(/class="k-tab /g)?.length).toBe(6);
+    expect(bar).not.toContain('href="/mobilite"');
   });
 
   it('entrées secondaires : Outils et la tâche « Mobilité 10 minutes »', () => {

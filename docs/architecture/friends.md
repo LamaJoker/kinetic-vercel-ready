@@ -200,6 +200,7 @@ startedAt) / 60 000)` borné à 1440.
 | Publication (quoi, quand, reprise)      | `apps/web/src/lib/friends/publish.ts`, `auto-publish.ts`                         |
 | Textes de confidentialité, réglage      | `apps/web/src/lib/friends/actions.ts`                                            |
 | Partage du lien                         | `apps/web/src/lib/friends/share.ts`                                              |
+| Fil : séances + records, carte accueil  | `apps/web/src/lib/friends/feed.ts`, `feed-card.ts` (v9.37.0)                     |
 | Pages                                   | `pages/friends.{html,page.ts}` (`/amis`), `pages/friend.{html,page.ts}` (`/ami`) |
 | Profil › Amis et partage                | `components/friends-sharing.ts` (section de `pages/profile.html`)                |
 
@@ -210,8 +211,9 @@ routeur (test `page-friends.test.ts`).
 
 ### Parcours
 
-1. **Accès** : Profil › « Amis et partage » (lien vers `/amis`, confidentialité, code) ou
-   lien d'invitation. Pas de nouvel onglet.
+1. **Accès** : Profil › « Amis et partage » (lien vers `/amis`, confidentialité, code),
+   carte « Fil des amis » de l'accueil (« Tout voir ») ou lien d'invitation. Pas de nouvel
+   onglet.
 2. **Sans compte** (invité, déconnecté, Supabase non configuré) : écran « Un compte est
    nécessaire » avec « Se connecter » ; **aucun appel**. Un code reçu par lien est gardé
    7 jours (`FRIENDS_PENDING_INVITE`) ; après la connexion (`auth-callback`, retour OAuth
@@ -223,6 +225,17 @@ routeur (test `page-friends.test.ts`).
 4. **Page Amis** : invitation reçue (confirmation), mon profil et mon réglage, demandes
    reçues (Accepter / Refuser), amis (vers `/ami?id=`), demandes envoyées (Annuler), fil
    `friends_feed` avec 💪 (optimiste, annulé si le serveur refuse) et « Voir plus ».
+   Depuis la v9.37.0, le fil mêle aussi les **records récents** des amis qui partagent leurs
+   stats (`SharedStats.recentRecords`, lus par `friend_profile`, au plus 12 amis, en
+   parallèle, un échec ignoré) : « 🏆 Paul : record au squat 120 kg × 5 ». Tri par date
+   (record daté à midi, la séance d'abord le même instant), sans doublon (séance par `id`,
+   record par ami + exercice + date + série) ; tant que « Voir plus » reste possible, un
+   record plus ancien que la dernière séance chargée attend (`mergeFeed`). Aucun RPC ni
+   payload nouveau.
+   **Accueil** : carte « Fil des amis » (3 derniers éléments, « Tout voir »), module chargé
+   à la demande seulement avec un compte connecté (pas invité, session valide) et le réseau
+   (`friendsCardWanted`) ; masquée sans un mot sans profil social, sans ami, fil vide ou
+   erreur. Lecture gardée 60 s (revenir sur l'accueil ne relance pas les appels).
 5. **Inviter** : code `XXXX-XXXX`, QR du lien (web si un site public est connu :
    `VITE_PUBLIC_SITE_URL` ou origine HTTPS publique ; sinon lien de l'app), Partager
    (feuille native, Web Share, sinon copie), Copier le code, saisie du code d'un ami.
