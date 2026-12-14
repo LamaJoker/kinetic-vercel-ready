@@ -7,7 +7,7 @@
  * La règle d'attribution du bonus XP (+100 si all goals atteints) est isolée
  * dans `shouldAwardWeeklyBonusXp` — testable indépendamment du stockage.
  */
-import { workSetsOf } from './workout-sets.domain.js';
+import { workSetsOf, type SetKind } from './workout-sets.domain.js';
 
 export interface WeeklyGoalTargets {
   targetSessions: number;
@@ -18,7 +18,7 @@ export interface SessionLike {
   startedAt: string;
   endedAt?: string;
   entries: ReadonlyArray<{
-    sets: ReadonlyArray<{ reps: number; weightKg: number; kind?: 'work' | 'warmup' }>;
+    sets: ReadonlyArray<{ reps: number; weightKg: number; kind?: SetKind }>;
   }>;
 }
 

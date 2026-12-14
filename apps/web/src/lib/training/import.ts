@@ -34,6 +34,22 @@ import {
   saveSessions,
 } from './storage';
 
+/** « W » échauffement, « D » dégressive (colonne « Set Order » de Strong). */
+function strongSetKind(raw: string): Pick<SetEntry, 'kind'> {
+  const v = raw.trim().toUpperCase();
+  if (v === 'W') return { kind: 'warmup' };
+  if (v === 'D') return { kind: 'drop' };
+  return {};
+}
+
+/** Colonne « set_type » de Hevy : « warmup », « dropset » (« normal », « failure » : travail). */
+function hevySetKind(raw: string): Pick<SetEntry, 'kind'> {
+  const v = raw.trim().toLowerCase();
+  if (v === 'warmup') return { kind: 'warmup' };
+  if (v === 'dropset') return { kind: 'drop' };
+  return {};
+}
+
 export interface ImportBundle {
   sessions: readonly WorkoutSession[];
   exercises: readonly Exercise[];
@@ -302,8 +318,8 @@ export function parseStrongCsv(content: string): { bundle: ImportBundle; skipped
       weightKg: Number.isFinite(weight) ? roundKg(weight) : 0,
       rpe: clamp(Number.isFinite(rpeRaw) && rpeRaw > 0 ? rpeRaw : 7, 6, 10),
       performedAt,
-      // Strong note les échauffements « W » dans « Set Order ».
-      ...(setOrderRaw.toUpperCase() === 'W' ? { kind: 'warmup' as const } : {}),
+      // Strong note les échauffements « W » et les dégressives « D » dans « Set Order ».
+      ...strongSetKind(setOrderRaw),
     });
     session.exerciseNames.set(exId, exerciseName);
   }
@@ -372,7 +388,7 @@ export function parseHevyCsv(content: string): { bundle: ImportBundle; skipped: 
       weightKg: Number.isFinite(weight) ? roundKg(weight) : 0,
       rpe: clamp(Number.isFinite(rpeRaw) && rpeRaw > 0 ? rpeRaw : 7, 6, 10),
       performedAt,
-      ...(pick(r, idx.setType).toLowerCase() === 'warmup' ? { kind: 'warmup' as const } : {}),
+      ...hevySetKind(pick(r, idx.setType)),
     });
     session.exerciseNames.set(exId, exerciseName);
   }

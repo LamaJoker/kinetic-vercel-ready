@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-14** (v9.37.3).
+> livrées et dépassées). Dernière vérification : **2026-12-14** (v9.38.0).
 
 ## Livré de v9.28 à v9.37
 
@@ -65,6 +65,14 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
 - ✅ **v9.37.3 — Palier 3 : thème Cyber** : l'ex-« Coach Avancé », qui ne débloquait plus
   rien (le coach est ouvert à tous), ouvre le choix de couleur avec Cyber ; Violet, Phoenix
   et Fantôme restent au niveau 7.
+- ✅ **v9.38.0 — Coach : techniques d'intensification** : séries dégressives et rest-pause
+  (bouton « Technique » de la saisie, feuille de correction, marques « Dégr. » / « RP »,
+  import Strong « D » et Hevy « dropset », export CSV) : comptées dans le volume, jamais
+  référence de montée en charge (des mini-séries ne bloquent plus la hausse) ; plateau :
+  pistes « une série de plus » (1 à 5 séries, sans fatigue) et technique sur la dernière
+  série selon le matériel (dégressive machine/poulie, rest-pause haltères/kettlebell/poids
+  du corps ; jamais à la barre ni sur squat/soulevé/presse) ; poids du corps : lest ou
+  variante proposés au-delà de la fourchette.
 
 ## À venir
 

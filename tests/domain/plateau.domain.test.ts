@@ -38,9 +38,59 @@ describe('detectPlateau', () => {
     expect(p.suggestions.map((s) => s.id)).toEqual([
       'reps-range',
       'micro-load',
+      'volume',
       'variant',
       'deload',
     ]);
+    expect(p.suggestions[2]!.title).toBe('Passe à 3 séries');
+  });
+
+  it('haltères sans fatigue : rest-pause sur la dernière série', () => {
+    const sessions = [ohp(30, 20), ohp(24, 22), ohp(17, 22), ohp(10, 22, 7), ohp(3, 22)];
+    const p = detectPlateau(sessions, 'ohp', { now: NOW, equipment: 'dumbbell' })!;
+    const sg = p.suggestions.find((x) => x.id === 'intensify')!;
+    expect(sg.title).toBe('Dernière série en rest-pause');
+    expect(sg.detail).toContain('15 à 20 s');
+    expect(p.suggestions.map((x) => x.id).indexOf('intensify')).toBeLessThan(
+      p.suggestions.map((x) => x.id).indexOf('variant'),
+    );
+  });
+
+  it('machine : dégressive ; barre, gros mouvement du bas ou fatigue : aucune technique', () => {
+    const sessions = [ohp(30, 45), ohp(24, 47.5), ohp(17, 47.5), ohp(10, 47.5, 7), ohp(3, 47.5)];
+    const ids = (opts: object) =>
+      detectPlateau(sessions, 'ohp', { now: NOW, ...opts })!.suggestions.map((x) => x.id);
+    const machine = detectPlateau(sessions, 'ohp', { now: NOW, equipment: 'machine' })!;
+    expect(machine.suggestions.find((x) => x.id === 'intensify')!.title).toBe(
+      'Dernière série en dégressive',
+    );
+    expect(ids({ equipment: 'barbell' })).not.toContain('intensify');
+    expect(ids({ equipment: 'machine', lowerBody: true })).not.toContain('intensify');
+    const tired = [ohp(24, 50, 6, 9), ohp(17, 50, 6, 9.5), ohp(10, 50, 6, 9), ohp(3, 50, 6, 9)];
+    const t = detectPlateau(tired, 'ohp', { now: NOW, equipment: 'machine' })!;
+    expect(t.suggestions.map((x) => x.id)).not.toContain('intensify');
+    expect(t.suggestions.map((x) => x.id)).not.toContain('volume');
+  });
+
+  it('mini-séries rest-pause : ni dans le record ni dans le RPE moyen, technique déjà faite', () => {
+    const rp = (daysAgo: number): PlateauSession => {
+      const base = ohp(daysAgo, 22);
+      const e = base.entries[0]!;
+      return {
+        ...base,
+        entries: [
+          { ...e, sets: [...e.sets, { weightKg: 22, reps: 3, rpe: 10, kind: 'rest-pause' }] },
+        ],
+      };
+    };
+    const p = detectPlateau([rp(24), rp(17), rp(10), rp(3)], 'ohp', {
+      now: NOW,
+      equipment: 'dumbbell',
+    })!;
+    expect(p.avgRpe).toBe(8);
+    expect(p.topReps).toBe(8);
+    expect(p.suggestions.map((x) => x.id)).not.toContain('intensify');
+    expect(p.suggestions.find((x) => x.id === 'volume')!.title).toBe('Passe à 3 séries');
   });
 
   it('pas de plateau tant que la charge ou les reps montent', () => {
@@ -113,6 +163,25 @@ describe('plateauSuggestions', () => {
     const s = plateauSuggestions({ bestE1rm: 0, topKg: 0, sessions: 4, avgRpe: null }, 2.5, [12]);
     expect(s.map((x) => x.id)).toEqual(['micro-load', 'variant', 'deload']);
     expect(s[0]!.title).toBe('Ajoute un lest léger');
+  });
+
+  it('volume : seulement de 1 à 5 séries', () => {
+    const p = { bestE1rm: 60, topKg: 47.5, sessions: 4, avgRpe: 7.5 };
+    const vol = (workSets: number) =>
+      plateauSuggestions(p, 2.5, [8], { workSets }).find((x) => x.id === 'volume');
+    expect(vol(1)!.title).toBe('Passe à 2 séries');
+    expect(vol(1)!.detail).toContain('1 série de travail');
+    expect(vol(5)!.title).toBe('Passe à 6 séries');
+    expect(vol(6)).toBeUndefined();
+    expect(vol(0)).toBeUndefined();
+  });
+
+  it('poids du corps : rest-pause proposé avec le matériel connu', () => {
+    const s = plateauSuggestions({ bestE1rm: 0, topKg: 0, sessions: 4, avgRpe: 7 }, 2.5, [15], {
+      equipment: 'bodyweight',
+      workSets: 3,
+    });
+    expect(s.map((x) => x.id)).toEqual(['micro-load', 'volume', 'intensify', 'variant', 'deload']);
   });
 });
 

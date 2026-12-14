@@ -1,4 +1,4 @@
-import type { AdaptationChoix, ExerciseTarget } from '@kinetic/core';
+import type { AdaptationChoix, ExerciseTarget, SetKind } from '@kinetic/core';
 
 export type IsoDateTime = string;
 
@@ -61,8 +61,10 @@ export interface SetEntry {
   /**
    * Type de série : absent = travail. Les échauffements (« warmup ») sont exclus
    * du tonnage, des records, de l'e1RM, des statistiques et de la progression.
+   * « drop » (dégressive) et « rest-pause » : séries de travail qui ne servent
+   * jamais de référence à la montée en charge.
    */
-  kind?: 'work' | 'warmup';
+  kind?: SetKind;
   /**
    * Série chronométrée (s) : gainage, chaise, cardio… `reps` vaut alors 0 (aucun
    * tonnage ni e1RM). Absent = série en répétitions.

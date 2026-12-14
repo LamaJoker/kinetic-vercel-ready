@@ -5,7 +5,13 @@
  * séances de plus de 8 semaines ignorés. Pur, zéro I/O.
  */
 import { e1rm } from './progression.domain.js';
-import { isTimedSet, workSetsOf, type LoadedSet, type TimedFields } from './workout-sets.domain.js';
+import {
+  isIntensitySet,
+  isTimedSet,
+  workSetsOf,
+  type LoadedSet,
+  type TimedFields,
+} from './workout-sets.domain.js';
 
 type PlateauSet = LoadedSet & TimedFields & { rpe?: number };
 export interface PlateauSession {
@@ -13,7 +19,13 @@ export interface PlateauSession {
   entries: ReadonlyArray<{ exerciseId: string; sets: readonly PlateauSet[] }>;
 }
 
-export type PlateauSuggestionId = 'deload' | 'reps-range' | 'micro-load' | 'variant';
+export type PlateauSuggestionId =
+  | 'deload'
+  | 'reps-range'
+  | 'micro-load'
+  | 'volume'
+  | 'intensify'
+  | 'variant';
 
 export interface PlateauSuggestion {
   id: PlateauSuggestionId;
@@ -41,6 +53,20 @@ export interface PlateauOptions {
   incrementKg?: number;
   /** Séances sans progrès pour parler de plateau, meilleure comprise (défaut 4). */
   minSessions?: number;
+  /** Matériel de l'exercice (choix de la technique d'intensification). */
+  equipment?: string | undefined;
+  /** Squat, soulevé de terre, presse : pas de technique d'intensification. */
+  lowerBody?: boolean | undefined;
+}
+
+/** Contexte de l'exercice pour les pistes (voir `PlateauOptions`). */
+export interface PlateauProfile {
+  equipment?: string | undefined;
+  lowerBody?: boolean | undefined;
+  /** Séries de travail par séance pendant le plateau (médiane), 0 si inconnu. */
+  workSets?: number | undefined;
+  /** Dégressives ou rest-pause déjà notées pendant le plateau. */
+  usedIntensity?: boolean | undefined;
 }
 
 const DAY = 86_400_000;
@@ -64,14 +90,23 @@ export function detectPlateau(
   opts: PlateauOptions,
 ): PlateauReport | null {
   const { now, incrementKg = 2.5, minSessions = 4 } = opts;
-  const perSession: Array<{ at: string; e1: number; kg: number; reps: number; rpes: number[] }> =
-    [];
+  const perSession: Array<{
+    at: string;
+    e1: number;
+    kg: number;
+    reps: number;
+    rpes: number[];
+    count: number;
+    intensity: boolean;
+  }> = [];
   for (const s of [...sessions].sort((a, b) => a.startedAt.localeCompare(b.startedAt))) {
     const t = Date.parse(s.startedAt);
     if (!(t >= now - WINDOW_DAYS * DAY && t <= now)) continue;
-    const sets = s.entries
+    const all = s.entries
       .filter((e) => e.exerciseId === exerciseId)
       .flatMap((e) => workSetsOf(e.sets).filter((x) => !isTimedSet(x) && x.reps >= 1));
+    // Mini-séries dégressives / rest-pause : ni record, ni RPE moyen (souvent 10).
+    const sets = all.filter((x) => !isIntensitySet(x));
     if (sets.length === 0) continue;
     let e1 = 0,
       kg = -1,
@@ -81,7 +116,15 @@ export function detectPlateau(
       if (x.weightKg > kg || (x.weightKg === kg && x.reps > reps))
         [kg, reps] = [x.weightKg, x.reps];
     }
-    perSession.push({ at: s.startedAt, e1, kg, reps, rpes: sets.map((x) => Number(x.rpe)) });
+    perSession.push({
+      at: s.startedAt,
+      e1,
+      kg,
+      reps,
+      rpes: sets.map((x) => Number(x.rpe)),
+      count: sets.length,
+      intensity: sets.length < all.length,
+    });
   }
   const last = perSession.at(-1);
   if (perSession.length < minSessions || !last || Date.parse(last.at) < now - STALE_DAYS * DAY)
@@ -122,10 +165,17 @@ export function detectPlateau(
     avgRpe,
     suggestions: [],
   };
+  const counts = flat.map((s) => s.count).sort((a, b) => a - b);
   report.suggestions = plateauSuggestions(
     report,
     incrementKg,
     flat.map((s) => s.reps),
+    {
+      equipment: opts.equipment,
+      lowerBody: opts.lowerBody,
+      workSets: counts[counts.length >> 1] ?? 0,
+      usedIntensity: flat.some((s) => s.intensity),
+    },
   );
   return report;
 }
@@ -135,6 +185,7 @@ export function plateauSuggestions(
   p: Pick<PlateauReport, 'bestE1rm' | 'topKg' | 'sessions' | 'avgRpe'>,
   incrementKg = 2.5,
   topReps: readonly number[] = [],
+  profile: PlateauProfile = {},
 ): PlateauSuggestion[] {
   const inc = incrementKg > 0 ? incrementKg : 2.5;
   const loaded = p.topKg > 0;
@@ -173,6 +224,12 @@ export function plateauSuggestions(
       detail: `Tu plafonnes à ${usual} reps au poids du corps : un lest de 2,5 à 5 kg, ou une rep de plus par séance, relance la progression.`,
     });
   }
+  if (!tired) {
+    const volume = volumeSuggestion(profile.workSets ?? 0);
+    if (volume) out.push(volume);
+    const technique = intensifySuggestion(profile, loaded);
+    if (technique) out.push(technique);
+  }
   out.push({
     id: 'variant',
     title: 'Change de variante quelques semaines',
@@ -181,6 +238,51 @@ export function plateauSuggestions(
   });
   if (!tired) out.push(deload);
   return out;
+}
+
+/**
+ * +1 série par séance : le volume est le premier levier de l'hypertrophie
+ * (Schoenfeld, Ogborn & Krieger 2017, relation dose-réponse). Seulement sans
+ * fatigue notée et jusqu'à 5 séries (au-delà, le gain par série devient faible).
+ */
+function volumeSuggestion(workSets: number): PlateauSuggestion | null {
+  const n = Math.round(workSets);
+  if (!(n >= 1 && n <= 5)) return null;
+  return {
+    id: 'volume',
+    title: `Passe à ${n + 1} séries`,
+    detail: `Tu fais ${n} série${n > 1 ? 's' : ''} de travail : une de plus pendant 3 à 4 semaines, si tu récupères bien. Le volume est le premier levier de la prise de muscle.`,
+  };
+}
+
+/**
+ * Technique d'intensification sur la DERNIÈRE série, sans fatigue notée :
+ * dégressive à la machine ou à la poulie (on change la goupille en 5 s),
+ * rest-pause aux haltères, au kettlebell et au poids du corps. Jamais à la
+ * barre ni sur les gros mouvements du bas du corps (fatigue, sécurité sans
+ * pareur). Efficaces surtout pour gagner du temps à volume égal (Schoenfeld &
+ * Grgic 2018 ; Prestes et al. 2019 pour le rest-pause).
+ */
+function intensifySuggestion(profile: PlateauProfile, loaded: boolean): PlateauSuggestion | null {
+  const eq = profile.equipment ?? '';
+  if (profile.lowerBody || profile.usedIntensity || eq === 'barbell') return null;
+  const log =
+    'Note-les via « Technique » : elles comptent dans le volume, pas dans la progression.';
+  if (loaded && (eq === 'machine' || eq === 'cable')) {
+    return {
+      id: 'intensify',
+      title: 'Dernière série en dégressive',
+      detail: `Dernière série à 1 rep de l’échec, puis −20 à 25 % de charge sans repos, une ou deux fois. ${log}`,
+    };
+  }
+  if (eq === 'dumbbell' || eq === 'kettlebell' || eq === 'bodyweight') {
+    return {
+      id: 'intensify',
+      title: 'Dernière série en rest-pause',
+      detail: `Dernière série à 1 rep de l’échec, 15 à 20 s de pause, puis 2 ou 3 mini-séries à la même charge. ${log}`,
+    };
+  }
+  return null;
 }
 
 // ─── « Masquer pour cet exercice » ──────────────────────────────────────────

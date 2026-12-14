@@ -13,6 +13,10 @@ import {
   workSetsOf,
   warmupSetsOf,
   isWarmupSet,
+  intensityKindOf,
+  intensityLabel,
+  nextIntensityKind,
+  type IntensityKind,
   lastPerformance,
   lastPerformanceIndex,
   type LastAndReference,
@@ -585,6 +589,8 @@ export function seances() {
     // ─── Saisie : la dernière fois, échauffement ─────────────────────────
     /** Prochaine série saisie en échauffement (pas de repos auto, ni record). */
     draftWarmup: false,
+    /** Technique de la prochaine série (dégressive, rest-pause) ; null : série normale. */
+    draftIntensity: null as IntensityKind | null,
     /** Exercice + nombre de séries de travail pour lequel le brouillon a été pré-rempli. */
     _draftKey: '',
     /** Lecture du coach transversal (null : pas de séance en cours, ou pas encore lue). */
@@ -721,6 +727,7 @@ export function seances() {
 
     /** Ouvre la saisie sur un exercice de la séance en cours. */
     setActiveEntry(exerciseId: string): void {
+      if (exerciseId !== this.activeExerciseId) this.draftIntensity = null;
       this.activeExerciseId = exerciseId;
       this._activeSessionId = this.currentSession?.id ?? null;
     },
@@ -1980,9 +1987,11 @@ export function seances() {
       const entry = this.currentSession.entries.find((e) => e.exerciseId === exerciseId);
       if (!entry) return;
       const warmup = this.draftWarmup === true;
+      const intensity = warmup ? null : this.draftIntensity;
 
-      // ── Détecter PR AVANT d'ajouter la série (jamais sur un échauffement) ──
-      const isPr = !warmup && this.isNewPr(exerciseId, weightKg, reps);
+      // ── Détecter PR AVANT d'ajouter la série (jamais sur un échauffement ni une
+      // mini-série dégressive / rest-pause) ──
+      const isPr = !warmup && !intensity && this.isNewPr(exerciseId, weightKg, reps);
       // Pas de célébration plein écran pour la toute première série d'un
       // exercice : ce n'est pas un record battu, juste une première référence.
       const hadRecord = this.pr(exerciseId) !== null;
@@ -2003,7 +2012,7 @@ export function seances() {
                 rpe,
                 performedAt: nowIso(),
                 ...(note ? { note } : {}),
-                ...(warmup ? { kind: 'warmup' as const } : {}),
+                ...(warmup ? { kind: 'warmup' as const } : intensity ? { kind: intensity } : {}),
               },
             ]),
           };
@@ -2015,6 +2024,11 @@ export function seances() {
       this.setActiveEntry(exerciseId);
       if (warmup) {
         hapticLight(); // échauffement : ni célébration ni repos automatique
+        return;
+      }
+      if (intensity) {
+        // Dégressive / rest-pause : on enchaîne, pas de repos automatique.
+        hapticSuccess();
         return;
       }
 
@@ -2554,12 +2568,15 @@ export function seances() {
         this._plateauCacheVersion = version;
       }
       if (!this._plateauCache.has(exerciseId)) {
-        const incrementKg = this.exercises.find((e) => e.id === exerciseId)?.incrementKg;
+        const ex = this.exercises.find((e) => e.id === exerciseId);
+        const incrementKg = ex?.incrementKg;
         this._plateauCache.set(
           exerciseId,
           detectPlateau(this.sessions, exerciseId, {
             now: Date.now(),
             ...(incrementKg ? { incrementKg } : {}),
+            equipment: ex?.equipment,
+            lowerBody: isLowerBodyLift(`${exerciseId} ${ex?.name ?? ''}`),
           }),
         );
       }
@@ -3037,12 +3054,15 @@ export function seances() {
 
     /** « Série 3 », ou « Échauffement » quand la prochaine série en est un. */
     draftTitle(entry: SessionExerciseEntry): string {
-      return this.draftWarmup ? 'Échauffement' : `Série ${workSetsOf(entry.sets).length + 1}`;
+      if (this.draftWarmup) return 'Échauffement';
+      const n = `Série ${workSetsOf(entry.sets).length + 1}`;
+      return this.draftIntensity ? `${n} · ${intensityLabel(this.draftIntensity)}` : n;
     },
 
     /** Bascule la prochaine série entre échauffement et travail. */
     toggleDraftWarmup(): void {
       this.draftWarmup = !this.draftWarmup;
+      if (this.draftWarmup) this.draftIntensity = null;
       this._draftKey = '';
       this._syncDraft();
       hapticLight();
@@ -3051,6 +3071,25 @@ export function seances() {
     /** Libellé de la bascule : dit clairement ce que sera la prochaine série saisie. */
     get draftWarmupLabel(): string {
       return this.draftWarmup ? 'Saisie : échauffement ✓' : 'Saisir un échauffement';
+    },
+
+    /** Technique de la prochaine série : aucune → dégressive → rest-pause → aucune. */
+    cycleDraftIntensity(): void {
+      this.draftIntensity = nextIntensityKind(this.draftIntensity);
+      if (this.draftIntensity) this.draftWarmup = false;
+      hapticLight();
+    },
+
+    get draftIntensityLabel(): string {
+      return this.draftIntensity
+        ? `Technique : ${intensityLabel(this.draftIntensity).toLowerCase()} ✓`
+        : 'Technique';
+    },
+
+    /** « Dégr. » / « RP » à côté d'une série dégressive ou rest-pause (vide sinon). */
+    intensityTag(set: SetEntry): string {
+      const k = intensityKindOf(set);
+      return k === 'drop' ? 'Dégr.' : k === 'rest-pause' ? 'RP' : '';
     },
 
     /** « Générer la montée » : avant la première série, et pas au poids du corps. */
@@ -3435,6 +3474,7 @@ export function seances() {
       rpe: '',
       note: '',
       warmup: false,
+      intensity: null,
       timed: false,
       distanceOn: false,
       duration: '',
@@ -3445,6 +3485,8 @@ export function seances() {
       rpe: string | number;
       note: string;
       warmup: boolean;
+      /** Dégressive / rest-pause (séries en reps seulement). */
+      intensity: IntensityKind | null;
       /** Série chronométrée : durée (m:ss) et distance (« 400 m », « 2,5 km ») au lieu des reps. */
       timed: boolean;
       distanceOn: boolean;
@@ -3505,6 +3547,7 @@ export function seances() {
         rpe: fr(set.rpe),
         note: set.note ?? '',
         warmup: isWarmupSet(set),
+        intensity: intensityKindOf(set),
         timed,
         distanceOn: timed && (this.isDistance(exerciseId) || Number(set.distanceM) > 0),
         duration: Number(set.durationSec) > 0 ? formatDuration(Number(set.durationSec)) : '',
@@ -3541,6 +3584,15 @@ export function seances() {
       this.setForm.warmup = true;
     },
 
+    cycleSetFormIntensity(): void {
+      this.setForm.intensity = nextIntensityKind(this.setForm.intensity);
+    },
+
+    setFormIntensityLabel(): string {
+      const k = this.setForm.intensity;
+      return k ? `Technique : ${intensityLabel(k).toLowerCase()} ✓` : 'Technique : aucune';
+    },
+
     /** Ferme sans enregistrer (une série oubliée tout juste ajoutée est retirée). */
     closeSetEditor(): void {
       const ed = this.setEditor;
@@ -3571,6 +3623,7 @@ export function seances() {
         rpe: num(this.setForm.rpe),
         note: String(this.setForm.note ?? ''),
         warmup: this.setForm.warmup === true,
+        intensity: timed ? null : this.setForm.intensity,
         ...(timed
           ? {
               durationSec: parseDuration(this.setForm.duration),

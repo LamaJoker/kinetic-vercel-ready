@@ -13,6 +13,10 @@ import {
   workSetsOf,
   evaluateWeeklyGoals,
   entrySetsOf,
+  isIntensitySet,
+  intensityKindOf,
+  intensityLabel,
+  nextIntensityKind,
 } from '../../packages/core/src/index.js';
 
 const w = (weightKg: number, reps: number, kind?: 'warmup' | 'work') => ({
@@ -27,6 +31,54 @@ describe('séries : échauffement / travail', () => {
     expect(isWarmupSet(sets[0]!)).toBe(true);
     expect(workSetsOf(sets)).toHaveLength(2);
     expect(warmupSetsOf(sets)).toHaveLength(1);
+  });
+});
+
+describe('séries dégressives et rest-pause', () => {
+  it('séries de travail (volume, tonnage) repérées comme intensification', () => {
+    const sets = [
+      { weightKg: 60, reps: 8 },
+      { weightKg: 45, reps: 10, kind: 'drop' },
+      { weightKg: 60, reps: 3, kind: 'rest-pause' },
+      { weightKg: 20, reps: 10, kind: 'warmup' },
+    ];
+    expect(workSetsOf(sets)).toHaveLength(3);
+    expect(sets.map(isIntensitySet)).toEqual([false, true, true, false]);
+    expect(sets.map(intensityKindOf)).toEqual([null, 'drop', 'rest-pause', null]);
+    expect(intensityKindOf({ kind: 'autre' })).toBeNull();
+  });
+
+  it('libellés et cycle de saisie', () => {
+    expect(intensityLabel('drop')).toBe('Dégressive');
+    expect(intensityLabel('rest-pause')).toBe('Rest-pause');
+    expect(intensityLabel('warmup')).toBe('');
+    expect(intensityLabel(undefined)).toBe('');
+    expect(nextIntensityKind(null)).toBe('drop');
+    expect(nextIntensityKind('drop')).toBe('rest-pause');
+    expect(nextIntensityKind('rest-pause')).toBeNull();
+  });
+
+  it('tonnage hebdo : les dégressives comptent', () => {
+    const now = new Date('2026-12-16T12:00:00');
+    const st = evaluateWeeklyGoals(
+      [
+        {
+          startedAt: '2026-12-15T10:00:00',
+          endedAt: '2026-12-15T11:00:00',
+          entries: [
+            {
+              sets: [
+                { weightKg: 60, reps: 10 },
+                { weightKg: 40, reps: 10, kind: 'drop' },
+              ],
+            },
+          ],
+        },
+      ],
+      { targetSessions: 3, targetTonnageKg: 0 },
+      now,
+    );
+    expect(st.doneTonnageKg).toBe(1000);
   });
 });
 

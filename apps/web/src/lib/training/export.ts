@@ -102,7 +102,9 @@ export function buildCsvExport(
             csvCell(set.performedAt),
             Number(set.durationSec) > 0 ? String(set.durationSec) : '',
             Number(set.distanceM) > 0 ? String(set.distanceM) : '',
-            set.kind === 'warmup' ? 'warmup' : 'work',
+            set.kind === 'warmup' || set.kind === 'drop' || set.kind === 'rest-pause'
+              ? set.kind
+              : 'work',
           ].join(','),
         );
       }

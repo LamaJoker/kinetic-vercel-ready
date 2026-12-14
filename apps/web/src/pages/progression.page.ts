@@ -13,6 +13,7 @@ import { getDeps } from '../deps';
 import {
   detectPlateau,
   dismissPlateau,
+  isLowerBodyLift,
   isPlateauDismissed,
   suggestSubstitutions,
   type PlateauDismissals,
@@ -729,12 +730,15 @@ export function progression() {
         cache.map.clear();
       }
       if (!cache.map.has(exerciseId)) {
-        const incrementKg = this.exercises.find((e) => e.id === exerciseId)?.incrementKg;
+        const ex = this.exercises.find((e) => e.id === exerciseId);
+        const incrementKg = ex?.incrementKg;
         cache.map.set(
           exerciseId,
           detectPlateau(this.sessions, exerciseId, {
             now,
             ...(incrementKg ? { incrementKg } : {}),
+            equipment: ex?.equipment,
+            lowerBody: isLowerBodyLift(`${exerciseId} ${ex?.name ?? ''}`),
           }),
         );
       }

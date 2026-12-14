@@ -226,7 +226,57 @@ describe('planNextLoad : cas particuliers', () => {
     // moins que la dernière fois). Toujours une rep de plus que la dernière fois.
     const many = planNextLoad(ctx([session([s(0, 30)])]));
     expect(many).toMatchObject({ action: 'add_reps', weightKg: 0, reps: 31 });
-    expect(many.reason).toBe('Poids du corps : une rep de plus que la dernière fois.');
+    // v9.38.0 : bien au-delà de la fourchette, le coach propose un lest ou une variante.
+    expect(many.reason).toBe(
+      'Fourchette dépassée : ajoute un lest léger ou une variante plus dure.',
+    );
+    expect(many.details.join(' ')).toContain('lest de 2,5 à 5 kg');
+  });
+
+  it('poids du corps : lest suggéré dès le haut de la fourchette, rien en dessous', () => {
+    const top = planNextLoad(ctx([session([s(0, 12), s(0, 12)])], { bodyweight: true }));
+    expect(top).toMatchObject({ action: 'add_reps', weightKg: 0, reps: 13 });
+    expect(top.reason).toBe('Poids du corps : une rep de plus que la dernière fois.');
+    expect(top.details.join(' ')).toContain('lest léger (2,5 kg)');
+    const mid = planNextLoad(ctx([session([s(0, 10)])], { bodyweight: true }));
+    expect(mid.details).toEqual([]);
+    // Juste sous le seuil (max + 3) : pas encore la consigne forte.
+    const near = planNextLoad(ctx([session([s(0, 14)])], { bodyweight: true }));
+    expect(near.reason).toBe('Poids du corps : une rep de plus que la dernière fois.');
+    const far = planNextLoad(ctx([session([s(0, 15)])], { bodyweight: true }));
+    expect(far.reason).toContain('lest léger');
+  });
+
+  it('rest-pause : les mini-séries n’empêchent pas la hausse de charge', () => {
+    const sets = [
+      s(40, 12, 8),
+      s(40, 12, 9),
+      s(40, 4, 10, 'rest-pause'),
+      s(40, 3, 10, 'rest-pause'),
+    ];
+    const plan = planNextLoad(ctx([session(sets)], { equipment: 'dumbbell' }));
+    expect(plan).toMatchObject({ action: 'add_load', weightKg: 42, reps: 8 });
+    expect(plan.referenceLabel).not.toContain('× 4');
+    // Sans le marquage, les mêmes mini-séries bloqueraient la progression.
+    const unmarked = [s(40, 12, 8), s(40, 12, 9), s(40, 4, 10), s(40, 3, 10)];
+    expect(planNextLoad(ctx([session(unmarked)], { equipment: 'dumbbell' })).action).not.toBe(
+      'add_load',
+    );
+  });
+
+  it('dégressive : jamais série de tête ni échec, même plus de reps que la série lourde', () => {
+    const sets = [s(60, 10, 8), s(60, 9, 9), s(45, 14, 10, 'drop')];
+    const plan = planNextLoad(ctx([session(sets)], { equipment: 'machine' }));
+    expect(plan).toMatchObject({ action: 'add_reps', weightKg: 60, reps: 11 });
+  });
+
+  it('séance faite uniquement en dégressive : ignorée, la précédente sert de référence', () => {
+    const plan = planNextLoad(
+      ctx([session([s(50, 9, 8)], 1), session([s(30, 15, 10, 'drop')], 3)], {
+        equipment: 'machine',
+      }),
+    );
+    expect(plan).toMatchObject({ weightKg: 50, reps: 10, referenceWeightKg: 50 });
   });
 
   it('machine avec pas de 5 kg', () => {

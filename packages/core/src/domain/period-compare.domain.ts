@@ -9,7 +9,7 @@
  *
  * Pur — aucune dépendance d'E/S.
  */
-import { isWarmupSet } from './workout-sets.domain.js';
+import { isWarmupSet, type SetKind } from './workout-sets.domain.js';
 import { e1rm } from './progression.domain.js';
 
 export interface DayRange {
@@ -24,7 +24,7 @@ export type ComparePreset = 'month' | 'year' | '4w' | 'custom';
 export interface CompareSet {
   reps: number;
   weightKg: number;
-  kind?: 'work' | 'warmup';
+  kind?: SetKind;
 }
 
 export interface CompareSession {

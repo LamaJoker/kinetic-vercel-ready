@@ -89,6 +89,34 @@ describe('session-edit', () => {
     expect(back.entries[0]!.sets.every((x) => x.kind === undefined)).toBe(true);
   });
 
+  it('technique : dégressive / rest-pause gardée à l’édition, jamais sur un échauffement', () => {
+    const s = session('b', '2026-11-10T10:00:00.000Z', [set(0, 60, 8), set(1, 45, 10)]);
+    const drop = updateSessionSet(s, 'bench', 1, {
+      weightKg: 45,
+      reps: 10,
+      rpe: 10,
+      intensity: 'drop',
+    });
+    expect(drop.entries[0]!.sets[1]).toMatchObject({ weightKg: 45, kind: 'drop' });
+    const rp = updateSessionSet(drop, 'bench', 1, {
+      weightKg: 60,
+      reps: 3,
+      rpe: 10,
+      intensity: 'rest-pause',
+    });
+    expect(rp.entries[0]!.sets[1]!.kind).toBe('rest-pause');
+    const warm = updateSessionSet(rp, 'bench', 1, {
+      weightKg: 20,
+      reps: 10,
+      rpe: 6,
+      warmup: true,
+      intensity: 'drop',
+    });
+    expect(warm.entries[0]!.sets[0]!.kind).toBe('warmup');
+    const plain = updateSessionSet(rp, 'bench', 1, { weightKg: 60, reps: 3, rpe: 10 });
+    expect(plain.entries[0]!.sets[1]!.kind).toBeUndefined();
+  });
+
   it('note : nettoyée, tronquée à 200, retirée si vide', () => {
     const s = session('b', '2026-11-10T10:00:00.000Z', [set(0, 60, 8, { note: 'ancienne' })]);
     const a = updateSessionSet(s, 'bench', 0, { weightKg: 60, reps: 8, rpe: 8, note: '  ' });

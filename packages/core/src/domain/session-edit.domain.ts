@@ -6,7 +6,13 @@
  * Records, e1RM, tonnage et succès sont recalculés à la volée depuis les séances :
  * corriger une série suffit à corriger tout ce qui en dérive.
  */
-import { isTimedSet, warmupSetsOf, workSetsOf } from './workout-sets.domain.js';
+import {
+  isTimedSet,
+  warmupSetsOf,
+  workSetsOf,
+  type IntensityKind,
+  type SetKind,
+} from './workout-sets.domain.js';
 
 export interface EditableSet {
   setIndex: number;
@@ -15,7 +21,7 @@ export interface EditableSet {
   rpe: number;
   performedAt: string;
   note?: string;
-  kind?: 'work' | 'warmup';
+  kind?: SetKind;
   /** Série chronométrée (s) ; `reps` vaut alors 0. */
   durationSec?: number;
   /** Série de distance (m) ; `reps` vaut alors 0. */
@@ -35,6 +41,8 @@ export interface SetInput {
   rpe: number;
   note?: string;
   warmup?: boolean;
+  /** Dégressive ou rest-pause (ignorée pour un échauffement). */
+  intensity?: IntensityKind | null | undefined;
   /** Série chronométrée ou de distance : `reps` vaut 0 et l'un de ces champs est > 0. */
   durationSec?: number;
   distanceM?: number;
@@ -81,7 +89,11 @@ function applyInput<S extends EditableSet>(set: S, input: SetInput): S {
     ...(timed && d > 0 ? { durationSec: d } : {}),
     ...(timed && m > 0 ? { distanceM: m } : {}),
     ...(note ? { note } : {}),
-    ...(input.warmup ? { kind: 'warmup' as const } : {}),
+    ...(input.warmup
+      ? { kind: 'warmup' as const }
+      : input.intensity === 'drop' || input.intensity === 'rest-pause'
+        ? { kind: input.intensity }
+        : {}),
   } as S;
 }
 

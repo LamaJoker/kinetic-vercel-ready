@@ -419,7 +419,7 @@ interface FinisherSet {
   durationSec?: number;
   performedAt?: string;
   note?: string;
-  kind?: 'work' | 'warmup';
+  kind?: string;
 }
 
 interface FinisherEntry {

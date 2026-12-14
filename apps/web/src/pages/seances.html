@@ -1194,6 +1194,11 @@
                               >PR</span
                             >
                             <span
+                              x-show="intensityTag(s)"
+                              x-text="intensityTag(s)"
+                              class="ml-1.5 self-center text-[11px] font-bold text-kinetic-neon"
+                            ></span>
+                            <span
                               class="ml-auto whitespace-nowrap text-xs text-gray-500"
                               x-text="previousHint(entry.exerciseId, i)"
                             ></span>
@@ -1390,6 +1395,15 @@
                       :class="draftWarmup ? 'k-pill-accent' : 'k-pill bg-kinetic-raised'"
                     >
                       <span x-text="draftWarmupLabel"></span>
+                    </button>
+                    <button
+                      type="button"
+                      x-show="!draftWarmup && !isTimed(entry.exerciseId)"
+                      @click="cycleDraftIntensity()"
+                      :aria-pressed="draftIntensity ? 'true' : 'false'"
+                      :class="draftIntensity ? 'k-pill-accent' : 'k-pill bg-kinetic-raised'"
+                    >
+                      <span x-text="draftIntensityLabel"></span>
                     </button>
                   </div>
 
@@ -3337,6 +3351,14 @@
             Échauffement
           </button>
         </div>
+        <button
+          type="button"
+          x-show="!setForm.warmup && !setForm.timed"
+          class="k-pill bg-kinetic-raised mt-3"
+          :aria-pressed="setForm.intensity ? 'true' : 'false'"
+          @click="cycleSetFormIntensity()"
+          x-text="setFormIntensityLabel()"
+        ></button>
         <div class="mt-4 grid grid-cols-3 gap-2">
           <div>
             <label class="k-label" for="set-edit-kg">Charge (kg)</label>

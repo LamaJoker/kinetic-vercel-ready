@@ -17,6 +17,7 @@
  */
 import { estimatedE1rmFromRpe, loadForReps } from './rpe-chart.domain.js';
 import { loadSetsOf } from './exercise-measure.domain.js';
+import { isIntensitySet } from './workout-sets.domain.js';
 
 export interface RepRange {
   min: number;
@@ -171,9 +172,15 @@ interface Ref {
   head: ProgressionSet;
 }
 
-/** Séries de travail en charge, série de tête et séries hors back-off d'une séance. */
+/**
+ * Séries de travail en charge, série de tête et séries hors back-off d'une séance.
+ * Dégressives et rest-pause exclues : leurs mini-séries ne disent rien de la
+ * fourchette remplie ou non (sinon la charge ne monterait jamais).
+ */
 function refOf(session: ProgressionSessionInput): Ref | null {
-  const sets = loadSetsOf(session.sets).filter((s) => Number.isFinite(s.weightKg));
+  const sets = loadSetsOf(session.sets).filter(
+    (s) => Number.isFinite(s.weightKg) && !isIntensitySet(s),
+  );
   if (sets.length === 0) return null;
   let head = sets[0]!;
   for (const s of sets) {
@@ -276,8 +283,26 @@ export function planNextLoad(ctx: ProgressionContext): LoadPlan {
     referenceWeightKg: refKg,
   });
 
-  // 9. Poids du corps : une rep de plus que la dernière fois, jamais de charge proposée.
+  // 9. Poids du corps : une rep de plus que la dernière fois, jamais de charge pré-remplie.
+  // Au-delà du haut de la fourchette, les reps en plus deviennent de l'endurance :
+  // on propose un lest (ceinture, sac, gilet) ou une variante plus dure.
   if (refKg <= 0) {
+    if (head.reps >= range.max + 3) {
+      details.push(
+        `${head.reps} reps, bien au-delà de ${range.min}-${range.max} : un lest de 2,5 à 5 kg (ceinture, sac) ou une variante plus dure t’y ramène.`,
+      );
+      return plan(
+        0,
+        head.reps + 1,
+        'add_reps',
+        'Fourchette dépassée : ajoute un lest léger ou une variante plus dure.',
+      );
+    }
+    if (head.reps >= range.max) {
+      details.push(
+        `Haut de la fourchette atteint : dès que possible, un lest léger (2,5 kg) et retour à ${range.min} reps.`,
+      );
+    }
     return plan(
       0,
       head.reps + 1,

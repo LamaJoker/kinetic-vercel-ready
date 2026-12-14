@@ -9,7 +9,22 @@
  */
 import { calculatePlates } from './plate-calculator.domain.js';
 
-export type SetKind = 'work' | 'warmup';
+export type SetKind = 'work' | 'warmup' | IntensityKind;
+
+/**
+ * Techniques d'intensification notées sur la série : dégressive (charge baissée
+ * sans repos) et rest-pause (mini-séries à la même charge après 15-20 s). Ce sont
+ * des séries de travail (volume, tonnage, records) mais jamais une référence de
+ * progression : des mini-séries de 3-4 reps ne sont pas des séries ratées.
+ */
+export type IntensityKind = 'drop' | 'rest-pause';
+
+export const INTENSITY_KINDS: readonly IntensityKind[] = ['drop', 'rest-pause'];
+
+const INTENSITY_LABELS: Record<IntensityKind, string> = {
+  drop: 'Dégressive',
+  'rest-pause': 'Rest-pause',
+};
 
 export interface KindedSet {
   kind?: SetKind | (string & {}) | undefined;
@@ -22,6 +37,28 @@ export interface LoadedSet extends KindedSet {
 
 export function isWarmupSet(set: KindedSet): boolean {
   return set.kind === 'warmup';
+}
+
+/** Série dégressive ou rest-pause (voir `IntensityKind`). */
+export function isIntensitySet(set: KindedSet): boolean {
+  return set.kind === 'drop' || set.kind === 'rest-pause';
+}
+
+/** Type d'intensification de la série, ou null. */
+export function intensityKindOf(set: KindedSet): IntensityKind | null {
+  return isIntensitySet(set) ? (set.kind as IntensityKind) : null;
+}
+
+/** « Dégressive », « Rest-pause » ; vide pour une série normale. */
+export function intensityLabel(kind: string | null | undefined): string {
+  return kind === 'drop' || kind === 'rest-pause' ? INTENSITY_LABELS[kind] : '';
+}
+
+/** Cycle de saisie : aucune → dégressive → rest-pause → aucune. */
+export function nextIntensityKind(kind: IntensityKind | null | undefined): IntensityKind | null {
+  if (kind === 'drop') return 'rest-pause';
+  if (kind === 'rest-pause') return null;
+  return 'drop';
 }
 
 /** Série mesurée en durée et/ou distance (gainage, farmer walk, cardio). */
