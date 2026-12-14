@@ -100,6 +100,11 @@ import {
   sessionType,
   takeFromGroups,
   templateFacets,
+  templateProgress,
+  templateSummary,
+  metricValue,
+  type TemplateMetric,
+  type TemplatePeriod,
   templateIndex,
   filterByTemplate,
   type HistoryGrouping,
@@ -134,6 +139,7 @@ import {
   type CoachWhy,
   type Synthese,
 } from '@kinetic/core';
+import { lineChart } from '../lib/line-chart';
 import { UuidGenerator } from '@kinetic/adapters-web';
 import { getDeps } from '../deps';
 import { openTemplateEditor } from '../lib/training/template-editor-nav';
@@ -1475,6 +1481,7 @@ export function seances() {
       menu.show([
         { label: 'Modifier', icon: 'edit', run: () => this.editTemplate(id) },
         { label: 'Dupliquer', icon: 'copy', run: () => this.duplicateTemplate(id) },
+        { label: 'Évolution', icon: 'chart', run: () => this.showTemplateProgress(id) },
         {
           label: 'Supprimer',
           icon: 'trash',
@@ -3255,6 +3262,163 @@ export function seances() {
       } catch {
         /* stockage indisponible : choix gardé pour cette visite */
       }
+    },
+
+    // ─── Évolution du modèle filtré : force, volume, reps, RPE ──────────────
+
+    tplMetric: 'strength' as TemplateMetric,
+    tplPeriod: 'all' as TemplatePeriod,
+    tplMetrics: [
+      { key: 'strength', label: 'Force' },
+      { key: 'volume', label: 'Volume' },
+      { key: 'reps', label: 'Reps' },
+      { key: 'rpe', label: 'RPE' },
+    ] as const,
+    tplPeriods: [
+      { key: '3m', label: '3 mois' },
+      { key: '6m', label: '6 mois' },
+      { key: '12m', label: '1 an' },
+      { key: 'all', label: 'Tout' },
+    ] as const,
+
+    /** Carte affichée quand l'historique est filtré sur un modèle. */
+    tplShown(): boolean {
+      return this.historyFilterKey() !== HISTORY_ALL;
+    },
+
+    _tplData() {
+      const list = this.historyFiltered();
+      const period = this.tplPeriod;
+      return records.get('tpl:progress', [list, period], () => templateProgress(list, period));
+    },
+
+    tplTitle(): string {
+      const f = this.historyFacets().find((x) => x.key === this.historyFilterKey());
+      return f ? `Évolution · ${f.text.replace(/ · \d+$/, '')}` : 'Évolution';
+    },
+
+    setTplMetric(key: TemplateMetric): void {
+      this.tplMetric = key;
+      hapticLight();
+    },
+
+    tplMetricPressed(key: string): string {
+      return this.tplMetric === key ? 'true' : 'false';
+    },
+
+    setTplPeriod(key: TemplatePeriod): void {
+      this.tplPeriod = key;
+      hapticLight();
+    },
+
+    tplPeriodPressed(key: string): string {
+      return this.tplPeriod === key ? 'true' : 'false';
+    },
+
+    /** « +12 % », « +0,4 » (RPE, points), « — » sous 2 séances. */
+    tplHeadline(): string {
+      const sum = templateSummary(this._tplData().points, this.tplMetric);
+      if (!sum) return '—';
+      const v = sum.delta;
+      const n = `${v > 0 ? '+' : v < 0 ? '−' : ''}${String(Math.abs(v)).replace('.', ',')}`;
+      return this.tplMetric === 'rpe' ? n : `${n} %`;
+    },
+
+    /** Couleur du bilan : progrès en vert, recul en rouge (RPE : neutre). */
+    tplTrend(): string {
+      const sum = templateSummary(this._tplData().points, this.tplMetric);
+      if (!sum || this.tplMetric === 'rpe' || Math.abs(sum.delta) < 1) return 'text-gray-400';
+      return sum.delta > 0 ? 'text-kinetic-teal' : 'text-kinetic-electric';
+    },
+
+    tplNote(): string {
+      const sum = templateSummary(this._tplData().points, this.tplMetric);
+      if (!sum) return 'Encore une séance de ce modèle sur la période pour voir ton évolution.';
+      const what = {
+        strength: 'Force estimée (e1RM) à exercices égaux',
+        volume: 'Volume (kg × reps)',
+        reps: 'Répétitions totales',
+        rpe: 'RPE moyen (plus bas à charge égale = plus facile)',
+      }[this.tplMetric];
+      const span =
+        sum.span > 1
+          ? `${sum.span} dernières séances vs ${sum.span} premières`
+          : 'dernière séance vs première';
+      return `${what} : ${span}, sur ${sum.count} séances.`;
+    },
+
+    _tplChart() {
+      const points = this._tplData().points;
+      const metric = this.tplMetric;
+      return records.get('tpl:chart', [points, metric], () => {
+        const unit = (v: number): string => {
+          const n = loc(String(Math.round(v * 10) / 10));
+          if (metric === 'strength') return `${v > 0 ? '+' : ''}${n} %`;
+          if (metric === 'volume') return `${loc(String(Math.round(v)))} kg`;
+          return metric === 'rpe' ? `RPE ${n}` : `${n} reps`;
+        };
+        const pts = points.flatMap((p) => {
+          const y = metricValue(p, metric);
+          return y === null
+            ? []
+            : [
+                {
+                  x: Date.parse(p.startedAt),
+                  y,
+                  label: `${this.dateDay(p.startedAt)} ${this.dateMonth(p.startedAt)}`,
+                  value: unit(y),
+                },
+              ];
+        });
+        const tick = (v: number): string =>
+          metric === 'volume' && v >= 1000
+            ? `${loc(String(Math.round(v / 100) / 10))} t`
+            : loc(String(Math.round(v * 10) / 10));
+        return lineChart(pts, tick);
+      });
+    },
+
+    tplSvg(): string {
+      return this._tplChart().svg;
+    },
+
+    tplScrub() {
+      return this._tplChart().scrub;
+    },
+
+    /** « Développé couché · 60 × 8 → 67,5 × 8 · +12 % » (2 séances au moins). */
+    tplExercises(): Array<{ id: string; name: string; text: string; cls: string }> {
+      const set = (s: { weightKg: number; reps: number }): string =>
+        s.weightKg > 0 ? `${loc(String(s.weightKg))} × ${s.reps}` : `${s.reps} reps`;
+      return this._tplData().exercises.map((e) => ({
+        id: e.exerciseId,
+        name: this.exerciseName(e.exerciseId),
+        text: `${set(e.first)} → ${set(e.last)} · ${e.deltaPct > 0 ? '+' : e.deltaPct < 0 ? '−' : ''}${loc(String(Math.abs(e.deltaPct)))} %`,
+        cls:
+          e.deltaPct >= 1
+            ? 'text-kinetic-teal'
+            : e.deltaPct <= -1
+              ? 'text-kinetic-electric'
+              : 'text-gray-400',
+      }));
+    },
+
+    /** Menu d'un modèle › « Évolution » : historique filtré sur lui, carte à l'écran. */
+    showTemplateProgress(templateId: string): void {
+      this.showTemplates = false;
+      this.historyFilter = `t:${templateId}`;
+      this.historyShown = HISTORY_PAGE;
+      this._saveHistoryPrefs();
+      if (!this.tplShown()) {
+        notify('info', 'Aucune séance faite avec ce modèle pour l’instant.');
+        return;
+      }
+      _afterShow(() => {
+        document.getElementById('template-progress')?.scrollIntoView({
+          behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+          block: 'start',
+        });
+      });
     },
 
     /** Séances du filtre, de la plus récente à la plus ancienne (liste et calendrier). */

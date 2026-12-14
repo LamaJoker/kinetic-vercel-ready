@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-14** (v9.38.0).
+> livrées et dépassées). Dernière vérification : **2026-12-14** (v9.39.0).
 
 ## Livré de v9.28 à v9.37
 
@@ -73,6 +73,11 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
   série selon le matériel (dégressive machine/poulie, rest-pause haltères/kettlebell/poids
   du corps ; jamais à la barre ni sur squat/soulevé/presse) ; poids du corps : lest ou
   variante proposés au-delà de la fourchette.
+- ✅ **v9.39.0 — Évolution d'un modèle** (demande d'un bêta-testeur) : Séances › Historique
+  filtré sur un modèle (ou menu du modèle › « Évolution ») : courbe par séance de la force
+  (e1RM à exercices égaux, en % depuis la première séance de la période), du volume, des
+  reps et du RPE moyen ; bilan des 3 dernières séances contre les 3 premières ; périodes
+  3 mois / 6 mois / 1 an / tout ; détail par exercice (meilleure série, avant → après).
 
 ## À venir
 

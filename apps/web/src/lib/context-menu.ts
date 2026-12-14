@@ -25,7 +25,15 @@ import { prefersReducedMotion } from './nav-motion';
 export const LONG_PRESS_MS = 450;
 export const LONG_PRESS_SLOP_PX = 10;
 
-export type ContextMenuIcon = 'copy' | 'share' | 'trash' | 'edit' | 'play' | 'plus' | 'link';
+export type ContextMenuIcon =
+  | 'copy'
+  | 'share'
+  | 'trash'
+  | 'edit'
+  | 'play'
+  | 'plus'
+  | 'link'
+  | 'chart';
 
 export type ContextMenuAction = {
   label: string;
@@ -133,6 +141,7 @@ const ICONS: Record<ContextMenuIcon, string> = {
   edit: '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
   play: '<path d="M7 4.5v15l12-7.5-12-7.5Z"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  chart: '<path d="M4 20h16M5 16l4.5-5 4 3L19 7"/>',
   link: '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>',
 };
 

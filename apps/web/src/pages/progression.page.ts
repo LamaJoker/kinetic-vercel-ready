@@ -64,38 +64,12 @@ import { loadExercises, loadSessions, loadTemplates } from '../lib/training/stor
 import { estimateE1rmKg } from '../lib/training/rpe';
 import { loadMuscleMap, loadStrengthGoals } from '../lib/lazy-component';
 import type { ScrubData } from '../lib/chart-scrub';
+import { forceChartGeometry } from '../lib/line-chart';
 import { notify } from '../lib/notify';
 
 type Tab = 'force' | 'volume' | 'muscles' | 'records' | 'heatmap' | 'compare';
 
-/** Géométrie de la courbe e1RM (viewBox 320 × 172), partagée par le tracé et le parcours au doigt. */
-export function forceChartGeometry(pts: ReadonlyArray<{ x: number; y: number }>) {
-  const W = 320,
-    H = 172,
-    padL = 4,
-    padR = 38,
-    padT = 10,
-    padB = 22;
-  const minX = pts[0]?.x ?? 0,
-    maxX = pts.at(-1)?.x ?? 0;
-  const ys = pts.map((p) => p.y);
-  const rawMin = Math.min(...ys),
-    rawMax = Math.max(...ys);
-  // Graduations « rondes » : pas de 1, 2, 2,5 ou 5 × 10^n, 3 intervalles.
-  const span = Math.max(1, rawMax - rawMin);
-  const rough = span / 3;
-  const mag = Math.pow(10, Math.floor(Math.log10(rough)));
-  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= rough) ?? 10 * mag;
-  const minY = Math.floor(rawMin / step) * step;
-  const maxY = Math.max(minY + step, Math.ceil(rawMax / step) * step);
-  const dx = Math.max(1, maxX - minX),
-    dy = maxY - minY;
-  const plotW = W - padL - padR,
-    plotH = H - padT - padB;
-  const sx = (x: number) => padL + ((x - minX) / dx) * plotW;
-  const sy = (y: number) => padT + plotH - ((y - minY) / dy) * plotH;
-  return { W, H, padL, padR, padT, padB, plotH, rawMax, step, minY, maxY, sx, sy, ys };
-}
+export { forceChartGeometry };
 
 const statId = (st: ExerciseStats): string => st.exerciseId;
 

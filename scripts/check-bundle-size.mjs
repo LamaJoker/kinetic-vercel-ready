@@ -201,7 +201,12 @@ export const BUDGETS = {
   // retirés avec leur code (kinetic-core −127, stores −19 ; JS initial −145 o). Le mesuré
   // dépassait encore ce plafond de 3 795 o : relevé à 470 KiB (accord explicite de
   // l'utilisateur, décembre 2026) pour les lots 2 et 3 du coach, avec ~300 o d'écart CI.
-  totalJsGzip: 470 * 1024,
+  // Puis relevé de 470 à 474 KiB (accord explicite de l'utilisateur, décembre 2026) pour
+  // l'« Évolution du modèle » (v9.39.0, demande d'un bêta-testeur) : dépassement réel de
+  // 2 605 o (483 885 o en local) — core-template-progress ≈ 1 000 o (calcul force / volume /
+  // reps / RPE, bilan), lib/line-chart (courbe partagée avec Progression), seances.page
+  // (carte, menu « Évolution »). Marge gardée pour l'écart CI (~300 o).
+  totalJsGzip: 474 * 1024,
   // Gabarits de pages (.txt) : relevé de 100 à 120 KiB en décembre 2026 (accord explicite
   // de l'utilisateur) pour les pages Amis / Ami et la section « Amis et partage » du Profil
   // (~6,6 KiB gzip) ; téléchargés à l'affichage, hors démarrage. Avant : 98,6 / 100.
@@ -211,7 +216,10 @@ export const BUDGETS = {
   // maintenant », « Supprimer la clé », guide repliable), Récupération −23 o (lignes de la
   // carte en x-for). Après allègement : textes (web, confidentialité, guide) et alertes
   // fusionnées passés dans le JS (−92 o).
-  totalTemplatesGzip: 121 * 1024,
+  // Puis relevé de 121 à 122 KiB (accord explicite de l'utilisateur, décembre 2026) pour la
+  // carte « Évolution » de Séances › Historique (dépassement réel : 124 073 o pour 123 904) :
+  // titre, mesures, bilan, courbe, périodes et détail par exercice, en x-for.
+  totalTemplatesGzip: 122 * 1024,
   totalCssGzip: 30 * 1024, // 30 KiB gzip pour tout le CSS
 };
 

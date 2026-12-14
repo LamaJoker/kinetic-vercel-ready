@@ -101,6 +101,7 @@ export * from './domain/session-share-card.domain.js';
 export * from './domain/week-plan.domain.js';
 export * from './domain/strength-goals.domain.js';
 export * from './domain/plateau.domain.js';
+export * from './domain/template-progress.domain.js';
 export * from './domain/strength-tools.domain.js';
 export * from './domain/period-compare.domain.js';
 export * from './domain/wellness.domain.js';

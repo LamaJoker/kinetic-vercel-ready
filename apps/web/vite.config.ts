@@ -347,6 +347,7 @@ export const LAZY_CORE_MODULES = [
   'domain/week-plan.domain', // semaine qui s'adapte (Programme, accueil si programme suivi)
   'domain/strength-goals.domain', // objectifs de force (Progression, accueil, Séances)
   'domain/plateau.domain', // alerte de stagnation (Séances, Progression)
+  'domain/template-progress.domain', // évolution d'un modèle (Séances › Historique)
   'domain/strength-tools.domain', // calculateurs 1RM / % / RPE (page Outils)
   'domain/period-compare.domain', // comparer deux périodes (Progression)
   'domain/wellness.domain', // forme du jour, eau (accueil, Récupération, Séances)
