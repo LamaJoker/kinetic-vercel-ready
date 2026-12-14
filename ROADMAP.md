@@ -8,9 +8,9 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-08** (v9.35.0).
+> livrées et dépassées). Dernière vérification : **2026-12-14** (v9.37.0).
 
-## Livré de v9.28 à v9.35
+## Livré de v9.28 à v9.37
 
 Vérifié dans le journal git, `PRODUCT.md` et le code :
 
@@ -35,6 +35,10 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
   calories, sommeil par phases) et clé API Personal Garmin (Body Battery, stress, VFC ;
   iPhone et Android). Priorité Garmin > Health Connect > Santé, saisies à la main jamais
   remplacées. Voir `docs/android.md`.
+- ✅ **v9.35.1 et v9.35.2 — Retours bêta** : modifier un exercice perso depuis un modèle ou
+  une séance sans perdre sa progression ; une série seulement égale au record n'est plus un
+  PR ; « Préc. », « Dernière fois » et le pré-remplissage reprennent la dernière séance du
+  MÊME modèle (le skull crusher du Push ne reprend plus celui d'Épaules-bras).
 - ✅ **v9.36 — Coach transversal** : « Adapter la séance ? » sur Séances (lot 2) ; ligne du
   coach sur l'accueil et carte « Lecture croisée » sur Récupération, chaque famille avec sa
   nature (mesure, déclaration, interprétation), sa source et sa fiabilité, « Pourquoi ? »
@@ -48,8 +52,10 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
 
 ## À venir
 
-- **Coach transversal** (lots 1 à 3 livrés en v9.36, suite à venir) : croiser entraînement, poids, sommeil, FC,
-  VFC, Body Battery et nutrition dans une même lecture. Chaque élément dit sa nature :
+- **Coach transversal — suite** (lots 1 à 3 livrés en v9.36) : affiner les seuils avec
+  l'usage réel des bêta-testeurs, et décider du contenu du palier « Coach Avancé » (niveau 3),
+  qui ne débloque plus rien depuis le retrait de la note de périodisation. Principe inchangé :
+  croiser entraînement, poids, sommeil, FC, VFC, Body Battery et nutrition dans une même lecture. Chaque élément dit sa nature :
   **mesure** (montre, balance), **déclaration** (saisie, ressenti) ou **interprétation**
   (déduite par Kinetic). Des repères et des pistes, **jamais de diagnostic**.
 
@@ -145,7 +151,7 @@ réduisant volume ET intensité). Les gaps identifiés sont désormais comblés 
 - **Profil public hébergé** (au-delà du token `workout-share`/`profile-share`
   déjà codé). **M.**
 - ~~**Health sync réel**~~ ✅ **livré** : Health Connect, Apple Santé via
-  Raccourcis (v9.34), Garmin (v9.35). Suite : coach transversal (voir « À venir »).
+  Raccourcis (v9.34), Garmin (v9.35). Croisées par le coach transversal (v9.36).
 - ~~**Scanner code-barres nutrition** (OpenFoodFacts)~~ ✅ **livré 2026-06-18** :
   `openfoodfacts.domain.ts` (parseur pur — normalise les données crowdsourcées :
   kcal/kJ/Atwater, marques, portions) + `lib/openfoodfacts.ts` (fetch) + méthode
