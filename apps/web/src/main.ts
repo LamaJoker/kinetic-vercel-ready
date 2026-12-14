@@ -153,6 +153,23 @@ Alpine.store('rewards', rewardsStore());
 Alpine.store('nutrition', nutritionStore());
 Alpine.store('goals', goalsStore());
 Alpine.store('achievements', achievementsStore());
+// Autre compte ou synchro d'un autre appareil : ces stores sont relus (lib/store-refresh.ts).
+// Chargé après la première image ; une base changée avant (démarrage par un lien de
+// connexion) est notée dès maintenant et rattrapée à l'installation.
+let depsChangedEarly = false;
+const noteDepsChanged = (): void => {
+  depsChangedEarly = true;
+};
+window.addEventListener(STORAGE_KEYS.EVENT_DEPS_READY, noteDepsChanged);
+afterFirstRender(() => {
+  import('./lib/store-refresh')
+    .then(({ installStoreRefresh }) => {
+      window.removeEventListener(STORAGE_KEYS.EVENT_DEPS_READY, noteDepsChanged);
+      const refreshAll = installStoreRefresh(window, (name) => Alpine.store(name));
+      if (depsChangedEarly) refreshAll();
+    })
+    .catch(() => null);
+});
 
 // ─── Composants Alpine ───────────────────────────────────────
 // Seuls ceux du shell (index.html) sont ici. Ceux des pages sont chargés à la

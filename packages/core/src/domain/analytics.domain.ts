@@ -59,9 +59,28 @@ export interface PersonalRecord {
 
 // ─── Helpers dates ───────────────────────────────────────────────────────────
 
-/** ISO week label "YYYY-Www". Implémentation basée sur jeudi de la semaine. */
+/**
+ * Jour LOCAL « AAAA-MM-JJ » d'un horodatage (les séances sont enregistrées en UTC :
+ * `iso.slice(0, 10)` donnerait la veille pour une séance faite entre minuit et 1–2 h
+ * en France). Un jour seul (« 2026-01-05 ») est gardé tel quel. '' si illisible.
+ */
+export function isoLocalDay(iso: string): string {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+  const t = Date.parse(iso);
+  if (!Number.isFinite(t)) return '';
+  const d = new Date(t);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+/**
+ * ISO week label "YYYY-Www" du jour LOCAL de `iso` (une séance du lundi 0 h 30 compte
+ * dans sa semaine, pas dans la précédente). Implémentation basée sur jeudi de la semaine.
+ */
 export function toIsoWeek(iso: string): string {
-  const d = new Date(iso);
+  const local = isoLocalDay(iso);
+  const [y, m, dd] = local.split('-').map(Number) as [number, number, number];
+  const d = local ? new Date(Date.UTC(y, m - 1, dd)) : new Date(Number.NaN);
   const day = (d.getUTCDay() + 6) % 7; // lundi=0
   d.setUTCDate(d.getUTCDate() - day + 3); // jeudi de la semaine courante
   const firstThursday = new Date(Date.UTC(d.getUTCFullYear(), 0, 4));
@@ -173,7 +192,7 @@ export function consistencyScore(sets: readonly AnalyticsSet[], weeks: number = 
   let hits = 0;
   for (let i = 0; i < weeks; i++) {
     const d = new Date(now);
-    d.setUTCDate(d.getUTCDate() - i * 7);
+    d.setDate(d.getDate() - i * 7); // jours locaux : pas de glissement au changement d'heure
     if (active.has(toIsoWeek(d.toISOString()))) hits += 1;
   }
   return Math.round((hits / weeks) * 100);

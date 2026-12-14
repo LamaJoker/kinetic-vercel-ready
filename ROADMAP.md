@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-14** (v9.37.1).
+> livrées et dépassées). Dernière vérification : **2026-12-14** (v9.37.2).
 
 ## Livré de v9.28 à v9.37
 
@@ -55,6 +55,13 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
   total annoncé, même cible à l'inscription et dans Nutrition ; titres des tâches perso
   gardés en texte brut (« & » ne s'affiche plus « &amp; ») ; OpenFoodFacts autorisé par la
   CSP web ; code mort (CSP et limite de débit côté client) retiré.
+- ✅ **v9.37.2 — Fiabilité, robustesse, ergonomie** : jours et semaines comptés en heure
+  locale (une séance à 0 h 30 n'est plus rangée la veille, ni un lundi 0 h 30 dans la
+  semaine d'avant : heatmap, série record, bilan de la semaine, séance de référence) ;
+  sauvegarde JSON nettoyée à l'import (date illisible ignorée, nombres en texte relus,
+  jamais de « NaN kg ») ; XP, routine, nutrition et récompenses relus après un changement
+  de compte sans rechargement et après une synchro d'un autre appareil ; Récup › Routine :
+  les tâches du jour avant les lectures (Forme, Lecture croisée, santé).
 
 ## À venir
 
@@ -68,6 +75,9 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
   pas sur chaque geste. Avant de présenter la bibliothèque comme « validée », la faire relire
   par un kinésithérapeute (choix, consignes, dose, contre-indications) et tracer qui a
   validé quoi et quand. Aujourd'hui l'app la présente comme contenu éducatif.
+- **Accueil plus court** : 15 cartes à la suite (~4 écrans sur iPhone). Pistes : fusionner
+  « Cette semaine » et « Objectifs semaine » (deux compteurs de séances), aligner l'objectif
+  hebdomadaire (3) sur le programme (4 séances), regrouper les raccourcis. À décider.
 - **CSP** : `style-src 'unsafe-inline'` reste nécessaire (76 attributs `style` et 65
   `:style` Alpine) ; risque faible tant que `script-src` est `'self'` seul. L'app native
   (Capacitor) n'a pas de CSP : en ajouter une demande de recenser les hôtes appelés en natif.

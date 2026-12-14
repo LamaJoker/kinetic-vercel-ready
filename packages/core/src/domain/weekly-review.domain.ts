@@ -13,6 +13,7 @@ import {
   type AnalyticsSet,
   type PersonalRecord,
   toIsoWeek,
+  isoLocalDay,
   detectPRs,
 } from './analytics.domain.js';
 
@@ -101,7 +102,7 @@ export function buildWeeklyReview(
     totalSets: weekSets.length,
     totalReps: weekSets.reduce((sum, s) => sum + s.reps, 0),
     sessions: uniqueCount(weekSets, (s) => s.sessionId),
-    trainingDays: uniqueCount(weekSets, (s) => s.performedAt.slice(0, 10)),
+    trainingDays: uniqueCount(weekSets, (s) => isoLocalDay(s.performedAt)),
     exercises: uniqueCount(weekSets, (s) => s.exerciseId),
     prs,
     prCount: prs.length,

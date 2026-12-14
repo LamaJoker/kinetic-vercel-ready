@@ -116,13 +116,22 @@ const DELOAD_WINDOW_MS = 14 * 24 * 60 * 60 * 1_000;
  *
  * Le dernier set loggé est souvent un back-off ou un échauffement et sous-estime
  * la vraie capacité du jour. On prend plutôt le *meilleur* set (e1RM RPE-aware)
- * de la séance la plus récente, les sets étant groupés par jour calendaire (UTC).
+ * de la séance la plus récente, les sets étant groupés par jour calendaire LOCAL
+ * (une séance faite à 0 h 30 heure de Paris n'est plus rangée avec celle de la veille,
+ * ce que faisait le découpage UTC).
  * Pour un historique à un set par séance, c'est exactement le dernier set.
  */
+function localDay(iso: string): string {
+  const t = Date.parse(iso);
+  if (!Number.isFinite(t)) return iso.slice(0, 10);
+  const d = new Date(t);
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+}
+
 function referenceSet(history: readonly PerformedSet[]): PerformedSet {
   const last = history[history.length - 1]!;
-  const lastDay = last.at.slice(0, 10); // YYYY-MM-DD
-  const sameSession = history.filter((s) => s.at.slice(0, 10) === lastDay);
+  const lastDay = localDay(last.at);
+  const sameSession = history.filter((s) => localDay(s.at) === lastDay);
   return (pickTopSet(sameSession) as PerformedSet | null) ?? last;
 }
 

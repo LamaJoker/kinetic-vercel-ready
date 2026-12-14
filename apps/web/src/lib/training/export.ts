@@ -12,6 +12,7 @@ import { Share } from '@capacitor/share';
 import type { WorkoutSession, Exercise } from './types';
 import { LOCAL_SCHEMA_VERSION } from '../schema-version';
 import { notify } from '../notify';
+import { localDayKey } from '../derived-cache';
 
 export interface ExportBundle {
   version: 1 | 2;
@@ -195,7 +196,7 @@ export async function exportAsJson(
   data?: Record<string, unknown>,
 ): Promise<void> {
   const content = buildJsonExport(sessions, exercises, data);
-  const stamp = new Date().toISOString().slice(0, 10);
+  const stamp = localDayKey();
   const name = data ? `kinetic-sauvegarde-${stamp}.json` : `kinetic-export-${stamp}.json`;
   await downloadOrShare(content, name, 'application/json');
 }
@@ -205,7 +206,7 @@ export async function exportAsCsv(
   exercises: readonly Exercise[],
 ): Promise<void> {
   const content = buildCsvExport(sessions, exercises);
-  const stamp = new Date().toISOString().slice(0, 10);
+  const stamp = localDayKey();
   await downloadOrShare(content, `kinetic-export-${stamp}.csv`, 'text/csv;charset=utf-8;');
 }
 

@@ -4,6 +4,7 @@ import { rawOf } from '../lib/reactive-raw';
 import {
   STORAGE_KEYS,
   defaultRecapPeriod,
+  isoLocalDay,
   muscleOptionLabel,
   recapLabel,
   recapOf,
@@ -888,7 +889,8 @@ export function progression() {
       // Compter les séances par date ISO (YYYY-MM-DD)
       const byDate = new Map<string, number>();
       for (const s of this.sessions) {
-        const iso = s.startedAt.slice(0, 10);
+        // Jour LOCAL : startedAt est en UTC (une séance à 0 h 30 tombait la veille).
+        const iso = isoLocalDay(s.startedAt);
         byDate.set(iso, (byDate.get(iso) ?? 0) + 1);
       }
 
@@ -909,7 +911,9 @@ export function progression() {
         for (let d = 0; d < 7; d++) {
           const cell = new Date(weekStart);
           cell.setDate(weekStart.getDate() + w * 7 + d);
-          const iso = cell.toISOString().slice(0, 10);
+          // Jour local de la case (toISOString décalait toute la grille d'un jour
+          // quand la page était ouverte entre minuit et 1–2 h).
+          const iso = localDayKey(cell);
           const count = byDate.get(iso) ?? 0;
           const isFuture = cell > today;
           days.push({
@@ -941,7 +945,9 @@ export function progression() {
 
     get longestStreak(): number {
       if (this.sessions.length === 0) return 0;
-      const dates = [...new Set(this.sessions.map((s) => s.startedAt.slice(0, 10)))].sort();
+      const dates = [...new Set(this.sessions.map((s) => isoLocalDay(s.startedAt)))]
+        .filter(Boolean)
+        .sort();
       let best = 1,
         cur = 1;
       for (let i = 1; i < dates.length; i++) {

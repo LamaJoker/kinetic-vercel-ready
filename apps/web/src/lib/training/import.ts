@@ -81,7 +81,7 @@ export function parseKineticJson(content: string): ImportBundle {
   const exportedAt: unknown = data?.exportedAt;
   const schemaVersion: unknown = data?.schemaVersion;
   return {
-    sessions: sessions.filter(isValidSession),
+    sessions: sessions.map(sanitizeSession).filter((x: WorkoutSession | null) => x !== null),
     exercises: exercises.filter(isValidExercise),
     createdExercises: [],
     ...(hasData ? { data: extra as Record<string, unknown> } : {}),
@@ -97,10 +97,69 @@ function isValidSession(value: unknown): value is WorkoutSession {
   const v = value as Record<string, unknown>;
   return (
     typeof v.id === 'string' &&
+    v.id !== '' &&
     typeof v.name === 'string' &&
     typeof v.startedAt === 'string' &&
+    Number.isFinite(Date.parse(v.startedAt)) &&
     Array.isArray(v.entries)
   );
+}
+
+/** Nombre ≥ 0 lu d'une sauvegarde (« 80 » texte accepté), sinon `fallback`. */
+function nonNegative(value: unknown, fallback: number): number {
+  const n = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
+  return typeof n === 'number' && Number.isFinite(n) && n >= 0 ? n : fallback;
+}
+
+/**
+ * Séance d'une sauvegarde JSON, nettoyée avant d'être écrite : une sauvegarde éditée
+ * à la main ou abîmée ne doit pas faire apparaître « NaN kg » dans les totaux. Date de
+ * début illisible → séance ignorée ; fin illisible → retirée ; série non objet ou
+ * exercice sans identifiant → ignorés ; nombres illisibles ou négatifs → 0
+ * (RPE 0 = non saisie, comme à la saisie ; plafonnée à 10).
+ * Les champs inconnus sont gardés tels quels (compatibilité avec les versions futures).
+ */
+function sanitizeSession(value: unknown): WorkoutSession | null {
+  if (!isValidSession(value)) return null;
+  const session = { ...value } as WorkoutSession & Record<string, unknown>;
+  if (session.endedAt !== undefined && !Number.isFinite(Date.parse(String(session.endedAt))))
+    delete session.endedAt;
+  const entries = (value.entries as unknown[]).filter(
+    (e): e is Record<string, unknown> =>
+      !!e &&
+      typeof e === 'object' &&
+      typeof (e as Record<string, unknown>)['exerciseId'] === 'string' &&
+      (e as Record<string, unknown>)['exerciseId'] !== '',
+  );
+  session.entries = entries.map((e) => {
+    const sets = (Array.isArray(e['sets']) ? (e['sets'] as unknown[]) : []).filter(
+      (x): x is Record<string, unknown> => !!x && typeof x === 'object',
+    );
+    return {
+      ...e,
+      sets: sets.map((x, i) => {
+        const set: Record<string, unknown> = {
+          ...x,
+          setIndex: nonNegative(x['setIndex'], i),
+          reps: Math.round(nonNegative(x['reps'], 0)),
+          weightKg: nonNegative(x['weightKg'], 0),
+          rpe: Math.min(10, nonNegative(x['rpe'], 0)), // 0 = RPE non saisie
+          performedAt:
+            typeof x['performedAt'] === 'string' && Number.isFinite(Date.parse(x['performedAt']))
+              ? x['performedAt']
+              : session.startedAt,
+        };
+        for (const k of ['durationSec', 'distanceM'] as const) {
+          if (set[k] === undefined) continue;
+          const n = nonNegative(set[k], -1);
+          if (n < 0) delete set[k];
+          else set[k] = n;
+        }
+        return set;
+      }),
+    };
+  }) as unknown as WorkoutSession['entries'];
+  return session;
 }
 
 function isValidExercise(value: unknown): value is Exercise {

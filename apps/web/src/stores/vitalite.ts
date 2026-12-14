@@ -199,7 +199,12 @@ export function vitaliteStore() {
       '🎸',
     ],
 
-    async init(): Promise<void> {
+    /**
+     * `withHealth` : false quand le store est relu après une synchro (lib/store-refresh) :
+     * la lecture Santé n'y est pas relancée (elle peut écrire, et cette écriture
+     * repartirait vers les autres appareils).
+     */
+    async init(withHealth = true): Promise<void> {
       // Helper: race a storage read against a timeout so a hung IDB connection
       // doesn't block the UI indefinitely. We observed WebKit (mobile-safari)
       // CI sporadically leaving IDB reads pending for >90 s. With this fallback
@@ -249,7 +254,7 @@ export function vitaliteStore() {
       } finally {
         this.loading = false;
         this._syncNative();
-        void this.syncHealth();
+        if (withHealth) void this.syncHealth();
       }
     },
 

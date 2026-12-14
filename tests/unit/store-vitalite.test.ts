@@ -88,6 +88,16 @@ describe('vitaliteStore.init', () => {
     expect(custom?.title).toBe('Custom Task');
   });
 
+  it('init(false) — relecture après synchro — ne relance pas la lecture Santé', async () => {
+    const store = vitaliteStore();
+    const syncHealth = vi.fn().mockResolvedValue(undefined);
+    (store as unknown as { syncHealth: typeof syncHealth }).syncHealth = syncHealth;
+    await store.init(false);
+    expect(syncHealth).not.toHaveBeenCalled();
+    await store.init();
+    expect(syncHealth).toHaveBeenCalledTimes(1);
+  });
+
   it('decodes titles saved HTML-encoded before v9.37.1', async () => {
     await storage.set('kinetic:vitalite:custom-tasks', [
       { id: 'custom-2', title: 'Pain &amp; beurre', icon: '🍞', xp: 40, priority: 'med' as const },
