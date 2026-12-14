@@ -242,8 +242,33 @@ describe('performance : 300 séances (lectures comptées, déterministe)', () =>
       for (let b = 0; b < 8; b++) void p.exHistory;
       p.exHistoryEmpty();
     }
-    // Sans mémo : 10 × (5 × 10 + 9) × 300 ≈ 177 000 lectures. Avec : 5 + 1 passes.
-    expect(reads()).toBe(300 * (IDS.length + 1));
+    // Sans mémo : 10 × (5 × 10 + 9) × 300 ≈ 177 000 lectures. Avec (v9.35.2) : la
+    // séance en cours a le même modèle que l'historique → UNE passe pour tous les
+    // exercices (index du modèle) + 1 pour la feuille (avant : 5 + 1 passes).
+    expect(reads()).toBe(300 * 2);
+  });
+
+  it('exercices jamais faits dans le modèle en cours : une passe par exercice, pas plus', () => {
+    const p = page();
+    const { sessions, reads } = counted300();
+    p.sessions = sessions;
+    p.currentSession = {
+      id: 'now',
+      name: 'Autre modèle',
+      startedAt: new Date().toISOString(),
+      entries: IDS.map((exerciseId) => ({ exerciseId, sets: [set(70, 8)] })),
+    };
+    for (let round = 0; round < 10; round++) {
+      for (const entry of p.currentSession.entries) {
+        for (let k = 0; k < 4; k++) p.previousHint(entry.exerciseId, k);
+        p.lastTimeLabel(entry.exerciseId);
+        p.draftPreviousLabel(entry);
+      }
+    }
+    // Index du modèle : aucune séance de ce modèle, rien de lu ; repli : 1 passe par
+    // exercice pour « Préc. » et 1 pour « Dernière fois » (caches distincts, comme
+    // avant v9.35.2).
+    expect(reads()).toBe(300 * IDS.length * 2);
   });
 });
 
@@ -334,10 +359,31 @@ describe('séance : feuille Historique par séance d’origine', () => {
   });
 
   it('« Dernière fois » : la séance est nommée si elle diffère de la séance en cours', () => {
+    // Comportement changé (retour bêta de Paul, v9.35.2) : en Legs A, la dernière fois
+    // est la dernière Legs A (103×5), plus la Legs B légère faite entre-temps. La
+    // séance n'est nommée que si l'exercice n'a jamais été fait dans ce modèle.
     const p = legs('la');
-    // Dernière fois : Legs B (60×12), séance en cours : Legs A.
-    expect(p.lastTimeLabel('sq')).toMatch(/^Dernière fois \(Legs B, [^)]+\) · 60×12$/);
+    expect(p.lastTimeLabel('sq')).toBe('Dernière fois · 102×5');
     const same = legs('lb');
     expect(same.lastTimeLabel('sq')).toBe('Dernière fois · 60×12');
+    const other = legs('la');
+    other.sessions = other.sessions.filter((s) => s.templateId === 'lb');
+    expect(other.lastTimeLabel('sq')).toMatch(/^Dernière fois \(Legs B, [^)]+\) · 60×12$/);
+  });
+
+  it('« Précédent » et « Même chose » reprennent la séance du même modèle', () => {
+    const a = legs('la');
+    const entry = a.currentSession!.entries[0]!;
+    expect(a.previousLabel('sq', 0)).toBe('102×5');
+    a.usePrevious(entry);
+    expect([a.draft.weightKg, a.draft.reps]).toEqual([102, 5]);
+    const b = legs('lb');
+    expect(b.previousLabel('sq', 0)).toBe('60×12');
+    // Séance libre : toutes les séances (la plus récente, Legs B).
+    expect(legs(null).previousLabel('sq', 0)).toBe('60×12');
+    // Exercice jamais fait dans ce modèle : repli sur la dernière fois tout court.
+    const c = legs('la');
+    c.sessions = c.sessions.filter((s) => s.templateId === 'lb');
+    expect(c.previousLabel('sq', 0)).toBe('60×12');
   });
 });

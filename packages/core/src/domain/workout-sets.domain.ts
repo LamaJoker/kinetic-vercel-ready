@@ -131,6 +131,56 @@ export function referencePerformance<S extends KindedSet>(
   return full ?? lastPerformance(sessions, exerciseId, excludeSessionId);
 }
 
+/** Dernière fois et référence (non allégée) d'un exercice, dans un sous-ensemble de séances. */
+export interface LastAndReference<S> {
+  last: LastPerformance<S>;
+  /** Dernière séance NON allégée ; null si toutes l'étaient (cf. referencePerformance). */
+  ref: LastPerformance<S> | null;
+}
+
+/**
+ * « Dernière fois » de CHAQUE exercice parmi les séances retenues par `keep`, en
+ * une seule passe (chaque séance lue une fois, quel que soit le nombre d'exercices).
+ * Sert à préférer les séances du même modèle : le skull crusher du Push ne reprend
+ * pas celui d'Épaules-bras. Mêmes règles que lastPerformance / referencePerformance :
+ * la plus récente par date de début, à égalité la première rencontrée ; les séries
+ * de l'exercice réparties sur plusieurs entrées d'une séance sont réunies.
+ */
+export function lastPerformanceIndex<S extends KindedSet>(
+  sessions: ReadonlyArray<SessionLike<S>>,
+  keep: (session: SessionLike<S>) => boolean,
+): Map<string, LastAndReference<S>> {
+  const out = new Map<string, LastAndReference<S>>();
+  const lastMs = new Map<string, number>();
+  const refMs = new Map<string, number>();
+  for (const s of sessions) {
+    if (!keep(s)) continue;
+    const ms = Date.parse(s.startedAt);
+    if (!Number.isFinite(ms)) continue;
+    const byExercise = new Map<string, S[]>();
+    for (const e of s.entries) {
+      const list = byExercise.get(e.exerciseId);
+      if (list) list.push(...e.sets);
+      else byExercise.set(e.exerciseId, [...e.sets]);
+    }
+    for (const [exerciseId, all] of byExercise) {
+      const sets = workSetsOf(all);
+      if (sets.length === 0) continue;
+      const perf = { sessionId: s.id, startedAt: s.startedAt, sets };
+      const cur = out.get(exerciseId);
+      if (!cur || ms > (lastMs.get(exerciseId) ?? -Infinity)) {
+        out.set(exerciseId, { last: perf, ref: cur?.ref ?? null });
+        lastMs.set(exerciseId, ms);
+      }
+      if (s.lightened !== true && ms > (refMs.get(exerciseId) ?? -Infinity)) {
+        out.get(exerciseId)!.ref = perf;
+        refMs.set(exerciseId, ms);
+      }
+    }
+  }
+  return out;
+}
+
 /**
  * « 42,5×8 » (charge à la française, sans unité) ; « 8 reps » au poids du corps.
  * Série chronométrée : « 1:30 », « 20×1:30 » (lestée), « 400 m en 1:45 », « 40×30 m ».

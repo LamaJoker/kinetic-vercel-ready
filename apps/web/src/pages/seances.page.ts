@@ -15,6 +15,8 @@ import {
   warmupSetsOf,
   isWarmupSet,
   lastPerformance,
+  lastPerformanceIndex,
+  type LastAndReference,
   formatSetsShort,
   formatSetShort,
   matchingLastSet,
@@ -2530,6 +2532,8 @@ export function seances() {
         this._lastCache = new Map();
         this._lastCacheVersion = version;
       }
+      const same = this._sameTemplateLast(exerciseId);
+      if (same) return same.last;
       if (!this._lastCache.has(exerciseId)) {
         this._lastCache.set(
           exerciseId,
@@ -2537,6 +2541,26 @@ export function seances() {
         );
       }
       return this._lastCache.get(exerciseId) ?? null;
+    },
+
+    /**
+     * « Dernière fois » dans le MÊME modèle que la séance en cours (retour bêta : le
+     * skull crusher du Push ne reprend pas celui d'Épaules-bras). Undefined en séance
+     * libre ou si l'exercice n'a jamais été fait dans ce modèle : on reprend alors la
+     * dernière fois tout court. Même règle que le plan de charge (preferSessionType).
+     * Index de tous les exercices en une passe, recalculé quand l'historique change.
+     */
+    _sameTemplateLast(exerciseId: string): LastAndReference<SetEntry> | undefined {
+      const typeKey = this._planTypeKey();
+      if (!typeKey) return undefined;
+      const history = rawOf(this.sessions);
+      const types = this._typeMap();
+      const id = this.currentSession?.id;
+      return records
+        .get(`same:${typeKey}`, [history, types, id], () =>
+          lastPerformanceIndex(history, (s) => s.id !== id && types.get(s.id)?.key === typeKey),
+        )
+        .get(exerciseId);
     },
 
     /**
@@ -2564,6 +2588,8 @@ export function seances() {
     _previousSets(exerciseId: string): SetEntry[] {
       const history = rawOf(this.sessions);
       const excludeSessionId = this.currentSession?.id;
+      const same = this._sameTemplateLast(exerciseId);
+      if (same) return same.last.sets;
       return records.get(`prev:${exerciseId}`, [history, excludeSessionId], () =>
         previousSetsFor(history, exerciseId, { excludeSessionId }),
       );
@@ -2820,6 +2846,8 @@ export function seances() {
      * dernière). Une séance « Forme basse » ne sert jamais de base à la suivante.
      */
     _refTime(exerciseId: string): LastPerformance<SetEntry> | null {
+      const same = this._sameTemplateLast(exerciseId);
+      if (same) return same.ref ?? same.last;
       this.lastTime(exerciseId); // remet le cache à jour si les séances ont changé
       const key = `ref:${exerciseId}`;
       if (!this._lastCache.has(key)) {

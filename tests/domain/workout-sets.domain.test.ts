@@ -3,6 +3,8 @@ import {
   formatSetsShort,
   isWarmupSet,
   lastPerformance,
+  lastPerformanceIndex,
+  referencePerformance,
   matchingLastSet,
   planNextLoad,
   planForSetIndex,
@@ -156,5 +158,73 @@ describe('entrySetsOf', () => {
     };
     expect(entrySetsOf(session, 'sq')).toEqual([w(100, 5), w(20, 10, 'warmup'), w(110, 3)]);
     expect(entrySetsOf(session, 'dl')).toEqual([]);
+  });
+});
+
+describe('lastPerformanceIndex (dernière fois par modèle, une passe)', () => {
+  const w = (weightKg: number, reps: number) => ({ weightKg, reps });
+  const wu = (weightKg: number) => ({ weightKg, reps: 10, kind: 'warmup' as const });
+  const sessions = [
+    {
+      id: 'p1',
+      startedAt: '2026-11-01T10:00:00Z',
+      t: 'push',
+      entries: [{ exerciseId: 'sk', sets: [w(30, 10)] }],
+    },
+    {
+      id: 'e1',
+      startedAt: '2026-11-03T10:00:00Z',
+      t: 'bras',
+      entries: [{ exerciseId: 'sk', sets: [w(36, 8)] }],
+    },
+    {
+      id: 'p2',
+      startedAt: '2026-11-05T10:00:00Z',
+      t: 'push',
+      lightened: true,
+      entries: [
+        { exerciseId: 'sk', sets: [wu(20), w(27, 10)] },
+        { exerciseId: 'sk', sets: [w(27, 9)] },
+        { exerciseId: 'dc', sets: [wu(40)] },
+      ],
+    },
+  ];
+
+  it('ne retient que les séances gardées ; réunit les entrées ; ignore les échauffements', () => {
+    const idx = lastPerformanceIndex(sessions, (s) => (s as { t?: string }).t === 'push');
+    expect(idx.get('sk')!.last.sessionId).toBe('p2');
+    expect(idx.get('sk')!.last.sets).toEqual([w(27, 10), w(27, 9)]);
+    // Référence : la dernière NON allégée du modèle (p1), jamais la séance « bras ».
+    expect(idx.get('sk')!.ref!.sessionId).toBe('p1');
+    expect(idx.has('dc')).toBe(false); // échauffements seuls
+  });
+
+  it('même résultat que lastPerformance / referencePerformance sur tout l’historique', () => {
+    const idx = lastPerformanceIndex(sessions, () => true);
+    expect(idx.get('sk')!.last.sessionId).toBe(lastPerformance(sessions, 'sk')!.sessionId);
+    expect(idx.get('sk')!.ref!.sessionId).toBe(referencePerformance(sessions, 'sk')!.sessionId);
+  });
+
+  it('toutes allégées : ref null ; date invalide ignorée ; égalité : la première', () => {
+    const idx = lastPerformanceIndex(
+      [
+        {
+          id: 'a',
+          startedAt: '2026-11-01T10:00:00Z',
+          lightened: true,
+          entries: [{ exerciseId: 'x', sets: [w(10, 5)] }],
+        },
+        {
+          id: 'b',
+          startedAt: '2026-11-01T10:00:00Z',
+          lightened: true,
+          entries: [{ exerciseId: 'x', sets: [w(11, 5)] }],
+        },
+        { id: 'c', startedAt: 'pas une date', entries: [{ exerciseId: 'x', sets: [w(99, 5)] }] },
+      ],
+      () => true,
+    );
+    expect(idx.get('x')!.last.sessionId).toBe('a');
+    expect(idx.get('x')!.ref).toBeNull();
   });
 });
