@@ -35,10 +35,15 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
   calories, sommeil par phases) et clé API Personal Garmin (Body Battery, stress, VFC ;
   iPhone et Android). Priorité Garmin > Health Connect > Santé, saisies à la main jamais
   remplacées. Voir `docs/android.md`.
+- ✅ **v9.36 — Coach transversal** : « Adapter la séance ? » sur Séances (lot 2) ; ligne du
+  coach sur l'accueil et carte « Lecture croisée » sur Récupération, chaque famille avec sa
+  nature (mesure, déclaration, interprétation), sa source et sa fiabilité, « Pourquoi ? »
+  partagé ; référence sur 4 semaines des cartes santé ; scores calculés marqués
+  « Estimation Kinetic » ; historique du coach synchronisé (lot 3, v9.36.0).
 
 ## À venir
 
-- **Coach transversal** (en préparation) : croiser entraînement, poids, sommeil, FC,
+- **Coach transversal** (lots 1 à 3 livrés en v9.36, suite à venir) : croiser entraînement, poids, sommeil, FC,
   VFC, Body Battery et nutrition dans une même lecture. Chaque élément dit sa nature :
   **mesure** (montre, balance), **déclaration** (saisie, ressenti) ou **interprétation**
   (déduite par Kinetic). Des repères et des pistes, **jamais de diagnostic**.

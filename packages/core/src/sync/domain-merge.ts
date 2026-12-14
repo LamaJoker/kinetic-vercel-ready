@@ -170,6 +170,11 @@ export const SYNC_MERGE_RULES: readonly SyncMergeRule[] = /* @__PURE__ */ (() =>
     byId('start', 'desc'),
     'Activités importées (id = sante:début:type, hc:… ou garmin:…) : union, les plus récentes en tête.',
   ),
+  exact(
+    K.COACH_HISTORY,
+    { kind: 'collection', id: ['day'], stamp: 'at', sort: { field: 'day', dir: 'asc' } },
+    'Niveaux du coach par jour (id = day) : union, le plus récent (at) gagne pour un même jour.',
+  ),
   exact(K.VITALITE_CUSTOM_TASKS, byId(), 'Tâches perso (id).'),
   exact(K.VITALITE_TASKS, byId(), 'Définition des tâches (id).'),
   exact(

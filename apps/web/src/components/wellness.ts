@@ -11,6 +11,8 @@
  *  - `formHistory`  (Récupération) : courbe des 30 derniers jours.
  *  - `healthVitalsHost` (Récupération) : charge les cartes Apple Santé
  *    (components/health-vitals.ts) seulement s'il y a des données Santé.
+ *  - `coachHost` (Récupération) : charge la carte « Lecture croisée » du coach
+ *    (components/coach-card.ts) après l'affichage de la page.
  *
  * Calculs : packages/core wellness.domain. Données : STORAGE_KEYS.WELLNESS_*
  * (incluses dans la sauvegarde, cf. lib/backup.ts).
@@ -88,11 +90,6 @@ const LEVEL_TEXT: Readonly<Record<FormLevel, string>> = {
   good: 'text-kinetic-teal',
   ok: 'text-kinetic-gold',
   low: 'text-kinetic-coral',
-};
-const LEVEL_ADVICE: Readonly<Record<FormLevel, string>> = {
-  good: 'Fonce sur ta séance.',
-  ok: 'Séance normale, écoute tes sensations.',
-  low: 'Ta séance pourra te proposer de l’adapter.',
 };
 
 /** « 7 h 30 » */
@@ -194,9 +191,6 @@ export function formCheckin() {
     },
     get summary(): string {
       return this.current ? checkInSummary(this.current) : '';
-    },
-    get advice(): string {
-      return LEVEL_ADVICE[this.level];
     },
     get hoursLabel(): string {
       return this.hours === null ? '—' : formatHours(this.hours);
@@ -664,6 +658,22 @@ export function healthVitalsHost() {
         this.ready = true;
       } catch (err) {
         console.warn('[santé] cartes indisponibles :', err);
+      }
+    },
+  };
+}
+
+/** Récupération : carte « Lecture croisée » du coach transversal, chargée à la demande. */
+export function coachHost() {
+  return {
+    ready: false,
+
+    async init(): Promise<void> {
+      try {
+        await loadLazyComponent('coachCard');
+        this.ready = true;
+      } catch (err) {
+        console.warn('[coach] carte indisponible :', err);
       }
     },
   };

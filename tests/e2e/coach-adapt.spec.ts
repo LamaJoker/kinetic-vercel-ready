@@ -8,8 +8,9 @@
  *   2. ancien format du choix (« apply » / « keep ») relu sans planter ;
  *   3. forme déclarée bonne et aucun autre signal croisé : pas de carte.
  *
- * Données : démo (séances ; ses jours santé `demo: true` sont ignorés par le coach), plus un
- * check-in du jour écrit dans IndexedDB (jour local calculé DANS la page).
+ * Données : démo (séances, jours santé et check-ins ; depuis le lot 3, démo active, le coach
+ * lit ses jours santé `demo: true`), plus un check-in du jour écrit dans IndexedDB (jour local
+ * calculé DANS la page) qui remplace celui de la démo.
  */
 import { test, expect, type Page } from '@playwright/test';
 

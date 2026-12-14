@@ -349,7 +349,9 @@ describe('séance enregistrée : champ `adapted`', () => {
 });
 
 describe('lecture du coach (lib/coach.ts)', () => {
-  it('forme basse déclarée seule : adaptation « Tu as indiqué… », niveau gardé sur l’appareil', async () => {
+  // v9.36.0 (lot 3) : le niveau du jour est gardé dans le StoragePort (COACH_HISTORY
+  // synchronisé, daté `at`) et non plus dans le localStorage de l'appareil.
+  it('forme basse déclarée seule : adaptation « Tu as indiqué… », niveau gardé (synchronisé)', async () => {
     const now = new Date();
     const today = localDay(now);
     store.set(STORAGE_KEYS.WELLNESS_CHECKINS, {
@@ -362,9 +364,10 @@ describe('lecture du coach (lib/coach.ts)', () => {
     expect(page.coach?.motif).toBe('declaration');
     expect(page.coach?.texte).toContain('Tu as indiqué');
     expect(page.showAdaptOffer()).toBe(true);
-    expect(JSON.parse(local.get(STORAGE_KEYS.COACH_HISTORY)!)).toEqual([
-      { day: today, niveau: 'adaptation' },
+    expect(store.get(STORAGE_KEYS.COACH_HISTORY)).toEqual([
+      { day: today, niveau: 'adaptation', at: expect.any(String) },
     ]);
+    expect(local.has(STORAGE_KEYS.COACH_HISTORY)).toBe(false);
     // Une seule lecture par jour et par historique.
     page.coach = null;
     await page._loadCoach();

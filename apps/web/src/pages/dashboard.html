@@ -183,8 +183,8 @@
         </div>
         <div class="min-w-0 flex-1">
           <p class="text-lg font-semibold leading-tight" :class="levelCls" x-text="levelLabel"></p>
+          <p class="text-xs text-gray-500">Estimation Kinetic</p>
           <p class="mt-1 text-sm leading-snug text-gray-400" x-text="summary"></p>
-          <p class="mt-1.5 text-sm leading-snug text-white" x-text="advice"></p>
         </div>
       </div>
 
@@ -263,6 +263,29 @@
         </div>
       </div>
     </section>
+  </template>
+
+  <!-- Coach transversal : synthèse du jour sous « Forme du jour » (components/coach-card.ts) -->
+  <template x-if="coachReady">
+    <div x-data="coachCard">
+      <section x-show="s" class="k-card mb-3" aria-label="Lecture du coach">
+        <p class="flex items-center gap-2 text-sm font-semibold text-white">
+          <span :class="dot" aria-hidden="true"></span><span x-text="titre"></span>
+        </p>
+        <p class="mt-1 text-sm text-gray-400" x-text="court"></p>
+        <button type="button" class="k-link min-h-[44px] text-sm" @click="openWhy()">
+          Pourquoi ?
+        </button>
+      </section>
+      <template x-if="why">
+        <div class="k-backdrop" @click.self="closeWhy()" @keydown.escape.window="closeWhy()">
+          <div class="k-sheet" role="dialog" aria-modal="true" aria-label="Pourquoi ?">
+            <template x-for="r in why" :key="r.k"><p :class="r.c" x-text="r.t"></p></template>
+            <button type="button" class="k-btn-primary mt-5" @click="closeWhy()">Fermer</button>
+          </div>
+        </div>
+      </template>
+    </div>
   </template>
 
   <!-- Programme suivi : planning de la semaine qui s'adapte (components/week-plan.ts, à la demande) -->

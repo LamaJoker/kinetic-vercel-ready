@@ -144,7 +144,11 @@ export const STORAGE_KEYS = {
    * coach transversal : { sessionId, choice: 'apply' | 'keep' } (relu : alleger_10 / normal).
    */
   FORM_LIGHTEN: 'kinetic:form:lighten' as const,
-  /** localStorage : niveaux du coach des derniers jours [{ day, niveau }] (persistance). */
+  /**
+   * Niveaux du coach des 30 derniers jours [{ day, niveau, at }] (phrase de persistance).
+   * StoragePort, synchronisé (collection par `day`, le plus récent `at` gagne) depuis la
+   * v9.36.0 ; avant : localStorage de l'appareil (même nom, relu une fois puis retiré).
+   */
   COACH_HISTORY: 'kinetic:coach:history' as const,
   /** localStorage : vue de la carte des muscles ('volume' | 'recovery'). */
   MUSCLE_MAP_VIEW: 'kinetic:muscle-map:view' as const,

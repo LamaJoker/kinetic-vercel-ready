@@ -354,8 +354,8 @@ export const DL = {
   nuits: (n: number): string => `Sommeil mesuré, ${n} dernières nuits (estimation de la montre)`,
   nuitsReference: 'Ta moyenne sur 4 semaines',
   checkIn: 'Check-in du jour',
-  scoreForme: 'Score de forme (calculé)',
-  scoreSansSommeil: 'Score de forme sans le sommeil (nuit déjà mesurée)',
+  scoreForme: 'Score de forme (estimation Kinetic)',
+  scoreSansSommeil: 'Score de forme sans le sommeil (estimation Kinetic, nuit déjà mesurée)',
   energie: 'Énergie notée, derniers check-ins',
   apports: 'Apports notés, moyenne',
   maintenance: 'Maintenance estimée',
@@ -364,3 +364,40 @@ export const DL = {
   bb: 'Body Battery, moyenne 7 jours (score de la montre)',
   stress: 'Stress, moyenne 7 jours (score de la montre)',
 } as const;
+
+// ─── Accueil et Récupération (lot 3) ─────────────────────────────────────────
+
+/**
+ * Phrase courte sous le titre de la synthèse (ligne de l'accueil, carte « Lecture croisée ») :
+ * jamais alarmiste ; `stable` rassure, `insuffisant` dit ce qui manque.
+ */
+export const COURT = {
+  stable: 'Tes données sont dans ta zone habituelle.',
+  observation: 'Un seul signal : rien à changer pour l’instant.',
+  piste: 'Pas assez net pour changer ta séance.',
+  adaptation: 'Ta séance pourra te proposer de l’adapter.',
+  contradiction: 'Rien à changer pour l’instant.',
+  insuffisant: (manque: readonly string[]): string =>
+    manque.length > 1
+      ? `Il manque : ${manque[0]}, et ${manque.length - 1} autre${manque.length > 2 ? 's' : ''} donnée${manque.length > 2 ? 's' : ''} (voir « Pourquoi ? »).`
+      : manque.length
+        ? `Il manque : ${manque[0]}.`
+        : 'Il manque encore quelques jours de mesures.',
+} as const;
+
+/** Carte « Lecture croisée » : état d'une famille sans constat. */
+export const ETAT = {
+  calme: 'Dans ta zone habituelle.',
+  contexte: 'Rien à noter.',
+  manque: (m: readonly string[]): string =>
+    m.length ? `Pas assez de données : il manque ${m.join(' ; ')}.` : 'Pas assez de données.',
+} as const;
+
+/** Nature et source d'une famille sans constat (carte « Lecture croisée »). */
+export const FAMILLE_SOURCES: Readonly<Record<CoachFamille, string>> = {
+  performance: 'Déclaré · tes séances',
+  physiologie: 'Mesure (estimation) · ta montre',
+  sommeil: 'Mesure (estimation) · ta montre',
+  ressenti: 'Déclaré · ton check-in',
+  contexte: 'Déclaré · ton journal alimentaire et tes pesées · non compté',
+};

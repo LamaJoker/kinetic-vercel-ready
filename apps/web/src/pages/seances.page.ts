@@ -343,6 +343,7 @@ const ADAPT_TAGS: Readonly<Record<AdaptationChoix, string>> = {
 
 /** Lot du coach (lib/coach.ts), chargé par import() avec la séance en cours. */
 type CoachLib = typeof import('../lib/coach');
+type WhyRow = import('../lib/coach').WhyRow;
 
 /** « Mode salle » mémorisé sur l'appareil (localStorage). */
 function _readGymMode(): boolean {
@@ -1740,6 +1741,13 @@ export function seances() {
       const lib = this._coachLib;
       if (!this.whyOpen || !c || !lib) return null;
       return records.get('why', [rawOf(c)], () => lib.coachWhy(rawOf(c)));
+    },
+
+    /** Feuille « Pourquoi ? » en lignes (gabarit commun avec l'accueil et Récupération). */
+    get whyRows(): WhyRow[] | null {
+      const w = this.why;
+      const lib = this._coachLib;
+      return w && lib ? records.get('whyRows', [w], () => lib.whyRows(w)) : null;
     },
 
     /**

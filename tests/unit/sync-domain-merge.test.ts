@@ -450,6 +450,51 @@ describe('journal de mobilité (Récup › Mobilité)', () => {
   });
 });
 
+// ─── Coach transversal : historique des niveaux (v9.36.0) ────────────────────
+
+describe('historique des niveaux du coach (COACH_HISTORY)', () => {
+  const h = (day: string, niveau: string, at?: string) =>
+    at ? { day, niveau, at } : { day, niveau };
+
+  it('règle synchronisée : collection par jour, jamais propre à l’appareil', () => {
+    expect(strategyNameForKey(STORAGE_KEYS.COACH_HISTORY)).toBe('collection');
+    expect(isDeviceLocalKey(STORAGE_KEYS.COACH_HISTORY)).toBe(false);
+  });
+
+  it('deux appareils : union des jours, triée par date ; même jour → le plus récent (at) gagne, sans copie', () => {
+    const local = [
+      h('2026-11-20', 'piste', '2026-11-20T08:00:00.000Z'),
+      h('2026-11-22', 'stable', '2026-11-22T07:00:00.000Z'),
+    ];
+    const server = [
+      h('2026-11-21', 'adaptation', '2026-11-21T08:00:00.000Z'),
+      h('2026-11-22', 'piste', '2026-11-22T19:00:00.000Z'),
+    ];
+    const r = resolve(STORAGE_KEYS.COACH_HISTORY, alive(local), alive(server), { ancestor: DEL });
+    expect(valueOf(r)).toEqual([local[0], server[0], server[1]]);
+    expect(r.recovery ?? []).toEqual([]);
+  });
+
+  it('liaison invité → compte : niveaux des deux côtés gardés (union par jour)', () => {
+    const plan = planGuestMerge(
+      [[STORAGE_KEYS.COACH_HISTORY, [h('2026-11-20', 'piste', '2026-11-20T08:00:00Z')]]],
+      new Map<string, unknown>([
+        [STORAGE_KEYS.COACH_HISTORY, [h('2026-11-21', 'stable', '2026-11-21T08:00:00Z')]],
+      ]),
+      NOW,
+    );
+    expect(plan.writes).toEqual([
+      {
+        key: STORAGE_KEYS.COACH_HISTORY,
+        value: [
+          h('2026-11-20', 'piste', '2026-11-20T08:00:00Z'),
+          h('2026-11-21', 'stable', '2026-11-21T08:00:00Z'),
+        ],
+      },
+    ]);
+  });
+});
+
 // ─── Mobilité : tests d'amplitude et programme suivi ─────────────────────────
 
 describe('tests d’amplitude et programme de mobilité', () => {

@@ -1,11 +1,10 @@
 /**
  * Apple Santé via Raccourcis, lot B (affichage) : cartes Récupération (tendances FC repos /
- * VFC, conseil, mini-barres, journal Activités), état du dernier import (Profil), métriques
+ * VFC, mini-barres, journal Activités), état du dernier import (Profil), métriques
  * de la montre sur une séance (Séances). Toutes les dates sont LOCALES.
  */
 import { describe, it, expect } from 'vitest';
 import {
-  HEALTH_ALERT,
   HEALTH_LIMITS,
   HEALTH_SESSION_LIMITS,
   activityRows,
@@ -14,7 +13,6 @@ import {
   healthSessionMetric,
   lastImportLabel,
   localMinute,
-  recoveryAdvice,
   vitalBars,
   vitalLabel,
   vitalTrend,
@@ -40,57 +38,11 @@ describe('vitalTrend : valeurs synchronisées non fiables', () => {
   });
 });
 
-describe('recoveryAdvice', () => {
-  const t = (avg: number, delta: number | null): VitalTrend => ({ avg, delta, n: 7 });
-
-  it(`FC au repos en hausse de ${HEALTH_ALERT.rhrRise} bpm ou plus : à surveiller`, () => {
-    expect(recoveryAdvice(t(61, 3), t(50, 0))).toEqual({
-      tone: 'watch',
-      text: 'FC au repos en hausse : pense à mieux récupérer.',
-    });
-    expect(recoveryAdvice(t(61, 2.4), t(50, 0)).tone).toBe('ok');
-  });
-
-  it('même arrondi que le chiffre affiché : « +3 bpm » n’est jamais « stable »', () => {
-    // +2,6 bpm s'affiche « +3 bpm » : le conseil doit le signaler aussi.
-    const up = t(58, 2.6);
-    expect(vitalLabel(up, 'bpm')).toBe('58 bpm · +3 bpm vs semaine d’avant');
-    expect(recoveryAdvice(up, t(50, 0)).tone).toBe('watch');
-    // +2,4 bpm s'affiche « +2 bpm » : stable.
-    expect(vitalLabel(t(58, 2.4), 'bpm')).toBe('58 bpm · +2 bpm vs semaine d’avant');
-    expect(recoveryAdvice(t(58, 2.4), t(50, 0)).tone).toBe('ok');
-  });
-
-  it(`VFC en baisse de ${HEALTH_ALERT.hrvDropPct} % ou plus : à surveiller`, () => {
-    // 45 contre 50 la semaine d'avant : −10 %.
-    expect(recoveryAdvice(t(58, 0), t(45, -5))).toEqual({
-      tone: 'watch',
-      text: 'VFC en baisse : ton corps récupère moins bien, vas-y doucement.',
-    });
-    // 45,5 contre 50 : −9 %.
-    expect(recoveryAdvice(t(58, 0), t(45.5, -4.5)).tone).toBe('ok');
-  });
-
-  it('les deux à la fois', () => {
-    expect(recoveryAdvice(t(62, 4), t(40, -8)).text).toBe(
-      'FC au repos en hausse et VFC en baisse : accorde-toi une journée calme.',
-    );
-  });
-
-  it('stable', () => {
-    expect(recoveryAdvice(t(58, -1), t(50, 2))).toEqual({
-      tone: 'ok',
-      text: 'Tes signaux de récupération sont stables.',
-    });
-    expect(recoveryAdvice(t(58, -1), null).tone).toBe('ok');
-  });
-
-  it('pas encore de tendance (moins de 2 semaines de mesures)', () => {
-    const wait = { tone: 'wait', text: 'Encore quelques jours de mesures pour voir une tendance.' };
-    expect(recoveryAdvice(null, null)).toEqual(wait);
-    expect(recoveryAdvice(t(58, null), t(50, null))).toEqual(wait);
-  });
-});
+// `recoveryAdvice` (conseil d'après la FC au repos et la VFC sur 7 jours) et ses seuils
+// `HEALTH_ALERT` ont été retirés en v9.36.0 : leur rôle est repris par le coach transversal
+// (carte « Lecture croisée » de Récupération, même fenêtre de 7 jours mais comparée aux
+// 4 semaines d'avant, même source de VFC, jamais un signal isolé). Ses tests sont dans
+// tests/domain/coach*.test.ts et tests/unit/coach-lot3.test.ts.
 
 describe('vitalLabel', () => {
   it('moyenne arrondie, écart signé avec un vrai signe moins', () => {
@@ -109,6 +61,13 @@ describe('vitalLabel', () => {
     );
     expect(vitalLabel({ avg: 48, delta: null, n: 4 }, 'ms')).toBe('48 ms');
     expect(vitalLabel(null, 'ms')).toBe('—');
+  });
+
+  // Gardé du test de `recoveryAdvice` retiré : l'arrondi de l'écart affiché.
+  it('écart arrondi : +2,6 bpm s’affiche « +3 bpm », +2,4 bpm « +2 bpm »', () => {
+    const t = (avg: number, delta: number | null): VitalTrend => ({ avg, delta, n: 7 });
+    expect(vitalLabel(t(58, 2.6), 'bpm')).toBe('58 bpm · +3 bpm vs semaine d’avant');
+    expect(vitalLabel(t(58, 2.4), 'bpm')).toBe('58 bpm · +2 bpm vs semaine d’avant');
   });
 });
 

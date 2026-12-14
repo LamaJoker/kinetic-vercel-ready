@@ -56,13 +56,16 @@ import { recentWeeklyTrend } from './body-trend.domain.js';
 import type { HealthSource } from './health-import.domain.js';
 import {
   ADAPT_DETAIL,
+  COURT,
   COACH_FOOTER,
   COACH_LIMITES,
   COACH_PRO_TEXT,
   CONFIANCE_LABELS,
   CT,
   DL,
+  ETAT,
   FAMILLE_LABELS,
+  FAMILLE_SOURCES,
   FIABILITE_LABELS,
   MANQUE,
   NATURE_LABELS,
@@ -178,6 +181,8 @@ export interface Synthese {
   constats: Constat[];
   /** Familles à poids d'au moins 1 (hors contexte). */
   familles: CoachFamille[];
+  /** Familles évaluées (assez de données pour comparer), même sans signal. */
+  evaluees: Record<Exclude<CoachFamille, 'contexte'>, boolean>;
   /** Poids de chaque famille (0 à 2 ; contexte toujours 0). */
   poids: Record<Exclude<CoachFamille, 'contexte'>, number>;
   /** Vide sauf niveau `adaptation`. « Séance normale » toujours présente alors. */
@@ -222,6 +227,8 @@ export interface CoachInput {
   maintenanceKcal?: number | null;
   /** Niveaux des jours précédents (persistance). */
   history?: unknown;
+  /** Démo active : ses jours santé (`demo: true`), ignorés sinon, sont lus. */
+  demo?: boolean;
   /** Noms affichés des exercices (id → nom). */
   exerciseNames?: Readonly<Record<string, string>>;
 }
@@ -386,6 +393,14 @@ function dayValue(days: unknown, day: string, field: HealthField): number | null
   const v = isObj(rec) && rec.demo !== true ? rec[field] : undefined;
   const b = BOUNDS[field];
   return typeof v === 'number' && Number.isFinite(v) && v >= b.min && v <= b.max ? v : null;
+}
+
+/** HEALTH_DAYS sans la marque de démo (démo active, références des cartes santé). */
+function withoutDemoMarks(days: unknown): unknown {
+  if (!isObj(days)) return days;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(days)) out[k] = isObj(v) ? { ...v, demo: false } : v;
+  return out;
 }
 
 /** Valeurs de `to` à `from` jours avant aujourd'hui, du plus ancien au plus récent. */
@@ -1120,19 +1135,43 @@ function historyMap(raw: unknown): Map<string, CoachNiveau> {
   return out;
 }
 
-/** Ajoute ou remplace le niveau d'un jour ; garde les `keepDays` derniers jours (persistance). */
+export interface CoachDay {
+  day: string;
+  niveau: CoachNiveau;
+  /** Date d'écriture (ISO) : la plus récente gagne à la fusion de la synchro. */
+  at?: string;
+}
+
+/**
+ * Ajoute ou remplace le niveau d'un jour (daté `at` s'il est donné) ; garde les `keepDays`
+ * derniers jours (persistance). Les dates d'écriture des autres jours sont gardées.
+ */
 export function recordCoachDay(
   history: unknown,
   day: string,
   niveau: CoachNiveau,
   keepDays: number = COACH_RULES.historyKeepDays,
-): Array<{ day: string; niveau: CoachNiveau }> {
+  at?: string,
+): CoachDay[] {
   const m = historyMap(history);
+  const ats = new Map<string, string>();
+  for (const h of Array.isArray(history) ? history : [])
+    if (isObj(h) && typeof h.at === 'string' && m.has(String(h.day))) ats.set(String(h.day), h.at);
   m.set(day, niveau);
+  if (at) ats.set(day, at);
+  else ats.delete(day);
   return [...m]
     .sort(([a], [b]) => (a < b ? -1 : 1))
     .slice(-Math.max(1, keepDays))
-    .map(([d, n]) => ({ day: d, niveau: n }));
+    .map(([d, n]) => {
+      const a = ats.get(d);
+      return a ? { day: d, niveau: n, at: a } : { day: d, niveau: n };
+    });
+}
+
+/** Niveau déjà gardé pour `day` (null : aucun). */
+export function coachDayLevel(history: unknown, day: string): CoachNiveau | null {
+  return historyMap(history).get(day) ?? null;
 }
 
 const CONF_RANK: Readonly<Record<CoachConfiance, number>> = { faible: 0, moderee: 1, bonne: 2 };
@@ -1183,7 +1222,8 @@ function decide(
 export function buildCoach(input: CoachInput): Synthese {
   const now =
     input.now instanceof Date && Number.isFinite(input.now.getTime()) ? input.now : new Date(0);
-  const inp: CoachInput = { ...input, now };
+  const healthDays = input.demo ? withoutDemoMarks(input.healthDays) : input.healthDays;
+  const inp: CoachInput = { ...input, now, healthDays };
   const today = localDay(now);
   const fam = {
     performance: constatsPerformance(inp),
@@ -1246,6 +1286,7 @@ export function buildCoach(input: CoachInput): Synthese {
     texte,
     constats,
     familles,
+    evaluees,
     poids,
     options:
       niveau === 'adaptation' ? OPTIONS.map((choix) => ({ choix, ...OPTION_TEXTS[choix] })) : [],
@@ -1370,4 +1411,81 @@ export function coachWhy(s: Synthese): CoachWhy {
     { titre: WHY.limites, lignes: s.limites },
   ].filter((x) => x.lignes.length > 0);
   return { titre: s.titre, texte: s.texte, items, sections, footer: COACH_FOOTER };
+}
+
+// ─── Accueil et Récupération (lot 3) ─────────────────────────────────────────
+
+/** Phrase courte sous le titre (ligne de l'accueil, carte « Lecture croisée »). */
+export function coachCourt(s: Synthese): string {
+  return s.niveau === 'insuffisant' ? COURT.insuffisant(s.manque) : COURT[s.niveau];
+}
+
+/** Ce qui manque, famille par famille (textes de MANQUE). */
+const MANQUE_FAMILLE: Readonly<Record<Fam, readonly string[]>> = {
+  performance: [MANQUE.performance],
+  physiologie: [MANQUE.vfcReference, MANQUE.vfcSemaine, MANQUE.fcr],
+  sommeil: [MANQUE.sommeil],
+  ressenti: [MANQUE.ressenti],
+};
+
+export interface CoachFamilleLigne {
+  key: CoachFamille;
+  titre: string;
+  /** État : constat principal de la famille, zone habituelle, ou ce qui manque. */
+  etat: string;
+  /** Nature (Mesure / Déclaré / Interprétation), source et fiabilité. */
+  tags: string;
+}
+
+/**
+ * Carte « Lecture croisée » (Récupération) : une ligne par famille, avec son état, la nature
+ * du fait, sa source et sa fiabilité. Données de la montre : estimations.
+ */
+export function coachFamilles(s: Synthese): CoachFamilleLigne[] {
+  return FAMILLES.map((f) => {
+    const c = s.constats.find((k) => k.famille === f);
+    const titre = FAMILLE_LABELS[f];
+    if (c) {
+      const est = c.nature === 'mesure' && c.source.startsWith('montre') ? ' (estimation)' : '';
+      const tags = [
+        NATURE_LABELS[c.nature] + est,
+        SOURCE_LABELS[c.source],
+        FIABILITE_LABELS[c.fiabilite],
+        ...(c.poids ? [] : [WHY.nonCompte]),
+      ];
+      return { key: f, titre, etat: c.texte, tags: tags.join(' · ') };
+    }
+    const etat =
+      f === 'contexte'
+        ? ETAT.contexte
+        : s.evaluees[f]
+          ? ETAT.calme
+          : ETAT.manque(s.manque.filter((m) => MANQUE_FAMILLE[f].includes(m)));
+    return { key: f, titre, etat, tags: FAMILLE_SOURCES[f] };
+  });
+}
+
+/**
+ * Référence sur 4 semaines d'une mesure de la montre (cartes de Récupération) : moyenne des
+ * 28 jours d'avant la fenêtre de 7 jours (comme le coach), au moins 14 valeurs ; pour la VFC,
+ * seulement la MÊME source que la dernière valeur (SDNN ≠ rMSSD). Jours de démo lus. Null
+ * sans assez de données.
+ */
+export function healthReference(
+  days: unknown,
+  field: 'hrv' | 'rhr' | 'bb' | 'stress',
+  now: Date,
+): { moyenne: number; n: number } | null {
+  const R = COACH_RULES;
+  const d = withoutDemoMarks(days);
+  const today = localDay(now);
+  const W = R.physioWindowDays;
+  let ref = points(d, today, field, W, W + R.physioRefDays - 1);
+  if (field === 'hrv') {
+    const cur = points(d, today, field, 0, W - 1).at(-1)?.src ?? ref.at(-1)?.src;
+    ref = ref.filter((p) => p.src === cur);
+  }
+  return ref.length >= R.physioRefMin
+    ? { moyenne: r1(mean(ref.map((p) => p.v))), n: ref.length }
+    : null;
 }

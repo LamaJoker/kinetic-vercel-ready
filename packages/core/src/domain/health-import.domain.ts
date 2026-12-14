@@ -1401,41 +1401,6 @@ export function vitalTrend(days: unknown, field: HealthDayField, now: Date): Vit
   return { avg: a, delta: prev.length >= 3 ? round1(a - avg(prev)) : null, n: cur.length };
 }
 
-/** Seuils du conseil de récupération : FC au repos +3 bpm, VFC −10 % sur une semaine. */
-export const HEALTH_ALERT = { rhrRise: 3, hrvDropPct: 10 } as const;
-
-export interface RecoveryAdvice {
-  /** `watch` : signal à surveiller ; `ok` : stable ; `wait` : pas encore de tendance. */
-  tone: 'ok' | 'watch' | 'wait';
-  text: string;
-}
-
-/** Une phrase simple d'après les tendances de la FC au repos et de la VFC. */
-export function recoveryAdvice(rhr: VitalTrend | null, hrv: VitalTrend | null): RecoveryAdvice {
-  // Même arrondi que le chiffre affiché (vitalLabel) : « +3 bpm » n'est jamais « stable ».
-  const rhrUp = !!rhr && rhr.delta !== null && Math.round(rhr.delta) >= HEALTH_ALERT.rhrRise;
-  const before = hrv && hrv.delta !== null ? hrv.avg - hrv.delta : 0;
-  const hrvDown =
-    !!hrv &&
-    hrv.delta !== null &&
-    before > 0 &&
-    (-hrv.delta / before) * 100 >= HEALTH_ALERT.hrvDropPct - 1e-9;
-  if (rhrUp && hrvDown)
-    return {
-      tone: 'watch',
-      text: 'FC au repos en hausse et VFC en baisse : accorde-toi une journée calme.',
-    };
-  if (rhrUp) return { tone: 'watch', text: 'FC au repos en hausse : pense à mieux récupérer.' };
-  if (hrvDown)
-    return {
-      tone: 'watch',
-      text: 'VFC en baisse : ton corps récupère moins bien, vas-y doucement.',
-    };
-  if (rhr?.delta == null && hrv?.delta == null)
-    return { tone: 'wait', text: 'Encore quelques jours de mesures pour voir une tendance.' };
-  return { tone: 'ok', text: 'Tes signaux de récupération sont stables.' };
-}
-
 /**
  * « 58 bpm · −2 bpm vs semaine d'avant », « 72/100 · +5 vs semaine d'avant » (Body Battery,
  * stress : sans espace, écart sans unité) ; « — » sans moyenne.

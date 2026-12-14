@@ -3132,31 +3132,11 @@
     </div>
   </template>
 
-  <!-- ── « Pourquoi ? » du coach (constats, ce qui manque, limites) ─────────── -->
-  <template x-if="why">
+  <!-- ── « Pourquoi ? » du coach (constats, ce qui manque, limites : lib/coach whyRows) -->
+  <template x-if="whyRows">
     <div class="k-backdrop" @click.self="closeWhy()" @keydown.escape.window="closeWhy()">
-      <div class="k-sheet" role="dialog" aria-modal="true" aria-labelledby="why-title">
-        <h3 id="why-title" class="font-display text-xl font-bold text-white text-center">
-          Pourquoi ?
-        </h3>
-        <p class="mt-3 text-sm font-semibold text-white" x-text="why.titre"></p>
-        <ul class="mt-3 space-y-2">
-          <template x-for="c in why.items" :key="c.key">
-            <li class="rounded-xl bg-kinetic-elevated px-3.5 py-3 text-xs text-gray-400">
-              <p class="font-semibold text-kinetic-gold" x-text="c.titre"></p>
-              <p class="my-1 text-sm text-white" x-text="c.texte"></p>
-              <p class="mb-1 font-semibold" x-text="c.tags"></p>
-              <template x-for="(l, i) in c.lignes" :key="i"><p x-text="l"></p></template>
-            </li>
-          </template>
-        </ul>
-        <template x-for="g in why.sections" :key="g.titre">
-          <div class="mt-4 text-xs text-gray-400">
-            <p class="font-semibold text-white" x-text="g.titre"></p>
-            <template x-for="(l, i) in g.lignes" :key="i"><p class="mt-1" x-text="l"></p></template>
-          </div>
-        </template>
-        <p class="mt-4 text-xs text-gray-500" x-text="why.footer"></p>
+      <div class="k-sheet" role="dialog" aria-modal="true" aria-label="Pourquoi ?">
+        <template x-for="r in whyRows" :key="r.k"><p :class="r.c" x-text="r.t"></p></template>
         <button type="button" class="k-btn-primary mt-5" @click="closeWhy()">Fermer</button>
       </div>
     </div>

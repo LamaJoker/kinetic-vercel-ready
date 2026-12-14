@@ -608,6 +608,7 @@ registre ; une séance locale est toujours conservée (résultat, copie ou ancê
 | `kinetic:deleted:*`                                                                                                                                                                                                                                                           | `{ id: dateIso }`                                                  | `map` / `max`                                                       | une suppression n'est jamais oubliée                                                                                                                                                                                             |
 | `TRAINING_SESSIONS` (ancien), `TRAINING_TEMPLATES`, `TRAINING_EXERCISES`, `TRAINING_CUSTOM_EXERCISES`, `TIMER_PRESETS`, `MEASUREMENTS_PHOTOS`, `PROGRESS_PHOTOS`, `STRENGTH_GOALS`, `NUTRITION_RECIPES`, `VITALITE_CUSTOM_TASKS`, `VITALITE_TASKS`, `kinetic:nutrition:log:*` | tableau d'éléments `id`                                            | `collection` (id)                                                   | listes éditées sur plusieurs appareils (F9)                                                                                                                                                                                      |
 | `BODYWEIGHT_ENTRIES`                                                                                                                                                                                                                                                          | `{date, weight}[]`, une par jour                                   | `collection` (id = `date`), tri par date                            | F3b : 300 pesées cloud + 1 locale = 301                                                                                                                                                                                          |
+| `COACH_HISTORY`                                                                                                                                                                                                                                                               | `{day, niveau, at?}[]`, une par jour                               | `collection` (id = `day`, horodatage `at`), tri par jour            | niveaux du coach vus sur plusieurs appareils (lot 3, v9.36) : union, le plus récent gagne pour un même jour                                                                                                                      |
 | `MOBILITY_LOG`                                                                                                                                                                                                                                                                | `MobilityLogEntry[]` (`id`, `doneAt`)                              | `collection` (id), tri par `doneAt` décroissant                     | routines de mobilité faites sur plusieurs appareils : union, suppression par tombstone                                                                                                                                           |
 | `MOBILITY_ROM_TESTS`                                                                                                                                                                                                                                                          | `RomTestEntry[]` (`id`, `date`)                                    | `collection` (id), tri par `date` décroissant                       | tests d'amplitude saisis sur plusieurs appareils : union, suppression par tombstone                                                                                                                                              |
 | `MOBILITY_PROGRAM`                                                                                                                                                                                                                                                            | `{ programId, startedAt, updatedAt }`                              | `lww`                                                               | programme de mobilité suivi : un seul objet cohérent ; l'arrêt écrit un `programId` vide                                                                                                                                         |
@@ -737,8 +738,23 @@ nouvelle (mêmes clés, mêmes stratégies) :
   d'avant l'ignore et le garde (la séance est écrite entière), l'export JSON le recopie tel quel.
 - `FORM_LIGHTEN` (`localStorage`, non synchronisé) : `{ sessionId, choice, from }` ; l'ancien
   `{ sessionId, choice: 'apply' | 'keep' }` est relu `alleger_10` / `normal`.
-  `COACH_HISTORY` (`localStorage`, non synchronisé) : niveaux des 30 derniers jours, pour la
-  phrase de persistance.
+  `COACH_HISTORY` : niveaux des 30 derniers jours, pour la phrase de persistance
+  (`localStorage` non synchronisé au lot 2, synchronisé depuis le lot 3, ci-dessous).
+
+**Coach transversal (lot 3, accueil et Récupération, v9.36.0).** Une clé déplacée, une règle de
+fusion nouvelle, aucune migration SQL :
+
+- `COACH_HISTORY` passe dans le `StoragePort` (donc synchronisée) : `[{ day, niveau, at? }]`,
+  `at` = ISO de l'écriture. Règle `collection` (id = `day`, horodatage `at`, tri par jour) :
+  deux appareils qui ont vu le coach le même jour gardent le niveau le plus récent, les autres
+  jours s'additionnent ; liaison invité → union. L'ancienne valeur `localStorage` du lot 2
+  (même nom de clé, sans `at`) est relue une fois, réécrite dans le stockage, puis retirée ;
+  illisible → ignorée. Écriture seulement quand le niveau du jour change (pas d'outbox à chaque
+  ouverture) ; jamais en démo (les jours santé `demo: true` sont alors lus, le niveau n'est pas
+  gardé). Une version d'avant ne lit que le `localStorage` : elle ne voit pas l'historique
+  synchronisé et ne le réécrit pas (elle n'en perd rien).
+- Les conseils en double (`recoveryAdvice`, `HEALTH_ALERT` de health-import.domain, conseil
+  « un seul signal » de la carte Forme) sont retirés : aucune clé stockée ne les portait.
 
 #### Liaison invité → compte : `planGuestMerge(entréesInvité, valeursCompte, now)`
 

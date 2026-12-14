@@ -20,6 +20,7 @@ import { hapticLight } from '../lib/haptics';
 import { ric } from '../lib/performance';
 import {
   loadChallengeCard,
+  loadCoachCard,
   loadMuscleMap,
   loadStrengthGoals,
   loadWeekPlan,
@@ -72,6 +73,8 @@ export function dashboard() {
     activeSessionName: '',
     /** Forme du jour et eau (components/wellness.ts, à la demande). */
     wellnessReady: false,
+    /** Ligne du coach sous « Forme du jour » (components/coach-card.ts, à la demande). */
+    coachReady: false,
     /** Défi le plus proche (components/challenges.ts, à la demande). */
     challengeReady: false,
     /** « Ton bilan de novembre est prêt » : les 3 premiers jours du mois. */
@@ -217,6 +220,13 @@ export function dashboard() {
       void loadWellness().then(
         () => {
           this.wellnessReady = true;
+          // Puis la ligne du coach, sous la carte (moteur chargé à la demande).
+          void loadCoachCard().then(
+            () => {
+              this.coachReady = true;
+            },
+            (err: unknown) => console.warn('[dashboard] coach indisponible :', err),
+          );
         },
         (err: unknown) => console.warn('[dashboard] forme du jour indisponible :', err),
       );

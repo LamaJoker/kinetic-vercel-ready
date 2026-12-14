@@ -1,30 +1,44 @@
 /**
  * Coach transversal côté app : lit les données du jour (check-ins, santé, pesées, journaux
  * alimentaires) et calcule la synthèse (buildCoach, lot à la demande « core-coach »).
- * Chargé par import() depuis la page Séances (carte « Adapter la séance ? ») : ni le
- * moteur ni ses textes ne sont dans le JS de démarrage ni dans le lot de la page.
+ * Chargé par import() depuis Séances (carte « Adapter la séance ? ») et par le composant
+ * components/coach-card (ligne de l'accueil, carte « Lecture croisée » de Récupération) :
+ * ni le moteur ni ses textes ne sont dans le JS de démarrage ni dans le lot d'une page.
  */
 import {
   STORAGE_KEYS,
   buildCoach,
+  coachDayLevel,
   dayIntake,
   estimateMaintenance,
   localDay,
   nutritionRange,
   recordCoachDay,
+  sessionTypeMap,
   shiftLocalDay,
   weightPoints,
+  type CoachNiveau,
   type CoachSession,
+  type CoachWhy,
   type StoragePort,
   type Synthese,
 } from '@kinetic/core';
+import { loadExercises, loadSessions, loadTemplates } from './training/storage';
 
-export { adaptPlan, adaptSetCount, coachWhy, headSetOf } from '@kinetic/core';
+export {
+  adaptPlan,
+  adaptSetCount,
+  coachCourt,
+  coachFamilles,
+  coachWhy,
+  headSetOf,
+} from '@kinetic/core';
 
 /** Jours de journaux lus : 14 pour le déficit, 30 pour la maintenance estimée. */
 const NUTRITION_DAYS = 30;
 
-function readHistory(): unknown {
+/** Historique d'avant la v9.36 (localStorage de cet appareil), relu une fois puis retiré. */
+function legacyHistory(): unknown {
   try {
     return JSON.parse(localStorage.getItem(STORAGE_KEYS.COACH_HISTORY) ?? 'null');
   } catch {
@@ -32,10 +46,19 @@ function readHistory(): unknown {
   }
 }
 
+function forgetLegacyHistory(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEYS.COACH_HISTORY);
+  } catch {
+    /* mode privé : rien à retirer */
+  }
+}
+
 /**
  * Synthèse du jour. `sessions` : séances terminées (séance en cours exclue) avec leur type ;
- * `names` : noms affichés des exercices. Le niveau du jour est gardé sur l'appareil
- * (persistance sur 14 jours, jamais synchronisé).
+ * `names` : noms affichés des exercices. Le niveau du jour est gardé dans COACH_HISTORY
+ * (StoragePort, synchronisé : persistance sur 14 jours vue de tous les appareils), écrit
+ * seulement s'il change. Démo active : ses jours santé sont lus, rien n'est gardé.
  */
 export async function readCoach(
   storage: StoragePort,
@@ -46,10 +69,12 @@ export async function readCoach(
   const K = STORAGE_KEYS;
   const today = localDay(now);
   const days = Array.from({ length: NUTRITION_DAYS }, (_, i) => shiftLocalDay(today, -(i + 1)));
-  const [checkIns, healthDays, rawWeights, ...logs] = await Promise.all([
+  const [checkIns, healthDays, rawWeights, stored, demo, ...logs] = await Promise.all([
     storage.get<unknown>(K.WELLNESS_CHECKINS),
     storage.get<unknown>(K.HEALTH_DAYS),
     storage.get<unknown>(K.BODYWEIGHT_ENTRIES),
+    storage.get<unknown>(K.COACH_HISTORY),
+    storage.get<unknown>(K.DEMO_MANIFEST),
     ...days.map((d) => storage.get<unknown>(K.NUTRITION_LOG(d))),
   ]);
   const intakes = days.map((d, i) => dayIntake(d, logs[i]));
@@ -67,7 +92,9 @@ export async function readCoach(
     range: nutritionRange(NUTRITION_DAYS, today, null),
     today,
   });
-  const history = readHistory();
+  const isDemo = Array.isArray(demo);
+  const legacy = stored === null ? legacyHistory() : null;
+  const history = stored ?? legacy;
   const synthese = buildCoach({
     now,
     sessions,
@@ -78,14 +105,94 @@ export async function readCoach(
     maintenanceKcal: m.ok && m.plausible ? m.maintenanceKcal : null,
     history,
     exerciseNames: names,
+    demo: isDemo,
   });
-  try {
-    localStorage.setItem(
-      K.COACH_HISTORY,
-      JSON.stringify(recordCoachDay(history, today, synthese.niveau)),
-    );
-  } catch {
-    /* mode privé : la persistance repart de zéro */
+  if (!isDemo && (legacy !== null || coachDayLevel(history, today) !== synthese.niveau)) {
+    try {
+      const next = recordCoachDay(history, today, synthese.niveau, undefined, now.toISOString());
+      await storage.set(K.COACH_HISTORY, next);
+      if (legacy !== null) forgetLegacyHistory();
+    } catch (err) {
+      console.warn('[coach] niveau du jour non gardé :', err);
+    }
   }
   return synthese;
+}
+
+/**
+ * Synthèse du jour hors de Séances (accueil, Récupération) : séances terminées, types de
+ * séance et noms d'exercices relus ici, exactement comme Séances les passe au coach.
+ */
+export async function readCoachToday(storage: StoragePort, now: Date): Promise<Synthese> {
+  const [sessions, templates, exercises] = await Promise.all([
+    loadSessions(storage),
+    loadTemplates(storage),
+    loadExercises(storage),
+  ]);
+  // Séances enregistrées (la séance en cours a sa propre clé, hors de cette liste).
+  const past = [...sessions].sort((a, b) => a.startedAt.localeCompare(b.startedAt));
+  const types = sessionTypeMap(past, templates);
+  const names = Object.fromEntries(exercises.map((e) => [e.id, e.name]));
+  return readCoach(
+    storage,
+    now,
+    past.map((s) => ({
+      sessionId: s.id,
+      startedAt: s.startedAt,
+      typeKey: types.get(s.id)?.key,
+      lightened: s.lightened,
+      entries: s.entries,
+    })),
+    names,
+  );
+}
+
+/** Pastille discrète du niveau (jamais de rouge : rien d'alarmiste). */
+export const LEVEL_DOT: Readonly<Record<CoachNiveau, string>> = {
+  stable: 'bg-kinetic-teal',
+  observation: 'bg-gray-400',
+  piste: 'bg-kinetic-gold',
+  adaptation: 'bg-kinetic-gold',
+  contradiction: 'bg-gray-400',
+  insuffisant: 'bg-gray-500',
+};
+
+export interface WhyRow {
+  k: string;
+  /** Classe complète (Tailwind ne voit pas les classes composées). */
+  c: string;
+  t: string;
+}
+
+const BOX = 'bg-kinetic-elevated px-3.5';
+/** Titre visible de la feuille (son nom accessible : aria-label du dialogue). */
+const WHY_TITLE = 'Pourquoi ?';
+
+/**
+ * Feuille « Pourquoi ? » en lignes (gabarit commun à Séances, l'accueil et Récupération :
+ * une seule boucle x-for, pour garder les gabarits légers). Chaque constat est un bloc.
+ */
+export function whyRows(w: CoachWhy): WhyRow[] {
+  const rows: WhyRow[] = [
+    { k: 'h', c: 'text-center font-display text-xl font-bold text-white', t: WHY_TITLE },
+    { k: 't', c: 'mt-3 text-sm font-semibold text-white', t: w.titre },
+  ];
+  for (const it of w.items) {
+    const lines = [
+      { c: `${BOX} mt-2 rounded-t-xl pt-3 text-xs font-semibold text-kinetic-gold`, t: it.titre },
+      { c: `${BOX} py-1 text-sm text-white`, t: it.texte },
+      { c: `${BOX} pb-1 text-xs font-semibold text-gray-400`, t: it.tags },
+      ...it.lignes.map((t) => ({ c: `${BOX} text-xs text-gray-400`, t })),
+    ];
+    lines[lines.length - 1]!.c += ' rounded-b-xl pb-3';
+    lines.forEach((l, i) => rows.push({ k: `${it.key}:${i}`, ...l }));
+  }
+  for (const g of w.sections) {
+    rows.push({ k: `s:${g.titre}`, c: 'mt-4 text-xs font-semibold text-white', t: g.titre });
+    g.lignes.forEach((t, i) =>
+      rows.push({ k: `s:${g.titre}:${i}`, c: 'mt-1 text-xs text-gray-400', t }),
+    );
+  }
+  rows.push({ k: 'f', c: 'mt-4 text-xs text-gray-500', t: w.footer });
+  return rows;
 }

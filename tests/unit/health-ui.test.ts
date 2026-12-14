@@ -96,7 +96,10 @@ function days(make: (i: number) => Record<string, number>): Record<string, unkno
 }
 
 describe('Récupération : cartes Santé', () => {
-  it('tendances, conseil et mini-barres', async () => {
+  // v9.36.0 : le conseil de récupération (`adviceText`, `adviceClass`) est retiré de la
+  // carte ; son rôle est repris par le coach transversal (carte « Lecture croisée »,
+  // tests/unit/coach-lot3.test.ts). La carte affiche à la place la référence sur 4 semaines.
+  it('tendances et mini-barres', async () => {
     await h.storage.set(
       STORAGE_KEYS.HEALTH_DAYS,
       days((i) => ({ rhr: i < 7 ? 61 : 57, hrv: 48, steps: 8000 + i })),
@@ -109,8 +112,8 @@ describe('Récupération : cartes Santé', () => {
     expect(hrv!.text).toBe('48 ms · stable vs semaine d’avant');
     // Sans Garmin : ni Body Battery ni stress.
     expect(others).toEqual([]);
-    expect(c.adviceText).toBe('FC au repos en hausse : pense à mieux récupérer.');
-    expect(c.adviceClass).toBe('text-kinetic-coral');
+    // 14 jours seulement : pas assez pour une référence sur 4 semaines.
+    expect(rhr!.ref).toBe('');
     expect(rhr!.svg.match(/<rect /g)).toHaveLength(14);
     expect(rhr!.svg).toContain('aria-label="FC au repos, 14 derniers jours"');
     expect(c.week).toHaveLength(7);
@@ -128,7 +131,6 @@ describe('Récupération : cartes Santé', () => {
     expect(c.hasActivity).toBe(false);
     // Aucune ligne (ni FC au repos, ni VFC, ni Body Battery, ni stress).
     expect(c.vitals).toEqual([]);
-    expect(c.adviceText).toBe('Encore quelques jours de mesures pour voir une tendance.');
   });
 
   it('Garmin : Body Battery et stress moyen en « /100 », avec la FC au repos', async () => {
@@ -164,8 +166,6 @@ describe('Récupération : cartes Santé', () => {
     const heights = [...c.vitals[1]!.svg.matchAll(/height="([\d.]+)"/g)].map((m) => +m[1]!);
     expect(Math.min(...heights)).toBeGreaterThan(19);
     expect(Math.max(...heights)).toBeLessThan(22);
-    // Le conseil reste fondé sur la FC au repos et la VFC seulement.
-    expect(c.adviceText).toBe('Tes signaux de récupération sont stables.');
   });
 
   it('relit les données après un import', async () => {

@@ -26,6 +26,8 @@ export const LAZY_COMPONENTS: Record<string, () => Promise<Factory>> = {
   healthVitals: () => import('../components/health-vitals').then((m) => m.healthVitals),
   // Profil : section Apple Santé (via Raccourcis) et guide, seulement sur iPhone.
   healthShortcuts: () => import('../components/health-shortcuts').then((m) => m.healthShortcuts),
+  // Coach transversal : ligne de l'accueil, « Lecture croisée » de Récupération.
+  coachCard: () => import('../components/coach-card').then((m) => m.coachCard),
   // Profil : clé API Personal Garmin, seulement dans l'app (iPhone, Android).
   garminConnect: () => import('../components/garmin-connect').then((m) => m.garminConnect),
 };
@@ -82,6 +84,11 @@ export function loadWellness(): Promise<void> {
   return Promise.all([loadLazyComponent('formCheckin'), loadLazyComponent('waterTracker')]).then(
     () => undefined,
   );
+}
+
+/** Coach transversal (accueil, Récupération). */
+export function loadCoachCard(): Promise<void> {
+  return loadLazyComponent('coachCard');
 }
 
 /** Défis : section de la page Succès. */

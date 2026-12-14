@@ -64,6 +64,9 @@ const START_KG: Record<string, [number, number]> = {
  */
 const SHARED_EXERCISE = { templateId: 'tpl-legs-a', exerciseId: 'calfraise', reps: [15, 15, 14] };
 
+/** Exercices jamais rendus « difficiles » pour le coach (objectifs, plateau, mollets partagés). */
+const DEMO_COACH_KEEP = new Set(['bp', 'sq', 'dl', 'row', 'ohp', SHARED_EXERCISE.exerciseId]);
+
 /** Charge figée (plateau) : le développé militaire stagne, pour montrer l'alerte de plateau. */
 const PLATEAU_IDS = new Set(['ohp']);
 
@@ -180,6 +183,21 @@ export function buildDemoData(now: Date = new Date()): DemoDataset {
         durationMin: Math.round((end.getTime() - start.getTime()) / 60_000),
       });
     }
+  }
+
+  // Coach transversal (accueil, Récupération) : un exercice d'assistance de la dernière
+  // séance qui en a un est difficile (même charge, 4 reps de moins, RPE 10) → charge estimée
+  // en baisse une seule fois, « à confirmer ». Avec l'énergie basse des deux derniers
+  // check-ins (demoWellness) : deux signaux faibles, niveau « piste », aucune adaptation
+  // proposée. Exercices des objectifs, du plateau et des mollets partagés jamais touchés.
+  // Sans tirage aléatoire.
+  const hard = sessions
+    .flatMap((s) => s.entries)
+    .filter((e) => !DEMO_COACH_KEEP.has(e.exerciseId) && (START_KG[e.exerciseId]?.[0] ?? 0) > 0)
+    .at(-1);
+  for (const set of hard?.sets ?? []) {
+    set.reps -= 4;
+    set.rpe = 10;
   }
 
   // Quelques notes de séries (historique, bilan PDF) : sans tirage aléatoire,
@@ -773,11 +791,13 @@ function demoWellness(today: Date): Array<[StorageKey, unknown]> {
     day.setDate(today.getDate() - d);
     const dip = d === 4 || d === 5; // nuit courte et grosses courbatures
     const hours = dip ? 5.5 : Math.round((6.5 + rand() * 2) * 4) / 4;
+    const energy = dip ? 2 : 3 + Math.floor(rand() * 3);
     checkins[localIsoDate(day)] = {
       date: localIsoDate(day),
       sleep: sleeps[hours < 6 ? 0 : hours < 7 ? 1 : 2],
       sleepHours: hours,
-      energy: dip ? 2 : 3 + Math.floor(rand() * 3),
+      // Coach : énergie basse les deux derniers jours (même tirage, le reste ne bouge pas).
+      energy: d <= 2 ? 2 : energy,
       soreness: dip ? 'heavy' : rand() < 0.35 ? 'light' : 'none',
     };
   }

@@ -1,13 +1,15 @@
 /**
  * Récupération › cartes santé (Apple Santé, Health Connect, Garmin) : « Cœur et récupération »
- * (FC au repos, VFC, Body Battery et stress moyen sur 7 jours, tendance, mini-barres sur
- * 14 jours, conseil simple d'après la FC et la VFC) et « Activités »
+ * (FC au repos, VFC, Body Battery et stress moyen sur 7 jours, tendance, référence sur
+ * 4 semaines, mini-barres sur 14 jours) et « Activités »
  * (pas, kcal actives, minutes d'exercice des 7 derniers jours ; activités détaillées si le
  * raccourci les envoie).
  *
  * Chargé à la demande (LAZY_COMPONENTS) seulement si HEALTH_DAYS ou HEALTH_ACTIVITIES ont des
  * données : visible aussi sur le web après une synchro. Calculs et bornes :
- * packages/core health-import.domain. Données synchronisées non fiables : seuls des nombres
+ * packages/core health-import.domain ; référence sur 4 semaines : coach.domain (même fenêtre
+ * et même source de VFC que le coach transversal, qui a repris le conseil de récupération :
+ * carte « Lecture croisée »). Données synchronisées non fiables : seuls des nombres
  * bornés et des libellés fermés arrivent au gabarit (x-text, SVG reconstruit par x-svg).
  */
 import {
@@ -15,14 +17,11 @@ import {
   activityRows,
   activityWeek,
   hasHealthDays,
-  recoveryAdvice,
+  healthReference,
   vitalBars,
   vitalLabel,
   vitalTrend,
   type ActivityDay,
-  type HealthDayField,
-  type RecoveryAdvice,
-  type VitalTrend,
 } from '@kinetic/core';
 import { getDeps } from '../deps';
 
@@ -54,7 +53,7 @@ export function barsSvg(
 
 /** Lignes de la carte « Cœur et récupération » (une ligne n'apparaît qu'avec des mesures). */
 const VITALS: ReadonlyArray<{
-  field: HealthDayField;
+  field: 'rhr' | 'hrv' | 'bb' | 'stress';
   title: string;
   unit: 'bpm' | 'ms' | '/100';
   /** Classe complète (Tailwind ne voit pas les classes composées). */
@@ -73,14 +72,23 @@ const VITALS: ReadonlyArray<{
 ];
 
 export interface VitalRow {
-  key: HealthDayField;
+  key: 'rhr' | 'hrv' | 'bb' | 'stress';
   title: string;
   text: string;
+  /** « réf. 4 sem. : 58 bpm » (vide sans assez de données). */
+  ref: string;
   svg: string;
   cls: string;
 }
 
 const fmt = (n: number): string => Math.round(n).toLocaleString('fr-FR');
+
+/** « réf. 4 sem. : 58 bpm », « réf. 4 sem. : 68/100 » ; vide sans référence. */
+export function refLabel(ref: { moyenne: number } | null, unit: 'bpm' | 'ms' | '/100'): string {
+  if (!ref) return '';
+  const v = Math.round(ref.moyenne);
+  return `réf. 4 sem. : ${unit === '/100' ? `${v}/100` : `${v} ${unit}`}`;
+}
 
 /**
  * « 8 532 pas · 210 kcal · 12 min » (seulement ce qui est mesuré). Espace insécable avant
@@ -130,12 +138,6 @@ export function healthVitals() {
       }
     },
 
-    get rhr(): VitalTrend | null {
-      return vitalTrend(this.days, 'rhr', this.now);
-    },
-    get hrv(): VitalTrend | null {
-      return vitalTrend(this.days, 'hrv', this.now);
-    },
     /** FC au repos et VFC toujours (si mesurées) ; Body Battery et stress (Garmin) s'il y en a. */
     get vitals(): VitalRow[] {
       return VITALS.flatMap((v) => {
@@ -146,6 +148,7 @@ export function healthVitals() {
             key: v.field,
             title: `${v.title} · 7 j`,
             text: vitalLabel(vitalTrend(this.days, v.field, this.now), v.unit),
+            ref: refLabel(healthReference(this.days, v.field, this.now), v.unit),
             svg: barsSvg(
               bars,
               `${v.title}, 14 derniers jours`,
@@ -159,15 +162,6 @@ export function healthVitals() {
     /** Carte « Cœur et récupération » : au moins une mesure sur 14 jours. */
     get hasHeart(): boolean {
       return this.vitals.length > 0;
-    },
-    get advice(): RecoveryAdvice {
-      return recoveryAdvice(this.rhr, this.hrv);
-    },
-    get adviceText(): string {
-      return this.advice.text;
-    },
-    get adviceClass(): string {
-      return this.advice.tone === 'watch' ? 'text-kinetic-coral' : 'text-gray-400';
     },
     get week(): ActivityDay[] {
       return hasHealthDays(this.days, this.now) ? activityWeek(this.days, this.now) : [];
