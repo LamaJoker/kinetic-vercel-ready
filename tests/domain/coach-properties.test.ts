@@ -9,6 +9,7 @@ import {
   adaptPlan,
   adaptSetCount,
   buildCoach,
+  coachWhy,
   forbiddenIn,
   hrvSourceOf,
   type AdaptationChoix,
@@ -210,6 +211,25 @@ describe('coach : propriétés (2 000 entrées générées)', () => {
 
   it('2. aucun texte ne contient un mot interdit', () => {
     for (const { s } of CASES) for (const t of allTexts(s)) expect(forbiddenIn(t), t).toEqual([]);
+  });
+
+  it('2 bis. feuille « Pourquoi ? » : aucun mot interdit, chaque constat étiqueté', () => {
+    for (const { s } of CASES) {
+      const why = coachWhy(s);
+      expect(why.items).toHaveLength(s.constats.length);
+      const texts = [
+        why.titre,
+        why.texte,
+        why.footer,
+        ...why.items.flatMap((i) => [i.titre, i.texte, i.tags, ...i.lignes]),
+        ...why.sections.flatMap((x) => [x.titre, ...x.lignes]),
+      ];
+      for (const t of texts) {
+        expect(t, t).toBeTruthy();
+        expect(t).not.toMatch(/undefined|NaN/);
+        expect(forbiddenIn(t), t).toEqual([]);
+      }
+    }
   });
 
   it('3. chaque constat a nature, source, fiabilité, fenêtre ; montre = mesure jamais « haute »', () => {

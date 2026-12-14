@@ -261,6 +261,50 @@ export const COACH_LIMITES: readonly string[] = [
 /** Pied de « Pourquoi ? ». */
 export const COACH_FOOTER = 'Ce sont des repères, pas un avis médical.';
 
+// ─── Feuille « Pourquoi ? » (page Séances) ───────────────────────────────────
+
+/** D'où vient le fait (clé : `CoachSource` de coach.domain). */
+export const SOURCE_LABELS: Readonly<Record<string, string>> = {
+  seances: 'tes séances',
+  checkin: 'ton check-in',
+  pesees: 'tes pesées',
+  nutrition: 'ton journal alimentaire',
+  'montre:garmin': 'montre (Garmin)',
+  'montre:hc': 'montre (Health Connect)',
+  'montre:sante': 'montre (Apple Santé)',
+  kinetic: 'calcul de Kinetic',
+};
+
+export const CONFIANCE_LABELS: Readonly<Record<string, string>> = {
+  faible: 'confiance faible',
+  moderee: 'confiance modérée',
+  bonne: 'bonne confiance',
+};
+
+const UNITS: Readonly<Record<string, string>> = { pts: ' points', '%': ' %' };
+const span = (du: string, au: string): string =>
+  du === au ? `le ${fmtDay(au)}` : `du ${fmtDay(du)} au ${fmtDay(au)}`;
+const releves = (n: number): string => `${n} relevé${n > 1 ? 's' : ''}`;
+
+export const WHY = {
+  titre: 'Pourquoi ?',
+  periode: (du: string, au: string, n: number): string =>
+    `Période : ${span(du, au)} (${releves(n)})`,
+  reference: (du: string, au: string, n: number): string =>
+    `Comparé à : ${span(du, au)} (${releves(n)})`,
+  /** Écart et bruit habituel (bruit 0 : repère fixe, sans variation habituelle). */
+  ecart: (valeur: number, unite: string, bruit: number): string => {
+    const u = UNITS[unite] ?? ` ${unite}`;
+    return bruit > 0
+      ? `Écart : ${signed(valeur, 1)}${u} (variation habituelle : ${fmt(bruit, 1)}${u})`
+      : `Écart au repère : ${signed(valeur, 1)}${u}`;
+  },
+  nonCompte: 'non compté',
+  manque: 'Ce qui manque pour croiser',
+  aSavoir: 'À savoir',
+  limites: 'Limites',
+} as const;
+
 // ─── Options d'adaptation ────────────────────────────────────────────────────
 
 export const OPTION_TEXTS: Readonly<Record<AdaptationChoix, { libelle: string; detail: string }>> =

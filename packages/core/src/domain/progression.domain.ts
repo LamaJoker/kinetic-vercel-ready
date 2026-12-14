@@ -235,18 +235,6 @@ export function suggestProgression(input: ProgressionInput): ProgressionSuggesti
   };
 }
 
-/**
- * needsDeload — détection rapide, utile pour un indicateur "vous êtes cramé".
- * Critère : RPE moyen >= 9 sur les 5 dernières séances + pente d'e1RM <= 0.
- */
-export function needsDeload(history: readonly PerformedSet[]): boolean {
-  if (history.length < 5) return false;
-  const last5 = history.slice(-5);
-  const avgRpe = avg(last5.map((s) => s.rpe));
-  const trend = slope(last5.map((s) => e1rm(s.weightKg, s.reps)));
-  return avgRpe >= 9 && trend <= 0;
-}
-
 // ─── Suggestion de charge de départ (profil-aware) ─────────────────────────
 
 export type ExerciseCategory =

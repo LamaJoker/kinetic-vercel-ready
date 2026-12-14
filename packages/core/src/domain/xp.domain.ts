@@ -151,7 +151,7 @@ export const REWARDS: readonly Reward[] = [
     emoji: '🎯',
     title: 'Coach Avancé',
     description:
-      "Le coach de séance affiche des notes de périodisation et l'indice de fatigue RPE.",
+      'Un palier de plus : le coach de séance (charges, « Adapter la séance ? ») est déjà ouvert à tous.',
     kind: 'coach',
   },
   {

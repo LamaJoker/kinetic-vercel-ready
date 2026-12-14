@@ -96,8 +96,9 @@ describe('plan de charge : historique du modèle en cours', () => {
     expect(p.planTarget('sq')).toBe('Cible : 70 kg × 13 @ RPE 8');
     expect(p.planRef('sq')).toBe('Dernière fois : 70 × 12 · 70 × 12 (Legs B, 1 déc.)');
     expect(p.coachAdvice('sq')?.weightKg).toBe(70);
-    // Décharge et périodisation : mêmes séances que le plan.
-    expect(p._historyForExercise('sq').every((x) => x.weightKg === 70)).toBe(true);
+    // (« Décharge et périodisation : mêmes séances que le plan » retiré au lot 2 du coach
+    // transversal : bandeau deload et note de périodisation remplacés par la carte
+    // « Adapter la séance ? », dont le moteur choisit lui-même le type de séance.)
   });
 
   it('Legs A : sa propre dernière séance (100 kg)', () => {
@@ -109,13 +110,13 @@ describe('plan de charge : historique du modèle en cours', () => {
   it('première fois dans Legs B : repli sur l’historique toutes séances', () => {
     const p = page([past('a1', LEGS_A, 3, 100, 5)]);
     expect(p._planFor('sq')?.referenceWeightKg).toBe(100);
-    expect(p._historyForExercise('sq')).toHaveLength(2);
+    // (Historique de la décharge retiré avec elle : voir plus haut.)
   });
 
   it('séance libre : dernière séance toutes séances confondues', () => {
     const p = page(history, undefined, '');
     expect(p._planFor('sq')?.referenceWeightKg).toBe(100);
-    expect(p._historyForExercise('sq')).toHaveLength(4);
+    // (Historique de la décharge retiré avec elle : voir plus haut.)
   });
 
   it('modèle renommé : « Dernière fois » donne le nom actuel du modèle', () => {

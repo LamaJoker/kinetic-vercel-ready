@@ -101,7 +101,8 @@ describe('séance : la dernière fois', () => {
       { ...current, entries: [{ exerciseId: 'bench', sets: [set(60, 12)] }] } as WorkoutSession,
     ];
     expect(page._planFor('bench')).toEqual(before);
-    expect(page._historyForExercise('bench').map((h) => h.weightKg)).toEqual([40]);
+    // Historique de la décharge (retirée) remplacé par les séances lues par le coach.
+    expect(page._coachSessions().map((s) => s.sessionId)).toEqual(['old']);
   });
 
   it('le pré-remplissage, le coach et la cible affichent la même valeur', () => {
@@ -140,10 +141,9 @@ describe('séance : la dernière fois', () => {
     expect(page.sameAsLastLabel(page.currentEntries[0]!)).toBe('60×12');
   });
 
-  it('note de périodisation : compte des séances, pas des séries', () => {
-    const page = pageWith([set(40, 8, 9.5), set(40, 8, 9.5), set(40, 8, 9.5)]);
-    expect(page.coachAdvice('bench')!.periodizationNote).toBe('');
-  });
+  // « note de périodisation » retirée au lot 2 du coach transversal (doublon de la carte
+  // « Adapter la séance ? », qui croise charges, montre, sommeil et ressenti) : plus de
+  // note à tester.
 });
 
 describe('séance : échauffement', () => {

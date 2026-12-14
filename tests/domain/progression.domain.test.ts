@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { suggestProgression, needsDeload, e1rm, slope, type PerformedSet } from '@kinetic/core';
+import { suggestProgression, e1rm, slope, type PerformedSet } from '@kinetic/core';
 
 /**
  * Cree un PerformedSet avec une date relative a maintenant.
@@ -130,30 +130,6 @@ describe('suggestProgression', () => {
   });
 });
 
-describe('needsDeload', () => {
-  it('retourne false avec moins de 5 seances', () => {
-    expect(needsDeload([set(8, 100, 9, 0)])).toBe(false);
-  });
-
-  it('retourne true sur 5 seances RPE >= 9 avec e1RM plat', () => {
-    const h = [
-      set(8, 100, 9, -8),
-      set(8, 100, 9.5, -6),
-      set(8, 100, 9.5, -4),
-      set(8, 100, 9, -2),
-      set(8, 100, 9.5, 0),
-    ];
-    expect(needsDeload(h)).toBe(true);
-  });
-
-  it("retourne false si l'e1RM monte malgre un RPE eleve", () => {
-    const h = [
-      set(8, 90, 9, -8),
-      set(8, 95, 9, -6),
-      set(8, 100, 9, -4),
-      set(8, 105, 9, -2),
-      set(8, 110, 9, 0),
-    ];
-    expect(needsDeload(h)).toBe(false);
-  });
-});
+// needsDeload (bandeau « Deload recommandé » de Séances) retiré au lot 2 du coach
+// transversal : fonctionnalité remplacée par la carte « Adapter la séance ? » (signaux
+// croisés, coach.domain), testée dans tests/domain/coach*.test.ts. Plus de code à tester.

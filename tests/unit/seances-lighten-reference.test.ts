@@ -1,7 +1,7 @@
 /**
- * « Forme basse » : l'allègement part de la charge de référence non allégée
- * (deux jours d'affilée ne cumulent pas la baisse) et « Même chose » propose
- * la charge allégée dans une séance allégée.
+ * Séance allégée (« Adapter la séance ? » → −10 % et une série de moins, ex-« Forme
+ * basse ») : l'allègement part de la charge de référence non allégée (deux jours
+ * d'affilée ne cumulent pas la baisse) et « Même chose » propose la charge allégée.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { lightenSet, referencePerformance } from '@kinetic/core';
@@ -15,6 +15,7 @@ vi.mock('../../apps/web/src/lib/training/rest-alert.js', () => ({
 }));
 
 import { seances } from '../../apps/web/src/pages/seances.page.js';
+import * as coachLib from '../../apps/web/src/lib/coach.js';
 import type { Exercise, WorkoutSession } from '../../apps/web/src/lib/training/types.js';
 
 const BENCH: Exercise = {
@@ -75,8 +76,12 @@ function pageWith(history: WorkoutSession[]) {
     startedAt: new Date().toISOString(),
     entries: [{ exerciseId: 'bench', sets: [] }],
   };
+  page._coachLib = coachLib;
   return page;
 }
+
+/** Choix « −10 % et une série de moins » (ex-« Appliquer » de Forme basse). */
+const LIGHTEN = { sessionId: 'now', choice: 'alleger_10', from: 'declaration' } as const;
 
 beforeEach(() => {
   vi.stubGlobal('window', { dispatchEvent: vi.fn() });
@@ -88,7 +93,7 @@ describe('séance allégée', () => {
   it('deux jours de forme basse d’affilée : −10 % de la charge pleine, pas −19 %', () => {
     // Avant-hier 100 kg (pleine), hier 90 kg (allégée).
     const page = pageWith([session('a', 10, 100), session('b', 12, 90, true)]);
-    page._lighten = { sessionId: 'now', choice: 'apply' };
+    page._adapt = LIGHTEN;
     const entry = page.currentSession!.entries[0]!;
     // Plan de charge (v9.29.0, remplace setTarget) : référence non allégée, −10 % une seule fois.
     expect(page._planFor('bench')?.referenceWeightKg).toBe(100);
@@ -102,7 +107,7 @@ describe('séance allégée', () => {
 
   it('séance allégée, série ratée : la suivante garde sa charge, sans −10 % de plus', () => {
     const page = pageWith([session('a', 10, 100)]);
-    page._lighten = { sessionId: 'now', choice: 'apply' };
+    page._adapt = LIGHTEN;
     expect(page._planNow('bench')?.weightKg).toBe(90);
     // Série faite à la charge allégée, ratée (5 reps sous la fourchette 8-12).
     page.currentSession!.entries[0]!.sets.push({ ...set(90, 5), setIndex: 0 });
@@ -122,7 +127,7 @@ describe('séance allégée', () => {
 
   it('séance allégée sans historique allégé : « Même chose » n’affiche pas la charge pleine', () => {
     const page = pageWith([session('a', 10, 100)]);
-    page._lighten = { sessionId: 'now', choice: 'apply' };
+    page._adapt = LIGHTEN;
     expect(page._sameAsLast(page.currentSession!.entries[0]!)?.weightKg).toBe(90);
   });
 });

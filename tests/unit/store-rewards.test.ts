@@ -86,14 +86,9 @@ describe('rewardsStore getters (via _currentLevel mock)', () => {
     });
   });
 
-  describe('hasAdvancedCoach', () => {
-    it('false below level 3', () => {
-      expect(makeStoreWithLevel(2).hasAdvancedCoach).toBe(false);
-    });
-    it('true at level 3+', () => {
-      expect(makeStoreWithLevel(3).hasAdvancedCoach).toBe(true);
-    });
-  });
+  // hasAdvancedCoach retiré (coach transversal, lot 2) : il ne servait qu'à la note de
+  // périodisation de Séances, remplacée par la carte « Adapter la séance ? », ouverte à
+  // tout le monde sans niveau requis (décision produit). Plus de getter à tester.
 
   describe('hasStreakFreeze', () => {
     it('false below level 6', () => {

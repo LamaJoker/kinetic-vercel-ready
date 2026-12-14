@@ -138,8 +138,14 @@ export const STORAGE_KEYS = {
   WELLNESS_WATER: 'kinetic:wellness:water' as const,
   /** Réglages de l'eau : { goalMl (null = d'après le poids), glassMl }. */
   WELLNESS_WATER_PREFS: 'kinetic:wellness:water-prefs' as const,
-  /** localStorage : choix « Forme basse » pour la séance en cours { sessionId, choice }. */
+  /**
+   * localStorage : choix « Adapter la séance ? » de la séance en cours
+   * { sessionId, choice: AdaptationChoix, from: 'convergence' | 'declaration' }. Avant le
+   * coach transversal : { sessionId, choice: 'apply' | 'keep' } (relu : alleger_10 / normal).
+   */
   FORM_LIGHTEN: 'kinetic:form:lighten' as const,
+  /** localStorage : niveaux du coach des derniers jours [{ day, niveau }] (persistance). */
+  COACH_HISTORY: 'kinetic:coach:history' as const,
   /** localStorage : vue de la carte des muscles ('volume' | 'recovery'). */
   MUSCLE_MAP_VIEW: 'kinetic:muscle-map:view' as const,
 

@@ -92,7 +92,7 @@ const LEVEL_TEXT: Readonly<Record<FormLevel, string>> = {
 const LEVEL_ADVICE: Readonly<Record<FormLevel, string>> = {
   good: 'Fonce sur ta séance.',
   ok: 'Séance normale, écoute tes sensations.',
-  low: 'Ta séance te proposera de l’alléger.',
+  low: 'Ta séance pourra te proposer de l’adapter.',
 };
 
 /** « 7 h 30 » */

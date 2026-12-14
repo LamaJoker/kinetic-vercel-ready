@@ -5,7 +5,6 @@ import {
   MUSCLE_CATEGORIES,
   muscleCategory,
   type MuscleCategory,
-  needsDeload,
   generateWorkout,
   encodeWorkout,
   buildShareUrl,
@@ -62,7 +61,6 @@ import {
   type SupersetBlock,
   type TimedBest,
   type LastPerformance,
-  type PerformedSet,
   type WorkoutFocus,
   type SubstitutionResult,
   type ExerciseCues,
@@ -75,15 +73,8 @@ import {
   type PlateauDismissals,
   type PlateauReport,
   type StrengthGoal,
-  FORM_LOW_THRESHOLD,
-  formScore,
-  normalizeCheckIn,
-  localDay,
-  lightenWeight,
   lightenSet,
-  lightenSetCount,
   referencePerformance,
-  type CheckInLog,
   gymView as gymViewOf,
   gymSetTitle,
   gymProgressLabel,
@@ -124,7 +115,6 @@ import {
   targetSummary,
   type ExerciseTarget,
   planNextLoad,
-  preferSessionType,
   planForSetIndex,
   repRangeFor,
   isLowerBodyLift,
@@ -135,6 +125,10 @@ import {
   healthSessionMetric,
   sessionKcalLabel,
   watchMetricLabel,
+  type AdaptationChoix,
+  type CoachSession,
+  type CoachWhy,
+  type Synthese,
 } from '@kinetic/core';
 import { UuidGenerator } from '@kinetic/adapters-web';
 import { getDeps } from '../deps';
@@ -290,23 +284,65 @@ function _readCoachGoal(): CoachGoal {
   }
 }
 
-/** Choix « Forme basse » mémorisé pour une séance (Appliquer / Garder). */
-interface LightenChoice {
+/** Choix « Adapter la séance ? » mémorisé pour une séance (coach transversal). */
+export interface AdaptChoice {
   sessionId: string;
-  choice: 'apply' | 'keep';
+  choice: AdaptationChoix;
+  /** Motif de la proposition : signaux convergents ou forme basse déclarée. */
+  from: 'convergence' | 'declaration';
 }
 
-function _readLighten(): LightenChoice | null {
+const ADAPT_CHOICES: readonly string[] = [
+  'normal',
+  'garder',
+  'moins_une_serie',
+  'rpe_moins_1',
+  'alleger_10',
+];
+/** Ancien format « Forme basse » (avant le coach transversal) : Appliquer / Garder. */
+const LEGACY_CHOICE: Readonly<Record<string, AdaptationChoix>> = {
+  apply: 'alleger_10',
+  keep: 'normal',
+};
+
+/**
+ * Valeur de STORAGE_KEYS.FORM_LIGHTEN relue sans planter : nouveau format, ou ancien
+ * `{ sessionId, choice: 'apply' | 'keep' }` (forme basse déclarée : 'apply' → −10 %,
+ * 'keep' → séance normale). Null si illisible.
+ */
+export function parseAdaptChoice(raw: unknown): AdaptChoice | null {
+  const v = raw as { sessionId?: unknown; choice?: unknown; from?: unknown } | null;
+  if (!v || typeof v !== 'object' || typeof v.sessionId !== 'string') return null;
+  const c = String(v.choice);
+  const choice = ADAPT_CHOICES.includes(c) ? (c as AdaptationChoix) : LEGACY_CHOICE[c];
+  if (!choice) return null;
+  return {
+    sessionId: v.sessionId,
+    choice,
+    from: v.from === 'convergence' ? 'convergence' : 'declaration',
+  };
+}
+
+/** Choix mémorisé sur l'appareil (localStorage indisponible ou illisible : aucun). */
+export function readAdaptChoice(): AdaptChoice | null {
   try {
-    const v = JSON.parse(localStorage.getItem(STORAGE_KEYS.FORM_LIGHTEN) ?? 'null') as unknown;
-    const c = v as LightenChoice | null;
-    return c && typeof c.sessionId === 'string' && (c.choice === 'apply' || c.choice === 'keep')
-      ? c
-      : null;
+    return parseAdaptChoice(JSON.parse(localStorage.getItem(STORAGE_KEYS.FORM_LIGHTEN) ?? 'null'));
   } catch {
     return null;
   }
 }
+
+/** Étiquette du nombre de séries sous le nom de l'exercice (séance adaptée). */
+const ADAPT_TAGS: Readonly<Record<AdaptationChoix, string>> = {
+  normal: '',
+  garder: 'même charge',
+  moins_une_serie: 'une série de moins',
+  rpe_moins_1: 'RPE −1',
+  alleger_10: '−10 %',
+};
+
+/** Lot du coach (lib/coach.ts), chargé par import() avec la séance en cours. */
+type CoachLib = typeof import('../lib/coach');
 
 /** « Mode salle » mémorisé sur l'appareil (localStorage). */
 function _readGymMode(): boolean {
@@ -550,10 +586,15 @@ export function seances() {
     draftWarmup: false,
     /** Exercice + nombre de séries de travail pour lequel le brouillon a été pré-rempli. */
     _draftKey: '',
-    /** Score de forme du check-in du jour (null : pas de check-in). */
-    formScoreToday: null as number | null,
-    /** « Forme basse » : séance allégée (−10 % de charge, une série de moins) ou gardée. */
-    _lighten: null as LightenChoice | null,
+    /** Lecture du coach transversal (null : pas de séance en cours, ou pas encore lue). */
+    coach: null as Synthese | null,
+    _coachLib: null as CoachLib | null,
+    /** Jour et version des séances de la dernière lecture (une lecture par changement). */
+    _coachKey: '',
+    /** Choix « Adapter la séance ? » de la séance en cours (mémorisé sur l'appareil). */
+    _adapt: null as AdaptChoice | null,
+    /** Feuille « Pourquoi ? » ouverte. */
+    whyOpen: false,
     _lastCache: new Map<string, LastPerformance<SetEntry> | null>(),
     _lastCacheVersion: '',
     /** Réglages du calculateur de disques (barre, disques disponibles). */
@@ -812,11 +853,7 @@ export function seances() {
           (await deps.storage.get<PlateauDismissals>(STORAGE_KEYS.PLATEAU_DISMISSED)) ?? {};
         this._strengthGoals = normalizeGoals(await deps.storage.get(STORAGE_KEYS.STRENGTH_GOALS));
 
-        // Forme du jour (check-in du matin) : sous le seuil, proposer d'alléger la séance.
-        const checkIns = await deps.storage.get<CheckInLog>(STORAGE_KEYS.WELLNESS_CHECKINS);
-        const checkIn = normalizeCheckIn(checkIns?.[localDay(new Date())]);
-        this.formScoreToday = checkIn ? formScore(checkIn) : null;
-        this._lighten = _readLighten();
+        this._adapt = readAdaptChoice();
 
         // ── Import partagé en attente (depuis ?import=… au boot) ─────────
         try {
@@ -914,6 +951,9 @@ export function seances() {
       const sync = (): void => this._syncDraft();
       this.$watch?.('currentSession', sync);
       this.$watch?.('activeExerciseId', sync);
+      // Coach transversal : lu quand une séance commence (puis à chaque séance enregistrée).
+      const coach = (): void => void this._loadCoach();
+      this.$watch?.('currentSession', coach);
       // iOS peut tuer l'app en arrière-plan : on écrit tout de suite en partant.
       // Au retour (déverrouillage, app rouverte), le minuteur figé est recalé.
       this._onHide = () => {
@@ -924,11 +964,16 @@ export function seances() {
       document.addEventListener('resume', this._onHide); // Capacitor : app au premier plan
       window.addEventListener('pagehide', this._onHide);
       // Import Apple Santé pendant que l'écran est ouvert : mesures de la montre relues.
-      this._onHealthImported = () => void this._loadWatchMetrics().catch(() => undefined);
+      this._onHealthImported = () => {
+        void this._loadWatchMetrics().catch(() => undefined);
+        this._coachKey = '';
+        coach();
+      };
       window.addEventListener(STORAGE_KEYS.EVENT_HEALTH_IMPORTED, this._onHealthImported);
       // La séance reprise (ou démarrée pendant le chargement) est réenregistrée.
       if (this.currentSession) persist();
       sync();
+      coach();
     },
 
     /**
@@ -1600,52 +1645,101 @@ export function seances() {
       this.draft.rpe = c.rpe;
     },
 
-    // ─── Forme basse : alléger la séance en cours ─────────────────────────
+    // ─── Coach transversal : « Adapter la séance ? » ─────────────────────────
 
-    showLightenOffer(): boolean {
-      const s = this.currentSession;
-      return (
-        !!s &&
-        this.formScoreToday !== null &&
-        this.formScoreToday < FORM_LOW_THRESHOLD &&
-        this._lighten?.sessionId !== s.id
-      );
-    },
-
-    lightenOfferTitle(): string {
-      return `Forme basse (${this.formScoreToday ?? 0}/100)`;
-    },
-
-    /** Séance en cours allégée : cibles et pré-remplissages réduits. */
-    isLightened(): boolean {
-      const s = this.currentSession;
-      return !!s && this._lighten?.sessionId === s.id && this._lighten.choice === 'apply';
-    },
-
-    _setLighten(choice: LightenChoice['choice']): void {
-      const s = this.currentSession;
-      if (!s) return;
-      this._lighten = { sessionId: s.id, choice };
+    /** Lit la synthèse du coach pour la séance en cours (lot à la demande, une fois par jour et par historique). */
+    async _loadCoach(): Promise<void> {
+      if (!this.currentSession) return;
+      const key = `${localDayKey()}|${sessionsCacheVersion(this.sessions)}`;
+      if (key === this._coachKey) return;
+      this._coachKey = key;
       try {
-        localStorage.setItem(STORAGE_KEYS.FORM_LIGHTEN, JSON.stringify(this._lighten));
-      } catch {
-        /* choix gardé pour cette visite seulement */
+        if (!this._coachLib) {
+          this._coachLib = await import('../lib/coach');
+          // Séance reprise déjà adaptée : le pré-remplissage fait avant le chargement du lot
+          // reprend le plan adapté.
+          if (this.adaptChoice() !== 'normal') {
+            this._draftKey = '';
+            this._syncDraft();
+          }
+        }
+        const lib = this._coachLib;
+        const deps = await getDeps();
+        const names = Object.fromEntries(this.exercises.map((e) => [e.id, e.name]));
+        this.coach = await lib.readCoach(deps.storage, new Date(), this._coachSessions(), names);
+      } catch (err) {
+        this._coachKey = '';
+        console.warn('[seances] coach indisponible :', err);
       }
     },
 
-    /** « Appliquer » : −10 % sur les charges pré-remplies, une série de moins par exercice. */
-    applyLighten(): void {
-      this._setLighten('apply');
+    /** Séances terminées pour le coach (séance en cours exclue), avec leur type (modèle). */
+    _coachSessions(): CoachSession[] {
+      const types = this._typeMap();
+      return this._pastSessionsSorted().map((s) => ({
+        sessionId: s.id,
+        startedAt: s.startedAt,
+        typeKey: types.get(s.id)?.key,
+        lightened: s.lightened,
+        entries: s.entries,
+      }));
+    },
+
+    /**
+     * Carte « Adapter la séance ? » : séance en cours, synthèse au niveau `adaptation`
+     * (signaux convergents ou forme basse déclarée), pas encore de choix pour cette séance.
+     * Pour tout le monde (aucun niveau de récompense requis).
+     */
+    showAdaptOffer(): boolean {
+      const s = this.currentSession;
+      return !!s && this.coach?.niveau === 'adaptation' && this._adapt?.sessionId !== s.id;
+    },
+
+    /** Choix de la séance en cours ('normal' : pas d'adaptation). */
+    adaptChoice(): AdaptationChoix {
+      const s = this.currentSession;
+      return s && this._adapt?.sessionId === s.id ? this._adapt.choice : 'normal';
+    },
+
+    /** Séance allégée (−10 %) : marquée `lightened`, jamais référence pour la suite. */
+    isLightened(): boolean {
+      return this.adaptChoice() === 'alleger_10';
+    },
+
+    /** Bouton de la carte : choix mémorisé pour cette séance, la carte se ferme. */
+    chooseAdapt(choice: AdaptationChoix): void {
+      const s = this.currentSession;
+      if (!s || !ADAPT_CHOICES.includes(choice)) return;
+      this._adapt = {
+        sessionId: s.id,
+        choice,
+        from: this.coach?.motif === 'convergence' ? 'convergence' : 'declaration',
+      };
+      try {
+        localStorage.setItem(STORAGE_KEYS.FORM_LIGHTEN, JSON.stringify(this._adapt));
+      } catch {
+        /* choix gardé pour cette visite seulement */
+      }
       this._draftKey = '';
       this._syncDraft();
       hapticLight();
-      notify('success', 'Séance allégée : −10 % de charge et une série de moins par exercice.');
+      if (choice !== 'normal') notify('success', 'Séance adaptée pour aujourd’hui.');
     },
 
-    /** « Garder » : séance normale, la proposition ne revient pas pour cette séance. */
-    keepFullSession(): void {
-      this._setLighten('keep');
-      hapticLight();
+    openWhy(): void {
+      this.whyOpen = true;
+    },
+
+    closeWhy(): void {
+      this.whyOpen = false;
+    },
+
+    /** Contenu de « Pourquoi ? » (null : feuille fermée). */
+    get why(): CoachWhy | null {
+      const c = this.coach;
+      const lib = this._coachLib;
+      if (!this.whyOpen || !c || !lib) return null;
+      return records.get('why', [rawOf(c)], () => lib.coachWhy(rawOf(c)));
     },
 
     /**
@@ -1663,14 +1757,15 @@ export function seances() {
       return last > 0 ? last : null;
     },
 
-    /** « 1/3 séries · −10 % » sous le nom de l'exercice (séance allégée), sinon vide. */
-    lightenedSetsLabel(entry: SessionExerciseEntry): string {
-      if (!this.isLightened()) return '';
+    /** « 1/2 séries · −10 % » sous le nom de l'exercice (séance adaptée), sinon vide. */
+    adaptedSetsLabel(entry: SessionExerciseEntry): string {
+      const choice = this.adaptChoice();
+      if (choice === 'normal') return '';
       const done = this.workSetCount(entry);
       const planned = this.plannedSets(entry.exerciseId);
-      if (planned === null) return `${done} série${done > 1 ? 's' : ''} · −10 %`;
-      const n = lightenSetCount(planned);
-      return `${done}/${n} série${n > 1 ? 's' : ''} · −10 %`;
+      const n =
+        planned === null ? null : (this._coachLib?.adaptSetCount(planned, choice) ?? planned);
+      return `${n === null ? done : `${done}/${n}`} série${(n ?? done) > 1 ? 's' : ''} · ${ADAPT_TAGS[choice]}`;
     },
 
     // ─── Objectifs de l'exercice (feuille « Objectif ») ──────────────────────
@@ -2306,33 +2401,6 @@ export function seances() {
     },
 
     /**
-     * Séries en charge de l'exercice par séance passée (de la plus ancienne à la plus
-     * récente) : celles du modèle en cours s'il en a, sinon toutes (cf. planNextLoad).
-     */
-    _planSessionSets(exerciseId: string): SetEntry[][] {
-      const types = this._typeMap();
-      const list = this._pastSessionsSorted().flatMap((s) => {
-        const sets = loadSetsOf(
-          s.entries.filter((e) => e.exerciseId === exerciseId).flatMap((e) => e.sets),
-        );
-        return sets.length ? [{ key: types.get(s.id)?.key, sets }] : [];
-      });
-      return preferSessionType(list, this._planTypeKey(), (x) => x.key).map((x) => x.sets);
-    },
-
-    /** Historique de sets pour un exercice, séance en cours exclue (du plus ancien au plus récent). */
-    _historyForExercise(exerciseId: string): PerformedSet[] {
-      return this._planSessionSets(exerciseId).flatMap((sets) =>
-        sets.map((set) => ({
-          reps: set.reps,
-          weightKg: set.weightKg,
-          rpe: set.rpe,
-          at: set.performedAt,
-        })),
-      );
-    },
-
-    /**
      * Plan de charge de l'exercice (seule source du pré-remplissage, du coach et de la
      * « Cible ») : séances terminées, fourchette du modèle ou de l'objectif du coach,
      * poids visé comme point de départ. Null : exercice chronométré.
@@ -2385,25 +2453,33 @@ export function seances() {
     },
 
     /**
-     * Charge et reps proposées pour la prochaine série de travail (séance allégée :
-     * −10 %). Null sans référence ni poids visé : rien à proposer.
+     * Plan du jour : celui de planNextLoad, adapté PAR-DESSUS au choix « Adapter la
+     * séance ? » (adaptPlan : même charge, RPE −1, −10 %…). Null : exercice chronométré.
+     */
+    _adaptedPlan(exerciseId: string): LoadPlan | null {
+      const plan = this._planFor(exerciseId);
+      const choice = this.adaptChoice();
+      const lib = this._coachLib;
+      if (!plan || choice === 'normal' || !lib) return plan;
+      const ref = lib.headSetOf(this._refTime(exerciseId)?.sets ?? []);
+      return lib.adaptPlan(plan, choice, {
+        incrementKg: this.exercises.find((e) => e.id === exerciseId)?.incrementKg ?? 2.5,
+        referenceReps: ref?.weightKg === plan.referenceWeightKg ? ref?.reps : undefined,
+      });
+    },
+
+    /**
+     * Charge et reps proposées pour la prochaine série de travail (plan adapté).
+     * Null sans référence ni poids visé : rien à proposer.
      */
     _planNow(exerciseId: string): { weightKg: number; reps: number; rpe: number } | null {
-      const plan = this._planFor(exerciseId);
+      const plan = this._adaptedPlan(exerciseId);
       if (!plan || plan.action === 'first') return null;
       const entry = this.currentEntries.find((e) => e.exerciseId === exerciseId);
       const today = loadSetsOf(entry?.sets ?? []);
-      // Allégé AVANT de reprendre la charge d'une série du jour : jamais deux fois −10 %.
-      const base = { ...plan, weightKg: this._planBaseKg(exerciseId, plan) };
-      const next = planForSetIndex(base, today, today.length);
+      // Adapté AVANT de reprendre la charge d'une série du jour : jamais deux fois −10 %.
+      const next = planForSetIndex(plan, today, today.length);
       return { weightKg: next.weightKg, reps: next.reps, rpe: plan.rpe };
-    },
-
-    /** Charge du plan pour aujourd'hui (séance allégée : −10 %). */
-    _planBaseKg(exerciseId: string, plan: LoadPlan): number {
-      if (!this.isLightened()) return plan.weightKg;
-      const inc = this.exercises.find((e) => e.id === exerciseId)?.incrementKg ?? 2.5;
-      return lightenWeight(plan.weightKg, inc);
     },
 
     /** Ligne « Proposé : … · Pourquoi ? » : exercice en charge avec référence ou poids visé. */
@@ -2428,11 +2504,10 @@ export function seances() {
     },
 
     planDetails(exerciseId: string): string[] {
-      const plan = this._planFor(exerciseId);
+      const plan = this._adaptedPlan(exerciseId);
       const details = [...(plan?.details ?? [])];
-      if (this.isLightened()) details.push('Séance allégée : −10 % sur la charge.');
       const now = this._planNow(exerciseId);
-      if (plan && now && now.weightKg !== this._planBaseKg(exerciseId, plan))
+      if (plan && now && now.weightKg !== plan.weightKg)
         details.push(`Série précédente du jour : on garde sa charge (${loc(now.weightKg)} kg).`);
       return details;
     },
@@ -2441,12 +2516,6 @@ export function seances() {
     planRef(exerciseId: string): string {
       const ref = this._planFor(exerciseId)?.referenceLabel;
       return ref ? `Dernière fois : ${ref}` : '';
-    },
-
-    /** Vrai si l'exercice est en état de deload d'après l'historique. */
-    exerciseNeedsDeload(exerciseId: string): boolean {
-      if (this.isTimed(exerciseId)) return false;
-      return needsDeload(this._historyForExercise(exerciseId));
     },
 
     // ─── Objectifs de force et plateaux ──────────────────────
@@ -2860,21 +2929,27 @@ export function seances() {
     },
 
     /**
-     * Série de la dernière fois qui correspond à la prochaine série de travail.
-     * Séance allégée : la série de référence (non allégée), allégée de 10 % — comme
-     * le pré-remplissage, « Même chose » ne propose jamais la charge pleine.
+     * Série de la dernière fois qui correspond à la prochaine série de travail, adaptée au
+     * choix « Adapter la séance ? » comme le plan (adaptPlan). Séance allégée : la série
+     * de référence (non allégée), −10 % — comme le pré-remplissage, « Même chose » ne
+     * propose jamais la charge pleine.
      */
     _sameAsLast(entry: SessionExerciseEntry): SetEntry | null {
+      const id = entry.exerciseId;
       const n = workSetsOf(entry.sets).length;
-      if (this.isLightened()) {
-        const ref = this._refTime(entry.exerciseId);
-        const set = ref ? matchingLastSet(ref.sets, n) : null;
-        if (!set) return null;
-        const inc = this.exercises.find((e) => e.id === entry.exerciseId)?.incrementKg ?? 2.5;
-        return lightenSet(set, inc);
-      }
-      const last = this.lastTime(entry.exerciseId);
-      return last ? matchingLastSet(last.sets, n) : null;
+      const choice = this.adaptChoice();
+      const from = choice === 'alleger_10' ? this._refTime(id) : this.lastTime(id);
+      const set = from ? matchingLastSet(from.sets, n) : null;
+      if (!set || choice === 'normal') return set;
+      const inc = this.exercises.find((e) => e.id === id)?.incrementKg ?? 2.5;
+      const plan = this._planFor(id);
+      const lib = this._coachLib;
+      // Exercice chronométré (pas de plan) : seule la charge est allégée.
+      if (!plan || !lib) return choice === 'alleger_10' ? lightenSet(set, inc) : set;
+      const p = lib.adaptPlan({ ...plan, weightKg: set.weightKg, reps: set.reps }, choice, {
+        incrementKg: inc,
+      });
+      return { ...set, weightKg: p.weightKg, reps: p.reps };
     },
 
     /** « 42,5×8 » pour le bouton « Même chose » (vide sans historique). */
@@ -3860,7 +3935,6 @@ export function seances() {
       message: string;
       goalLabel: string;
       science: string;
-      periodizationNote: string;
     } | null {
       const plan = this._planFor(exerciseId);
       if (!plan) return null;
@@ -3875,7 +3949,6 @@ export function seances() {
           reps: plan.reps,
           rpe: plan.rpe,
           message: `Première séance. Commence léger (RPE 6–7) pour trouver ta charge, puis vise ${preset.rpeZone}.`,
-          periodizationNote: '',
         };
       }
 
@@ -3887,36 +3960,10 @@ export function seances() {
       const zone = fromTemplate
         ? `fourchette de ton modèle : ${plan.minReps}–${plan.maxReps} reps`
         : preset.rpeZone;
-      const lightNote = this.isLightened() ? ' Séance allégée : −10 %.' : '';
+      const lightNote = this.adaptChoice() === 'normal' ? '' : ' Séance adaptée à ta demande.';
       const message = `${plan.reason.replace(/\.?$/, '.')}${lightNote} Vise ${aim} @ RPE ${loc(now.rpe)} (${zone}).`;
 
-      // ── Note de périodisation (Coach Avancé, niveau 3+) : 3 dernières SÉANCES ──
-      const perSession = this._planSessionSets(exerciseId);
-      let periodizationNote = '';
-      if (perSession.length >= 3) {
-        const recent3 = perSession.slice(-3);
-        const avgRpe =
-          recent3.reduce(
-            (sum, sets) => sum + sets.reduce((a, x) => a + x.rpe, 0) / sets.length,
-            0,
-          ) / 3;
-        const e1rms = recent3.map((sets) =>
-          Math.max(...sets.map((x) => estimateE1rmKg(x.weightKg, x.reps))),
-        );
-        const e1rmProgression = e1rms[2]! - e1rms[0]!;
-
-        if (avgRpe >= 9.0) {
-          periodizationNote =
-            'Fatigue accumulée détectée (RPE moyen ≥ 9 sur 3 séances). Envisage une semaine de décharge à 60 % du volume habituel.';
-        } else if (e1rmProgression > 0 && avgRpe < preset.targetRpe + 0.5) {
-          periodizationNote = `Bonne progression : +${loc(e1rmProgression.toFixed(1))} kg d'e1RM sur les 3 dernières séances. Continue la surcharge progressive.`;
-        } else if (Math.abs(e1rmProgression) < 1.5 && perSession.length >= 4) {
-          periodizationNote =
-            "Stagnation possible : l'e1RM évolue peu depuis 3–4 séances. Envisage de changer le schéma de répétitions ou d'ajouter une série.";
-        }
-      }
-
-      return { ...base, ...now, message, periodizationNote };
+      return { ...base, ...now, message };
     },
 
     // ─── Progression ─────────────────────────────────────────
@@ -4235,8 +4282,10 @@ export function seances() {
           durationMin,
           ...(avgRpe != null ? { avgRpe } : {}),
           ...(caloriesKcal != null ? { caloriesKcal } : {}),
-          // Séance « Forme basse » : marquée, pour que la suivante reparte de la charge pleine.
+          // Séance allégée (−10 %) : marquée, pour que la suivante reparte de la charge pleine.
           ...(this.isLightened() ? { lightened: true } : {}),
+          // Choix « Adapter la séance ? » (champ facultatif, absent des séances d'avant).
+          ...(this._adapt?.sessionId === current.id ? { adapted: this._adapt.choice } : {}),
         };
         // Persist FIRST so a write failure doesn't leave the UI in an
         // inconsistent state (session shown in history but not on disk).

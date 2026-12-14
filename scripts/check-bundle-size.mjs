@@ -192,7 +192,16 @@ export const BUDGETS = {
   // `hrvBy`, `formScoreWithoutSleep`, marque `sleepFrom`, 63 jours de santé) puis la
   // « dernière fois » du même modèle (v9.35.2, `lastPerformanceIndex`, ≈ +220 o). En local :
   // 462 761 o. Relèvement accordé pour le coach (jusqu'à ~459 KiB) ; seul 1 KiB est pris.
-  totalJsGzip: 453 * 1024,
+  // Décembre 2026 : relevé de 453 à 459 KiB, plafond accordé pour le coach transversal, pour
+  // le lot 2 (carte « Adapter la séance ? » de Séances). Mesuré en local : 473 811 o (avant
+  // le lot : 462 761 o), soit +11 050 o gzip, tous hors démarrage — « core-coach » +10 069 o
+  // (moteur et textes du lot 1, jusque-là importés par aucun écran, ≈ 9 300 ; feuille
+  // « Pourquoi ? » ≈ 770), lib/coach +843 (lecture des données du jour), seances.page +101.
+  // Économies : bandeau « Deload recommandé », note de périodisation et carte « Forme basse »
+  // retirés avec leur code (kinetic-core −127, stores −19 ; JS initial −145 o). Reste
+  // 3 795 o au-dessus de ce plafond : relèvement au-delà de 459 KiB, ou économies sur
+  // d'autres écrans, à décider par l'utilisateur.
+  totalJsGzip: 459 * 1024,
   // Gabarits de pages (.txt) : relevé de 100 à 120 KiB en décembre 2026 (accord explicite
   // de l'utilisateur) pour les pages Amis / Ami et la section « Amis et partage » du Profil
   // (~6,6 KiB gzip) ; téléchargés à l'affichage, hors démarrage. Avant : 98,6 / 100.

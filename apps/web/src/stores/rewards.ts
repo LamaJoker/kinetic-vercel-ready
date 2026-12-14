@@ -6,7 +6,7 @@
  *    célébration, lib/celebration.ts : une seule expérience, pas de modale.)
  *  - Gérer les jetons de Gel de Streak (1 par semaine à partir du niveau 6)
  *  - Exposer des getters dérivés du niveau courant :
- *      historyDays, hasXpBonus, hasAdvancedCoach, hasLegendBadge
+ *      historyDays, hasXpBonus, hasLegendBadge
  *
  * Les effets "bonus XP" et "historique étendu" sont lus
  * par vitaliteStore via `Alpine.store('rewards')`.
@@ -202,11 +202,6 @@ export function rewardsStore() {
     /** Vrai si le bonus XP +20 % est actif (niveau ≥ 5). */
     get hasXpBonus(): boolean {
       return this._currentLevel() >= 5;
-    },
-
-    /** Vrai si le coach avancé est débloqué (niveau ≥ 3). */
-    get hasAdvancedCoach(): boolean {
-      return this._currentLevel() >= 3;
     },
 
     /** Vrai si le gel de streak est disponible (niveau ≥ 6). */

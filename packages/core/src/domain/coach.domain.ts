@@ -56,14 +56,21 @@ import { recentWeeklyTrend } from './body-trend.domain.js';
 import type { HealthSource } from './health-import.domain.js';
 import {
   ADAPT_DETAIL,
+  COACH_FOOTER,
   COACH_LIMITES,
   COACH_PRO_TEXT,
+  CONFIANCE_LABELS,
   CT,
   DL,
+  FAMILLE_LABELS,
+  FIABILITE_LABELS,
   MANQUE,
+  NATURE_LABELS,
   OPTION_TEXTS,
+  SOURCE_LABELS,
   SOURCE_NAMES,
   ST,
+  WHY,
   exerciseLabel,
   fmt,
   fmtDay,
@@ -1307,4 +1314,60 @@ export function adaptPlan(
 export function adaptSetCount(planned: number, choix: AdaptationChoix): number {
   const n = Math.max(0, Math.round(Number(planned) || 0));
   return choix === 'moins_une_serie' || choix === 'alleger_10' ? lightenSetCount(n) : n;
+}
+
+// ─── Feuille « Pourquoi ? » ──────────────────────────────────────────────────
+
+export interface CoachWhyItem {
+  key: string;
+  /** Famille (« Mesures de la montre »). */
+  titre: string;
+  texte: string;
+  /** « Mesure · montre (Garmin) · fiabilité moyenne · confiance modérée ». */
+  tags: string;
+  /** Période, référence, écart, puis les données étiquetées. */
+  lignes: string[];
+}
+
+export interface CoachWhy {
+  titre: string;
+  texte: string;
+  items: CoachWhyItem[];
+  /** Ce qui manque, phrase de persistance, limites (sections vides omises). */
+  sections: Array<{ titre: string; lignes: readonly string[] }>;
+  footer: string;
+}
+
+/**
+ * Contenu de « Pourquoi ? » : chaque constat avec sa nature, sa source, sa fiabilité, sa
+ * fenêtre, sa référence, son écart comparé au bruit habituel et la confiance ; puis ce qui
+ * manque, la phrase de persistance, les limites et le pied. Textes fermés (coach-text).
+ */
+export function coachWhy(s: Synthese): CoachWhy {
+  const items = s.constats.map((c, i): CoachWhyItem => {
+    const lignes = [WHY.periode(c.fenetre.du, c.fenetre.au, c.fenetre.n)];
+    if (c.reference) lignes.push(WHY.reference(c.reference.du, c.reference.au, c.reference.n));
+    if (c.ecart) lignes.push(WHY.ecart(c.ecart.valeur, c.ecart.unite, c.ecart.bruit));
+    for (const d of c.donnees)
+      lignes.push(`${d.libelle} : ${d.valeur} (${NATURE_LABELS[d.nature].toLowerCase()})`);
+    return {
+      key: `${c.id}-${i}`,
+      titre: FAMILLE_LABELS[c.famille],
+      texte: c.texte,
+      tags: [
+        NATURE_LABELS[c.nature],
+        SOURCE_LABELS[c.source],
+        FIABILITE_LABELS[c.fiabilite],
+        CONFIANCE_LABELS[c.confiance],
+        ...(c.poids ? [] : [WHY.nonCompte]),
+      ].join(' · '),
+      lignes,
+    };
+  });
+  const sections = [
+    { titre: WHY.manque, lignes: s.manque },
+    { titre: WHY.aSavoir, lignes: s.professionnel ? [s.professionnel] : [] },
+    { titre: WHY.limites, lignes: s.limites },
+  ].filter((x) => x.lignes.length > 0);
+  return { titre: s.titre, texte: s.texte, items, sections, footer: COACH_FOOTER };
 }

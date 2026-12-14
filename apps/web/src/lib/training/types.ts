@@ -1,4 +1,4 @@
-import type { ExerciseTarget } from '@kinetic/core';
+import type { AdaptationChoix, ExerciseTarget } from '@kinetic/core';
 
 export type IsoDateTime = string;
 
@@ -100,6 +100,12 @@ export interface WorkoutSession {
   durationMin?: number;
   avgRpe?: number;
   caloriesKcal?: number;
-  /** Séance faite en version allégée (« Forme basse ») : ignorée pour les charges de référence. */
+  /** Séance faite en version allégée (−10 %) : ignorée pour les charges de référence. */
   lightened?: boolean;
+  /**
+   * Choix « Adapter la séance ? » du coach transversal (v9.36) : 'normal' si la proposition
+   * a été déclinée. Absent : pas de proposition (et toutes les séances d'avant). Facultatif,
+   * sans règle de synchro propre (la séance entière est fusionnée en keep-both).
+   */
+  adapted?: AdaptationChoix;
 }

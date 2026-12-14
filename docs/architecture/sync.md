@@ -728,6 +728,18 @@ nouvelle (mêmes clés, mêmes stratégies) :
   la même nuit). Absent : heures saisies. Une v9.35 l'ignore (`normalizeCheckIn`) ; si elle
   modifie le check-in, la marque disparaît (le check-in redevient une déclaration).
 
+**Coach transversal (lot 2, Séances).** Un champ facultatif, aucune règle de fusion nouvelle :
+
+- `kinetic:training:session:*`.`adapted` : choix « Adapter la séance ? » (`normal`, `garder`,
+  `moins_une_serie`, `rpe_moins_1`, `alleger_10`) ; `alleger_10` garde aussi `lightened: true`
+  (séance exclue des références de charge, comme avant). Absent sur les séances d'avant (toutes
+  restent valides : la lecture ne demande que `id`, `startedAt`, `entries`) ; une version
+  d'avant l'ignore et le garde (la séance est écrite entière), l'export JSON le recopie tel quel.
+- `FORM_LIGHTEN` (`localStorage`, non synchronisé) : `{ sessionId, choice, from }` ; l'ancien
+  `{ sessionId, choice: 'apply' | 'keep' }` est relu `alleger_10` / `normal`.
+  `COACH_HISTORY` (`localStorage`, non synchronisé) : niveaux des 30 derniers jours, pour la
+  phrase de persistance.
+
 #### Liaison invité → compte : `planGuestMerge(entréesInvité, valeursCompte, now)`
 
 Après le pull complet du compte, si l'utilisateur choisit « Ajouter les données de cet appareil à
