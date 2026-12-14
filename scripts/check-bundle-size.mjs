@@ -198,10 +198,10 @@ export const BUDGETS = {
   // (moteur et textes du lot 1, jusque-là importés par aucun écran, ≈ 9 300 ; feuille
   // « Pourquoi ? » ≈ 770), lib/coach +843 (lecture des données du jour), seances.page +101.
   // Économies : bandeau « Deload recommandé », note de périodisation et carte « Forme basse »
-  // retirés avec leur code (kinetic-core −127, stores −19 ; JS initial −145 o). Reste
-  // 3 795 o au-dessus de ce plafond : relèvement au-delà de 459 KiB, ou économies sur
-  // d'autres écrans, à décider par l'utilisateur.
-  totalJsGzip: 459 * 1024,
+  // retirés avec leur code (kinetic-core −127, stores −19 ; JS initial −145 o). Le mesuré
+  // dépassait encore ce plafond de 3 795 o : relevé à 470 KiB (accord explicite de
+  // l'utilisateur, décembre 2026) pour les lots 2 et 3 du coach, avec ~300 o d'écart CI.
+  totalJsGzip: 470 * 1024,
   // Gabarits de pages (.txt) : relevé de 100 à 120 KiB en décembre 2026 (accord explicite
   // de l'utilisateur) pour les pages Amis / Ami et la section « Amis et partage » du Profil
   // (~6,6 KiB gzip) ; téléchargés à l'affichage, hors démarrage. Avant : 98,6 / 100.
