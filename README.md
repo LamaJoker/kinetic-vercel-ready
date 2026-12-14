@@ -1,18 +1,19 @@
-# ⚡ Kinetic — Performance OS
+# ⚡ Kinetic
 
-> Gamifie tes routines. Gagne des XP. Progresse chaque jour.
+> Ton carnet d'entraînement, ta nutrition et ta récupération, réunis dans un seul coach prudent.
 
 [![CI](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml/badge.svg)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/codeql.yml/badge.svg)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/codeql.yml)
-[![Tests](https://img.shields.io/badge/tests-1274%20passing-brightgreen)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml)
-[![Coverage](https://img.shields.io/badge/coverage-98%25%20lines-brightgreen)](#-tests)
+[![Tests](https://img.shields.io/badge/tests-4462%20passing-brightgreen)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml)
+[![Coverage](https://img.shields.io/badge/coverage-90%25%20lines-brightgreen)](#-tests)
+[![Version](https://img.shields.io/badge/version-9.37.0-ff7a59)](https://github.com/LamaJoker/kinetic-vercel-ready/releases/latest)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.5-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![PWA](https://img.shields.io/badge/PWA-installable-5a0fc8?logo=pwa&logoColor=white)](#-pwa)
 [![License](https://img.shields.io/badge/license-MIT-blue)](#-licence)
 
-Application mobile PWA progressive pour la productivité et le fitness, construite avec Alpine.js, TypeScript et Supabase.
-
----
+Application mobile en français pour **Android et iPhone** (Capacitor), aussi utilisable dans le
+navigateur : séances et progression de charge, nutrition, poids et mensurations, récupération
+avec les données de la montre, et un coach qui croise le tout sans jamais poser de diagnostic.
+Construite avec Alpine.js, TypeScript, Vite et Supabase ; tout fonctionne hors ligne.
 
 ## Installer l'application
 
@@ -29,9 +30,34 @@ Les données arrivent dans Récupération, Séances, Pesées et la routine ; une
 
 ## 👀 Aperçu
 
-| Séance du jour                                                                                                                                                                             | Chargement de barre                                                                                                                                                          | Progression                                                                                                                                                                | Poids corporel                                                                                                                                                  |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| <img src="https://raw.githubusercontent.com/LamaJoker/kinetic-vercel-ready/ux-shots/f790951/demo/01-dashboard.png" width="200" alt="Tableau de bord : séance du jour et semaine en cours"> | <img src="https://raw.githubusercontent.com/LamaJoker/kinetic-vercel-ready/ux-shots/f790951/demo/12-plates.png" width="200" alt="Barre chargée aux couleurs de compétition"> | <img src="https://raw.githubusercontent.com/LamaJoker/kinetic-vercel-ready/ux-shots/f790951/demo/07-progression.png" width="200" alt="Courbe e1RM et bilan de la semaine"> | <img src="https://raw.githubusercontent.com/LamaJoker/kinetic-vercel-ready/ux-shots/f790951/demo/09-bodyweight.png" width="200" alt="Courbe de poids corporel"> |
+_Captures de la v9.37 en mode démo (iPhone, thème sombre)._
+
+|                                                 Accueil                                                 |                                                        Séances                                                        |                                                        Nutrition                                                         |                                                       Coach : lecture croisée                                                       |
+| :-----------------------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------------------------------: | :---------------------------------------------------------------------------------------------------------------------------------: |
+| <img src="docs/screenshots/01-accueil.jpg" width="200" alt="Accueil : séance du jour et forme du jour"> | <img src="docs/screenshots/02-seances.jpg" width="200" alt="Séances : 7 derniers jours, reprendre, modèles, générer"> | <img src="docs/screenshots/03-nutrition.jpg" width="200" alt="Nutrition : anneaux calories et macros, ajouter un repas"> | <img src="docs/screenshots/04-lecture-croisee.jpg" width="200" alt="Récupération : forme sur 30 jours et lecture croisée du coach"> |
+
+|                                           Progression                                            |                                         Poids corporel                                         |                                         Fil des amis                                          |
+| :----------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------: |
+| <img src="docs/screenshots/05-progression.jpg" width="200" alt="Courbe e1RM par type de séance"> | <img src="docs/screenshots/06-corps.jpg" width="200" alt="Poids actuel, tendance et objectif"> | <img src="docs/screenshots/07-amis.jpg" width="200" alt="Amis : records et séances des amis"> |
+
+## ✨ Fonctionnalités
+
+- **Séances** : modèles, séance libre ou générée, échauffement ciblé, minuteur de repos, mode salle ;
+  montée en charge expliquée (« Pourquoi ce poids »), « Préc. » et « Dernière fois » tirés de la
+  dernière séance du **même modèle**, records (un record égalé n'est pas un PR), plateaux détectés.
+- **Coach transversal** (v9.36) : croise charges, sommeil, FC au repos, VFC, ressenti et contexte
+  (nutrition, poids). Il ne propose d'adapter la séance (charges gardées, RPE −1, une série de moins,
+  −10 %) que si plusieurs signaux convergent, ou si tu as déclaré une forme basse. « Pourquoi ? »
+  distingue **mesure**, **déclaration** et **interprétation**, avec la source et la fiabilité ; jamais
+  de diagnostic.
+- **Nutrition** : onglet dédié, anneaux calories et macros, journal par repas, scanner de code-barres
+  (Open Food Facts), historique.
+- **Corps** : poids et tendance, mensurations, photos de progression.
+- **Récupération** : routine du jour, mobilité guidée, forme sur 30 jours (« Estimation Kinetic »),
+  valeurs de la montre avec leur référence sur 4 semaines.
+- **Amis** : invitation par code ou QR, fil des séances et des records de tes amis, 💪 ; rien n'est
+  partagé par défaut.
+- **Hors ligne et synchronisation** entre appareils (optionnelle, avec un compte).
 
 **Essayer sans compte :** ouvre l'app, puis sur l'écran de démarrage choisis **Voir la démo**. Kinetic se remplit avec 8 semaines d'entraînement fictives (Push/Pull/Legs, pesées, mensurations). Tout s'efface depuis le profil.
 
@@ -39,7 +65,7 @@ Les données arrivent dans Récupération, Séances, Pesées et la routine ; une
 
 **Android :** l'APK est publié dans les [Releases](https://github.com/LamaJoker/kinetic-vercel-ready/releases/latest).
 
-Les captures sont régénérées automatiquement à chaque push sur une branche `ux/**` (workflow `ux-screenshots`).
+Les captures du README sont dans [`docs/screenshots/`](docs/screenshots/) (mode démo).
 
 ## 🏗️ Architecture
 
@@ -69,14 +95,15 @@ kinetic/
 
 ### Stack technique
 
-| Couche  | Choix                               | Raison                            |
-| ------- | ----------------------------------- | --------------------------------- |
-| UI      | Alpine.js 3                         | Léger, réactif, zéro build requis |
-| Build   | Vite 5 + TypeScript 5.5             | ESM natif, HMR instantané         |
-| Storage | IndexedDB (idb-keyval) + Supabase   | Offline-first + sync cloud        |
-| Auth    | Supabase Auth (Google + Magic Link) | Clé en main, sécurisé             |
-| Deploy  | Vercel (CDG1 — Paris)               | Edge network, CI intégrée         |
-| Tests   | Vitest + Playwright                 | Rapides, fiables, E2E réel        |
+| Couche  | Choix                               | Raison                                              |
+| ------- | ----------------------------------- | --------------------------------------------------- |
+| UI      | Alpine.js 3 (build CSP) + Tailwind  | Léger, réactif, CSP stricte sans `unsafe-eval`      |
+| Build   | Vite 6 + TypeScript 5.5             | ESM natif, lots chargés à la demande                |
+| Mobile  | Capacitor 8 (Android, iPhone)       | Une seule base de code, APK et IPA à chaque version |
+| Storage | IndexedDB (idb-keyval) + Supabase   | Offline-first + sync cloud                          |
+| Auth    | Supabase Auth (Google + Magic Link) | Clé en main, sécurisé                               |
+| Deploy  | Vercel (CDG1 — Paris)               | Edge network, CI intégrée                           |
+| Tests   | Vitest + Playwright                 | Rapides, fiables, E2E réel                          |
 
 ---
 
@@ -165,16 +192,19 @@ pnpm e2e:headed
 
 ### Couverture réelle (CI bloquant)
 
-`1274 tests` répartis sur `85 fichiers` — couverture mesurée sur le domaine métier (`packages/*/src` + `apps/web/src`, hors UI/adapters couverts en E2E) :
+`4462 tests` répartis sur `313 fichiers` (décembre 2026, v9.37) — couverture mesurée sur `packages/*/src` et `apps/web/src` (hors pages et adapters couverts en E2E) :
 
 | Métrique   | Seuil CI | Réel   |
 | ---------- | -------- | ------ |
-| Lines      | 70%      | 97.78% |
-| Statements | 70%      | 97.78% |
-| Functions  | 72%      | 97.57% |
-| Branches   | 84%      | 91.26% |
+| Lines      | 83%      | 90.02% |
+| Statements | 83%      | 90.02% |
+| Functions  | 88%      | 92.76% |
+| Branches   | 87%      | 91.70% |
 
-> **Périmètre** : les pages Alpine (`apps/web/src/pages`), les adapters d'infrastructure (IndexedDB, Supabase) et le bootstrap (`main.ts`, `router.ts`) sont exclus de la couverture unitaire car testés via Playwright E2E. Le cœur métier (domaine, usecases, stores) atteint ~98%.
+Seuils plus stricts sur le domaine pur (`packages/core/src`) : 97 % des lignes et des fonctions. Plus
+de 400 scénarios Playwright, et à chaque version des tests sur émulateur Android et simulateur iPhone.
+
+> **Périmètre** : les pages Alpine (`apps/web/src/pages`), les adapters d'infrastructure (IndexedDB, Supabase) et le bootstrap (`main.ts`, `router.ts`) sont exclus de la couverture unitaire car testés via Playwright E2E.
 
 ---
 
@@ -236,7 +266,7 @@ Le pipeline GitHub Actions (`/.github/workflows/ci.yml`) exécute sur chaque pus
 - **CSP** via `vercel.json` — `script-src 'self'` sans `unsafe-eval` grâce au build `@alpinejs/csp`
 - **RLS** Supabase activée et forcée sur **toutes** les tables, droits minimaux, `anon` sans accès aux données (migration 011, testé par `pnpm test:sql` ; voir `docs/architecture/security.md`)
 - **Quota** 20 000 clés / 50 MB par utilisateur (migration 009)
-- **Plan Pro vérifié côté serveur** : table `entitlements` en lecture seule pour le client, revérifiée par l'Edge Function `ai-coach` (quota atomique 10 req/h)
+- **Données santé** : la clé Garmin reste sur l'appareil ; l'offre Pro et le coach IA ont été retirés du client (tout est gratuit), leurs fonctions serveur ne sont plus appelées
 - **Rate limiting** client-side (magic link : 3 / 5min) + quotas SQL atomiques pour les Edge Functions (`consume_ai_quota`, `consume_rate_limit`)
 - **Sanitization** HTML-entity-encoding (whitelist) sur toutes les entrées utilisateur
 - **HTTPS** forcé via HSTS (max-age: 2 ans)
@@ -254,19 +284,21 @@ Kinetic est installable comme app native :
 Fonctionnalités offline :
 
 - Lecture des données depuis IndexedDB
-- Complétion de tâches sans connexion
+- Séances, repas, pesées et check-ins saisis sans connexion
 - Synchronisation automatique au retour online
 
 ---
 
 ## 🗺️ Roadmap
 
-Version actuelle : **9.35.0**. Détail dans [`ROADMAP.md`](ROADMAP.md).
+Version actuelle : **9.37.0**. Détail dans [`ROADMAP.md`](ROADMAP.md).
 
-- ✅ Entraînement : séances, montée en charge expliquée (v9.29), historique par séance d'origine (v9.30), muscles principal et secondaires (v9.31)
-- ✅ Récupération : Mobilité avec routines guidées et schémas animés (v9.28, v9.32)
+- ✅ Entraînement : montée en charge expliquée (v9.29), historique par séance d'origine (v9.30), muscles principal et secondaires (v9.31), retours bêta (v9.35.1–9.35.2)
+- ✅ Récupération : mobilité guidée avec schémas animés (v9.28, v9.32)
 - ✅ Santé : Health Connect, Apple Santé via Raccourcis (v9.34), Garmin (v9.35)
-- 📋 À venir : coach transversal (entraînement, poids, sommeil, FC, VFC, Body Battery, nutrition), qui distingue mesures, déclarations et interprétations, sans diagnostic
+- ✅ Coach transversal : mesures, déclarations et interprétations, sans diagnostic (v9.36)
+- ✅ Nutrition dans la barre du bas et fil des amis enrichi (v9.37)
+- 📋 À venir : affiner le coach avec l'usage réel des bêta-testeurs
 
 ---
 
