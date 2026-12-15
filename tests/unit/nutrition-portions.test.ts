@@ -46,6 +46,8 @@ interface DbFood {
   fat: number;
   category: string;
   servings?: FoodServing[];
+  aliases?: string[];
+  source?: string;
 }
 
 const DB = JSON.parse(
@@ -135,6 +137,47 @@ describe('foods.fr.json : portions usuelles', () => {
     expect(Math.round((juice.kcal * glass.g) / 100)).toBeGreaterThanOrEqual(80);
     expect(Math.round((juice.kcal * glass.g) / 100)).toBeLessThanOrEqual(100);
     expect(byId('cafe').kcal).toBeLessThanOrEqual(5);
+  });
+
+  it('viandes et poissons : cru indiqué, version cuite CIQUAL à côté', () => {
+    const pairs: Array<[string, string, string]> = [
+      ['poulet_blanc', 'poulet_blanc_cuit', 'Blanc de poulet'],
+      ['poulet_cuisse', 'poulet_cuisse_cuite', 'Cuisse de poulet'],
+      ['boeuf_haché', 'boeuf_haché_cuit', 'Bœuf haché 5%'],
+      ['boeuf_steak', 'boeuf_steak_cuit', 'Steak de bœuf'],
+      ['dinde', 'dinde_cuite', 'Blanc de dinde'],
+      ['porc_filet', 'porc_filet_cuit', 'Filet de porc'],
+      ['saumon', 'saumon_cuit', 'Saumon'],
+      ['cabillaud', 'cabillaud_cuit', 'Cabillaud'],
+    ];
+    for (const [rawId, cookedId, oldName] of pairs) {
+      const raw = byId(rawId);
+      const cooked = byId(cookedId);
+      expect(raw.name, rawId).toMatch(/ crue?$/);
+      // L'ancien nom reste reconnu (journal, récents, favoris enregistrés avant).
+      expect(raw.aliases, rawId).toEqual([oldName]);
+      expect(cooked.name, cookedId).toMatch(/ cuite?$/);
+      // CIQUAL, ou calculé depuis le cru quand CIQUAL n'a pas le même morceau cuit.
+      expect(cooked.source, cookedId).toMatch(
+        /^(CIQUAL \d+|Calculé depuis le cru \(rendement de cuisson \d+ %\))$/,
+      );
+      expect(cooked.category, cookedId).toBe(raw.category);
+      // La cuisson fait perdre de l'eau : plus dense en protéines, une portion cuite plus légère.
+      expect(cooked.protein, cookedId).toBeGreaterThan(raw.protein);
+      expect(cooked.kcal, cookedId).toBeGreaterThan(raw.kcal);
+      expect(cooked.servings![0]!.g, cookedId).toBeLessThan(raw.servings![0]!.g);
+      // Cohérence énergétique (Atwater 4/4/9, à 15 % près).
+      const atwater = 4 * cooked.protein + 4 * cooked.carbs + 9 * cooked.fat;
+      expect(Math.abs(atwater - cooked.kcal) / cooked.kcal, cookedId).toBeLessThan(0.15);
+    }
+    // Valeurs CIQUAL de référence.
+    expect(byId('poulet_blanc_cuit')).toMatchObject({ kcal: 141, protein: 30.1, fat: 2 });
+    expect(byId('cabillaud_cuit')).toMatchObject({ kcal: 95, protein: 22.3 });
+  });
+
+  it('aucun nom en double, ancien nom compris', () => {
+    const names = DB.flatMap((f) => [f.name, ...(f.aliases ?? [])]).map((n) => n.toLowerCase());
+    expect(new Set(names).size).toBe(names.length);
   });
 
   it('pluriels affichés corrects', () => {
@@ -593,6 +636,25 @@ describe('aliments enregistrés avant les portions (récents, favoris, journal, 
     }>;
     expect(log[0]!.items[0]!.grams).toBe(120);
     expect(log[0]!.items[0]!.food.servings?.[0]?.label).toBe('banane moyenne');
+  });
+
+  it('récent enregistré sous l’ancien nom « Blanc de poulet » : portions du cru retrouvées', async () => {
+    const p = await loadedPage();
+    const raw = byId('poulet_blanc');
+    p.recents = [
+      {
+        food: {
+          name: 'Blanc de poulet',
+          kcalPer100: raw.kcal,
+          proteinPer100: raw.protein,
+          carbsPer100: raw.carbs,
+          fatPer100: raw.fat,
+        },
+        grams: 120,
+        usedAt: 'x',
+      },
+    ];
+    expect(p.recentViews[0]!.summary).toMatch(/^1 filet · 120 g · /);
   });
 
   it('favori enregistré sans portion : 1 portion proposée', () => {

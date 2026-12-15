@@ -112,6 +112,8 @@ interface LocalFood {
   category: string;
   /** Portions usuelles `{ label, g }` (foods.fr.json), absentes = en grammes. */
   servings?: unknown;
+  /** Anciens noms (« Blanc de poulet » avant « Blanc de poulet cru ») : portions retrouvées. */
+  aliases?: unknown;
   /** Éditeur de recette : « + 1 tranche » (ou « + 100 g ») à côté du résultat. */
   addHint?: string;
 }
@@ -297,7 +299,12 @@ async function loadFoodDb(): Promise<LocalFood[]> {
     _foodDb = (await res.json()) as LocalFood[];
     for (const f of _foodDb) {
       const food = localToFood(f);
-      if (food.servings) _catalog.set(foodKey(food), food.servings);
+      if (!food.servings) continue;
+      _catalog.set(foodKey(food), food.servings);
+      // Aliments enregistrés sous un ancien nom : mêmes portions (le nom seul a changé).
+      for (const alias of Array.isArray(f.aliases) ? f.aliases : []) {
+        if (typeof alias === 'string') _catalog.set(foodKey({ name: alias }), food.servings);
+      }
     }
     return _foodDb;
   } catch {

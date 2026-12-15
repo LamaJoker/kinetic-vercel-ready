@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-14** (v9.41.0).
+> livrées et dépassées). Dernière vérification : **2026-12-15** (v9.42.0).
 
 ## Livré de v9.28 à v9.37
 
@@ -94,6 +94,11 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
   plus ; « Passer à … kcal » l'applique (gardé et synchronisé), « Plus tard » l'écarte
   7 jours, « Revenir au calcul standard » rend la formule. Pas de nouvelle proposition
   pendant 3 semaines après un ajustement.
+- ✅ **v9.42.0 — Viandes et poissons cuits** : les valeurs de la base étaient celles du cru,
+  sans le dire ; elles s'appellent désormais « … cru(e) » et 8 versions cuites s'ajoutent
+  (poulet blanc et cuisse, bœuf haché 5 % et steak, dinde, porc, saumon, cabillaud ;
+  CIQUAL, steak calculé depuis le cru). Peser cuit et noter cru sous-estimait les calories
+  jusqu'à un quart environ. Les anciens noms gardent leurs portions (journal, récents, favoris).
 
 ## À venir
 

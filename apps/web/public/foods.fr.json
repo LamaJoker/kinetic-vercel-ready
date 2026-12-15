@@ -1,73 +1,159 @@
 [
   {
     "id": "poulet_blanc",
-    "name": "Blanc de poulet",
+    "name": "Blanc de poulet cru",
     "kcal": 110,
     "protein": 23.0,
     "carbs": 0.0,
     "fat": 1.2,
     "category": "viandes",
-    "servings": [{ "label": "filet", "g": 120 }]
+    "servings": [{ "label": "filet", "g": 120 }],
+    "aliases": ["Blanc de poulet"]
+  },
+  {
+    "id": "poulet_blanc_cuit",
+    "name": "Blanc de poulet cuit",
+    "kcal": 141,
+    "protein": 30.1,
+    "carbs": 0.0,
+    "fat": 2.0,
+    "category": "viandes",
+    "servings": [{ "label": "filet cuit", "g": 90 }],
+    "source": "CIQUAL 36018"
   },
   {
     "id": "poulet_cuisse",
-    "name": "Cuisse de poulet",
+    "name": "Cuisse de poulet crue",
     "kcal": 175,
     "protein": 19.0,
     "carbs": 0.0,
     "fat": 10.5,
     "category": "viandes",
-    "servings": [{ "label": "cuisse (sans os)", "g": 110, "plural": "cuisses (sans os)" }]
+    "servings": [{ "label": "cuisse (sans os)", "g": 110, "plural": "cuisses (sans os)" }],
+    "aliases": ["Cuisse de poulet"]
+  },
+  {
+    "id": "poulet_cuisse_cuite",
+    "name": "Cuisse de poulet cuite",
+    "kcal": 205,
+    "protein": 25.9,
+    "carbs": 0.0,
+    "fat": 11.3,
+    "category": "viandes",
+    "servings": [
+      { "label": "cuisse cuite (sans os)", "g": 80, "plural": "cuisses cuites (sans os)" }
+    ],
+    "source": "CIQUAL 36004"
   },
   {
     "id": "boeuf_haché",
-    "name": "Bœuf haché 5%",
+    "name": "Bœuf haché 5% cru",
     "kcal": 121,
     "protein": 21.0,
     "carbs": 0.0,
     "fat": 4.0,
     "category": "viandes",
-    "servings": [{ "label": "steak haché", "g": 100 }]
+    "servings": [{ "label": "steak haché", "g": 100 }],
+    "aliases": ["Bœuf haché 5%"]
+  },
+  {
+    "id": "boeuf_haché_cuit",
+    "name": "Bœuf haché 5% cuit",
+    "kcal": 155,
+    "protein": 25.5,
+    "carbs": 0.0,
+    "fat": 5.9,
+    "category": "viandes",
+    "servings": [{ "label": "steak haché cuit", "g": 75 }],
+    "source": "CIQUAL 6251"
   },
   {
     "id": "boeuf_steak",
-    "name": "Steak de bœuf",
+    "name": "Steak de bœuf cru",
     "kcal": 144,
     "protein": 21.4,
     "carbs": 0.0,
     "fat": 6.0,
     "category": "viandes",
-    "servings": [{ "label": "steak", "g": 150 }]
+    "servings": [{ "label": "steak", "g": 150 }],
+    "aliases": ["Steak de bœuf"]
+  },
+  {
+    "id": "boeuf_steak_cuit",
+    "name": "Steak de bœuf cuit",
+    "kcal": 180,
+    "protein": 29.3,
+    "carbs": 0.0,
+    "fat": 7.0,
+    "category": "viandes",
+    "servings": [{ "label": "steak cuit", "g": 110 }],
+    "source": "Calculé depuis le cru (rendement de cuisson 73 %)"
   },
   {
     "id": "dinde",
-    "name": "Blanc de dinde",
+    "name": "Blanc de dinde cru",
     "kcal": 104,
     "protein": 22.4,
     "carbs": 0.0,
     "fat": 1.0,
     "category": "viandes",
-    "servings": [{ "label": "escalope", "g": 120 }]
+    "servings": [{ "label": "escalope", "g": 120 }],
+    "aliases": ["Blanc de dinde"]
+  },
+  {
+    "id": "dinde_cuite",
+    "name": "Blanc de dinde cuit",
+    "kcal": 124,
+    "protein": 28.5,
+    "carbs": 0.0,
+    "fat": 1.1,
+    "category": "viandes",
+    "servings": [{ "label": "escalope cuite", "g": 90 }],
+    "source": "CIQUAL 36306"
   },
   {
     "id": "porc_filet",
-    "name": "Filet de porc",
+    "name": "Filet de porc cru",
     "kcal": 143,
     "protein": 21.0,
     "carbs": 0.0,
     "fat": 6.0,
     "category": "viandes",
-    "servings": [{ "label": "portion", "g": 120 }]
+    "servings": [{ "label": "portion", "g": 120 }],
+    "aliases": ["Filet de porc"]
+  },
+  {
+    "id": "porc_filet_cuit",
+    "name": "Filet de porc cuit",
+    "kcal": 168,
+    "protein": 26.1,
+    "carbs": 0.0,
+    "fat": 7.1,
+    "category": "viandes",
+    "servings": [{ "label": "portion cuite", "g": 90 }],
+    "source": "CIQUAL 28203"
   },
   {
     "id": "saumon",
-    "name": "Saumon",
+    "name": "Saumon cru",
     "kcal": 208,
     "protein": 20.0,
     "carbs": 0.0,
     "fat": 13.0,
     "category": "poissons",
-    "servings": [{ "label": "pavé", "g": 125 }]
+    "servings": [{ "label": "pavé", "g": 125 }],
+    "aliases": ["Saumon"]
+  },
+  {
+    "id": "saumon_cuit",
+    "name": "Saumon cuit",
+    "kcal": 214,
+    "protein": 22.1,
+    "carbs": 1.0,
+    "fat": 13.5,
+    "category": "poissons",
+    "servings": [{ "label": "pavé cuit", "g": 100 }],
+    "source": "CIQUAL 26230"
   },
   {
     "id": "thon_boite",
@@ -83,13 +169,25 @@
   },
   {
     "id": "cabillaud",
-    "name": "Cabillaud",
+    "name": "Cabillaud cru",
     "kcal": 82,
     "protein": 18.0,
     "carbs": 0.0,
     "fat": 0.7,
     "category": "poissons",
-    "servings": [{ "label": "filet", "g": 120 }]
+    "servings": [{ "label": "filet", "g": 120 }],
+    "aliases": ["Cabillaud"]
+  },
+  {
+    "id": "cabillaud_cuit",
+    "name": "Cabillaud cuit",
+    "kcal": 95,
+    "protein": 22.3,
+    "carbs": 0.0,
+    "fat": 0.6,
+    "category": "poissons",
+    "servings": [{ "label": "filet cuit", "g": 95 }],
+    "source": "CIQUAL 26023"
   },
   {
     "id": "crevettes",
