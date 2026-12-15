@@ -53,6 +53,12 @@ import {
   stepServingCount,
   withCatalogServings,
   STORAGE_KEYS,
+  dayIntake,
+  formatKcal,
+  stallAdvice,
+  toUserMeasurements,
+  weightPoints,
+  type StallAdvice,
   toggleFavorite,
   upsertRecipe,
   validateRecipe,
@@ -362,6 +368,8 @@ export function nutrition() {
     favorites: [] as FoodPer100[],
     recipes: [] as Recipe[],
     prefs: { ...DEFAULT_NUTRITION_PREFS } as NutritionPrefs,
+    /** Stagnation du poids face à l'objectif (perte ou prise), null = rien à proposer. */
+    stall: null as Exclude<StallAdvice, { kind: 'none' }> | null,
     /** Champ « objectif par repas » : '' = automatique. */
     perMealInput: '' as string | number,
     yesterdayLog: [] as MealLog[],
@@ -771,6 +779,7 @@ export function nutrition() {
       await this.openDay(asked ?? this.today);
       await store.recalculatePlan();
       await this.loadLibrary();
+      await this.loadStall();
       // « Tirer pour rafraîchir » rappelle init() : une seule écoute à la fois.
       if (this._onNewDay && typeof window !== 'undefined')
         window.removeEventListener(STORAGE_KEYS.EVENT_NEW_DAY, this._onNewDay);
@@ -1235,6 +1244,114 @@ export function nutrition() {
         notifyWriteFailed('la suppression de la recette', err);
       }
       this.backToAdd();
+    },
+
+    // ── Stagnation du poids : objectif recalculé sur les données réelles ──────
+    /** Lit 28 jours de repas, les pesées et le profil, puis cherche une stagnation. */
+    async loadStall(): Promise<void> {
+      try {
+        const { storage } = await getDeps();
+        const today = this.today;
+        const days = Array.from({ length: 28 }, (_, i) => shiftIsoDate(today, -(i + 1)));
+        const [profile, rawWeights, ...logs] = await Promise.all([
+          storage.get<unknown>(STORAGE_KEYS.USER_PROFILE),
+          storage.get<unknown>(STORAGE_KEYS.BODYWEIGHT_ENTRIES),
+          ...days.map((d) => storage.get<unknown>(STORAGE_KEYS.NUTRITION_LOG(d))),
+        ]);
+        const store = Alpine.store('nutrition') as NutritionStoreShape;
+        const advice = stallAdvice({
+          measures: toUserMeasurements(profile),
+          intakes: days.map((d, i) => dayIntake(d, logs[i])),
+          weights: weightPoints(rawWeights),
+          targetKcal: store.plan?.macros?.kcal,
+          today,
+          calibratedAt: this.prefs.calibratedAt,
+          dismissedAt: this.prefs.stallDismissedAt,
+        });
+        this.stall = advice.kind === 'none' ? null : advice;
+      } catch (err) {
+        console.warn('[nutrition] stagnation non vérifiée :', err);
+        this.stall = null;
+      }
+    },
+
+    stallTitle(): string {
+      return this.stall?.title ?? '';
+    },
+
+    stallText(): string {
+      return this.stall?.text ?? '';
+    },
+
+    stallCanApply(): boolean {
+      return this.stall?.kind === 'adjust';
+    },
+
+    stallApplyLabel(): string {
+      return this.stall?.kind === 'adjust'
+        ? `Passer à ${formatKcal(this.stall.newTargetKcal)} kcal`
+        : '';
+    },
+
+    /** Le plan part de la maintenance mesurée (et non de la formule). */
+    calibrated(): boolean {
+      return this.prefs.calibratedKcal !== null;
+    },
+
+    calibratedText(): string {
+      const k = this.prefs.calibratedKcal;
+      return k === null
+        ? ''
+        : `Objectif calculé sur ta maintenance mesurée (${formatKcal(k)} kcal).`;
+    },
+
+    async _saveCalibration(next: Partial<NutritionPrefs>, failure: string): Promise<boolean> {
+      const prefs = normalizeNutritionPrefs({ ...plain(this.prefs), ...next });
+      try {
+        const { storage } = await getDeps();
+        await storage.set(STORAGE_KEYS.NUTRITION_PREFS, prefs);
+        this.prefs = prefs;
+        return true;
+      } catch (err) {
+        notifyWriteFailed(failure, err);
+        return false;
+      }
+    },
+
+    /** « Passer à … kcal » : la maintenance mesurée devient la base du plan. */
+    async applyStall(): Promise<void> {
+      const s = this.stall;
+      if (s?.kind !== 'adjust') return;
+      const ok = await this._saveCalibration(
+        { calibratedKcal: s.maintenanceKcal, calibratedAt: this.today, stallDismissedAt: null },
+        'ton nouvel objectif',
+      );
+      if (!ok) return;
+      await (Alpine.store('nutrition') as NutritionStoreShape).recalculatePlan();
+      this.stall = null;
+      hapticSuccess();
+      const kcal = (Alpine.store('nutrition') as NutritionStoreShape).plan?.macros?.kcal;
+      notify(
+        'success',
+        kcal ? `Nouvel objectif : ${formatKcal(kcal)} kcal par jour.` : 'Objectif mis à jour.',
+      );
+    },
+
+    /** « Plus tard » : la carte revient dans 7 jours si rien ne change. */
+    async dismissStall(): Promise<void> {
+      if (await this._saveCalibration({ stallDismissedAt: this.today }, 'ton choix'))
+        this.stall = null;
+    },
+
+    /** Revient à l'objectif calculé par formule (profil). */
+    async resetCalibration(): Promise<void> {
+      const ok = await this._saveCalibration(
+        { calibratedKcal: null, calibratedAt: null },
+        'ton objectif',
+      );
+      if (!ok) return;
+      await (Alpine.store('nutrition') as NutritionStoreShape).recalculatePlan();
+      hapticLight();
     },
 
     // ── Réglages des protéines ────────────────────────────────────────────────

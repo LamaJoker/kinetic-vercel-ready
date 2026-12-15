@@ -208,11 +208,20 @@ export function nutritionStore() {
     async recalculatePlan(): Promise<void> {
       try {
         const deps = await getDeps();
-        const profile = await deps.storage.get<Record<string, unknown>>(STORAGE_KEYS.USER_PROFILE);
+        const [profile, prefs] = await Promise.all([
+          deps.storage.get<Record<string, unknown>>(STORAGE_KEYS.USER_PROFILE),
+          deps.storage.get<unknown>(STORAGE_KEYS.NUTRITION_PREFS),
+        ]);
         // Profil incomplet ou hors bornes : pas de plan plutôt qu'un plan faux (NaN).
         const measures = toUserMeasurements(profile);
         if (!measures) return;
-        const plan = buildNutritionPlan(measures);
+        // Maintenance mesurée acceptée (carte « Ton poids ne baisse / monte pas ») : base du plan.
+        // Lu sans normalizeNutritionPrefs (lot Nutrition chargé à la demande) : la valeur
+        // est validée par buildNutritionPlan (1 200 à 5 000 kcal, sinon formule).
+        const calibrated = (prefs as { calibratedKcal?: unknown } | null)?.calibratedKcal;
+        const plan = buildNutritionPlan(measures, {
+          maintenanceKcal: typeof calibrated === 'number' ? calibrated : null,
+        });
         this.plan = plan;
         await deps.storage.set(KEY_PLAN, plan);
       } catch (err) {

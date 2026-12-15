@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-14** (v9.40.0).
+> livrées et dépassées). Dernière vérification : **2026-12-14** (v9.41.0).
 
 ## Livré de v9.28 à v9.37
 
@@ -85,6 +85,15 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
   2020). Sources vérifiées : Bennell 1998, Banwell 2019, Shimizu 2022, Gill 2020, Fleisig 2022. Saisie à la main possible (appli de niveau). Pas de mesure de distance au mur (aucun
   capteur fiable côté web) ni de vidéos d'autres applis (droits) : protocole et repères
   sourcés à la place.
+- ✅ **v9.41.0 — Poids qui stagne : objectif recalculé** (perte et prise) : sur les 28
+  derniers jours (au moins 3 semaines notées, 4 pesées sur 14 jours), si le poids ne baisse
+  pas (perte) ou ne monte pas (prise) d'au moins 0,1 kg/sem, Nutrition affiche « Ton poids
+  ne baisse / monte pas ». Apports du mauvais côté de l'objectif : conseil de le tenir
+  d'abord. Sinon, nouvel objectif calculé sur la maintenance mesurée (apports − pente des
+  pesées × 7 700 kcal/kg), même écart que le plan et mêmes planchers, pas de 500 kcal au
+  plus ; « Passer à … kcal » l'applique (gardé et synchronisé), « Plus tard » l'écarte
+  7 jours, « Revenir au calcul standard » rend la formule. Pas de nouvelle proposition
+  pendant 3 semaines après un ajustement.
 
 ## À venir
 

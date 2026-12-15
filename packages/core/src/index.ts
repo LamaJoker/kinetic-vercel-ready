@@ -109,6 +109,7 @@ export * from './domain/muscle-fatigue.domain.js';
 export * from './domain/nutrition-library.domain.js';
 export * from './domain/food-portions.domain.js';
 export * from './domain/nutrition-history.domain.js';
+export * from './domain/energy-calibration.domain.js';
 export * from './domain/nutrition-day.domain.js';
 export * from './domain/body-composition.domain.js';
 // weightTrend / weightSlopePerDay passent par nutrition-history (réexport) ; le reste ici.

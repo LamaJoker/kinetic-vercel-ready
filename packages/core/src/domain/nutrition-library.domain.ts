@@ -75,6 +75,15 @@ export interface NutritionPrefs {
   proteinReminderTime: string;
   /** Pas de rappel s'il manque ce nombre de grammes ou moins. */
   proteinReminderMinG: number;
+  /**
+   * Maintenance mesurée acceptée (« Appliquer » sur la carte de stagnation), null =
+   * calcul par formule. Sert de base au plan (buildNutritionPlan).
+   */
+  calibratedKcal: number | null;
+  /** Jour « AAAA-MM-JJ » où elle a été acceptée. */
+  calibratedAt: string | null;
+  /** Jour où la proposition a été écartée (« Plus tard ») : pas reproposée 7 jours. */
+  stallDismissedAt: string | null;
 }
 
 export const DEFAULT_NUTRITION_PREFS: NutritionPrefs = {
@@ -83,6 +92,9 @@ export const DEFAULT_NUTRITION_PREFS: NutritionPrefs = {
   proteinReminder: true,
   proteinReminderTime: '20:00',
   proteinReminderMinG: 20,
+  calibratedKcal: null,
+  calibratedAt: null,
+  stallDismissedAt: null,
 };
 
 /** Repas proposés dans le journal, dans l'ordre de la journée. */
@@ -467,6 +479,10 @@ export function normalizeNutritionPrefs(raw: unknown): NutritionPrefs {
   const meals = Math.round(num(x.mealsPerDay));
   const perMeal = num(x.proteinPerMealG);
   const minG = x.proteinReminderMinG;
+  const day = (v: unknown): string | null =>
+    typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
+  const kcal = num(x.calibratedKcal);
+  const calibrated = kcal >= 1200 && kcal <= 5000 ? Math.round(kcal) : null;
   return {
     mealsPerDay: meals >= 1 && meals <= 8 ? meals : d.mealsPerDay,
     proteinPerMealG: perMeal >= 1 && perMeal <= 200 ? Math.round(perMeal) : null,
@@ -479,6 +495,9 @@ export function normalizeNutritionPrefs(raw: unknown): NutritionPrefs {
       typeof minG === 'number' && Number.isFinite(minG) && minG >= 0 && minG <= 200
         ? Math.round(minG)
         : d.proteinReminderMinG,
+    calibratedKcal: calibrated,
+    calibratedAt: calibrated ? day(x.calibratedAt) : null,
+    stallDismissedAt: day(x.stallDismissedAt),
   };
 }
 

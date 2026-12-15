@@ -386,6 +386,8 @@ export const LAZY_CORE_COMPANIONS: Record<string, string> = {
   'domain/food-portions.domain': 'domain/nutrition-library.domain',
   // historique des journaux, croisement avec le poids, maintenance estimée — avec la bibliothèque
   'domain/nutrition-history.domain': 'domain/nutrition-library.domain',
+  // stagnation du poids et nouvel objectif calorique (Nutrition)
+  'domain/energy-calibration.domain': 'domain/nutrition-library.domain',
   // jour affiché par la page Nutrition (hier, jours passés, repas prévus) — avec la bibliothèque
   'domain/nutrition-day.domain': 'domain/nutrition-library.domain',
   // historique détaillé des mensurations (par date, par mesure) — avec la masse grasse (Corps)

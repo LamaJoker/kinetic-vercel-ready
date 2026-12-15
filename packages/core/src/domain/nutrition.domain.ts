@@ -31,6 +31,8 @@ export interface NutritionPlan {
   targetKcal: number;
   macros: MacroTarget;
   notes: string[];
+  /** true : `tdeeKcal` est la maintenance mesurée (et non la formule). */
+  measuredMaintenance?: boolean;
   weeklyFatLossG: number | null;
 }
 
@@ -112,9 +114,28 @@ export function proteinReferenceKg(m: UserMeasurements): number {
   return Math.min(m.weightKg, 25 * h * h);
 }
 
-export function buildNutritionPlan(m: UserMeasurements): NutritionPlan {
+export interface NutritionPlanOptions {
+  /**
+   * Maintenance mesurée sur les données de l'utilisateur (apports notés et pesées,
+   * energy-calibration.domain) : remplace l'estimation par formule si elle est plausible.
+   */
+  maintenanceKcal?: number | null;
+}
+
+/** Maintenance mesurée retenue : 1 200 à 5 000 kcal, sinon ignorée. */
+export function plausibleMaintenance(v: unknown): number | null {
+  return typeof v === 'number' && Number.isFinite(v) && v >= 1200 && v <= 5000
+    ? Math.round(v)
+    : null;
+}
+
+export function buildNutritionPlan(
+  m: UserMeasurements,
+  opts: NutritionPlanOptions = {},
+): NutritionPlan {
   const bmr = bmrKcal(m);
-  const tdee = tdeeKcal(m);
+  const measured = plausibleMaintenance(opts.maintenanceKcal);
+  const tdee = measured ?? tdeeKcal(m);
   const deltas: Record<Goal, number> = {
     lose_fat: Math.max(-700, Math.round(-tdee * 0.2)),
     gain_muscle: Math.min(350, Math.round(5 * m.weightKg)),
@@ -122,7 +143,11 @@ export function buildNutritionPlan(m: UserMeasurements): NutritionPlan {
     performance: 0,
     maintain: 0,
   };
-  const notes: string[] = ['Calculs TDEE ±10 % — réévalue si poids stagne 2 semaines.'];
+  const notes: string[] = [
+    measured
+      ? 'Maintenance mesurée sur tes repas notés et tes pesées.'
+      : 'Calculs TDEE ±10 % — réévalue si poids stagne 2 semaines.',
+  ];
 
   let target = Math.round(tdee + deltas[m.goal]);
   // Plancher : un déficit ne descend ni sous le métabolisme de base, ni sous
@@ -187,6 +212,7 @@ export function buildNutritionPlan(m: UserMeasurements): NutritionPlan {
       ),
     },
     notes,
+    ...(measured ? { measuredMaintenance: true } : {}),
     weeklyFatLossG: delta < 0 ? Math.round(((-delta * 7) / 7700) * 1000) : null,
   };
 }
