@@ -179,7 +179,8 @@ test.describe('Page Poids', () => {
       "Tour de taille — 845 cm, c'est beaucoup : vérifie la virgule (84,5 ?)",
     );
     await expect(waist).toHaveAttribute('aria-invalid', 'true');
-    await expect(waist).toHaveAttribute('aria-describedby', 'm-issue-trunk');
+    // Consigne (où placer le ruban) puis message d'erreur du groupe.
+    await expect(waist).toHaveAttribute('aria-describedby', 'f-mensurations-6-hint m-issue-trunk');
     // Le message est juste sous le groupe du champ (pas tout en bas du formulaire).
     const fieldBox = (await waist.boundingBox())!;
     const alertBox = (await alert.boundingBox())!;
@@ -188,7 +189,8 @@ test.describe('Page Poids', () => {
     await waist.fill('84.5');
     await expect(alert).toBeHidden();
     await expect(waist).toHaveAttribute('aria-invalid', 'false');
-    await expect(waist).not.toHaveAttribute('aria-describedby', /.+/);
+    // Plus que la consigne.
+    await expect(waist).toHaveAttribute('aria-describedby', 'f-mensurations-6-hint');
     expect(errors).toEqual([]);
   });
 });

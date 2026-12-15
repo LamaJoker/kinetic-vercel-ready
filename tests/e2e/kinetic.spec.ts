@@ -293,6 +293,23 @@ test.describe('Kinetic App — PWA & Offline', () => {
 
     await context.setOffline(true);
 
+    // Hors ligne, une requête de la page ne peut aboutir que servie par le SW (copie en
+    // cache de « / ») : on attend qu'il réponde avant de naviguer. Sur CI (Chromium), la
+    // première navigation juste après la coupure partait parfois sans lui
+    // (ERR_INTERNET_DISCONNECTED) alors que la page était bien contrôlée.
+    await page.waitForFunction(
+      async () => {
+        if (!('serviceWorker' in navigator)) return true;
+        try {
+          return (await fetch('/', { cache: 'no-store' })).ok;
+        } catch {
+          return false;
+        }
+      },
+      undefined,
+      { timeout: 10_000, polling: 250 },
+    );
+
     // Naviguer (pas reload) vers la même URL : page.reload() peut contourner
     // le SW sur Firefox en mode offline. page.goto() force une nouvelle requête
     // de navigation qui est interceptée par le fetch handler du SW.
