@@ -94,6 +94,10 @@ over the previous one and keeps the data. Without the secrets the workflow falls
 back to a debug APK signed with a throwaway key (warning in the run summary).
 Keep a copy of the `.jks` file and its password outside the repository.
 
+The showcase repository `LamaJoker/Kinetic` (a copy of this code) holds neither the key
+nor the Supabase settings: its `Applications` workflow compiles nothing and republishes the
+signed APK and the IPA of the same version from this repository's release (job `mirror`).
+
 GitHub never shows a secret again once saved. The manual workflow **Clé de signature**
 (`.github/workflows/key-transfer.yml`, Actions → Run workflow) can still use it:
 

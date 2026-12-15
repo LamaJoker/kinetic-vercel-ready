@@ -20,6 +20,9 @@ permissions:
 jobs:
   android:
     name: APK Android
+    # Compilé seulement dans le dépôt source, seul à détenir la clé de signature et les
+    # réglages Supabase ; le dépôt vitrine reprend sa version (tâche « mirror »).
+    if: github.repository == 'LamaJoker/kinetic-vercel-ready'
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -129,7 +132,7 @@ jobs:
     # Sur main seulement (publication) : sur la branche de travail, « Test iPhone »
     # compile déjà l'app ; deux tâches Mac par envoi se disputaient les machines et
     # GitHub annulait l'une d'elles (parfois la compilation de publication).
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && github.repository == 'LamaJoker/kinetic-vercel-ready'
     # Une seule tâche Mac à la fois : en parallèle, elles attendaient toutes une
     # machine et GitHub les annulait au bout de 15 minutes.
     concurrency:
@@ -349,3 +352,61 @@ jobs:
             « Kinetic Pesée »), avec l'IPA normale et un compte Apple gratuit. Guide : `docs/iphone.md`.
 
             **Essayer sans compte :** au premier lancement, choisis « Voir la démo ».
+
+  # Dépôt vitrine (LamaJoker/Kinetic, copie du code) : ni clé de signature ni réglages
+  # Supabase. Plutôt que d'y compiler un APK de débogage, qui ne s'installerait pas
+  # par-dessus l'app déjà présente, il republie tels quels l'APK signé et l'IPA de la même
+  # version, publiés par le dépôt source (public : aucun jeton supplémentaire).
+  mirror:
+    name: Reprendre la version du dépôt source
+    if: github.repository != 'LamaJoker/kinetic-vercel-ready' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE_REPO: LamaJoker/kinetic-vercel-ready
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read app version
+        id: version
+        run: echo "version=$(node -p "require('./apps/web/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      # Le dépôt source compile la même version en parallèle (≈ 30 min avec l'IPA) :
+      # attente de l'APK et de l'IPA, ou de l'APK seul au-delà de 80 min.
+      - name: Wait for the source release
+        env:
+          TAG: v${{ steps.version.outputs.version }}
+        run: |
+          for i in $(seq 1 160); do
+            names=$(gh release view "$TAG" --repo "$SOURCE_REPO" --json assets --jq '.assets[].name' 2>/dev/null || true)
+            apk=$(printf '%s\n' "$names" | grep -c '\.apk$' || true)
+            ipa=$(printf '%s\n' "$names" | grep -c '\.ipa$' || true)
+            if [ "$apk" -ge 1 ] && { [ "$ipa" -ge 1 ] || [ "$i" -ge 160 ]; }; then
+              echo "Version $TAG trouvée dans $SOURCE_REPO."
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "::error::Aucune version $TAG avec APK dans $SOURCE_REPO : publie-la d'abord là-bas."
+          exit 1
+
+      - name: Download the signed APK and the IPA
+        env:
+          TAG: v${{ steps.version.outputs.version }}
+        run: |
+          gh release download "$TAG" --repo "$SOURCE_REPO" -p '*.apk' -p '*.ipa' -D out --clobber
+          gh release view "$TAG" --repo "$SOURCE_REPO" --json body --jq '.body' > notes.md
+          ls -l out
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          tag_name: v${{ steps.version.outputs.version }}
+          name: Kinetic ${{ steps.version.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          overwrite_files: true
+          files: out/*
+          body_path: notes.md
