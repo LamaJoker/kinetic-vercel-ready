@@ -275,7 +275,18 @@ test.describe('Kinetic App — PWA & Offline', () => {
             if (p.startsWith('/static/assets/')) hasStatic = true;
           }
         }
-        return hasShell && hasStatic;
+        if (!hasShell || !hasStatic) return false;
+        // Contrôleur présent ≠ requêtes interceptées : sur CI (desktop-chrome), la page
+        // passait encore ses requêtes au réseau sans le SW au moment de couper la connexion
+        // (navigation hors ligne → ERR_INTERNET_DISCONNECTED, page blanche). On exige donc
+        // qu'une vraie requête de la page soit passée par le SW (workerStart > 0).
+        const probe = new URL(`/manifest.json?sw-probe=${Date.now()}`, location.href).href;
+        performance.clearResourceTimings();
+        await fetch(probe).catch(() => null);
+        const entry = performance.getEntriesByName(probe)[0] as
+          | PerformanceResourceTiming
+          | undefined;
+        return !!entry && entry.workerStart > 0;
       },
       { timeout: 20_000 },
     );
