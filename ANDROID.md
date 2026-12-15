@@ -94,6 +94,16 @@ over the previous one and keeps the data. Without the secrets the workflow falls
 back to a debug APK signed with a throwaway key (warning in the run summary).
 Keep a copy of the `.jks` file and its password outside the repository.
 
+GitHub never shows a secret again once saved. The manual workflow **Clé de signature**
+(`.github/workflows/key-transfer.yml`, Actions → Run workflow) can still use it:
+
+- it copies the key (and optionally the Supabase settings) to the showcase repository
+  `LamaJoker/Kinetic`, given a `KINETIC_MIRROR_TOKEN` secret: a fine-grained token limited
+  to that repository with « Secrets: Read and write » permission (delete it afterwards);
+- it produces an encrypted backup, `kinetic-cle-signature.7z` (7z AES-256, file names
+  encrypted too), kept one day as a run artifact, given a `KEY_BACKUP_PASSPHRASE` secret of
+  16 characters or more. Open it with 7-Zip and that passphrase.
+
 ## Open in Android Studio
 
 ```bash

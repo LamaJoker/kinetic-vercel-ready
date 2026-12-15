@@ -1,0 +1,159 @@
+# Clé de signature Android : copie vers le dépôt vitrine LamaJoker/Kinetic et sauvegarde
+# chiffrée téléchargeable. Lancé uniquement à la main (onglet Actions → « Clé de signature »
+# → Run workflow) ; jamais sur un push.
+#
+# La clé n'existe que dans les secrets de ce dépôt (KINETIC_KEYSTORE_BASE64 et
+# KINETIC_KEYSTORE_PASSWORD), que GitHub ne laisse relire à personne : seul un workflow peut
+# s'en servir.
+#
+# Secrets à ajouter avant de lancer (Settings → Secrets and variables → Actions) :
+#   KINETIC_MIRROR_TOKEN    jeton « fine-grained » limité au dépôt LamaJoker/Kinetic,
+#                           permission « Secrets : Read and write » ; à supprimer après usage.
+#   KEY_BACKUP_PASSPHRASE   mot de passe de la sauvegarde (16 caractères au moins).
+#
+# Rien de secret n'est écrit dans le journal : les valeurs passent par l'entrée standard ou
+# des variables d'environnement masquées. La sauvegarde est une archive 7z AES-256 aux noms
+# de fichiers chiffrés aussi (-mhe=on), conservée un jour seulement.
+name: Clé de signature
+
+on:
+  workflow_dispatch:
+    inputs:
+      copier_vers_kinetic:
+        description: Copier la clé de signature vers LamaJoker/Kinetic
+        type: boolean
+        default: true
+      copier_supabase:
+        description: Copier aussi les réglages Supabase vers LamaJoker/Kinetic
+        type: boolean
+        default: true
+      sauvegarde_chiffree:
+        description: Produire une sauvegarde chiffrée de la clé à télécharger
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: key-transfer
+  cancel-in-progress: false
+
+env:
+  TARGET_REPO: LamaJoker/Kinetic
+
+jobs:
+  key:
+    name: Copier et sauvegarder la clé
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Vérifier la clé
+        id: check
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KINETIC_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KINETIC_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::Secrets KINETIC_KEYSTORE_BASE64 / KINETIC_KEYSTORE_PASSWORD absents de ce dépôt."
+            exit 1
+          fi
+          umask 077
+          mkdir -p "$RUNNER_TEMP/cle"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/cle/kinetic-release.jks"
+          # Le mot de passe passe par un fichier, pas par la ligne de commande.
+          printf '%s' "$KEYSTORE_PASSWORD" > "$RUNNER_TEMP/storepass"
+          if ! keytool -list -keystore "$RUNNER_TEMP/cle/kinetic-release.jks" \
+               -storepass:file "$RUNNER_TEMP/storepass" -alias kinetic > "$RUNNER_TEMP/list.txt" 2>&1; then
+            echo "::error::La clé ne s'ouvre pas avec le mot de passe enregistré (ou l'alias « kinetic » manque)."
+            exit 1
+          fi
+          # L'empreinte SHA-256 du certificat est publique : elle sert à reconnaître la clé.
+          fp=$(keytool -list -v -keystore "$RUNNER_TEMP/cle/kinetic-release.jks" \
+               -storepass:file "$RUNNER_TEMP/storepass" -alias kinetic \
+               | sed -n 's/^[[:space:]]*SHA256: //p' | head -n1)
+          echo "Clé valide, alias kinetic, empreinte SHA-256 : $fp"
+          echo "fingerprint=$fp" >> "$GITHUB_OUTPUT"
+
+      - name: Préparer la sauvegarde chiffrée
+        if: inputs.sauvegarde_chiffree
+        env:
+          PASSPHRASE: ${{ secrets.KEY_BACKUP_PASSPHRASE }}
+          FINGERPRINT: ${{ steps.check.outputs.fingerprint }}
+        run: |
+          if [ "${#PASSPHRASE}" -lt 16 ]; then
+            echo "::error::Secret KEY_BACKUP_PASSPHRASE absent ou trop court (16 caractères au moins)."
+            exit 1
+          fi
+          umask 077
+          cp "$RUNNER_TEMP/storepass" "$RUNNER_TEMP/cle/mot-de-passe.txt"
+          {
+            echo "Clé de signature Android de Kinetic"
+            echo
+            echo "Fichier       : kinetic-release.jks"
+            echo "Mot de passe  : dans mot-de-passe.txt (même mot de passe pour le fichier et la clé)"
+            echo "Alias         : kinetic"
+            echo "Empreinte SHA-256 : $FINGERPRINT"
+            echo "Sauvegardée le : $(date -u +%Y-%m-%d)"
+            echo
+            echo "À garder en lieu sûr (clé USB, cloud personnel). Sans elle, aucune mise à jour"
+            echo "Android ne s'installe par-dessus l'app déjà présente sur un téléphone."
+          } > "$RUNNER_TEMP/cle/LISEZMOI.txt"
+          mkdir -p "$RUNNER_TEMP/out"
+          # 7z AES-256, noms de fichiers chiffrés aussi (-mhe=on).
+          (cd "$RUNNER_TEMP/cle" && 7z a -t7z -mhe=on -p"$PASSPHRASE" \
+            "$RUNNER_TEMP/out/kinetic-cle-signature.7z" kinetic-release.jks mot-de-passe.txt LISEZMOI.txt > /dev/null)
+          echo "Archive chiffrée prête."
+
+      - name: Mettre la sauvegarde à disposition (1 jour)
+        if: inputs.sauvegarde_chiffree
+        uses: actions/upload-artifact@v7
+        with:
+          name: kinetic-cle-signature
+          path: ${{ runner.temp }}/out/kinetic-cle-signature.7z
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Copier vers LamaJoker/Kinetic
+        if: inputs.copier_vers_kinetic || inputs.copier_supabase
+        env:
+          GH_TOKEN: ${{ secrets.KINETIC_MIRROR_TOKEN }}
+          KEYSTORE_BASE64: ${{ secrets.KINETIC_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KINETIC_KEYSTORE_PASSWORD }}
+          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          PUBLIC_SITE_URL: ${{ secrets.VITE_PUBLIC_SITE_URL }}
+          COPY_KEY: ${{ inputs.copier_vers_kinetic }}
+          COPY_SUPABASE: ${{ inputs.copier_supabase }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Secret KINETIC_MIRROR_TOKEN absent : crée le jeton limité à $TARGET_REPO (Secrets : Read and write) et ajoute-le ici."
+            exit 1
+          fi
+          # Valeur lue sur l'entrée standard : elle n'apparaît jamais dans la ligne de commande.
+          put() {
+            if [ -z "$2" ]; then
+              echo "::warning::$1 vide ici : non copié."
+              return 0
+            fi
+            printf '%s' "$2" | gh secret set "$1" --repo "$TARGET_REPO"
+            echo "$1 copié vers $TARGET_REPO."
+          }
+          if [ "$COPY_KEY" = "true" ]; then
+            put KINETIC_KEYSTORE_BASE64 "$KEYSTORE_BASE64"
+            put KINETIC_KEYSTORE_PASSWORD "$KEYSTORE_PASSWORD"
+          fi
+          if [ "$COPY_SUPABASE" = "true" ]; then
+            put VITE_SUPABASE_URL "$SUPABASE_URL"
+            put VITE_SUPABASE_ANON_KEY "$SUPABASE_ANON_KEY"
+            put VITE_PUBLIC_SITE_URL "$PUBLIC_SITE_URL"
+          fi
+
+      - name: Effacer les fichiers temporaires
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/cle" "$RUNNER_TEMP/out" "$RUNNER_TEMP/storepass" "$RUNNER_TEMP/list.txt"
