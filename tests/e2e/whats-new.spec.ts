@@ -2,7 +2,7 @@
  * tests/e2e/whats-new.spec.ts — « Nouveautés de la version … » sur l'accueil après une mise
  * à jour (lib/whats-new.ts, core/domain/release-notes.domain.ts).
  *
- *   1. version vue plus ancienne (9.40.0) et visite déjà faite : la feuille s'ouvre sur
+ *   1. version vue plus ancienne (deux versions avant la courante) et visite déjà faite : la feuille s'ouvre sur
  *      l'accueil avec les nouveautés des versions suivantes ; « C'est noté » la ferme, et
  *      elle ne revient pas au rechargement ;
  *   2. première utilisation (rien de vu) : aucune feuille, version notée vue.
@@ -10,9 +10,12 @@
  * Modelé sur coach-home-recovery.spec.ts (attente de l'app, démo chargée).
  */
 import { test, expect, type Page } from '@playwright/test';
+import { RELEASE_NOTES } from '../../packages/core/src/domain/release-notes.domain';
 
 const BASE = 'http://localhost:3000';
 const SEEN_KEY = 'kinetic:whats-new-seen';
+// Tirées des notes plutôt qu'écrites en dur : le test suit chaque nouvelle version.
+const [CURRENT, PREVIOUS, SEEN] = RELEASE_NOTES;
 
 test.describe.configure({ timeout: 90_000 });
 
@@ -58,20 +61,22 @@ async function loadDemo(page: Page, seen: string | null): Promise<string[]> {
 
 test.describe('Nouveautés après une mise à jour', () => {
   test('feuille des nouveautés une seule fois, fermée par « C’est noté »', async ({ page }) => {
-    const errors = await loadDemo(page, '9.40.0');
+    const errors = await loadDemo(page, SEEN.version);
     const sheet = page.getByRole('dialog', { name: /^Nouveautés de la version \d+\.\d+\.\d+$/ });
     await expect(sheet).toBeVisible({ timeout: 10_000 });
-    // Versions suivant la 9.40.0, chacune sous son intertitre ; la plus récente en premier.
-    await expect(sheet.getByText('Version 9.41.0')).toBeVisible();
-    await expect(sheet).toContainText('viandes et poissons existent en version cuite');
-    await expect(sheet).not.toContainText('Version 9.40.0');
+    // Les deux versions suivant celle vue, chacune sous son intertitre ; la plus récente en premier.
+    await expect(sheet).toHaveAccessibleName(`Nouveautés de la version ${CURRENT.version}`);
+    await expect(sheet.getByText(`Version ${CURRENT.version}`, { exact: true })).toBeVisible();
+    await expect(sheet.getByText(`Version ${PREVIOUS.version}`, { exact: true })).toBeVisible();
+    await expect(sheet).toContainText(PREVIOUS.items[0]);
+    await expect(sheet).not.toContainText(`Version ${SEEN.version}`);
     const ok = sheet.getByRole('button', { name: 'C’est noté' });
     await expect(ok).toBeFocused();
     await ok.click();
     await expect(sheet).toBeHidden();
     const version = await page.evaluate((k) => localStorage.getItem(k), SEEN_KEY);
     expect(version).toMatch(/^\d+\.\d+\.\d+$/);
-    expect(version).not.toBe('9.40.0');
+    expect(version).toBe(CURRENT.version);
 
     await page.reload();
     await waitForApp(page);
