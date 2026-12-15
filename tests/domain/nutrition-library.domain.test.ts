@@ -4,6 +4,9 @@ import {
   copyableMeals,
   DEFAULT_NUTRITION_PREFS,
   foodKey,
+  favoriteInMeal,
+  favoritesUsedIn,
+  inferFavoriteMeals,
   isFavorite,
   lastGramsFor,
   MAX_RECENT_FOODS,
@@ -13,6 +16,7 @@ import {
   mealSections,
   mealSlotForHour,
   normalizeFavorites,
+  sanitizeMealNames,
   normalizeNutritionPrefs,
   normalizeRecents,
   normalizeRecipes,
@@ -142,6 +146,91 @@ describe('favoris', () => {
   it('relit le stockage sans doublon', () => {
     expect(normalizeFavorites([skyr, skyr, { name: '' }, chicken])).toHaveLength(2);
     expect(normalizeFavorites(undefined)).toEqual([]);
+  });
+});
+
+describe('favoris par repas', () => {
+  const oil = {
+    name: 'Huile d’olive',
+    kcalPer100: 900,
+    proteinPer100: 0,
+    carbsPer100: 0,
+    fatPer100: 100,
+  };
+
+  it('épinglé dans un repas : favori de ce repas seulement', () => {
+    const favs = toggleFavorite([], oil, 'Dîner');
+    expect(favs).toEqual([{ ...oil, meals: ['Dîner'] }]);
+    expect(isFavorite(favs, oil, 'Dîner')).toBe(true);
+    expect(isFavorite(favs, oil, 'Matin')).toBe(false);
+    // Sans repas précisé : favori tout court.
+    expect(isFavorite(favs, oil)).toBe(true);
+  });
+
+  it('étoile dans un autre repas : ce repas s’ajoute ; dans le sien : retiré de ce repas', () => {
+    let favs = toggleFavorite([], oil, 'Dîner');
+    favs = toggleFavorite(favs, oil, 'Déjeuner');
+    expect(favs[0]!.meals).toEqual(['Dîner', 'Déjeuner']);
+    favs = toggleFavorite(favs, oil, 'Dîner');
+    expect(favs[0]!.meals).toEqual(['Déjeuner']);
+    // Dernier repas retiré : plus favori du tout.
+    expect(toggleFavorite(favs, oil, 'Déjeuner')).toEqual([]);
+  });
+
+  it('favori d’avant (sans repas) : montré partout ; retiré d’un repas, il reste dans les autres', () => {
+    const legacy = [{ ...oil }];
+    expect(favoriteInMeal(legacy[0]!, 'Matin')).toBe(true);
+    const next = toggleFavorite(legacy, oil, 'Matin');
+    expect(next[0]!.meals).toEqual(['Déjeuner', 'Collation', 'Dîner']);
+    expect(isFavorite(next, oil, 'Matin')).toBe(false);
+  });
+
+  it('ne modifie pas la liste reçue', () => {
+    const favs = [{ ...oil, meals: ['Dîner'] }];
+    toggleFavorite(favs, oil, 'Matin');
+    favoritesUsedIn(favs, [oil], 'Matin');
+    expect(favs).toEqual([{ ...oil, meals: ['Dîner'] }]);
+  });
+
+  it('ajouté à un autre repas : le favori y apparaît aussi', () => {
+    const favs = [{ ...oil, meals: ['Dîner'] }, { ...skyr }];
+    const next = favoritesUsedIn(favs, [{ ...oil, name: 'HUILE D’OLIVE' }, skyr], 'Déjeuner');
+    expect(next![0]!.meals).toEqual(['Dîner', 'Déjeuner']);
+    // Favori sans repas connus : reste montré partout.
+    expect(next![1]!.meals).toBeUndefined();
+    expect(favoritesUsedIn(next!, [oil], 'Déjeuner')).toBeNull();
+    expect(favoritesUsedIn(favs, [chicken], 'Matin')).toBeNull();
+  });
+
+  it('favoris d’avant : repas retrouvés dans le journal', () => {
+    const favs = [{ ...oil }, { ...skyr }, { ...chicken, meals: ['Matin'] }];
+    const days = [
+      {
+        meals: [
+          { mealName: 'Déjeuner', items: [{ name: 'Huile d’olive' }, { name: 'Blanc de poulet' }] },
+          { mealName: 'Dîner', items: [{ name: 'huile d’olive' }] },
+        ],
+      },
+      { meals: [{ mealName: 'Dîner', items: [{ name: 'Huile d’olive' }] }] },
+    ];
+    const next = inferFavoriteMeals(favs, days)!;
+    expect(next[0]!.meals).toEqual(['Déjeuner', 'Dîner']);
+    // Jamais retrouvé : montré partout.
+    expect(next[1]!.meals).toBeUndefined();
+    // Repas déjà connus : gardés.
+    expect(next[2]!.meals).toEqual(['Matin']);
+    expect(inferFavoriteMeals(next.slice(1, 3), days)).toBeNull();
+  });
+
+  it('relit les repas du stockage (noms propres, sans doublon) ; anciens favoris compatibles', () => {
+    const raw = [
+      { ...oil, meals: [' Dîner ', 'Dîner', '', 3, 'x'.repeat(60)] },
+      { ...skyr, meals: 'Matin' },
+    ];
+    const favs = normalizeFavorites(raw);
+    expect(favs[0]!.meals).toEqual(['Dîner', 'x'.repeat(40)]);
+    expect(favs[1]!.meals).toBeUndefined();
+    expect(sanitizeMealNames(Array.from({ length: 12 }, (_, i) => `Repas ${i}`))).toHaveLength(8);
   });
 });
 

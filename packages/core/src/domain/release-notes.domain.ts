@@ -18,6 +18,14 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.44.0',
+    date: '2026-12-15',
+    items: [
+      'Nutrition : tes favoris sont rangés par repas. L’huile épinglée au dîner n’encombre plus le petit-déjeuner.',
+      'Un favori apparaît dans les repas où tu l’as épinglé ou ajouté. Les autres restent à un toucher : « Voir les favoris des autres repas ».',
+    ],
+  },
+  {
     version: '9.43.0',
     date: '2026-12-15',
     items: [

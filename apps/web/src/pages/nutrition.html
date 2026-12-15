@@ -783,11 +783,14 @@
 
         <!-- ── Favoris ── -->
         <div x-show="addTab === 'favorites'">
-          <p x-show="favoriteViews.length === 0" class="py-6 text-center text-sm text-gray-500">
-            Touche l'étoile d'un aliment pour l'épingler ici.
+          <p x-show="mealFavoriteViews.length === 0" class="py-6 text-center text-sm text-gray-500">
+            Touche l'étoile d'un aliment pour l'épingler dans ce repas.
           </p>
-          <div class="bg-kinetic-ink rounded-xl overflow-hidden" x-show="favoriteViews.length > 0">
-            <template x-for="f in favoriteViews" :key="f.key">
+          <div
+            class="bg-kinetic-ink rounded-xl overflow-hidden"
+            x-show="mealFavoriteViews.length > 0"
+          >
+            <template x-for="f in mealFavoriteViews" :key="f.key">
               <div class="k-row !py-1.5">
                 <button
                   type="button"
@@ -821,15 +824,16 @@
                 </button>
                 <button
                   type="button"
-                  class="k-icon-btn bg-transparent text-kinetic-gold"
-                  @click="unpinFavorite(f.i)"
-                  aria-pressed="true"
-                  :aria-label="'Favori : ' + f.name"
+                  class="k-icon-btn bg-transparent"
+                  :class="f.here ? 'text-kinetic-gold' : 'text-gray-400'"
+                  @click="starFavorite(f.i)"
+                  :aria-pressed="f.here ? 'true' : 'false'"
+                  :aria-label="'Favori de ce repas : ' + f.name"
                 >
                   <svg
                     class="w-[18px] h-[18px]"
                     viewBox="0 0 24 24"
-                    fill="currentColor"
+                    :fill="f.here ? 'currentColor' : 'none'"
                     stroke="currentColor"
                     stroke-width="2"
                     stroke-linejoin="round"
@@ -843,6 +847,14 @@
               </div>
             </template>
           </div>
+          <button
+            type="button"
+            x-show="otherFavoriteCount > 0"
+            class="k-press mt-2 w-full py-2 text-sm text-kinetic-neon"
+            @click="showAllFavs = !showAllFavs"
+            :aria-expanded="showAllFavs ? 'true' : 'false'"
+            x-text="allFavsLabel"
+          ></button>
         </div>
 
         <!-- ── Mes recettes : une portion en un toucher ── -->

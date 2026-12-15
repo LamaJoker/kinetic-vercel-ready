@@ -16,6 +16,9 @@ import {
   defaultServingChoice,
   DEFAULT_NUTRITION_PREFS,
   foodKey,
+  favoriteInMeal,
+  favoritesUsedIn,
+  inferFavoriteMeals,
   isFavorite,
   lastGramsFor,
   MEAL_SLOTS,
@@ -60,6 +63,7 @@ import {
   weightPoints,
   type StallAdvice,
   toggleFavorite,
+  type FavoriteFood,
   upsertRecipe,
   validateRecipe,
   type CopyableMeal,
@@ -372,7 +376,9 @@ export function nutrition() {
 
     // ── Bibliothèque : récents, favoris, recettes, réglages ──────────────────
     recents: [] as RecentFood[],
-    favorites: [] as FoodPer100[],
+    favorites: [] as FavoriteFood[],
+    /** Onglet Favoris : aussi ceux des autres repas. */
+    showAllFavs: false,
     recipes: [] as Recipe[],
     prefs: { ...DEFAULT_NUTRITION_PREFS } as NutritionPrefs,
     /** Stagnation du poids face à l'objectif (perte ou prise), null = rien à proposer. */
@@ -626,21 +632,41 @@ export function nutrition() {
         key: foodKey(r.food),
         name: r.food.name,
         summary: portionSummary({ food: withDbServings(r.food), grams: r.grams }),
-        fav: isFavorite(this.favorites, r.food),
+        fav: isFavorite(this.favorites, r.food, this.newMeal.mealName),
       }));
     },
 
+    /** Tous les favoris (éditeur de recette) ; `here` : favori du repas choisi. */
     get favoriteViews() {
       void this.foodDbReady; // portions de la base, une fois chargée
+      const meal = this.newMeal.mealName;
       return this.favorites.map((f, i) => {
         const food = withDbServings(f);
         return {
           i,
           key: foodKey(f),
           name: f.name,
+          here: favoriteInMeal(f, meal),
           summary: portionSummary({ food, grams: lastGramsFor(this.recents, food) }),
         };
       });
+    },
+
+    /** Onglet Favoris : ceux du repas choisi (tous si « Voir les autres »), les siens d'abord. */
+    get mealFavoriteViews() {
+      const all = this.favoriteViews;
+      const here = all.filter((f) => f.here);
+      return this.showAllFavs ? [...here, ...all.filter((f) => !f.here)] : here;
+    },
+
+    get otherFavoriteCount(): number {
+      return this.favorites.filter((f) => !favoriteInMeal(f, this.newMeal.mealName)).length;
+    },
+
+    get allFavsLabel(): string {
+      const n = this.otherFavoriteCount;
+      if (this.showAllFavs) return 'Masquer les favoris des autres repas';
+      return n > 1 ? `Voir les ${n} favoris des autres repas` : 'Voir le favori des autres repas';
     },
 
     get recipeViews() {
@@ -738,7 +764,7 @@ export function nutrition() {
 
     get currentIsFavorite(): boolean {
       const food = this.currentFood;
-      return food ? isFavorite(this.favorites, food) : false;
+      return food ? isFavorite(this.favorites, food, this.newMeal.mealName) : false;
     },
 
     get sheetTitle(): string {
@@ -825,6 +851,7 @@ export function nutrition() {
       if (mealName || this.isToday)
         this.newMeal.mealName = mealName || (mealSlotForHour(new Date().getHours()) as string);
       this.addTab = this.recents.length > 0 ? 'recents' : 'search';
+      this.showAllFavs = false;
       this.showAddForm = true;
     },
 
@@ -878,6 +905,10 @@ export function nutrition() {
         hapticLight();
         this._offerUndo(before, label, day);
         this._afterLogChange(day);
+        void this._favoritesUsedIn(
+          mealName,
+          portions.map((p) => p.food),
+        );
         return true;
       } catch (err) {
         console.error('[nutrition] append failed:', err);
@@ -988,35 +1019,58 @@ export function nutrition() {
     },
 
     // ── Favoris ───────────────────────────────────────────────────────────────
-    async toggleFav(food: FoodPer100): Promise<void> {
-      const wasFav = isFavorite(this.favorites, food);
+    /** Étoile : épingle ou retire l'aliment des favoris de ce repas (`mealName`). */
+    async toggleFav(food: FoodPer100, mealName: string): Promise<void> {
+      const wasFav = isFavorite(this.favorites, food, mealName);
       const previous = this.favorites;
-      this.favorites = toggleFavorite(plain(this.favorites), plain(food));
+      this.favorites = toggleFavorite(plain(this.favorites), plain(food), mealName);
       hapticLight();
+      if (!(await this._saveFavorites(previous))) return;
+      notify(
+        'info',
+        wasFav
+          ? `${food.name} retiré des favoris · ${mealName}`
+          : `${food.name} épinglé en favori · ${mealName}`,
+      );
+    },
+
+    /** Enregistre les favoris ; échec : `previous` remis et signalé. */
+    async _saveFavorites(previous: FavoriteFood[] | null): Promise<boolean> {
       try {
         const { storage } = await getDeps();
         await storage.set(STORAGE_KEYS.NUTRITION_FAVORITES, plain(this.favorites));
+        return true;
       } catch (err) {
-        this.favorites = previous;
-        notifyWriteFailed('tes favoris', err);
-        return;
+        if (previous) {
+          this.favorites = previous;
+          notifyWriteFailed('tes favoris', err);
+        } else console.warn('[nutrition] favoris non enregistrés :', err);
+        return false;
       }
-      notify('info', wasFav ? `${food.name} retiré des favoris` : `${food.name} épinglé en favori`);
+    },
+
+    /** Favori ajouté à un autre repas : il apparaît désormais aussi dans celui-ci. */
+    async _favoritesUsedIn(mealName: string, foods: FoodPer100[]): Promise<void> {
+      const next = favoritesUsedIn(plain(this.favorites), plain(foods), mealName);
+      if (!next) return;
+      this.favorites = next;
+      await this._saveFavorites(null);
     },
 
     toggleRecentFav(i: number): void {
       const r = this.recents[i];
-      if (r) void this.toggleFav(r.food);
+      if (r) void this.toggleFav(r.food, this.newMeal.mealName);
     },
 
-    unpinFavorite(i: number): void {
+    /** Étoile d'un favori de l'onglet : retiré de ce repas, ou épinglé ici s'il est d'un autre. */
+    starFavorite(i: number): void {
       const f = this.favorites[i];
-      if (f) void this.toggleFav(f);
+      if (f) void this.toggleFav(f, this.newMeal.mealName);
     },
 
     toggleCurrentFav(): void {
       const food = this.currentFood;
-      if (food) void this.toggleFav(food);
+      if (food) void this.toggleFav(food, this.newMeal.mealName);
     },
 
     /** Appui long sur un aliment du journal. */
@@ -1025,7 +1079,7 @@ export function nutrition() {
       const item = mealPortions(store.dayLog, mealName)[idx];
       const day = this.shownDay;
       if (!item) return;
-      const fav = isFavorite(this.favorites, item.food);
+      const fav = isFavorite(this.favorites, item.food, mealName);
       menu.show([
         {
           label: 'Ajouter encore',
@@ -1035,7 +1089,7 @@ export function nutrition() {
         {
           label: fav ? 'Retirer des favoris' : 'Épingler en favori',
           icon: 'plus',
-          run: () => this.toggleFav(item.food),
+          run: () => this.toggleFav(item.food, mealName),
         },
         {
           label: 'Retirer du repas',
@@ -1266,9 +1320,16 @@ export function nutrition() {
           ...days.map((d) => storage.get<unknown>(STORAGE_KEYS.NUTRITION_LOG(d))),
         ]);
         const store = Alpine.store('nutrition') as NutritionStoreShape;
+        const intakes = days.map((d, i) => dayIntake(d, logs[i]));
+        // Favoris d'avant (sans repas) : repas retrouvés dans ces 28 jours.
+        const inferred = inferFavoriteMeals(plain(this.favorites), intakes);
+        if (inferred) {
+          this.favorites = inferred;
+          void this._saveFavorites(null);
+        }
         const advice = stallAdvice({
           measures: toUserMeasurements(profile),
-          intakes: days.map((d, i) => dayIntake(d, logs[i])),
+          intakes,
           weights: weightPoints(rawWeights),
           targetKcal: store.plan?.macros?.kcal,
           today,

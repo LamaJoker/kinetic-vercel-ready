@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-15** (v9.43.0).
+> livrées et dépassées). Dernière vérification : **2026-12-15** (v9.44.0).
 
 ## Livré de v9.28 à v9.37
 
@@ -105,6 +105,10 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
   entrée dans `RELEASE_NOTES`, vérifiée par un test. Mensurations : sous chaque mesure, où
   placer le ruban (repère précis, lu avec le champ), et le guide « Comment mesurer » rappelle
   les conditions (matin, à jeun, debout, ruban horizontal, miroir).
+- ✅ **v9.44.0 — Favoris par repas** : un favori garde les repas où il a été épinglé ou
+  ajouté ; l'onglet Favoris d'un repas ne montre que les siens (« Voir les favoris des autres
+  repas » pour le reste). L'étoile agit sur le repas en cours. Favoris d'avant : repas
+  retrouvés dans les 28 derniers jours du journal, sinon montrés partout.
 
 ## À venir
 

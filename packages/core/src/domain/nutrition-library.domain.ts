@@ -271,26 +271,151 @@ export function lastGramsFor(recents: readonly RecentFood[], food: FoodPer100): 
 
 // ─── Favoris ────────────────────────────────────────────────────────────────
 
-export function isFavorite(favorites: readonly FoodPer100[], food: FoodPer100): boolean {
+/**
+ * Favori : un aliment, et les repas où il a été épinglé ou ajouté depuis (« Matin »,
+ * « Dîner »…). L'onglet Favoris d'un repas ne montre que les siens : l'huile du dîner
+ * n'encombre pas le petit-déjeuner. `meals` absent (favori d'avant, ou jamais vu dans un
+ * repas) : montré dans tous les repas.
+ */
+export interface FavoriteFood extends FoodPer100 {
+  meals?: string[];
+}
+
+/** Repas gardés par favori, au plus. */
+export const MAX_FAVORITE_MEALS = 8;
+
+/** Noms de repas propres : textes non vides (40 car. max), sans doublon. */
+export function sanitizeMealNames(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const out: string[] = [];
+  for (const m of raw) {
+    if (typeof m !== 'string') continue;
+    const name = m.trim().replace(/\s+/g, ' ').slice(0, 40);
+    if (name && !out.includes(name)) out.push(name);
+    if (out.length >= MAX_FAVORITE_MEALS) break;
+  }
+  return out;
+}
+
+function sanitizeFavorite(raw: unknown): FavoriteFood | null {
+  const food: FavoriteFood | null = sanitizeFood(raw);
+  if (!food) return null;
+  const meals = sanitizeMealNames((raw as { meals?: unknown }).meals);
+  if (meals.length > 0) food.meals = meals;
+  return food;
+}
+
+/** L'aliment est-il en favori (dans ce repas, si `mealName` est donné) ? */
+export function isFavorite(
+  favorites: readonly FavoriteFood[],
+  food: FoodPer100,
+  mealName?: string,
+): boolean {
   const key = foodKey(food);
-  return favorites.some((f) => foodKey(f) === key);
+  const fav = favorites.find((f) => foodKey(f) === key);
+  return !!fav && (mealName === undefined || favoriteInMeal(fav, mealName));
 }
 
-/** Épingle l'aliment (en tête) ou le retire s'il l'était déjà. */
-export function toggleFavorite(favorites: readonly FoodPer100[], food: FoodPer100): FoodPer100[] {
+/** Favori montré dans ce repas : épinglé ou utilisé ici, ou sans repas connu. */
+export function favoriteInMeal(fav: FavoriteFood, mealName: string): boolean {
+  return !fav.meals || fav.meals.length === 0 || fav.meals.includes(mealName);
+}
+
+/**
+ * Étoile d'un aliment. Sans repas : épingle (en tête) ou retire partout. Dans un repas :
+ * pas favori → épinglé pour ce repas ; favori d'un autre repas → ce repas s'ajoute ;
+ * favori de ce repas → retiré de ce repas (et des favoris s'il n'en reste aucun).
+ */
+export function toggleFavorite(
+  favorites: readonly FavoriteFood[],
+  food: FoodPer100,
+  mealName?: string,
+): FavoriteFood[] {
   const clean = sanitizeFood(food);
-  if (!clean) return favorites.map((f) => ({ ...f }));
+  const copy = favorites.map((f) => ({ ...f, ...(f.meals ? { meals: [...f.meals] } : {}) }));
+  if (!clean) return copy;
   const key = foodKey(clean);
-  const rest = favorites.filter((f) => foodKey(f) !== key).map((f) => ({ ...f }));
-  return rest.length < favorites.length ? rest : [clean, ...rest];
+  const i = copy.findIndex((f) => foodKey(f) === key);
+  const meal = mealName === undefined ? [] : sanitizeMealNames([mealName]);
+  if (i === -1) {
+    const added: FavoriteFood = meal.length > 0 ? { ...clean, meals: meal } : clean;
+    return [added, ...copy];
+  }
+  const fav = copy[i]!;
+  if (meal.length === 0) return copy.filter((_, j) => j !== i);
+  const name = meal[0]!;
+  if (!fav.meals || fav.meals.length === 0 || fav.meals.includes(name)) {
+    // Favori de ce repas, ou de partout (repas inconnus : il reste dans les autres repas
+    // de la journée) : retiré de ce repas seulement.
+    const from = fav.meals && fav.meals.length > 0 ? fav.meals : [...MEAL_SLOTS];
+    const rest = from.filter((m) => m !== name);
+    if (rest.length === 0) return copy.filter((_, j) => j !== i);
+    copy[i] = { ...fav, meals: rest };
+    return copy;
+  }
+  copy[i] = { ...fav, meals: sanitizeMealNames([...fav.meals, name]) };
+  return copy;
 }
 
-export function normalizeFavorites(raw: unknown): FoodPer100[] {
+/**
+ * Aliments ajoutés à un repas : les favoris qui y ont des repas connus y apparaissent
+ * désormais aussi. null si rien ne change.
+ */
+export function favoritesUsedIn(
+  favorites: readonly FavoriteFood[],
+  foods: readonly FoodPer100[],
+  mealName: string,
+): FavoriteFood[] | null {
+  const meal = sanitizeMealNames([mealName])[0];
+  if (!meal) return null;
+  const keys = new Set(foods.map((f) => foodKey(f)));
+  let changed = false;
+  const next = favorites.map((f) => {
+    if (!keys.has(foodKey(f)) || !f.meals || f.meals.length === 0 || f.meals.includes(meal))
+      return f;
+    changed = true;
+    return { ...f, meals: sanitizeMealNames([...f.meals, meal]) };
+  });
+  return changed ? next : null;
+}
+
+/**
+ * Favoris d'avant (sans repas) : repas retrouvés dans le journal (`days` : repas de
+ * chaque jour, noms des aliments). Un favori jamais retrouvé reste montré partout.
+ * null si rien ne change.
+ */
+export function inferFavoriteMeals(
+  favorites: readonly FavoriteFood[],
+  days: ReadonlyArray<{
+    meals: ReadonlyArray<{ mealName: string; items: ReadonlyArray<{ name: string }> }>;
+  }>,
+): FavoriteFood[] | null {
+  const seen = new Map<string, string[]>();
+  for (const d of days)
+    for (const m of d.meals)
+      for (const it of m.items) {
+        const key = foodKey(it);
+        const list = seen.get(key) ?? [];
+        if (!list.includes(m.mealName)) list.push(m.mealName);
+        seen.set(key, list);
+      }
+  let changed = false;
+  const next = favorites.map((f) => {
+    if (f.meals && f.meals.length > 0) return f;
+    const meals = sanitizeMealNames(seen.get(foodKey(f)));
+    if (meals.length === 0) return f;
+    changed = true;
+    return { ...f, meals };
+  });
+  return changed ? next : null;
+}
+
+export function normalizeFavorites(raw: unknown): FavoriteFood[] {
   if (!Array.isArray(raw)) return [];
   const seen = new Set<string>();
-  const out: FoodPer100[] = [];
+  const out: FavoriteFood[] = [];
   for (const r of raw) {
-    const f = sanitizeFood(r);
+    const f = sanitizeFavorite(r);
     if (!f || seen.has(foodKey(f))) continue;
     seen.add(foodKey(f));
     out.push(f);
