@@ -449,13 +449,10 @@
         </svg>
       </summary>
       <div class="px-3.5 pb-3.5 text-sm text-gray-400 text-pretty">
-        <p>Mesure-toi au même moment de la journée, idéalement le matin à jeun.</p>
-        <p class="mt-1">Ruban à plat sur la peau, bien droit, sans serrer.</p>
-        <p class="mt-1">Cou : juste sous la pomme d'Adam.</p>
-        <p class="mt-1">Poitrine : sous les aisselles, bras le long du corps.</p>
-        <p class="mt-1">Bras : détendu, au plus large du biceps.</p>
-        <p class="mt-1" x-text="waistHowTo"></p>
-        <p class="mt-1">Hanches, cuisses, mollets : au plus large, debout, pieds joints.</p>
+        <p>Le matin à jeun, après être passé aux toilettes, avant de boire ou manger.</p>
+        <p class="mt-1">Debout, détendu, ruban à plat sur la peau, horizontal, sans serrer.</p>
+        <p class="mt-1">Face à un miroir pour vérifier que le ruban est droit.</p>
+        <p class="mt-1">Où placer le ruban : indiqué sous chaque mesure.</p>
       </div>
     </details>
 
@@ -474,7 +471,7 @@
         <p class="k-caption mb-1.5" x-text="groupLabel(g.id)"></p>
         <div class="k-list mb-5">
           <template x-for="f in g.fields" :key="f.key">
-            <div class="k-row">
+            <div class="k-row flex-wrap !gap-y-0">
               <label :for="f.id" class="flex-1 min-w-0 pr-2 text-base text-white"
                 ><span x-text="f.label"></span><span class="sr-only"> en cm</span></label
               >
@@ -511,6 +508,11 @@
                   +
                 </button>
               </span>
+              <p
+                :id="f.id + '-hint'"
+                class="basis-full text-xs text-gray-400 text-pretty"
+                x-text="fieldHint(f.key)"
+              ></p>
             </div>
           </template>
         </div>

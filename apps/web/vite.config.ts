@@ -365,6 +365,7 @@ export const LAZY_CORE_MODULES = [
   'domain/exercise-target.domain', // objectifs d'exercice en séance (Séances)
   'domain/session-history.domain', // historique par mois / par modèle, filtres (Séances)
   'domain/first-run-tour.domain', // visite de première utilisation (accueil, à la demande)
+  'domain/release-notes.domain', // nouveautés après une mise à jour (accueil, à la demande)
   'domain/mobility.domain', // Récup › Mobilité : échauffements, amplitude, souplesse
   'domain/health-import.domain', // Apple Santé via Raccourcis (iPhone, import par lien)
   // coach transversal : constats croisés, synthèse, adaptation de séance (Séances, accueil, Récupération)
@@ -438,7 +439,15 @@ export const LAZY_TRAINING_MODULES = [
   'training/export', // export CSV / JSON (Profil, sauvegarde auto)
 ];
 
+/** Version de l'app (apps/web/package.json) : « Nouveautés » après une mise à jour. */
+const APP_VERSION = (
+  JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'utf8')) as { version: string }
+).version;
+
 export default defineConfig({
+  define: {
+    'import.meta.env.VITE_APP_VERSION': JSON.stringify(APP_VERSION),
+  },
   plugins: [
     compactPageHtml(),
     stubUnusedSupabaseAuth(),

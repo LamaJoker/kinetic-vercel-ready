@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-15** (v9.42.0).
+> livrées et dépassées). Dernière vérification : **2026-12-15** (v9.43.0).
 
 ## Livré de v9.28 à v9.37
 
@@ -99,6 +99,12 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
   (poulet blanc et cuisse, bœuf haché 5 % et steak, dinde, porc, saumon, cabillaud ;
   CIQUAL, steak calculé depuis le cru). Peser cuit et noter cru sous-estimait les calories
   jusqu'à un quart environ. Les anciens noms gardent leurs portions (journal, récents, favoris).
+- ✅ **v9.43.0 — Nouveautés et consignes de mesure** : au premier lancement après une mise
+  à jour, l'accueil montre « Nouveautés de la version … » (versions plus récentes que la
+  dernière vue, 3 au plus ; rien après une première installation). Chaque version a son
+  entrée dans `RELEASE_NOTES`, vérifiée par un test. Mensurations : sous chaque mesure, où
+  placer le ruban (repère précis, lu avec le champ), et le guide « Comment mesurer » rappelle
+  les conditions (matin, à jeun, debout, ruban horizontal, miroir).
 
 ## À venir
 

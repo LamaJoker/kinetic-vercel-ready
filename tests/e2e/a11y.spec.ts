@@ -165,8 +165,11 @@ test.describe('A11y — Smoke (axe-core)', () => {
     await expect(minus).toBeDisabled();
     await page.locator('summary', { hasText: 'Comment mesurer' }).click();
     await expect(
-      page.getByText('Ruban à plat sur la peau, bien droit, sans serrer.'),
+      page.getByText('Debout, détendu, ruban à plat sur la peau, horizontal, sans serrer.'),
     ).toBeVisible();
+    // Sous chaque mesure, où placer le ruban : lu avec le champ (aria-describedby).
+    const neck = page.getByLabel('Cou en cm', { exact: true });
+    await expect(neck).toHaveAccessibleDescription(/Juste sous la pomme d’Adam/);
     await expect(page.getByRole('group', { name: 'Rappel' })).toBeVisible();
     // Moins de 2 dates : un message à la place des menus de comparaison.
     await expect(page.locator('#f-mens-cmp-from')).toBeHidden();

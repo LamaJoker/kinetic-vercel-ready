@@ -45,6 +45,15 @@ function firstRunTourQueued(): boolean {
   }
 }
 
+/** Version de l'app pas encore marquée « nouveautés vues » sur cet appareil. */
+function whatsNewPending(): boolean {
+  try {
+    return localStorage.getItem(STORAGE_KEYS.WHATS_NEW_SEEN) !== import.meta.env.VITE_APP_VERSION;
+  } catch {
+    return false;
+  }
+}
+
 /** Pourcentage arrondi et borné à [0, 100] (anneaux de progression). */
 export function ringPercent(value: number, total: number): number {
   if (!Number.isFinite(value) || !Number.isFinite(total) || total <= 0) return 0;
@@ -303,6 +312,12 @@ export function dashboard() {
         void import('../lib/first-run-tour')
           .then((m) => m.startFirstRunTourIfQueued())
           .catch((err: unknown) => console.warn('[dashboard] visite indisponible :', err));
+      }
+      // Nouveautés après une mise à jour (module chargé seulement si la version a changé).
+      if (whatsNewPending()) {
+        void import('../lib/whats-new')
+          .then((m) => m.showWhatsNewIfNeeded())
+          .catch((err: unknown) => console.warn('[dashboard] nouveautés indisponibles :', err));
       }
     },
 

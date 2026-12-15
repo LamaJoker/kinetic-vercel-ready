@@ -237,6 +237,24 @@ const ARIA_NAMES: Record<MetricKey, string> = {
   rightCalf: 'le mollet droit',
 };
 
+/**
+ * Où placer le ruban, affiché sous chaque mesure : mêmes repères à chaque fois (repères
+ * osseux et « au plus large », debout, ruban horizontal). La taille dépend du sexe du
+ * profil (`waistHowTo`, protocole US Navy de l'estimation de masse grasse).
+ */
+export const MEASURE_HINTS: Record<Exclude<MetricKey, 'waist'>, string> = {
+  neck: 'Juste sous la pomme d’Adam, ruban un peu incliné vers l’avant, regard droit.',
+  shoulders: 'Au plus large des épaules, bras le long du corps, en fin d’expiration.',
+  chest: 'Au niveau des mamelons, ruban passant sous les aisselles, en fin d’expiration.',
+  leftBicep: 'Bras détendu le long du corps, au plus large du biceps (mi-hauteur).',
+  rightBicep: 'Bras détendu le long du corps, au plus large du biceps (mi-hauteur).',
+  hips: 'Au plus large des fesses, pieds joints, ruban horizontal.',
+  leftThigh: 'Juste sous le pli de la fesse, poids sur les deux jambes.',
+  rightThigh: 'Juste sous le pli de la fesse, poids sur les deux jambes.',
+  leftCalf: 'Au plus large du mollet, debout, poids sur les deux jambes.',
+  rightCalf: 'Au plus large du mollet, debout, poids sur les deux jambes.',
+};
+
 /** Un champ du formulaire, prêt pour le x-for du gabarit. */
 export interface FormFieldView {
   key: MetricKey;
@@ -525,9 +543,13 @@ export function mensurations() {
       ) as Record<MetricKey, 'true' | 'false'>;
     },
     /** aria-describedby du tour fautif vers le message de son groupe (absent ailleurs). */
+    /** Consigne du champ (`<id>-hint`), puis le message d'erreur de son groupe s'il en a un. */
     get fieldDescribedBy(): Partial<Record<MetricKey, string>> {
       const bad = this.firstIssue?.key;
-      return bad ? { [bad]: `m-issue-${ISSUE_GROUP[bad]}` } : {};
+      const ids: Partial<Record<MetricKey, string>> = {};
+      for (const g of FORM_GROUPS) for (const f of g.fields) ids[f.key] = `${f.id}-hint`;
+      if (bad) ids[bad] = `${ids[bad]} m-issue-${ISSUE_GROUP[bad]}`;
+      return ids;
     },
     /** Mesures déjà saisies à la date choisie (hors entrée en cours de modification). */
     get mergeTarget(): MeasurementEntry | null {
@@ -749,11 +771,16 @@ export function mensurations() {
         : 'Taille (au nombril) et hanches';
     },
 
-    /** Consigne « Comment mesurer » du tour de taille (protocole US Navy selon le sexe). */
+    /** Consigne du tour de taille (protocole US Navy selon le sexe). */
     get waistHowTo(): string {
       return this.sex === 'female'
-        ? 'Taille : au plus étroit, entre les côtes et le nombril, en fin d’expiration.'
-        : 'Taille : au nombril, en fin d’expiration, ventre relâché.';
+        ? 'Au plus étroit, entre les côtes et le nombril, en fin d’expiration.'
+        : 'Au nombril, en fin d’expiration, ventre relâché.';
+    },
+
+    /** Où placer le ruban pour cette mesure (sous son libellé). */
+    fieldHint(key: MetricKey): string {
+      return key === 'waist' ? this.waistHowTo : MEASURE_HINTS[key];
     },
 
     setRemind(days: number): void {

@@ -370,7 +370,9 @@ test.describe('Mensurations : accessibilité de l’historique', () => {
       await expectNoSeriousAxe(page, ['section[aria-labelledby="mens-active-title"]', 'ul.k-list']);
       // Comparer (menus de dates), guide « Comment mesurer » ouvert, − / + du formulaire.
       await page.getByText('Comment mesurer').click();
-      await expect(page.getByText("Cou : juste sous la pomme d'Adam.")).toBeVisible();
+      await expect(
+        page.getByText('Où placer le ruban : indiqué sous chaque mesure.'),
+      ).toBeVisible();
       await expectNoSeriousAxe(page, [
         'section[aria-labelledby="mens-compare-title"]',
         'details',

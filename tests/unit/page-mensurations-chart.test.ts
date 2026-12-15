@@ -92,17 +92,22 @@ describe('mensurations : bornes de saisie', () => {
     const page = mensurations();
     expect(page.issueGroup).toBe('');
     expect(page.fieldInvalid.waist).toBe('false');
-    expect(page.fieldDescribedBy.waist).toBeUndefined();
+    // Chaque champ est toujours décrit par sa consigne (où placer le ruban)…
+    const hint = (k: string) =>
+      `${page.formGroups.flatMap((g) => g.fields).find((f) => f.key === k)!.id}-hint`;
+    expect(page.fieldDescribedBy.waist).toBe(hint('waist'));
     page.fWaist = 845;
     expect(page.issueGroup).toBe('trunk');
     expect(page.fieldInvalid.waist).toBe('true');
     expect(page.fieldInvalid.hips).toBe('false');
-    expect(page.fieldDescribedBy.waist).toBe('m-issue-trunk');
-    expect(page.fieldDescribedBy.neck).toBeUndefined();
+    // … et le champ fautif, en plus, par le message de son groupe.
+    expect(page.fieldDescribedBy.waist).toBe(`${hint('waist')} m-issue-trunk`);
+    expect(page.fieldDescribedBy.neck).toBe(hint('neck'));
     page.fWaist = 84.5;
     page.fLeftCalf = 7;
     expect(page.issueGroup).toBe('legs');
-    expect(page.fieldDescribedBy.leftCalf).toBe('m-issue-legs');
+    expect(page.fieldDescribedBy.leftCalf).toBe(`${hint('leftCalf')} m-issue-legs`);
+    expect(page.fieldDescribedBy.waist).toBe(hint('waist'));
   });
 
   it('gabarit : chaque tour porte aria-invalid / aria-describedby, un message sous chaque groupe', () => {
@@ -130,6 +135,8 @@ describe('mensurations : bornes de saisie', () => {
     expect(html).toContain(':aria-invalid="fieldInvalid[f.key]"');
     expect(html).toContain(':aria-describedby="fieldDescribedBy[f.key]"');
     expect(html).toMatch(/:id="'m-issue-' \+ g\.id"\s+x-show="issueGroup === g\.id"/);
+    // Consigne sous chaque libellé, hors du <label> (le nom du champ reste « Taille en cm »).
+    expect(html).toMatch(/<p\s+:id="f\.id \+ '-hint'"[^>]*x-text="fieldHint\(f\.key\)"/);
     const page = mensurations();
     // Les 11 tours, une fois chacun, dans l'ordre du corps, chacun sous le groupe de son message.
     expect(page.formGroups.flatMap((g) => g.fields.map((f) => f.key))).toEqual(keys);
@@ -143,7 +150,10 @@ describe('mensurations : bornes de saisie', () => {
       (page as unknown as Record<string, unknown>)[prop] = 9999;
       expect(page.issueGroup, k).toBe(owner[0]!.id);
       expect(page.fieldInvalid[k as 'neck'], k).toBe('true');
-      expect(page.fieldDescribedBy[k as 'neck'], k).toBe(`m-issue-${owner[0]!.id}`);
+      const field = owner[0]!.fields.find((f) => f.key === k)!;
+      expect(page.fieldDescribedBy[k as 'neck'], k).toBe(
+        `${field.id}-hint m-issue-${owner[0]!.id}`,
+      );
     }
     expect(page.formGroups.map((g) => g.id)).toEqual(['upper', 'arms', 'trunk', 'legs']);
   });

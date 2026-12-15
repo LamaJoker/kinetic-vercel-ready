@@ -124,6 +124,7 @@ export * from './domain/interval-timer.domain.js';
 export * from './domain/gym-mode.domain.js';
 export * from './domain/text-size.domain.js';
 export * from './domain/first-run-tour.domain.js';
+export * from './domain/release-notes.domain.js';
 export * from './domain/dated-log.domain.js';
 export * from './domain/qr.domain.js';
 export * from './domain/social-share.domain.js';

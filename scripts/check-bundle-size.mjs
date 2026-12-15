@@ -211,7 +211,12 @@ export const BUDGETS = {
   // local) — deux tests en degrés avec protocole, repères et 5 sources vérifiées
   // (core-mobility), inclinomètre pur (accéléromètre, valeur stable), lib/motion-sensor et
   // mobility.page (mesure guidée). Tout hors démarrage ; marge pour l'écart CI (~300 o).
-  totalJsGzip: 478 * 1024,
+  // Puis relevé de 478 à 482 KiB (signalé à l'utilisateur avec la livraison) pour les
+  // « Nouveautés » après une mise à jour et les consignes de Mensurations (v9.43.0, demande
+  // de l'utilisateur) : dépassement réel d'environ 1,9 KiB — core-release-notes (notes des
+  // versions, décision d'affichage), lib/whats-new (feuille), consignes par mesure
+  // (mensurations.page). Tout hors démarrage (JS initial inchangé) ; marge pour l'écart CI.
+  totalJsGzip: 482 * 1024,
   // Gabarits de pages (.txt) : relevé de 100 à 120 KiB en décembre 2026 (accord explicite
   // de l'utilisateur) pour les pages Amis / Ami et la section « Amis et partage » du Profil
   // (~6,6 KiB gzip) ; téléchargés à l'affichage, hors démarrage. Avant : 98,6 / 100.

@@ -275,6 +275,7 @@ export const STORAGE_KEYS = {
   WAKE_LOCK_ENABLED: 'kinetic:wake-lock' as const, // localStorage, '0' = écran libre en séance (défaut : gardé allumé)
   TEXT_SIZE: 'kinetic:text-size' as const, // localStorage, 'system' | 'normal' | 'large' | 'xlarge' (défaut : system)
   FIRST_RUN_TOUR: 'kinetic:first-run-tour' as const, // localStorage, visite guidée : 'pending' | 'replay' | 'done'
+  WHATS_NEW_SEEN: 'kinetic:whats-new-seen' as const, // localStorage, dernière version dont les nouveautés ont été vues (« 9.43.0 »)
 
   // ─── Amis (docs/architecture/friends.md § 7) ───────────────────
   /**

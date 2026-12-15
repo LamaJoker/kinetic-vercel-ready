@@ -306,12 +306,24 @@ describe('textes', () => {
     expect(male.waistGroupLabel).toBe('Taille (au nombril) et hanches');
     expect(male.groupLabel('trunk')).toBe('Taille (au nombril) et hanches · cm');
     expect(male.groupLabel('legs')).toBe('Jambes · cm');
-    expect(male.waistHowTo).toMatch(/au nombril/);
+    expect(male.waistHowTo).toMatch(/^Au nombril/);
+    expect(male.fieldHint('waist')).toBe(male.waistHowTo);
     const female = await loaded([], {
       [STORAGE_KEYS.USER_PROFILE]: { version: 1, sex: 'female', heightCm: 165 },
     });
     expect(female.waistGroupLabel).toBe('Taille (au plus étroit) et hanches');
-    expect(female.waistHowTo).toMatch(/au plus étroit/);
+    expect(female.waistHowTo).toMatch(/^Au plus étroit/);
+    expect(female.fieldHint('waist')).toBe(female.waistHowTo);
+    // Une consigne pour chaque mesure, courte, avec un repère précis.
+    for (const g of female.formGroups)
+      for (const f of g.fields) {
+        const hint = female.fieldHint(f.key);
+        expect(hint.length, f.key).toBeGreaterThan(20);
+        expect(hint.length, f.key).toBeLessThanOrEqual(90);
+        expect(hint, f.key).toMatch(/\.$/);
+      }
+    expect(female.fieldHint('neck')).toMatch(/pomme d’Adam/);
+    expect(female.fieldHint('leftThigh')).toBe(female.fieldHint('rightThigh'));
   });
 });
 
