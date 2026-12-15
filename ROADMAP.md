@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-15** (v9.44.0).
+> livrées et dépassées). Dernière vérification : **2026-12-15** (v9.45.0).
 
 ## Livré de v9.28 à v9.37
 
@@ -109,6 +109,13 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
   ajouté ; l'onglet Favoris d'un repas ne montre que les siens (« Voir les favoris des autres
   repas » pour le reste). L'étoile agit sur le repas en cours. Favoris d'avant : repas
   retrouvés dans les 28 derniers jours du journal, sinon montrés partout.
+- ✅ **v9.45.0 — Routine modifiable, historique de mobilité** : Récupération › Routine,
+  « Modifier » puis une tâche ouvre sa fiche (titre, icône, XP, priorité ; retirer, ou revenir
+  à la tâche d'origine). Les tâches automatiques gardent leur titre. Modifications
+  synchronisées (`kinetic:vitalite:task-edits`, la plus récente gagne). Carte « Régularité »
+  par tâche. Mobilité : écran « Historique et progrès » (`?historique=1` : totaux, plus longue
+  série, minutes par semaine sur 12 semaines, progrès de chaque test, toutes les routines) et
+  courbe d'évolution sur chaque test d'amplitude.
 
 ## À venir
 

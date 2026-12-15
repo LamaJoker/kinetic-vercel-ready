@@ -18,6 +18,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.45.0',
+    date: '2026-12-15',
+    items: [
+      'Routine : touche « Modifier » puis une tâche pour changer son titre, son icône, ses XP, ou la retirer de ta routine.',
+      'Routine : la carte « Régularité » montre combien de jours tu as fait chaque tâche.',
+      'Mobilité : nouvel écran « Historique et progrès » (minutes par semaine, plus longue série, toutes tes routines) et une courbe sur chaque test d’amplitude.',
+    ],
+  },
+  {
     version: '9.44.0',
     date: '2026-12-15',
     items: [

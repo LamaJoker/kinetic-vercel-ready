@@ -109,10 +109,11 @@
       </section>
     </template>
 
-    <div class="k-hero mb-4">
+    <a href="/mobilite?historique=1" class="k-hero k-press mb-4 block">
       <p class="k-card-title" x-text="weekLabel()"></p>
       <p class="mt-1 text-sm text-gray-400" x-text="streakLabel()"></p>
-    </div>
+      <p class="mt-2 text-sm font-semibold text-kinetic-neon">Historique et progrès</p>
+    </a>
 
     <!-- Quatre objectifs lisibles à 320 px : marges et texte réduits, comme les filtres à six segments -->
     <div class="k-seg mb-2" role="group" aria-label="Objectif">
@@ -239,6 +240,67 @@
         </template>
       </div>
     </div>
+  </section>
+
+  <!-- ─── Historique : semaines, progrès des tests, journal complet ─── -->
+  <section x-show="view === 'history'" style="display: none" aria-label="Historique de mobilité">
+    <div class="k-hero mb-4">
+      <p class="k-card-title" x-text="histTotals().headline"></p>
+      <p
+        x-show="histTotals().since"
+        class="mt-1 text-sm text-gray-400"
+        x-text="histTotals().since"
+      ></p>
+      <p x-show="histTotals().best" class="text-sm text-gray-400" x-text="histTotals().best"></p>
+    </div>
+
+    <section class="k-card mb-4" aria-labelledby="mob-weeks">
+      <h2 id="mob-weeks" class="k-card-title">Minutes par semaine · 12 semaines</h2>
+      <div x-svg="weeksSvg()" class="mt-3 w-full text-gray-500"></div>
+      <p class="mt-2 text-sm text-gray-400" x-text="weeksCaption()"></p>
+    </section>
+
+    <h2 class="k-section mb-2.5">Progrès des tests d’amplitude</h2>
+    <p x-show="romProgress().length === 0" class="mb-6 px-1 text-sm text-gray-400 leading-snug">
+      Fais un test d’amplitude depuis la liste : ton évolution apparaîtra ici.
+    </p>
+    <div x-show="romProgress().length > 0" class="k-list mb-6">
+      <template x-for="t in (view === 'history' ? romProgress() : [])" :key="t.id">
+        <a :href="t.href" class="k-row">
+          <span class="min-w-0 flex-1">
+            <span class="block text-base text-white" x-text="t.name"></span>
+            <span class="block text-xs text-gray-400 tabular-nums" x-text="t.meta"></span>
+          </span>
+          <span class="text-sm text-gray-400" x-text="t.trend || t.count"></span>
+        </a>
+      </template>
+    </div>
+
+    <h2 class="k-section mb-2.5">Toutes les routines</h2>
+    <p x-show="!hasHistory()" class="mb-6 px-1 text-sm text-gray-400">
+      Les routines faites avec le lecteur guidé s’enregistrent ici.
+    </p>
+    <div x-show="hasHistory()" class="k-list mb-3">
+      <template x-for="h in (view === 'history' ? historyAll() : [])" :key="h.id">
+        <div class="k-row">
+          <a :href="h.href" class="min-w-0 flex-1">
+            <span class="block text-base text-white" x-text="h.name"></span>
+            <span class="block text-xs text-gray-400 tabular-nums" x-text="h.meta"></span>
+          </a>
+          <button
+            type="button"
+            class="k-link text-sm"
+            @click="deleteEntry(h.id)"
+            :aria-label="h.removeLabel"
+          >
+            Retirer
+          </button>
+        </div>
+      </template>
+    </div>
+    <button x-show="historyHasMore()" type="button" class="k-btn-2 mb-6" @click="showMoreHistory()">
+      Voir plus
+    </button>
   </section>
 
   <!-- ─── Fiche routine ─────────────────────────────────── -->
@@ -515,6 +577,12 @@
 
     <h2 class="k-section mb-2">Mes résultats</h2>
     <p x-show="trendLabel()" class="mb-2 px-1 text-sm text-white" x-text="trendLabel()"></p>
+    <div x-show="testChartSvg()" class="k-card mb-3">
+      <div class="k-scrub" x-scrub="testChartScrub()">
+        <div x-svg="testChartSvg()" class="w-full text-gray-500"></div>
+      </div>
+      <p x-show="testChartNote()" class="mt-1 text-xs text-gray-500" x-text="testChartNote()"></p>
+    </div>
     <p x-show="trendRows().length === 0" class="mb-4 px-1 text-sm text-gray-400">
       Aucun résultat pour l’instant.
     </p>

@@ -28,6 +28,7 @@ export function storesTouchedBy(keys: unknown): Set<StoreName> {
     else if (
       k === STORAGE_KEYS.VITALITE_CUSTOM_TASKS ||
       k === STORAGE_KEYS.VITALITE_HIDDEN_TASKS ||
+      k === STORAGE_KEYS.VITALITE_TASK_EDITS ||
       k === STORAGE_KEYS.VITALITE_INTERVAL_LAST_DONE ||
       k.startsWith(VITALITE_DONE_PREFIX)
     )

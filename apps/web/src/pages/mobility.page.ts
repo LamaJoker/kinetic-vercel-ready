@@ -13,7 +13,8 @@
  *    (le bouton « Retour » y revient) ;
  *  - /mobilite?seance=<modèle|en-cours> échauffement suggéré pour une séance ;
  *  - /mobilite?seance=<…>&lecture=1   lecteur de cet échauffement ;
- *  - /mobilite?test=<id>              test d'amplitude : protocole, saisie, tendance.
+ *  - /mobilite?test=<id>              test d'amplitude : protocole, saisie, tendance ;
+ *  - /mobilite?historique=1          historique : semaines, journal complet, progrès des tests.
  *
  * Lecteur : temps calculé depuis l'heure absolue (horloge du domaine interval-timer),
  * donc juste après une mise en arrière-plan ; bips des 3 dernières secondes (coupables),
@@ -64,6 +65,9 @@ import {
   type AngleSample,
   romNeedsWork,
   romTrend,
+  romValue,
+  mobilityTotals,
+  mobilityWeeks,
   suggestWarmup,
   weeklyStretchMinutes,
   buildPlayerSteps,
@@ -123,8 +127,9 @@ import { buildTrainingSnapshot, localIsoDate } from '../lib/training/next-sessio
 import { notify } from '../lib/notify';
 import { notifyWriteFailed } from '../lib/write-errors';
 import { loadIllustration } from '../lib/exercise-illustrations';
+import { lineChart } from '../lib/line-chart';
 
-type View = 'list' | 'routine' | 'drill' | 'all' | 'player' | 'test';
+type View = 'list' | 'routine' | 'drill' | 'all' | 'player' | 'test' | 'history';
 
 /** Séance visée par l'échauffement suggéré : modèle, ou séance en cours (exercices réels). */
 interface SeanceInfo {
@@ -206,6 +211,7 @@ export function screenKey(search: string): string {
   if (test) return `test:${test}`;
   const exo = q.get('exo');
   if (exo) return `exo:${exo}`;
+  if (q.get('historique') === '1') return 'historique';
   return q.get('tous') === '1' ? 'tous' : 'liste';
 }
 
@@ -245,6 +251,53 @@ async function completeRecupTask(): Promise<void> {
 
 const isGoal = (v: unknown): v is MobilityGoal => GOALS.includes(v as MobilityGoal);
 const minutes = (sec: number): string => `${Math.max(1, Math.round(sec / 60))} min`;
+
+/** Durée lisible d'un total en minutes : « 45 min », « 3 h 05 ». */
+export function totalDuration(min: number): string {
+  if (min < 60) return `${min} min`;
+  const h = Math.floor(min / 60);
+  return `${h} h ${String(min % 60).padStart(2, '0')}`;
+}
+
+/** Jour d'une routine dans l'historique complet : relatif sur 7 jours, puis la date
+ *  (l'année quand ce n'est pas l'année en cours). */
+export function historyDay(iso: string, now: Date): string {
+  const rel = relativeDay(iso, now);
+  const d = new Date(iso);
+  if (d.getFullYear() === now.getFullYear() || /^(Aujourd|Hier|Il y a)/.test(rel)) return rel;
+  return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+/**
+ * Barres des minutes par semaine (de la plus ancienne à la semaine en cours, en pleine
+ * couleur). Décoratif (aria-hidden) : le résumé chiffré est écrit à côté.
+ */
+export function weekBarsSvg(weeks: ReadonlyArray<{ start: string; minutes: number }>): string {
+  if (weeks.length === 0) return '';
+  const W = 320;
+  const H = 128;
+  const top = 16;
+  const bottom = 20;
+  const gap = 4;
+  const n = weeks.length;
+  const barW = (W - gap * (n - 1)) / n;
+  const max = Math.max(1, ...weeks.map((w) => w.minutes));
+  const plotH = H - top - bottom;
+  const f = (v: number) => v.toFixed(1);
+  let bars = '';
+  weeks.forEach((w, i) => {
+    const h = w.minutes > 0 ? Math.max(3, (w.minutes / max) * plotH) : 2;
+    const x = i * (barW + gap);
+    const op = w.minutes === 0 ? '0.2' : i === n - 1 ? '1' : '0.55';
+    bars += `<rect x="${f(x)}" y="${f(top + plotH - h)}" width="${f(barW)}" height="${f(h)}" rx="3" fill="currentColor" fill-opacity="${op}"/>`;
+  });
+  const first = shortDate(weeks[0]!.start);
+  const labels =
+    `<text x="0" y="${H - 4}" fill="currentColor" font-size="11">${first}</text>` +
+    `<text x="${W}" y="${H - 4}" fill="currentColor" font-size="11" text-anchor="end">Cette semaine</text>` +
+    `<text x="0" y="10" fill="currentColor" font-size="11">${max} min</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto" role="img" aria-hidden="true"><g class="text-kinetic-neon">${bars}</g>${labels}</svg>`;
+}
 
 /** « Aujourd'hui », « Hier », « Il y a 3 jours », puis « 12 nov. ». */
 export function relativeDay(iso: string, now: Date): string {
@@ -383,6 +436,8 @@ export function mobilityPage() {
     _dayLoaded: false,
     /** Noms des modèles : historique « Échauffement · Push A ». */
     templateNames: {} as Record<string, string>,
+    /** Historique complet : nombre de routines affichées (« Voir plus » en ajoute 30). */
+    histLimit: 30,
     _prev: null as { key: string; idx: number } | null,
     _id: ++instances,
 
@@ -497,6 +552,8 @@ export function mobilityPage() {
         this.view = 'drill';
       } else if (q.get('tous') === '1') {
         this.view = 'all';
+      } else if (q.get('historique') === '1') {
+        this.view = 'history';
       }
       return drill;
     },
@@ -611,6 +668,7 @@ export function mobilityPage() {
       if (this.view === 'drill') return this.drill?.name ?? 'Mobilité';
       if (this.view === 'all') return 'Tous les mouvements';
       if (this.view === 'test') return this.test?.name ?? 'Mobilité';
+      if (this.view === 'history') return 'Historique';
       return 'Mobilité';
     },
 
@@ -723,8 +781,12 @@ export function mobilityPage() {
     },
 
     history() {
+      return this._historyRows(10);
+    },
+
+    _historyRows(limit: number) {
       const now = new Date(this.nowMs);
-      return this.log.slice(0, 10).map((e) => {
+      return this.log.slice(0, limit).map((e) => {
         const r = getMobilityRoutine(e.routineId);
         const name = this._entryName(e);
         const seance =
@@ -742,13 +804,122 @@ export function mobilityPage() {
               ? `/mobilite?routine=${r.id}&version=${e.version}`
               : null,
           removeLabel: `Retirer « ${name} » de l’historique`,
-          meta: `${relativeDay(e.doneAt, now)} · ${minutes(e.durationSec)} · ${e.version === 'courte' ? 'courte' : 'complète'}`,
+          meta: `${historyDay(e.doneAt, now)} · ${minutes(e.durationSec)} · ${e.version === 'courte' ? 'courte' : 'complète'}`,
         };
       });
     },
 
     hasHistory(): boolean {
       return this.log.length > 0;
+    },
+
+    // ─── Historique complet (?historique=1) ──────────────────
+
+    /** Journal complet, du plus récent au plus ancien, par pages de 30. */
+    historyAll() {
+      return this._historyRows(this.histLimit);
+    },
+
+    historyHasMore(): boolean {
+      return this.log.length > this.histLimit;
+    },
+
+    showMoreHistory(): void {
+      this.histLimit += 30;
+    },
+
+    /** Bilan de tout le journal : total, première routine, plus longue série. */
+    histTotals(): { headline: string; since: string; best: string } {
+      const t = mobilityTotals(this.log);
+      if (t.count === 0)
+        return { headline: 'Aucune routine enregistrée pour l’instant', since: '', best: '' };
+      const n = t.count;
+      return {
+        headline: `${n} routine${n > 1 ? 's' : ''} au total · ${totalDuration(t.minutes)}`,
+        since: t.since ? `Depuis le ${shortDate(t.since)}` : '',
+        best:
+          t.bestStreak > 1
+            ? `Plus longue série : ${t.bestStreak} jours d’affilée`
+            : 'Plus longue série : 1 jour',
+      };
+    },
+
+    _weeks() {
+      return mobilityWeeks(this.log, new Date(this.nowMs), 12);
+    },
+
+    weeksSvg(): string {
+      return weekBarsSvg(this._weeks());
+    },
+
+    /** Résumé des 12 semaines : moyenne et semaine en cours (texte du graphique). */
+    weeksCaption(): string {
+      const weeks = this._weeks();
+      const total = weeks.reduce((acc, w) => acc + w.minutes, 0);
+      const avg = Math.round(total / weeks.length);
+      const cur = weeks.at(-1)?.minutes ?? 0;
+      return `Moyenne : ${avg} min par semaine · cette semaine : ${cur} min`;
+    },
+
+    /** Tests d'amplitude déjà faits : premier et dernier résultat, évolution. */
+    romProgress() {
+      return ROM_TESTS.flatMap((t) => {
+        const tr = romTrend(this.romEntries, t.id);
+        if (tr.points.length === 0) return [];
+        const first = tr.points[0]!;
+        const last = tr.points.at(-1)!;
+        const n = tr.points.length;
+        const meta =
+          n === 1
+            ? `${shortDate(last.date)} : ${romEntryText(last, t)}`
+            : `${shortDate(first.date)} : ${romEntryText(first, t)} → ${shortDate(last.date)} : ${romEntryText(last, t)}`;
+        return [
+          {
+            id: t.id,
+            name: t.name,
+            href: `/mobilite?test=${t.id}`,
+            meta,
+            count: `${n} résultat${n > 1 ? 's' : ''}`,
+            trend: tr.direction ?? '',
+          },
+        ];
+      });
+    },
+
+    // ─── Courbe d'un test d'amplitude ────────────────────────
+
+    /** Courbe du test ouvert (degrés ou cm, côté le plus limitant), dès deux résultats. */
+    _testChart() {
+      const t = this.test;
+      if (!t || t.measure.kind === 'grade') return { svg: '', scrub: null };
+      const pts = romTrend(this.romEntries, t.id).points.flatMap((e) => {
+        const y = romValue(e, t);
+        return y === null
+          ? []
+          : [
+              {
+                x: Date.parse(`${e.date}T12:00:00`),
+                y,
+                label: shortDate(e.date),
+                value: romUnit(t, y),
+              },
+            ];
+      });
+      return lineChart(pts, (v) => romUnit(t, Math.round(v * 10) / 10));
+    },
+
+    testChartSvg(): string {
+      return this._testChart().svg;
+    },
+
+    testChartScrub() {
+      return this._testChart().scrub;
+    },
+
+    /** Légende de la courbe : côté retenu quand le test se fait des deux côtés. */
+    testChartNote(): string {
+      if (!this.test?.perSide) return '';
+      return 'Courbe : ton côté le plus limité à chaque test.';
     },
 
     async deleteEntry(id: string): Promise<void> {

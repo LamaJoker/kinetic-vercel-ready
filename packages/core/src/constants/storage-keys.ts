@@ -39,6 +39,8 @@ export const STORAGE_KEYS = {
   VITALITE_HIDDEN_TASKS: 'kinetic:vitalite:hiddenIds' as const,
   // Date de dernière complétion par tâche à intervalle (non-quotidienne)
   VITALITE_INTERVAL_LAST_DONE: 'kinetic:vitalite:interval-last-done' as const,
+  // Modifications des tâches par défaut (titre, icône, XP, priorité), par id, datées (at)
+  VITALITE_TASK_EDITS: 'kinetic:vitalite:task-edits' as const,
 
   // ─── Nutrition ────────────────────────────────────────────────
   NUTRITION_LOG: (date: string) => `kinetic:nutrition:log:${date}` as const,

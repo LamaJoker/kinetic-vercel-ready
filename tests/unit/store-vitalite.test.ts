@@ -961,3 +961,174 @@ describe('vitaliteStore — présentation', () => {
     expect(store.ringStyle).toBe('--p: 50');
   });
 });
+
+describe('vitaliteStore : modifier une tâche (fiche « Modifier la tâche »)', () => {
+  let storage: InMemoryStorage;
+
+  beforeEach(() => {
+    storage = new InMemoryStorage();
+    vi.mocked(getDeps).mockResolvedValue(makeMockDeps({ storage }) as any);
+  });
+
+  afterEach(() => {
+    vi.clearAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('mode Modifier : toucher une tâche ouvre sa fiche au lieu de la cocher', async () => {
+    const store = vitaliteStore();
+    await store.init(false);
+    const task = store.tasks.find((t) => t.id === 'protein-target')!;
+    store.editing = true;
+    expect(store.tapDisabled(task)).toBe(false);
+    store.tapTask(task);
+    expect(store.editTaskId).toBe('protein-target');
+    expect(store.editTitle).toBe(task.title);
+    expect(store.tasks.find((t) => t.id === 'protein-target')!.done).toBe(false);
+  });
+
+  it('tâche par défaut : titre, icône, XP et priorité modifiés, gardés au rechargement', async () => {
+    const store = vitaliteStore();
+    await store.init(false);
+    store.openEdit('protein-target');
+    store.editTitle = '  Manger 140 g de protéines ';
+    store.editIcon = '🥩';
+    store.editXp = 70;
+    store.editPriority = 'med';
+    await store.saveEdit();
+    expect(store.editTaskId).toBeNull();
+    const task = store.tasks.find((t) => t.id === 'protein-target')!;
+    expect(task).toMatchObject({
+      title: 'Manger 140 g de protéines',
+      icon: '🥩',
+      xp: 70,
+      priority: 'med',
+    });
+    const saved = (await storage.get<Record<string, unknown>>('kinetic:vitalite:task-edits'))!;
+    expect(saved['protein-target']).toMatchObject({ title: 'Manger 140 g de protéines', xp: 70 });
+
+    const again = vitaliteStore();
+    await again.init(false);
+    expect(again.tasks.find((t) => t.id === 'protein-target')!.title).toBe(
+      'Manger 140 g de protéines',
+    );
+  });
+
+  it('tâche cochée automatiquement : titre fixe, explication affichée, XP modifiable', async () => {
+    const store = vitaliteStore();
+    await store.init(false);
+    store.openEdit('evening-walk');
+    expect(store.editAutoHint).toMatch(/8 000 pas/);
+    store.editTitle = 'Marcher 12 000 pas';
+    store.editXp = 60;
+    await store.saveEdit();
+    const task = store.tasks.find((t) => t.id === 'evening-walk')!;
+    expect(task.title).toBe('Marcher 8 000 pas');
+    expect(task.xp).toBe(60);
+  });
+
+  it('état coché conservé après modification', async () => {
+    const today = new Date().toISOString().slice(0, 10);
+    await storage.set(`kinetic:vitalite:done:${today}`, ['screen-off']);
+    const store = vitaliteStore();
+    await store.init(false);
+    store.openEdit('screen-off');
+    store.editTitle = 'Pas d’écran 1 h avant de dormir';
+    await store.saveEdit();
+    expect(store.tasks.find((t) => t.id === 'screen-off')).toMatchObject({
+      done: true,
+      title: 'Pas d’écran 1 h avant de dormir',
+    });
+  });
+
+  it('titre vide refusé (tâche non automatique)', async () => {
+    const store = vitaliteStore();
+    await store.init(false);
+    store.openEdit('screen-off');
+    store.editTitle = '   ';
+    await store.saveEdit();
+    expect(store.editError).toBe('Le titre est requis.');
+    expect(store.editTaskId).toBe('screen-off');
+  });
+
+  it('« Revenir à la tâche d’origine » : surcouche vide datée, tâche d’origine', async () => {
+    const store = vitaliteStore();
+    await store.init(false);
+    store.openEdit('protein-target');
+    store.editTitle = 'Protéines';
+    await store.saveEdit();
+    store.openEdit('protein-target');
+    expect(store.editCanReset).toBe(true);
+    await store.resetEdit();
+    expect(store.tasks.find((t) => t.id === 'protein-target')!.title).toBe(
+      'Atteindre ton objectif de protéines',
+    );
+    const saved = (await storage.get<Record<string, Record<string, unknown>>>(
+      'kinetic:vitalite:task-edits',
+    ))!;
+    expect(Object.keys(saved['protein-target']!)).toEqual(['at']);
+    store.openEdit('protein-target');
+    expect(store.editCanReset).toBe(false);
+  });
+
+  it('tâche perso : modifiée en place (updatedAt), puis supprimée après confirmation', async () => {
+    await storage.set('kinetic:vitalite:custom-tasks', [
+      { id: 'custom-1', title: 'Pompes', icon: '💪', xp: 40, priority: 'low' },
+    ]);
+    const store = vitaliteStore();
+    await store.init(false);
+    store.openEdit('custom-1');
+    expect(store.editIsCustom).toBe(true);
+    expect(store.editRemoveLabel).toBe('Supprimer la tâche');
+    store.editTitle = '20 pompes';
+    await store.saveEdit();
+    const specs = (await storage.get<Array<Record<string, unknown>>>(
+      'kinetic:vitalite:custom-tasks',
+    ))!;
+    expect(specs[0]).toMatchObject({ id: 'custom-1', title: '20 pompes' });
+    expect(typeof specs[0]!['updatedAt']).toBe('string');
+
+    vi.stubGlobal('window', { confirm: () => false, dispatchEvent: () => true });
+    store.openEdit('custom-1');
+    await store.removeFromEdit();
+    expect(store.tasks.some((t) => t.id === 'custom-1')).toBe(true);
+
+    vi.stubGlobal('window', { confirm: () => true, dispatchEvent: () => true });
+    await store.removeFromEdit();
+    expect(store.tasks.some((t) => t.id === 'custom-1')).toBe(false);
+    expect(store.editTaskId).toBeNull();
+  });
+
+  it('tâche par défaut : « Retirer de ma routine » la masque (réversible), titre modifié dans la liste des masquées', async () => {
+    const store = vitaliteStore();
+    await store.init(false);
+    store.openEdit('screen-off');
+    store.editTitle = 'Écrans éteints à 22 h';
+    await store.saveEdit();
+    store.openEdit('screen-off');
+    expect(store.editRemoveLabel).toBe('Retirer de ma routine');
+    await store.removeFromEdit();
+    expect(store.tasks.some((t) => t.id === 'screen-off')).toBe(false);
+    expect(store.hiddenIds).toContain('screen-off');
+    expect(store.hiddenSpecsList.find((s) => s.id === 'screen-off')!.title).toBe(
+      'Écrans éteints à 22 h',
+    );
+  });
+
+  it('historique : régularité de chaque tâche affichée sur la période', async () => {
+    const d = (offset: number) => {
+      const x = new Date();
+      x.setDate(x.getDate() + offset);
+      return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+    };
+    await storage.set(`kinetic:vitalite:done:${d(-1)}`, ['hydration', 'screen-off']);
+    await storage.set(`kinetic:vitalite:done:${d(-2)}`, ['hydration']);
+    const store = vitaliteStore();
+    await store.init(false);
+    await store.loadHistory();
+    expect(store.historyTitle).toBe('7 derniers jours');
+    const water = store.regularity.find((r) => r.id === 'hydration')!;
+    expect(water).toMatchObject({ done: 2, days: 7, label: '2 / 7 j', barStyle: 'width: 29%' });
+    expect(store.regularity.map((r) => r.id)).toEqual(store.tasks.map((t) => t.id));
+  });
+});

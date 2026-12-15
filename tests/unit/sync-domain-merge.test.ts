@@ -909,6 +909,28 @@ describe('Apple Santé : règles de fusion', () => {
     expect(valueOf(r)).toEqual({ '2026-12-07': b['2026-12-07'], '2026-12-06': a['2026-12-06'] });
   });
 
+  it('tâches de la routine modifiées sur deux appareils : la modification la plus récente gagne par tâche', () => {
+    expect(strategyNameForKey(STORAGE_KEYS.VITALITE_TASK_EDITS)).toBe('map');
+    expect(isDeviceLocalKey(STORAGE_KEYS.VITALITE_TASK_EDITS)).toBe(false);
+    const phone = {
+      hydration: { title: 'Boire 3 L', at: '2026-12-15T08:00:00Z' },
+      'screen-off': { at: '2026-12-15T21:00:00Z' }, // remise à l'origine, plus récente
+    };
+    const tablet = {
+      hydration: { title: 'Boire 2,5 L', at: '2026-12-14T08:00:00Z' },
+      'screen-off': { title: 'Écrans éteints à 22 h', at: '2026-12-15T10:00:00Z' },
+      'protein-target': { xp: 80, at: '2026-12-13T08:00:00Z' },
+    };
+    const r = resolve(STORAGE_KEYS.VITALITE_TASK_EDITS, alive(phone), alive(tablet), {
+      ancestor: DEL,
+    });
+    expect(valueOf(r)).toEqual({
+      hydration: phone.hydration,
+      'screen-off': phone['screen-off'],
+      'protein-target': tablet['protein-target'],
+    });
+  });
+
   it('mesures de séance : jamais de copie « (conflit) » de la séance', () => {
     const local = { s1: { kcal: 300, at: '2026-12-07T20:00:00Z' } };
     const server = { s2: { kcal: 200, hrAvg: 120, at: '2026-12-06T20:00:00Z' } };

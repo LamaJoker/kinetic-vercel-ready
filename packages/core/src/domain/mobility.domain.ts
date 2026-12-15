@@ -969,6 +969,93 @@ export function mobilityLogSummary(
   };
 }
 
+export interface MobilityWeek {
+  /** Lundi de la semaine (AAAA-MM-JJ, heure locale). */
+  start: string;
+  /** Routines faites dans la semaine. */
+  count: number;
+  /** Minutes de la semaine (arrondies). */
+  minutes: number;
+}
+
+/** Lundi (heure locale, minuit) de la semaine d'une date. */
+function mondayOf(d: Date): Date {
+  const out = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  out.setDate(out.getDate() - ((out.getDay() + 6) % 7));
+  return out;
+}
+
+/**
+ * Semaines (du lundi au dimanche, heure locale) de la plus ancienne à la semaine en cours :
+ * routines et minutes de chacune, semaines vides comprises. Entrées futures ignorées.
+ */
+export function mobilityWeeks(
+  log: readonly MobilityLogEntry[],
+  now: Date,
+  weeks = 12,
+): MobilityWeek[] {
+  const n = Math.max(1, Math.floor(weeks));
+  const current = mondayOf(now);
+  const starts: Date[] = [];
+  for (let i = n - 1; i >= 0; i--) {
+    starts.push(new Date(current.getFullYear(), current.getMonth(), current.getDate() - 7 * i));
+  }
+  const sec = new Array<number>(n).fill(0);
+  const count = new Array<number>(n).fill(0);
+  for (const e of log) {
+    const t = new Date(e.doneAt);
+    if (Number.isNaN(t.getTime()) || t > now || t < starts[0]!) continue;
+    const key = dayKey(mondayOf(t));
+    const i = starts.findIndex((s) => dayKey(s) === key);
+    if (i < 0) continue;
+    count[i]!++;
+    sec[i]! += Math.max(0, e.durationSec);
+  }
+  return starts.map((s, i) => ({
+    start: dayKey(s),
+    count: count[i]!,
+    minutes: Math.round(sec[i]! / 60),
+  }));
+}
+
+export interface MobilityTotals {
+  /** Routines enregistrées. */
+  count: number;
+  /** Minutes au total (arrondies). */
+  minutes: number;
+  /** Plus longue série de jours d'affilée avec au moins une routine. */
+  bestStreak: number;
+  /** Jour de la première routine (AAAA-MM-JJ), ou null. */
+  since: string | null;
+}
+
+/** Bilan de tout le journal : total, plus longue série de jours, première routine. */
+export function mobilityTotals(log: readonly MobilityLogEntry[]): MobilityTotals {
+  const days = new Set<string>();
+  let sec = 0;
+  let count = 0;
+  for (const e of log) {
+    const t = new Date(e.doneAt);
+    if (Number.isNaN(t.getTime())) continue;
+    days.add(dayKey(t));
+    sec += Math.max(0, e.durationSec);
+    count++;
+  }
+  const sorted = [...days].sort();
+  let best = 0;
+  let run = 0;
+  let prev: Date | null = null;
+  for (const k of sorted) {
+    const [y, m, d] = k.split('-').map(Number);
+    const cur = new Date(y!, m! - 1, d!);
+    const next = prev ? new Date(prev.getFullYear(), prev.getMonth(), prev.getDate() + 1) : null;
+    run = next && dayKey(next) === k ? run + 1 : 1;
+    best = Math.max(best, run);
+    prev = cur;
+  }
+  return { count, minutes: Math.round(sec / 60), bestStreak: best, since: sorted[0] ?? null };
+}
+
 /**
  * Durée à enregistrer pour une routine menée dans le lecteur : temps écoulé hors pause,
  * borné au double de la durée estimée des étapes atteintes. Le temps passé hors de l'app

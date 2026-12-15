@@ -216,7 +216,12 @@ export const BUDGETS = {
   // de l'utilisateur) : dépassement réel d'environ 1,9 KiB — core-release-notes (notes des
   // versions, décision d'affichage), lib/whats-new (feuille), consignes par mesure
   // (mensurations.page). Tout hors démarrage (JS initial inchangé) ; marge pour l'écart CI.
-  totalJsGzip: 482 * 1024,
+  // Puis relevé de 482 à 486 KiB (signalé à l'utilisateur avec la livraison) pour la routine
+  // modifiable et l'historique de mobilité (v9.45.0, demande de l'utilisateur) : dépassement
+  // réel d'environ 2 KiB (484,0 KiB en local) — core-routine-tasks (édition, régularité),
+  // semaines et totaux de mobilité (core-mobility), feuille d'édition (stores/vitalite),
+  // écran Historique et courbe des tests (mobility.page). Tout hors démarrage ; marge CI.
+  totalJsGzip: 486 * 1024,
   // Gabarits de pages (.txt) : relevé de 100 à 120 KiB en décembre 2026 (accord explicite
   // de l'utilisateur) pour les pages Amis / Ami et la section « Amis et partage » du Profil
   // (~6,6 KiB gzip) ; téléchargés à l'affichage, hors démarrage. Avant : 98,6 / 100.
@@ -229,7 +234,10 @@ export const BUDGETS = {
   // Puis relevé de 121 à 122 KiB (accord explicite de l'utilisateur, décembre 2026) pour la
   // carte « Évolution » de Séances › Historique (dépassement réel : 124 073 o pour 123 904) :
   // titre, mesures, bilan, courbe, périodes et détail par exercice, en x-for.
-  totalTemplatesGzip: 122 * 1024,
+  // Puis relevé de 122 à 124 KiB (signalé à l'utilisateur avec la livraison) pour la v9.45.0
+  // (dépassement réel : 122,7 KiB) : feuille « Modifier la tâche » et carte « Régularité »
+  // (Récupération › Routine), écran « Historique et progrès » et courbe des tests (Mobilité).
+  totalTemplatesGzip: 124 * 1024,
   totalCssGzip: 30 * 1024, // 30 KiB gzip pour tout le CSS
 };
 

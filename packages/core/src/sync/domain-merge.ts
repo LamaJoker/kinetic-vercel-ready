@@ -206,6 +206,11 @@ export const SYNC_MERGE_RULES: readonly SyncMergeRule[] = /* @__PURE__ */ (() =>
 
   // ── Objets indexés ──
   exact(
+    K.VITALITE_TASK_EDITS,
+    { kind: 'map', entry: { kind: 'newest', stamp: 'at' } },
+    'Tâches par défaut modifiées : la modification la plus récente (at) gagne pour une même tâche.',
+  ),
+  exact(
     K.HEALTH_DAYS,
     { kind: 'map', entry: { kind: 'newest', stamp: 'at' } },
     'Données santé par jour (Santé, Health Connect) : le plus récent (champ at) gagne pour un même jour.',

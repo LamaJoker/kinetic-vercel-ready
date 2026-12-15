@@ -1,12 +1,17 @@
 ﻿import {
   STORAGE_KEYS,
+  applyRoutineTaskEdit,
   awardXp,
   completeTask_usecase,
   createTask,
+  routineEditChanges,
+  routineRegularity,
+  routineTaskEdit,
+  sanitizeRoutineTaskEdits,
   syncDailyLog,
   undoTask_usecase,
 } from '@kinetic/core';
-import type { Task } from '@kinetic/core';
+import type { RoutineRegularity, RoutineTaskEdit, Task } from '@kinetic/core';
 import { getDeps } from '../deps';
 import { cleanUserText, decodeLegacyEntities } from '../lib/security';
 import { syncWidget } from '../lib/widget';
@@ -83,6 +88,27 @@ export interface CustomTaskSpec {
   icon: string;
   xp: number;
   priority: 'high' | 'med' | 'low';
+  /** Dernière modification (ISO) : départage deux appareils lors de la synchro. */
+  updatedAt?: string;
+}
+
+/**
+ * Tâches par défaut cochées automatiquement : leur titre décrit le déclencheur, il reste
+ * fixe (icône, XP et priorité se modifient). Texte montré dans la fiche de modification.
+ */
+export const AUTO_TASK_HINTS: Readonly<Record<string, string>> = {
+  'sleep-routine': 'Cochée toute seule quand ta nuit atteint 7 h (montre ou check-in du matin).',
+  'evening-walk': 'Cochée toute seule à 8 000 pas (Santé, Health Connect ou Garmin).',
+  hydration: 'Cochée toute seule quand ton objectif d’eau du jour est atteint.',
+  journaling: 'Cochée toute seule quand tu fais ton check-in du matin.',
+  'morning-stretch': 'Cochée toute seule dès 8 minutes de mobilité dans la journée.',
+};
+
+/** Ligne de régularité (historique) : tâche, jours cochés, part des jours. */
+export interface RegularityRow extends RoutineRegularity {
+  title: string;
+  label: string;
+  barStyle: string;
 }
 
 export interface HistoryDay {
@@ -95,6 +121,15 @@ export interface HistoryDay {
 const KEY_CUSTOM_TASKS = STORAGE_KEYS.VITALITE_CUSTOM_TASKS;
 const KEY_HIDDEN_TASKS = STORAGE_KEYS.VITALITE_HIDDEN_TASKS;
 const KEY_INTERVAL_LAST_DONE = STORAGE_KEYS.VITALITE_INTERVAL_LAST_DONE;
+const KEY_TASK_EDITS = STORAGE_KEYS.VITALITE_TASK_EDITS;
+
+/** Tâche par défaut avec sa modification éventuelle (titre fixe si cochée automatiquement). */
+function editedSpec(
+  spec: DefaultTaskSpec,
+  edits: Record<string, RoutineTaskEdit>,
+): DefaultTaskSpec {
+  return applyRoutineTaskEdit(spec, edits[spec.id], spec.id in AUTO_TASK_HINTS);
+}
 
 function daysBetween(isoA: string, isoB: string): number {
   return Math.floor(
@@ -128,9 +163,13 @@ function dateLabel(iso: string): string {
   }
 }
 
-function buildTasks(customSpecs: CustomTaskSpec[]): Task[] {
+function buildTasks(
+  customSpecs: CustomTaskSpec[],
+  edits: Record<string, RoutineTaskEdit> = {},
+): Task[] {
   const today = todayIso();
-  return [...DEFAULT_TASKS_SPEC, ...customSpecs].map((spec) =>
+  const defaults = DEFAULT_TASKS_SPEC.map((spec) => editedSpec(spec, edits));
+  return [...defaults, ...customSpecs].map((spec) =>
     createTask({
       id: spec.id,
       title: spec.title,
@@ -175,6 +214,20 @@ export function vitaliteStore() {
     // directes plutôt que les invocations dans les expressions de boucle.
     hiddenSpecsList: [] as { id: string; title: string; icon: string; xp: number }[],
     showHidden: false,
+    /** Mode « Modifier » (bouton de l'en-tête) : toucher une tâche ouvre sa fiche. */
+    editing: false,
+
+    /** Modifications des tâches par défaut (VITALITE_TASK_EDITS). */
+    taskEdits: {} as Record<string, RoutineTaskEdit>,
+    /** Fiche « Modifier la tâche » : id de la tâche ouverte, ou null. */
+    editTaskId: null as string | null,
+    editTitle: '',
+    editIcon: '',
+    editXp: 40,
+    editPriority: 'med' as 'high' | 'med' | 'low',
+    editError: '',
+    /** Régularité de chaque tâche sur la période de l'historique. */
+    regularity: [] as RegularityRow[],
 
     emojiSuggestions: [
       '⭐',
@@ -218,12 +271,14 @@ export function vitaliteStore() {
         const deps = await getDeps();
         const today = todayIso();
         // Quatre lectures en parallèle (l'anneau « Récupération » de l'accueil en dépend).
-        const [customSpecs, doneIdsRaw, hiddenIds, intervalLastDone] = await Promise.all([
+        const [customSpecs, doneIdsRaw, hiddenIds, intervalLastDone, edits] = await Promise.all([
           withTimeout(deps.storage.get<CustomTaskSpec[]>(KEY_CUSTOM_TASKS)),
           withTimeout(deps.storage.get<string[]>(STORAGE_KEYS.VITALITE_DONE(today))),
           withTimeout(deps.storage.get<string[]>(KEY_HIDDEN_TASKS)),
           withTimeout(deps.storage.get<Record<string, string>>(KEY_INTERVAL_LAST_DONE)),
+          withTimeout(deps.storage.get<unknown>(KEY_TASK_EDITS)),
         ]);
+        this.taskEdits = sanitizeRoutineTaskEdits(edits);
         // Titres d'avant v9.37.1 encodés en entités HTML (« &amp; ») : décodés à la lecture.
         this.customSpecs = (customSpecs ?? []).map((spec) => ({
           ...spec,
@@ -233,21 +288,7 @@ export function vitaliteStore() {
         this.hiddenIds = hiddenIds ?? [];
         this._intervalLastDone = intervalLastDone ?? {};
         this._recomputeHiddenSpecsList();
-        this.tasks = buildTasks(this.customSpecs)
-          .filter((task) => {
-            if (this.hiddenIds.includes(task.id)) return false;
-            const spec = DEFAULT_TASKS_SPEC.find((s) => s.id === task.id);
-            if (spec?.intervalDays) {
-              const lastDone = this._intervalLastDone[task.id];
-              return !lastDone || daysBetween(lastDone, today) >= spec.intervalDays;
-            }
-            return true;
-          })
-          .map((task) =>
-            doneIds.includes(task.id)
-              ? { ...task, done: true, completedAt: today, completionCount: 1 }
-              : task,
-          );
+        this.tasks = this._visibleTasks(doneIds);
       } catch (err) {
         console.error('[vitalite] init failed:', err);
         this.tasks = buildTasks([]);
@@ -443,6 +484,7 @@ export function vitaliteStore() {
         icon: this.newTaskIcon || '⭐',
         xp: Math.max(10, Math.min(200, Number(this.newTaskXp) || 40)),
         priority: this.newTaskPriority,
+        updatedAt: new Date().toISOString(),
       };
 
       try {
@@ -494,6 +536,181 @@ export function vitaliteStore() {
       } finally {
         this._pendingIds = this._pendingIds.filter((pendingId) => pendingId !== id);
       }
+    },
+
+    /** Tâches du jour : défauts modifiés puis tâches perso, sans les masquées ni celles à
+     *  intervalle pas encore dues ; cochées d'après les ids faits aujourd'hui. */
+    _visibleTasks(doneIds: readonly string[]): Task[] {
+      const today = todayIso();
+      return buildTasks(this.customSpecs, this.taskEdits)
+        .filter((task) => {
+          if (this.hiddenIds.includes(task.id)) return false;
+          const spec = DEFAULT_TASKS_SPEC.find((s) => s.id === task.id);
+          if (spec?.intervalDays) {
+            const lastDone = this._intervalLastDone[task.id];
+            return !lastDone || daysBetween(lastDone, today) >= spec.intervalDays;
+          }
+          return true;
+        })
+        .map((task) =>
+          doneIds.includes(task.id)
+            ? { ...task, done: true, completedAt: today, completionCount: 1 }
+            : task,
+        );
+    },
+
+    /** Toucher une tâche : en mode Modifier, ouvre sa fiche ; sinon la coche. */
+    tapTask(task: Task): void {
+      if (this.editing) {
+        this.openEdit(task.id);
+        return;
+      }
+      if (!task.done) void this.complete(task.id);
+    },
+
+    /** Ligne désactivée : en mode Modifier, jamais (la fiche s'ouvre) ; sinon une fois cochée. */
+    tapDisabled(task: Task): boolean {
+      if (this.editing) return false;
+      return task.done || this.isLocked(task.id);
+    },
+
+    openEdit(id: string): void {
+      const task = this.tasks.find((entry) => entry.id === id);
+      if (!task) return;
+      this.editTaskId = id;
+      this.editTitle = task.title;
+      this.editIcon = task.icon;
+      this.editXp = task.xp;
+      this.editPriority = task.priority;
+      this.editError = '';
+    },
+
+    closeEdit(): void {
+      this.editTaskId = null;
+      this.editError = '';
+    },
+
+    /** Tâche cochée automatiquement : titre fixe (voir AUTO_TASK_HINTS). */
+    get editAutoHint(): string {
+      return this.editTaskId ? (AUTO_TASK_HINTS[this.editTaskId] ?? '') : '';
+    },
+
+    get editIsCustom(): boolean {
+      return !!this.editTaskId && this.isCustom(this.editTaskId);
+    },
+
+    /** Tâche par défaut déjà modifiée : « Revenir à la tâche d'origine » proposé. */
+    get editCanReset(): boolean {
+      return (
+        !!this.editTaskId &&
+        !this.editIsCustom &&
+        routineEditChanges(this.taskEdits[this.editTaskId])
+      );
+    },
+
+    get editRemoveLabel(): string {
+      return this.editIsCustom ? 'Supprimer la tâche' : 'Retirer de ma routine';
+    },
+
+    /** Remplace la tâche affichée par ses nouveaux champs (état coché conservé). */
+    _replaceTask(id: string, fields: Pick<Task, 'title' | 'icon' | 'xp' | 'priority'>): void {
+      this.tasks = this.tasks.map((entry) => (entry.id === id ? { ...entry, ...fields } : entry));
+    },
+
+    async saveEdit(): Promise<void> {
+      const id = this.editTaskId;
+      if (!id) return;
+      this.editError = '';
+      const locked = id in AUTO_TASK_HINTS;
+      // Texte brut (affiché par x-text), comme à l'ajout.
+      const title = locked ? '' : cleanUserText(this.editTitle, 60);
+      if (!locked && !title) {
+        this.editError = 'Le titre est requis.';
+        return;
+      }
+      const xp = Math.max(10, Math.min(200, Math.round(Number(this.editXp) || 40)));
+      const icon = (this.editIcon ?? '').trim().slice(0, 4);
+      const priority = this.editPriority;
+      const now = new Date().toISOString();
+      try {
+        const deps = await getDeps();
+        if (this.isCustom(id)) {
+          const updatedSpecs = this.customSpecs.map((spec) =>
+            spec.id === id ? { ...spec, title, icon, xp, priority, updatedAt: now } : spec,
+          );
+          await deps.storage.set(KEY_CUSTOM_TASKS, updatedSpecs);
+          this.customSpecs = updatedSpecs;
+          this._replaceTask(id, { title, icon, xp, priority });
+        } else {
+          const base = DEFAULT_TASKS_SPEC.find((spec) => spec.id === id);
+          if (!base) return;
+          const edit = routineTaskEdit(base, { title, icon, xp, priority }, now, locked);
+          const updated = { ...this.taskEdits, [id]: edit };
+          await deps.storage.set(KEY_TASK_EDITS, updated);
+          this.taskEdits = updated;
+          const fields = editedSpec(base, updated);
+          this._replaceTask(id, fields);
+        }
+        this._syncNative();
+        this.editTaskId = null;
+        notify('success', 'Tâche modifiée');
+      } catch (err) {
+        console.error('[vitalite] saveEdit failed:', err);
+        notify('error', 'Impossible de modifier la tâche.');
+      }
+    },
+
+    /** Tâche par défaut : retire la modification (surcouche vide, gagne aussi en synchro). */
+    async resetEdit(): Promise<void> {
+      const id = this.editTaskId;
+      const base = DEFAULT_TASKS_SPEC.find((spec) => spec.id === id);
+      if (!id || !base) return;
+      try {
+        const deps = await getDeps();
+        const updated = { ...this.taskEdits, [id]: { at: new Date().toISOString() } };
+        await deps.storage.set(KEY_TASK_EDITS, updated);
+        this.taskEdits = updated;
+        this._replaceTask(id, editedSpec(base, updated));
+        this.editTaskId = null;
+        notify('info', 'Tâche d’origine rétablie');
+      } catch (err) {
+        console.error('[vitalite] resetEdit failed:', err);
+        notify('error', 'Impossible de rétablir la tâche.');
+      }
+    },
+
+    /** Depuis la fiche : supprime une tâche perso (confirmée) ou retire une tâche par défaut
+     *  (réversible : « Tâches masquées »). */
+    async removeFromEdit(): Promise<void> {
+      const id = this.editTaskId;
+      if (!id) return;
+      if (this.isCustom(id)) {
+        const title = this.tasks.find((entry) => entry.id === id)?.title ?? 'cette tâche';
+        if (!window.confirm(`Supprimer « ${title} » ? Son historique reste, la tâche disparaît.`))
+          return;
+        this.editTaskId = null;
+        await this.deleteCustomTask(id);
+        return;
+      }
+      this.editTaskId = null;
+      await this.hideTask(id);
+    },
+
+    /** Titre de l'historique : « 30 derniers jours » (selon le niveau), avant chargement « Historique ». */
+    get historyTitle(): string {
+      const n = this.historyDays.length;
+      return n > 0 ? `${n} derniers jours` : 'Historique';
+    },
+
+    /** Régularité des tâches affichées sur la période chargée (historique). */
+    _computeRegularity(taskMap: Map<string, { title: string }>): void {
+      const ids = this.tasks.map((task) => task.id);
+      this.regularity = routineRegularity(this.historyDays, ids).map((r) => ({
+        ...r,
+        title: taskMap.get(r.id)?.title ?? r.id,
+        label: `${r.done} / ${r.days} j`,
+        barStyle: `width: ${r.pct}%`,
+      }));
     },
 
     isCustom(id: string): boolean {
@@ -559,24 +776,10 @@ export function vitaliteStore() {
         await deps.storage.set(KEY_HIDDEN_TASKS, updatedHiddenIds);
         // Mutate in-memory only after storage succeeds
         this.hiddenIds = updatedHiddenIds;
-        const today = todayIso();
-        const doneIds = (await deps.storage.get<string[]>(STORAGE_KEYS.VITALITE_DONE(today))) ?? [];
+        const doneIds =
+          (await deps.storage.get<string[]>(STORAGE_KEYS.VITALITE_DONE(todayIso()))) ?? [];
         // Rebuild tasks list to insert the restored task at its canonical position
-        this.tasks = buildTasks(this.customSpecs)
-          .filter((task) => {
-            if (this.hiddenIds.includes(task.id)) return false;
-            const spec = DEFAULT_TASKS_SPEC.find((s) => s.id === task.id);
-            if (spec?.intervalDays) {
-              const lastDone = this._intervalLastDone[task.id];
-              return !lastDone || daysBetween(lastDone, today) >= spec.intervalDays;
-            }
-            return true;
-          })
-          .map((task) =>
-            doneIds.includes(task.id)
-              ? { ...task, done: true, completedAt: today, completionCount: 1 }
-              : task,
-          );
+        this.tasks = this._visibleTasks(doneIds);
         this._recomputeHiddenSpecsList();
         this._syncNative();
         notify('success', 'Tâche restaurée');
@@ -591,14 +794,14 @@ export function vitaliteStore() {
      * complètes) pour le panel UI. À appeler après toute mutation de hiddenIds.
      */
     _recomputeHiddenSpecsList(): void {
-      this.hiddenSpecsList = DEFAULT_TASKS_SPEC.filter((spec) =>
-        this.hiddenIds.includes(spec.id),
-      ).map((spec) => ({
-        id: spec.id,
-        title: spec.title,
-        icon: spec.icon,
-        xp: spec.xp,
-      }));
+      this.hiddenSpecsList = DEFAULT_TASKS_SPEC.filter((spec) => this.hiddenIds.includes(spec.id))
+        .map((spec) => editedSpec(spec, this.taskEdits))
+        .map((spec) => ({
+          id: spec.id,
+          title: spec.title,
+          icon: spec.icon,
+          xp: spec.xp,
+        }));
     },
 
     async loadHistory(): Promise<void> {
@@ -606,8 +809,9 @@ export function vitaliteStore() {
       this.historyLoading = true;
       try {
         const deps = await getDeps();
+        const defaults = DEFAULT_TASKS_SPEC.map((spec) => editedSpec(spec, this.taskEdits));
         const taskMap = new Map(
-          [...DEFAULT_TASKS_SPEC, ...this.customSpecs].map((entry) => [
+          [...defaults, ...this.customSpecs].map((entry) => [
             entry.id,
             {
               id: entry.id,
@@ -639,6 +843,7 @@ export function vitaliteStore() {
             tasks: doneIds.map((id) => taskMap.get(id) ?? { id, title: id, icon: '✓' }),
           };
         });
+        this._computeRegularity(taskMap);
       } catch (err) {
         console.error('[vitalite] loadHistory failed:', err);
       } finally {

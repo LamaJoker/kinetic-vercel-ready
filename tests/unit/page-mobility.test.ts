@@ -93,7 +93,7 @@ vi.mock('../../apps/web/src/lib/training/storage', () => ({
   },
 }));
 
-const { mobilityPage, relativeDay, screenKey } =
+const { mobilityPage, relativeDay, screenKey, historyDay, totalDuration, weekBarsSvg } =
   await import('../../apps/web/src/pages/mobility.page.js');
 const { setHistoryIdx } = await import('../../apps/web/src/lib/nav-motion.js');
 
@@ -1400,5 +1400,147 @@ describe('page Mobilité : mesure d’angle au téléphone', () => {
     expect(store.get(STORAGE_KEYS.MOBILITY_ROM_TESTS)).toEqual([
       expect.objectContaining({ testId: 'flexion-epaule-angle', left: 150 }),
     ]);
+  });
+});
+
+describe('page Mobilité : historique (?historique=1)', () => {
+  /** Routine du journal faite il y a `daysAgo` jours (aujourd'hui : jeudi 3 déc. 2026). */
+  const done = (id: string, daysAgo: number, durationSec = 600, routineId = 'calme-general') => ({
+    id,
+    routineId,
+    version: 'courte',
+    doneAt: new Date(2026, 11, 3 - daysAgo, 8).toISOString(),
+    durationSec,
+    stepsDone: 4,
+    stepsTotal: 4,
+    updatedAt: 'x',
+  });
+
+  it('écran porté par la requête, titre, retour vers la liste', async () => {
+    expect(screenKey('?historique=1')).toBe('historique');
+    const p = await page('?historique=1');
+    expect(p.view).toBe('history');
+    expect(p.isList()).toBe(false);
+    expect(p.title()).toBe('Historique');
+    expect(p.backHref()).toMatch(/^\/mobilite\?objectif=/);
+  });
+
+  it('journal vide : bilan à zéro, aucun test, graphique des 12 semaines vide', async () => {
+    const p = await page('?historique=1');
+    expect(p.histTotals()).toEqual({
+      headline: 'Aucune routine enregistrée pour l’instant',
+      since: '',
+      best: '',
+    });
+    expect(p.romProgress()).toEqual([]);
+    expect(p.hasHistory()).toBe(false);
+    expect(p.weeksCaption()).toBe('Moyenne : 0 min par semaine · cette semaine : 0 min');
+    expect(p.weeksSvg().match(/<rect /g)).toHaveLength(12);
+  });
+
+  it('bilan, semaines, journal complet par pages de 30', async () => {
+    const log = Array.from({ length: 35 }, (_, i) => done(`e${i}`, i, 600));
+    store.set(STORAGE_KEYS.MOBILITY_LOG, log);
+    const p = await page('?historique=1');
+    expect(p.histTotals()).toEqual({
+      headline: '35 routines au total · 5 h 50',
+      since: 'Depuis le 30 oct.',
+      best: 'Plus longue série : 35 jours d’affilée',
+    });
+    // Semaine en cours (lundi 30 nov. → jeudi 3) : 4 routines de 10 min.
+    expect(p.weeksCaption()).toBe('Moyenne : 29 min par semaine · cette semaine : 40 min');
+    expect(p.historyAll()).toHaveLength(30);
+    expect(p.historyHasMore()).toBe(true);
+    p.showMoreHistory();
+    expect(p.historyAll()).toHaveLength(35);
+    expect(p.historyHasMore()).toBe(false);
+    // L'écran liste garde les 10 dernières.
+    expect(p.history()).toHaveLength(10);
+  });
+
+  it('progrès des tests : premier et dernier résultat, évolution ; tests jamais faits absents', async () => {
+    store.set(STORAGE_KEYS.MOBILITY_ROM_TESTS, [
+      { id: 'r1', testId: 'knee-to-wall', date: '2026-10-20', left: 7, right: 9, updatedAt: 'a' },
+      { id: 'r2', testId: 'knee-to-wall', date: '2026-11-20', left: 9, right: 10, updatedAt: 'b' },
+      { id: 'r3', testId: 'toe-touch', date: '2026-11-25', value: 5, updatedAt: 'c' },
+    ]);
+    const p = await page('?historique=1');
+    const rows = p.romProgress();
+    expect(rows.map((r) => r.id)).toEqual(['knee-to-wall', 'toe-touch']);
+    expect(rows[0]).toMatchObject({
+      href: '/mobilite?test=knee-to-wall',
+      count: '2 résultats',
+      trend: 'mieux',
+    });
+    expect(rows[0]!.meta).toMatch(/^20 oct\. : .+ → 20 nov\. : /);
+    expect(rows[1]).toMatchObject({ count: '1 résultat', trend: '' });
+  });
+
+  it('courbe d’un test : dès deux résultats, côté le plus limité ; jamais pour un test noté', async () => {
+    store.set(STORAGE_KEYS.MOBILITY_ROM_TESTS, [
+      { id: 'r1', testId: 'knee-to-wall', date: '2026-10-20', left: 7, right: 9, updatedAt: 'a' },
+    ]);
+    const one = await page('?test=knee-to-wall');
+    expect(one.testChartSvg()).toBe('');
+    expect(one.testChartScrub()).toBeNull();
+
+    store.set(STORAGE_KEYS.MOBILITY_ROM_TESTS, [
+      { id: 'r1', testId: 'knee-to-wall', date: '2026-10-20', left: 7, right: 9, updatedAt: 'a' },
+      {
+        id: 'r2',
+        testId: 'knee-to-wall',
+        date: '2026-11-20',
+        left: 9.5,
+        right: 10,
+        updatedAt: 'b',
+      },
+    ]);
+    const p = await page('?test=knee-to-wall');
+    expect(p.testChartSvg()).toContain('<svg');
+    const scrub = p.testChartScrub()!;
+    expect(scrub.points.map((pt) => [pt.label, pt.value])).toEqual([
+      ['20 oct.', '7 cm'],
+      ['20 nov.', '9,5 cm'],
+    ]);
+    expect(p.testChartNote()).toBe('Courbe : ton côté le plus limité à chaque test.');
+
+    store.set(STORAGE_KEYS.MOBILITY_ROM_TESTS, [
+      { id: 'g1', testId: 'squat-profond', date: '2026-10-20', value: 1, updatedAt: 'a' },
+      { id: 'g2', testId: 'squat-profond', date: '2026-11-20', value: 2, updatedAt: 'b' },
+    ]);
+    const graded = await page('?test=squat-profond');
+    expect(graded.testChartSvg()).toBe('');
+  });
+});
+
+describe('historique de mobilité : formats', () => {
+  it('totalDuration : minutes sous l’heure, puis heures et minutes', () => {
+    expect(totalDuration(0)).toBe('0 min');
+    expect(totalDuration(59)).toBe('59 min');
+    expect(totalDuration(60)).toBe('1 h 00');
+    expect(totalDuration(185)).toBe('3 h 05');
+  });
+
+  it('historyDay : relatif sur 7 jours, l’année seulement hors de l’année en cours', () => {
+    const now = new Date(2026, 11, 3, 18);
+    expect(historyDay(new Date(2026, 11, 3, 8).toISOString(), now)).toBe('Aujourd’hui');
+    expect(historyDay(new Date(2026, 10, 2, 8).toISOString(), now)).toBe(
+      relativeDay(new Date(2026, 10, 2, 8).toISOString(), now),
+    );
+    expect(historyDay(new Date(2025, 10, 2, 8).toISOString(), now)).toMatch(/2025/);
+  });
+
+  it('weekBarsSvg : une barre par semaine, semaine en cours pleine, semaine vide estompée', () => {
+    const svg = weekBarsSvg([
+      { start: '2026-11-23', minutes: 0 },
+      { start: '2026-11-30', minutes: 20 },
+      { start: '2026-12-07', minutes: 40 },
+    ]);
+    expect(svg.match(/<rect /g)).toHaveLength(3);
+    expect(svg).toContain('fill-opacity="0.2"');
+    expect(svg).toContain('fill-opacity="1"');
+    expect(svg).toContain('40 min');
+    expect(svg).toContain('aria-hidden="true"');
+    expect(weekBarsSvg([])).toBe('');
   });
 });
