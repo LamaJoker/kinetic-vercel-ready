@@ -181,11 +181,18 @@ test.describe('Page Poids', () => {
     await expect(waist).toHaveAttribute('aria-invalid', 'true');
     // Consigne (où placer le ruban) puis message d'erreur du groupe.
     await expect(waist).toHaveAttribute('aria-describedby', 'f-mensurations-6-hint m-issue-trunk');
-    // Le message est juste sous le groupe du champ (pas tout en bas du formulaire).
+    // Le message est juste sous le groupe du champ (pas tout en bas du formulaire) : sous
+    // la liste qui contient le champ, collé à elle (les consignes de mesure font varier la
+    // hauteur du groupe selon la largeur de l'écran).
+    const groupBox = (await waist
+      .locator('xpath=ancestor::div[contains(concat(" ", @class, " "), " k-list ")][1]')
+      .boundingBox())!;
     const fieldBox = (await waist.boundingBox())!;
     const alertBox = (await alert.boundingBox())!;
     expect(alertBox.y - fieldBox.y).toBeGreaterThan(0);
-    expect(alertBox.y - fieldBox.y).toBeLessThan(160);
+    const gap = alertBox.y - (groupBox.y + groupBox.height);
+    expect(gap).toBeGreaterThanOrEqual(-1);
+    expect(gap).toBeLessThan(24);
     await waist.fill('84.5');
     await expect(alert).toBeHidden();
     await expect(waist).toHaveAttribute('aria-invalid', 'false');
