@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-15** (v9.45.0).
+> livrées et dépassées). Dernière vérification : **2026-12-15** (v9.46.0).
 
 ## Livré de v9.28 à v9.37
 
@@ -116,6 +116,14 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
   par tâche. Mobilité : écran « Historique et progrès » (`?historique=1` : totaux, plus longue
   série, minutes par semaine sur 12 semaines, progrès de chaque test, toutes les routines) et
   courbe d'évolution sur chaque test d'amplitude.
+- ✅ **v9.46.0 — Repas pris dehors** : « Journée impossible à noter » dans le journal d'un jour
+  passé ou d'aujourd'hui : ses aliments restent, mais elle sort des moyennes, du graphique,
+  de la maintenance estimée, de l'alerte de stagnation et du coach (« Non comptée » dans
+  l'historique ; synchronisé, `kinetic:nutrition:unloggable`, la décision la plus récente
+  gagne). Base d'aliments : 190 plats ajoutés (boulangerie, restaurant, fast-food, desserts,
+  apéritif, boissons, sauces) avec portions usuelles ; recherche sans accents, en plusieurs
+  mots et par surnoms (« chocolatine », « mcdo ») ; calories d'une portion sous chaque
+  résultat.
 
 ## À venir
 

@@ -166,6 +166,11 @@ export const SYNC_MERGE_RULES: readonly SyncMergeRule[] = /* @__PURE__ */ (() =>
   ),
   exact(K.NUTRITION_RECIPES, byId(), 'Recettes (id, updatedAt déjà présent).'),
   exact(
+    K.NUTRITION_UNLOGGABLE,
+    { kind: 'map', entry: { kind: 'newest', stamp: 'at' } },
+    'Jours « impossibles à noter » : la décision la plus récente (at) gagne pour un même jour.',
+  ),
+  exact(
     K.HEALTH_ACTIVITIES,
     byId('start', 'desc'),
     'Activités importées (id = sante:début:type, hc:… ou garmin:…) : union, les plus récentes en tête.',

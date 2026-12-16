@@ -458,3 +458,56 @@ describe('maintenance estimée', () => {
     expect(s.maintenanceWarning).toContain('peu plausible');
   });
 });
+
+describe('jours « impossibles à noter »', () => {
+  const mark = (days: string[]) =>
+    stored.set(
+      STORAGE_KEYS.NUTRITION_UNLOGGABLE,
+      Object.fromEntries(days.map((d) => [d, { off: true, at: `${d}T21:00:00Z` }])),
+    );
+
+  it('hors moyennes et graphique, montrés « Non comptée » dans la liste', async () => {
+    stored.set(STORAGE_KEYS.NUTRITION_PLAN, PLAN);
+    logDay(shiftDay(TODAY, -1), 2400);
+    logDay(shiftDay(TODAY, -2), 700); // restaurant le midi, non noté
+    logDay(shiftDay(TODAY, -3), 2200);
+    mark([shiftDay(TODAY, -2), shiftDay(TODAY, -5)]);
+    const s = await loaded();
+    s.setPeriod(7);
+    expect(s.summary.loggedDays).toBe(2);
+    expect(s.summary.average!.kcal).toBe(2300);
+    expect(s.loggedText).toBe('2 jours renseignés sur 7');
+    expect(s.unloggableText).toBe('2 jours impossibles à noter, hors moyennes');
+    expect(s.buckets.find((b) => b.from === shiftDay(TODAY, -2))!.kcal).toBeNull();
+    const rows = s.dayRows;
+    expect(rows.map((r) => r.date)).toEqual([
+      shiftDay(TODAY, -1),
+      shiftDay(TODAY, -2),
+      shiftDay(TODAY, -3),
+    ]);
+    expect(rows[1]).toMatchObject({ chipText: 'Non comptée', kcalText: '700 kcal' });
+  });
+
+  it('un seul jour : texte au singulier ; démarqué (off faux) : compté de nouveau', async () => {
+    logDay(shiftDay(TODAY, -1), 2000);
+    logDay(shiftDay(TODAY, -2), 800);
+    mark([shiftDay(TODAY, -2)]);
+    let s = await loaded();
+    s.setPeriod(7);
+    expect(s.unloggableText).toBe('1 jour impossible à noter, hors moyennes');
+    stored.set(STORAGE_KEYS.NUTRITION_UNLOGGABLE, {
+      [shiftDay(TODAY, -2)]: { off: false, at: 'x' },
+    });
+    s = await loaded();
+    s.setPeriod(7);
+    expect(s.unloggableText).toBe('');
+    expect(s.summary.average!.kcal).toBe(1400);
+  });
+
+  it('aujourd’hui marqué et entamé : montré « Non comptée », pas « En cours »', async () => {
+    logDay(TODAY, 900);
+    mark([TODAY]);
+    const s = await loaded();
+    expect(s.dayRows[0]).toMatchObject({ date: TODAY, chipText: 'Non comptée' });
+  });
+});

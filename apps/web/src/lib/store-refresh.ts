@@ -33,7 +33,11 @@ export function storesTouchedBy(keys: unknown): Set<StoreName> {
       k.startsWith(VITALITE_DONE_PREFIX)
     )
       out.add('vitalite');
-    else if (k === STORAGE_KEYS.NUTRITION_PLAN || k.startsWith(NUTRITION_LOG_PREFIX))
+    else if (
+      k === STORAGE_KEYS.NUTRITION_PLAN ||
+      k === STORAGE_KEYS.NUTRITION_UNLOGGABLE ||
+      k.startsWith(NUTRITION_LOG_PREFIX)
+    )
       out.add('nutrition');
     else if (
       k === STORAGE_KEYS.REWARDS_FREEZE_TOKENS ||

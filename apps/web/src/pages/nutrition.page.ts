@@ -57,6 +57,9 @@ import {
   withCatalogServings,
   STORAGE_KEYS,
   dayIntake,
+  searchFoodDb,
+  unloggableDates,
+  withUnloggable,
   formatKcal,
   stallAdvice,
   toUserMeasurements,
@@ -97,6 +100,9 @@ interface NutritionStoreShape {
   /** Jour affiché (« AAAA-MM-JJ », '' = aujourd'hui) et son journal. */
   day: string;
   dayLog: MealLog[];
+  /** Jour affiché marqué « impossible à noter ». */
+  dayUnloggable: boolean;
+  setDayUnloggable(off: boolean): Promise<boolean>;
   init(): Promise<void>;
   showDay(date: string): Promise<void>;
   recalculatePlan(): Promise<void>;
@@ -118,6 +124,8 @@ interface LocalFood {
   servings?: unknown;
   /** Anciens noms (« Blanc de poulet » avant « Blanc de poulet cru ») : portions retrouvées. */
   aliases?: unknown;
+  /** Mots-clés de recherche (« chocolatine », « mcdo », « resto ») : jamais affichés. */
+  keywords?: unknown;
   /** Éditeur de recette : « + 1 tranche » (ou « + 100 g ») à côté du résultat. */
   addHint?: string;
 }
@@ -249,6 +257,16 @@ function localToFood(f: LocalFood): FoodPer100 {
 export function ingredientAddHint(f: LocalFood): string {
   const s = localToFood(f).servings?.[0];
   return s ? `+ ${servingText(1, s)}` : '+ 100 g';
+}
+
+/**
+ * Résultat de la recherche : calories d'une portion usuelle (« 1 part · 168 kcal »), utile
+ * pour estimer un repas pris dehors ; sinon pour 100 g.
+ */
+export function foodResultHint(f: LocalFood): string {
+  const s = localToFood(f).servings?.[0];
+  if (!s) return `${Math.round(f.kcal)} kcal / 100 g`;
+  return `${servingText(1, s)} · ${Math.round((f.kcal * s.g) / 100)} kcal`;
 }
 
 /** Bouton −/+ d'une quantité en portions : « Retirer ½ tranche ». */
@@ -463,6 +481,24 @@ export function nutrition() {
       if (this.isToday) return 'Journal du jour';
       if (this.isPlanned) return 'Repas prévus';
       return this.dayTitle === 'Hier' ? "Journal d'hier" : `Journal du ${this.dayTitle}`;
+    },
+
+    // ── Journée « impossible à noter » (repas à l'extérieur…) : hors moyennes ──
+    get dayUnloggable(): boolean {
+      const store = Alpine.store('nutrition') as NutritionStoreShape | undefined;
+      return store?.dayUnloggable === true;
+    },
+
+    /** Un jour à venir ne se marque pas : il n'entre encore dans aucune moyenne. */
+    get canMarkUnloggable(): boolean {
+      return !this.isPlanned && !this.dayUnloggable;
+    },
+
+    async setUnloggable(off: boolean): Promise<void> {
+      const store = Alpine.store('nutrition') as NutritionStoreShape;
+      if (!(await store.setDayUnloggable(off))) return;
+      notify('info', off ? 'Journée non comptée dans tes moyennes' : 'Journée de nouveau comptée');
+      void this.loadStall();
     },
 
     /** Sous l'anneau : « consommé », ou « prévu » pour un jour à venir. */
@@ -1244,10 +1280,10 @@ export function nutrition() {
         return;
       }
       const db = await loadFoodDb();
-      this.recipeResults = db
-        .filter((f) => f.name.toLowerCase().includes(q))
-        .slice(0, 6)
-        .map((f) => ({ ...f, addHint: ingredientAddHint(f) }));
+      this.recipeResults = searchFoodDb(db, q, 6).map((f) => ({
+        ...f,
+        addHint: ingredientAddHint(f),
+      }));
     },
 
     async _saveRecipes(): Promise<void> {
@@ -1314,13 +1350,18 @@ export function nutrition() {
         const { storage } = await getDeps();
         const today = this.today;
         const days = Array.from({ length: 28 }, (_, i) => shiftIsoDate(today, -(i + 1)));
-        const [profile, rawWeights, ...logs] = await Promise.all([
+        const [profile, rawWeights, unloggable, ...logs] = await Promise.all([
           storage.get<unknown>(STORAGE_KEYS.USER_PROFILE),
           storage.get<unknown>(STORAGE_KEYS.BODYWEIGHT_ENTRIES),
+          storage.get<unknown>(STORAGE_KEYS.NUTRITION_UNLOGGABLE),
           ...days.map((d) => storage.get<unknown>(STORAGE_KEYS.NUTRITION_LOG(d))),
         ]);
         const store = Alpine.store('nutrition') as NutritionStoreShape;
-        const intakes = days.map((d, i) => dayIntake(d, logs[i]));
+        // Jours « impossibles à noter » écartés : pas de fausse stagnation.
+        const intakes = withUnloggable(
+          days.map((d, i) => dayIntake(d, logs[i])),
+          unloggableDates(unloggable),
+        );
         // Favoris d'avant (sans repas) : repas retrouvés dans ces 28 jours.
         const inferred = inferFavoriteMeals(plain(this.favorites), intakes);
         if (inferred) {
@@ -1526,7 +1567,12 @@ export function nutrition() {
         return;
       }
       const db = await loadFoodDb();
-      this.foodResults = db.filter((f) => f.name.toLowerCase().includes(q)).slice(0, 8);
+      this.foodResults = searchFoodDb(db, q, 8);
+    },
+
+    /** Sous un résultat : « 1 part · 168 kcal » (ou pour 100 g). */
+    foodHint(food: LocalFood): string {
+      return foodResultHint(food);
     },
 
     /** Sélectionne un aliment de la base et pré-remplit le formulaire. */

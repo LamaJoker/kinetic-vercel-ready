@@ -163,3 +163,41 @@ describe('stagnation du poids', () => {
     expect(p.stall).toBeNull();
   });
 });
+
+describe('jours « impossibles à noter »', () => {
+  it('des repas dehors non notés ne faussent plus la maintenance mesurée', async () => {
+    const before = formulaTarget();
+    seed(before); // poids stable en mangeant à l'objectif : maintenance réelle ≈ objectif
+    const food = {
+      name: 'Repas',
+      kcalPer100: 100,
+      proteinPer100: 8,
+      carbsPer100: 10,
+      fatPer100: 3,
+    };
+    const out: string[] = [];
+    for (let i = 2; i <= 28; i += 4) {
+      const d = shiftDay(TODAY, -i);
+      out.push(d);
+      stored.set(LOG(d), [
+        { id: `o${i}`, mealName: 'Midi', loggedAt: 'x', items: [{ food, grams: 300 }] },
+      ]);
+    }
+    const p = nutrition();
+    await p.init();
+    // 7 jours à moitié notés : maintenance sous-estimée d'environ 450 kcal.
+    expect(p.stall?.kind).toBe('adjust');
+    const wrong = p.stall!.kind === 'adjust' ? p.stall!.maintenanceKcal : 0;
+    expect(wrong).toBeLessThan(before - 300);
+
+    stored.set(
+      STORAGE_KEYS.NUTRITION_UNLOGGABLE,
+      Object.fromEntries(out.map((d) => [d, { off: true, at: 'x' }])),
+    );
+    const again = nutrition();
+    await again.init();
+    expect(again.stall?.avgKcal).toBe(before);
+    const fixed = again.stall!.kind === 'adjust' ? again.stall!.maintenanceKcal : 0;
+    expect(Math.abs(fixed - before)).toBeLessThanOrEqual(50);
+  });
+});

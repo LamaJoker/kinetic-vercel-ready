@@ -18,6 +18,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.46.0',
+    date: '2026-12-16',
+    items: [
+      'Nutrition : un repas pris dehors ? Touche « Journée impossible à noter » : la journée ne compte plus dans tes moyennes.',
+      'Près de 200 plats ajoutés (boulangerie, restaurant, fast-food, desserts, apéro, boissons) pour estimer tes calories quand tu manges dehors.',
+      'Recherche plus simple : sans accents, en plusieurs mots, et les calories d’une portion sous chaque résultat.',
+    ],
+  },
+  {
     version: '9.45.0',
     date: '2026-12-15',
     items: [

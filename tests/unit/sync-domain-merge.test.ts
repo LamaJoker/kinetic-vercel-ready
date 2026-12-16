@@ -931,6 +931,27 @@ describe('Apple Santé : règles de fusion', () => {
     });
   });
 
+  it('jours « impossibles à noter » : la décision la plus récente gagne par jour', () => {
+    expect(strategyNameForKey(STORAGE_KEYS.NUTRITION_UNLOGGABLE)).toBe('map');
+    expect(isDeviceLocalKey(STORAGE_KEYS.NUTRITION_UNLOGGABLE)).toBe(false);
+    const phone = {
+      '2026-12-10': { off: false, at: '2026-12-12T08:00:00Z' }, // démarqué ensuite
+      '2026-12-11': { off: true, at: '2026-12-11T22:00:00Z' },
+    };
+    const tablet = {
+      '2026-12-10': { off: true, at: '2026-12-10T21:00:00Z' },
+      '2026-12-09': { off: true, at: '2026-12-09T21:00:00Z' },
+    };
+    const r = resolve(STORAGE_KEYS.NUTRITION_UNLOGGABLE, alive(phone), alive(tablet), {
+      ancestor: DEL,
+    });
+    expect(valueOf(r)).toEqual({
+      '2026-12-10': phone['2026-12-10'],
+      '2026-12-11': phone['2026-12-11'],
+      '2026-12-09': tablet['2026-12-09'],
+    });
+  });
+
   it('mesures de séance : jamais de copie « (conflit) » de la séance', () => {
     const local = { s1: { kcal: 300, at: '2026-12-07T20:00:00Z' } };
     const server = { s2: { kcal: 200, hrAvg: 120, at: '2026-12-06T20:00:00Z' } };

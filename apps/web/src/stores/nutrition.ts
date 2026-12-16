@@ -87,6 +87,14 @@ export function ringDash(value: number, target: number, circumference: number): 
 
 const KEY_PLAN = STORAGE_KEYS.NUTRITION_PLAN;
 const KEY_LOG = (date: string) => STORAGE_KEYS.NUTRITION_LOG(date);
+const KEY_UNLOGGABLE = STORAGE_KEYS.NUTRITION_UNLOGGABLE;
+
+/** Marque d'un jour « impossible à noter » (validée ici : le lot Nutrition est à la demande). */
+type UnloggableMarks = Record<string, { off: boolean; at: string }>;
+
+function readMarks(raw: unknown): UnloggableMarks {
+  return raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as UnloggableMarks) : {};
+}
 
 function todayIso(): string {
   const d = new Date();
@@ -103,6 +111,13 @@ export function nutritionStore() {
     _dayLog: [] as LoggedMeal[],
     loading: true,
     _pendingMealNames: [] as string[],
+    /** Jours « impossibles à noter » (`kinetic:nutrition:unloggable`), tels que stockés. */
+    unloggable: {} as UnloggableMarks,
+
+    /** Le jour affiché est marqué « impossible à noter » : hors moyennes. */
+    get dayUnloggable(): boolean {
+      return this.unloggable[this.day || todayIso()]?.off === true;
+    },
 
     /**
      * Journal du jour affiché : celui d'aujourd'hui tant qu'aucun jour n'est choisi, sinon
@@ -170,12 +185,14 @@ export function nutritionStore() {
     async init(): Promise<void> {
       try {
         const deps = await getDeps();
-        const [stored, log] = await Promise.all([
+        const [stored, log, marks] = await Promise.all([
           deps.storage.get<NutritionPlan>(KEY_PLAN),
           deps.storage.get<LoggedMeal[]>(KEY_LOG(todayIso())),
+          deps.storage.get<unknown>(KEY_UNLOGGABLE),
         ]);
         this.plan = stored;
         this.todayLog = log ?? [];
+        this.unloggable = readMarks(marks);
         this.day = '';
       } catch (err) {
         console.error('[nutrition] init failed:', err);
@@ -196,6 +213,26 @@ export function nutritionStore() {
         if (date === todayIso()) this.todayLog = log;
       } catch (err) {
         console.error('[nutrition] showDay failed:', err);
+      }
+    },
+
+    /**
+     * Marque (`off` vrai) ou démarque le jour affiché comme « impossible à noter ». La
+     * démarque est gardée (`off` faux) : la synchro garde la décision la plus récente.
+     */
+    async setDayUnloggable(off: boolean): Promise<boolean> {
+      const date = this.day || todayIso();
+      try {
+        const deps = await getDeps();
+        const stored = readMarks(await deps.storage.get<unknown>(KEY_UNLOGGABLE));
+        const next = { ...stored, [date]: { off, at: new Date().toISOString() } };
+        await deps.storage.set(KEY_UNLOGGABLE, next);
+        this.unloggable = next;
+        return true;
+      } catch (err) {
+        console.error('[nutrition] setDayUnloggable failed:', err);
+        notify('error', "Impossible d'enregistrer ce choix. Réessaie.");
+        return false;
       }
     },
 

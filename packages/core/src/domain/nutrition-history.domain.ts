@@ -122,11 +122,16 @@ export interface IntakeMeal {
   items: IntakeItem[];
 }
 
-/** Totaux d'un jour. `logged` : au moins un aliment à plus de 0 kcal. */
+/**
+ * Totaux d'un jour. `logged` : au moins un aliment à plus de 0 kcal, et jour non marqué
+ * « impossible à noter » (`unloggable`, voir `withUnloggable`).
+ */
 export interface DayIntake extends Macros {
   date: string;
   logged: boolean;
   meals: IntakeMeal[];
+  /** Marqué « impossible à noter » (repas à l'extérieur…) : hors moyennes. */
+  unloggable?: boolean;
 }
 
 /** Totaux d'un journal stocké (forme MealLog[], données invalides ignorées). */
@@ -163,6 +168,68 @@ export function dayIntake(date: string, raw: unknown): DayIntake {
   }
   const total = sumMacros(all);
   return { date, ...total, logged: total.kcal > 0, meals };
+}
+
+// ─── Jours « impossibles à noter » ───────────────────────────────────────────
+//
+// Stockés sous `kinetic:nutrition:unloggable` : `{ "AAAA-MM-JJ": { off, at } }`. `off`
+// faux = marque retirée (gardée pour la synchro : la plus récente, `at`, gagne). Un jour
+// marqué garde ses aliments, mais n'entre plus dans les moyennes, l'estimation de la
+// maintenance ni le coach : seule une partie de ce qui a été mangé y est notée.
+
+export interface UnloggableMark {
+  off: boolean;
+  /** ISO 8601 de la dernière décision. */
+  at: string;
+}
+
+export type UnloggableDays = Record<string, UnloggableMark>;
+
+/** Marques valides (jours AAAA-MM-JJ, `off` booléen, `at` texte). */
+export function sanitizeUnloggableDays(raw: unknown): UnloggableDays {
+  const out: UnloggableDays = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const [day, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (!isIsoDay(day) || !v || typeof v !== 'object') continue;
+    const m = v as { off?: unknown; at?: unknown };
+    if (typeof m.off !== 'boolean' || typeof m.at !== 'string') continue;
+    out[day] = { off: m.off, at: m.at };
+  }
+  return out;
+}
+
+/** Jours actuellement marqués « impossible à noter ». */
+export function unloggableDates(raw: unknown): Set<string> {
+  const marks = sanitizeUnloggableDays(raw);
+  return new Set(Object.keys(marks).filter((d) => marks[d]!.off));
+}
+
+/** Marque (ou démarque) un jour ; renvoie une nouvelle table. */
+export function markUnloggable(
+  raw: unknown,
+  day: string,
+  off: boolean,
+  at: string,
+): UnloggableDays {
+  const marks = sanitizeUnloggableDays(raw);
+  if (!isIsoDay(day)) return marks;
+  return { ...marks, [day]: { off, at } };
+}
+
+/** Jours marqués : `logged` faux, `unloggable` vrai (aliments gardés pour l'affichage). */
+export function withUnloggable(
+  intakes: readonly DayIntake[],
+  dates: ReadonlySet<string>,
+): DayIntake[] {
+  if (dates.size === 0) return [...intakes];
+  return intakes.map((d) => (dates.has(d.date) ? { ...d, logged: false, unloggable: true } : d));
+}
+
+/** Nombre de jours marqués dans une période. */
+export function unloggableInRange(dates: ReadonlySet<string>, range: NutritionRange): number {
+  let n = 0;
+  for (const d of dates) if (d >= range.from && d <= range.to) n++;
+  return n;
 }
 
 export interface NutritionRange {

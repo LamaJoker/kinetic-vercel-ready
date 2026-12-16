@@ -57,6 +57,12 @@
         ></span>
       </div>
       <p class="text-sm text-gray-400 tabular-nums" data-nh-logged x-text="loggedText"></p>
+      <p
+        x-show="unloggableText"
+        class="text-xs text-gray-400 tabular-nums"
+        data-nh-unloggable
+        x-text="unloggableText"
+      ></p>
       <p x-show="todayNote" class="text-xs text-gray-500 mt-1" x-text="todayNote"></p>
       <!-- Une ligne par macro : lisible à 320 px (trois tuiles passaient sur deux lignes) -->
       <dl x-show="avgMacros.length > 0" class="mt-4 space-y-1">

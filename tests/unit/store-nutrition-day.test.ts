@@ -204,3 +204,47 @@ describe('écritures sur le jour choisi', () => {
     await again;
   });
 });
+
+describe('journée « impossible à noter »', () => {
+  const KEY = STORAGE_KEYS.NUTRITION_UNLOGGABLE;
+
+  it('marque le jour affiché, puis la démarque (gardée pour la synchro)', async () => {
+    stored.set(LOG(YESTERDAY), [meal('Midi')]);
+    const s = nutritionStore();
+    await s.init();
+    expect(s.dayUnloggable).toBe(false);
+    await s.showDay(YESTERDAY);
+    expect(await s.setDayUnloggable(true)).toBe(true);
+    expect(s.dayUnloggable).toBe(true);
+    expect(stored.get(KEY)).toEqual({
+      [YESTERDAY]: { off: true, at: new Date(2026, 11, 2, 10, 0).toISOString() },
+    });
+    // Le journal du jour n'est pas touché : ses aliments restent.
+    expect(stored.get(LOG(YESTERDAY))).toHaveLength(1);
+    await s.showDay(TODAY);
+    expect(s.dayUnloggable).toBe(false);
+    await s.showDay(YESTERDAY);
+    await s.setDayUnloggable(false);
+    expect(s.dayUnloggable).toBe(false);
+    expect((stored.get(KEY) as Record<string, { off: boolean }>)[YESTERDAY]!.off).toBe(false);
+  });
+
+  it('init relit les marques (synchro) ; les autres jours marqués sont gardés', async () => {
+    stored.set(KEY, { [TODAY]: { off: true, at: 'a' }, [YESTERDAY]: { off: true, at: 'b' } });
+    const s = nutritionStore();
+    await s.init();
+    expect(s.dayUnloggable).toBe(true);
+    await s.setDayUnloggable(false);
+    expect(stored.get(KEY)).toMatchObject({ [YESTERDAY]: { off: true, at: 'b' } });
+  });
+
+  it('écriture refusée : false, rien ne change à l’écran', async () => {
+    const s = nutritionStore();
+    await s.init();
+    storage.set.mockRejectedValueOnce(new Error('quota'));
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await s.setDayUnloggable(true)).toBe(false);
+    expect(s.dayUnloggable).toBe(false);
+    err.mockRestore();
+  });
+});

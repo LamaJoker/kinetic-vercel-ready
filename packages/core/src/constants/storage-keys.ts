@@ -45,6 +45,8 @@ export const STORAGE_KEYS = {
   // ─── Nutrition ────────────────────────────────────────────────
   NUTRITION_LOG: (date: string) => `kinetic:nutrition:log:${date}` as const,
   NUTRITION_PLAN: 'kinetic:nutrition:plan' as const,
+  /** Jours « impossibles à noter » : { AAAA-MM-JJ: { off, at } }, hors moyennes. */
+  NUTRITION_UNLOGGABLE: 'kinetic:nutrition:unloggable' as const,
   NUTRITION_CUSTOM_FOODS: 'kinetic:nutrition:custom-foods' as const,
   /** Derniers aliments utilisés, avec leur dernière quantité (RecentFood[]). */
   NUTRITION_RECENTS: 'kinetic:nutrition:recents' as const,

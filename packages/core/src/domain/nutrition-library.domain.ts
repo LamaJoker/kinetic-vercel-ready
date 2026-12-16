@@ -721,3 +721,60 @@ export function planProteinReminder(input: {
   if (at.getTime() <= now.getTime()) return null;
   return { at, missingG, body: proteinReminderBody(missingG) };
 }
+
+// ─── Recherche dans la base d'aliments (foods.fr.json) ───────────────────────
+
+/** Texte comparable : minuscules, sans accents, œ/æ dépliés, ponctuation en espaces. */
+export function foodSearchText(s: string): string {
+  return s
+    .toLocaleLowerCase('fr-FR')
+    .replace(/œ/g, 'oe')
+    .replace(/æ/g, 'ae')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9%]+/g, ' ')
+    .trim();
+}
+
+export interface SearchableFood {
+  name: string;
+  aliases?: unknown;
+  keywords?: unknown;
+}
+
+function words(list: unknown): string[] {
+  return Array.isArray(list) ? list.filter((w): w is string => typeof w === 'string') : [];
+}
+
+/**
+ * Aliments dont le nom, un ancien nom ou un mot-clé contient TOUS les mots de la recherche
+ * (« pain epice » trouve « Pain d'épices », « chocolatine » le pain au chocolat). Ordre :
+ * nom qui commence par la recherche, puis un mot du nom qui commence par le premier mot
+ * cherché, puis le reste ; ordre de la base à rang égal. Moins de 2 lettres : rien.
+ */
+export function searchFoodDb<T extends SearchableFood>(
+  db: readonly T[],
+  query: string,
+  limit = 8,
+): T[] {
+  const q = foodSearchText(query);
+  if (q.length < 2) return [];
+  const terms = q.split(' ');
+  const first = terms[0]!;
+  const ranked: Array<{ food: T; rank: number; i: number }> = [];
+  db.forEach((food, i) => {
+    const name = foodSearchText(food.name);
+    const hay = [
+      name,
+      ...words(food.aliases).map(foodSearchText),
+      ...words(food.keywords).map(foodSearchText),
+    ].join(' ');
+    if (!terms.every((t) => hay.includes(t))) return;
+    const rank = name.startsWith(q) ? 0 : name.split(' ').some((w) => w.startsWith(first)) ? 1 : 2;
+    ranked.push({ food, rank, i });
+  });
+  return ranked
+    .sort((a, b) => a.rank - b.rank || a.i - b.i)
+    .slice(0, limit)
+    .map((r) => r.food);
+}

@@ -382,6 +382,33 @@
         </section>
       </template>
     </div>
+
+    <!-- Journée « impossible à noter » : repas à l'extérieur, oubli… hors moyennes -->
+    <div
+      x-show="dayUnloggable && !isPlanned"
+      class="k-card mt-5 flex items-start gap-3"
+      data-nutrition-unloggable
+    >
+      <div class="flex-1 min-w-0">
+        <p class="text-sm font-semibold text-white">Journée non comptée</p>
+        <p class="text-xs text-gray-400 mt-0.5">
+          Impossible à noter : elle n’entre pas dans tes moyennes de calories et de nutrition.
+        </p>
+      </div>
+      <button type="button" class="k-pill flex-shrink-0" @click="setUnloggable(false)">
+        La compter
+      </button>
+    </div>
+    <template x-if="canMarkUnloggable">
+      <div class="mt-5 px-1" data-nutrition-mark-unloggable>
+        <button type="button" class="k-link text-sm" @click="setUnloggable(true)">
+          Journée impossible à noter
+        </button>
+        <p class="text-xs text-gray-400 mt-0.5">
+          Repas à l’extérieur, oubli : la journée sort de tes moyennes.
+        </p>
+      </div>
+    </template>
   </div>
 
   <!-- ── Protéines réparties : objectif par repas + rappel du soir ────────── -->
@@ -926,7 +953,7 @@
               x-model="foodQuery"
               @input.debounce.200ms="searchFood()"
               @focus="searchFood()"
-              placeholder="Rechercher un aliment"
+              placeholder="Aliment ou plat : pizza, croissant…"
               aria-label="Rechercher un aliment"
               autocomplete="off"
               class="k-field pl-10 pr-11"
@@ -998,7 +1025,7 @@
                 ></span>
                 <span
                   class="text-xs text-gray-500 tabular-nums flex-shrink-0"
-                  x-text="food.kcal + ' kcal · P' + food.protein + 'g'"
+                  x-text="foodHint(food)"
                 ></span>
               </button>
             </template>

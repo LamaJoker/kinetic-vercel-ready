@@ -10,6 +10,8 @@ import {
   buildCoach,
   coachDayLevel,
   dayIntake,
+  unloggableDates,
+  withUnloggable,
   estimateMaintenance,
   localDay,
   nutritionRange,
@@ -69,15 +71,20 @@ export async function readCoach(
   const K = STORAGE_KEYS;
   const today = localDay(now);
   const days = Array.from({ length: NUTRITION_DAYS }, (_, i) => shiftLocalDay(today, -(i + 1)));
-  const [checkIns, healthDays, rawWeights, stored, demo, ...logs] = await Promise.all([
+  const [checkIns, healthDays, rawWeights, stored, demo, unloggable, ...logs] = await Promise.all([
     storage.get<unknown>(K.WELLNESS_CHECKINS),
     storage.get<unknown>(K.HEALTH_DAYS),
     storage.get<unknown>(K.BODYWEIGHT_ENTRIES),
     storage.get<unknown>(K.COACH_HISTORY),
     storage.get<unknown>(K.DEMO_MANIFEST),
+    storage.get<unknown>(K.NUTRITION_UNLOGGABLE),
     ...days.map((d) => storage.get<unknown>(K.NUTRITION_LOG(d))),
   ]);
-  const intakes = days.map((d, i) => dayIntake(d, logs[i]));
+  // Jours « impossibles à noter » : hors déficit, protéines et maintenance.
+  const intakes = withUnloggable(
+    days.map((d, i) => dayIntake(d, logs[i])),
+    unloggableDates(unloggable),
+  );
   const points = weightPoints(rawWeights);
   // Source de la pesée (Santé, Health Connect, Garmin) : mesure ; sinon saisie (déclaration).
   const sources = new Map<string, string>();

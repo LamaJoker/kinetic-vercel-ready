@@ -487,3 +487,31 @@ describe('historique : « Modifier ce jour »', () => {
     expect(row.editText).toBe('Modifier ce jour');
   });
 });
+
+describe('journée « impossible à noter »', () => {
+  it('se marque sur un jour passé ou aujourd’hui, pas sur un jour à venir', async () => {
+    const p = await openPage('?date=' + YESTERDAY);
+    expect(p.canMarkUnloggable).toBe(true);
+    await p.setUnloggable(true);
+    expect(p.dayUnloggable).toBe(true);
+    expect(p.canMarkUnloggable).toBe(false);
+    expect(notifySpy).toHaveBeenCalledWith('info', 'Journée non comptée dans tes moyennes');
+    expect(stored.get(STORAGE_KEYS.NUTRITION_UNLOGGABLE)).toMatchObject({
+      [YESTERDAY]: { off: true },
+    });
+    await p.openDay(TODAY);
+    expect(p.dayUnloggable).toBe(false);
+    expect(p.canMarkUnloggable).toBe(true);
+    await p.openDay(TOMORROW);
+    expect(p.canMarkUnloggable).toBe(false);
+  });
+
+  it('« La compter » : de nouveau dans les moyennes', async () => {
+    stored.set(STORAGE_KEYS.NUTRITION_UNLOGGABLE, { [TODAY]: { off: true, at: 'x' } });
+    const p = await openPage();
+    expect(p.dayUnloggable).toBe(true);
+    await p.setUnloggable(false);
+    expect(p.dayUnloggable).toBe(false);
+    expect(notifySpy).toHaveBeenCalledWith('info', 'Journée de nouveau comptée');
+  });
+});

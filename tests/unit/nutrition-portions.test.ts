@@ -30,8 +30,9 @@ vi.mock('../../apps/web/src/deps', () => ({
   getDeps: vi.fn(async () => ({ storage: { get: async () => null, set: async () => {} } })),
 }));
 
-import { sanitizeServings, servingPlural, type FoodServing } from '@kinetic/core';
+import { sanitizeServings, searchFoodDb, servingPlural, type FoodServing } from '@kinetic/core';
 import {
+  foodResultHint,
   ingredientAddHint,
   nutrition,
   servingStepLabel,
@@ -703,5 +704,67 @@ describe('aliments enregistrés avant les portions (récents, favoris, journal, 
     expect(p.recipeIngredientViews[0]!.hasServing).toBe(true);
     p.stepIngredient(0, 1);
     expect(p.recipeDraft!.ingredients[0]!.grams).toBe(87.5);
+  });
+});
+
+describe('foods.fr.json : plats, boulangerie, restaurant (repas pris dehors)', () => {
+  const find = (q: string) => searchFoodDb(DB, q, 8).map((f) => f.id);
+
+  it('assez de plats pour estimer un repas dehors, tous avec une portion', () => {
+    const outside = ['plats', 'fastfood', 'boulangerie', 'desserts', 'apero', 'boissons'];
+    const count = DB.filter((f) => outside.includes(f.category)).length;
+    expect(count).toBeGreaterThanOrEqual(150);
+    for (const f of DB.filter((x) => outside.includes(x.category)))
+      expect(f.servings?.length, f.id).toBeGreaterThan(0);
+  });
+
+  it('plats : calories cohérentes avec les macros (4/4/9 ; fibres et alcool à part)', () => {
+    const dishes = ['plats', 'fastfood', 'boulangerie', 'desserts', 'apero', 'snacks', 'sauces'];
+    for (const f of DB) {
+      if (f.kcal < 20 || !dishes.includes(f.category)) continue;
+      const est = 4 * f.protein + 4 * f.carbs + 9 * f.fat;
+      expect(Math.abs(est - f.kcal) / f.kcal, f.id).toBeLessThanOrEqual(0.2);
+    }
+  });
+
+  it('noms uniques, mots-clés en texte', () => {
+    const names = DB.map((f) => f.name.toLocaleLowerCase('fr-FR'));
+    expect(new Set(names).size).toBe(names.length);
+    for (const f of DB as Array<DbFood & { keywords?: unknown }>)
+      if (f.keywords !== undefined) {
+        expect(Array.isArray(f.keywords), f.id).toBe(true);
+        for (const k of f.keywords as unknown[]) expect(typeof k, f.id).toBe('string');
+      }
+  });
+
+  it('se trouvent comme on les tape (sans accents, surnoms)', () => {
+    expect(find('pain d epices')[0]).toBe('pain_epices');
+    expect(find('chocolatine')).toContain('pain_chocolat');
+    expect(find('pizza').length).toBeGreaterThanOrEqual(4);
+    expect(find('kebab')[0]).toBe('kebab');
+    expect(find('biere')[0]).toBe('biere');
+    expect(find('croissant')[0]).toBe('croissant');
+    expect(find('nutella')).toContain('pate_tartiner');
+  });
+
+  it('ordres de grandeur d’une portion (valeurs moyennes)', () => {
+    const portion = (id: string) => {
+      const f = byId(id);
+      return Math.round((f.kcal * f.servings![0]!.g) / 100);
+    };
+    expect(portion('pain_epices')).toBeGreaterThanOrEqual(70); // tranche ≈ 80 kcal
+    expect(portion('pain_epices')).toBeLessThanOrEqual(95);
+    expect(portion('croissant')).toBeGreaterThanOrEqual(220);
+    expect(portion('croissant')).toBeLessThanOrEqual(280);
+    expect(portion('kebab')).toBeGreaterThanOrEqual(650);
+    expect(portion('kebab')).toBeLessThanOrEqual(900);
+    expect(portion('biere')).toBeGreaterThanOrEqual(90); // demi
+    expect(portion('biere')).toBeLessThanOrEqual(130);
+  });
+
+  it('résultat : calories d’une portion (« 1 tranche · 83 kcal »), sinon pour 100 g', () => {
+    expect(foodResultHint(byId('pain_epices'))).toBe('1 tranche · 83 kcal');
+    expect(foodResultHint(byId('frites'))).toBe('1 petite portion · 232 kcal');
+    expect(foodResultHint(noServing)).toBe('90 kcal / 100 g');
   });
 });

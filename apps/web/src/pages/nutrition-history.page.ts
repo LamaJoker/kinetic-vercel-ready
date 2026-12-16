@@ -12,6 +12,9 @@ import {
   buildNutritionPlan,
   toUserMeasurements,
   dayIntake,
+  unloggableDates,
+  unloggableInRange,
+  withUnloggable,
   daySpan,
   estimateMaintenance,
   formatKcal,
@@ -144,9 +147,15 @@ export function macroCells(day: Targets, targets: Targets | null): MacroCell[] {
 
 /** Journée en cours : pas d'écart à l'objectif tant qu'elle n'est pas finie. */
 const IN_PROGRESS_CHIP = { text: 'En cours', cls: STATUS_CLASS.other };
+/** Jour marqué « impossible à noter » : montré, mais hors moyennes. */
+const UNLOGGABLE_CHIP = { text: 'Non comptée', cls: STATUS_CLASS.other };
 
 export function dayRowView(day: DayIntake, targets: Targets | null, today: string): DayRowView {
-  const chip = day.date === today ? IN_PROGRESS_CHIP : kcalChip(day.kcal, targets?.kcal ?? null);
+  const chip = day.unloggable
+    ? UNLOGGABLE_CHIP
+    : day.date === today
+      ? IN_PROGRESS_CHIP
+      : kcalChip(day.kcal, targets?.kcal ?? null);
   const edit = dayEditLink(day.date, today);
   return {
     date: day.date,
@@ -301,6 +310,8 @@ export function nutritionHistory() {
     today: localIsoDate(),
     firstLogDate: null as string | null,
     intakes: [] as DayIntake[],
+    /** Jours marqués « impossibles à noter » (hors moyennes). */
+    unloggable: new Set<string>() as ReadonlySet<string>,
     weights: [] as WeightPoint[],
     targets: null as Targets | null,
     openDays: [] as string[],
@@ -311,21 +322,28 @@ export function nutritionHistory() {
     async init(): Promise<void> {
       try {
         const { storage } = await getDeps();
-        const [keys, plan, profile, weights] = await Promise.all([
+        const [keys, plan, profile, weights, marks] = await Promise.all([
           storage.keys(),
           storage.get<NutritionPlan>(STORAGE_KEYS.NUTRITION_PLAN),
           storage.get<Record<string, unknown>>(STORAGE_KEYS.USER_PROFILE),
           storage.get<unknown>(STORAGE_KEYS.BODYWEIGHT_ENTRIES),
+          storage.get<unknown>(STORAGE_KEYS.NUTRITION_UNLOGGABLE),
         ]);
         // Repas prévus (jours à venir) écartés : ils ne comptent qu'une fois le jour arrivé.
         const dates = nutritionLogDates(keys, LOG_PREFIX, this.today);
         const logs = await Promise.all(dates.map((d) => storage.get<unknown>(LOG_PREFIX + d)));
         // Gelés : Alpine ne rend pas réactifs en profondeur des centaines de repas
         // en lecture seule (un objet non extensible n'est pas enveloppé).
+        // Jours « impossibles à noter » : logged faux, donc hors moyennes et graphique.
+        const off = unloggableDates(marks);
+        this.unloggable = Object.freeze(off) as ReadonlySet<string>;
         this.intakes = Object.freeze(
-          dates.map((d, i) => Object.freeze(dayIntake(d, logs[i]))),
+          withUnloggable(
+            dates.map((d, i) => dayIntake(d, logs[i])),
+            off,
+          ).map((d) => Object.freeze(d)),
         ) as DayIntake[];
-        this.firstLogDate = this.intakes.find((d) => d.logged)?.date ?? null;
+        this.firstLogDate = this.intakes.find((d) => d.logged || d.unloggable)?.date ?? null;
         this.weights = Object.freeze(weightPoints(weights)) as WeightPoint[];
         this.targets = this._targets(plan, profile);
       } catch (err) {
@@ -357,7 +375,7 @@ export function nutritionHistory() {
 
     /** Clé des mémos : période, jour et données chargées. */
     get _key(): string {
-      return `${String(this.period)}:${this.today}:${this.firstLogDate ?? ''}:${this.intakes.length}:${this.weights.length}`;
+      return `${String(this.period)}:${this.today}:${this.firstLogDate ?? ''}:${this.intakes.length}:${this.weights.length}:${this.unloggable.size}`;
     },
 
     /** Jours complets de la période (jusqu'à hier) : moyennes, barres, estimation. */
@@ -378,7 +396,7 @@ export function nutritionHistory() {
     /** Journal d'aujourd'hui s'il est entamé (montré « en cours », hors moyennes). */
     get todayIntake(): DayIntake | null {
       const d = this.intakes.at(-1);
-      return d && d.date === this.today && d.logged ? d : null;
+      return d && d.date === this.today && (d.logged || (d.unloggable && d.kcal > 0)) ? d : null;
     },
 
     get todayNote(): string {
@@ -388,7 +406,20 @@ export function nutritionHistory() {
     /** Lignes de la liste : aujourd'hui (en cours) puis les jours renseignés de la période. */
     get _listDays(): DayIntake[] {
       const t = this.todayIntake;
-      return t ? [t, ...this.summary.logged] : this.summary.logged;
+      const r = this.range;
+      // Jours « impossibles à noter » entamés : montrés (« Non comptée ») parmi les autres.
+      const off = this.intakes.filter(
+        (d) => d.unloggable && d.kcal > 0 && d.date >= r.from && d.date <= r.to,
+      );
+      const past = off.length
+        ? [...this.summary.logged, ...off].sort((a, b) => (a.date < b.date ? 1 : -1))
+        : this.summary.logged;
+      return t ? [t, ...past] : past;
+    },
+
+    /** Jours marqués « impossibles à noter » dans la période. */
+    get unloggableDays(): number {
+      return unloggableInRange(this.unloggable, this.range);
     },
 
     get hasData(): boolean {
@@ -404,6 +435,15 @@ export function nutritionHistory() {
       const s = this.summary;
       if (s.days === 0) return "Aucun jour complet pour l'instant";
       return `${s.loggedDays} ${s.loggedDays >= 2 ? 'jours renseignés' : 'jour renseigné'} sur ${s.days}`;
+    },
+
+    /** « 2 jours impossibles à noter, hors moyennes » ; vide s'il n'y en a pas. */
+    get unloggableText(): string {
+      const n = this.unloggableDays;
+      if (!n) return '';
+      return n >= 2
+        ? `${n} jours impossibles à noter, hors moyennes`
+        : '1 jour impossible à noter, hors moyennes';
     },
 
     get avgKcalText(): string {
