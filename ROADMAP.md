@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-15** (v9.47.0).
+> livrées et dépassées). Dernière vérification : **2026-12-16** (v9.48.0).
 
 ## Livré de v9.28 à v9.37
 
@@ -130,6 +130,13 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
   d'où l'on vient (sinon son lien habituel). Accueil : tuile Mobilité à la place de Poids
   (déjà un onglet). Visite guidée réécrite : 10 étapes sur les fonctionnalités phares
   (séance du jour, forme du jour, chaque onglet, progression, gestes, « Tout Kinetic »).
+- ✅ **v9.48.0 — Accueil et Profil allégés** : « Personnaliser l'accueil » (bas de l'accueil
+  ou Profil › Préférences) masque les cartes facultatives — amis, récupération, eau,
+  muscles, défi, objectif de force, objectifs semaine (`home-cards.domain.ts`, préférence
+  de l'appareil, masquage en CSS). Doublons retirés : carte Niveau (dans l'anneau
+  « Cette semaine » et en tête du Profil), série sur une ligne au lieu de deux tuiles, XP
+  non répétée dans le Profil. Profil : Explorer en tête, récompenses repliées (la prochaine
+  seulement), couleur d'accent dans Préférences.
 
 ## À venir
 

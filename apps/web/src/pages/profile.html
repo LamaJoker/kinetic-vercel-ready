@@ -78,11 +78,8 @@
   </section>
 
   <!-- Chiffres clés -->
-  <div class="k-card !px-0 mb-3 grid grid-cols-3 divide-x divide-white/10">
-    <div class="px-3 text-center">
-      <p class="k-stat text-[1.75rem] text-kinetic-neon" x-text="$store.xp.xp"></p>
-      <p class="text-xs font-medium text-gray-400 mt-1.5">XP</p>
-    </div>
+  <!-- (L'XP est déjà dans l'en-tête, avec le niveau.) -->
+  <div class="k-card !px-0 mb-3 grid grid-cols-2 divide-x divide-white/10">
     <div class="px-3 text-center">
       <p class="k-stat text-[1.75rem] text-kinetic-electric" x-text="streak + ''"></p>
       <p class="text-xs font-medium text-gray-400 mt-1.5">Série</p>
@@ -109,10 +106,198 @@
   </template>
   <div class="mb-5" aria-hidden="true" x-show="!demoActive"></div>
 
+  <!-- Explorer -->
+  <h2 class="k-section mb-2.5">Explorer</h2>
+  <div class="k-list mb-8">
+    <a href="/explorer" class="k-row k-row-icon">
+      <span class="k-glyph bg-kinetic-neon" aria-hidden="true">
+        <svg
+          class="h-[1.125rem] w-[1.125rem]"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <rect x="4" y="4" width="6.5" height="6.5" rx="1.6" />
+          <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6" />
+          <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6" />
+          <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6" />
+        </svg>
+      </span>
+      <span class="flex-1 min-w-0">
+        <span class="block text-base text-white">Tout Kinetic</span>
+        <span class="block text-xs text-gray-500">Chaque fonctionnalité, et où la trouver</span>
+      </span>
+      <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
+        <path
+          d="m1 1 6 6-6 6"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+    </a>
+    <a href="/programs" class="k-row k-row-icon">
+      <span class="k-glyph bg-kinetic-purple" aria-hidden="true">
+        <svg
+          class="h-[1.125rem] w-[1.125rem]"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11" />
+        </svg>
+      </span>
+      <span class="flex-1 min-w-0">
+        <span class="block text-base text-white">Programmes</span>
+        <span class="block text-xs text-gray-500"
+          >5/3/1, Starting Strength, GZCLP, Madcow, nSuns</span
+        >
+      </span>
+      <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
+        <path
+          d="m1 1 6 6-6 6"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+    </a>
+    <a href="/photos" class="k-row k-row-icon">
+      <span class="k-glyph bg-kinetic-teal" aria-hidden="true">
+        <svg
+          class="h-[1.125rem] w-[1.125rem]"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path
+            d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"
+          />
+          <circle cx="12" cy="13" r="3.2" />
+        </svg>
+      </span>
+      <span class="flex-1 min-w-0">
+        <span class="block text-base text-white">Photos de progrès</span>
+        <span class="block text-xs text-gray-500">Avant / après, aussi dans l'onglet Corps</span>
+      </span>
+      <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
+        <path
+          d="m1 1 6 6-6 6"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+    </a>
+    <a href="/outils" class="k-row k-row-icon">
+      <span class="k-glyph bg-kinetic-electric" aria-hidden="true">
+        <svg
+          class="h-[1.125rem] w-[1.125rem]"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <rect x="5" y="3" width="14" height="18" rx="3" />
+          <path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01" />
+        </svg>
+      </span>
+      <span class="flex-1 min-w-0">
+        <span class="block text-base text-white">Outils de calcul</span>
+        <span class="block text-xs text-gray-500">1RM, table de pourcentages, table RPE</span>
+      </span>
+      <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
+        <path
+          d="m1 1 6 6-6 6"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+    </a>
+    <a href="/glossaire" class="k-row k-row-icon">
+      <span class="k-glyph bg-kinetic-gold" aria-hidden="true">
+        <svg
+          class="h-[1.125rem] w-[1.125rem]"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M5 4.5h9.5A4.5 4.5 0 0 1 19 9v10.5H9.5A4.5 4.5 0 0 1 5 15z" />
+          <path d="M9 9h6M9 13h4" />
+        </svg>
+      </span>
+      <span class="flex-1 min-w-0">
+        <span class="block text-base text-white">Glossaire</span>
+        <span class="block text-xs text-gray-500"
+          >RPE, e1RM, deload, tonnage… expliqués simplement</span
+        >
+      </span>
+      <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
+        <path
+          d="m1 1 6 6-6 6"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+    </a>
+    <button type="button" class="k-row k-row-icon w-full text-left" @click="replayTour()">
+      <span class="k-glyph bg-kinetic-neon" aria-hidden="true">
+        <svg
+          class="h-[1.125rem] w-[1.125rem]"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <circle cx="12" cy="12" r="8.5" />
+          <path d="m14.8 9.2-1.9 3.7-3.7 1.9 1.9-3.7z" />
+        </svg>
+      </span>
+      <span class="flex-1 min-w-0">
+        <span class="block text-base text-white">Revoir la visite</span>
+        <span class="block text-xs text-gray-500">Les fonctionnalités phares, écran par écran</span>
+      </span>
+      <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
+        <path
+          d="m1 1 6 6-6 6"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+    </button>
+  </div>
+
   <!-- Récompenses par niveau -->
-  <h2 class="k-section mb-2.5">Récompenses</h2>
-  <div class="k-list mb-3">
-    <template x-for="reward in $store.rewards.allRewards" :key="reward.level">
+  <!-- Repliées : la prochaine à débloquer seulement ; « Voir les 8 récompenses » déplie. -->
+  <div class="mb-2.5 flex items-baseline justify-between gap-3">
+    <h2 class="k-section">Récompenses</h2>
+    <p class="text-xs text-gray-500 tabular-nums" x-text="rewardsSummary"></p>
+  </div>
+  <div class="k-list mb-3" data-profile-rewards>
+    <template x-for="reward in shownRewards" :key="reward.level">
       <div class="k-row">
         <span
           class="w-8 h-8 flex-shrink-0 rounded-full flex items-center justify-center text-sm font-bold tabular-nums"
@@ -150,6 +335,14 @@
         </template>
       </div>
     </template>
+    <button
+      type="button"
+      class="k-row k-press w-full text-left"
+      :aria-expanded="rewardsOpen ? 'true' : 'false'"
+      @click="toggleRewards()"
+    >
+      <span class="flex-1 text-base text-kinetic-neon" x-text="rewardsToggleLabel"></span>
+    </button>
   </div>
 
   <!-- Gel de série (si débloqué) -->
@@ -173,39 +366,6 @@
         <span x-show="!$store.rewards.freezeLoading">Utiliser</span>
         <span x-show="$store.rewards.freezeLoading">…</span>
       </button>
-    </div>
-  </template>
-
-  <!-- Thème de couleur (niveau 3 : Cyber ; niveau 7 : les autres) -->
-  <template x-if="$store.rewards.hasColorThemes">
-    <div class="k-card mb-8">
-      <h2 class="text-base font-semibold text-white mb-3">Couleur d'accent</h2>
-
-      <div class="grid grid-cols-5 gap-2">
-        <template x-for="theme in $store.rewards.availableThemes" :key="theme.id">
-          <button
-            @click="$store.rewards.applyTheme(theme.id)"
-            :title="theme.label"
-            class="k-press flex flex-col items-center gap-1.5 rounded-2xl p-2.5 ring-1"
-            :class="$store.rewards.currentTheme === theme.id
-                    ? 'bg-white/10 ring-2 ring-kinetic-neon'
-                    : 'bg-kinetic-elevated ring-white/5 hover:ring-white/15'"
-          >
-            <!-- Aperçu double-couleur -->
-            <div
-              class="w-9 h-9 rounded-full overflow-hidden flex -rotate-45 shadow-md shadow-black/40 ring-1 ring-white/15"
-            >
-              <div class="w-1/2 h-full" :style="'background: ' + theme.neon"></div>
-              <div class="w-1/2 h-full" :style="'background: ' + theme.accent"></div>
-            </div>
-          </button>
-        </template>
-      </div>
-
-      <p
-        class="text-xs text-gray-500 mt-3"
-        x-text="'Thème actif : ' + $store.rewards.currentThemeLabel"
-      ></p>
     </div>
   </template>
 
@@ -893,6 +1053,46 @@
   <!-- Préférences -->
   <h2 class="k-section mb-2.5">Préférences</h2>
   <div class="k-card mb-8 space-y-5">
+    <!-- Thème de couleur (niveau 3 : Cyber ; niveau 7 : les autres) -->
+    <template x-if="$store.rewards.hasColorThemes">
+      <div>
+        <p class="text-sm font-semibold text-white mb-2">Couleur d'accent</p>
+
+        <div class="grid grid-cols-5 gap-2">
+          <template x-for="theme in $store.rewards.availableThemes" :key="theme.id">
+            <button
+              @click="$store.rewards.applyTheme(theme.id)"
+              :title="theme.label"
+              class="k-press flex flex-col items-center gap-1.5 rounded-2xl p-2.5 ring-1"
+              :class="$store.rewards.currentTheme === theme.id
+                      ? 'bg-white/10 ring-2 ring-kinetic-neon'
+                      : 'bg-kinetic-elevated ring-white/5 hover:ring-white/15'"
+            >
+              <!-- Aperçu double-couleur -->
+              <div
+                class="w-9 h-9 rounded-full overflow-hidden flex -rotate-45 shadow-md shadow-black/40 ring-1 ring-white/15"
+              >
+                <div class="w-1/2 h-full" :style="'background: ' + theme.neon"></div>
+                <div class="w-1/2 h-full" :style="'background: ' + theme.accent"></div>
+              </div>
+            </button>
+          </template>
+        </div>
+
+        <p
+          class="text-xs text-gray-500 mt-3"
+          x-text="'Thème actif : ' + $store.rewards.currentThemeLabel"
+        ></p>
+      </div>
+    </template>
+    <!-- Accueil : cartes facultatives (feuille de l'accueil, lib/home-cards.ts) -->
+    <a href="/?personnaliser=1" class="flex items-center gap-3 k-press" data-profile-home-cards>
+      <span class="flex-1 min-w-0">
+        <span class="block text-sm font-semibold text-white">Accueil</span>
+        <span class="block text-xs text-gray-500">Choisir les cartes affichées</span>
+      </span>
+      <span class="text-sm text-kinetic-neon flex-shrink-0">Personnaliser</span>
+    </a>
     <div>
       <p class="text-sm font-semibold text-white mb-2">Apparence</p>
       <div class="k-seg" role="group" aria-label="Apparence">
@@ -1204,190 +1404,6 @@
     </div>
     <p class="text-xs text-gray-500 mb-8 px-1" x-text="neverShared"></p>
   </section>
-
-  <!-- Explorer -->
-  <h2 class="k-section mb-2.5">Explorer</h2>
-  <div class="k-list mb-8">
-    <a href="/explorer" class="k-row k-row-icon">
-      <span class="k-glyph bg-kinetic-neon" aria-hidden="true">
-        <svg
-          class="h-[1.125rem] w-[1.125rem]"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-        >
-          <rect x="4" y="4" width="6.5" height="6.5" rx="1.6" />
-          <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6" />
-          <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6" />
-          <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6" />
-        </svg>
-      </span>
-      <span class="flex-1 min-w-0">
-        <span class="block text-base text-white">Tout Kinetic</span>
-        <span class="block text-xs text-gray-500">Chaque fonctionnalité, et où la trouver</span>
-      </span>
-      <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
-        <path
-          d="m1 1 6 6-6 6"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-      </svg>
-    </a>
-    <a href="/programs" class="k-row k-row-icon">
-      <span class="k-glyph bg-kinetic-purple" aria-hidden="true">
-        <svg
-          class="h-[1.125rem] w-[1.125rem]"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11" />
-        </svg>
-      </span>
-      <span class="flex-1 min-w-0">
-        <span class="block text-base text-white">Programmes</span>
-        <span class="block text-xs text-gray-500"
-          >5/3/1, Starting Strength, GZCLP, Madcow, nSuns</span
-        >
-      </span>
-      <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
-        <path
-          d="m1 1 6 6-6 6"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-      </svg>
-    </a>
-    <a href="/photos" class="k-row k-row-icon">
-      <span class="k-glyph bg-kinetic-teal" aria-hidden="true">
-        <svg
-          class="h-[1.125rem] w-[1.125rem]"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path
-            d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"
-          />
-          <circle cx="12" cy="13" r="3.2" />
-        </svg>
-      </span>
-      <span class="flex-1 min-w-0">
-        <span class="block text-base text-white">Photos de progrès</span>
-        <span class="block text-xs text-gray-500">Avant / après, aussi dans l'onglet Corps</span>
-      </span>
-      <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
-        <path
-          d="m1 1 6 6-6 6"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-      </svg>
-    </a>
-    <a href="/outils" class="k-row k-row-icon">
-      <span class="k-glyph bg-kinetic-electric" aria-hidden="true">
-        <svg
-          class="h-[1.125rem] w-[1.125rem]"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <rect x="5" y="3" width="14" height="18" rx="3" />
-          <path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01" />
-        </svg>
-      </span>
-      <span class="flex-1 min-w-0">
-        <span class="block text-base text-white">Outils de calcul</span>
-        <span class="block text-xs text-gray-500">1RM, table de pourcentages, table RPE</span>
-      </span>
-      <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
-        <path
-          d="m1 1 6 6-6 6"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-      </svg>
-    </a>
-    <a href="/glossaire" class="k-row k-row-icon">
-      <span class="k-glyph bg-kinetic-gold" aria-hidden="true">
-        <svg
-          class="h-[1.125rem] w-[1.125rem]"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="M5 4.5h9.5A4.5 4.5 0 0 1 19 9v10.5H9.5A4.5 4.5 0 0 1 5 15z" />
-          <path d="M9 9h6M9 13h4" />
-        </svg>
-      </span>
-      <span class="flex-1 min-w-0">
-        <span class="block text-base text-white">Glossaire</span>
-        <span class="block text-xs text-gray-500"
-          >RPE, e1RM, deload, tonnage… expliqués simplement</span
-        >
-      </span>
-      <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
-        <path
-          d="m1 1 6 6-6 6"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-      </svg>
-    </a>
-    <button type="button" class="k-row k-row-icon w-full text-left" @click="replayTour()">
-      <span class="k-glyph bg-kinetic-neon" aria-hidden="true">
-        <svg
-          class="h-[1.125rem] w-[1.125rem]"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <circle cx="12" cy="12" r="8.5" />
-          <path d="m14.8 9.2-1.9 3.7-3.7 1.9 1.9-3.7z" />
-        </svg>
-      </span>
-      <span class="flex-1 min-w-0">
-        <span class="block text-base text-white">Revoir la visite</span>
-        <span class="block text-xs text-gray-500">Les fonctionnalités phares, écran par écran</span>
-      </span>
-      <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
-        <path
-          d="m1 1 6 6-6 6"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-      </svg>
-    </button>
-  </div>
 
   <!-- Données -->
   <h2 class="k-section mb-2.5">Données</h2>

@@ -3,8 +3,15 @@
  * Enregistré dans main.ts via Alpine.data('dashboard', dashboard).
  */
 import Alpine from 'alpinejs';
-import { STORAGE_KEYS, muscleBalance, workSetsOf } from '@kinetic/core';
-import type { BalanceReport, StreakState } from '@kinetic/core';
+import {
+  HOME_CARDS,
+  STORAGE_KEYS,
+  hiddenHomeCardsLabel,
+  muscleBalance,
+  workSetsOf,
+} from '@kinetic/core';
+import type { BalanceReport, HomeCardId, StreakState } from '@kinetic/core';
+import { getHiddenHomeCards, toggleHomeCard } from '../lib/home-cards';
 import { getDeps } from '../deps';
 import type { WorkoutSession, Exercise } from '../lib/training/types';
 import { loadSessions, loadExercises, loadTemplates } from '../lib/training/storage';
@@ -104,6 +111,26 @@ export function dashboard() {
     friendsReady: false,
     /** « Ton bilan de novembre est prêt » : les 3 premiers jours du mois. */
     recapTeaser: null as { title: string; href: string } | null,
+    /** Feuille « Personnaliser l'accueil » et cartes masquées (lib/home-cards.ts). */
+    customizeOpen: false,
+    hiddenCards: [] as HomeCardId[],
+
+    get homeCardRows(): { id: HomeCardId; title: string; hint: string; shown: boolean }[] {
+      return HOME_CARDS.map((c) => ({ ...c, shown: !this.hiddenCards.includes(c.id) }));
+    },
+    get hiddenCardsLabel(): string {
+      return hiddenHomeCardsLabel(this.hiddenCards);
+    },
+    openCustomize(): void {
+      this.hiddenCards = getHiddenHomeCards();
+      this.customizeOpen = true;
+    },
+    closeCustomize(): void {
+      this.customizeOpen = false;
+    },
+    toggleCard(id: HomeCardId): void {
+      this.hiddenCards = toggleHomeCard(id);
+    },
 
     startLabel(): string {
       return this.hasActiveSession ? 'Reprendre la séance' : 'Commencer la séance';
@@ -241,6 +268,15 @@ export function dashboard() {
         day: 'numeric',
         month: 'long',
       });
+      // Profil › « Personnaliser l'accueil » : /?personnaliser=1 ouvre la feuille (paramètre retiré).
+      if (new URLSearchParams(window.location.search).get('personnaliser') === '1') {
+        try {
+          window.history.replaceState(window.history.state, '', window.location.pathname);
+        } catch {
+          /* ignore */
+        }
+        this.openCustomize();
+      }
 
       void loadWellness().then(
         () => {

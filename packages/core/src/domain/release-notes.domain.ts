@@ -18,6 +18,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.48.0',
+    date: '2026-12-16',
+    items: [
+      'Accueil plus léger : « Personnaliser l’accueil », tout en bas, masque les cartes dont tu ne te sers pas (eau, muscles, défi…).',
+      'Moins de doublons : le niveau est dans l’anneau « Cette semaine », la série tient sur une ligne.',
+      'Profil rangé : « Explorer » en tête, récompenses repliées, couleur d’accent dans Préférences.',
+    ],
+  },
+  {
     version: '9.47.0',
     date: '2026-12-16',
     items: [

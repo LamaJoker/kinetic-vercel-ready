@@ -93,11 +93,13 @@ import { activeSessionBanner } from './components/active-session-banner';
 import { initPwaInstallPrompt, pwaInstallPrompt } from './lib/pwa-install';
 import { initTheme } from './lib/theme';
 import { initDisplayDensity } from './lib/display-mode';
+import { initHomeCards } from './lib/home-cards';
 import { initTextSize } from './lib/text-size';
 
 // ─── Theme + densité : appliquer avant tout pour éviter le flash ─────────
 initTheme();
 initDisplayDensity();
+initHomeCards();
 initTextSize(); // taille du texte : Dynamic Type (iPhone) ou réglage du profil
 
 import { getDeps } from './deps';

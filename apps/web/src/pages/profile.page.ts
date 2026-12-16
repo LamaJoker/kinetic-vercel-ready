@@ -259,6 +259,24 @@ export function rewardBadgeClass(unlocked: boolean): string {
     : 'bg-kinetic-elevated text-gray-500';
 }
 
+/**
+ * Récompenses repliées : « 5 / 8 débloquées », et la prochaine à venir (la seule montrée
+ * tant que la liste complète n'est pas dépliée). Toutes débloquées : pas de prochaine.
+ */
+export function rewardsDigest<R extends { level: number; title: string }>(
+  rewards: readonly R[],
+  isUnlocked: (level: number) => boolean,
+): { unlocked: number; total: number; next: R | null; summary: string } {
+  const unlocked = rewards.filter((r) => isUnlocked(r.level)).length;
+  const next = rewards.find((r) => !isUnlocked(r.level)) ?? null;
+  const total = rewards.length;
+  const summary =
+    unlocked >= total
+      ? `Les ${total} récompenses sont débloquées`
+      : `${unlocked} / ${total} débloquées`;
+  return { unlocked, total, next, summary };
+}
+
 // Section « Amis et partage » : composant imbriqué, enregistré avec la page (page-components.ts).
 export { friendsSharing } from '../components/friends-sharing';
 
@@ -272,6 +290,37 @@ export function profile() {
     rewardBadgeClass(level: number): string {
       const rewards = Alpine.store('rewards') as { isUnlocked(level: number): boolean } | undefined;
       return rewardBadgeClass(!!rewards?.isUnlocked(level));
+    },
+
+    /** Liste complète des récompenses dépliée (repliée : la prochaine seulement). */
+    rewardsOpen: false,
+    _rewardsStore() {
+      return Alpine.store('rewards') as
+        | {
+            allRewards: readonly { level: number; title: string; description: string }[];
+            isUnlocked(level: number): boolean;
+          }
+        | undefined;
+    },
+    get rewardsSummary(): string {
+      const store = this._rewardsStore();
+      if (!store) return '';
+      return rewardsDigest(store.allRewards, (l) => store.isUnlocked(l)).summary;
+    },
+    get shownRewards(): readonly { level: number; title: string; description: string }[] {
+      const store = this._rewardsStore();
+      if (!store) return [];
+      if (this.rewardsOpen) return store.allRewards;
+      const { next } = rewardsDigest(store.allRewards, (l) => store.isUnlocked(l));
+      return next ? [next] : [];
+    },
+    get rewardsToggleLabel(): string {
+      const store = this._rewardsStore();
+      const total = store?.allRewards.length ?? 0;
+      return this.rewardsOpen ? 'Replier' : `Voir les ${total} récompenses`;
+    },
+    toggleRewards(): void {
+      this.rewardsOpen = !this.rewardsOpen;
     },
 
     displayName: '',

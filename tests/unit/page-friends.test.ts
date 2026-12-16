@@ -534,7 +534,7 @@ describe('gabarits', () => {
     const html = readFileSync(resolve(WEB, 'pages/profile.html'), 'utf8');
     const section = html.slice(
       html.indexOf('x-data="friendsSharing"'),
-      html.indexOf('<!-- Explorer -->'),
+      html.indexOf('<!-- Données -->'), // section suivante (Explorer remonté en tête, v9.48.0)
     );
     const c = friendsSharing({ remote: () => null, republish: vi.fn() }) as unknown as Record<
       string,

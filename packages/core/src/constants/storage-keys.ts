@@ -276,6 +276,7 @@ export const STORAGE_KEYS = {
   THEME_MODE: 'kinetic:theme-mode' as const, // 'system' | 'dark' | 'light' — defaut dark
   DISPLAY_DENSITY: 'kinetic:display-density' as const, // 'simple' | 'advanced' — defaut simple
   HAPTICS_ENABLED: 'kinetic:haptics' as const, // localStorage, '0' = vibrations coupées (défaut : actives)
+  HOME_HIDDEN_CARDS: 'kinetic:home:hidden-cards' as const, // localStorage, JSON des cartes d'accueil masquées (défaut : toutes visibles)
   WAKE_LOCK_ENABLED: 'kinetic:wake-lock' as const, // localStorage, '0' = écran libre en séance (défaut : gardé allumé)
   TEXT_SIZE: 'kinetic:text-size' as const, // localStorage, 'system' | 'normal' | 'large' | 'xlarge' (défaut : system)
   FIRST_RUN_TOUR: 'kinetic:first-run-tour' as const, // localStorage, visite guidée : 'pending' | 'replay' | 'done'

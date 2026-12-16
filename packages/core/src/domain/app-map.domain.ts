@@ -238,6 +238,14 @@ export const APP_MAP: readonly AppSection[] = [
         keywords: ['reglage', 'parametre', 'compte', 'theme', 'export', 'sauvegarde', 'garmin'],
       },
       {
+        id: 'home-cards',
+        title: 'Personnaliser l’accueil',
+        hint: 'Masquer les cartes dont tu ne te sers pas (eau, muscles, défi…)',
+        href: '/?personnaliser=1',
+        where: 'Bas de l’accueil, ou Profil › Préférences',
+        keywords: ['accueil', 'cartes', 'masquer', 'cacher', 'tableau de bord', 'simplifier'],
+      },
+      {
         id: 'glossary',
         title: 'Glossaire',
         hint: 'RPE, e1RM, deload… expliqués simplement',
