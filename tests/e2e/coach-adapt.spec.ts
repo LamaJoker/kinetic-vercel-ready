@@ -52,7 +52,13 @@ async function openSession(
   });
   await page.goto(`${BASE}/onboarding`);
   await waitForApp(page);
-  await page.getByRole('button', { name: 'Voir la démo' }).click();
+  // La démo écrite, l'app recharge la page (`location.replace('/')`, après fermeture des
+  // bases) : attendre ce chargement, sinon le `goto` suivant peut être interrompu par lui
+  // (vu sous WebKit).
+  await Promise.all([
+    page.waitForEvent('load', { timeout: 15_000 }),
+    page.getByRole('button', { name: 'Voir la démo' }).click(),
+  ]);
   await page.waitForURL(`${BASE}/`, { timeout: 15_000 });
   await page.evaluate(
     (c) =>
