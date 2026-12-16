@@ -161,7 +161,8 @@ test.describe('Nutrition dans la barre du bas', () => {
     ).toBeVisible();
     await page.waitForTimeout(1_000);
     await expect(page.locator('[data-friends-card]')).toHaveCount(0);
-    await expect(page.getByText('Fil des amis')).toHaveCount(0);
+    // Titre de la carte (la feuille « Personnaliser l'accueil » cite aussi « Fil des amis »).
+    await expect(page.locator('#ff-title')).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 });

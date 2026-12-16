@@ -519,7 +519,8 @@ test.describe('Amis (connecté)', () => {
     await expect.poll(() => count(be, 'list_friends'), { timeout: 15_000 }).toBeGreaterThan(0);
     await page.waitForTimeout(500);
     await expect(page.locator('[data-friends-card]')).toBeHidden();
-    await expect(page.getByText('Fil des amis')).toBeHidden();
+    // Titre de la carte (la feuille « Personnaliser l'accueil » cite aussi « Fil des amis »).
+    await expect(page.locator('#ff-title')).toBeHidden();
     // Hors ligne (le serveur ne répond plus) : rien d'affiché, aucune erreur sur l'accueil.
     be.offline = true;
     await page.reload();
