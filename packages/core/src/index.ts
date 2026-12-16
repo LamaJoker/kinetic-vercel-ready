@@ -81,6 +81,7 @@ export * from './domain/exercise-substitution.domain.js';
 export * from './domain/strength-score.domain.js';
 export * from './domain/tempo.domain.js';
 export * from './domain/glossary.domain.js';
+export * from './domain/app-map.domain.js';
 export * from './domain/exercise-catalog.domain.js';
 export * from './domain/auto-backup.domain.js';
 export * from './domain/workout-sets.domain.js';

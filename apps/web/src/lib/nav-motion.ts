@@ -159,6 +159,19 @@ export function rememberPath(idx: number, path: string): void {
   pathsByIdx.set(idx, normalize(path));
 }
 
+/**
+ * Bouton « Retour » d'une page (`.k-back`) : vrai si l'écran précédent de l'historique est
+ * un écran de l'app, différent de celui-ci (on y revient, comme le geste retour). Sinon
+ * (lien ouvert directement, raccourci, notification) le lien suit son `href` habituel.
+ */
+export function backGoesToPrevious(
+  idx: number,
+  current: string,
+  previous: string | undefined,
+): boolean {
+  return idx > 0 && previous !== undefined && previous !== normalize(current);
+}
+
 /** Chemin connu d'une entrée d'historique (undefined si inconnu). */
 export function pathAt(idx: number): string | undefined {
   return pathsByIdx.get(idx);

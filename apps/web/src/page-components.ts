@@ -76,6 +76,8 @@ export const PAGE_COMPONENTS: Record<string, () => Promise<ComponentMap>> = {
     import('./pages/photos.page').then((m) => ({ photosPage: m.photosPage })),
   './pages/programs.html': () =>
     import('./pages/programs.page').then((m) => ({ programsPage: m.programsPage })),
+  './pages/explorer.html': () =>
+    import('./pages/explorer.page').then((m) => ({ explorerPage: m.explorerPage })),
   './pages/glossaire.html': () =>
     import('./pages/glossaire.page').then((m) => ({ glossairePage: m.glossairePage })),
   './pages/tools.html': () =>

@@ -221,7 +221,12 @@ export const BUDGETS = {
   // réel d'environ 2 KiB (484,0 KiB en local) — core-routine-tasks (édition, régularité),
   // semaines et totaux de mobilité (core-mobility), feuille d'édition (stores/vitalite),
   // écran Historique et courbe des tests (mobility.page). Tout hors démarrage ; marge CI.
-  totalJsGzip: 486 * 1024,
+  // Puis relevé de 486 à 491 KiB (signalé à l'utilisateur avec la livraison) pour la
+  // navigation (v9.47.0, demande de l'utilisateur) : dépassement réel de 2,6 KiB (488,6 KiB
+  // en local) — plan de l'app « Tout Kinetic » (core-app-map, textes et synonymes de 22
+  // fonctionnalités), page explorer, visite guidée réécrite (10 étapes) et v9.46.0 (journée
+  // impossible à noter, recherche d'aliments). Tout hors démarrage ; marge pour l'écart CI.
+  totalJsGzip: 491 * 1024,
   // Gabarits de pages (.txt) : relevé de 100 à 120 KiB en décembre 2026 (accord explicite
   // de l'utilisateur) pour les pages Amis / Ami et la section « Amis et partage » du Profil
   // (~6,6 KiB gzip) ; téléchargés à l'affichage, hors démarrage. Avant : 98,6 / 100.
@@ -237,7 +242,10 @@ export const BUDGETS = {
   // Puis relevé de 122 à 124 KiB (signalé à l'utilisateur avec la livraison) pour la v9.45.0
   // (dépassement réel : 122,7 KiB) : feuille « Modifier la tâche » et carte « Régularité »
   // (Récupération › Routine), écran « Historique et progrès » et courbe des tests (Mobilité).
-  totalTemplatesGzip: 124 * 1024,
+  // Puis relevé de 124 à 126 KiB (signalé à l'utilisateur avec la livraison) pour la v9.47.0
+  // (dépassement réel : 124,2 KiB) : page « Tout Kinetic » (recherche, sections en x-for),
+  // bouton d'accès en haut de l'accueil, ligne du Profil, tuile Mobilité de l'accueil.
+  totalTemplatesGzip: 126 * 1024,
   totalCssGzip: 30 * 1024, // 30 KiB gzip pour tout le CSS
 };
 

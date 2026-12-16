@@ -335,6 +335,7 @@ function stubNativeOnlyCapacitorWeb(): Plugin {
  */
 export const LAZY_CORE_MODULES = [
   'domain/glossary.domain', // glossaire (page Glossaire, bulles ⓘ)
+  'domain/app-map.domain', // plan de l'app (page Tout Kinetic, /explorer)
   'domain/exercise-cues.domain', // consignes d'exécution (Séances)
   // programmes 5/3/1, etc. (page Programmes). Ses appels au niveau du module sont
   // annotés @__PURE__ : sinon Rollup le croit à effets de bord et l'importe partout.

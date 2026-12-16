@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-15** (v9.46.0).
+> livrées et dépassées). Dernière vérification : **2026-12-15** (v9.47.0).
 
 ## Livré de v9.28 à v9.37
 
@@ -124,6 +124,12 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
   apéritif, boissons, sauces) avec portions usuelles ; recherche sans accents, en plusieurs
   mots et par surnoms (« chocolatine », « mcdo ») ; calories d'une portion sous chaque
   résultat.
+- ✅ **v9.47.0 — Navigation** : page « Tout Kinetic » (`/explorer`, bouton en haut de
+  l'accueil et Profil › Explorer) : chaque fonctionnalité par thème, où la trouver d'habitude
+  et une recherche par synonymes (`APP_MAP`, `searchAppMap`). « Retour » revient à l'écran
+  d'où l'on vient (sinon son lien habituel). Accueil : tuile Mobilité à la place de Poids
+  (déjà un onglet). Visite guidée réécrite : 10 étapes sur les fonctionnalités phares
+  (séance du jour, forme du jour, chaque onglet, progression, gestes, « Tout Kinetic »).
 
 ## À venir
 

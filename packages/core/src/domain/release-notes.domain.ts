@@ -18,6 +18,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.47.0',
+    date: '2026-12-16',
+    items: [
+      'Nouveau : « Tout Kinetic », le bouton en haut de l’accueil. Toutes les fonctionnalités, où les trouver, et une recherche.',
+      '« Retour » te ramène maintenant à l’écran d’où tu viens.',
+      'La visite guidée présente les fonctionnalités phares, onglet par onglet (Profil › Revoir la visite).',
+    ],
+  },
+  {
     version: '9.46.0',
     date: '2026-12-16',
     items: [

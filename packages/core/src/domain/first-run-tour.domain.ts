@@ -19,53 +19,67 @@ export interface TourStep {
 
 export const TOUR_STEPS: readonly TourStep[] = [
   {
+    id: 'welcome',
+    title: 'Bienvenue sur Kinetic',
+    body: 'Entraînement, nutrition, corps et récupération au même endroit. Voici l’essentiel en une minute.',
+    targets: ['#app-outlet h1[data-large-title]', '#app-outlet h1'],
+  },
+  {
     id: 'today',
     title: 'Ta séance du jour',
-    body: 'Ici, la séance prévue aujourd’hui. Un appui sur « Commencer la séance » et c’est parti.',
+    body: 'La séance prévue aujourd’hui : « Commencer la séance » et c’est parti. Pendant la séance, « Même chose » recopie la série précédente.',
     targets: ['section[aria-label="Séance du jour"]'],
   },
   {
-    id: 'quick-log',
-    title: 'Saisie rapide',
-    body: 'Pendant la séance, ajuste poids et répétitions d’un geste, puis « Même chose » recopie la série précédente.',
+    id: 'checkin',
+    title: 'Forme du jour',
+    body: 'Sommeil, énergie, courbatures : trois touches chaque matin, et le coach adapte tes séances.',
+    targets: ['section[aria-labelledby="form-title"]'],
+  },
+  {
+    id: 'tab-seances',
+    title: 'Séances',
+    body: 'Ton historique, tes modèles et les programmes complets (5/3/1, Push Pull Legs…).',
     targets: ['nav[aria-label="Navigation principale"] a[href="/seances"]'],
   },
   {
-    id: 'hold',
-    title: 'Appui long',
-    body: 'Garde le doigt appuyé sur une ligne (exercice, aliment, record) pour ouvrir ses actions.',
+    id: 'tab-nutrition',
+    title: 'Nutrition',
+    body: 'Note tes repas, scanne un code-barres, ou cherche un plat (pizza, croissant…) quand tu manges dehors.',
+    targets: ['nav[aria-label="Navigation principale"] a[href="/nutrition"]'],
+  },
+  {
+    id: 'tab-corps',
+    title: 'Corps',
+    body: 'Poids avec tendance lissée, mensurations et photos avant / après.',
+    targets: ['nav[aria-label="Navigation principale"] a[href="/bodyweight"]'],
+  },
+  {
+    id: 'tab-recup',
+    title: 'Récupération',
+    body: 'Ta routine du jour, que tu peux modifier, et la mobilité guidée avec le suivi de tes progrès.',
+    targets: ['nav[aria-label="Navigation principale"] a[href="/vitalite"]'],
+  },
+  {
+    id: 'progress',
+    title: 'Progression et records',
+    body: 'Courbes de force et de volume, carte des muscles et records : tout est ici, sur l’accueil.',
+    targets: ['#app-outlet a.k-tile[href="/progression"]'],
+    fallbackBody:
+      'Courbes de force, carte des muscles et records : tu les retrouves sur l’accueil après ta première séance.',
+  },
+  {
+    id: 'gestures',
+    title: 'Gestes utiles',
+    body: 'Appui long sur une ligne pour ses actions, glisser pour supprimer ou valider, tirer vers le bas pour actualiser.',
     targets: [],
     gesture: 'hold',
   },
   {
-    id: 'swipe',
-    title: 'Glisser une ligne',
-    body: 'Fais glisser une série ou une tâche vers la gauche pour la supprimer, vers la droite pour la valider.',
-    targets: [],
-    gesture: 'swipe',
-  },
-  {
-    id: 'pull',
-    title: 'Tirer pour rafraîchir',
-    body: 'En haut d’une page, tire vers le bas pour tout mettre à jour.',
-    targets: ['#app-outlet h1[data-large-title]', '#app-outlet h1'],
-    gesture: 'pull',
-  },
-  {
-    id: 'checkin',
-    title: 'Check-in du matin',
-    body: 'Sommeil, énergie, courbatures : trois touches chaque matin pour adapter tes séances.',
-    targets: ['section[aria-labelledby="form-title"]'],
-    fallbackBody:
-      'Sommeil, énergie, courbatures : trois touches chaque matin (onglet Récup) pour adapter tes séances.',
-  },
-  {
-    id: 'muscles',
-    title: 'Carte des muscles',
-    body: 'Vois d’un coup d’œil les muscles travaillés et ceux qui récupèrent encore.',
-    targets: ['section[x-data="muscleMap"]'],
-    fallbackBody:
-      'Après ta première séance, la carte des muscles apparaît ici : muscles travaillés et récupération. Le détail est dans Progression.',
+    id: 'explorer',
+    title: 'Tout retrouver',
+    body: 'Une fonctionnalité introuvable ? Ce bouton les liste toutes, avec une recherche. La visite se relance aussi d’ici.',
+    targets: ['[data-explorer-link]'],
   },
 ];
 

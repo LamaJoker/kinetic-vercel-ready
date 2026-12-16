@@ -1,0 +1,94 @@
+<div x-data="explorerPage" x-init="init()" class="max-w-md mx-auto px-4 pt-8 pb-8">
+  <div class="k-nav">
+    <a href="/" class="k-back" aria-label="Retour">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2.4"
+          d="M15 19l-7-7 7-7"
+        />
+      </svg>
+    </a>
+    <div class="flex-1 min-w-0">
+      <h1 data-large-title class="font-display font-bold text-white">Tout Kinetic</h1>
+      <p class="text-gray-500">Chaque fonctionnalité, et où la trouver</p>
+    </div>
+  </div>
+
+  <!-- Recherche -->
+  <div class="relative mb-2">
+    <svg
+      class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-[1.125rem] h-[1.125rem] text-gray-500"
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+    >
+      <circle cx="11" cy="11" r="6.5" stroke-width="2.2" />
+      <path stroke-linecap="round" stroke-width="2.2" d="M16 16l4 4" />
+    </svg>
+    <input
+      x-model="query"
+      type="search"
+      aria-label="Chercher une fonctionnalité"
+      placeholder="Chercher (1RM, mobilité, photos…)"
+      autocomplete="off"
+      class="k-field bg-kinetic-surface h-12 rounded-2xl pl-10"
+      data-explorer-search
+    />
+  </div>
+  <p class="k-caption mb-4 tabular-nums" aria-live="polite" x-text="countText"></p>
+
+  <template x-if="count === 0">
+    <div class="k-empty">
+      <p>Rien trouvé</p>
+      <p class="text-sm text-gray-500 mt-1.5">Essaie un autre mot : séance, poids, repas…</p>
+      <button type="button" class="k-link mt-3" @click="clearQuery()">Tout afficher</button>
+    </div>
+  </template>
+
+  <template x-for="section in sections" :key="section.id">
+    <section class="mb-6" :aria-label="section.title" data-explorer-section>
+      <h2 class="k-section mb-2.5" x-text="section.title"></h2>
+      <div class="k-list">
+        <template x-for="f in section.features" :key="f.id">
+          <a :href="f.href" class="k-row">
+            <span class="flex-1 min-w-0">
+              <span class="block text-base text-white" x-text="f.title"></span>
+              <span class="block text-xs text-gray-400" x-text="f.hint"></span>
+              <span class="block text-xs text-kinetic-neon mt-0.5" x-text="f.where"></span>
+            </span>
+            <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
+              <path
+                d="m1 1 6 6-6 6"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </a>
+        </template>
+      </div>
+    </section>
+  </template>
+
+  <div x-show="!query" class="k-list">
+    <button type="button" class="k-row" @click="replayTour()">
+      <span class="flex-1 min-w-0 text-left">
+        <span class="block text-base text-white">Revoir la visite guidée</span>
+        <span class="block text-xs text-gray-400">Les fonctionnalités phares, écran par écran</span>
+      </span>
+      <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
+        <path
+          d="m1 1 6 6-6 6"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+    </button>
+  </div>
+</div>

@@ -14,19 +14,42 @@ import {
 const VP = { width: 393, height: 659, safeTop: 8, safeBottom: 8 };
 
 describe('étapes de la visite', () => {
-  it('compte 5 à 7 étapes, identifiants uniques, textes renseignés', () => {
-    expect(TOUR_STEPS.length).toBeGreaterThanOrEqual(5);
-    expect(TOUR_STEPS.length).toBeLessThanOrEqual(7);
+  it('compte 8 à 10 étapes, identifiants uniques, textes renseignés', () => {
+    expect(TOUR_STEPS.length).toBeGreaterThanOrEqual(8);
+    expect(TOUR_STEPS.length).toBeLessThanOrEqual(10);
     expect(new Set(TOUR_STEPS.map((s) => s.id)).size).toBe(TOUR_STEPS.length);
     for (const s of TOUR_STEPS) {
       expect(s.title.length).toBeGreaterThan(3);
       expect(s.body.length).toBeGreaterThan(20);
     }
   });
-  it('couvre les écrans et gestes clés', () => {
+  it('guide vers les fonctionnalités phares : accueil, chaque onglet, gestes, tout retrouver', () => {
     const ids = TOUR_STEPS.map((s) => s.id);
-    expect(ids).toEqual(['today', 'quick-log', 'hold', 'swipe', 'pull', 'checkin', 'muscles']);
-    expect(TOUR_STEPS.find((s) => s.id === 'quick-log')!.body).toContain('Même chose');
+    expect(ids).toEqual([
+      'welcome',
+      'today',
+      'checkin',
+      'tab-seances',
+      'tab-nutrition',
+      'tab-corps',
+      'tab-recup',
+      'progress',
+      'gestures',
+      'explorer',
+    ]);
+    expect(TOUR_STEPS.find((s) => s.id === 'today')!.body).toContain('Même chose');
+    // Chaque onglet de la barre est montré (sauf Accueil, où la visite se déroule, et Profil).
+    for (const href of ['/seances', '/nutrition', '/bodyweight', '/vitalite'])
+      expect(
+        TOUR_STEPS.some((s) =>
+          s.targets.some((t) => t.includes('Navigation principale') && t.includes(`"${href}"`)),
+        ),
+        href,
+      ).toBe(true);
+    // Les gestes restent présentés, et la dernière étape montre où tout retrouver.
+    const gestures = TOUR_STEPS.find((s) => s.id === 'gestures')!;
+    for (const w of ['Appui long', 'glisser', 'tirer']) expect(gestures.body).toContain(w);
+    expect(TOUR_STEPS.at(-1)!.targets).toContain('[data-explorer-link]');
   });
   it('une étape sans cible à l’écran mime le geste', () => {
     for (const s of TOUR_STEPS.filter((x) => x.targets.length === 0))

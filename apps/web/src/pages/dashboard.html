@@ -12,6 +12,27 @@
         x-text="greeting"
       ></h1>
     </div>
+    <!-- Tout Kinetic : chaque fonctionnalité et où la trouver -->
+    <a
+      href="/explorer"
+      aria-label="Tout Kinetic : chercher une fonctionnalité"
+      class="k-press flex-shrink-0 mb-1 ml-auto w-10 h-10 rounded-full bg-kinetic-surface flex items-center justify-center text-white"
+      data-explorer-link
+    >
+      <svg
+        class="w-5 h-5"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        aria-hidden="true"
+      >
+        <rect x="4" y="4" width="6.5" height="6.5" rx="1.6" />
+        <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6" />
+        <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6" />
+        <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6" />
+      </svg>
+    </a>
     <a
       href="/profile"
       aria-label="Profil"
@@ -543,7 +564,8 @@
       </span>
       <span class="k-tile-label">Records</span>
     </a>
-    <a href="/bodyweight" class="k-card k-tile k-press">
+    <!-- Le poids a son onglet (Corps) : la mobilité, elle, n'était qu'au fond de Récup. -->
+    <a href="/mobilite" class="k-card k-tile k-press">
       <span class="k-tile-ico" data-tone="coral" aria-hidden="true">
         <svg
           viewBox="0 0 24 24"
@@ -553,12 +575,11 @@
           stroke-linecap="round"
           stroke-linejoin="round"
         >
-          <rect x="3.5" y="3.5" width="17" height="17" rx="5" />
-          <path d="M8.3 10a5.2 5.2 0 0 1 7.4 0" />
-          <path d="m12 8.8 1.4 2.9" />
+          <circle cx="12" cy="4.8" r="2" />
+          <path d="M5 9.5l7 1.5 7-1.5M12 11v4.5l-3.5 5M12 15.5l3.5 5" />
         </svg>
       </span>
-      <span class="k-tile-label">Poids</span>
+      <span class="k-tile-label">Mobilité</span>
     </a>
     <a href="/plates" class="k-card k-tile k-press" aria-label="Chargement de barre">
       <span class="k-tile-ico" data-tone="electric" aria-hidden="true">

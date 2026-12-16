@@ -18,6 +18,8 @@ import {
   takeForcedDirection,
   prefersReducedMotion,
   rememberPath,
+  backGoesToPrevious,
+  pathAt,
   snapshotsEnabled,
   storeSnapshot,
   PAGE_SWAP_EVENT,
@@ -73,6 +75,7 @@ type RouteKey =
   | '/photos'
   | '/programs'
   | '/glossaire'
+  | '/explorer'
   | '/outils'
   | '/bilan'
   | '/minuteurs'
@@ -104,6 +107,7 @@ const ROUTES: Record<RouteKey, string> = {
   '/photos': './pages/photos.html',
   '/programs': './pages/programs.html',
   '/glossaire': './pages/glossaire.html',
+  '/explorer': './pages/explorer.html',
   '/outils': './pages/tools.html',
   '/bilan': './pages/bilan.html',
   '/minuteurs': './pages/timers.html',
@@ -438,6 +442,16 @@ export function initRouter(): void {
       if (!href.startsWith('/')) return;
       e.preventDefault();
       e.stopPropagation();
+      // « Retour » : revient à l'écran d'où l'on vient (Profil › Programmes › Retour =
+      // Profil), pas toujours à l'accueil.
+      const idx = currentHistoryIdx();
+      if (
+        link.classList.contains('k-back') &&
+        backGoesToPrevious(idx, window.location.pathname, pathAt(idx - 1))
+      ) {
+        window.history.back();
+        return;
+      }
       navigate(href);
     },
     { capture: true },
