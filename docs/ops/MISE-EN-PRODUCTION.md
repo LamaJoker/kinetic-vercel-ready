@@ -119,12 +119,16 @@ Il n'est affiché qu'une fois.
 | `SUPABASE_PROJECT_REF`  | l'identifiant du projet : le morceau après `/project/` dans l'URL du dashboard |
 
 **C. Lancer le déploiement.** Onglet **Actions** → à gauche **Fonctions Supabase** → bouton
-**Run workflow** à droite. Dans « Adresse du site web », mets l'adresse de ton site Vercel
-(ex. `https://kinetic.vercel.app`, sans `/` à la fin) → **Run workflow**.
+**Run workflow** à droite. « Adresse du site web » : l'adresse de ton site (ex.
+`https://kinetic.vercel.app`, sans `/` à la fin), ou **vide** s'il n'y a pas de site web →
+**Run workflow**.
 
 Le workflow crée `RATE_LIMIT_SECRET` s'il manque (valeur aléatoire, jamais affichée), crée
-`ALLOWED_ORIGINS` s'il manque à partir de l'adresse saisie (sans toucher à une valeur
-existante), puis déploie `delete-account` et `report-error`.
+`ALLOWED_ORIGINS` s'il manque (applis Android et iPhone, plus le site saisi ; une valeur
+existante n'est jamais modifiée), puis déploie `delete-account` et `report-error`.
+
+Site web ajouté plus tard : dans Supabase, **Edge Functions** → **Secrets**, modifie
+`ALLOWED_ORIGINS` en ajoutant `https://<ton-site>,` au début.
 
 **D. Résultat.** Après 1 à 2 minutes, une coche verte et « Fonctions déployées » dans le
 résumé. Une croix rouge : ouvre la tâche, copie le message en rouge et envoie-le-moi.

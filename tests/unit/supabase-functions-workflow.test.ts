@@ -51,8 +51,11 @@ describe('supabase-functions.yml', () => {
     expect(yml).not.toMatch(/sbp_[A-Za-z0-9]/);
   });
 
-  it('ALLOWED_ORIGINS existant jamais écrasé ; adresse saisie validée', () => {
+  it('ALLOWED_ORIGINS existant jamais écrasé ; applis toujours, site seulement s’il est saisi', () => {
     expect(yml).toContain('if ! grep -qw ALLOWED_ORIGINS <<<"$names"; then');
+    expect(yml).toContain('origins="capacitor://localhost,https://localhost"');
+    expect(yml).toContain('if [ -n "$SITE" ]; then');
+    expect(yml).toContain('origins="$SITE,$origins"');
     expect(yml).toContain('grep -qE \'^https://[A-Za-z0-9.-]+$\' <<<"$SITE"');
   });
 
