@@ -9,6 +9,7 @@ import {
 import type { Exercise, WorkoutSession, WorkoutTemplate } from './types';
 import { DEFAULT_EXERCISES, DEFAULT_TEMPLATES } from './seed';
 import { underlyingStorage } from '../write-journal';
+import { plain } from '../plain';
 import { localizeExercises } from './exercise-names-fr';
 
 const KEY_EXERCISES = STORAGE_KEYS.TRAINING_EXERCISES;
@@ -37,7 +38,7 @@ export async function loadCustomExercises(storage: StoragePort): Promise<Exercis
 }
 
 export async function saveCustomExercises(storage: StoragePort, list: Exercise[]): Promise<void> {
-  await storage.set(KEY_CUSTOM_EXERCISES, JSON.parse(JSON.stringify(list)));
+  await storage.set(KEY_CUSTOM_EXERCISES, plain(list));
 }
 
 /** Stockages dont la mise à jour du catalogue a déjà été tentée (évite de re-télécharger hors ligne). */
@@ -127,7 +128,7 @@ export async function saveTemplates(
 ): Promise<void> {
   // JSON round-trip = unwrap Alpine reactive proxies before structured-clone (IDB).
   // Without ça, Safari/Firefox lèvent DataCloneError sur les Proxy objects.
-  await storage.set(KEY_TEMPLATES, JSON.parse(JSON.stringify(templates)));
+  await storage.set(KEY_TEMPLATES, plain(templates));
 }
 
 // ─── Séances : une clé par séance ────────────────────────────────────────────
@@ -165,9 +166,6 @@ function isSession(value: unknown): value is WorkoutSession {
 }
 
 /** Neutralise les proxies Alpine avant le structured-clone IDB (DataCloneError Safari/Firefox). */
-function plain<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T;
-}
 
 function byStartedAt(a: WorkoutSession, b: WorkoutSession): number {
   if (a.startedAt === b.startedAt) return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
@@ -280,9 +278,7 @@ function installSyncListener(): void {
 }
 
 function cloneSessions(list: WorkoutSession[]): WorkoutSession[] {
-  return typeof structuredClone === 'function'
-    ? structuredClone(list)
-    : (JSON.parse(JSON.stringify(list)) as WorkoutSession[]);
+  return typeof structuredClone === 'function' ? structuredClone(list) : plain(list);
 }
 
 /**

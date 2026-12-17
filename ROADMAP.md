@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.56.0).
+> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.57.0).
 
 ## Livré de v9.28 à v9.37
 
@@ -182,6 +182,9 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
   « Stockage plein » dans Séances (place occupée, photos à exporter, nettoyage sans
   risque) ; échec des « récents » de nutrition signalé ; ids des pages via `ids.ts` ;
   cache des séances invalidé par la restauration ; guide `docs/ops/MISE-EN-PRODUCTION.md`.
+- ✅ **v9.57.0 — Duplications retirées** (QA-14) : `lib/notify.ts` seul émetteur des
+  notifications, `lib/plain.ts` pour les copies sans proxy Alpine, `lib/platform.ts` pour
+  détecter l'app installée sans Capacitor ; garde-fou `qa14-duplication.test.ts`.
 
 ## À venir
 

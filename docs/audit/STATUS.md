@@ -84,7 +84,7 @@ Documents liés : `docs/architecture/sync.md` (§ 4 et tableau final),
 | QA-11 | P3      | Fonctions géantes (`seances()` 2 356 lignes)                 | Corrigé | 13 tranches `apps/web/src/pages/seances/*.ts` ; `seances.page.ts` de 4 593 à < 1 800 lignes ; `seances-slices.test.ts` ; `docs/architecture/code-quality.md` (QA-11)                                                | v9.55.0 : découpage sans changement de comportement (méthodes et gabarit inchangés). Gabarit `seances.html` non découpé (chargé en un seul fichier).            |
 | QA-12 | P3      | Écarts à l'architecture hexagonale                           | Corrigé | `timers.page.ts` → `deps.idGen` ; core sans DOM ; ESLint `no-restricted-imports` ; `architecture-boundaries.test.ts`, `page-timers.test.ts` ; `apps/web/src/ids.ts`                                                 | v9.56.0 : Séances et Photos passent par `ids.ts` ; seules exceptions ESLint restantes : `auth-callback` et `profile` (client d’authentification, voulu).        |
 | QA-13 | P3      | Code mort                                                    | Partiel | `lib/sync.ts` et son test supprimés, `vite-tsconfig-paths` retirée ; `pnpm typecheck`                                                                                                                               | ai-coach et send-push gardées (fermées, décision serveur) ; HybridStorage gardé pour simuler l'ancien client dans les tests.                                    |
-| QA-14 | P3      | Duplication (notifications, détection Capacitor)             | Accepté | plan dans `docs/architecture/code-quality.md` (QA-14)                                                                                                                                                               | Non migré (budget du JS de démarrage).                                                                                                                          |
+| QA-14 | P3      | Duplication (notifications, détection Capacitor)             | Corrigé | `lib/notify.ts`, `lib/plain.ts`, `lib/platform.ts` ; `qa14-duplication.test.ts`                                                                                                                                     | v9.57.0 : points uniques, garde-fou contre toute copie locale.                                                                                                  |
 
 ## 5. Performance (PERF)
 
@@ -105,11 +105,11 @@ Documents liés : `docs/architecture/sync.md` (§ 4 et tableau final),
 
 Bilan : 63 constats, aucun non corrigé.
 
-| État    | Nombre | Identifiants            |
-| ------- | ------ | ----------------------- |
-| Corrigé | 57     | tous les autres         |
-| Partiel | 2      | SEC-12, QA-13           |
-| Accepté | 3      | QA-14, PERF-10, PERF-12 |
+| État    | Nombre | Identifiants     |
+| ------- | ------ | ---------------- |
+| Corrigé | 58     | tous les autres  |
+| Partiel | 2      | SEC-12, QA-13    |
+| Accepté | 2      | PERF-10, PERF-12 |
 
 ## 6. Risques restants, classés
 
@@ -129,9 +129,9 @@ Bilan : 63 constats, aucun non corrigé.
    possibles ; coût IA borné par `daily_global_unpaid`, pas le stockage.
 7. ~~**(P2) Stockage plein pendant une séance (F9q)**~~ : corrigé en v9.56.0 (encart
    « Stockage plein » : espace occupé, photos à exporter, nettoyage sans risque).
-8. **(P3) Dette de structure** : ~~`seances()` géant (QA-11, découpé en v9.55.0)~~,
-   notifications dupliquées (QA-14), ~~`UuidGenerator` dans deux pages (QA-12, corrigé en
-   v9.56.0)~~. Plans dans `code-quality.md`.
+8. ~~**(P3) Dette de structure**~~ : `seances()` géant (QA-11, v9.55.0), `UuidGenerator`
+   dans deux pages (QA-12, v9.56.0), duplications (QA-14, v9.57.0) : corrigés. Détail
+   dans `code-quality.md`.
 9. **(Budget)** JS initial 126,6 / 130 KiB, total JS 505,4 / 508 KiB, gabarits 126,5 /
    127 KiB (v9.56.0) : peu de marge sur le total et les gabarits.
 10. **(P3)** ~~Écritures « récents » de nutrition sans message (QA-08), cache

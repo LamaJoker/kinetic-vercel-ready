@@ -32,6 +32,7 @@ import { flushAndResetDeps, resetDeps, pendingAfterFlush } from '../deps';
 import { avatarText as computeAvatarText } from '../lib/avatar.js';
 import { fullReload } from '../lib/full-reload';
 import { rememberOAuthProvider } from '../lib/oauth-feedback';
+import { isNativeShell } from '../lib/platform';
 import {
   forgetDeviceAccount,
   readDeviceAccount,
@@ -361,12 +362,7 @@ export function authStore() {
     /** Diagnostic : adresse de retour envoyée à Supabase (lien profond ou ?from=apk dans l'app) */
     _diagCallbackUrl(): string {
       try {
-        // `window.Capacitor` existe aussi sur le web : seul isNativePlatform() fait foi.
-        const cap =
-          typeof window !== 'undefined'
-            ? (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor
-            : undefined;
-        return callbackUrl({ capacitor: cap?.isNativePlatform?.() === true });
+        return callbackUrl({ capacitor: isNativeShell() });
       } catch {
         return '(erreur)';
       }

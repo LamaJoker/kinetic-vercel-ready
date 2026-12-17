@@ -1412,16 +1412,9 @@ export function profile() {
         const photosWiped = await wipeLocalPhotos(deps.storage);
         await deps.storage.clear();
         forgetDeviceHealth();
-        window.dispatchEvent(
-          new CustomEvent(STORAGE_KEYS.EVENT_NOTIFY, {
-            detail: photosWiped
-              ? { kind: 'success', message: 'Données de cet appareil effacées ✓' }
-              : {
-                  kind: 'warning',
-                  message: 'Données effacées, mais certaines photos sont restées sur l’appareil.',
-                },
-          }),
-        );
+        if (photosWiped) notify('success', 'Données de cet appareil effacées ✓');
+        else
+          notify('warning', 'Données effacées, mais certaines photos sont restées sur l’appareil.');
         // Reload complet pour repartir de zéro
         setTimeout(() => void fullReload(), 1200);
       } catch (err) {

@@ -106,40 +106,26 @@ Avant cela, le seuil du total restait 350 KiB : la marge retrouvée (environ 15 
 la raison en commentaire dans `BUDGETS` : le total compte les écrans à la demande, qui
 ne ralentissent pas l'ouverture ; celle-ci reste tenue par le seuil du JS initial.
 
-## QA-14 : duplications (plan, non migré)
+## QA-14 : duplications (fait en v9.57.0)
 
-Mesure : 113 `dispatchEvent(new CustomEvent(STORAGE_KEYS.EVENT_NOTIFY, …))` dans 33
-fichiers, dont 13 petites fonctions locales `notify()` presque identiques. La détection
-de plateforme passe surtout par `Capacitor.isNativePlatform()` de `@capacitor/core`.
-C'est l'API officielle, pas une vraie duplication. Seules trois lectures de
-`window['Capacitor']` (auth, stores/auth, auth-callback) la contournent, pour ne pas
-charger `@capacitor/core` au démarrage.
+Points uniques, vérifiés par `tests/unit/qa14-duplication.test.ts` (qui échoue si une
+copie locale réapparaît dans `apps/web/src`) :
 
-La migration n'a pas été faite dans ce lot, pour deux raisons :
+- **Notifications** : `lib/notify.ts` (`notify(kind, message, duration?)`) est le seul à
+  émettre `EVENT_NOTIFY`. La séance en cours (`active-session.ts`) et « Effacer les
+  données » (Profil) passaient encore par un `dispatchEvent` en ligne. Les petites
+  fonctions `notify` de `challenges.ts` et `strength-goals.ts` ne font que changer
+  l'ordre des arguments de `toast` : gardées.
+- **Copie sans proxy Alpine** : `lib/plain.ts` remplace les dix
+  `JSON.parse(JSON.stringify(…))` (stockage des séances, séance en cours, Nutrition,
+  Minuteurs, Mobilité, édition d'une séance passée).
+- **App installée sans Capacitor** : `lib/platform.ts` (`isNativeShell()`), seule
+  lecture de `window.Capacitor` (diagnostic d'authentification). Ailleurs,
+  `Capacitor.isNativePlatform()` reste l'API officielle.
 
-1. Le budget du JS de démarrage est presque plein (129,1 / 130 KiB gzip). Un nouveau
-   module partagé entre les stores (démarrage) et des écrans à la demande peut changer le
-   découpage de Rollup et ajouter un lot au démarrage. Il faut le ranger explicitement
-   (`STARTUP_SHARED_LIBS` dans `apps/web/vite.config.ts`) et vérifier le budget.
-2. Les fichiers concernés sont en cours de modification par d'autres chantiers
-   (séances, stockage, photos).
-
-Plan :
-
-1. Créer `apps/web/src/lib/notify.ts` :
-   `notify(kind: 'success' | 'error' | 'warning' | 'info', message: string)` et
-   `notifyError(message, err)`, qui journalise puis notifie. L'ajouter à
-   `STARTUP_SHARED_LIBS`.
-2. Remplacer les 13 fonctions locales `notify()`, fichier par fichier. Garder les textes
-   à l'identique : les tests e2e lisent les toasts.
-3. Remplacer les dispatch en ligne restants, en commençant par `seances.page.ts` (environ 30).
-4. `lib/platform.ts` : `isNativeShell()` (lecture de `window.Capacitor` sans importer
-   `@capacitor/core`) pour les trois lectures directes.
-5. Réutiliser `plain()` (lib/training/storage.ts), à exporter, à la place des
-   `JSON.parse(JSON.stringify(…))` qui retirent les proxys Alpine.
-
-À chaque étape : `node scripts/check-bundle-size.mjs` (JS initial inchangé ou en baisse)
-et `pnpm e2e` sur mobile-chrome.
+Ces modules sont rangés avec le démarrage (`STARTUP_SHARED_LIBS` dans
+`apps/web/vite.config.ts`) : sans ça, Rollup les place dans le lot d'une page à la
+demande, qui serait alors chargé au démarrage.
 
 ## QA-11 : découpage du composant Séances (fait en v9.55.0)
 

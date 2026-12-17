@@ -82,6 +82,7 @@ import {
   type Recipe,
 } from '@kinetic/core';
 import { notifyWriteFailed } from '../lib/write-errors';
+import { plain } from '../lib/plain';
 import { notify } from '../lib/notify';
 
 interface ScannedFoodEntry {
@@ -218,11 +219,6 @@ export function nutritionEmptyHint(kcal: number, isToday: boolean, isPlanned: bo
     return 'Rien de noté aujourd’hui : ajoute ton premier repas, les anneaux se remplissent au fil de la journée.';
   if (isPlanned) return 'Prévois tes repas : ils compteront dans les anneaux de ce jour.';
   return 'Rien de noté ce jour-là : tu peux encore l’ajouter.';
-}
-
-/** Copie brute (sans Proxy Alpine), clonable par IndexedDB. */
-function plain<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T;
 }
 
 function isoDay(d: Date = new Date()): string {

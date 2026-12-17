@@ -18,6 +18,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.57.0',
+    date: '2026-12-17',
+    items: [
+      'Coulisses : messages, copies de données et détection de l’app installée passent chacun par un seul endroit.',
+      'Rien ne change à l’usage : mêmes messages, mêmes données.',
+      'Moins de code en double, donc moins de risques d’écart entre deux écrans.',
+    ],
+  },
+  {
     version: '9.56.0',
     date: '2026-12-17',
     items: [

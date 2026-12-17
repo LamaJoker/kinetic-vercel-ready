@@ -45,6 +45,7 @@ import { hapticLight, hapticMedium, hapticSuccess } from '../../lib/haptics';
 import { notify } from '../../lib/notify';
 import { rawOf } from '../../lib/reactive-raw';
 import { saveSession } from '../../lib/training/storage';
+import { plain } from '../../lib/plain';
 
 export interface PastSessionsSlice {
   _scopeSession(this: SeancesPage, scope: 'current' | 'history'): WorkoutSession | null;
@@ -302,7 +303,7 @@ export function pastSessionsSlice(): PastSessionsSlice {
       const s = this.sessions.find((x) => x.id === id);
       if (!s) return;
       this.editingIsNew = false;
-      this.editingSession = JSON.parse(JSON.stringify(s)) as WorkoutSession;
+      this.editingSession = plain(s);
       this.editName = s.name;
       this.editStart = toLocalInputValue(s.startedAt);
       this.confirmDeleteId = null;

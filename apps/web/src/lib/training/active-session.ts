@@ -11,6 +11,8 @@
 import { STORAGE_KEYS } from '@kinetic/core';
 import type { StoragePort } from '@kinetic/core';
 import type { WorkoutSession } from './types';
+import { notify } from '../notify';
+import { plain } from '../plain';
 
 export const ACTIVE_SESSION_KEY = STORAGE_KEYS.TRAINING_ACTIVE_SESSION;
 const SNAPSHOT_VERSION = 1;
@@ -47,11 +49,6 @@ export interface ActiveSessionSummary {
 function finiteOr(value: unknown, fallback: number): number {
   const n = Number(value);
   return Number.isFinite(n) ? n : fallback;
-}
-
-/** Copie JSON pure (supprime les proxys Alpine, prête pour IndexedDB). */
-function plain<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T;
 }
 
 /** Instantané à enregistrer, ou null s'il n'y a pas de séance (→ effacement). */
@@ -216,12 +213,7 @@ export interface ActiveSessionWriterEvents {
 }
 
 function notifyActiveSession(kind: 'error' | 'success', message: string): void {
-  if (typeof window === 'undefined') return;
-  window.dispatchEvent(
-    new CustomEvent(STORAGE_KEYS.EVENT_NOTIFY, {
-      detail: { kind, message, ...(kind === 'error' ? { duration: 10_000 } : {}) },
-    }),
-  );
+  notify(kind, message, kind === 'error' ? 10_000 : undefined);
 }
 
 /** Réactions par défaut (messages) : reprises par une page qui ajoute les siennes. */

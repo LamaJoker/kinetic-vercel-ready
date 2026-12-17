@@ -128,6 +128,7 @@ import { notify } from '../lib/notify';
 import { notifyWriteFailed } from '../lib/write-errors';
 import { loadIllustration } from '../lib/exercise-illustrations';
 import { lineChart } from '../lib/line-chart';
+import { plain } from '../lib/plain';
 
 type View = 'list' | 'routine' | 'drill' | 'all' | 'player' | 'test' | 'history';
 
@@ -621,11 +622,11 @@ export function mobilityPage() {
           return;
         }
         const build = (version: MobilityVersion): WarmupSuggestion => {
-          const plain = suggestWarmup(info.exercises, { version });
-          const limitingJoints = limitingJointsFrom(this.romEntries, plain.patterns);
+          const basic = suggestWarmup(info.exercises, { version });
+          const limitingJoints = limitingJointsFrom(this.romEntries, basic.patterns);
           return limitingJoints.length
             ? suggestWarmup(info.exercises, { version, limitingJoints })
-            : plain;
+            : basic;
         };
         this.warmup = { courte: build('courte'), complete: build('complete') };
       } catch (err) {
@@ -1371,7 +1372,7 @@ export function mobilityPage() {
         // Relu juste avant d'écrire (saisie arrivée par la synchro entre-temps).
         const current = normalizeRomEntries(await deps.storage.get(key));
         this.romEntries = appendRomEntry(current, entry);
-        await deps.storage.set(key, JSON.parse(JSON.stringify(this.romEntries)));
+        await deps.storage.set(key, plain(this.romEntries));
         this._resetForm();
         hapticSuccess();
         notify('success', 'Test enregistré.');
@@ -2129,7 +2130,7 @@ export function mobilityPage() {
         };
         const current = normalizeMobilityLog(await deps.storage.get(STORAGE_KEYS.MOBILITY_LOG));
         this.log = appendMobilityLog(current, entry);
-        await deps.storage.set(STORAGE_KEYS.MOBILITY_LOG, JSON.parse(JSON.stringify(this.log)));
+        await deps.storage.set(STORAGE_KEYS.MOBILITY_LOG, plain(this.log));
         this.saved = true;
         // « Mobilité 10 minutes » (Récup) cochée dès 8 min de routines dans la journée.
         if (mobilityDaySec(this.log, new Date(now)) >= RECUP_TASK_MIN * 60)

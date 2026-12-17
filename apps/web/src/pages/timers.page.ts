@@ -62,6 +62,7 @@ import {
 import { loadCustomExercises, saveCustomExercises } from '../lib/training/storage';
 import { notifyWriteFailed } from '../lib/write-errors';
 import { notify } from '../lib/notify';
+import { plain } from '../lib/plain';
 
 type Field = 'workSec' | 'restSec' | 'rounds' | 'warmupSec' | 'cooldownSec';
 interface FieldDef {
@@ -197,10 +198,7 @@ export function timersPage() {
     async _savePresets(): Promise<void> {
       try {
         const deps = await getDeps();
-        await deps.storage.set(
-          STORAGE_KEYS.TIMER_PRESETS,
-          JSON.parse(JSON.stringify(this.presets)),
-        );
+        await deps.storage.set(STORAGE_KEYS.TIMER_PRESETS, plain(this.presets));
       } catch (err) {
         notifyWriteFailed('tes préréglages de minuteur', err);
       }
