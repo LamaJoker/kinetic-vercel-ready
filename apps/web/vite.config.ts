@@ -68,7 +68,14 @@ export function compactHtml(source: string): string {
     previous = html;
     html = html.replace(/<!--[\s\S]*?-->/g, '');
   } while (html !== previous);
-  return html.replace(/\n[ \t]+/g, '\n').replace(/\n{2,}/g, '\n');
+  html = html.replace(/\n[ \t]+/g, '\n').replace(/\n{2,}/g, '\n');
+  // Sauts de ligne → espaces (−3 KiB gzip sur les gabarits : gzip retrouve mieux les
+  // classes répétées sur une seule ligne). Identique pour le navigateur, SAUF dans une
+  // valeur d'attribut (une expression Alpine sur plusieurs lignes peut compter sur le
+  // saut de ligne comme fin d'instruction), <pre> et <textarea> : laissés tels quels.
+  return html.replace(/(<(pre|textarea)\b[\s\S]*?<\/\2>)|("[^"]*")|\n/g, (m, keep, _t, attr) =>
+    keep || attr ? m : ' ',
+  );
 }
 
 /** Module qui télécharge un gabarit émis en fichier statique (voir ci-dessous). */
@@ -553,7 +560,16 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: true,
     sourcemap: false,
-    minify: 'esbuild',
+    minify: 'terser',
+    terserOptions: {
+      ecma: 2020,
+      module: true,
+      compress: {
+        passes: 2,
+        pure_funcs: ['console.log', 'console.debug', 'console.info', 'console.trace'],
+      },
+      format: { comments: false },
+    },
     cssMinify: true,
     cssCodeSplit: true,
     reportCompressedSize: true,

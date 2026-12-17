@@ -18,6 +18,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.64.0',
+    date: '2026-12-17',
+    items: [
+      'App plus légère : environ 13 Ko de moins à télécharger, démarrage un peu plus rapide, sans rien retirer.',
+      "Kinetic peut maintenant être servi par un site web gratuit : sur iPhone, Safari › Partager › Sur l'écran d'accueil, sans réinstaller tous les 7 jours.",
+      'Coulisses : de la marge pour les prochaines fonctions.',
+    ],
+  },
+  {
     version: '9.63.0',
     date: '2026-12-17',
     items: [

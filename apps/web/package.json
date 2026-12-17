@@ -1,6 +1,6 @@
 {
   "name": "@kinetic/web",
-  "version": "9.63.0",
+  "version": "9.64.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -48,6 +48,7 @@
     "autoprefixer": "^10.4.19",
     "postcss": "^8.5.15",
     "tailwindcss": "^3.4.4",
+    "terser": "^5.51.4",
     "typescript": "^5.5.0",
     "vite": "^6.0.0"
   }

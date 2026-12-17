@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { pageTemplate } from '../../apps/web/src/lib/page-template';
-import { pageTemplateModule } from '../../apps/web/vite.config';
+import { compactHtml, pageTemplateModule } from '../../apps/web/vite.config';
 
 function response(body: string, status = 200, type = 'text/plain; charset=utf-8'): Response {
   return new Response(body, { status, headers: { 'Content-Type': type } });
@@ -67,5 +67,25 @@ describe('page-template : gabarits de pages en fichiers statiques', () => {
     const code = pageTemplateModule('import.meta.ROLLUP_FILE_URL_ref1');
     expect(code).toMatch(/import \{ pageTemplate \} from ".*page-template\.ts";/);
     expect(code).toContain('export default pageTemplate(import.meta.ROLLUP_FILE_URL_ref1);');
+  });
+});
+
+describe('compactHtml', () => {
+  it('commentaires retirés, retraits supprimés, sauts de ligne en espaces', () => {
+    const src = '<div\n  class="a b"\n  x-show="on"\n>\n  <!-- note -->\n  <p>Repos</p>\n</div>\n';
+    expect(compactHtml(src)).toBe('<div class="a b" x-show="on" > <p>Repos</p> </div> ');
+  });
+
+  it('expression Alpine sur plusieurs lignes, <pre> et <textarea> : sauts de ligne gardés', () => {
+    const attr = "<p :class=\"on\n? 'k-on'\n: 'k-off'\">x</p>";
+    expect(compactHtml(attr)).toBe(attr);
+    const pre = '<pre class="whitespace-pre-wrap">a\nb</pre>\n<textarea>l1\nl2</textarea>';
+    expect(compactHtml(pre)).toBe(
+      '<pre class="whitespace-pre-wrap">a\nb</pre> <textarea>l1\nl2</textarea>',
+    );
+  });
+
+  it('commentaire imbriqué : ne survit pas', () => {
+    expect(compactHtml('<!<!---->-- x -->ok')).toBe('ok');
   });
 });

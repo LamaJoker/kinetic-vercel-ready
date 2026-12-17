@@ -134,9 +134,9 @@ Bilan : 63 constats, aucun non corrigé.
 8. ~~**(P3) Dette de structure**~~ : `seances()` géant (QA-11, v9.55.0), `UuidGenerator`
    dans deux pages (QA-12, v9.56.0), duplications (QA-14, v9.57.0) : corrigés. Détail
    dans `code-quality.md`.
-9. **(Budget)** JS initial 126,6 / 130 KiB, total JS 508,3 / 512 KiB (relevé en v9.61.0,
-   justification dans `scripts/check-bundle-size.mjs`), gabarits 126,8 / 127 KiB : peu de
-   marge sur les gabarits.
+9. **(Budget)** v9.64.0 : JS initial 123,3 / 130 KiB, total JS 499,4 / 512 KiB, gabarits
+   123,7 / 127 KiB (minification terser −10,2 KiB de JS, gabarits sur une ligne −3,1 KiB,
+   sans retirer de fonction). Marge rendue pour les prochaines fonctions.
 10. **(P3)** ~~Écritures « récents » de nutrition sans message (QA-08), cache
     `loadSessions` aveugle à une restauration (PERF-11)~~ : corrigés en v9.56.0. Restent
     les tables mortes conservées (PERF-12).
