@@ -18,6 +18,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.53.0',
+    date: '2026-12-17',
+    items: [
+      'Nouveau « Bilan 16 semaines » (Progression › Volume) : les exercices qui stagnent vraiment, selon ton ancienneté.',
+      'Kinetic compare les charges qu’il t’a proposées à ce que tu as soulevé, et dit si elles sont trop prudentes ou trop dures.',
+      'Par muscle : ajouter des séries, changer de variante ou en retirer, selon ton volume et tes progrès.',
+    ],
+  },
+  {
     version: '9.52.0',
     date: '2026-12-17',
     items: [

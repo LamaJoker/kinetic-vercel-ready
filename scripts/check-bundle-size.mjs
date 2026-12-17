@@ -237,7 +237,12 @@ export const BUDGETS = {
   // (demande de l'utilisateur : mesurer si les conseils du coach servent) : dépassement réel
   // de 0,6 KiB (500,6 KiB en local) — bilan des conseils (core coach-outcomes, dans le lot du
   // coach à la demande), carte Récupération et retour anonyme. Hors démarrage ; marge CI.
-  totalJsGzip: 504 * 1024,
+  // Puis relevé de 504 à 508 KiB (signalé à l'utilisateur avec la livraison) pour la v9.53.0
+  // (demande de l'utilisateur : fiabiliser les recommandations d'entraînement) : dépassement
+  // réel de 0,4 KiB (504,4 KiB en local) — bilan 16 semaines (core training-review, lot de
+  // Progression à la demande : stagnation durable, charges proposées rejouées, volume ×
+  // progrès). JS initial inchangé (126,1 KiB) ; marge pour l'écart CI.
+  totalJsGzip: 508 * 1024,
   // Gabarits de pages (.txt) : relevé de 100 à 120 KiB en décembre 2026 (accord explicite
   // de l'utilisateur) pour les pages Amis / Ami et la section « Amis et partage » du Profil
   // (~6,6 KiB gzip) ; téléchargés à l'affichage, hors démarrage. Avant : 98,6 / 100.

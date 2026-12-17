@@ -99,7 +99,7 @@ export interface LoadPlan {
   maxReps: number;
 }
 
-type CoachGoalKey = 'force' | 'hypertrophie' | 'endurance';
+export type CoachGoalKey = 'force' | 'hypertrophie' | 'endurance';
 
 const GOAL_RANGES: Record<CoachGoalKey, RepRange> = {
   force: { min: 3, max: 6 },

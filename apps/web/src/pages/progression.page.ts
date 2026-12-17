@@ -1,4 +1,10 @@
 ﻿import { loc } from '../lib/num';
+import {
+  buildTrainingReview,
+  readCoachGoalKey,
+  reviewRows,
+  type ReviewRow,
+} from '../lib/training-review';
 import { createDerivedCache, localDayKey } from '../lib/derived-cache';
 import { rawOf } from '../lib/reactive-raw';
 import {
@@ -255,6 +261,25 @@ export function progression() {
           days: WEEKLY_VOLUME_DAYS,
         });
         return weeklyVolumeReport(map, this.userGoal);
+      });
+    },
+
+    /**
+     * « Bilan 16 semaines » (lib/training-review) : niveau tiré de l'historique, charges
+     * proposées rejouées et comparées, stagnations durables, volume × progrès par muscle.
+     */
+    get reviewRows(): ReviewRow[] {
+      const goal = readCoachGoalKey();
+      return this._derive(`review:${this.userGoal ?? ''}:${goal}`, (sessions, exercises) => {
+        const review = buildTrainingReview({
+          sessions,
+          exercises,
+          templates: rawOf(this.templates),
+          volume: this.volumeReport.rows,
+          goal,
+          now: Date.now(),
+        });
+        return reviewRows(review, new Map(exercises.map((e) => [e.id, e.name])));
       });
     },
 

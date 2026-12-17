@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.52.0).
+> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.53.0).
 
 ## Livré de v9.28 à v9.37
 
@@ -165,6 +165,13 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
   nombres seulement) au retour « Une idée, un souci ? » pour régler les seuils avec les
   bêta-testeurs. Moins d'alertes : la ligne du coach n'apparaît sur l'accueil que si elle
   change quelque chose (`coachOnHome`). Historique du coach gardé 120 jours.
+- ✅ **v9.53.0 — Bilan d'entraînement 16 semaines** (Progression › Volume,
+  `training-review.domain.ts`) : niveau tiré de l'historique (débutant < 6 mois,
+  intermédiaire < 24, avancé) qui règle le seuil de stagnation durable (6, 8 ou 12 semaines
+  sans nouveau meilleur) ; charges proposées rejouées séance par séance (`planNextLoad`
+  avec l'historique d'avant) et comparées à la série de tête réelle (atteintes, dépassées,
+  manquées ; calibrage par exercice) ; volume par muscle confronté au progrès de ses
+  exercices (ajouter, varier, réduire, garder).
 
 ## À venir
 

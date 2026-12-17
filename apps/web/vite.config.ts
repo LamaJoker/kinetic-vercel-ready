@@ -385,6 +385,8 @@ export const LAZY_CORE_COMPANIONS: Record<string, string> = {
   'domain/feedback.domain': 'domain/goal-guide.domain',
   // séries par muscle et par semaine, plage visée (Progression › Volume) — avec la carte
   'domain/weekly-volume.domain': 'domain/muscle-map.domain',
+  // bilan 16 semaines : stagnation durable, charges proposées rejouées, volume × progrès
+  'domain/training-review.domain': 'domain/muscle-map.domain',
   // textes, étiquettes et lexique interdit du coach — avec son moteur
   'domain/coach-text.domain': 'domain/coach.domain',
   // bilan des conseils du coach (suivis ou non, séance suivante, forme du lendemain)

@@ -705,6 +705,16 @@
       </template>
     </section>
 
+    <!-- Bilan 16 semaines (training-review.domain) : lignes préparées dans le JS -->
+    <template x-if="reviewRows.length">
+      <section class="k-card mb-3" aria-labelledby="vol-review-title" data-training-review>
+        <h2 id="vol-review-title" class="k-card-title">Bilan 16 semaines</h2>
+        <template x-for="r in reviewRows" :key="r.k">
+          <p :class="r.c" x-text="$num.loc(r.t)"></p>
+        </template>
+      </section>
+    </template>
+
     <div class="k-card">
       <div class="min-w-0">
         <h2 class="k-card-title">Tonnage hebdomadaire</h2>

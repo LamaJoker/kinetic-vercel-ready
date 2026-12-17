@@ -76,6 +76,12 @@ test.describe('Objectif, volume par muscle, retours', () => {
     for (const zone of await rows.evaluateAll((els) => els.map((e) => e.getAttribute('data-zone'))))
       expect(['none', 'low', 'ok', 'high']).toContain(zone);
     await expect(section).toContainText(/\d+ dans la plage/);
+    // Bilan 16 semaines (v9.53.0) : 8 semaines de démo → niveau débutant tiré de l'historique.
+    const review = page.locator('[data-training-review]');
+    await expect(review).toBeVisible();
+    await expect(review).toContainText('Bilan 16 semaines');
+    await expect(review).toContainText(/^Débutant · \d+ mois de séances/m);
+    await expect(review).toContainText('Exercices qui stagnent durablement');
     expect(errors).toEqual([]);
   });
 
