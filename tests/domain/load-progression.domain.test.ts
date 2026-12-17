@@ -6,6 +6,7 @@ import {
   defaultIncrementKg,
   isLowerBodyLift,
   preferSessionType,
+  usualGapDays,
   type ProgressionContext,
   type ProgressionSessionInput,
 } from '@kinetic/core';
@@ -576,6 +577,30 @@ describe('planNextLoad : reprise après une pause', () => {
     const plan = planNextLoad(ctx(sessions, { now: at(18) }));
     expect(plan.weightKg).toBe(90);
     expect(plan.action).toBe('hold');
+  });
+
+  it('rythme habituel de 10 jours (rotation 6 séances, 4 jours/semaine) : pas une pause', () => {
+    const rotation = [1, 11, 21].map((d) => session([s(100, 10, 8), s(100, 10, 8)], d));
+    expect(usualGapDays(rotation.map((x) => x.startedAt))).toBe(10);
+    const plan = planNextLoad(ctx(rotation, { now: at(31) }));
+    expect(plan.action).not.toBe('comeback');
+    expect(plan.weightKg).toBe(100);
+    // Une semaine de plus que d'habitude (17 jours) : là, c'est une reprise.
+    const late = planNextLoad(ctx(rotation, { now: Date.parse('2027-01-07T18:00:00Z') }));
+    expect(late.action).toBe('comeback');
+    expect(late.weightKg).toBe(90);
+  });
+
+  it('exercice hebdomadaire : 10 jours = pas encore une pause, 14 jours = reprise', () => {
+    const weekly = [1, 8, 15].map((d) => session([s(100, 10, 8)], d));
+    expect(planNextLoad(ctx(weekly, { now: at(25) })).action).not.toBe('comeback');
+    expect(planNextLoad(ctx(weekly, { now: at(29) })).action).toBe('comeback');
+  });
+
+  it('usualGapDays : médiane des 6 derniers écarts, null sous 2 écarts', () => {
+    expect(usualGapDays([at(1), at(8)])).toBeNull();
+    expect(usualGapDays([at(1), at(4), at(11), at(14)])).toBe(3);
+    expect(usualGapDays([at(1), at(4), at(11), at(14), at(21)])).toBe(5);
   });
 
   it('allègement volontaire sans pause : pas de retour forcé', () => {

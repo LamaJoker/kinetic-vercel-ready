@@ -155,6 +155,37 @@ const ADD_LOAD_MAX_RPE = 9;
 /** Reprise : à partir de 10 jours sans l'exercice, −10 % ; à partir de 28 jours, −15 %. */
 export const COMEBACK_MIN_DAYS = 10;
 export const COMEBACK_LONG_DAYS = 28;
+/**
+ * … et au moins une semaine de plus que l'écart HABITUEL entre deux passages de
+ * l'exercice : en rotation sur 6 séances à 4 jours par semaine, revoir le même
+ * exercice tous les 10 jours est le rythme normal, pas une pause.
+ */
+export const COMEBACK_EXTRA_DAYS = 7;
+
+/**
+ * Écart habituel (jours, médiane) entre deux passages de l'exercice, sur les
+ * 6 derniers écarts ; null sous 2 écarts (pas assez d'historique).
+ */
+export function usualGapDays(startedAts: readonly string[]): number | null {
+  const gaps: number[] = [];
+  for (let i = 1; i < startedAts.length; i++) {
+    const d = daysBetween(startedAts[i - 1]!, startedAts[i]!);
+    if (d !== null) gaps.push(d);
+  }
+  const last = gaps.slice(-6).sort((a, b) => a - b);
+  if (last.length < 2) return null;
+  const mid = last.length >> 1;
+  return last.length % 2 ? last[mid]! : (last[mid - 1]! + last[mid]!) / 2;
+}
+
+/** Écart assez long pour parler de pause, vu le rythme habituel. */
+function isPause(days: number | null, usual: number | null): days is number {
+  return (
+    days !== null &&
+    days >= COMEBACK_MIN_DAYS &&
+    (usual === null || days >= usual + COMEBACK_EXTRA_DAYS)
+  );
+}
 const MONTHS = [
   'janv.',
   'févr.',
@@ -469,7 +500,8 @@ function comebackPlan(ctx: ProgressionContext, c: ComebackInput): LoadPlan | nul
   // 10. Plus léger après 10 jours sans l'exercice.
   const last = all.at(-1) ?? ref;
   const days = daysBetween(last.session.startedAt, ctx.now);
-  if (days !== null && days >= COMEBACK_MIN_DAYS) {
+  const usual = usualGapDays(all.map((r) => r.session.startedAt));
+  if (isPause(days, usual)) {
     const cut = days >= COMEBACK_LONG_DAYS ? 0.15 : 0.1;
     let w = roundStep(refKg * (1 - cut), step);
     if (w >= refKg) w = refKg - step;
@@ -488,9 +520,9 @@ function comebackPlan(ctx: ProgressionContext, c: ComebackInput): LoadPlan | nul
   if (prev && out.weightKg < prev.head.weightKg && !failed(ref, range)) {
     const gap = daysBetween(prev.session.startedAt, ref.session.startedAt);
     const sincePrev = daysBetween(ref.session.startedAt, ctx.now);
+    const before = all.slice(0, all.indexOf(prev) + 1).map((r) => r.session.startedAt);
     if (
-      gap !== null &&
-      gap >= COMEBACK_MIN_DAYS &&
+      isPause(gap, usualGapDays(before)) &&
       (sincePrev === null || sincePrev < COMEBACK_MIN_DAYS) &&
       refKg >= prev.head.weightKg * (1 - 0.15) - 1e-9
     ) {

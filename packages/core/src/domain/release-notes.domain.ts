@@ -18,6 +18,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.62.1',
+    date: '2026-12-17',
+    items: [
+      'Coach : plus de −10 % « reprise après une pause » quand tu suis simplement ta rotation (exercice revu tous les 10 jours environ).',
+      "La reprise allégée se déclenche quand l'écart dépasse d'au moins une semaine ton rythme habituel sur l'exercice (et toujours 10 jours minimum).",
+      "Sans historique suffisant (moins de 3 séances), la règle reste celle d'avant : 10 jours.",
+    ],
+  },
+  {
     version: '9.62.0',
     date: '2026-12-17',
     items: [

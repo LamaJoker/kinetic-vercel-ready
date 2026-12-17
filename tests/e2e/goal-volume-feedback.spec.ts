@@ -83,13 +83,20 @@ test.describe('Objectif, volume par muscle, retours', () => {
     await expect(review).toContainText(/^Débutant · \d+ mois de séances/m);
     await expect(review).toContainText('Exercices qui stagnent durablement');
     // Bilan actionnable (v9.59.0) : biceps sous-entraîné → +1 série dans le modèle, annulable.
-    const action = review.locator('[data-review-action]').first();
-    await expect(action).toHaveText('+1 série : Curl haltères dans « Pull A » (3 → 4)');
+    // Les autres pistes (variante d'un exercice qui stagne…) dépendent du jour de la semaine
+    // (la démo suit le calendrier) : on cible l'action par son texte, pas par sa position.
+    const actions = review.locator('[data-review-action]');
+    const before = await actions.count();
+    const action = actions.filter({
+      hasText: /^\+1 série : Curl haltères dans « Pull A » \(3 → 4\)$/,
+    });
+    await expect(action).toHaveCount(1);
     await action.click();
     await expect(review).toContainText('Série ajoutée au modèle');
-    await expect(review.locator('[data-review-action]')).toHaveCount(0);
+    await expect(action).toHaveCount(0);
     await review.getByRole('button', { name: 'Annuler' }).click();
-    await expect(review.locator('[data-review-action]')).toHaveCount(1);
+    await expect(action).toHaveCount(1);
+    await expect(actions).toHaveCount(before);
     expect(errors).toEqual([]);
   });
 
