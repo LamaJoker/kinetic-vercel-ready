@@ -66,7 +66,8 @@ Lance ces deux requêtes. **Les deux doivent répondre « No rows returned ».**
 ```sql
 -- Contraintes non validées (des lignes anciennes ne respectent pas une règle)
 select conrelid::regclass as table_concernee, conname
-from pg_constraint where not convalidated;
+from pg_constraint
+where not convalidated and connamespace = 'public'::regnamespace;
 ```
 
 ```sql
@@ -75,7 +76,9 @@ select relname from pg_class
 where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity;
 ```
 
-Si l'une renvoie des lignes, envoie-les-moi avant d'aller plus loin.
+Si l'une renvoie des lignes, envoie-les-moi avant d'aller plus loin. Les tables des schémas
+internes de Supabase (`realtime`, `auth`, `storage`…) ne sont pas concernées : la première
+requête ne regarde que le schéma `public`.
 
 Puis, si pg_cron est actif :
 

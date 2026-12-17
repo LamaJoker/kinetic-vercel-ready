@@ -84,7 +84,7 @@ existantes les respectent ; sinon un `NOTICE` est émis et la contrainte s'appli
 `profiles_email_len`, `daily_logs_bounds`, `daily_logs_metadata_size`,
 `push_subscriptions_endpoint_known`, `push_subscriptions_keys_len`,
 `ai_coach_usage_prompt_chars`. Vérifier après déploiement :
-`select conname from pg_constraint where not convalidated;` (doit être vide).
+`select conname from pg_constraint where not convalidated and connamespace = 'public'::regnamespace;` (doit être vide).
 
 ## 4. Tables mortes
 
@@ -320,7 +320,7 @@ Version pas-à-pas pour l'exploitant : [`docs/ops/MISE-EN-PRODUCTION.md`](../ops
    refuse de s'appliquer si 010 est absente ou si le rôle n'a pas `BYPASSRLS`.
 3. Contrôles après application (SQL Editor) :
    - aucun `WARNING` « n'a pas la RLS activée » dans la sortie ;
-   - `select conname from pg_constraint where not convalidated;` → vide (sinon nettoyer les
+   - `select conname from pg_constraint where not convalidated and connamespace = 'public'::regnamespace;` → vide (sinon nettoyer les
      lignes non conformes puis `alter table … validate constraint …`) ;
    - `select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity;` → vide.
 4. **Purges** : si `pg_cron` est activé (Dashboard → Database → Extensions), 010 et 011 ont
