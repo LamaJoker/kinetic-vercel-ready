@@ -18,6 +18,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.56.0',
+    date: '2026-12-17',
+    items: [
+      'Téléphone plein pendant une séance ? Un encart montre la place prise, les photos à exporter et propose un nettoyage sans risque.',
+      'Si tes aliments récents ne peuvent pas être enregistrés, un message te prévient (une seule fois).',
+      'Après une restauration de sauvegarde, l’historique des séances affiché est toujours à jour.',
+    ],
+  },
+  {
     version: '9.55.0',
     date: '2026-12-17',
     items: [

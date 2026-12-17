@@ -312,6 +312,8 @@ Risques résiduels (non corrigeables par le code seul) :
 
 ## 5. Mise en production (étapes manuelles)
 
+Version pas-à-pas pour l'exploitant : [`docs/ops/MISE-EN-PRODUCTION.md`](../ops/MISE-EN-PRODUCTION.md).
+
 1. **Sauvegarde** (Dashboard → Database → Backups) avant toute migration.
 2. Appliquer **dans l'ordre** `010_sync_reliability.sql` puis `011_security_hardening.sql`
    (`supabase db push`, ou SQL Editor en rôle `postgres`, une migration par exécution). 011

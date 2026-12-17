@@ -1,7 +1,6 @@
 import {
   openLegacyFallbackStorage,
   SystemClock,
-  UuidGenerator,
   ToastNotifier,
   SyncedStorage,
   SupabaseSyncRemote,
@@ -18,6 +17,7 @@ import { afterFirstRender } from './lib/performance';
 import { handleStorageUnresponsive } from './lib/storage-unresponsive';
 import { notify } from './lib/notify';
 import { deviceOwnerId } from './lib/device-account';
+import { appIdGen } from './ids';
 
 export type { AppDeps } from './deps.factory';
 
@@ -69,7 +69,7 @@ const manager = createDepsManager({
   fallbackMarks,
   onStorageUnresponsive: () => void handleStorageUnresponsive(),
   createClock: () => new SystemClock(),
-  createIdGen: () => new UuidGenerator(),
+  createIdGen: () => appIdGen,
   createNotifier: () => new ToastNotifier(),
   createNoopDailyLogSync: () => new NoopDailyLogSync(),
   createDailyLogSync: (owner) => new SupabaseDailyLogSync(supabase!, owner, sessionUserId),

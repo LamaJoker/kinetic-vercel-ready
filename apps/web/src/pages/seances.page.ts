@@ -73,6 +73,7 @@ import {
   type ActiveSessionSnapshot,
   type ActiveSessionWriter,
   announceActiveSession,
+  ACTIVE_SESSION_EVENTS,
   createActiveSessionWriter,
   isActiveSessionStale,
   loadActiveSession,
@@ -83,6 +84,7 @@ import {
   formatActiveAge,
 } from '../lib/training/active-session';
 import { notify } from '../lib/notify';
+import { freeSafeSpace, isQuotaError, spaceLines, spaceReport } from '../lib/storage-space';
 import { coachAdaptSlice } from './seances/coach-adapt';
 import { contextMenuSlice } from './seances/context-menu';
 import { draftSteppersSlice } from './seances/draft-steppers';
@@ -132,6 +134,15 @@ export type { ExerciseGroup, AdaptChoice } from './seances/shared';
 
 /** Composant de la page : l’état et le cœur ici, les méthodes par thème dans ./seances/. */
 export type SeancesPage = ReturnType<typeof seances>;
+
+/** Rapport vide : quand le stockage ne répond même plus en lecture. */
+const EMPTY_SPACE = {
+  usedBytes: null,
+  quotaBytes: null,
+  percent: null,
+  photoCount: 0,
+  photoBytes: null,
+};
 
 export function seances() {
   /**
@@ -251,6 +262,8 @@ export function seances() {
     resumePrompt: null as ActiveSessionSnapshot | null,
     confirmAbandon: false,
     _activeWriter: null as ActiveSessionWriter | null,
+    /** Stockage plein (F9q) : encart avec ce qui occupe l'appareil ; null = masqué. */
+    space: null as { lines: string[]; done: string; busy: boolean } | null,
     /** Coupé au démontage : stopRest() du destroy ne doit pas effacer le repos enregistré. */
     _persistOff: false,
     /** Page quittée (destroy) : la fin d'un init() encore en cours ne doit plus rien brancher. */
@@ -592,10 +605,24 @@ export function seances() {
      */
     _watchActiveSession(): void {
       if (this._activeWriter || typeof window === 'undefined') return;
-      this._activeWriter = createActiveSessionWriter(async (snap) => {
-        const deps = await getDeps();
-        await writeActiveSession(deps.storage, snap);
-      });
+      this._activeWriter = createActiveSessionWriter(
+        async (snap) => {
+          const deps = await getDeps();
+          await writeActiveSession(deps.storage, snap);
+        },
+        undefined,
+        undefined,
+        {
+          onFailure: (err, consecutive) => {
+            ACTIVE_SESSION_EVENTS.onFailure(err, consecutive);
+            if (consecutive === 1 && isQuotaError(err)) void this._openSpace();
+          },
+          onRecovered: () => {
+            ACTIVE_SESSION_EVENTS.onRecovered();
+            this.space = null;
+          },
+        },
+      );
       const persist = (): void => this._persistActive();
       this.$watch?.('currentSession', persist);
       this.$watch?.('restEndsAtMs', persist);
@@ -1341,7 +1368,8 @@ export function seances() {
       } catch (err) {
         console.error('[seances] save failed:', err);
         const name = err instanceof Error ? err.name : 'Error';
-        const isQuota = /Quota/i.test(name) || /Quota/i.test((err as Error)?.message ?? '');
+        const isQuota = isQuotaError(err);
+        if (isQuota) void this._openSpace();
         const message = isQuota
           ? 'Stockage plein : séance pas encore enregistrée. Garde l’app ouverte, libère de l’espace sur le téléphone (photos, apps) puis réessaie.'
           : `Échec de sauvegarde (${name}). Réessaie ou recharge la page.`;
@@ -1349,6 +1377,41 @@ export function seances() {
       } finally {
         this.savingSession = false;
       }
+    },
+
+    /** Stockage plein : affiche ce qui occupe l'appareil (sans quitter la séance). */
+    async _openSpace(): Promise<void> {
+      try {
+        const deps = await getDeps();
+        const lines = spaceLines(await spaceReport(deps.storage));
+        this.space = { lines, done: this.space?.done ?? '', busy: false };
+      } catch {
+        this.space = { lines: spaceLines(EMPTY_SPACE), done: '', busy: false };
+      }
+    },
+
+    /** « Nettoyer sans risque » : anciennes données journalières, puis nouvel essai. */
+    async freeSpace(): Promise<void> {
+      if (!this.space || this.space.busy) return;
+      this.space = { ...this.space, busy: true };
+      let done: string;
+      try {
+        const deps = await getDeps();
+        const removed = await freeSafeSpace(deps.storage);
+        done =
+          removed > 0
+            ? `${removed} ancienne${removed > 1 ? 's' : ''} donnée${removed > 1 ? 's' : ''} retirée${removed > 1 ? 's' : ''}. Réessaie d’enregistrer.`
+            : 'Rien à retirer sans risque : libère de l’espace sur le téléphone.';
+      } catch {
+        done = 'Nettoyage impossible pour l’instant.';
+      }
+      if (!this.space) return;
+      this.space = { ...this.space, done, busy: false };
+      this._persistActive();
+    },
+
+    closeSpace(): void {
+      this.space = null;
     },
 
     async saveTemplateFromCurrent(): Promise<void> {

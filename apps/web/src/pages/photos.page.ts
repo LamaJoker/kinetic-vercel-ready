@@ -20,7 +20,7 @@ import {
   NO_POSE,
   type BodyWeightPoint,
 } from '@kinetic/core';
-import { UuidGenerator } from '@kinetic/adapters-web';
+import { newId } from '../ids';
 import { getDeps } from '../deps';
 import {
   loadPhotos,
@@ -42,8 +42,8 @@ import {
 import { hapticLight, hapticSuccess, hapticTap } from '../lib/haptics';
 import { notifyWriteFailed } from '../lib/write-errors';
 import { notify } from '../lib/notify';
-
-const _idGen = new UuidGenerator();
+// Stockage plein : inutile de compresser les photos suivantes.
+import { isQuotaError } from '../lib/storage-space';
 
 type PhotoUrlState = 'pending' | 'resolved' | 'failed';
 
@@ -98,15 +98,6 @@ function weightValue(text: string): number | null {
 
 function weightText(kg: number | null | undefined): string {
   return typeof kg === 'number' && kg > 0 ? String(Math.round(kg * 10) / 10) : '';
-}
-
-/** Stockage plein : inutile de compresser les photos suivantes. */
-function isQuotaError(err: unknown): boolean {
-  const e = err as { name?: unknown; message?: unknown } | null;
-  return (
-    !!e &&
-    (e.name === 'QuotaExceededError' || (typeof e.message === 'string' && /quota/i.test(e.message)))
-  );
 }
 
 function inputValue(ev: Event): string {
@@ -520,7 +511,7 @@ export function photosPage() {
         );
         this._clearDrafts();
         this.drafts = sorted.map(({ file, takenAt }, i) => {
-          const id = _idGen.newId();
+          const id = newId();
           files.set(id, file);
           return {
             id,

@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.55.0).
+> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.56.0).
 
 ## Livré de v9.28 à v9.37
 
@@ -178,6 +178,10 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
 - ✅ **v9.55.0 — Page Séances découpée** (QA-11) : `seances.page.ts` passe de 4 593 à
   moins de 1 800 lignes ; 13 tranches thématiques `pages/seances/*.ts` (interface
   `this: SeancesPage`), méthodes et gabarit inchangés ; garde-fou `seances-slices.test.ts`.
+- ✅ **v9.56.0 — Stockage plein guidé et fiabilité** (F9q, QA-08, QA-12, PERF-11) : encart
+  « Stockage plein » dans Séances (place occupée, photos à exporter, nettoyage sans
+  risque) ; échec des « récents » de nutrition signalé ; ids des pages via `ids.ts` ;
+  cache des séances invalidé par la restauration ; guide `docs/ops/MISE-EN-PRODUCTION.md`.
 
 ## À venir
 

@@ -394,6 +394,8 @@ export function nutrition() {
 
     // ── Bibliothèque : récents, favoris, recettes, réglages ──────────────────
     recents: [] as RecentFood[],
+    /** QA-08 : échec d’écriture des « récents » déjà signalé pendant cette visite. */
+    _recentsWarned: false,
     favorites: [] as FavoriteFood[],
     /** Onglet Favoris : aussi ceux des autres repas. */
     showAllFavs: false,
@@ -990,7 +992,14 @@ export function nutrition() {
         const { storage } = await getDeps();
         await storage.set(STORAGE_KEYS.NUTRITION_RECENTS, plain(this.recents));
       } catch (err) {
-        console.warn('[nutrition] recents save failed:', err);
+        // QA-08 : signalé une seule fois par visite — l'ajout lui-même a réussi (son toast
+        // est déjà affiché), inutile de doubler le message à chaque aliment.
+        if (this._recentsWarned) {
+          console.warn('[nutrition] recents save failed:', err);
+          return;
+        }
+        this._recentsWarned = true;
+        notifyWriteFailed('tes aliments récents', err);
       }
     },
 

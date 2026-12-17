@@ -37,9 +37,9 @@ synchro, core) est mesurée, elle.
 - **Pages qui importent encore `@kinetic/adapters-web`** (listées dans `eslint.config.js`) :
   - `auth-callback.page.ts` et `profile.page.ts` : client d'authentification (échange du
     code OAuth, déconnexion, suppression du compte). C'est voulu.
-  - `seances/shared.ts` (page Séances) et `photos.page.ts` : `new UuidGenerator()`. À
-    remplacer par `(await getDeps()).idGen`, comme `timers.page.ts`, puis retirer ces deux
-    fichiers de la liste d'exceptions ESLint.
+  - Les ids des pages Séances et Photos passent par `apps/web/src/ids.ts` (`newId()`), le
+    même générateur que `getDeps().idGen` : plus d'import d'adaptateur dans ces pages
+    (QA-12, corrigé en v9.56.0).
 - **`HybridStorage`** (packages/adapter-web/src/supabase) : l'app ne s'en sert plus
   (remplacé par `SyncedStorage`). Il est gardé parce que les tests de migration
   (`sync-scenarios`, `sync-compat-migration`) s'en servent pour reproduire les données

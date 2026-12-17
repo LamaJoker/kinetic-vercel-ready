@@ -304,6 +304,41 @@ describe('QA-09 : double appui sur « Terminer »', () => {
     await page.saveCurrentSession();
     expect(page.currentSession).toBeNull();
   });
+
+  it('F9q : stockage plein → encart « Stockage plein », nettoyage sans risque, fermeture', async () => {
+    failingKeys.add(STORAGE_KEYS.TRAINING_SESSION('now'));
+    const old = `${STORAGE_KEYS.XP_EARNED_PREFIX}2020-01-01`;
+    store.set(old, 5);
+    const page: Page = seances();
+    page.sessions = [];
+    page.currentSession = currentSession();
+    await page.saveCurrentSession();
+    await vi.waitFor(() => expect(page.space).not.toBeNull());
+    expect(page.space!.lines.at(-1)).toMatch(/Libérer de l’espace sur le téléphone/);
+    await page.freeSpace();
+    expect(store.has(old)).toBe(false);
+    expect(page.space!.done).toBe('1 ancienne donnée retirée. Réessaie d’enregistrer.');
+    expect(page.space!.busy).toBe(false);
+    await page.freeSpace();
+    expect(page.space!.done).toMatch(/^Rien à retirer sans risque/);
+    page.closeSpace();
+    expect(page.space).toBeNull();
+    expect(page.currentSession).not.toBeNull(); // la séance n'est jamais perdue
+  });
+
+  it('autre échec que le stockage plein : pas d’encart', async () => {
+    failingKeys.add(STORAGE_KEYS.TRAINING_SESSION('now'));
+    const page: Page = seances();
+    page.sessions = [];
+    page.currentSession = currentSession();
+    const getDeps = vi.mocked((await import('../../apps/web/src/deps.js')).getDeps);
+    getDeps.mockImplementationOnce(async () => {
+      throw new Error('UnknownError');
+    });
+    await page.saveCurrentSession();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(page.space).toBeNull();
+  });
 });
 
 describe('QA-08 (Séances) : écriture en échec signalée et annulée', () => {

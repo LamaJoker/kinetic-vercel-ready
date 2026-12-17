@@ -20,6 +20,7 @@ import {
 import type { StoragePort } from '@kinetic/core';
 import { LOCAL_SCHEMA_VERSION } from './schema-version';
 import { journalWrites, undoJournal, type JournalEntry } from './write-journal';
+import { invalidateSessionsCache } from './training/storage';
 
 const SKIP_KEYS = new Set<string>([
   STORAGE_KEYS.SYNC_LAST_AT,
@@ -256,6 +257,9 @@ export async function restoreBackup(
   } catch (err) {
     await undoJournal(storage, journal.entries());
     throw err;
+  } finally {
+    // PERF-11 : la fusion réécrit des séances existantes sans changer leurs clés.
+    invalidateSessionsCache(storage);
   }
   return count;
 }
@@ -275,7 +279,11 @@ export async function lastRestoreUndo(
 export async function undoLastRestore(storage: StoragePort): Promise<number> {
   const undo = readUndo(await storage.get<unknown>(STORAGE_KEYS.BACKUP_RESTORE_UNDO));
   if (!undo) return 0;
-  await undoJournal(storage, undo.entries);
+  try {
+    await undoJournal(storage, undo.entries);
+  } finally {
+    invalidateSessionsCache(storage); // PERF-11 : contenus de séances remis à l'identique
+  }
   await storage.remove(STORAGE_KEYS.BACKUP_RESTORE_UNDO);
   return undo.entries.length;
 }

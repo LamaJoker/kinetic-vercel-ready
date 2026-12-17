@@ -111,5 +111,9 @@ describe('ESLint : imports interdits', () => {
     expect(await restricted('apps/web/src/pages/timers.page.ts', code)).toHaveLength(1);
     expect(await restricted('apps/web/src/pages/nouvelle.page.ts', code)).toHaveLength(1);
     expect(await restricted('apps/web/src/pages/auth-callback.page.ts', code)).toHaveLength(0);
+    // QA-12 : Séances (et ses tranches) et Photos passent par ids.ts, plus d'exception.
+    expect(await restricted('apps/web/src/pages/seances/shared.ts', code)).toHaveLength(1);
+    expect(await restricted('apps/web/src/pages/photos.page.ts', code)).toHaveLength(1);
+    expect(await restricted('apps/web/src/pages/seances.page.ts', code)).toHaveLength(1);
   });
 });

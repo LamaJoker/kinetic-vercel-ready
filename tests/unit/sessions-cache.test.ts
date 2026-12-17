@@ -135,3 +135,24 @@ describe('loadSessions : cache (PERF-11)', () => {
     expect(syncTouchesSessions([STORAGE_KEYS.XP, STORAGE_KEYS.STREAK])).toBe(false);
   });
 });
+
+describe('loadSessions : restauration de sauvegarde (PERF-11)', () => {
+  it('séance réécrite par la fusion puis remise par « Annuler » : jamais périmée', async () => {
+    const { restoreBackup, undoLastRestore } = await import('../../apps/web/src/lib/backup.js');
+    const key = `${STORAGE_KEYS.TRAINING_SESSION_PREFIX}s3`;
+    expect(
+      (await loadSessions(storage)).find((s) => s.id === 's3')?.entries[0]?.sets[0]?.weightKg,
+    ).toBe(60);
+
+    // Même clé, contenu différent : la liste des clés ne change pas.
+    await restoreBackup(storage, { sessions: [{}] }, async (j) => {
+      await j.set(key, session('s3', 3, 100));
+    });
+    const weight = async (): Promise<number | undefined> =>
+      (await loadSessions(storage)).find((s) => s.id === 's3')?.entries[0]?.sets[0]?.weightKg;
+    expect(await weight()).toBe(100);
+
+    await undoLastRestore(storage);
+    expect(await weight()).toBe(60);
+  });
+});

@@ -82,6 +82,8 @@ Créer un projet sur [supabase.com](https://supabase.com). Récupérer URL + ano
 
 ### 2. Migrations (ordre strict)
 
+> Base déjà en production : suivre le guide pas-à-pas [`docs/ops/MISE-EN-PRODUCTION.md`](docs/ops/MISE-EN-PRODUCTION.md) (diagnostic, sauvegarde, migrations manquantes, contrôles, fonctions Edge).
+
 Via CLI :
 
 ```bash

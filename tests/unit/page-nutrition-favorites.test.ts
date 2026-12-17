@@ -121,3 +121,25 @@ describe('favoris par repas', () => {
     expect(p.showAllFavs).toBe(false);
   });
 });
+
+describe('QA-08 — « récents » de nutrition', () => {
+  it('échec d’écriture des récents : signalé une seule fois par visite', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    storageSet.mockImplementation(async (key: unknown) => {
+      if (key === STORAGE_KEYS.NUTRITION_RECENTS)
+        throw new DOMException('full', 'QuotaExceededError');
+    });
+    const p = page('Déjeuner');
+    await p._remember({ food: skyr, grams: 150 });
+    await p._remember({ food: oil, grams: 10 });
+    // notifyWriteFailed (journal + toast) une seule fois, puis simple avertissement console.
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(String(error.mock.calls[0]?.[0])).toContain('tes aliments récents');
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(p.recents.map((r) => r.food.name)).toEqual(['Huile d’olive', 'Skyr']);
+    storageSet.mockImplementation(async () => {});
+    error.mockRestore();
+    warn.mockRestore();
+  });
+});

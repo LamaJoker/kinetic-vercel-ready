@@ -224,7 +224,8 @@ function notifyActiveSession(kind: 'error' | 'success', message: string): void {
   );
 }
 
-const DEFAULT_EVENTS: Required<ActiveSessionWriterEvents> = {
+/** Réactions par défaut (messages) : reprises par une page qui ajoute les siennes. */
+export const ACTIVE_SESSION_EVENTS: Required<ActiveSessionWriterEvents> = {
   onFailure: (_err, consecutive) => {
     if (consecutive === 1 || consecutive % REWARN_EVERY === 0) {
       notifyActiveSession('error', ACTIVE_SESSION_UNSAVED_MESSAGE);
@@ -251,7 +252,7 @@ export function createActiveSessionWriter(
     set: (fn, ms) => setTimeout(fn, ms),
     clear: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
   },
-  events: ActiveSessionWriterEvents = DEFAULT_EVENTS,
+  events: ActiveSessionWriterEvents = ACTIVE_SESSION_EVENTS,
 ): ActiveSessionWriter {
   let handle: unknown = null;
   let queued: { snap: ActiveSessionSnapshot | null } | null = null;

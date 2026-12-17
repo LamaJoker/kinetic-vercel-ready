@@ -18,7 +18,7 @@ import {
   type SetEntry,
   type WorkoutSession,
 } from '../../lib/training/types';
-import { UuidGenerator } from '@kinetic/adapters-web';
+import { newId } from '../../ids';
 export type Draft = {
   reps: number;
   weightKg: number;
@@ -37,10 +37,7 @@ export interface ExerciseGroup {
   exercises: Exercise[];
 }
 
-export const _idGen = new UuidGenerator();
-export function newId(): string {
-  return _idGen.newId();
-}
+export { newId };
 export function nowIso(): string {
   return new Date().toISOString();
 }

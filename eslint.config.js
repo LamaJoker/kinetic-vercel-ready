@@ -95,18 +95,12 @@ export default [
       ],
     },
   },
-  // Les pages passent par getDeps() (idGen, storage, clock…) au lieu d'instancier
-  // les adaptateurs. Exceptions : auth-callback et profile (client d'authentification :
-  // échange du code OAuth, déconnexion, suppression du compte) ; seances (seances/shared.ts)
-  // et photos (UuidGenerator, à migrer vers deps.idGen).
+  // Les pages passent par getDeps() (storage, clock…) ou ids.ts (identifiants) au lieu
+  // d'instancier les adaptateurs. Exceptions : auth-callback et profile (client
+  // d'authentification : échange du code OAuth, déconnexion, suppression du compte).
   {
     files: ['apps/web/src/pages/**/*.ts'],
-    ignores: [
-      'apps/web/src/pages/auth-callback.page.ts',
-      'apps/web/src/pages/profile.page.ts',
-      'apps/web/src/pages/seances/shared.ts',
-      'apps/web/src/pages/photos.page.ts',
-    ],
+    ignores: ['apps/web/src/pages/auth-callback.page.ts', 'apps/web/src/pages/profile.page.ts'],
     rules: {
       'no-restricted-imports': [
         'error',

@@ -443,6 +443,9 @@ export const FRIENDS_MODULES = [
 export const STARTUP_SHARED_LIBS = [
   'apps/web/src/lib/schema-version',
   'apps/web/src/lib/write-journal',
+  'apps/web/src/ids', // générateur d'ids partagé : deps (démarrage) + pages Photos / Séances
+  'apps/web/src/lib/storage-maintenance', // nettoyage au démarrage + encart « Stockage plein »
+  'apps/web/src/lib/storage-space',
 ];
 export const LAZY_TRAINING_MODULES = [
   'training/import', // import Strong / Hevy (Profil)
