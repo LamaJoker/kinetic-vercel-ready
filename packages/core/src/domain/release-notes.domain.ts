@@ -18,6 +18,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.52.0',
+    date: '2026-12-17',
+    items: [
+      'Le coach fait son bilan (Récup › Lecture croisée) : conseils suivis ou non, et comment s’est passée la séance d’après.',
+      'Moins d’alertes : la ligne du coach n’apparaît sur l’accueil que quand elle propose quelque chose.',
+      '« Une idée, un souci ? » peut joindre ce bilan, sans date ni exercice, pour aider à régler le coach.',
+    ],
+  },
+  {
     version: '9.51.0',
     date: '2026-12-17',
     items: [

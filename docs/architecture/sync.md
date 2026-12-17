@@ -738,7 +738,8 @@ nouvelle (mêmes clés, mêmes stratégies) :
   d'avant l'ignore et le garde (la séance est écrite entière), l'export JSON le recopie tel quel.
 - `FORM_LIGHTEN` (`localStorage`, non synchronisé) : `{ sessionId, choice, from }` ; l'ancien
   `{ sessionId, choice: 'apply' | 'keep' }` est relu `alleger_10` / `normal`.
-  `COACH_HISTORY` : niveaux des 30 derniers jours, pour la phrase de persistance
+  `COACH_HISTORY` : niveaux des 30 derniers jours (120 depuis v9.52.0, pour le bilan des
+  conseils `coach-outcomes` sur 90 jours ; ~6 Ko), pour la phrase de persistance
   (`localStorage` non synchronisé au lot 2, synchronisé depuis le lot 3, ci-dessous).
 
 **Coach transversal (lot 3, accueil et Récupération, v9.36.0).** Une clé déplacée, une règle de

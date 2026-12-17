@@ -288,7 +288,8 @@ export const COACH_RULES = {
   proDays: 10,
   proWindowDays: 14,
   proFamilies: 2,
-  historyKeepDays: 30,
+  /** 120 jours : de quoi faire le bilan des conseils (coach-outcomes, 90 jours lus). */
+  historyKeepDays: 120,
 } as const;
 
 /** Bornes de lecture de HEALTH_DAYS (mêmes valeurs que HEALTH_LIMITS : test d'égalité). */
@@ -1418,6 +1419,16 @@ export function coachWhy(s: Synthese): CoachWhy {
 /** Phrase courte sous le titre (ligne de l'accueil, carte « Lecture croisée »). */
 export function coachCourt(s: Synthese): string {
   return s.niveau === 'insuffisant' ? COURT.insuffisant(s.manque) : COURT[s.niveau];
+}
+
+/**
+ * Ligne du coach sur l'accueil (v9.52.0, moins d'alertes) : seulement quand elle change
+ * quelque chose — séance à adapter, signaux contradictoires, ou signaux qui durent (phrase
+ * de persistance). « Rien à signaler », un signal isolé, une piste sans conseil ou des
+ * données insuffisantes restent dans Récupération › Lecture croisée et dans Séances.
+ */
+export function coachOnHome(s: Synthese): boolean {
+  return s.niveau === 'adaptation' || s.niveau === 'contradiction' || s.professionnel !== null;
 }
 
 /** Ce qui manque, famille par famille (textes de MANQUE). */

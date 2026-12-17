@@ -95,6 +95,11 @@ export interface FeedbackInput {
   tech?: { version: string; platform: string; screen: string } | undefined;
   /** Comptage anonyme : joint si fourni. */
   usage?: UsageStats | null | undefined;
+  /**
+   * Bilan des conseils du coach (coachOutcomeLines : des nombres, ni date, ni exercice,
+   * ni valeur de santé) : joint si fourni, pour régler les seuils avec les bêta-testeurs.
+   */
+  coach?: readonly string[] | null | undefined;
 }
 
 /** Message prêt à partager (texte brut, lisible dans un SMS ou un mail). */
@@ -111,6 +116,11 @@ export function feedbackMessage(input: FeedbackInput): string {
   if (top.length) {
     lines.push('', `Écrans les plus ouverts (${usageSummary(input.usage ?? null)}) :`);
     for (const t of top) lines.push(`• ${t.screen} : ${t.count}`);
+  }
+  const coach = (input.coach ?? []).slice(0, 6);
+  if (coach.length) {
+    lines.push('', 'Bilan du coach (anonyme) :');
+    for (const l of coach) lines.push(`• ${l.slice(0, 200)}`);
   }
   return lines.join('\n');
 }

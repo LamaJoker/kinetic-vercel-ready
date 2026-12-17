@@ -289,7 +289,8 @@
   <!-- Coach transversal : synthèse du jour sous « Forme du jour » (components/coach-card.ts) -->
   <template x-if="coachReady">
     <div x-data="coachCard">
-      <section x-show="s" class="k-card mb-3" aria-label="Lecture du coach">
+      <!-- Seulement quand elle change quelque chose (coachOnHome) : le reste est dans Récup. -->
+      <section x-show="onHome" class="k-card mb-3" aria-label="Lecture du coach">
         <p class="flex items-center gap-2 text-sm font-semibold text-white">
           <span :class="dot" aria-hidden="true"></span><span x-text="titre"></span>
         </p>

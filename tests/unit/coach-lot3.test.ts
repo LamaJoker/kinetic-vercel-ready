@@ -122,6 +122,8 @@ describe('accueil : ligne du coach sous « Forme du jour »', () => {
     // Jamais de rouge : rien d'alarmiste, quel que soit le niveau.
     expect(c.dot).toContain(LEVEL_DOT[niveau]);
     expect(c.dot).not.toMatch(/coral|red/);
+    // Accueil (v9.52.0) : la ligne n'apparaît que si elle change quelque chose.
+    expect(c.onHome).toBe(niveau === 'adaptation' || niveau === 'contradiction');
   });
 
   it('stable : phrase courte rassurante ; insuffisant : ce qui manque', () => {
@@ -237,7 +239,9 @@ describe('Récupération : carte « Lecture croisée »', () => {
   it('gabarit : composant à la demande, sans l’ancien conseil de récupération', () => {
     const html = page('vitalite.html');
     expect(html).toContain('<h2 class="k-card-title">Lecture croisée</h2>');
-    expect(html).toMatch(/<template x-if="ready">\s*<div x-data="coachCard">/);
+    // data-outcomes : la carte lit aussi le bilan des conseils (v9.52.0).
+    expect(html).toMatch(/<template x-if="ready">\s*<div x-data="coachCard" data-outcomes>/);
+    expect(html).toContain('data-coach-bilan');
     expect(html).toContain('<template x-for="f in familles" :key="f.key">');
     expect(html).toContain('<template x-for="r in why" :key="r.k">');
     expect(html).not.toMatch(/advice/);

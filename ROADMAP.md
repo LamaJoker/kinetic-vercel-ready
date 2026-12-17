@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.51.0).
+> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.52.0).
 
 ## Livré de v9.28 à v9.37
 
@@ -157,6 +157,14 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
   pas de deuxième rangée de jours quand le programme affiche déjà la sienne ; raccourcis
   dans une seule carte de 8 pastilles (dont « Tout voir ») ; fil des amis sous les
   raccourcis. Aucune fonctionnalité retirée.
+- ✅ **v9.52.0 — Le coach rend des comptes** : bilan des conseils sur 90 jours
+  (`coach-outcomes.domain.ts`) à partir des données déjà gardées — niveau du jour, adaptation
+  choisie dans la séance, check-in du lendemain : conseils suivis ou non, séance suivante qui
+  tient la référence (e1RM à 2 % près), forme du lendemain, part de signaux sans conseil.
+  Affiché dans Récupération › Lecture croisée, joignable (case décochée par défaut, des
+  nombres seulement) au retour « Une idée, un souci ? » pour régler les seuils avec les
+  bêta-testeurs. Moins d'alertes : la ligne du coach n'apparaît sur l'accueil que si elle
+  change quelque chose (`coachOnHome`). Historique du coach gardé 120 jours.
 
 ## À venir
 

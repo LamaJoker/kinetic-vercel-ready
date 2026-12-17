@@ -387,6 +387,8 @@ export const LAZY_CORE_COMPANIONS: Record<string, string> = {
   'domain/weekly-volume.domain': 'domain/muscle-map.domain',
   // textes, étiquettes et lexique interdit du coach — avec son moteur
   'domain/coach-text.domain': 'domain/coach.domain',
+  // bilan des conseils du coach (suivis ou non, séance suivante, forme du lendemain)
+  'domain/coach-outcomes.domain': 'domain/coach.domain',
   // exercices de mes modèles en tête (Records, Progression, Séances) — avec l'historique
   'domain/template-exercises.domain': 'domain/session-history.domain',
   // portions usuelles des aliments (« 1 tranche · 35 g ») — avec la bibliothèque Nutrition

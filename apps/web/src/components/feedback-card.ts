@@ -5,6 +5,8 @@
  * ouvert comme ticket GitHub. Rien n'est envoyé sans geste de l'utilisateur.
  *
  * Le comptage des écrans (opt-in) se règle ici aussi : lib/usage-stats.ts.
+ * Bilan des conseils du coach (v9.52.0) : lu à l'ouverture de la feuille (lot du coach à la
+ * demande), joint seulement si la case est cochée — des nombres, rien d'identifiant.
  */
 import { Capacitor } from '@capacitor/core';
 import {
@@ -16,6 +18,7 @@ import {
   type FeedbackInput,
   type FeedbackKind,
 } from '@kinetic/core';
+import { getDeps } from '../deps';
 import { shareLink } from '../lib/friends/share';
 import { notify } from '../lib/notify';
 import { readUsage, setUsageEnabled, usageEnabled } from '../lib/usage-stats';
@@ -34,6 +37,9 @@ export function feedbackCard() {
     text: '',
     withTech: true,
     withUsage: true,
+    /** Bilan du coach : décoché par défaut (case à cocher, jamais joint d'office). */
+    withCoach: false,
+    coachLines: [] as string[],
     usageOn: false,
     usageLabel: '',
     sending: false,
@@ -82,6 +88,19 @@ export function feedbackCard() {
       this._screen = typeof location !== 'undefined' ? location.pathname : '/profile';
       this._refreshUsage();
       this.sheetOpen = true;
+      void this._loadCoach();
+    },
+
+    async _loadCoach(): Promise<void> {
+      try {
+        const [deps, coach] = await Promise.all([getDeps(), import('../lib/coach')]);
+        this.coachLines = coach.coachOutcomeLines(
+          await coach.readCoachOutcomes(deps.storage, new Date()),
+        );
+      } catch (err) {
+        console.warn('[feedback] bilan du coach indisponible :', err);
+        this.coachLines = [];
+      }
     },
     closeSheet(): void {
       if (!this.sending) this.sheetOpen = false;
@@ -102,6 +121,7 @@ export function feedbackCard() {
             }
           : undefined,
         usage: this.withUsage && this.usageOn ? readUsage() : null,
+        coach: this.withCoach ? this.coachLines : null,
       };
     },
 

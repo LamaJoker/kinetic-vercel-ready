@@ -2,10 +2,10 @@
  * tests/e2e/coach-home-recovery.spec.ts — coach transversal, lot 3 : ligne du coach sur
  * l'accueil (sous « Forme du jour ») et carte « Lecture croisée » de /vitalite.
  *
- *   1. accueil : démo chargée → ligne « Quelques signaux à garder en tête » (cas « piste » de
- *      la démo) ; « Pourquoi ? » ouvre la feuille partagée (constats, limites, pied), sans mot
- *      interdit, et se ferme ; check-in du jour (forme bonne) → « Estimation Kinetic » sous le
- *      score et ligne relue (« À surveiller » : un seul signal) ;
+ *   1. accueil : démo chargée (cas « piste ») → pas de ligne du coach (v9.52.0 : seulement
+ *      quand elle change quelque chose) ; check-in du jour bas → « Estimation Kinetic » sous
+ *      le score et ligne « Tu as indiqué… » ; « Pourquoi ? » ouvre la feuille partagée
+ *      (constats, limites, pied), sans mot interdit, et se ferme ;
  *   2. Récupération : carte « Lecture croisée » (une ligne par famille + interprétation de
  *      Kinetic, nature et source), « Pourquoi ? » ;
  *   3. références sur 4 semaines : absentes avec les 14 jours santé de la démo, affichées une
@@ -68,28 +68,38 @@ async function checkWhy(page: Page): Promise<void> {
 }
 
 test.describe('Coach : accueil et Récupération', () => {
-  test('accueil : ligne du coach sous « Forme du jour », « Pourquoi ? »', async ({ page }) => {
+  test('accueil : ligne du coach seulement quand elle change quelque chose, « Pourquoi ? »', async ({
+    page,
+  }) => {
     const errors = await loadDemo(page);
     const line = page.getByRole('region', { name: 'Lecture du coach' });
-    await expect(line).toBeVisible({ timeout: 10_000 });
-    await expect(line).toContainText('Quelques signaux à garder en tête');
-    await expect(line).toContainText('Pas assez net pour changer ta séance.');
-    expect(await line.innerText()).not.toMatch(FORBIDDEN);
-    await line.getByRole('button', { name: 'Pourquoi ?' }).click();
-    await checkWhy(page);
+    // Cas « piste » de la démo : rien à changer à la séance → pas de ligne sur l'accueil
+    // (v9.52.0, moins d'alertes) ; la lecture complète reste dans Récupération.
+    await expect(page.locator('section[aria-labelledby="form-title"]')).toBeVisible({
+      timeout: 10_000,
+    });
+    await page.waitForTimeout(800);
+    await expect(line).toBeHidden();
 
-    // Pas de check-in du jour dans la démo : on le fait (3 touches, enregistré tout seul).
+    // Forme basse déclarée : le coach propose d'adapter → la ligne apparaît.
     await page
       .getByRole('group', { name: 'Qualité du sommeil' })
-      .getByRole('button', { name: 'Bon' })
+      .getByRole('button', { name: 'Mauvais' })
       .click();
     await page
       .getByRole('group', { name: /^Énergie/ })
-      .getByRole('button', { name: '4' })
+      .getByRole('button', { name: '1' })
       .click();
-    await page.getByRole('group', { name: 'Courbatures' }).getByRole('button').first().click();
+    await page
+      .getByRole('group', { name: 'Courbatures' })
+      .getByRole('button', { name: 'Fortes' })
+      .click();
     await expect(page.getByText('Estimation Kinetic', { exact: true })).toBeVisible();
-    await expect(line).toContainText('À surveiller');
+    await expect(line).toBeVisible({ timeout: 10_000 });
+    await expect(line).toContainText(/Tu as indiqué une forme basse|Plusieurs signaux/);
+    expect(await line.innerText()).not.toMatch(FORBIDDEN);
+    await line.getByRole('button', { name: 'Pourquoi ?' }).click();
+    await checkWhy(page);
     expect(errors).toEqual([]);
   });
 

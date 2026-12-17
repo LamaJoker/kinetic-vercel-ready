@@ -233,7 +233,11 @@ export const BUDGETS = {
   // reprise après une pause (load-progression), « Une idée, un souci ? » et comptage anonyme
   // (feedback, usage-stats). Tout hors démarrage (JS initial 125,9 KiB inchangé à 0,3 près),
   // aucun gain sûr trouvé ailleurs (pnpm size:why) ; marge pour l'écart CI.
-  totalJsGzip: 500 * 1024,
+  // Puis relevé de 500 à 504 KiB (signalé à l'utilisateur avec la livraison) pour la v9.52.0
+  // (demande de l'utilisateur : mesurer si les conseils du coach servent) : dépassement réel
+  // de 0,6 KiB (500,6 KiB en local) — bilan des conseils (core coach-outcomes, dans le lot du
+  // coach à la demande), carte Récupération et retour anonyme. Hors démarrage ; marge CI.
+  totalJsGzip: 504 * 1024,
   // Gabarits de pages (.txt) : relevé de 100 à 120 KiB en décembre 2026 (accord explicite
   // de l'utilisateur) pour les pages Amis / Ami et la section « Amis et partage » du Profil
   // (~6,6 KiB gzip) ; téléchargés à l'affichage, hors démarrage. Avant : 98,6 / 100.
@@ -252,7 +256,10 @@ export const BUDGETS = {
   // Puis relevé de 124 à 126 KiB (signalé à l'utilisateur avec la livraison) pour la v9.47.0
   // (dépassement réel : 124,2 KiB) : page « Tout Kinetic » (recherche, sections en x-for),
   // bouton d'accès en haut de l'accueil, ligne du Profil, tuile Mobilité de l'accueil.
-  totalTemplatesGzip: 126 * 1024,
+  // Puis relevé de 126 à 127 KiB (signalé à l'utilisateur avec la livraison) pour la v9.52.0
+  // (dépassement réel : 126,2 KiB) : « Bilan des conseils » de Récupération › Lecture croisée,
+  // case « Joindre le bilan du coach » du retour (Profil), reconnexion avant suppression.
+  totalTemplatesGzip: 127 * 1024,
   totalCssGzip: 30 * 1024, // 30 KiB gzip pour tout le CSS
 };
 

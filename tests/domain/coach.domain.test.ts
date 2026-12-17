@@ -616,7 +616,7 @@ describe('synthèse : cas fictifs', () => {
 });
 
 describe('historique des niveaux (persistance)', () => {
-  it('un niveau par jour, 30 jours gardés, entrées invalides ignorées', () => {
+  it('un niveau par jour, 120 jours gardés (bilan des conseils), entrées invalides ignorées', () => {
     let h = recordCoachDay(null, day(1), 'piste');
     h = recordCoachDay(h, TODAY, 'stable');
     h = recordCoachDay(h, TODAY, 'adaptation');
@@ -624,13 +624,13 @@ describe('historique des niveaux (persistance)', () => {
       { day: day(1), niveau: 'piste' },
       { day: TODAY, niveau: 'adaptation' },
     ]);
-    const long = Array.from({ length: 40 }, (_, i) => ({ day: day(i + 1), niveau: 'stable' }));
+    const long = Array.from({ length: 130 }, (_, i) => ({ day: day(i + 1), niveau: 'stable' }));
     const kept = recordCoachDay(
       [...long, { day: 'x', niveau: 'stable' }, { day: TODAY, niveau: 'zzz' }],
       TODAY,
       'piste',
     );
-    expect(kept).toHaveLength(30);
+    expect(kept).toHaveLength(120);
     expect(kept.at(-1)).toEqual({ day: TODAY, niveau: 'piste' });
   });
 });

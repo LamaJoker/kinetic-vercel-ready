@@ -9,6 +9,7 @@ import {
   STORAGE_KEYS,
   buildCoach,
   coachDayLevel,
+  coachOutcomes,
   dayIntake,
   unloggableDates,
   withUnloggable,
@@ -20,6 +21,7 @@ import {
   shiftLocalDay,
   weightPoints,
   type CoachNiveau,
+  type CoachOutcomeReport,
   type CoachSession,
   type CoachWhy,
   type StoragePort,
@@ -32,6 +34,9 @@ export {
   adaptSetCount,
   coachCourt,
   coachFamilles,
+  coachOnHome,
+  coachOutcomeLines,
+  coachOutcomeVerdict,
   coachWhy,
   headSetOf,
 } from '@kinetic/core';
@@ -152,6 +157,29 @@ export async function readCoachToday(storage: StoragePort, now: Date): Promise<S
     })),
     names,
   );
+}
+
+/**
+ * Bilan des conseils du coach (90 jours) : niveaux gardés par jour, adaptation choisie dans
+ * chaque séance, check-in du lendemain. Rien de nouveau n'est collecté.
+ */
+export async function readCoachOutcomes(
+  storage: StoragePort,
+  now: Date,
+): Promise<CoachOutcomeReport> {
+  const [sessions, history, checkIns] = await Promise.all([
+    loadSessions(storage),
+    storage.get<unknown>(STORAGE_KEYS.COACH_HISTORY),
+    storage.get<unknown>(STORAGE_KEYS.WELLNESS_CHECKINS),
+  ]);
+  return coachOutcomes({
+    now,
+    history,
+    checkIns,
+    sessions: sessions
+      .filter((s) => !!s.endedAt)
+      .map((s) => ({ startedAt: s.startedAt, adapted: s.adapted ?? null, entries: s.entries })),
+  });
 }
 
 /** Pastille discrète du niveau (jamais de rouge : rien d'alarmiste). */

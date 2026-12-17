@@ -734,7 +734,7 @@
   <!-- Coach transversal : lecture croisée des familles (components/coach-card.ts) -->
   <div x-data="coachHost">
     <template x-if="ready">
-      <div x-data="coachCard">
+      <div x-data="coachCard" data-outcomes>
         <section x-show="s" class="k-card mb-4" aria-label="Lecture croisée">
           <h2 class="k-card-title">Lecture croisée</h2>
           <ul class="mt-1 divide-y divide-white/10">
@@ -746,6 +746,15 @@
               </li>
             </template>
           </ul>
+          <template x-if="bilan.length">
+            <div class="mt-2 rounded-xl bg-kinetic-elevated px-3.5 py-3" data-coach-bilan>
+              <p class="text-xs font-semibold text-kinetic-gold">Bilan des conseils · 90 jours</p>
+              <template x-for="l in bilan" :key="l">
+                <p class="mt-1 text-xs text-gray-300" x-text="$num.loc(l)"></p>
+              </template>
+              <p x-show="verdict" class="mt-1.5 text-xs text-white" x-text="verdict"></p>
+            </div>
+          </template>
           <button type="button" class="k-link min-h-[44px] text-sm" @click="openWhy()">
             Pourquoi ?
           </button>
