@@ -10,14 +10,14 @@ name: Fonctions Supabase
 #
 # Secrets des fonctions (côté Supabase, jamais dans le dépôt) :
 #   RATE_LIMIT_SECRET  créé ici s'il manque (valeur aléatoire, jamais affichée) ;
-#   ALLOWED_ORIGINS    créé ici s'il manque : applis Android et iPhone, plus le site web saisi
-#                      au lancement s'il y en a un.
+#   ALLOWED_ORIGINS    applis Android et iPhone, plus le site web saisi au lancement : réécrit
+#                      quand une adresse est saisie, sinon créé seulement s'il manque.
 # Guide pas à pas : docs/ops/MISE-EN-PRODUCTION.md (étape 5).
 on:
   workflow_dispatch:
     inputs:
       site:
-        description: 'Adresse du site web, s’il y en a un (ex. https://kinetic.vercel.app). Vide : applis Android et iPhone seulement'
+        description: 'Adresse du site web, s’il y en a un (ex. https://kinetic.vercel.app). Vide : rien ne change (applis seulement si rien n’existe)'
         type: string
         required: false
         default: ''
@@ -72,19 +72,20 @@ jobs:
           else
             echo "RATE_LIMIT_SECRET déjà présent."
           fi
-          if ! grep -qw ALLOWED_ORIGINS <<<"$names"; then
-            # Applis Android (https://localhost) et iPhone (capacitor://localhost) toujours ;
-            # le site web seulement s'il existe.
-            origins="capacitor://localhost,https://localhost"
-            if [ -n "$SITE" ]; then
-              if ! grep -qE '^https://[A-Za-z0-9.-]+$' <<<"$SITE"; then
-                echo "::error::Adresse du site invalide : https://… sans / final (ou laisse le champ vide s'il n'y a pas de site)."
-                exit 1
-              fi
-              origins="$SITE,$origins"
+          # Applis Android (https://localhost) et iPhone (capacitor://localhost) toujours.
+          # Adresse du site saisie : la liste complète est (ré)écrite avec elle ; sans
+          # adresse, une liste existante n'est jamais touchée.
+          origins="capacitor://localhost,https://localhost"
+          if [ -n "$SITE" ]; then
+            if ! grep -qE '^https://[A-Za-z0-9.-]+$' <<<"$SITE"; then
+              echo "::error::Adresse du site invalide : https://… sans / final (ou laisse le champ vide s'il n'y a pas de site)."
+              exit 1
             fi
+            origins="$SITE,$origins"
+          fi
+          if [ -n "$SITE" ] || ! grep -qw ALLOWED_ORIGINS <<<"$names"; then
             npx -y "$SUPABASE_CLI" secrets set "ALLOWED_ORIGINS=$origins" --remote="$PROJECT_REF" --yes > /dev/null
-            echo "ALLOWED_ORIGINS créé : $origins"
+            echo "ALLOWED_ORIGINS : $origins"
           else
             echo "ALLOWED_ORIGINS déjà présent (non modifié)."
           fi

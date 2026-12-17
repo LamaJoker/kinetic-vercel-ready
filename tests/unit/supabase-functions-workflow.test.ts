@@ -51,8 +51,9 @@ describe('supabase-functions.yml', () => {
     expect(yml).not.toMatch(/sbp_[A-Za-z0-9]/);
   });
 
-  it('ALLOWED_ORIGINS existant jamais écrasé ; applis toujours, site seulement s’il est saisi', () => {
-    expect(yml).toContain('if ! grep -qw ALLOWED_ORIGINS <<<"$names"; then');
+  it('ALLOWED_ORIGINS : réécrit seulement avec une adresse saisie ; applis toujours', () => {
+    expect(yml).toContain('if [ -n "$SITE" ] || ! grep -qw ALLOWED_ORIGINS <<<"$names"; then');
+    expect(yml).toContain('ALLOWED_ORIGINS déjà présent (non modifié).');
     expect(yml).toContain('origins="capacitor://localhost,https://localhost"');
     expect(yml).toContain('if [ -n "$SITE" ]; then');
     expect(yml).toContain('origins="$SITE,$origins"');
@@ -64,5 +65,28 @@ describe('supabase-functions.yml', () => {
     expect(guide).toContain('SUPABASE_ACCESS_TOKEN');
     expect(guide).toContain('SUPABASE_PROJECT_REF');
     expect(guide).toContain('Run workflow');
+  });
+
+  it('guide du site web : variables Vercel, URL de redirection, bouton, variable publique', () => {
+    const site = readFileSync(resolve(ROOT, 'docs/ops/SITE-WEB.md'), 'utf8');
+    for (const t of [
+      'VITE_SUPABASE_URL',
+      'VITE_SUPABASE_ANON_KEY',
+      'Redirect URLs',
+      'Fonctions Supabase',
+      'VITE_PUBLIC_SITE_URL',
+      "Sur l'écran d'accueil",
+    ])
+      expect(site).toContain(t);
+    expect(site).toContain('jamais la clé service_role');
+    // vercel.json : construit l'app web et sert les routes de l'app (SPA).
+    const vercel = JSON.parse(readFileSync(resolve(ROOT, 'vercel.json'), 'utf8')) as {
+      buildCommand: string;
+      outputDirectory: string;
+      rewrites: Array<{ destination: string }>;
+    };
+    expect(vercel.buildCommand).toBe('pnpm --filter @kinetic/web build');
+    expect(vercel.outputDirectory).toBe('apps/web/dist');
+    expect(vercel.rewrites[0]!.destination).toBe('/index.html');
   });
 });

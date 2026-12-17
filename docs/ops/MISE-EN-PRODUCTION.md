@@ -171,6 +171,10 @@ jetables sans rien changer à l'app :
   (CSP). N'active pas la protection dans Supabase avant cette version de l'app : les
   connexions par lien magique seraient refusées.
 
+## Site web (facultatif)
+
+Pour un site gratuit (iPhone sans AltStore) : [`SITE-WEB.md`](SITE-WEB.md).
+
 ## En cas de problème
 
 Envoie-moi :
