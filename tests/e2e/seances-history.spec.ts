@@ -302,3 +302,19 @@ test.describe('Historique : accessibilité', () => {
     });
   }
 });
+
+test.describe('Semaine allégée (v9.61.0)', () => {
+  test('8 semaines de démo : proposée, lancée, séance allégée, arrêtée', async ({ page }) => {
+    const errors = await openDemoSeances(page);
+    const offer = page.locator('[data-deload-offer]');
+    await expect(offer).toContainText(/\d+ semaines d’affilée/);
+    await offer.getByRole('button', { name: 'Lancer' }).click();
+    await expect(offer).toHaveCount(0);
+    const active = page.locator('[data-deload-active]');
+    await expect(active).toContainText('Semaine allégée : encore 7 jours');
+    await active.getByRole('button', { name: 'Arrêter' }).click();
+    await expect(active).toHaveCount(0);
+    await expect(offer).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+});

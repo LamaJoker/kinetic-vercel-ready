@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.59.0).
+> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.60.0).
 
 ## Livré de v9.28 à v9.37
 
@@ -192,6 +192,10 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
   sans progrès) et « Essayer une variante » (exercice qui stagne) appliqués au modèle le plus
   utilisé, annulables ; pas de nouvelle proposition sur un modèle ou un muscle ajusté depuis
   moins de 14 jours (`reviewActions`, `applyReviewAction`).
+- ✅ **v9.60.0 — Semaine allégée (périodisation)** : proposée dans Séances après 6 semaines
+  d'entraînement d'affilée (2 séances ou plus) ; 7 jours où chaque séance est « Alléger »
+  (−10 %, une série de moins, marquée allégée), « Plus tard », « Arrêter »
+  (`deload.domain.ts`).
 
 ## À venir
 

@@ -11,6 +11,8 @@ import {
   parseHistoryPrefs,
   warmupSetsOf,
   workSetsOf,
+  parseDeloadStored,
+  type DeloadStored,
 } from '@kinetic/core';
 import {
   type Exercise,
@@ -145,6 +147,23 @@ export function parseAdaptChoice(raw: unknown): AdaptChoice | null {
 }
 
 /** Choix mémorisé sur l'appareil (localStorage indisponible ou illisible : aucun). */
+/** Semaine allégée mémorisée (localStorage, comme le choix « Adapter la séance ? »). */
+export function readDeloadStored(): DeloadStored {
+  try {
+    return parseDeloadStored(JSON.parse(localStorage.getItem(STORAGE_KEYS.DELOAD_WEEK) ?? 'null'));
+  } catch {
+    return {};
+  }
+}
+
+export function writeDeloadStored(value: DeloadStored): void {
+  try {
+    localStorage.setItem(STORAGE_KEYS.DELOAD_WEEK, JSON.stringify(value));
+  } catch {
+    /* gardé pour cette visite seulement */
+  }
+}
+
 export function readAdaptChoice(): AdaptChoice | null {
   try {
     return parseAdaptChoice(JSON.parse(localStorage.getItem(STORAGE_KEYS.FORM_LIGHTEN) ?? 'null'));

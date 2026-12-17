@@ -3,8 +3,14 @@
  * Tranche de `seances()` (seances.page.ts) : méthodes seulement, l’état reste dans la page.
  */
 import type { SeancesPage } from '../seances.page';
-import { ADAPT_CHOICES, ADAPT_TAGS, sessionsCacheVersion } from './shared';
-import { type AdaptationChoix, type CoachSession, STORAGE_KEYS } from '@kinetic/core';
+import { ADAPT_CHOICES, ADAPT_TAGS, sessionsCacheVersion, writeDeloadStored } from './shared';
+import {
+  type AdaptationChoix,
+  type CoachSession,
+  type DeloadState,
+  STORAGE_KEYS,
+  deloadState,
+} from '@kinetic/core';
 import { type SessionExerciseEntry } from '../../lib/training/types';
 import { getDeps } from '../../deps';
 import { hapticLight } from '../../lib/haptics';
@@ -22,6 +28,10 @@ export interface CoachAdaptSlice {
   closeWhy(this: SeancesPage): void;
   plannedSets(this: SeancesPage, exerciseId: string): number | null;
   adaptedSetsLabel(this: SeancesPage, entry: SessionExerciseEntry): string;
+  deload(this: SeancesPage): DeloadState;
+  startDeload(this: SeancesPage): void;
+  snoozeDeload(this: SeancesPage): void;
+  stopDeload(this: SeancesPage): void;
 }
 
 export function coachAdaptSlice(): CoachAdaptSlice {
@@ -76,10 +86,15 @@ export function coachAdaptSlice(): CoachAdaptSlice {
       return !!s && this.coach?.niveau === 'adaptation' && this._adapt?.sessionId !== s.id;
     },
 
-    /** Choix de la séance en cours ('normal' : pas d'adaptation). */
+    /**
+     * Choix de la séance en cours ('normal' : pas d'adaptation). Semaine allégée en cours :
+     * « Alléger » par défaut, sauf autre choix fait pour cette séance.
+     */
     adaptChoice(): AdaptationChoix {
       const s = this.currentSession;
-      return s && this._adapt?.sessionId === s.id ? this._adapt.choice : 'normal';
+      if (!s) return 'normal';
+      if (this._adapt?.sessionId === s.id) return this._adapt.choice;
+      return this.deload().active ? 'alleger_10' : 'normal';
     },
 
     /** Séance allégée (−10 %) : marquée `lightened`, jamais référence pour la suite. */
@@ -139,6 +154,47 @@ export function coachAdaptSlice(): CoachAdaptSlice {
       const n =
         planned === null ? null : (this._coachLib?.adaptSetCount(planned, choice) ?? planned);
       return `${n === null ? done : `${done}/${n}`} série${(n ?? done) > 1 ? 's' : ''} · ${ADAPT_TAGS[choice]}`;
+    },
+
+    // ─── Semaine allégée (deload.domain) ──────────────────────────────────────
+
+    /** État de la semaine allégée (recalculé quand l'historique ou le jour change). */
+    deload(): DeloadState {
+      const key = `${localDayKey()}|${sessionsCacheVersion(this.sessions)}|${JSON.stringify(this._deloadStored)}`;
+      if (this._deloadCache?.key === key) return this._deloadCache.state;
+      const state = deloadState({
+        sessions: this._pastSessionsSorted(),
+        stored: this._deloadStored,
+        now: Date.now(),
+      });
+      this._deloadCache = { key, state };
+      return state;
+    },
+
+    startDeload(): void {
+      this._deloadStored = { startedAt: new Date().toISOString() };
+      writeDeloadStored(this._deloadStored);
+      this._draftKey = '';
+      this._syncDraft();
+      hapticLight();
+      notify('success', 'Semaine allégée lancée : charges −10 % et une série de moins, 7 jours.');
+    },
+
+    snoozeDeload(): void {
+      this._deloadStored = { ...this._deloadStored, snoozedAt: new Date().toISOString() };
+      writeDeloadStored(this._deloadStored);
+    },
+
+    /** Arrêter avant la fin : les séances reprennent normalement. */
+    stopDeload(): void {
+      const startedAt = this._deloadStored.startedAt;
+      // Début gardé dans le passé lointain : pas de nouvelle proposition tout de suite.
+      this._deloadStored = startedAt
+        ? { startedAt: new Date(Date.parse(startedAt) - 7 * 86_400_000).toISOString() }
+        : {};
+      writeDeloadStored(this._deloadStored);
+      this._draftKey = '';
+      this._syncDraft();
     },
   };
 }

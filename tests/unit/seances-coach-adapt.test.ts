@@ -430,3 +430,32 @@ describe('feuille « Pourquoi ? »', () => {
     }
   });
 });
+
+describe('Semaine allégée (v9.61.0)', () => {
+  it('active : chaque séance est « Alléger » par défaut, marquée allégée ; autre choix respecté', () => {
+    const page = pageWith();
+    expect(page.adaptChoice()).toBe('normal');
+    page.startDeload();
+    expect(JSON.parse(local.get(STORAGE_KEYS.DELOAD_WEEK)!).startedAt).toBeTruthy();
+    expect(page.deload().active).toBe(true);
+    expect(page.adaptChoice()).toBe('alleger_10');
+    expect(page.isLightened()).toBe(true);
+    page.chooseAdapt('normal');
+    expect(page.adaptChoice()).toBe('normal');
+  });
+
+  it('« Arrêter » : séances normales, pas de nouvelle proposition tout de suite', () => {
+    const page = pageWith();
+    page.startDeload();
+    page.stopDeload();
+    expect(page.deload()).toMatchObject({ active: false, offer: false });
+    expect(page.adaptChoice()).toBe('normal');
+  });
+
+  it('gabarit : proposition hors séance, bandeau « encore N jours » avec « Arrêter »', () => {
+    const html = pageHtml('seances.html');
+    expect(html).toContain('x-if="deload().offer && !currentSession"');
+    expect(html).toContain('@click="startDeload()"');
+    expect(html).toContain('@click="stopDeload()"');
+  });
+});

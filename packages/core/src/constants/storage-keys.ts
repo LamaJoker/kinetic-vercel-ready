@@ -149,6 +149,8 @@ export const STORAGE_KEYS = {
    * coach transversal : { sessionId, choice: 'apply' | 'keep' } (relu : alleger_10 / normal).
    */
   FORM_LIGHTEN: 'kinetic:form:lighten' as const,
+  /** localStorage : semaine allégée { startedAt?, snoozedAt? } (deload.domain). */
+  DELOAD_WEEK: 'kinetic:training:deload-week' as const,
   /**
    * Niveaux du coach des 30 derniers jours [{ day, niveau, at }] (phrase de persistance).
    * StoragePort, synchronisé (collection par `day`, le plus récent `at` gagne) depuis la

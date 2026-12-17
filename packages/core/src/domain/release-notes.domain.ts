@@ -18,6 +18,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.60.0',
+    date: '2026-12-17',
+    items: [
+      'Après 6 semaines d’entraînement d’affilée, Séances te propose une semaine allégée pour laisser passer la fatigue.',
+      'Pendant 7 jours, chaque séance part à −10 % avec une série de moins par exercice ; ces séances ne servent pas de référence.',
+      'Tu peux la repousser (« Plus tard ») ou l’arrêter à tout moment.',
+    ],
+  },
+  {
     version: '9.59.0',
     date: '2026-12-17',
     items: [

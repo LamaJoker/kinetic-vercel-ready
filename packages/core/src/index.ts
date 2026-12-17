@@ -146,6 +146,7 @@ export * from './domain/health-session.domain.js';
 export * from './domain/coach.domain.js';
 export * from './domain/coach-outcomes.domain.js';
 export * from './domain/training-review.domain.js';
+export * from './domain/deload.domain.js';
 export {
   ADAPT_DETAIL,
   COACH_FOOTER,

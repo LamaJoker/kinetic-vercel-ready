@@ -414,6 +414,8 @@ export const LAZY_CORE_MODULES = [
  * (module → module hôte) : pas de lot de plus à nommer dans le JS de démarrage.
  */
 export const LAZY_CORE_COMPANIONS: Record<string, string> = {
+  // semaine allégée (Séances) — avec le mode salle, chargé par la même page
+  'domain/deload.domain': 'domain/gym-mode.domain',
   // « Une idée / un souci ? » et comptage anonyme des écrans (Profil) — avec les repères d'objectif
   'domain/feedback.domain': 'domain/goal-guide.domain',
   // séries par muscle et par semaine, plage visée (Progression › Volume) — avec la carte

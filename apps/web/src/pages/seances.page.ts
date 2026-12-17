@@ -39,6 +39,7 @@ import {
   watchMetricLabel,
   type CoachWhy,
   type Synthese,
+  type DeloadState,
 } from '@kinetic/core';
 import { getDeps } from '../deps';
 import { openTemplateEditor } from '../lib/training/template-editor-nav';
@@ -121,6 +122,7 @@ import {
   volumeParts,
   entriesTonnageKg,
   recentStatsOf,
+  readDeloadStored,
 } from './seances/shared';
 export {
   parseAdaptChoice,
@@ -250,6 +252,9 @@ export function seances() {
     _coachKey: '',
     /** Choix « Adapter la séance ? » de la séance en cours (mémorisé sur l'appareil). */
     _adapt: null as AdaptChoice | null,
+    /** Semaine allégée mémorisée sur l'appareil (deload.domain). */
+    _deloadStored: readDeloadStored(),
+    _deloadCache: null as { key: string; state: DeloadState } | null,
     /** Feuille « Pourquoi ? » ouverte. */
     whyOpen: false,
     _lastCache: new Map<string, LastPerformance<SetEntry> | null>(),
