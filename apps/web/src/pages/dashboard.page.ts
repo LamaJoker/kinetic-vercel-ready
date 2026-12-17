@@ -62,6 +62,16 @@ function whatsNewPending(): boolean {
 }
 
 /** Pourcentage arrondi et borné à [0, 100] (anneaux de progression). */
+/** Transmet au store des objectifs les séances prévues par le programme (0 = aucun). */
+function usePlanTarget(total: number): void {
+  const goals = Alpine.store('goals') as
+    | { usePlanTarget?: (n: number) => Promise<void> }
+    | undefined;
+  void goals?.usePlanTarget?.(total)?.catch((err: unknown) => {
+    console.warn('[dashboard] objectif du programme non enregistré :', err);
+  });
+}
+
 export function ringPercent(value: number, total: number): number {
   if (!Number.isFinite(value) || !Number.isFinite(total) || total <= 0) return 0;
   return Math.max(0, Math.min(100, Math.round((value / total) * 100)));
@@ -173,11 +183,20 @@ export function dashboard() {
       return this.training?.week.count ?? 0;
     },
 
-    /** Objectif hebdomadaire de séances (3 par défaut). */
+    /**
+     * Objectif hebdomadaire de séances : celui du programme suivi s'il y en a un (4 prévues →
+     * « /4 »), sinon le réglage (3 par défaut). Un seul compteur sur l'accueil.
+     */
     get weekTarget(): number {
-      const goals = Alpine.store('goals') as { targetSessions?: number } | undefined;
-      const t = Number(goals?.targetSessions);
+      const goals = Alpine.store('goals') as { sessionTarget?: number } | undefined;
+      const t = Number(goals?.sessionTarget);
       return Number.isFinite(t) && t > 0 ? t : 3;
+    },
+
+    /** Sous le compteur : d'où vient l'objectif. */
+    get weekTargetHint(): string {
+      const goals = Alpine.store('goals') as { fromProgram?: boolean } | undefined;
+      return goals?.fromProgram ? 'prévues par ton programme' : 'ton objectif';
     },
 
     /** « /3 » sous le compteur de l'anneau. */
@@ -217,6 +236,7 @@ export function dashboard() {
      */
     onPlanToday(e: CustomEvent<PlanTodayDetail>): void {
       const d = e.detail;
+      if (d) usePlanTarget(d.total);
       if (!this.training || !d || d.done || !d.template) return;
       const t = d.template;
       this.training = {
@@ -396,7 +416,10 @@ export function dashboard() {
           storage.get(STORAGE_KEYS.PROGRAM_ACTIVE),
           storage.get(STORAGE_KEYS.ACTIVE_PROGRAM),
         ]);
-        if (!split && !catalog) return;
+        if (!split && !catalog) {
+          usePlanTarget(0);
+          return;
+        }
         await loadWeekPlan();
         this.weekPlanReady = true;
       } catch (err) {

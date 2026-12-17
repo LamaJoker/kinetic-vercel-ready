@@ -5,17 +5,11 @@
  *
  * La préférence est propre à l'appareil (localStorage, comme le mode Simple / Avancé) :
  * une liste d'ids masqués. Ids inconnus ignorés, ordre de HOME_CARDS conservé ; un id
- * ajouté plus tard est donc visible par défaut.
+ * ajouté plus tard est donc visible par défaut. « goals » (Objectifs semaine) n'est plus
+ * une carte depuis v9.51.0 : réunie à « Cette semaine », un ancien choix est ignoré.
  */
 
-export type HomeCardId =
-  | 'friends'
-  | 'recovery'
-  | 'water'
-  | 'muscles'
-  | 'challenge'
-  | 'strength'
-  | 'goals';
+export type HomeCardId = 'friends' | 'recovery' | 'water' | 'muscles' | 'challenge' | 'strength';
 
 export interface HomeCard {
   readonly id: HomeCardId;
@@ -31,7 +25,6 @@ export const HOME_CARDS: readonly HomeCard[] = [
   { id: 'muscles', title: 'Muscles', hint: 'Récupération ou volume sur 7 jours' },
   { id: 'challenge', title: 'Défi en cours', hint: 'Le défi le plus proche' },
   { id: 'strength', title: 'Objectif de force', hint: 'L’objectif le plus proche' },
-  { id: 'goals', title: 'Objectifs semaine', hint: 'Séances et tonnage visés' },
 ];
 
 const KNOWN = new Set<string>(HOME_CARDS.map((c) => c.id));

@@ -363,6 +363,24 @@
   color: var(--tx);
   text-decoration: none;
 }
+/* Variante compacte (accueil, v9.51.0) : 4 raccourcis par rangée dans une seule carte. */
+.k-tile-mini {
+  gap: 0.375rem;
+  min-height: 0;
+  padding: 0.25rem 0.125rem;
+}
+.k-tile-mini .k-tile-ico {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 14px;
+}
+.k-tile-mini .k-tile-ico svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.k-tile-mini .k-tile-label {
+  font-size: 0.75rem;
+}
 .k-tile-ico {
   --k-tone: var(--kinetic-neon);
   --k-tone-2: var(--kinetic-electric);

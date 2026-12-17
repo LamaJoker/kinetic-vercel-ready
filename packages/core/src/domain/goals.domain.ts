@@ -14,6 +14,16 @@ export interface WeeklyGoalTargets {
   targetTonnageKg: number;
 }
 
+/**
+ * Objectif de séances retenu pour la semaine : quand un programme est suivi, son nombre de
+ * séances prévues l'emporte (l'accueil ne dit plus « 3 » quand le programme en prévoit 4) ;
+ * sinon l'objectif réglé par l'utilisateur (3 par défaut).
+ */
+export function effectiveSessionTarget(targetSessions: number, planTarget: number): number {
+  if (Number.isFinite(planTarget) && planTarget > 0) return Math.round(planTarget);
+  return Number.isFinite(targetSessions) && targetSessions > 0 ? targetSessions : 3;
+}
+
 export interface SessionLike {
   startedAt: string;
   endedAt?: string;

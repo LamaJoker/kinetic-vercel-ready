@@ -110,12 +110,16 @@ async function waitForTarget(step: TourStep): Promise<HTMLElement | null> {
 }
 
 /** Fait défiler jusqu'à la cible si elle n'est pas entièrement visible, puis attend la fin. */
+const MAIN_NAV = 'nav[aria-label="Navigation principale"]';
+
 async function bringIntoView(
   node: HTMLElement,
   bubbleHeight: number,
   reduced: boolean,
 ): Promise<void> {
-  if (node.closest('nav') || getComputedStyle(node).position === 'fixed') return;
+  // Barre d'onglets fixe : rien à faire défiler (les raccourcis de l'accueil, eux aussi
+  // dans un <nav>, défilent avec la page).
+  if (node.closest(MAIN_NAV) || getComputedStyle(node).position === 'fixed') return;
   const viewport = { width: window.innerWidth, height: window.innerHeight, safeBottom: 8 };
   const delta = scrollDeltaForTarget(rectOf(node), viewport, bubbleHeight);
   if (delta === 0) return;

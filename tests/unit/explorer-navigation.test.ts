@@ -77,7 +77,7 @@ describe('page « Tout Kinetic » (/explorer)', () => {
 
   it('accueil : la tuile Mobilité remplace Poids (déjà un onglet)', () => {
     const home = read('apps/web/src/pages/dashboard.html');
-    expect(home).toContain('<a href="/mobilite" class="k-card k-tile k-press">');
-    expect(home).not.toContain('<a href="/bodyweight" class="k-card k-tile k-press">');
+    expect(home).toContain('<a href="/mobilite" class="k-tile k-tile-mini k-press">');
+    expect(home).not.toContain('<a href="/bodyweight"');
   });
 });

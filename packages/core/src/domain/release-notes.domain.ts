@@ -18,6 +18,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.51.0',
+    date: '2026-12-17',
+    items: [
+      'Accueil plus court : objectifs, tonnage et série sont réunis dans « Cette semaine », et les raccourcis tiennent dans une seule carte.',
+      'Tu suis un programme de 4 séances ? L’objectif de la semaine affiche maintenant 4, pas 3, et le bonus suit.',
+      'Le haut de l’accueil parle de ta journée : séance, forme, coach, programme et semaine. Rien n’a été retiré.',
+    ],
+  },
+  {
     version: '9.50.0',
     date: '2026-12-17',
     items: [

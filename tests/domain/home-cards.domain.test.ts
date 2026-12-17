@@ -38,7 +38,14 @@ describe('parseHiddenHomeCards', () => {
   });
 
   it('ids inconnus ou en double ignorés, ordre de l’accueil', () => {
-    expect(parseHiddenHomeCards('["goals","zzz","water",3,"water"]')).toEqual(['water', 'goals']);
+    expect(parseHiddenHomeCards('["strength","zzz","water",3,"water"]')).toEqual([
+      'water',
+      'strength',
+    ]);
+  });
+
+  it('« goals » (Objectifs semaine, réunie à « Cette semaine » en v9.51.0) : ancien choix ignoré', () => {
+    expect(parseHiddenHomeCards('["goals","water"]')).toEqual(['water']);
   });
 });
 
@@ -58,12 +65,12 @@ describe('toggleHiddenHomeCard', () => {
 describe('attribut et libellé', () => {
   it('attribut CSS : ids séparés par des espaces', () => {
     expect(hiddenHomeCardsAttr([])).toBe('');
-    expect(hiddenHomeCardsAttr(['goals', 'water'])).toBe('water goals');
+    expect(hiddenHomeCardsAttr(['strength', 'water'])).toBe('water strength');
   });
 
   it('libellé', () => {
     expect(hiddenHomeCardsLabel([])).toBe('Toutes les cartes affichées');
     expect(hiddenHomeCardsLabel(['water'])).toBe('1 carte masquée');
-    expect(hiddenHomeCardsLabel(['water', 'goals'])).toBe('2 cartes masquées');
+    expect(hiddenHomeCardsLabel(['water', 'strength'])).toBe('2 cartes masquées');
   });
 });

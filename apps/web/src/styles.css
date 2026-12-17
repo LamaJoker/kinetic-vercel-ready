@@ -1389,8 +1389,7 @@ html[data-home-hide~='recovery'] [data-home-card='recovery'],
 html[data-home-hide~='water'] [data-home-card='water'],
 html[data-home-hide~='muscles'] [data-home-card='muscles'],
 html[data-home-hide~='challenge'] [data-home-card='challenge'],
-html[data-home-hide~='strength'] [data-home-card='strength'],
-html[data-home-hide~='goals'] [data-home-card='goals'] {
+html[data-home-hide~='strength'] [data-home-card='strength'] {
   display: none !important;
 }
 

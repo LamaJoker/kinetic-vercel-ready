@@ -4,7 +4,9 @@
  *   1. accueil : série sur une ligne, plus de carte Niveau ; « Personnaliser l'accueil »
  *      masque l'Eau et les Muscles, gardé au rechargement, puis réaffichés ;
  *   2. Profil : Explorer en tête, récompenses repliées (la prochaine seulement, puis les 8),
- *      couleur d'accent dans Préférences ; « Accueil › Personnaliser » ouvre la feuille.
+ *      couleur d'accent dans Préférences ; « Accueil › Personnaliser » ouvre la feuille ;
+ *   3. accueil simplifié (v9.51.0) : un seul compteur de séances, objectifs et série dans
+ *      « Cette semaine », raccourcis dans une seule carte.
  *
  * Données : démo (invité).
  */
@@ -57,6 +59,37 @@ const water = (page: Page) => page.locator('[data-home-card="water"]');
 const muscles = (page: Page) => page.locator('[data-home-card="muscles"]');
 
 test.describe('Accueil et Profil allégés', () => {
+  test('accueil simplifié : un compteur de séances, objectifs et série dans la semaine', async ({
+    page,
+  }) => {
+    const errors = await openDemo(page);
+    const outlet = page.locator('#app-outlet');
+    const week = page.locator('[data-home-week]');
+    await expect(week).toBeVisible();
+    await expect(outlet.getByText('Objectifs semaine')).toHaveCount(0);
+    await expect(week.locator('[data-home-streak]')).toContainText('Série en cours');
+    await expect(week.locator('[data-home-week-target]')).toHaveText(
+      /^(ton objectif|prévues par ton programme)$/,
+    );
+
+    // Réglage des objectifs : dans la carte de la semaine.
+    await expect(page.locator('#f-dashboard-1')).toBeHidden();
+    await week.getByRole('button', { name: 'Régler les objectifs' }).click();
+    await expect(page.locator('#f-dashboard-1')).toBeVisible();
+    await expect(page.locator('#f-dashboard-2')).toBeVisible();
+    await week.getByRole('button', { name: 'Fermer' }).click();
+    await expect(page.locator('#f-dashboard-1')).toBeHidden();
+
+    // Raccourcis : une carte, 8 pastilles, chacune mène à sa page.
+    const shortcuts = page.getByRole('navigation', { name: 'Raccourcis' });
+    await expect(shortcuts.locator('a')).toHaveCount(8);
+    await expectNoSeriousAxe(page, '[data-home-week]');
+    await expectNoSeriousAxe(page, '[data-home-shortcuts]');
+    await shortcuts.getByRole('link', { name: 'Minuteurs HIIT' }).click();
+    await expect(page).toHaveURL(/\/minuteurs$/);
+    expect(errors).toEqual([]);
+  });
+
   test('accueil : doublons retirés, cartes masquées puis réaffichées', async ({ page }) => {
     const errors = await openDemo(page);
     const outlet = page.locator('#app-outlet');

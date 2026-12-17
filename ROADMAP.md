@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.50.0).
+> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.51.0).
 
 ## Livré de v9.28 à v9.37
 
@@ -151,6 +151,12 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
   suppression) ; la restauration d'une sauvegarde fusionne clé par clé avec les règles de la
   synchronisation (pesées, mensurations, photos et repas notés depuis la sauvegarde gardés,
   suppressions respectées).
+- ✅ **v9.51.0 — Accueil plus léger** : un seul compteur de séances (« Cette semaine »),
+  dont l'objectif suit le programme suivi (4 prévues → « /4 », bonus de la semaine compris ;
+  `effectiveSessionTarget`) ; Objectifs semaine, tonnage et série réunis dans cette carte ;
+  pas de deuxième rangée de jours quand le programme affiche déjà la sienne ; raccourcis
+  dans une seule carte de 8 pastilles (dont « Tout voir ») ; fil des amis sous les
+  raccourcis. Aucune fonctionnalité retirée.
 
 ## À venir
 

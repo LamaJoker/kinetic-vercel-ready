@@ -45,11 +45,11 @@ describe('cartes masquées (lib/home-cards.ts)', () => {
     const attrs = fakeDocument();
     expect(getHiddenHomeCards()).toEqual([]);
     toggleHomeCard('water');
-    toggleHomeCard('goals');
-    expect(JSON.parse(store.get(STORAGE_KEYS.HOME_HIDDEN_CARDS)!)).toEqual(['water', 'goals']);
-    expect(attrs.get('data-home-hide')).toBe('water goals');
+    toggleHomeCard('strength');
+    expect(JSON.parse(store.get(STORAGE_KEYS.HOME_HIDDEN_CARDS)!)).toEqual(['water', 'strength']);
+    expect(attrs.get('data-home-hide')).toBe('water strength');
     toggleHomeCard('water');
-    expect(attrs.get('data-home-hide')).toBe('goals');
+    expect(attrs.get('data-home-hide')).toBe('strength');
   });
 
   it('au démarrage : préférence appliquée ; stockage indisponible : rien de masqué', () => {

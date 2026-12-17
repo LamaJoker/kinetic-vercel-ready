@@ -9,6 +9,7 @@
 import {
   STORAGE_KEYS,
   evaluateWeeklyGoals,
+  effectiveSessionTarget,
   shouldAwardWeeklyBonusXp,
   WEEKLY_GOAL_BONUS_XP,
   awardXp,
@@ -26,6 +27,12 @@ export function goalsStore() {
   return {
     targetSessions: 3,
     targetTonnageKg: 0,
+    /**
+     * Séances prévues cette semaine par le programme suivi (0 = aucun programme). Fixé par
+     * l'accueil (planning du programme) et gardé avec les objectifs : l'objectif de séances
+     * et le bonus de la semaine suivent le programme, même au démarrage sur une autre page.
+     */
+    planTarget: 0,
     doneSessions: 0,
     doneTonnageKg: 0,
     sessionsPercent: 0,
@@ -94,6 +101,29 @@ export function goalsStore() {
       }
     },
 
+    /** Objectif de séances de la semaine : celui du programme suivi, sinon le réglage. */
+    get sessionTarget(): number {
+      return effectiveSessionTarget(this.targetSessions, this.planTarget);
+    },
+
+    /** L'objectif de séances vient-il du programme suivi ? */
+    get fromProgram(): boolean {
+      return this.planTarget > 0;
+    },
+
+    /**
+     * Programme suivi : `total` séances prévues cette semaine (0 = plus de programme).
+     * Recalcule et enregistre seulement si la valeur change.
+     */
+    async usePlanTarget(total: number): Promise<void> {
+      const next = Number.isFinite(total) && total > 0 ? Math.round(total) : 0;
+      if (next === this.planTarget) return;
+      this.planTarget = next;
+      this._applyState(this._sessionsCache);
+      await this.save();
+      void this._maybeAwardBonus();
+    },
+
     /** Objectif modifié : enregistré puis relu (progression recalculée). */
     async commit(): Promise<void> {
       await this.save();
@@ -108,12 +138,14 @@ export function goalsStore() {
           targetSessions: number;
           targetTonnageKg: number;
           xpAwardedWeek: string;
+          planTarget?: number;
         }>(KEY_GOALS);
 
         if (saved) {
           this.targetSessions = saved.targetSessions ?? 3;
           this.targetTonnageKg = saved.targetTonnageKg ?? 0;
           this.xpAwardedWeek = saved.xpAwardedWeek ?? '';
+          this.planTarget = Number(saved.planTarget) > 0 ? Number(saved.planTarget) : 0;
         }
 
         this._sessionsCache = await loadSessions(deps.storage);
@@ -136,6 +168,7 @@ export function goalsStore() {
           targetSessions: this.targetSessions,
           targetTonnageKg: this.targetTonnageKg,
           xpAwardedWeek: this.xpAwardedWeek,
+          planTarget: this.planTarget,
         });
       } catch (err) {
         console.error('[goals] save failed:', err);
@@ -204,7 +237,7 @@ export function goalsStore() {
 
     _applyState(sessions: SessionList) {
       const state = evaluateWeeklyGoals(sessions, {
-        targetSessions: this.targetSessions,
+        targetSessions: this.sessionTarget,
         targetTonnageKg: this.targetTonnageKg,
       });
 

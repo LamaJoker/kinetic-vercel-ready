@@ -309,37 +309,6 @@
     </div>
   </template>
 
-  <!-- Fil des amis : 3 derniers éléments (lib/friends/feed-card.ts, compte connecté) -->
-  <template x-if="friendsReady">
-    <section
-      data-home-card="friends"
-      x-data="friendsFeedCard"
-      x-show="lines.length"
-      class="k-card mb-3"
-      aria-labelledby="ff-title"
-      data-friends-card
-    >
-      <div class="flex items-center justify-between">
-        <h2 id="ff-title" class="k-card-title">Fil des amis</h2>
-        <a href="/amis" class="k-link text-sm">Tout voir</a>
-      </div>
-      <template x-for="l in lines" :key="l.key">
-        <a :href="l.href" class="flex items-center gap-3 mt-3">
-          <span
-            class="w-9 h-9 flex-shrink-0 rounded-full flex items-center justify-center"
-            :style="l.avatarStyle"
-            aria-hidden="true"
-            x-text="l.emoji"
-          ></span>
-          <span class="flex-1 min-w-0">
-            <span class="block text-sm font-semibold text-white truncate" x-text="l.title"></span>
-            <span class="block text-xs text-gray-400" x-text="l.sub"></span>
-          </span>
-        </a>
-      </template>
-    </section>
-  </template>
-
   <!-- Programme suivi : planning de la semaine qui s'adapte (components/week-plan.ts, à la demande) -->
   <div @k-plan-today.window="onPlanToday($event)">
     <template x-if="weekPlanReady">
@@ -396,10 +365,120 @@
     </template>
   </div>
 
-  <!-- Cette semaine : anneaux façon Apple Fitness + jours -->
+  <!-- Cette semaine : anneaux façon Apple Fitness + jours. Un seul compteur de séances
+       (v9.51.0) : l'objectif est celui du programme suivi s'il y en a un, sinon le réglage ;
+       tonnage, série et réglage des objectifs y sont regroupés (plus de carte à part). -->
   <template x-if="training">
-    <section class="k-card p-5 mb-3" aria-label="Cette semaine">
-      <h2 class="k-card-title mb-4">Cette semaine</h2>
+    <section
+      class="k-card p-5 mb-3"
+      aria-label="Cette semaine"
+      x-data="{ editing: false }"
+      data-home-week
+    >
+      <div class="mb-4 flex items-center justify-between gap-2">
+        <h2 class="k-card-title">Cette semaine</h2>
+        <div class="flex items-center gap-2">
+          <span
+            x-show="$store.goals.allOk && !editing"
+            class="flex items-center gap-1 text-xs font-semibold text-kinetic-teal"
+          >
+            <svg
+              class="w-3.5 h-3.5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path d="m5 12.5 4.5 4.5L19 7.5" />
+            </svg>
+            Atteints
+          </span>
+          <button
+            type="button"
+            @click="editing = !editing"
+            class="k-icon-btn -my-1"
+            :class="editing ? 'text-white' : ''"
+            :aria-label="editing ? 'Fermer' : 'Régler les objectifs'"
+            :aria-expanded="editing ? 'true' : 'false'"
+            data-home-goals-edit
+          >
+            <svg
+              x-show="!editing"
+              class="w-[18px] h-[18px]"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+              <circle cx="16" cy="7" r="2" />
+              <circle cx="10" cy="17" r="2" />
+            </svg>
+            <svg
+              x-show="editing"
+              class="w-4 h-4"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Réglage des objectifs : rangées iOS, valeur saisie à droite -->
+      <div x-show="editing" x-transition.opacity class="mb-4">
+        <div class="rounded-xl bg-kinetic-ink overflow-hidden">
+          <label for="f-dashboard-1" class="k-row cursor-text">
+            <span class="flex-1 min-w-0 text-base text-white">Séances</span>
+            <input
+              id="f-dashboard-1"
+              type="number"
+              inputmode="numeric"
+              min="1"
+              max="14"
+              step="1"
+              x-model.number="$store.goals.targetSessions"
+              @change="$store.goals.commit()"
+              class="w-20 bg-transparent text-right text-base font-semibold tabular-nums text-white focus:outline-none focus:text-kinetic-neon"
+            />
+          </label>
+          <label for="f-dashboard-2" class="k-row cursor-text">
+            <span class="flex-1 min-w-0 text-base text-white">Tonnage (kg)</span>
+            <input
+              id="f-dashboard-2"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              step="100"
+              x-model.number="$store.goals.targetTonnageKg"
+              @change="$store.goals.commit()"
+              placeholder="0 = aucun"
+              class="w-28 bg-transparent text-right text-base font-semibold tabular-nums text-white placeholder:font-normal placeholder:text-gray-500 focus:outline-none focus:text-kinetic-neon"
+            />
+          </label>
+        </div>
+        <p class="text-xs text-gray-500 mt-2 px-1">
+          Par semaine. 0 kg désactive l'objectif de tonnage.
+        </p>
+        <p
+          x-show="$store.goals.fromProgram"
+          class="text-xs text-kinetic-neon mt-1 px-1"
+          data-home-goal-program
+          x-text="$num.loc('Tant que tu suis un programme, ton objectif est ses ' + $store.goals.planTarget + ' séances prévues.')"
+        ></p>
+      </div>
+
       <div class="flex items-center gap-5">
         <div class="k-ring-box w-[7.75rem] h-[7.75rem]">
           <svg class="k-ring" viewBox="0 0 36 36" aria-hidden="true">
@@ -440,7 +519,9 @@
         </div>
         <dl class="flex-1 min-w-0 space-y-2.5">
           <div>
-            <dt class="text-xs font-semibold text-gray-400">Séances</dt>
+            <dt class="text-xs font-semibold text-gray-400">
+              Séances · <span x-text="weekTargetHint" data-home-week-target></span>
+            </dt>
             <dd class="k-stat text-[1.625rem] text-kinetic-neon">
               <span x-text="weekCount" x-count></span
               ><span class="k-unit" x-text="weekTargetLabel"></span>
@@ -468,7 +549,12 @@
       </div>
 
       <div class="mt-5 pt-4 border-t border-white/10">
-        <ol class="grid grid-cols-7 gap-2" aria-label="Jours entraînés cette semaine">
+        <!-- Programme suivi : ses 7 jours sont déjà dans sa carte, pas de deuxième rangée. -->
+        <ol
+          x-show="!weekPlanReady"
+          class="grid grid-cols-7 gap-2 mb-3.5"
+          aria-label="Jours entraînés cette semaine"
+        >
           <template x-for="day in training.week.days" :key="day.iso">
             <li
               class="aspect-square rounded-full flex items-center justify-center text-xs transition-colors"
@@ -478,165 +564,225 @@
             ></li>
           </template>
         </ol>
+        <!-- Tonnage : seulement si un objectif est réglé -->
+        <div x-show="$store.goals.targetTonnageKg > 0" class="mb-3.5" data-home-tonnage>
+          <div class="flex items-baseline justify-between mb-1.5">
+            <span class="text-sm text-gray-400">Tonnage</span>
+            <span
+              class="text-sm font-semibold tabular-nums"
+              :class="$store.goals.tonnageOk ? 'text-kinetic-teal' : 'text-white'"
+              x-text="$num.loc($store.goals.doneTonnageKg + ' / ' + $store.goals.targetTonnageKg + ' kg')"
+            ></span>
+          </div>
+          <div class="h-2 bg-white/10 rounded-full overflow-hidden">
+            <div
+              class="h-full rounded-full transition-all duration-700"
+              :class="$store.goals.tonnageOk ? 'bg-kinetic-teal' : 'bg-kinetic-neon'"
+              :style="'width: ' + $store.goals.tonnagePercent + '%'"
+            ></div>
+          </div>
+        </div>
+        <!-- Série : une ligne (le record est à droite) ; autrefois une carte à part -->
+        <div class="flex items-center gap-2.5" data-home-streak>
+          <span
+            class="w-7 h-7 rounded-full bg-kinetic-electric/15 text-kinetic-electric flex items-center justify-center flex-shrink-0"
+            aria-hidden="true"
+          >
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+              <path
+                d="M12.6 2.2a.75.75 0 0 0-1.2.4c-.5 2.5-1.9 4-3.3 5.5C6.5 9.8 5 11.4 5 14.2A7 7 0 0 0 12 21a7 7 0 0 0 7-6.8c0-2.4-1-4.6-2.6-6.1a.75.75 0 0 0-1.25.45c-.15 1-.6 1.8-1.3 2.3.3-3-.6-6.2-2.25-8.65Z"
+              />
+            </svg>
+          </span>
+          <p class="flex-1 min-w-0 text-sm text-white">
+            Série en cours ·
+            <span class="font-semibold tabular-nums" x-text="streak"></span>
+            <span class="text-gray-400" x-text="streak === 1 ? 'jour' : 'jours'"></span>
+          </p>
+          <p class="flex-shrink-0 text-sm text-gray-400 tabular-nums">
+            Record
+            <span class="text-kinetic-gold font-semibold" x-text="$num.loc(bestStreak + '')"></span>
+          </p>
+        </div>
         <p
           x-show="training.last"
-          class="text-xs text-gray-500 mt-3.5"
+          class="text-xs text-gray-500 mt-3"
           x-text="$num.loc('Dernière séance · ' + lastDetail)"
         ></p>
       </div>
     </section>
   </template>
 
-  <!-- Série : une ligne (le record est à droite) ; autrefois deux tuiles -->
-  <div class="k-card mb-3 flex items-center gap-3 !py-3.5" data-home-streak>
-    <span
-      class="w-8 h-8 rounded-full bg-kinetic-electric/15 text-kinetic-electric flex items-center justify-center flex-shrink-0"
-      aria-hidden="true"
-    >
-      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
-        <path
-          d="M12.6 2.2a.75.75 0 0 0-1.2.4c-.5 2.5-1.9 4-3.3 5.5C6.5 9.8 5 11.4 5 14.2A7 7 0 0 0 12 21a7 7 0 0 0 7-6.8c0-2.4-1-4.6-2.6-6.1a.75.75 0 0 0-1.25.45c-.15 1-.6 1.8-1.3 2.3.3-3-.6-6.2-2.25-8.65Z"
-        />
-      </svg>
-    </span>
-    <p class="flex-1 min-w-0 text-base text-white">
-      Série en cours ·
-      <span class="k-stat text-[1.25rem]" x-text="streak" x-count></span>
-      <span class="text-sm text-gray-400" x-text="streak === 1 ? 'jour' : 'jours'"></span>
-    </p>
-    <p class="flex-shrink-0 text-sm text-gray-400 tabular-nums">
-      Record
-      <span class="text-kinetic-gold font-semibold" x-text="$num.loc(bestStreak + '')"></span>
-    </p>
-  </div>
+  <!-- Raccourcis : pastilles dégradées (finitions.css § 5) réunies dans UNE carte de
+       4 colonnes (v9.51.0 ; autrefois 7 cartes sur 3 rangées). Nutrition est dans la barre
+       du bas (v9.37.0). -->
+  <nav class="k-card mb-3 !px-2 !py-3" aria-label="Raccourcis" data-home-shortcuts>
+    <div class="grid grid-cols-4 gap-y-3">
+      <a href="/progression" class="k-tile k-tile-mini k-press">
+        <span class="k-tile-ico" data-tone="info" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M3 17l6-6 4 4 8-8M14 7h7v7" />
+          </svg>
+        </span>
+        <span class="k-tile-label">Progression</span>
+      </a>
+      <a href="/records" class="k-tile k-tile-mini k-press">
+        <span class="k-tile-ico" data-tone="gold" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4.5v1.5A3.5 3.5 0 0 0 8 11M17 6h2.5v1.5A3.5 3.5 0 0 1 16 11M12 14v4M8.5 20h7"
+            />
+          </svg>
+        </span>
+        <span class="k-tile-label">Records</span>
+      </a>
+      <!-- Le poids a son onglet (Corps) : la mobilité, elle, n'était qu'au fond de Récup. -->
+      <a href="/mobilite" class="k-tile k-tile-mini k-press">
+        <span class="k-tile-ico" data-tone="coral" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="12" cy="4.8" r="2" />
+            <path d="M5 9.5l7 1.5 7-1.5M12 11v4.5l-3.5 5M12 15.5l3.5 5" />
+          </svg>
+        </span>
+        <span class="k-tile-label">Mobilité</span>
+      </a>
+      <a href="/plates" class="k-tile k-tile-mini k-press" aria-label="Chargement de barre">
+        <span class="k-tile-ico" data-tone="electric" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="12" cy="12" r="8.5" />
+            <circle cx="12" cy="12" r="2.5" />
+            <path d="M12 3.5v2M12 18.5v2" />
+          </svg>
+        </span>
+        <span class="k-tile-label">Chargement</span>
+      </a>
+      <a href="/outils" class="k-tile k-tile-mini k-press" aria-label="Outils de calcul">
+        <span class="k-tile-ico" data-tone="info" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <rect x="5" y="3" width="14" height="18" rx="3" />
+            <path
+              d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"
+            />
+          </svg>
+        </span>
+        <span class="k-tile-label">Outils</span>
+      </a>
+      <a href="/achievements" class="k-tile k-tile-mini k-press">
+        <span class="k-tile-ico" data-tone="neon" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="12" cy="9" r="5.5" />
+            <path d="m8.5 13.5-1.5 7 5-2.5 5 2.5-1.5-7" />
+          </svg>
+          <span
+            class="k-tile-badge"
+            x-show="$store.achievements.unlockedCount"
+            x-text="$store.achievements.unlockedCount"
+          ></span>
+        </span>
+        <span class="k-tile-label">Succès</span>
+      </a>
+      <a href="/minuteurs" class="k-tile k-tile-mini k-press" aria-label="Minuteurs HIIT">
+        <span class="k-tile-ico" data-tone="coral" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="12" cy="13" r="8" />
+            <path d="M12 9v4l2.5 2.5M9 2h6" />
+          </svg>
+        </span>
+        <span class="k-tile-label">Minuteurs</span>
+      </a>
+      <a href="/explorer" class="k-tile k-tile-mini k-press">
+        <span class="k-tile-ico" data-tone="teal" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <rect x="4" y="4" width="6.5" height="6.5" rx="1.6" />
+            <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6" />
+            <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6" />
+            <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6" />
+          </svg>
+        </span>
+        <span class="k-tile-label">Tout voir</span>
+      </a>
+    </div>
+  </nav>
 
-  <!-- Raccourcis : grandes icônes dans des pastilles dégradées (finitions.css § 5). Nutrition
-       est dans la barre du bas (v9.37.0) : sa tuile a laissé la place à Succès. -->
-  <div class="grid grid-cols-3 gap-3 mb-3">
-    <a href="/progression" class="k-card k-tile k-press">
-      <span class="k-tile-ico" data-tone="info" aria-hidden="true">
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="M3 17l6-6 4 4 8-8M14 7h7v7" />
-        </svg>
-      </span>
-      <span class="k-tile-label">Progression</span>
-    </a>
-    <a href="/records" class="k-card k-tile k-press">
-      <span class="k-tile-ico" data-tone="gold" aria-hidden="true">
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path
-            d="M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4.5v1.5A3.5 3.5 0 0 0 8 11M17 6h2.5v1.5A3.5 3.5 0 0 1 16 11M12 14v4M8.5 20h7"
-          />
-        </svg>
-      </span>
-      <span class="k-tile-label">Records</span>
-    </a>
-    <!-- Le poids a son onglet (Corps) : la mobilité, elle, n'était qu'au fond de Récup. -->
-    <a href="/mobilite" class="k-card k-tile k-press">
-      <span class="k-tile-ico" data-tone="coral" aria-hidden="true">
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <circle cx="12" cy="4.8" r="2" />
-          <path d="M5 9.5l7 1.5 7-1.5M12 11v4.5l-3.5 5M12 15.5l3.5 5" />
-        </svg>
-      </span>
-      <span class="k-tile-label">Mobilité</span>
-    </a>
-    <a href="/plates" class="k-card k-tile k-press" aria-label="Chargement de barre">
-      <span class="k-tile-ico" data-tone="electric" aria-hidden="true">
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <circle cx="12" cy="12" r="8.5" />
-          <circle cx="12" cy="12" r="2.5" />
-          <path d="M12 3.5v2M12 18.5v2" />
-        </svg>
-      </span>
-      <span class="k-tile-label">Chargement</span>
-    </a>
-    <a href="/outils" class="k-card k-tile k-press" aria-label="Outils de calcul">
-      <span class="k-tile-ico" data-tone="info" aria-hidden="true">
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <rect x="5" y="3" width="14" height="18" rx="3" />
-          <path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01" />
-        </svg>
-      </span>
-      <span class="k-tile-label">Outils</span>
-    </a>
-    <a href="/achievements" class="k-card k-tile k-press">
-      <span class="k-tile-ico" data-tone="neon" aria-hidden="true">
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <circle cx="12" cy="9" r="5.5" />
-          <path d="m8.5 13.5-1.5 7 5-2.5 5 2.5-1.5-7" />
-        </svg>
-        <span
-          class="k-tile-badge"
-          x-show="$store.achievements.unlockedCount"
-          x-text="$store.achievements.unlockedCount"
-        ></span>
-      </span>
-      <span class="k-tile-label">Succès</span>
-    </a>
-    <!-- Minuteurs HIIT : sur toute la largeur, en ligne -->
-    <a
-      href="/minuteurs"
-      class="k-card k-tile k-press col-span-3 !min-h-0 !flex-row !justify-start !gap-4 !px-4 !py-3"
+  <!-- Fil des amis : 3 derniers éléments (lib/friends/feed-card.ts, compte connecté) -->
+  <template x-if="friendsReady">
+    <section
+      data-home-card="friends"
+      x-data="friendsFeedCard"
+      x-show="lines.length"
+      class="k-card mb-3"
+      aria-labelledby="ff-title"
+      data-friends-card
     >
-      <span class="k-tile-ico" data-tone="coral" aria-hidden="true">
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <circle cx="12" cy="13" r="8" />
-          <path d="M12 9v4l2.5 2.5M9 2h6" />
-        </svg>
-      </span>
-      <span class="k-tile-label">Minuteurs HIIT</span>
-    </a>
-  </div>
+      <div class="flex items-center justify-between">
+        <h2 id="ff-title" class="k-card-title">Fil des amis</h2>
+        <a href="/amis" class="k-link text-sm">Tout voir</a>
+      </div>
+      <template x-for="l in lines" :key="l.key">
+        <a :href="l.href" class="flex items-center gap-3 mt-3">
+          <span
+            class="w-9 h-9 flex-shrink-0 rounded-full flex items-center justify-center"
+            :style="l.avatarStyle"
+            aria-hidden="true"
+            x-text="l.emoji"
+          ></span>
+          <span class="flex-1 min-w-0">
+            <span class="block text-sm font-semibold text-white truncate" x-text="l.title"></span>
+            <span class="block text-xs text-gray-400" x-text="l.sub"></span>
+          </span>
+        </a>
+      </template>
+    </section>
+  </template>
 
   <!-- Routine récupération -->
   <a href="/vitalite" data-home-card="recovery" class="k-card k-press block mb-3">
@@ -1028,151 +1174,6 @@
       </p>
     </div>
   </template>
-
-  <!-- Objectifs semaine -->
-  <div
-    x-show="!$store.goals.loading"
-    x-data="{ editing: false }"
-    data-home-card="goals"
-    class="k-card mb-3"
-  >
-    <div class="flex items-center justify-between mb-3">
-      <h2 class="k-card-title">Objectifs semaine</h2>
-      <div class="flex items-center gap-2">
-        <span
-          x-show="$store.goals.allOk && !editing"
-          class="flex items-center gap-1 text-xs font-semibold text-kinetic-teal"
-        >
-          <svg
-            class="w-3.5 h-3.5"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.6"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <path d="m5 12.5 4.5 4.5L19 7.5" />
-          </svg>
-          Atteints
-        </span>
-        <button
-          type="button"
-          @click="editing = !editing"
-          class="k-icon-btn -my-1"
-          :class="editing ? 'text-white' : ''"
-          :aria-label="editing ? 'Fermer' : 'Régler les objectifs'"
-          :aria-expanded="editing ? 'true' : 'false'"
-        >
-          <svg
-            x-show="!editing"
-            class="w-[18px] h-[18px]"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
-            <circle cx="16" cy="7" r="2" />
-            <circle cx="10" cy="17" r="2" />
-          </svg>
-          <svg
-            x-show="editing"
-            class="w-4 h-4"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.4"
-            stroke-linecap="round"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <path d="M6 6l12 12M18 6 6 18" />
-          </svg>
-        </button>
-      </div>
-    </div>
-
-    <!-- Réglage des objectifs : rangées iOS, valeur saisie à droite -->
-    <div x-show="editing" x-transition.opacity class="mb-4">
-      <div class="rounded-xl bg-kinetic-ink overflow-hidden">
-        <label for="f-dashboard-1" class="k-row cursor-text">
-          <span class="flex-1 min-w-0 text-base text-white">Séances</span>
-          <input
-            id="f-dashboard-1"
-            type="number"
-            inputmode="numeric"
-            min="1"
-            max="14"
-            step="1"
-            x-model.number="$store.goals.targetSessions"
-            @change="$store.goals.commit()"
-            class="w-20 bg-transparent text-right text-base font-semibold tabular-nums text-white focus:outline-none focus:text-kinetic-neon"
-          />
-        </label>
-        <label for="f-dashboard-2" class="k-row cursor-text">
-          <span class="flex-1 min-w-0 text-base text-white">Tonnage (kg)</span>
-          <input
-            id="f-dashboard-2"
-            type="number"
-            inputmode="numeric"
-            min="0"
-            step="100"
-            x-model.number="$store.goals.targetTonnageKg"
-            @change="$store.goals.commit()"
-            placeholder="0 = aucun"
-            class="w-28 bg-transparent text-right text-base font-semibold tabular-nums text-white placeholder:font-normal placeholder:text-gray-500 focus:outline-none focus:text-kinetic-neon"
-          />
-        </label>
-      </div>
-      <p class="text-xs text-gray-500 mt-2 px-1">
-        Par semaine. 0 kg désactive l'objectif de tonnage.
-      </p>
-    </div>
-    <!-- Séances -->
-    <div class="mb-3">
-      <div class="flex items-baseline justify-between mb-1.5">
-        <span class="text-sm text-gray-400">Séances</span>
-        <span
-          class="text-sm font-semibold tabular-nums"
-          :class="$store.goals.sessionsOk ? 'text-kinetic-teal' : 'text-white'"
-          x-text="$num.loc($store.goals.doneSessions + ' / ' + $store.goals.targetSessions)"
-        ></span>
-      </div>
-      <div class="h-2 bg-white/10 rounded-full overflow-hidden">
-        <div
-          class="h-full rounded-full transition-all duration-700"
-          :class="$store.goals.sessionsOk
-               ? 'bg-kinetic-teal'
-               : 'bg-kinetic-neon'"
-          :style="'width: ' + $store.goals.sessionsPercent + '%'"
-        ></div>
-      </div>
-    </div>
-    <!-- Tonnage si objectif défini -->
-    <div x-show="$store.goals.targetTonnageKg > 0">
-      <div class="flex items-baseline justify-between mb-1.5">
-        <span class="text-sm text-gray-400">Tonnage</span>
-        <span
-          class="text-sm font-semibold tabular-nums"
-          :class="$store.goals.tonnageOk ? 'text-kinetic-teal' : 'text-white'"
-          x-text="$num.loc($store.goals.doneTonnageKg + ' / ' + $store.goals.targetTonnageKg + ' kg')"
-        ></span>
-      </div>
-      <div class="h-2 bg-white/10 rounded-full overflow-hidden">
-        <div
-          class="h-full rounded-full transition-all duration-700"
-          :class="$store.goals.tonnageOk
-               ? 'bg-kinetic-teal'
-               : 'bg-kinetic-neon'"
-          :style="'width: ' + $store.goals.tonnagePercent + '%'"
-        ></div>
-      </div>
-    </div>
-  </div>
 
   <!-- Personnaliser l'accueil : cartes facultatives (lib/home-cards.ts). Le niveau et
        l'XP sont dans l'anneau « Cette semaine » et en tête du Profil. -->
