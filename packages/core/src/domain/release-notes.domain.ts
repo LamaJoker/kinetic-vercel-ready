@@ -18,6 +18,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.63.0',
+    date: '2026-12-17',
+    items: [
+      "Évolution d'un modèle : choisis « Volume » et chaque exercice affiche son tonnage, ex. 546 kg → 574 kg · +5,1 %, même quand ta charge max ne bouge pas.",
+      '« Reps » montre les répétitions totales par exercice, « RPE » le ressenti moyen ; « Force » garde la meilleure série.',
+      'Au poids du corps, le volume se lit en répétitions totales.',
+    ],
+  },
+  {
     version: '9.62.1',
     date: '2026-12-17',
     items: [

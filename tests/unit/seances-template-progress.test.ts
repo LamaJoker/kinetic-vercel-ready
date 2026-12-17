@@ -109,13 +109,20 @@ describe('carte « Évolution » du modèle', () => {
     expect(page.tplMetricPressed('volume')).toBe('true');
     expect(page.tplHeadline()).toBe('+8,3 %');
     expect(page.tplScrub()!.points[0]!.value).toBe('960 kg');
+    // Par exercice, la liste suit la mesure choisie (retour bêta : évolution du volume).
+    const line = () => page.tplExercises().map((e) => [e.text, e.cls]);
+    expect(line()).toEqual([['960 kg → 1 040 kg · +8,3 %', 'text-kinetic-teal']]);
     page.setTplMetric('reps');
     expect(page.tplHeadline()).toBe('0 %');
     expect(page.tplTrend()).toBe('text-gray-400');
+    expect(line()).toEqual([['16 reps → 16 reps · 0 %', 'text-gray-400']]);
     page.setTplMetric('rpe');
     expect(page.tplHeadline()).toBe('−1');
     expect(page.tplTrend()).toBe('text-gray-400'); // RPE : jamais coloré
     expect(page.tplScrub()!.points[0]!.value).toBe('RPE 9');
+    expect(line()).toEqual([['RPE 9 → 8 · −1', 'text-gray-400']]);
+    page.setTplMetric('strength');
+    expect(line()).toEqual([['60 × 8 → 65 × 8 · +8,3 %', 'text-kinetic-teal']]);
   });
 
   it('période : 3 mois garde les 3 séances, puis une seule séance → pas de courbe', () => {

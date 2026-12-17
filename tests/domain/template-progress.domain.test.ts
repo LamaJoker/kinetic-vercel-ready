@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  exerciseMetricTrend,
   templateProgress,
   templateSummary,
   metricValue,
@@ -170,5 +171,66 @@ describe('templateSummary', () => {
         'rpe',
       ),
     ).toBeNull();
+  });
+});
+
+describe('exerciseMetricTrend : évolution d’un exercice selon la mesure', () => {
+  const at = (d: number) => `2026-12-${String(d).padStart(2, '0')}T18:00:00Z`;
+  const tp = (sets: Array<[number, number, number?]>[]) =>
+    templateProgress(
+      sets.map((ss, i) => ({
+        id: `s${i}`,
+        startedAt: at(1 + i * 7),
+        entries: [
+          { exerciseId: 'x', sets: ss.map(([weightKg, reps, rpe]) => ({ weightKg, reps, rpe })) },
+        ],
+      })),
+      'all',
+      Date.parse('2027-01-31T00:00:00Z'),
+    ).exercises[0]!;
+
+  it('volume : tonnage première → dernière séance, même si la charge max ne bouge pas', () => {
+    // 14×15·14×12·14×12 → 14×15·14×14·14×12 : meilleure série égale, volume en hausse.
+    const t = tp([
+      [
+        [14, 15],
+        [14, 12],
+        [14, 12],
+      ],
+      [
+        [14, 15],
+        [14, 14],
+        [14, 12],
+      ],
+    ]);
+    expect(exerciseMetricTrend(t, 'strength')).toEqual({ unit: 'set', from: 0, to: 0, delta: 0 });
+    expect(exerciseMetricTrend(t, 'volume')).toEqual({
+      unit: 'kg',
+      from: 546,
+      to: 574,
+      delta: 5.1,
+    });
+    expect(exerciseMetricTrend(t, 'reps')).toEqual({ unit: 'reps', from: 39, to: 41, delta: 5.1 });
+    expect(exerciseMetricTrend(t, 'rpe')).toBeNull(); // RPE non noté
+  });
+
+  it('poids du corps : le volume se lit en reps totales ; RPE en points', () => {
+    const t = tp([
+      [
+        [0, 10, 9],
+        [0, 8, 9],
+      ],
+      [
+        [0, 12, 8],
+        [0, 10, 8],
+      ],
+    ]);
+    expect(exerciseMetricTrend(t, 'volume')).toEqual({
+      unit: 'reps',
+      from: 18,
+      to: 22,
+      delta: 22.2,
+    });
+    expect(exerciseMetricTrend(t, 'rpe')).toEqual({ unit: 'rpe', from: 9, to: 8, delta: -1 });
   });
 });

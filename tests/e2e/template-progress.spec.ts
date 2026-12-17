@@ -53,6 +53,13 @@ test('historique filtré sur un modèle : carte Évolution', async ({ page }, in
 
   await card.getByRole('group', { name: 'Mesure' }).getByRole('button', { name: 'Volume' }).click();
   await expect(card.getByText(/^Volume \(kg × reps\)/)).toBeVisible();
+  // Par exercice, la liste suit la mesure : tonnage en kg (retour bêta), reps totales
+  // au poids du corps (Dips).
+  const perExercise = card.getByRole('list', { name: 'Par exercice' });
+  await expect(
+    perExercise.locator('li', { hasText: /\d kg → [\d ]+ kg · [+−]?[\d,]+ %/ }).first(),
+  ).toBeVisible();
+  await expect(perExercise.locator('li', { hasText: 'Dips' })).toContainText(/\d+ reps → \d+ reps/);
   await card.getByRole('group', { name: 'Mesure' }).getByRole('button', { name: 'RPE' }).click();
   await expect(card.locator('p.k-stat')).toHaveText(/^[+−]?\d+(,\d)?$|^—$/);
   const period = card

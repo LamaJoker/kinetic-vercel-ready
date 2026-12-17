@@ -15,6 +15,7 @@ import {
   groupByMonth,
   groupByTemplate,
   historyDateLabel,
+  exerciseMetricTrend,
   metricValue,
   newestFirst,
   takeFromGroups,
@@ -239,21 +240,38 @@ export function historySlice(records: DerivedCache): HistorySlice {
       return this._tplChart().scrub;
     },
 
-    /** « Développé couché · 60 × 8 → 67,5 × 8 · +12 % » (2 séances au moins). */
+    /**
+     * Par exercice, selon la mesure choisie (2 séances au moins) :
+     * Force « 60 × 8 → 67,5 × 8 · +12 % » ; Volume « 1 440 kg → 1 620 kg · +12,5 % »
+     * (reps totales au poids du corps) ; Reps « 24 reps → 27 reps · +12,5 % » ;
+     * RPE « RPE 9 → 8,5 · −0,5 ».
+     */
     tplExercises(): Array<{ id: string; name: string; text: string; cls: string }> {
+      const metric = this.tplMetric;
       const set = (s: { weightKg: number; reps: number }): string =>
         s.weightKg > 0 ? `${loc(String(s.weightKg))} × ${s.reps}` : `${s.reps} reps`;
-      return this._tplData().exercises.map((e) => ({
-        id: e.exerciseId,
-        name: this.exerciseName(e.exerciseId),
-        text: `${set(e.first)} → ${set(e.last)} · ${e.deltaPct > 0 ? '+' : e.deltaPct < 0 ? '−' : ''}${loc(String(Math.abs(e.deltaPct)))} %`,
-        cls:
-          e.deltaPct >= 1
-            ? 'text-kinetic-teal'
-            : e.deltaPct <= -1
-              ? 'text-kinetic-electric'
-              : 'text-gray-400',
-      }));
+      const signed = (v: number): string =>
+        `${v > 0 ? '+' : v < 0 ? '−' : ''}${loc(String(Math.abs(v)))}`;
+      const num = (v: number): string => v.toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g, ' ');
+      return this._tplData().exercises.flatMap((e) => {
+        const tr = exerciseMetricTrend(e, metric);
+        if (!tr) return [];
+        const text =
+          tr.unit === 'set'
+            ? `${set(e.first)} → ${set(e.last)} · ${signed(tr.delta)} %`
+            : tr.unit === 'rpe'
+              ? `RPE ${loc(String(tr.from))} → ${loc(String(tr.to))} · ${signed(tr.delta)}`
+              : `${num(tr.from)} ${tr.unit} → ${num(tr.to)} ${tr.unit} · ${signed(tr.delta)} %`;
+        const cls =
+          tr.unit === 'rpe'
+            ? 'text-gray-400'
+            : tr.delta >= 1
+              ? 'text-kinetic-teal'
+              : tr.delta <= -1
+                ? 'text-kinetic-electric'
+                : 'text-gray-400';
+        return [{ id: e.exerciseId, name: this.exerciseName(e.exerciseId), text, cls }];
+      });
     },
 
     /** Menu d'un modèle › « Évolution » : historique filtré sur lui, carte à l'écran. */

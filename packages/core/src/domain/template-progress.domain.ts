@@ -44,6 +44,15 @@ export interface TemplatePoint {
   rpe: number | null;
 }
 
+/** Travail d'un exercice sur une séance (séries de travail, techniques comprises). */
+export interface ExerciseWork {
+  /** Tonnage kg × reps (0 au poids du corps). */
+  volume: number;
+  reps: number;
+  /** RPE moyen noté (null : aucun). */
+  rpe: number | null;
+}
+
 export interface TemplateExerciseTrend {
   exerciseId: string;
   sessions: number;
@@ -51,6 +60,39 @@ export interface TemplateExerciseTrend {
   last: { weightKg: number; reps: number };
   /** Écart de la meilleure série (e1RM, reps au poids du corps), en %. */
   deltaPct: number;
+  /** Travail à la première et à la dernière séance de la période (volume, reps, RPE). */
+  firstWork: ExerciseWork;
+  lastWork: ExerciseWork;
+}
+
+/** Évolution d'un exercice pour une mesure : valeurs de début et de fin, écart. */
+export interface ExerciseMetricTrend {
+  /** 'kg' : tonnage ; 'reps' : reps totales ; 'rpe' : RPE moyen ; 'set' : meilleure série. */
+  unit: 'kg' | 'reps' | 'rpe' | 'set';
+  from: number;
+  to: number;
+  /** % (force, volume, reps) ou points (RPE). */
+  delta: number;
+}
+
+/**
+ * Évolution d'un exercice selon la mesure choisie. Volume au poids du corps (0 kg) :
+ * reps totales. RPE non noté à un bout : null.
+ */
+export function exerciseMetricTrend(
+  t: TemplateExerciseTrend,
+  metric: TemplateMetric,
+): ExerciseMetricTrend | null {
+  const { firstWork: a, lastWork: b } = t;
+  if (metric === 'strength') return { unit: 'set', from: 0, to: 0, delta: t.deltaPct };
+  if (metric === 'rpe') {
+    if (a.rpe === null || b.rpe === null) return null;
+    return { unit: 'rpe', from: a.rpe, to: b.rpe, delta: round1(b.rpe - a.rpe) };
+  }
+  const loaded = metric === 'volume' && a.volume > 0 && b.volume > 0;
+  const [from, to] = loaded ? [a.volume, b.volume] : [a.reps, b.reps];
+  if (!(from > 0)) return null;
+  return { unit: loaded ? 'kg' : 'reps', from, to, delta: round1(pct(to, from)) };
 }
 
 export interface TemplateProgress {
@@ -110,22 +152,36 @@ export function templateProgress(
     let rpeN = 0;
     const deltas: number[] = [];
     const bests = new Map<string, Best>();
+    const work = new Map<string, { volume: number; reps: number; rpeSum: number; rpeN: number }>();
     for (const e of s.entries) {
+      const w = work.get(e.exerciseId) ?? { volume: 0, reps: 0, rpeSum: 0, rpeN: 0 };
       for (const set of workSetsOf(e.sets)) {
         if (isTimedSet(set) || !(set.reps >= 1)) continue;
-        volume += set.reps * (Number(set.weightKg) > 0 ? Number(set.weightKg) : 0);
+        const v = set.reps * (Number(set.weightKg) > 0 ? Number(set.weightKg) : 0);
+        volume += v;
         reps += set.reps;
+        w.volume += v;
+        w.reps += set.reps;
         const r = Number(set.rpe);
         if (r >= 1 && r <= 10) {
           rpeSum += r;
           rpeN++;
+          w.rpeSum += r;
+          w.rpeN++;
         }
       }
+      work.set(e.exerciseId, w);
       const b = bestSet(e.sets);
       const prev = bests.get(e.exerciseId);
       if (b && (!prev || b.score > prev.score)) bests.set(e.exerciseId, b);
     }
     for (const [id, b] of bests) {
+      const w = work.get(id)!;
+      const exWork: ExerciseWork = {
+        volume: Math.round(w.volume),
+        reps: w.reps,
+        rpe: w.rpeN ? round1(w.rpeSum / w.rpeN) : null,
+      };
       const ref = base.get(id);
       // Comparable seulement à même nature (chargé / poids du corps).
       if (!ref) base.set(id, b);
@@ -140,11 +196,14 @@ export function templateProgress(
           first: { weightKg: b.weightKg, reps: b.reps },
           last: { weightKg: b.weightKg, reps: b.reps },
           deltaPct: 0,
+          firstWork: exWork,
+          lastWork: exWork,
         });
       else {
         t.sessions++;
         t.last = { weightKg: b.weightKg, reps: b.reps };
         t.deltaPct = round1(delta);
+        t.lastWork = exWork;
       }
     }
     // Première séance : référence (0 %). Ensuite : moyenne des exercices comparables.
