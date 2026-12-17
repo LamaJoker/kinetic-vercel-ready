@@ -18,6 +18,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.50.0',
+    date: '2026-12-17',
+    items: [
+      'Restaurer une sauvegarde ne fait plus perdre les pesées, mensurations, photos et repas notés depuis : tout est fusionné.',
+      'Pour supprimer ton compte, Kinetic te demande de te reconnecter juste avant : personne ne peut le faire à ta place.',
+      'Une suppression faite depuis la sauvegarde reste supprimée, et l’annulation de la restauration marche toujours.',
+    ],
+  },
+  {
     version: '9.49.0',
     date: '2026-12-17',
     items: [

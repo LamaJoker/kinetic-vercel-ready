@@ -4,12 +4,19 @@
  * et restauration depuis ce fichier. Les séances et exercices suivent leur propre
  * fusion (import.ts) ; les clés propres à cet appareil ne sont ni copiées ni restaurées.
  *
- * Restauration (audit stockage local F5) : aperçu de ce qui sera remplacé, confirmation
+ * Restauration (audit stockage local F5) : aperçu de ce qui sera restauré, confirmation
  * explicite dans l'UI, puis écriture à travers un journal (lib/write-journal.ts) dont les
  * valeurs d'avant sont gardées sur l'appareil : « Annuler la restauration » remet
  * exactement les clés modifiées dans leur état d'avant.
  */
-import { STORAGE_KEYS } from '@kinetic/core';
+import {
+  STORAGE_KEYS,
+  UNKNOWN_ANCESTOR,
+  asItemTombstones,
+  itemTombstoneKey,
+  mergeSpecForKey,
+  mergeValues,
+} from '@kinetic/core';
 import type { StoragePort } from '@kinetic/core';
 import { LOCAL_SCHEMA_VERSION } from './schema-version';
 import { journalWrites, undoJournal, type JournalEntry } from './write-journal';
@@ -74,7 +81,28 @@ function unionById(backup: unknown, current: unknown): unknown {
   return [...backup, ...kept];
 }
 
-/** Écrit les données d'une sauvegarde (remplace les valeurs existantes). Renvoie le nombre de clés. */
+/**
+ * Valeur à écrire pour une clé restaurée (audit F5q) : fusion par clé avec les règles
+ * de la synchronisation (sync/domain-merge). La sauvegarde joue le côté « local » et
+ * l'emporte en cas d'égalité (réglages, valeurs simples) ; les collections (pesées,
+ * mensurations, photos, journal nutrition…) gardent les éléments ajoutés sur l'appareil
+ * depuis la sauvegarde, et un élément supprimé sur l'appareil n'est pas ressuscité.
+ */
+async function restoredValue(storage: StoragePort, key: string, backup: unknown): Promise<unknown> {
+  const current = await storage.get<unknown>(key);
+  if (current === null || current === undefined) return backup;
+  if (key === STORAGE_KEYS.TRAINING_CUSTOM_EXERCISES) return unionById(backup, current);
+  const tombstones = asItemTombstones(await storage.get<unknown>(itemTombstoneKey(key)));
+  return mergeValues(mergeSpecForKey(key), backup, current, UNKNOWN_ANCESTOR, {
+    tiebreak: 'local',
+    tombstones,
+  }).value;
+}
+
+/**
+ * Écrit les données d'une sauvegarde, fusionnées clé par clé avec celles de l'appareil
+ * (cf. `restoredValue`). Renvoie le nombre de clés.
+ */
 export async function restoreStorage(
   storage: StoragePort,
   data: Readonly<Record<string, unknown>>,
@@ -83,10 +111,7 @@ export async function restoreStorage(
     ([key, value]) => isBackedUpKey(key) && value !== null && value !== undefined,
   );
   for (const [key, value] of entries) {
-    const next =
-      key === STORAGE_KEYS.TRAINING_CUSTOM_EXERCISES
-        ? unionById(value, await storage.get<unknown>(key))
-        : value;
+    const next = await restoredValue(storage, key, value);
     await storage.set(key, next);
   }
   return entries.length;

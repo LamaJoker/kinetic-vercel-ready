@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.49.0).
+> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.50.0).
 
 ## Livré de v9.28 à v9.37
 
@@ -146,6 +146,11 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
   par le téléphone, ticket GitHub) et comptage anonyme des écrans, facultatif et local ;
   workflow TestFlight prêt (inactif sans secrets Apple, `docs/testflight.md`) ; e2e : démo
   partagée (`tests/e2e/support/demo.ts`) et restauration complète de bout en bout.
+- ✅ **v9.50.0 — Compte et sauvegardes plus sûrs** : supprimer son compte demande une
+  connexion de moins de 10 minutes (claim `amr`, bouton « Me reconnecter » qui rouvre la
+  suppression) ; la restauration d'une sauvegarde fusionne clé par clé avec les règles de la
+  synchronisation (pesées, mensurations, photos et repas notés depuis la sauvegarde gardés,
+  suppressions respectées).
 
 ## À venir
 

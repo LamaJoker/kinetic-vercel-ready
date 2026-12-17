@@ -3,13 +3,16 @@
  * strict, idempotence, journaux sans donnée personnelle.
  */
 import { describe, it, expect, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import {
   createDeleteAccountHandler,
+  lastAuthenticatedAt,
   loadDeleteAccountConfig,
   type DeleteUserResult,
 } from '../../supabase/functions/delete-account/handler.ts';
 import { envFromRecord } from '../../supabase/functions/_shared/env.ts';
-import { deleteAccount } from '../../apps/web/src/lib/account.js';
+import { ReauthRequiredError, deleteAccount } from '../../apps/web/src/lib/account.js';
 import {
   BASE_ENV,
   ORIGIN,
@@ -18,12 +21,47 @@ import {
   allowQuota,
   fakeAuth,
   fakeRpc,
-  jsonRequest,
+  jsonRequest as baseJsonRequest,
   memLogger,
 } from '../helpers/edge.ts';
 
 const URL_FN = 'https://x.supabase.co/functions/v1/delete-account';
 const CONFIRM = { confirm: 'SUPPRIMER' };
+
+/** Horloge des tests : 1er décembre 2026, 10:00 UTC (secondes). */
+const NOW_S = Date.parse('2026-12-01T10:00:00Z') / 1000;
+const b64url = (o: unknown) =>
+  Buffer.from(JSON.stringify(o))
+    .toString('base64')
+    .replace(/=+$/, '')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_');
+/** Jeton (factice, vérifié par fakeAuth) dont la dernière connexion date de `ageS` secondes. */
+function jwtAuthenticated(ageS: number, extra: object = {}): string {
+  return `${b64url({ alg: 'HS256' })}.${b64url({
+    sub: 'user',
+    amr: [
+      { method: 'otp', timestamp: NOW_S - 86_400 },
+      { method: 'oauth', timestamp: NOW_S - ageS },
+    ],
+    ...extra,
+  })}.c2lnbmF0dXJl`;
+}
+const RECENT_JWT = jwtAuthenticated(60);
+const OLD_JWT = jwtAuthenticated(11 * 60);
+const NO_AMR_JWT = VALID_JWT;
+
+/** Requête signée par défaut avec un jeton de connexion récente. */
+function jsonRequest(
+  url: string,
+  body: unknown,
+  opts: Parameters<typeof baseJsonRequest>[2] = {},
+): Request {
+  return baseJsonRequest(url, body, {
+    ...opts,
+    jwt: opts.jwt === undefined ? RECENT_JWT : opts.jwt,
+  });
+}
 
 function setup(
   opts: {
@@ -36,7 +74,12 @@ function setup(
     consume_rate_limit:
       opts.rate === undefined ? allowQuota : () => ({ data: opts.rate, error: null }),
   });
-  const auth = fakeAuth({ 'jeton.utilisateur.supprime': { status: 'not_found' } });
+  const ok = { status: 'ok' as const, user: { id: USER_ID } };
+  const auth = fakeAuth({
+    'jeton.utilisateur.supprime': { status: 'not_found' },
+    [RECENT_JWT]: ok,
+    [OLD_JWT]: ok,
+  });
   const deleteUser = vi.fn(async () => opts.outcome ?? 'deleted');
   const logger = memLogger();
   const handler = createDeleteAccountHandler({
@@ -45,6 +88,7 @@ function setup(
     admin,
     deleteUser,
     logger,
+    now: () => NOW_S * 1000,
   });
   return { handler, deleteUser, logger, admin };
 }
@@ -157,10 +201,78 @@ describe('delete-account', () => {
       supabaseUrl: 'https://x.supabase.co',
       anonKey: 'anon',
       client: {
-        auth: { getSession: async () => ({ data: { session: { access_token: VALID_JWT } } }) },
+        auth: { getSession: async () => ({ data: { session: { access_token: RECENT_JWT } } }) },
       },
       fetchImpl,
     });
     expect(deleteUser).toHaveBeenCalledWith(USER_ID);
+  });
+
+  it('SEC-11 : connexion de plus de 10 minutes ou sans date → 403 reauth_required, rien supprimé', async () => {
+    const { handler, deleteUser } = setup();
+    for (const jwt of [OLD_JWT, NO_AMR_JWT]) {
+      const res = await handler(jsonRequest(URL_FN, CONFIRM, { jwt }));
+      expect(res.status).toBe(403);
+      expect((await res.json()).error).toBe('reauth_required');
+    }
+    expect(deleteUser).not.toHaveBeenCalled();
+  });
+
+  it('SEC-11 : le client explique qu’il faut se reconnecter', async () => {
+    const { handler, deleteUser } = setup();
+    const fetchImpl = (async (url: string, init: RequestInit) => {
+      const headers = new Headers(init.headers);
+      headers.set('origin', ORIGIN);
+      return handler(new Request(url, { ...init, headers }));
+    }) as unknown as typeof fetch;
+    const err = await deleteAccount({
+      supabaseUrl: 'https://x.supabase.co',
+      anonKey: 'anon',
+      client: {
+        auth: { getSession: async () => ({ data: { session: { access_token: OLD_JWT } } }) },
+      },
+      fetchImpl,
+    }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ReauthRequiredError);
+    expect((err as Error).message).toMatch(/reconnecte-toi/);
+    expect(deleteUser).not.toHaveBeenCalled();
+  });
+
+  it('lecture de l’horodatage : le plus récent de `amr`, null si illisible', () => {
+    expect(lastAuthenticatedAt(RECENT_JWT)).toBe(NOW_S - 60);
+    expect(lastAuthenticatedAt(VALID_JWT)).toBeNull();
+    expect(lastAuthenticatedAt('pas-un-jeton')).toBeNull();
+    expect(lastAuthenticatedAt('a.!!!.c')).toBeNull();
+    expect(lastAuthenticatedAt(jwtAuthenticated(5, { amr: 'otp' }))).toBeNull();
+  });
+});
+
+describe('SEC-11 : reprise de la suppression après reconnexion', () => {
+  it('feuille rouverte une seule fois, et seulement dans les 30 minutes', async () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+      removeItem: (k: string) => void store.delete(k),
+    });
+    try {
+      const { rememberDeleteResume, takeDeleteResume } =
+        await import('../../apps/web/src/lib/account.js');
+      const t = Date.parse('2026-12-01T10:00:00Z');
+      expect(takeDeleteResume(t)).toBe(false);
+      rememberDeleteResume(t);
+      expect(takeDeleteResume(t + 5 * 60_000)).toBe(true);
+      expect(takeDeleteResume(t + 6 * 60_000)).toBe(false); // consommé
+      rememberDeleteResume(t);
+      expect(takeDeleteResume(t + 31 * 60_000)).toBe(false); // trop tard
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('Profil : bouton « Me reconnecter » et message de reprise', () => {
+    const html = readFileSync(resolve(__dirname, '../../apps/web/src/pages/profile.html'), 'utf8');
+    expect(html).toContain('@click="reauthForDelete()"');
+    expect(html).toContain('data-delete-resumed');
   });
 });

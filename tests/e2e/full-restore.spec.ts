@@ -117,7 +117,7 @@ test.describe('Sauvegarde complète : export puis restauration sur un appareil n
     await expect(sheet).toContainText('dans la sauvegarde');
     await Promise.all([
       other.waitForEvent('load', { timeout: 15_000 }),
-      sheet.getByRole('button', { name: 'Remplacer par la sauvegarde' }).click(),
+      sheet.getByRole('button', { name: 'Restaurer la sauvegarde' }).click(),
     ]);
     await waitForApp(other);
 

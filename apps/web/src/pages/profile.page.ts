@@ -454,11 +454,26 @@ export function profile() {
     deleteConfirmText: '',
     deletingAccount: false,
     deleteAccountError: '',
+    /** Serveur : connexion trop ancienne (SEC-11) → bouton « Me reconnecter ». */
+    deleteNeedsReauth: false,
+    /** Retour de reconnexion : feuille rouverte avec une explication. */
+    deleteResumed: false,
 
     openDeleteAccount(): void {
       this.showDeleteAccount = true;
       this.deleteConfirmText = '';
       this.deleteAccountError = '';
+      this.deleteNeedsReauth = false;
+    },
+
+    /** « Me reconnecter » : déconnexion (avertit si des changements attendent), puis connexion. */
+    async reauthForDelete(): Promise<void> {
+      const { rememberDeleteResume } = await import('../lib/account');
+      rememberDeleteResume();
+      const auth = (this as unknown as { $store?: { auth?: { logout(): Promise<void> } } }).$store
+        ?.auth;
+      this.showDeleteAccount = false;
+      await auth?.logout();
     },
 
     /** Suppression définitive : serveur (cascade) puis appareil, puis déconnexion. */
@@ -491,6 +506,7 @@ export function profile() {
         }
         await fullReload('/login');
       } catch (err) {
+        this.deleteNeedsReauth = err instanceof Error && err.name === 'ReauthRequiredError';
         this.deleteAccountError = err instanceof Error ? err.message : 'La suppression a échoué.';
         this.deletingAccount = false;
       }
@@ -523,6 +539,13 @@ export function profile() {
           () => (this.garminReady = true),
           () => undefined,
         );
+      // Retour de la reconnexion demandée pour supprimer le compte (SEC-11).
+      if (supabase)
+        void import('../lib/account').then(({ takeDeleteResume }) => {
+          if (!takeDeleteResume()) return;
+          this.openDeleteAccount();
+          this.deleteResumed = true;
+        });
       try {
         const deps = await getDeps();
         void import('../lib/demo')

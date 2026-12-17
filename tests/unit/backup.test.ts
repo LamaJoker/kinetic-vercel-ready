@@ -158,13 +158,18 @@ describe('F5 : restauration avec aperçu et annulation', () => {
     expect(s.snapshot()).toEqual(before);
   });
 
-  it('restauration : exercices perso créés depuis gardés ; annulation : tout revient comme avant', async () => {
+  it('restauration : pesées et exercices perso créés depuis gardés ; annulation : tout revient comme avant', async () => {
     const s = await device();
     const before = s.snapshot();
     await restoreBackup(s, backup, (j) => mergeIntoStorage(j, backup as never, 'kinetic-json'));
 
-    expect(await s.get(STORAGE_KEYS.BODYWEIGHT_ENTRIES)).toHaveLength(1);
-    expect(await s.get('kinetic:xp')).toEqual({ xp: 300 });
+    // F5q : la pesée du 1er novembre, notée après la sauvegarde, n'est pas perdue.
+    expect(await s.get(STORAGE_KEYS.BODYWEIGHT_ENTRIES)).toEqual([
+      { date: '2026-10-01', weight: 80 },
+      { date: '2026-11-01', weight: 79 },
+    ]);
+    // XP : jamais d'XP perdue en restaurant une sauvegarde plus ancienne (règle « max »).
+    expect(await s.get('kinetic:xp')).toEqual({ xp: 900 });
     const custom = await s.get<Array<{ id: string; name: string }>>(
       STORAGE_KEYS.TRAINING_CUSTOM_EXERCISES,
     );
@@ -237,5 +242,66 @@ describe('sauvegarde : données Apple Santé (raccourci iPhone)', () => {
     const data = await snapshotStorage(s);
     expect(data[STORAGE_KEYS.HEALTH_DAYS]).toEqual({ '2026-12-07': day });
     expect(data[STORAGE_KEYS.WELLNESS_CHECKINS]).toEqual({ '2026-12-07': checkIn });
+  });
+});
+
+describe('F5q : fusion intelligente par clé à la restauration', () => {
+  it('mensurations : les entrées ajoutées depuis la sauvegarde sont gardées, celles de la sauvegarde ajoutées', async () => {
+    const s = new InMemoryStorage();
+    await s.set(STORAGE_KEYS.MEASUREMENTS_ENTRIES, [{ id: 'm2', date: '2026-12-01', waist: 82 }]);
+    await restoreStorage(s, {
+      [STORAGE_KEYS.MEASUREMENTS_ENTRIES]: [{ id: 'm1', date: '2026-10-01', waist: 85 }],
+    });
+    const ids = (await s.get<Array<{ id: string }>>(STORAGE_KEYS.MEASUREMENTS_ENTRIES))?.map(
+      (e) => e.id,
+    );
+    expect(ids?.sort()).toEqual(['m1', 'm2']);
+  });
+
+  it('une pesée corrigée sur l appareil après la sauvegarde garde sa version la plus récente', async () => {
+    const s = new InMemoryStorage();
+    await s.set(STORAGE_KEYS.BODYWEIGHT_ENTRIES, [
+      { date: '2026-10-01', weight: 79.5, updatedAt: '2026-11-02T08:00:00Z' },
+    ]);
+    await restoreStorage(s, {
+      [STORAGE_KEYS.BODYWEIGHT_ENTRIES]: [
+        { date: '2026-10-01', weight: 80, updatedAt: '2026-10-01T08:00:00Z' },
+      ],
+    });
+    expect(await s.get(STORAGE_KEYS.BODYWEIGHT_ENTRIES)).toEqual([
+      { date: '2026-10-01', weight: 79.5, updatedAt: '2026-11-02T08:00:00Z' },
+    ]);
+  });
+
+  it('une pesée supprimée sur l appareil après la sauvegarde n est pas ressuscitée', async () => {
+    const s = new InMemoryStorage();
+    await s.set(STORAGE_KEYS.BODYWEIGHT_ENTRIES, [{ date: '2026-11-01', weight: 79 }]);
+    await s.set(STORAGE_KEYS.ITEM_TOMBSTONES(STORAGE_KEYS.BODYWEIGHT_ENTRIES), {
+      '2026-10-01': '2026-11-05T08:00:00Z',
+    });
+    await restoreStorage(s, {
+      [STORAGE_KEYS.BODYWEIGHT_ENTRIES]: [
+        { date: '2026-10-01', weight: 80 },
+        { date: '2026-09-01', weight: 81 },
+      ],
+    });
+    const dates = (await s.get<Array<{ date: string }>>(STORAGE_KEYS.BODYWEIGHT_ENTRIES))?.map(
+      (e) => e.date,
+    );
+    expect(dates?.sort()).toEqual(['2026-09-01', '2026-11-01']);
+  });
+
+  it('valeur simple (réglage) : la sauvegarde l emporte, comme avant', async () => {
+    const s = new InMemoryStorage();
+    await s.set(STORAGE_KEYS.USER_PROFILE, { version: 1, goal: 'endurance' });
+    await restoreStorage(s, { [STORAGE_KEYS.USER_PROFILE]: { version: 1, goal: 'muscle' } });
+    expect(await s.get(STORAGE_KEYS.USER_PROFILE)).toEqual({ version: 1, goal: 'muscle' });
+  });
+
+  it('clé absente de l appareil : la valeur de la sauvegarde est écrite telle quelle', async () => {
+    const s = new InMemoryStorage();
+    const entries = [{ date: '2026-10-01', weight: 80 }];
+    await restoreStorage(s, { [STORAGE_KEYS.BODYWEIGHT_ENTRIES]: entries });
+    expect(await s.get(STORAGE_KEYS.BODYWEIGHT_ENTRIES)).toEqual(entries);
   });
 });

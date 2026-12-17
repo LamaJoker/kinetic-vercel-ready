@@ -4,6 +4,10 @@
  *
  * - POST seulement, CORS strict ;
  * - JWT vérifié par Supabase Auth ;
+ * - connexion récente exigée (audit SEC-11) : la dernière authentification du jeton
+ *   (claim `amr`, horodatée par Supabase Auth et conservée au rafraîchissement) doit
+ *   dater de moins de 10 minutes, sinon 403 `reauth_required` : un jeton volé ou une
+ *   session ouverte depuis des jours ne suffit plus ;
  * - confirmation explicite exigée : corps exactement `{ "confirm": "SUPPRIMER" }` ;
  * - au plus 5 tentatives par heure et par utilisateur (`consume_rate_limit`) ;
  * - idempotent : un utilisateur déjà supprimé (jeton encore valide, compte
@@ -22,6 +26,32 @@ import { isPlainObject, unknownKey } from '../_shared/validate.ts';
 export const CONFIRMATION = 'SUPPRIMER';
 export const MAX_BODY_BYTES = 1024;
 export const ATTEMPTS_PER_HOUR = 5;
+/** Âge maximal de la dernière connexion pour supprimer le compte (secondes). */
+export const REAUTH_MAX_AGE_SECONDS = 600;
+
+/**
+ * Instant (secondes) de la dernière authentification inscrite dans le jeton : plus
+ * grand `timestamp` de `amr` (lien magique, OAuth, mot de passe…). Null si absent ou
+ * illisible. À n'appeler qu'APRÈS la vérification du jeton par Supabase Auth.
+ */
+export function lastAuthenticatedAt(jwt: string): number | null {
+  const part = jwt.split('.')[1];
+  if (!part) return null;
+  try {
+    const b64 = part.replace(/-/g, '+').replace(/_/g, '/');
+    const json = atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4));
+    const payload = JSON.parse(json) as { amr?: unknown };
+    if (!Array.isArray(payload.amr)) return null;
+    let latest: number | null = null;
+    for (const entry of payload.amr) {
+      const ts = Number((entry as { timestamp?: unknown } | null)?.timestamp);
+      if (Number.isFinite(ts) && ts > 0 && (latest === null || ts > latest)) latest = ts;
+    }
+    return latest;
+  } catch {
+    return null;
+  }
+}
 
 export interface DeleteAccountConfig {
   readonly cors: CorsConfig;
@@ -45,6 +75,8 @@ export interface DeleteAccountDeps {
   /** Suppression Auth (cascade sur toutes les tables applicatives). */
   readonly deleteUser: (userId: string) => Promise<DeleteUserResult>;
   readonly logger: Logger;
+  /** Horloge (ms) : injectée par les tests. */
+  readonly now?: () => number;
 }
 
 export function isConfirmed(body: unknown): boolean {
@@ -81,6 +113,19 @@ export function createDeleteAccountHandler(
     } catch (err) {
       logger.log('error', 'auth_unavailable', { detail: describeError(err) });
       return errorResponse(503, 'auth_unavailable', 'Service momentanément indisponible.', cors);
+    }
+
+    // Connexion récente exigée (SEC-11) : jeton vérifié ci-dessus, on lit son `amr`.
+    const authAt = lastAuthenticatedAt(jwt);
+    const nowSec = Math.floor((deps.now ?? Date.now)() / 1000);
+    if (authAt === null || nowSec - authAt > REAUTH_MAX_AGE_SECONDS) {
+      logger.log('info', 'reauth_required');
+      return errorResponse(
+        403,
+        'reauth_required',
+        'Pour ta sécurité, reconnecte-toi puis recommence dans les 10 minutes.',
+        cors,
+      );
     }
 
     const body = await readJsonBody(req, { maxBytes: MAX_BODY_BYTES, requireContentLength: false });

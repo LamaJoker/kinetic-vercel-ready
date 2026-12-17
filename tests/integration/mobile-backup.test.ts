@@ -139,7 +139,11 @@ describe('Mobile — sauvegarde complète et restauration', () => {
     const preview = await previewRestore(s, oldBackup);
     expect(preview.lines).toContainEqual({ label: 'Pesées', inBackup: 1, onDevice: 2 });
     await restoreBackup(s, oldBackup, (j) => mergeIntoStorage(j, oldBackup, 'kinetic-json'));
-    expect(await s.get(STORAGE_KEYS.BODYWEIGHT_ENTRIES)).toHaveLength(1);
+    // F5q : la pesée du 1er novembre, notée après la sauvegarde, est gardée (fusion par clé).
+    expect(await s.get(STORAGE_KEYS.BODYWEIGHT_ENTRIES)).toEqual([
+      { date: '2026-10-01', weight: 82 },
+      { date: '2026-11-01', weight: 80 },
+    ]);
     // Les séances ne sont jamais retirées par une restauration (seulement ajoutées).
     expect(Object.keys(cloudSessions(server, ALICE)).sort()).toEqual(['old', 'recent']);
 

@@ -248,8 +248,14 @@ champ supplémentaire), ≤ 1 Ko, JWT vérifié, 5 tentatives / heure / utilisat
 supprimé (Auth répond `user_not_found`) → 200 `{ deleted: true, alreadyDeleted: true }`.
 Journal : `account_deleted` avec pseudonyme, sans e-mail ni UUID. Le client
 (`apps/web/src/lib/account.ts`) envoie la confirmation ; un test fait appeler le vrai handler par
-le vrai client. Limite connue : pas de réauthentification récente exigée (un jeton volé suffit
-encore) — à ajouter avec un flux OTP `supabase.auth.reauthenticate()` côté UI.
+le vrai client. **Connexion récente exigée** (SEC-11, v9.50.0) : après la vérification du JWT par
+Supabase Auth, la fonction lit le plus récent horodatage de la claim `amr` (lien magique, OAuth ;
+conservé au rafraîchissement du jeton) ; plus de 10 minutes, ou absent → 403
+`reauth_required`, rien n'est supprimé. L'app propose alors « Me reconnecter » (déconnexion,
+nouvelle connexion) et rouvre la feuille de suppression au retour (30 min au plus,
+`DELETE_ACCOUNT_RESUME`). Un jeton volé ou une session ouverte depuis des jours ne suffit plus.
+`supabase.auth.reauthenticate()` n'est pas utilisé : il n'existe que pour les comptes à mot de
+passe, Kinetic n'en a pas.
 
 ### `send-push`
 
