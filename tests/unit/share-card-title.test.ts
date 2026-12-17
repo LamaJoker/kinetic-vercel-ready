@@ -27,7 +27,7 @@ describe('durée sur la carte', () => {
       { ...base, startedAt: '2026-11-18T10:00:00Z', endedAt: '2026-11-18T10:00:20Z' },
       [],
       (id) => id,
-      'square',
+      'post',
     );
     expect(sum.duration).toEqual({ value: '< 1', unit: 'min' });
     expect(sum.title).toBe('Séance libre');

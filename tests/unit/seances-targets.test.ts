@@ -23,6 +23,7 @@ import { STORAGE_KEYS } from '@kinetic/core';
 import { seances } from '../../apps/web/src/pages/seances.page.js';
 import type {
   Exercise,
+  SetEntry,
   WorkoutSession,
   WorkoutTemplate,
 } from '../../apps/web/src/lib/training/types.js';
@@ -171,7 +172,7 @@ describe('pré-remplissage par le poids visé', () => {
   it('série du jour plus lourde que la proposition et réussie : la suivante garde sa charge', () => {
     const p = page();
     p.setActiveEntry('row');
-    p.currentSession!.entries[1]!.sets.push({ ...done(62.5, 11, 0) });
+    (p.currentSession!.entries[1]!.sets as SetEntry[]).push({ ...done(62.5, 11, 0) });
     p._syncDraft();
     expect(p.draft.weightKg).toBe(62.5);
     expect(p.planDetails('row')).toContain(
@@ -339,7 +340,14 @@ describe('feuille « Objectif »', () => {
     p.exercises = [
       BENCH,
       ROW,
-      { id: 'plank', name: 'Gainage', muscles: ['core'], measure: 'time' },
+      {
+        id: 'plank',
+        name: 'Gainage',
+        muscles: ['core'],
+        equipment: 'bodyweight',
+        incrementKg: 0,
+        measure: 'time',
+      },
     ];
     p.selectedExerciseId = 'plank';
     p.addExerciseToSession();

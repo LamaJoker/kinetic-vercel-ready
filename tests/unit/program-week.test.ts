@@ -32,9 +32,9 @@ function workout(name: string, date: Date): WorkoutSession {
     startedAt: at,
     endedAt: at,
     entries: [
-      { exerciseId: 'bp', sets: [{ setIndex: 0, reps: 5, weightKg: 60, performedAt: at }] },
+      { exerciseId: 'bp', sets: [{ setIndex: 0, reps: 5, weightKg: 60, rpe: 8, performedAt: at }] },
     ],
-  } as WorkoutSession;
+  };
 }
 
 describe('programme suivi', () => {

@@ -169,7 +169,7 @@ describe('formats et date EXIF', () => {
     expect(isImageFile({ type: 'application/pdf', name: 'c.pdf' })).toBe(false);
   });
 
-  const exifJpeg = (): Uint8Array => {
+  const exifJpeg = (): Uint8Array<ArrayBuffer> => {
     const tiff = new Uint8Array(64);
     const v = new DataView(tiff.buffer);
     tiff.set([0x4d, 0x4d], 0);

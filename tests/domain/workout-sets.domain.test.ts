@@ -214,7 +214,9 @@ describe('entrySetsOf', () => {
 });
 
 describe('lastPerformanceIndex (dernière fois par modèle, une passe)', () => {
-  const w = (weightKg: number, reps: number) => ({ weightKg, reps });
+  /** Série de travail (`kind` absent) : même forme que les échauffements de `wu`. */
+  type Set = { weightKg: number; reps: number; kind?: 'warmup' };
+  const w = (weightKg: number, reps: number): Set => ({ weightKg, reps });
   const wu = (weightKg: number) => ({ weightKg, reps: 10, kind: 'warmup' as const });
   const sessions = [
     {

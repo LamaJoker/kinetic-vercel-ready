@@ -18,6 +18,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.54.0',
+    date: '2026-12-17',
+    items: [
+      'Fiabilité : tous les tests automatiques de Kinetic sont maintenant vérifiés par TypeScript, comme l’app elle-même.',
+      'Un test mal écrit ne peut plus passer à tort : plusieurs centaines de données de test corrigées.',
+      'Aucun changement visible : cette version rend les prochaines plus sûres.',
+    ],
+  },
+  {
     version: '9.53.0',
     date: '2026-12-17',
     items: [

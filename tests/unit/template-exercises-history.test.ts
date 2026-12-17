@@ -521,11 +521,11 @@ describe('Séance d’origine : /progression › Force', () => {
   it('4 types : « Autres » inactif dans la légende, son toucher n’enregistre rien', async () => {
     const names = ['Legs A', 'Legs B', 'Legs C', 'Legs D', 'Legs E'];
     const p = await page();
-    p.sessions = legsSessions().map((s, i) => ({
-      ...s,
-      templateId: undefined,
-      name: names[i % 5]!,
-    }));
+    p.sessions = legsSessions().map((s, i) => {
+      const free = { ...s, name: names[i % 5]! };
+      delete free.templateId;
+      return free;
+    });
     p.sessions.push({ ...p.sessions[0]!, id: 'l6', startedAt: '2026-11-20T10:00:00Z' });
     const legend = p.forceLegend();
     expect(legend.map((l) => [l.key, l.off])).toEqual([
@@ -611,13 +611,19 @@ describe('Séance d’origine : /progression › Force', () => {
 
   it('exercice présent deux fois dans la séance : maximum pris sur les deux entrées', async () => {
     const two = legsSessions().slice(0, 2);
-    (two[1] as { entries: unknown[] }).entries = [
-      { exerciseId: 'sq', sets: [{ setIndex: 0, reps: 5, weightKg: 50, rpe: 8, performedAt: '' }] },
-      {
-        exerciseId: 'sq',
-        sets: [{ setIndex: 0, reps: 5, weightKg: 140, rpe: 8, performedAt: '' }],
-      },
-    ];
+    two[1] = {
+      ...two[1]!,
+      entries: [
+        {
+          exerciseId: 'sq',
+          sets: [{ setIndex: 0, reps: 5, weightKg: 50, rpe: 8, performedAt: '' }],
+        },
+        {
+          exerciseId: 'sq',
+          sets: [{ setIndex: 0, reps: 5, weightKg: 140, rpe: 8, performedAt: '' }],
+        },
+      ],
+    };
     await storage.set(STORAGE_KEYS.TRAINING_SESSIONS, two);
     const p = await page();
     expect(p.forcePoints().at(-1)!.y).toBeCloseTo(140 * (1 + 5 / 30), 1);
@@ -645,10 +651,10 @@ describe('Séance d’origine : /records', () => {
       entries: [
         {
           exerciseId: 'plank',
-          sets: [{ setIndex: 0, reps: 0, weightKg: 0, rpe: 8, durationSec: 90 }],
+          sets: [{ setIndex: 0, reps: 0, weightKg: 0, rpe: 8, durationSec: 90, performedAt: '' }],
         },
       ],
-    } as WorkoutSession);
+    });
     await storage.set(STORAGE_KEYS.TRAINING_SESSIONS, list);
     await storage.set(STORAGE_KEYS.TRAINING_EXERCISES, [
       ...EXERCISES,

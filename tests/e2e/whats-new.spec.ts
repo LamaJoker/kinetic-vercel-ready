@@ -16,7 +16,9 @@ import { clickDemoAndWaitForReload, isIgnorablePageError } from './support/demo'
 const BASE = 'http://localhost:3000';
 const SEEN_KEY = 'kinetic:whats-new-seen';
 // Tirées des notes plutôt qu'écrites en dur : le test suit chaque nouvelle version.
-const [CURRENT, PREVIOUS, SEEN] = RELEASE_NOTES;
+const CURRENT = RELEASE_NOTES[0]!;
+const PREVIOUS = RELEASE_NOTES[1]!;
+const SEEN = RELEASE_NOTES[2]!;
 
 test.describe.configure({ timeout: 90_000 });
 
@@ -70,7 +72,7 @@ test.describe('Nouveautés après une mise à jour', () => {
     await expect(sheet).toHaveAccessibleName(`Nouveautés de la version ${CURRENT.version}`);
     await expect(sheet.getByText(`Version ${CURRENT.version}`, { exact: true })).toBeVisible();
     await expect(sheet.getByText(`Version ${PREVIOUS.version}`, { exact: true })).toBeVisible();
-    await expect(sheet).toContainText(PREVIOUS.items[0]);
+    await expect(sheet).toContainText(PREVIOUS.items[0]!);
     await expect(sheet).not.toContainText(`Version ${SEEN.version}`);
     const ok = sheet.getByRole('button', { name: 'C’est noté' });
     await expect(ok).toBeFocused();

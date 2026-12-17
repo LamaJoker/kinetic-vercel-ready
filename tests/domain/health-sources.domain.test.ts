@@ -123,7 +123,7 @@ describe('jours : priorité par source', () => {
       sessions: [{ start: '2026-12-07T18:30', kcal: 300, hrAvg: 125 }],
       workouts: [
         {
-          id: src === 'sante' ? undefined : `${src}:1`,
+          ...(src === 'sante' ? {} : { id: `${src}:1` }),
           start: '2026-12-06T07:00',
           end: '2026-12-06T07:40',
           type: 'course',

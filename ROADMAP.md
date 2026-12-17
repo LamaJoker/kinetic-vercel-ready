@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.53.0).
+> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.54.0).
 
 ## Livré de v9.28 à v9.37
 
@@ -172,6 +172,9 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
   avec l'historique d'avant) et comparées à la série de tête réelle (atteintes, dépassées,
   manquées ; calibrage par exercice) ; volume par muscle confronté au progrès de ses
   exercices (ajouter, varier, réduire, garder).
+- ✅ **v9.54.0 — Tests vérifiés par TypeScript** (QA-06) : `tsconfig.tests.json` et
+  `pnpm typecheck:tests`, ajouté à `pnpm typecheck` (CI, pre-push) ; les 475 erreurs de type
+  des tests corrigées (mocks typés, données de test complètes), sans assouplir de règle.
 
 ## À venir
 

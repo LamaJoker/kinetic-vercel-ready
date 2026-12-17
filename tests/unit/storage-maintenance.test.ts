@@ -3,7 +3,7 @@
  * Couvre la purge des clés journalières > 90 jours.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import type { StoragePort } from '@kinetic/core';
+import type { StoragePort, StorageWrite } from '@kinetic/core';
 import {
   compactStorage,
   formatBytes,
@@ -17,6 +17,12 @@ class InMemoryStorage implements StoragePort {
   }
   async set<T>(key: string, value: T): Promise<void> {
     this.store.set(key, value);
+  }
+  async setMany(writes: readonly StorageWrite[]): Promise<void> {
+    for (const w of writes) {
+      if (w.remove === true) await this.remove(w.key);
+      else await this.set(w.key, w.value);
+    }
   }
   async remove(key: string): Promise<void> {
     this.store.delete(key);

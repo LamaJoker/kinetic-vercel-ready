@@ -1,6 +1,6 @@
 /**
- * Portes de qualité de la CI (QA-06) : couverture avec seuils vérifiés et tests SQL des
- * migrations sur Postgres 16. Un retrait accidentel du workflow fait échouer ce test.
+ * Portes de qualité de la CI (QA-06) : tests vérifiés par TypeScript, couverture avec seuils
+ * vérifiés et tests SQL des migrations sur Postgres 16. Un retrait accidentel du workflow fait échouer ce test.
  */
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -14,6 +14,15 @@ const pkg = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8')) as {
 };
 
 describe('CI : portes de qualité', () => {
+  it('les tests passent par TypeScript : pnpm typecheck inclut tsconfig.tests.json (CI, pre-push)', () => {
+    expect(pkg.scripts['typecheck:tests']).toBe('tsc -p tsconfig.tests.json');
+    expect(pkg.scripts['typecheck']).toMatch(/&& pnpm -s typecheck:tests$/);
+    expect(ci).toMatch(/run: pnpm typecheck\n/);
+    const tests = readFileSync(resolve(ROOT, 'tsconfig.tests.json'), 'utf8');
+    expect(tests).toMatch(/"include": \["tests\/\*\*\/\*\.ts"/);
+    expect(tests).toMatch(/"noEmit": true/);
+  });
+
   it('pnpm test:coverage lance vitest avec la couverture, et la CI l exécute', () => {
     expect(pkg.scripts['test:coverage']).toBe('vitest run --coverage');
     expect(ci).toMatch(/run: pnpm test:coverage/);

@@ -20,7 +20,11 @@ import {
 } from '../helpers/edge.ts';
 
 const URL_FN = 'https://x.supabase.co/functions/v1/report-error';
-const REPORT = { occurredAt: '2026-11-26T09:00:00Z', source: 'uncaught_error', message: 'x' };
+const REPORT = {
+  occurredAt: '2026-11-26T09:00:00Z',
+  source: 'uncaught_error' as const,
+  message: 'x',
+};
 
 function setup(env: Record<string, string | undefined> = BASE_ENV) {
   const admin = fakeRpc({ consume_rate_limit: allowQuota });

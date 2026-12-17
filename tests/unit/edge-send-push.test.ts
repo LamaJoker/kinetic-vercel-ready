@@ -34,7 +34,7 @@ function sub(endpoint: string): PushSubscriptionRow {
 }
 
 function setup(rows: PushSubscriptionRow[], env: Record<string, string | undefined> = ENV) {
-  const sendNotification = vi.fn(async () => undefined);
+  const sendNotification = vi.fn(async (_row: PushSubscriptionRow): Promise<void> => undefined);
   const deleteSubscriptions = vi.fn(async () => undefined);
   const listSubscriptions = vi.fn(async () => rows);
   const logger = memLogger();

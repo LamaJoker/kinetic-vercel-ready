@@ -14,9 +14,9 @@ function session(id: string, startedAt: string, templateId?: string, ended = tru
   return {
     id,
     name: id,
-    templateId,
+    ...(templateId === undefined ? {} : { templateId }),
     startedAt,
-    endedAt: ended ? new Date(Date.parse(startedAt) + 3_600_000).toISOString() : undefined,
+    ...(ended ? { endedAt: new Date(Date.parse(startedAt) + 3_600_000).toISOString() } : {}),
     entries: [
       {
         exerciseId: 'bp',

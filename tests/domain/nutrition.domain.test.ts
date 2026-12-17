@@ -119,7 +119,7 @@ describe('mealTimingPlan', () => {
   it('returns 3 meals on a rest day (training=false)', () => {
     const meals = mealTimingPlan(plan, false);
     expect(meals).toHaveLength(3);
-    expect(meals[0].mealName).toBe('Matin');
+    expect(meals[0]!.mealName).toBe('Matin');
   });
 
   it('returns 4 meals on a training day (training=true)', () => {

@@ -343,8 +343,14 @@ describe('relancer une séance : retour direct sur la séance en cours', () => {
     expect(revealed().focus).toHaveBeenCalledTimes(2);
     p.currentSession = null;
     p.exercises = [
-      { id: 'bench', name: 'Développé couché', muscles: ['chest'], equipment: 'barbell' },
-    ] as typeof p.exercises;
+      {
+        id: 'bench',
+        name: 'Développé couché',
+        muscles: ['chest'],
+        equipment: 'barbell',
+        incrementKg: 2.5,
+      },
+    ];
     p.showAutoGen = true;
     p.startAutoWorkout('push');
     expect(p.showAutoGen).toBe(false);

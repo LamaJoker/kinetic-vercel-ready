@@ -238,7 +238,7 @@ describe('createDepsManager', () => {
 
   it('changement de compte : la base suit la session locale', async () => {
     let session: string | null = 'u1';
-    const openStorage = vi.fn(async () => syncedStub());
+    const openStorage = vi.fn(async (_owner: string) => syncedStub());
     const manager = createDepsManager(options({ getSessionUserId: () => session, openStorage }));
     expect((await manager.getDeps()).owner).toBe('u1');
     session = 'u2';

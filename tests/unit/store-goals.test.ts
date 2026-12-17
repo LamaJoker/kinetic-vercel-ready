@@ -9,6 +9,7 @@ vi.mock('../../apps/web/src/lib/training/storage.js', () => ({
 
 import { getDeps } from '../../apps/web/src/deps.js';
 import { loadSessions } from '../../apps/web/src/lib/training/storage.js';
+import type { WorkoutSession } from '../../apps/web/src/lib/training/types.js';
 import {
   InMemoryStorage,
   SpyNotifier,
@@ -23,13 +24,18 @@ type SessionItem = {
   entries: Array<{ sets: Array<{ reps: number; weightKg: number }> }>;
 };
 
-function makeSession(overrides: Partial<SessionItem> = {}): SessionItem {
-  return {
-    id: overrides.id,
+/**
+ * Séance telle que stockée : les anciennes séances (et les données restaurées) peuvent
+ * n'avoir ni `id`, ni `name`, ni `exerciseId` — `_upsertSession` doit les tolérer.
+ */
+function makeSession(overrides: Partial<SessionItem> = {}): WorkoutSession {
+  const session: SessionItem = {
     startedAt: overrides.startedAt ?? '2026-05-12T10:00:00Z',
     endedAt: overrides.endedAt ?? '2026-05-12T11:00:00Z',
     entries: overrides.entries ?? [],
   };
+  if (overrides.id !== undefined) session.id = overrides.id;
+  return session as unknown as WorkoutSession;
 }
 
 function makeDeps() {
@@ -135,7 +141,7 @@ describe('goalsStore._upsertSession', () => {
 
   it('does not mutate the original list', () => {
     const store = goalsStore();
-    const original: SessionItem[] = [];
+    const original: WorkoutSession[] = [];
     store._upsertSession(original, makeSession({ id: 'x' }));
     expect(original).toHaveLength(0);
   });
@@ -191,7 +197,7 @@ describe('goalsStore.init', () => {
     vi.stubGlobal('window', fakeWindow);
     vi.resetModules();
     deps = makeDeps();
-    vi.mocked(getDeps).mockResolvedValue(deps as ReturnType<typeof getDeps>);
+    vi.mocked(getDeps).mockResolvedValue(deps as unknown as Awaited<ReturnType<typeof getDeps>>);
     vi.mocked(loadSessions).mockResolvedValue([]);
     ({ goalsStore } = await import('../../apps/web/src/stores/goals.js'));
   });
@@ -276,7 +282,7 @@ describe('goalsStore.save', () => {
     vi.stubGlobal('window', makeFakeWindow());
     vi.resetModules();
     deps = makeDeps();
-    vi.mocked(getDeps).mockResolvedValue(deps as ReturnType<typeof getDeps>);
+    vi.mocked(getDeps).mockResolvedValue(deps as unknown as Awaited<ReturnType<typeof getDeps>>);
     vi.mocked(loadSessions).mockResolvedValue([]);
     ({ goalsStore } = await import('../../apps/web/src/stores/goals.js'));
   });
@@ -322,7 +328,7 @@ describe('goalsStore._maybeAwardBonus and _awardBonus', () => {
     );
     vi.resetModules();
     deps = makeDeps();
-    vi.mocked(getDeps).mockResolvedValue(deps as ReturnType<typeof getDeps>);
+    vi.mocked(getDeps).mockResolvedValue(deps as unknown as Awaited<ReturnType<typeof getDeps>>);
     vi.mocked(loadSessions).mockResolvedValue([]);
     ({ goalsStore } = await import('../../apps/web/src/stores/goals.js'));
   });
@@ -443,7 +449,7 @@ describe('goalsStore.save — error catch', () => {
         keys: vi.fn().mockResolvedValue([]),
         clear: vi.fn(),
       },
-    } as ReturnType<typeof getDeps>);
+    } as unknown as Awaited<ReturnType<typeof getDeps>>);
     vi.mocked(loadSessions).mockResolvedValue([]);
     ({ goalsStore } = await import('../../apps/web/src/stores/goals.js'));
   });
@@ -483,7 +489,7 @@ describe('goalsStore.reload — awards bonus when weekly goal met at load time',
     );
     vi.resetModules();
     deps = makeDeps();
-    vi.mocked(getDeps).mockResolvedValue(deps as ReturnType<typeof getDeps>);
+    vi.mocked(getDeps).mockResolvedValue(deps as unknown as Awaited<ReturnType<typeof getDeps>>);
     ({ goalsStore } = await import('../../apps/web/src/stores/goals.js'));
   });
 
@@ -508,7 +514,7 @@ describe('goalsStore.reload — awards bonus when weekly goal met at load time',
     const sessionDate = monday.toISOString();
 
     vi.mocked(loadSessions).mockResolvedValue([
-      { startedAt: sessionDate, endedAt: sessionDate, entries: [] },
+      { id: 's1', name: 'Séance', startedAt: sessionDate, endedAt: sessionDate, entries: [] },
     ]);
 
     const store = goalsStore();
@@ -540,7 +546,7 @@ describe('goalsStore session-saved event', () => {
     );
     vi.resetModules();
     deps = makeDeps();
-    vi.mocked(getDeps).mockResolvedValue(deps as ReturnType<typeof getDeps>);
+    vi.mocked(getDeps).mockResolvedValue(deps as unknown as Awaited<ReturnType<typeof getDeps>>);
     vi.mocked(loadSessions).mockResolvedValue([]);
     ({ goalsStore } = await import('../../apps/web/src/stores/goals.js'));
   });

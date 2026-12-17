@@ -67,9 +67,9 @@ describe('initLazyImages', () => {
   it('calls lazyLoadImage for every [data-lazy-src] image', async () => {
     const fakeImgs = [{}, {}, {}] as HTMLImageElement[];
     vi.stubGlobal('document', {
-      querySelectorAll: vi
-        .fn()
-        .mockReturnValue({ forEach: (fn: Function) => fakeImgs.forEach(fn) }),
+      querySelectorAll: vi.fn().mockReturnValue({
+        forEach: (fn: (img: HTMLImageElement) => void) => fakeImgs.forEach(fn),
+      }),
     });
     const { initLazyImages } = await import('../../apps/web/src/lib/performance.js');
     initLazyImages();
@@ -78,7 +78,9 @@ describe('initLazyImages', () => {
 
   it('does nothing when there are no lazy-src images', async () => {
     vi.stubGlobal('document', {
-      querySelectorAll: vi.fn().mockReturnValue({ forEach: (fn: Function) => [].forEach(fn) }),
+      querySelectorAll: vi.fn().mockReturnValue({
+        forEach: (fn: (img: HTMLImageElement) => void) => ([] as HTMLImageElement[]).forEach(fn),
+      }),
     });
     const { initLazyImages } = await import('../../apps/web/src/lib/performance.js');
     initLazyImages();

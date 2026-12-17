@@ -184,16 +184,13 @@ describe('measurementDue', () => {
   });
 
   it('la plus récente compte, quel que soit l’ordre ; dates futures et invalides ignorées', () => {
-    const r = measurementDue(
-      [
-        { id: 'a', date: '2026-10-01', waist: 84 },
-        { id: 'b', date: '2026-11-25T08:00:00.000Z', waist: 83 },
-        { id: 'c', date: '2026-12-10', waist: 82 },
-        { id: 'd', date: 'n/a', waist: 82 },
-      ],
-      '2026-12-02',
-      14,
-    );
+    const rows: Entry[] = [
+      { id: 'a', date: '2026-10-01', waist: 84 },
+      { id: 'b', date: '2026-11-25T08:00:00.000Z', waist: 83 },
+      { id: 'c', date: '2026-12-10', waist: 82 },
+      { id: 'd', date: 'n/a', waist: 82 },
+    ];
+    const r = measurementDue(rows, '2026-12-02', 14);
     expect(r).toEqual({ lastDate: '2026-11-25', daysSince: 7, due: false });
     // Passage à l'heure d'hiver (25 oct.) : toujours des jours entiers.
     expect(measurementDue(at('2026-10-20'), '2026-10-30', 14).daysSince).toBe(10);
@@ -247,16 +244,11 @@ describe('compareMeasurements', () => {
 describe('defaultMeasurementPair', () => {
   it('moins de 2 dates : aucune paire', () => {
     expect(defaultMeasurementPair([], '2026-12-02', 30)).toBeNull();
-    expect(
-      defaultMeasurementPair(
-        [
-          { id: 'a', date: '2026-11-01', waist: 1 },
-          { id: 'b', date: '2026-11-01', chest: 1 },
-        ],
-        '2026-12-02',
-        30,
-      ),
-    ).toBeNull();
+    const sameDay: Entry[] = [
+      { id: 'a', date: '2026-11-01', waist: 1 },
+      { id: 'b', date: '2026-11-01', chest: 1 },
+    ];
+    expect(defaultMeasurementPair(sameDay, '2026-12-02', 30)).toBeNull();
   });
 
   it('la mesure la plus proche d’il y a 30 jours, et la dernière', () => {

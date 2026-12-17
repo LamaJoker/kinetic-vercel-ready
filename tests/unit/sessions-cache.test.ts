@@ -4,7 +4,7 @@
  * saveSession / deleteSession, par une séance ajoutée ou supprimée par un autre chemin,
  * et par la synchro (EVENT_SYNC_APPLIED).
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from 'vitest';
 import { STORAGE_KEYS } from '@kinetic/core';
 import { InMemoryStorage } from '../helpers/stubs.js';
 
@@ -23,12 +23,14 @@ function session(id: string, day: number, weightKg = 60): WorkoutSession {
     name: id,
     startedAt: at,
     endedAt: at,
-    entries: [{ exerciseId: 'bench', sets: [{ setIndex: 0, weightKg, reps: 5, performedAt: at }] }],
+    entries: [
+      { exerciseId: 'bench', sets: [{ setIndex: 0, weightKg, reps: 5, rpe: 8, performedAt: at }] },
+    ],
   };
 }
 
 let storage: InMemoryStorage;
-let gets: ReturnType<typeof vi.spyOn>;
+let gets: MockInstance<InMemoryStorage['get']>;
 beforeEach(async () => {
   storage = new InMemoryStorage();
   for (let i = 1; i <= 30; i++) await saveSession(storage, session(`s${i}`, i));

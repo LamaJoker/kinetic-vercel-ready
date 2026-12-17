@@ -22,7 +22,14 @@ const BENCH: Exercise = {
   equipment: 'barbell',
   incrementKg: 2.5,
 };
-const PLANK: Exercise = { id: 'plank', name: 'Gainage', muscles: ['core'], measure: 'duration' };
+const PLANK: Exercise = {
+  id: 'plank',
+  name: 'Gainage',
+  muscles: ['core'],
+  equipment: 'bodyweight',
+  incrementKg: 0,
+  measure: 'time',
+};
 
 function set(weightKg: number, reps: number, kind?: 'warmup') {
   return {
@@ -280,7 +287,13 @@ describe('séance : feuille Historique par séance d’origine', () => {
   /** Squat lourd en Legs A (100 kg × 5), léger en Legs B (60 kg × 12), en alternance. */
   function legs(current: 'la' | 'lb' | null = 'lb') {
     const p = seances();
-    const SQ: Exercise = { id: 'sq', name: 'Squat', muscles: ['quads'], incrementKg: 2.5 };
+    const SQ: Exercise = {
+      id: 'sq',
+      name: 'Squat',
+      muscles: ['quads'],
+      equipment: 'barbell',
+      incrementKg: 2.5,
+    };
     p.exercises = [SQ];
     p.templates = TEMPLATES;
     p.sessions = Array.from({ length: 4 }, (_, i) => {

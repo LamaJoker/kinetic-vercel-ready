@@ -1,0 +1,20 @@
+{
+  // QA-06 : les tests passent par TypeScript (pnpm typecheck:tests). Mêmes règles strictes
+  // que l'app ; rien n'est émis. Les tests importent les sources (pas les déclarations).
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "declaration": false,
+    "declarationMap": false,
+    "sourceMap": false,
+    "allowImportingTsExtensions": true,
+    "types": ["vite/client", "node"],
+    "paths": {
+      "@kinetic/core": ["./packages/core/src/index.ts"],
+      "@kinetic/adapters-web": ["./packages/adapter-web/src/index.ts"],
+      "@test-helpers/*": ["./tests/helpers/*"]
+    }
+  },
+  "include": ["tests/**/*.ts", "apps/web/src/**/*.d.ts"],
+  "exclude": ["tests/coverage/**"]
+}

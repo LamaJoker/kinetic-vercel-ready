@@ -2,17 +2,18 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { EXERCISE_CATALOG_VERSION } from '@kinetic/core';
 import { InMemoryStorage } from '../helpers/stubs.js';
 import { loadExercises, saveCustomExercises } from '../../apps/web/src/lib/training/storage.js';
+import type { Exercise } from '../../apps/web/src/lib/training/types.js';
 
 const KEY = 'kinetic:training:exercises';
 const VERSION_KEY = 'kinetic:training:catalog-version';
-const sq = {
+const sq: Exercise = {
   id: 'sq',
   name: 'Back Squat',
   muscles: ['quads'],
   equipment: 'barbell',
   incrementKg: 2.5,
 };
-const hipThrust = {
+const hipThrust: Exercise = {
   id: 'hip-thrust',
   name: 'Hip Thrust',
   muscles: ['glutes'],

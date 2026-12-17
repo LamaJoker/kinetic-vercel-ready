@@ -236,7 +236,7 @@ describe('rewardsStore.applyTheme', () => {
         keys: vi.fn().mockResolvedValue([]),
         clear: vi.fn(),
       },
-    } as ReturnType<typeof getDeps> extends Promise<infer T> ? Promise<T> : never);
+    } as unknown as Awaited<ReturnType<typeof getDeps>>);
 
     const store = rewardsStore();
     await store.applyTheme('phoenix');
@@ -253,7 +253,7 @@ describe('rewardsStore.applyTheme', () => {
         keys: vi.fn().mockResolvedValue([]),
         clear: vi.fn(),
       },
-    } as ReturnType<typeof getDeps> extends Promise<infer T> ? Promise<T> : never);
+    } as unknown as Awaited<ReturnType<typeof getDeps>>);
 
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const store = rewardsStore();
@@ -318,7 +318,7 @@ describe('rewardsStore._initFreezeTokens', () => {
         keys: vi.fn().mockResolvedValue([]),
         clear: vi.fn(),
       },
-    } as ReturnType<typeof getDeps> extends Promise<infer T> ? Promise<T> : never);
+    } as unknown as Awaited<ReturnType<typeof getDeps>>);
 
     const store = rewardsStore();
     await (store as any)._initFreezeTokens();
@@ -341,7 +341,7 @@ describe('rewardsStore._initFreezeTokens', () => {
         keys: vi.fn().mockResolvedValue([]),
         clear: vi.fn(),
       },
-    } as ReturnType<typeof getDeps> extends Promise<infer T> ? Promise<T> : never);
+    } as unknown as Awaited<ReturnType<typeof getDeps>>);
 
     const store = makeStoreWithLevel(6);
     await (store as any)._initFreezeTokens();
@@ -364,7 +364,7 @@ describe('rewardsStore._initFreezeTokens', () => {
         keys: vi.fn().mockResolvedValue([]),
         clear: vi.fn(),
       },
-    } as ReturnType<typeof getDeps> extends Promise<infer T> ? Promise<T> : never);
+    } as unknown as Awaited<ReturnType<typeof getDeps>>);
 
     const store = makeStoreWithLevel(3); // level < 6
     await (store as any)._initFreezeTokens();
@@ -384,7 +384,7 @@ describe('rewardsStore._initFreezeTokens', () => {
         keys: vi.fn().mockResolvedValue([]),
         clear: vi.fn(),
       },
-    } as ReturnType<typeof getDeps> extends Promise<infer T> ? Promise<T> : never);
+    } as unknown as Awaited<ReturnType<typeof getDeps>>);
 
     const store = makeStoreWithLevel(1); // level < 6, no renewal
     await (store as any)._initFreezeTokens();
@@ -406,7 +406,7 @@ describe('rewardsStore._initFreezeTokens', () => {
         keys: vi.fn().mockResolvedValue([]),
         clear: vi.fn(),
       },
-    } as ReturnType<typeof getDeps> extends Promise<infer T> ? Promise<T> : never);
+    } as unknown as Awaited<ReturnType<typeof getDeps>>);
 
     const store = makeStoreWithLevel(6); // level >= 6 to enter renewal
     await (store as any)._initFreezeTokens();
@@ -501,7 +501,7 @@ describe('rewardsStore.useStreakFreeze', () => {
         keys: vi.fn().mockResolvedValue([]),
         clear: vi.fn(),
       },
-    } as ReturnType<typeof getDeps> extends Promise<infer T> ? Promise<T> : never);
+    } as unknown as Awaited<ReturnType<typeof getDeps>>);
 
     const store = makeStoreWithLevel(6);
     store.freezeTokens = 1;

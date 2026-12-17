@@ -77,7 +77,8 @@ describe('error-reporter', () => {
       `[${stamp}] rejection: Boom message\n[${stamp}] error: Some uncaught`,
     );
     const fetchMock = vi.fn(
-      async () => new Response(JSON.stringify({ ok: true, received: 2 }), { status: 200 }),
+      async (_url: string, _init?: RequestInit) =>
+        new Response(JSON.stringify({ ok: true, received: 2 }), { status: 200 }),
     );
     vi.stubGlobal('fetch', fetchMock);
 
@@ -100,7 +101,8 @@ describe('error-reporter', () => {
   it('parse les lignes "manuelles" hors format ISO', async () => {
     localStorage.setItem('kinetic:errors', 'ligne libre sans timestamp');
     const fetchMock = vi.fn(
-      async () => new Response(JSON.stringify({ ok: true }), { status: 200 }),
+      async (_url: string, _init?: RequestInit) =>
+        new Response(JSON.stringify({ ok: true }), { status: 200 }),
     );
     vi.stubGlobal('fetch', fetchMock);
     const { flushErrorsToServer } = await import('../../apps/web/src/lib/error-reporter.js');
@@ -131,7 +133,9 @@ describe('error-reporter', () => {
       (_, i) => `[2026-05-27T10:00:00Z] error: erreur ${i}\u0007`,
     );
     localStorage.setItem('kinetic:errors', lines.join('\n'));
-    const fetchMock = vi.fn(async () => new Response('{"ok":true}', { status: 200 }));
+    const fetchMock = vi.fn(
+      async (_url: string, _init?: RequestInit) => new Response('{"ok":true}', { status: 200 }),
+    );
     vi.stubGlobal('fetch', fetchMock);
     const { flushErrorsToServer } = await import('../../apps/web/src/lib/error-reporter.js');
     await flushErrorsToServer();

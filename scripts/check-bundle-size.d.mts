@@ -1,0 +1,10 @@
+/**
+ * Types du script Node `check-bundle-size.mjs`, importé par les tests
+ * (tests/unit/bundle-budget.test.ts, tests/unit/typecheck-output.test.ts).
+ */
+export declare const BUDGETS: Readonly<Record<string, number>>;
+export declare function initialJsFiles(indexHtml: string): string[];
+export declare function compilerLeftovers(relPaths: string[]): string[];
+export declare function largestJs<
+  T extends { rel: string; gz: number; raw: number; initial: boolean },
+>(entries: readonly T[], n?: number): T[];

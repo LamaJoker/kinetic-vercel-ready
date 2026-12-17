@@ -217,7 +217,7 @@ describe('nutritionStore.init', () => {
         keys: vi.fn().mockResolvedValue([]),
         clear: vi.fn(),
       },
-    } as ReturnType<typeof getDeps> extends Promise<infer T> ? Promise<T> : never);
+    } as unknown as Awaited<ReturnType<typeof getDeps>>);
 
     const store = nutritionStore();
     await store.init();
@@ -316,7 +316,7 @@ describe('nutritionStore.addMealItem', () => {
         keys: vi.fn().mockResolvedValue([]),
         clear: vi.fn(),
       },
-    } as ReturnType<typeof getDeps> extends Promise<infer T> ? Promise<T> : never);
+    } as unknown as Awaited<ReturnType<typeof getDeps>>);
 
     await store.addMealItem('Breakfast', egg, 100);
     await store.addMealItem('Breakfast', toast, 50);
@@ -340,7 +340,7 @@ describe('nutritionStore.addMealItem', () => {
         keys: vi.fn().mockResolvedValue([]),
         clear: vi.fn(),
       },
-    } as ReturnType<typeof getDeps> extends Promise<infer T> ? Promise<T> : never);
+    } as unknown as Awaited<ReturnType<typeof getDeps>>);
 
     await store.addMealItem('Breakfast', egg, 100); // creates Breakfast meal
     await store.addMealItem('Lunch', toast, 50); // creates Lunch meal
@@ -383,7 +383,7 @@ describe('nutritionStore.removeMealItem', () => {
         keys: vi.fn().mockResolvedValue([]),
         clear: vi.fn(),
       },
-    } as ReturnType<typeof getDeps> extends Promise<infer T> ? Promise<T> : never);
+    } as unknown as Awaited<ReturnType<typeof getDeps>>);
 
     await store.addMealItem('Breakfast', egg, 100);
     await store.addMealItem('Breakfast', toast, 50);
@@ -411,7 +411,7 @@ describe('nutritionStore.removeMealItem', () => {
         keys: vi.fn().mockResolvedValue([]),
         clear: vi.fn(),
       },
-    } as ReturnType<typeof getDeps> extends Promise<infer T> ? Promise<T> : never);
+    } as unknown as Awaited<ReturnType<typeof getDeps>>);
 
     await store.addMealItem('Breakfast', egg, 100);
     await store.addMealItem('Breakfast', toast, 50);
@@ -441,7 +441,7 @@ describe('nutritionStore.removeMealItem', () => {
         keys: vi.fn().mockResolvedValue([]),
         clear: vi.fn(),
       },
-    } as ReturnType<typeof getDeps> extends Promise<infer T> ? Promise<T> : never);
+    } as unknown as Awaited<ReturnType<typeof getDeps>>);
 
     await store.addMealItem('Breakfast', egg, 100);
     await store.addMealItem('Lunch', toast, 50);
@@ -486,7 +486,7 @@ describe('nutritionStore.recalculatePlan', () => {
         keys: vi.fn().mockResolvedValue([]),
         clear: vi.fn(),
       },
-    } as ReturnType<typeof getDeps> extends Promise<infer T> ? Promise<T> : never);
+    } as unknown as Awaited<ReturnType<typeof getDeps>>);
 
     const store = nutritionStore();
     await store.recalculatePlan();
@@ -530,7 +530,7 @@ describe('nutritionStore.addMealItem — storage.set failure', () => {
         keys: vi.fn().mockResolvedValue([]),
         clear: vi.fn(),
       },
-    } as ReturnType<typeof getDeps> extends Promise<infer T> ? Promise<T> : never);
+    } as unknown as Awaited<ReturnType<typeof getDeps>>);
 
     const store = nutritionStore();
     const result = await store.addMealItem('Breakfast', egg, 100);
@@ -562,7 +562,7 @@ describe('nutritionStore.removeMealItem — storage.set failure', () => {
         keys: vi.fn().mockResolvedValue([]),
         clear: vi.fn(),
       },
-    } as ReturnType<typeof getDeps> extends Promise<infer T> ? Promise<T> : never);
+    } as unknown as Awaited<ReturnType<typeof getDeps>>);
 
     const store = nutritionStore();
     store.todayLog = [makeMeal()];

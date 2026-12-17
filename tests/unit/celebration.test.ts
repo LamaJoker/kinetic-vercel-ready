@@ -159,8 +159,8 @@ describe('celebrate()', () => {
 
 function mount() {
   const burst = new FakeEl();
-  const c = celebration() as ReturnType<typeof celebration> & { $el: unknown };
-  c.$el = { querySelector: () => burst };
+  const c = celebration() as ReturnType<typeof celebration> & { $el: HTMLElement };
+  c.$el = { querySelector: () => burst } as unknown as HTMLElement;
   c.init();
   return { c, burst };
 }

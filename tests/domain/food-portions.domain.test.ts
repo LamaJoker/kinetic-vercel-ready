@@ -108,8 +108,8 @@ describe('texte et grammes', () => {
 
   it('convertit portions → grammes (au dixième)', () => {
     expect(servingsToGrams(2, slice)).toBe(70);
-    expect(servingsToGrams(1.5, { label: 'x', g: 33 })).toBe(49.5);
-    expect(servingsToGrams(0.5, { label: 'x', g: 12.5 })).toBe(6.3);
+    expect(servingsToGrams(1.5, { g: 33 })).toBe(49.5);
+    expect(servingsToGrams(0.5, { g: 12.5 })).toBe(6.3);
   });
 
   it('retrouve le nombre de portions d’une quantité en grammes', () => {
@@ -118,7 +118,7 @@ describe('texte et grammes', () => {
     expect(servingCountFor(100, slice)).toBeNull();
     expect(servingCountFor(0, slice)).toBeNull();
     expect(servingCountFor(35 * 25, slice)).toBeNull(); // > 20 portions
-    expect(servingCountFor(49.5, { label: 'x', g: 33 })).toBe(1.5);
+    expect(servingCountFor(49.5, { g: 33 })).toBe(1.5);
   });
 
   it('matchServing : première portion qui tombe juste', () => {

@@ -13,11 +13,10 @@ import {
   compareClocks,
   resolveConflict,
 } from '@kinetic/core';
-import type { VectorClock, CRDTValue, ClockComparison } from '@kinetic/core';
+import type { VectorClock, CRDTValue } from '@kinetic/core';
 
 // Type aliases matching old sync.ts exports so test bodies stay unchanged
 type SyncedValue<T> = CRDTValue<T>;
-type CausalOrder = ClockComparison;
 
 describe('CRDT Vector Clock', () => {
   describe('createClock', () => {

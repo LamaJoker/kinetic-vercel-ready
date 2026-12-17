@@ -538,8 +538,8 @@ describe('vitaliteStore.complete (success path)', () => {
     await store.complete(task.id);
 
     // EVENT_LEVELUP custom event should have been dispatched
-    const levelUpCall = dispatchFn.mock.calls.find(([event]: [Event]) =>
-      event?.type?.includes('levelup'),
+    const levelUpCall = dispatchFn.mock.calls.find((args) =>
+      (args[0] as Event | undefined)?.type?.includes('levelup'),
     );
     expect(levelUpCall).toBeDefined();
   });

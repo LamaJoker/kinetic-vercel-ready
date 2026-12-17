@@ -1,11 +1,5 @@
-import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
-import {
-  PRESET_SPLITS,
-  todayFocus,
-  weekProgress,
-  type TrainingProgram,
-  type ProgramDay,
-} from '@kinetic/core';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { PRESET_SPLITS, todayFocus, weekProgress, type TrainingProgram } from '@kinetic/core';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 

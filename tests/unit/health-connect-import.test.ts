@@ -33,7 +33,7 @@ vi.mock('@capgo/capacitor-health', () => ({ Health: health }));
 
 class Storage extends InMemoryStorage {
   batches: StorageWrite[][] = [];
-  async setMany(writes: readonly StorageWrite[]): Promise<void> {
+  override async setMany(writes: readonly StorageWrite[]): Promise<void> {
     this.batches.push([...writes]);
     for (const w of writes) {
       if (w.remove) await this.remove(w.key);

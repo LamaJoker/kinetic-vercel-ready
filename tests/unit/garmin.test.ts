@@ -26,7 +26,7 @@ vi.mock('@capacitor/core', () => ({
 
 class Storage extends InMemoryStorage {
   batches: StorageWrite[][] = [];
-  async setMany(writes: readonly StorageWrite[]): Promise<void> {
+  override async setMany(writes: readonly StorageWrite[]): Promise<void> {
     this.batches.push([...writes]);
     for (const w of writes) {
       if (w.remove) await this.remove(w.key);
@@ -68,7 +68,6 @@ const NOW = new Date(2026, 11, 7, 20, 0);
 /** Clé et jeton INVENTÉS (formes seulement). */
 const KEY = `${'k3Y.a_B-c/'.repeat(13)}xyz`;
 const JWT = 'eyJhbGciOiJub25lIn0.eyJzdWIiOiJ0ZXN0In0.c2lnbmF0dXJlLWludmVudGVl';
-const JWT2 = 'eyJhbGciOiJub25lIn0.eyJzdWIiOiJ0ZXN0MiJ9.c2lnbmF0dXJlLWludmVudGVlMg';
 const fixture = (name: string): unknown =>
   JSON.parse(readFileSync(join(__dirname, '../fixtures/garmin', `${name}.json`), 'utf8'));
 
@@ -222,6 +221,7 @@ describe('client : échange de la clé et lectures', () => {
         refused--;
         return { status: 401 };
       }
+      return undefined;
     });
     await expect(garminGet('/hrv-service/hrv/daily/a/b', KEY)).resolves.toMatchObject({
       hrvSummaries: expect.any(Array),

@@ -44,12 +44,19 @@ function session(id: string, daysAgo: number, benchKg: number, rpe = 8): Workout
 function makePage() {
   const page = seances();
   page.exercises = [
-    { id: 'bench', name: 'Développé couché', muscles: ['chest'], equipment: 'barbell' },
+    {
+      id: 'bench',
+      name: 'Développé couché',
+      muscles: ['chest'],
+      equipment: 'barbell',
+      incrementKg: 2.5,
+    },
   ];
   page.templates = [
     { id: 'pa', name: 'Push A', exercises: [{ exerciseId: 'bench' }] },
     { id: 'pb', name: 'Push B', exercises: [{ exerciseId: 'bench' }] },
-  ] as typeof page.templates;
+    // Modèles minimaux (anciennes données) : ni date de création ni objectifs par exercice.
+  ] as unknown as typeof page.templates;
   page.sessions = [session('s1', 60, 60, 9), session('s2', 30, 62.5), session('s3', 2, 65, 8)];
   return page;
 }

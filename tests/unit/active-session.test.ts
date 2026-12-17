@@ -150,7 +150,7 @@ describe('reprise', () => {
     const r = restoreActiveSession(s, now);
     expect(r.restRemainingSec).toBe(30);
     expect(r.restEndsAtMs).toBe(s.restEndsAtMs);
-    expect(r.session.startedAt).toBe(new Date(T0).toISOString());
+    expect(r.session?.startedAt).toBe(new Date(T0).toISOString());
     expect(r.activeExerciseId).toBe('bench');
   });
 

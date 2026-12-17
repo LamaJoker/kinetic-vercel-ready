@@ -2,7 +2,6 @@ import ts from 'typescript';
 import { describe, it, expect } from 'vitest';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-// @ts-expect-error — script Node en .mjs sans déclarations de types
 import { initialJsFiles, BUDGETS, largestJs } from '../../scripts/check-bundle-size.mjs';
 import viteConfig, {
   LAZY_CORE_COMPANIONS,

@@ -147,8 +147,11 @@ type IdleCb = (deadline: { didTimeout: boolean; timeRemaining(): number }) => vo
 export const ric: (cb: IdleCb, opts?: { timeout?: number }) => number =
   (globalThis as { requestIdleCallback?: (cb: IdleCb, opts?: { timeout?: number }) => number })
     .requestIdleCallback ??
+  // `Number` : sous Node (tests), setTimeout rend un objet Timeout, pas un nombre.
   ((cb, opts) =>
-    setTimeout(() => cb({ didTimeout: false, timeRemaining: () => 50 }), opts?.timeout ?? 1));
+    Number(
+      setTimeout(() => cb({ didTimeout: false, timeRemaining: () => 50 }), opts?.timeout ?? 1),
+    ));
 
 // ─── Après le premier écran ──────────────────────────────────
 

@@ -292,8 +292,6 @@ async function localSyncedKv(storage: SyncedStorage): Promise<Record<string, unk
 
 const pushCalls = (server: FakeSyncServer): number =>
   server.calls.filter((c) => c.name === 'sync_push').length;
-const pullCalls = (server: FakeSyncServer): number =>
-  server.calls.filter((c) => c.name === 'sync_pull_v2').length;
 
 // ════════════════════════════════════════════════════════════════════════════
 
@@ -1213,7 +1211,8 @@ describe('Mobile', () => {
   it('fermeture forcée pendant une séance : la séance en cours est reprise au redémarrage, jamais envoyée', async () => {
     const server = new FakeSyncServer();
     const phone = await phoneOf(server, 'iPhone', ALICE);
-    const live = { ...workout('cur', 'En cours'), endedAt: undefined };
+    const live = { ...workout('cur', 'En cours') };
+    delete live.endedAt;
     const snap = snapshotActiveSession(
       {
         session: live,

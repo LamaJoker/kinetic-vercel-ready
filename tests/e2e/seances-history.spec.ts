@@ -121,7 +121,7 @@ test.describe('Historique complet des séances', () => {
     expect([...counts].sort((a, b) => b - a)).toEqual(counts);
 
     const [label, count] = facetTexts[0]!.split(' · ') as [string, string];
-    const chip = filters(page).getByRole('button', { name: facetTexts[0] });
+    const chip = filters(page).getByRole('button', { name: facetTexts[0]! });
     await chip.click();
     await expect(chip).toHaveAttribute('aria-pressed', 'true');
     await expect(rows(page)).toHaveCount(Number(count));
@@ -131,7 +131,7 @@ test.describe('Historique complet des séances', () => {
     // Mémorisé sur l'appareil.
     await page.reload();
     await waitForApp(page);
-    await expect(filters(page).getByRole('button', { name: facetTexts[0] })).toHaveAttribute(
+    await expect(filters(page).getByRole('button', { name: facetTexts[0]! })).toHaveAttribute(
       'aria-pressed',
       'true',
     );

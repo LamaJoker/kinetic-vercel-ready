@@ -41,7 +41,7 @@ const build = (sessions: FatigueSession[], soreness?: 'none' | 'light' | 'heavy'
     sessions,
     musclesOf: (id) => MUSCLES[id] ?? [],
     now: NOW,
-    soreness,
+    ...(soreness ? { soreness } : {}),
   });
 
 describe('fatigue par muscle', () => {

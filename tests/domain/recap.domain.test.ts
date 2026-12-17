@@ -32,7 +32,8 @@ const sess = (
   durationMin,
   entries,
 });
-const set = (reps: number, weightKg: number, kind?: 'warmup') => ({ reps, weightKg, kind });
+const set = (reps: number, weightKg: number, kind?: 'warmup') =>
+  kind === undefined ? { reps, weightKg } : { reps, weightKg, kind };
 
 describe('périodes du bilan', () => {
   const now = at('2026-11-22');

@@ -25,7 +25,7 @@ export function fakeAuth(users: Record<string, AuthResult> = {}): AuthPort & {
     ...users,
   };
   return {
-    getUser: vi.fn(async (jwt: string) => table[jwt] ?? { status: 'invalid' }),
+    getUser: vi.fn(async (jwt: string): Promise<AuthResult> => table[jwt] ?? { status: 'invalid' }),
   };
 }
 

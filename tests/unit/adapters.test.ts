@@ -60,7 +60,7 @@ describe('ToastNotifier', () => {
     notifier.notify({ kind: 'success', message: 'Done!' });
 
     expect(dispatched).toHaveLength(1);
-    expect(dispatched[0].detail).toEqual({ kind: 'success', message: 'Done!' });
+    expect(dispatched[0]!.detail).toEqual({ kind: 'success', message: 'Done!' });
   });
 
   it('dispatches event with bubbles: true', () => {
@@ -72,7 +72,7 @@ describe('ToastNotifier', () => {
     const notifier = new ToastNotifier();
     notifier.notify({ kind: 'error', message: 'Oops' });
 
-    expect(dispatched[0].bubbles).toBe(true);
+    expect(dispatched[0]!.bubbles).toBe(true);
   });
 
   it('works for all notification kinds', () => {

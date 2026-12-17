@@ -58,13 +58,7 @@ const mockSignInWithGoogle = vi.mocked(signInWithGoogle);
 const mockCallbackUrl = vi.mocked(callbackUrl);
 const mockSignOut = vi.mocked(signOut);
 const mockFlushAndResetDeps = vi.mocked(flushAndResetDeps);
-const rl = authRateLimiter as {
-  canSendMagicLink: ReturnType<typeof vi.fn>;
-  getWaitTimeMs: ReturnType<typeof vi.fn>;
-  recordMagicLink: ReturnType<typeof vi.fn>;
-  canOAuth: ReturnType<typeof vi.fn>;
-  recordOAuth: ReturnType<typeof vi.fn>;
-};
+const rl = vi.mocked(authRateLimiter);
 
 // ─── Tests ───────────────────────────────────────────────────────────────────
 

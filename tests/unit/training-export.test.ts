@@ -282,7 +282,7 @@ describe('downloadOrShare — native path (Capacitor.isNativePlatform = true)', 
 
     expect(Filesystem.writeFile).toHaveBeenCalledOnce();
     expect(Share.share).toHaveBeenCalledOnce();
-    expect(vi.mocked(Share.share).mock.calls[0][0]).toMatchObject({
+    expect(vi.mocked(Share.share).mock.calls[0]![0]).toMatchObject({
       title: expect.any(String),
       url: 'file://Documents/test.txt',
     });
@@ -299,7 +299,7 @@ describe('downloadOrShare — native path (Capacitor.isNativePlatform = true)', 
 
     // Should have dispatched a success notification via the catch-share path
     expect(dispatchFn).toHaveBeenCalledOnce();
-    const event = dispatchFn.mock.calls[0][0] as CustomEvent;
+    const event = dispatchFn.mock.calls[0]![0] as CustomEvent;
     expect(event.detail).toMatchObject({ kind: 'success' });
   });
 });
@@ -327,8 +327,8 @@ describe('downloadOrShare — Android (dossier public Documents refusé, EACCES)
     vi.mocked(Filesystem.writeFile).mockResolvedValueOnce({ uri: 'file:///cache/a.json' });
     vi.mocked(Share.share).mockResolvedValueOnce(undefined as never);
     await downloadOrShare('{}', 'a.json', 'application/json');
-    expect(vi.mocked(Filesystem.writeFile).mock.calls[0][0]).toMatchObject({ directory: 'CACHE' });
-    expect(vi.mocked(Share.share).mock.calls[0][0]).toMatchObject({ url: 'file:///cache/a.json' });
+    expect(vi.mocked(Filesystem.writeFile).mock.calls[0]![0]).toMatchObject({ directory: 'CACHE' });
+    expect(vi.mocked(Share.share).mock.calls[0]![0]).toMatchObject({ url: 'file:///cache/a.json' });
   });
 
   it('partage annulé : ne prétend pas que le fichier est dans Documents', async () => {
@@ -347,7 +347,7 @@ describe('downloadOrShare — Android (dossier public Documents refusé, EACCES)
     vi.mocked(Filesystem.writeFile).mockResolvedValueOnce({ uri: 'file:///cache/a.json' });
     vi.mocked(Share.share).mockRejectedValueOnce(new Error('Share canceled'));
     await downloadOrShare('{}', 'a.json', 'application/json');
-    const event = dispatchFn.mock.calls[0][0] as CustomEvent<{ kind: string; message: string }>;
+    const event = dispatchFn.mock.calls[0]![0] as CustomEvent<{ kind: string; message: string }>;
     expect(event.detail.kind).toBe('info');
     expect(event.detail.message).not.toContain('Documents');
   });

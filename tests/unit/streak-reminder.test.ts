@@ -39,7 +39,9 @@ describe('scheduleStreakReminder', () => {
     vi.useFakeTimers();
     // Provide a minimal window so the SSR guard doesn't short-circuit all tests
     vi.stubGlobal('window', globalThis);
-    vi.mocked(getDeps).mockResolvedValue(makeDeps() as ReturnType<typeof getDeps>);
+    vi.mocked(getDeps).mockResolvedValue(
+      makeDeps() as unknown as Awaited<ReturnType<typeof getDeps>>,
+    );
   });
 
   afterEach(() => {
@@ -93,7 +95,9 @@ describe('scheduleStreakReminder', () => {
     const today = '2026-05-16';
     const storage = new InMemoryStorage();
     await storage.set('kinetic:reminder:lastDate', today);
-    vi.mocked(getDeps).mockResolvedValue(makeDeps(storage) as ReturnType<typeof getDeps>);
+    vi.mocked(getDeps).mockResolvedValue(
+      makeDeps(storage) as unknown as Awaited<ReturnType<typeof getDeps>>,
+    );
 
     const { scheduleStreakReminder } = await import('../../apps/web/src/lib/streak-reminder.js');
 
@@ -112,7 +116,9 @@ describe('scheduleStreakReminder', () => {
     const storage = new InMemoryStorage();
     // No reminder date stored → shouldRemind returns true
     // No daily log with >= 5 entries → shouldRemind returns true
-    vi.mocked(getDeps).mockResolvedValue(makeDeps(storage) as ReturnType<typeof getDeps>);
+    vi.mocked(getDeps).mockResolvedValue(
+      makeDeps(storage) as unknown as Awaited<ReturnType<typeof getDeps>>,
+    );
     vi.mocked(Capacitor.isNativePlatform).mockReturnValue(false);
 
     const { scheduleStreakReminder } = await import('../../apps/web/src/lib/streak-reminder.js');
@@ -128,7 +134,9 @@ describe('scheduleStreakReminder', () => {
 
   it('does not send web notification when Notification permission is not granted', async () => {
     vi.setSystemTime(new Date('2026-05-16T12:00:00'));
-    vi.mocked(getDeps).mockResolvedValue(makeDeps() as ReturnType<typeof getDeps>);
+    vi.mocked(getDeps).mockResolvedValue(
+      makeDeps() as unknown as Awaited<ReturnType<typeof getDeps>>,
+    );
     vi.mocked(Capacitor.isNativePlatform).mockReturnValue(false);
 
     const { scheduleStreakReminder } = await import('../../apps/web/src/lib/streak-reminder.js');
@@ -145,7 +153,9 @@ describe('scheduleStreakReminder', () => {
   it('records the reminder date after sending notification', async () => {
     vi.setSystemTime(new Date('2026-05-16T12:00:00'));
     const storage = new InMemoryStorage();
-    vi.mocked(getDeps).mockResolvedValue(makeDeps(storage) as ReturnType<typeof getDeps>);
+    vi.mocked(getDeps).mockResolvedValue(
+      makeDeps(storage) as unknown as Awaited<ReturnType<typeof getDeps>>,
+    );
     vi.mocked(Capacitor.isNativePlatform).mockReturnValue(false);
 
     const { scheduleStreakReminder } = await import('../../apps/web/src/lib/streak-reminder.js');
@@ -166,7 +176,9 @@ describe('scheduleStreakReminder', () => {
     const log: Record<string, unknown> = {};
     for (let i = 0; i < 5; i++) log[`task-${i}`] = true;
     await storage.set(`kinetic:dailyLog:${today}`, log);
-    vi.mocked(getDeps).mockResolvedValue(makeDeps(storage) as ReturnType<typeof getDeps>);
+    vi.mocked(getDeps).mockResolvedValue(
+      makeDeps(storage) as unknown as Awaited<ReturnType<typeof getDeps>>,
+    );
     vi.mocked(Capacitor.isNativePlatform).mockReturnValue(false);
 
     const { scheduleStreakReminder } = await import('../../apps/web/src/lib/streak-reminder.js');
@@ -197,7 +209,9 @@ describe('scheduleStreakReminder', () => {
     const storage = new InMemoryStorage();
     // storage.get throws → shouldRemind catch → returns false → no notification
     vi.spyOn(storage, 'get').mockRejectedValue(new Error('IDB unavailable'));
-    vi.mocked(getDeps).mockResolvedValue(makeDeps(storage) as ReturnType<typeof getDeps>);
+    vi.mocked(getDeps).mockResolvedValue(
+      makeDeps(storage) as unknown as Awaited<ReturnType<typeof getDeps>>,
+    );
     vi.mocked(Capacitor.isNativePlatform).mockReturnValue(false);
 
     const { scheduleStreakReminder } = await import('../../apps/web/src/lib/streak-reminder.js');
@@ -217,7 +231,9 @@ describe('scheduleStreakReminder', () => {
     // storage.set throws → markReminderSentToday catch swallows it (non-critical)
     // storage.get (used by shouldRemind) still works → shouldRemind returns true
     vi.spyOn(storage, 'set').mockRejectedValue(new Error('disk full'));
-    vi.mocked(getDeps).mockResolvedValue(makeDeps(storage) as ReturnType<typeof getDeps>);
+    vi.mocked(getDeps).mockResolvedValue(
+      makeDeps(storage) as unknown as Awaited<ReturnType<typeof getDeps>>,
+    );
     vi.mocked(Capacitor.isNativePlatform).mockReturnValue(false);
 
     const { scheduleStreakReminder } = await import('../../apps/web/src/lib/streak-reminder.js');

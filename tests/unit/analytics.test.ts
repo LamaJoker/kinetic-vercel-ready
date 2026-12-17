@@ -317,8 +317,8 @@ describe('initAnalytics — PROD mode (buffer + flushMetrics via visibilitychang
   beforeEach(() => {
     _observerCbs = [];
     vi.stubGlobal('PerformanceObserver', makePerformanceObserverStub());
-    vi.stubEnv('PROD', 'true');
-    vi.stubEnv('DEV', '');
+    vi.stubEnv('PROD', true);
+    vi.stubEnv('DEV', false);
     vi.stubEnv('VITE_VITALS_ENDPOINT', 'https://collect.example/vitals');
   });
   afterEach(() => {
@@ -332,7 +332,7 @@ describe('initAnalytics — PROD mode (buffer + flushMetrics via visibilitychang
     vi.stubGlobal('navigator', { sendBeacon });
     vi.stubGlobal('location', { pathname: '/test' });
 
-    let visibilityHandler: (() => void) | null = null;
+    let visibilityHandler = null as (() => void) | null;
     vi.stubGlobal('document', {
       addEventListener: (_: string, fn: () => void) => {
         visibilityHandler = fn;

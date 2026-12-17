@@ -54,8 +54,10 @@ const steady = Array.from({ length: 20 }, (_, i) => squat(70 - i * 3.5, 100 + i 
 
 describe('sessionBestE1rms', () => {
   it('meilleure e1RM par séance, échauffements et séries chronométrées exclus', () => {
-    const s = squat(1, 100, 5, 200);
-    s.entries[0]!.sets.push({ weightKg: 300, reps: 0, durationSec: 30 } as never);
+    const base = squat(1, 100, 5, 200);
+    const entry = base.entries[0]!;
+    const timed = { weightKg: 300, reps: 0, durationSec: 30 };
+    const s: GoalSession = { ...base, entries: [{ ...entry, sets: [...entry.sets, timed] }] };
     const pts = sessionBestE1rms([s], 'sq');
     expect(pts).toHaveLength(1);
     expect(pts[0]!.e1rm).toBeCloseTo(e1rm(100, 5));

@@ -268,8 +268,15 @@ describe('debugLog internal catch (via handleOAuthCallback)', () => {
   function makeSupabaseMock() {
     return {
       auth: {
-        setSession: vi.fn(async () => ({ data: { user: { id: 'abc12345' } }, error: null })),
-        exchangeCodeForSession: vi.fn(async () => ({ error: null })),
+        setSession: vi.fn(
+          async (): Promise<{
+            data: { user: { id: string } | null };
+            error: { message: string } | null;
+          }> => ({ data: { user: { id: 'abc12345' } }, error: null }),
+        ),
+        exchangeCodeForSession: vi.fn(
+          async (): Promise<{ error: { message: string } | null }> => ({ error: null }),
+        ),
         getSession: vi.fn(async () => ({ data: { session: { user: { id: 'abc12345' } } } })),
       },
     };
@@ -373,8 +380,15 @@ describe('handleOAuthCallback', () => {
   function makeSupabaseMock() {
     return {
       auth: {
-        setSession: vi.fn(async () => ({ data: { user: { id: 'abc12345' } }, error: null })),
-        exchangeCodeForSession: vi.fn(async () => ({ error: null })),
+        setSession: vi.fn(
+          async (): Promise<{
+            data: { user: { id: string } | null };
+            error: { message: string } | null;
+          }> => ({ data: { user: { id: 'abc12345' } }, error: null }),
+        ),
+        exchangeCodeForSession: vi.fn(
+          async (): Promise<{ error: { message: string } | null }> => ({ error: null }),
+        ),
         getSession: vi.fn(async () => ({ data: { session: { user: { id: 'abc12345' } } } })),
       },
     };

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { completeTask_usecase, createTask, undoTask_usecase } from '@kinetic/core';
+import { completeTask_usecase, createTask, type StorageKey } from '@kinetic/core';
 import { InMemoryStorage, makeTestDeps } from '@test-helpers/stubs.ts';
-import type { StorageKey, TestDeps } from '@test-helpers/stubs.ts';
+import type { TestDeps } from '@test-helpers/stubs.ts';
 
 class FailAfterNWritesStorage extends InMemoryStorage {
   private writes = 0;

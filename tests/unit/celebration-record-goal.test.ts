@@ -22,7 +22,6 @@ vi.mock('../../apps/web/src/lib/training/rest-alert.js', () => ({
 }));
 
 const { seances } = await import('../../apps/web/src/pages/seances.page.js');
-import type { WorkoutSession } from '../../apps/web/src/lib/training/types.js';
 
 describe('mergeRecordAndGoals', () => {
   const record = recordCelebration('Squat', 120, 5);
@@ -57,7 +56,9 @@ describe('séance : série record qui remplit un objectif', () => {
 
   it('une seule célébration', () => {
     const page = seances();
-    page.exercises = [{ id: 'squat', name: 'Squat', muscles: ['quads'], incrementKg: 2.5 }];
+    page.exercises = [
+      { id: 'squat', name: 'Squat', muscles: ['quads'], equipment: 'barbell', incrementKg: 2.5 },
+    ];
     page.sessions = [
       {
         id: 'old',
@@ -67,10 +68,12 @@ describe('séance : série record qui remplit un objectif', () => {
         entries: [
           {
             exerciseId: 'squat',
-            sets: [{ setIndex: 0, weightKg: 110, reps: 5, performedAt: '2026-11-10T10:00:00Z' }],
+            sets: [
+              { setIndex: 0, weightKg: 110, reps: 5, rpe: 8, performedAt: '2026-11-10T10:00:00Z' },
+            ],
           },
         ],
-      } as WorkoutSession,
+      },
     ];
     page.currentSession = {
       id: 'now',

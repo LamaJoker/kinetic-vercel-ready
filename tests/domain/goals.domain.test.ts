@@ -20,7 +20,7 @@ function session(
   start.setUTCDate(start.getUTCDate() + dayOffsetFromMonday);
   return {
     startedAt: start.toISOString(),
-    endedAt: ended ? new Date(start.getTime() + 60 * 60_000).toISOString() : undefined,
+    ...(ended ? { endedAt: new Date(start.getTime() + 60 * 60_000).toISOString() } : {}),
     entries: [
       {
         sets: sets.map(([reps, weightKg]) => ({ reps, weightKg })),

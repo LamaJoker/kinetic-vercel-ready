@@ -7,7 +7,7 @@
  * Runner : vitest (via pnpm test)
  */
 
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 
 // ─── Reproduit la logique XP du core (à importer en vrai projet) ──────────
 const LEVELS = [

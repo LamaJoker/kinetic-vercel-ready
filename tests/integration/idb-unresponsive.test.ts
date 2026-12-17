@@ -206,7 +206,6 @@ function wrappedFactory(partial: Partial<Plan> = {}) {
   return { factory: factory as unknown as IDBFactory, fake, plan, stalled, stats, connections };
 }
 
-const noUpgrade = (): void => undefined;
 const createKv = (db: IDBDatabase): void => {
   if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
 };

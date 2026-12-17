@@ -6,7 +6,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const storage = vi.hoisted(() => ({
   set: vi.fn(async () => {}),
-  get: vi.fn(async (): Promise<unknown> => null),
+  get: vi.fn(async (_key: string): Promise<unknown> => null),
   remove: vi.fn(async () => {}),
   keys: vi.fn(async () => []),
 }));

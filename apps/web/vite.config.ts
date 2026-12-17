@@ -577,6 +577,8 @@ export default defineConfig({
           if (id.includes('apps/web/src/lib/photos.ts')) return 'lib-photos';
           // Error reporter : non critique, peut être chargé séparément
           if (id.includes('apps/web/src/lib/error-reporter.ts')) return 'lib-error-reporter';
+          // Le reste : découpage par défaut de Rollup.
+          return undefined;
         },
         assetFileNames: 'static/assets/[name]-[hash][extname]',
         chunkFileNames: 'static/chunks/[name]-[hash].js',

@@ -8,7 +8,7 @@ function make(unlocked: string[], progressPercent?: number) {
     achievements: {
       catalog: [] as Achievement[],
       isUnlocked: (id: string) => unlocked.includes(id),
-      progressPercent,
+      ...(progressPercent === undefined ? {} : { progressPercent }),
     },
   };
   return page;

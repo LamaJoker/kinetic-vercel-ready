@@ -18,7 +18,7 @@ function s(day: string, kg: number, adapted?: string, ex = 'squat'): OutcomeSess
   return {
     startedAt: `${day}T10:00:00`,
     adapted,
-    entries: [{ exerciseId: ex, sets: [{ weightKg: kg, reps: 5, rpe: 8, done: true }] }],
+    entries: [{ exerciseId: ex, sets: [{ weightKg: kg, reps: 5, rpe: 8 }] }],
   };
 }
 

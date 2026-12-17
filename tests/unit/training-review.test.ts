@@ -9,6 +9,13 @@ import {
 import type { Exercise, WorkoutSession } from '../../apps/web/src/lib/training/types.js';
 
 const NOW = Date.parse('2026-12-17T12:00:00Z');
+
+/** Séance en cours : pas encore terminée. */
+function ongoing(s: WorkoutSession): WorkoutSession {
+  const copy = { ...s };
+  delete copy.endedAt;
+  return copy;
+}
 const WEEK = 7 * 86_400_000;
 
 function session(weeksAgo: number, ex: string, kg: number, reps = 8): WorkoutSession {
@@ -22,9 +29,9 @@ function session(weeksAgo: number, ex: string, kg: number, reps = 8): WorkoutSes
       {
         exerciseId: ex,
         sets: [
-          { weightKg: kg / 2, reps: 10, kind: 'warmup' },
-          { weightKg: kg, reps, rpe: 8 },
-          { weightKg: kg, reps, rpe: 8 },
+          { setIndex: 0, weightKg: kg / 2, reps: 10, rpe: 5, kind: 'warmup', performedAt: start },
+          { setIndex: 1, weightKg: kg, reps, rpe: 8, performedAt: start },
+          { setIndex: 2, weightKg: kg, reps, rpe: 8, performedAt: start },
         ],
       },
     ],
@@ -55,7 +62,7 @@ describe('Progression › Bilan 16 semaines', () => {
     session(60, 'squat', 60),
     ...Array.from({ length: 12 }, (_, i) => session(12 - i, 'bench', i === 0 ? 80 : 82.5)),
     ...Array.from({ length: 8 }, (_, i) => session(8 - i, 'squat', 100 + i * 2.5)),
-    { ...session(0.5, 'bench', 90), endedAt: undefined } as WorkoutSession, // séance en cours : ignorée
+    ongoing(session(0.5, 'bench', 90)), // séance en cours : ignorée
   ];
 
   it('stagnation durable nommée, verdict par muscle, charges proposées comparées', () => {

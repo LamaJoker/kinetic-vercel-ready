@@ -175,7 +175,7 @@ describe('readHealthToday', () => {
     health.readSamples.mockRejectedValueOnce(new Error('sommeil 7 h 12'));
     await readHealthToday(now);
     health.saveSample.mockRejectedValueOnce(new Error('poids 80,2 kg'));
-    await writeBodyweight(80.2);
+    await writeBodyweight(80.2, null);
     health.requestAuthorization.mockRejectedValueOnce(new Error('boom 80,2'));
     await enableHealth();
     expect(warn.mock.calls.length).toBeGreaterThanOrEqual(4);

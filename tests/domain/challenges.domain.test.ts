@@ -29,7 +29,8 @@ function session(day: string, entries: ChallengeSession['entries'], durationMin 
   const [y, m, d] = day.split('-').map(Number);
   return { startedAt: new Date(y!, m! - 1, d!, 18).toISOString(), durationMin, entries };
 }
-const set = (reps: number, weightKg: number, kind?: 'warmup') => ({ reps, weightKg, kind });
+const set = (reps: number, weightKg: number, kind?: 'warmup') =>
+  kind === undefined ? { reps, weightKg } : { reps, weightKg, kind };
 const at = (day: string, h = 12) => {
   const [y, m, d] = day.split('-').map(Number);
   return new Date(y!, m! - 1, d!, h);

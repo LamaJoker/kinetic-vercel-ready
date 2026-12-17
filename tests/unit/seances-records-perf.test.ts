@@ -57,6 +57,7 @@ function history(count: number): WorkoutSession[] {
           setIndex: k,
           weightKg: Math.round(40 + rnd() * 80),
           reps: 1 + Math.floor(rnd() * 12),
+          rpe: 8,
           performedAt: day,
         };
         if (k === 0) set.kind = 'warmup';
@@ -72,7 +73,7 @@ function history(count: number): WorkoutSession[] {
     if (i % 5 === 0)
       entries.push({
         exerciseId: 'bench',
-        sets: [{ setIndex: 0, weightKg: 300, reps: 10, performedAt: day }],
+        sets: [{ setIndex: 0, weightKg: 300, reps: 10, rpe: 8, performedAt: day }],
       });
     sessions.push({ id: `s${i}`, name: `S${i}`, startedAt: day, endedAt: day, entries });
   }
@@ -120,10 +121,13 @@ function currentSession(): WorkoutSession {
     name: 'En cours',
     startedAt: new Date(Date.now() - 3_600_000).toISOString(),
     entries: [
-      { exerciseId: 'bench', sets: [{ setIndex: 0, weightKg: 150, reps: 5, performedAt: '' }] },
+      {
+        exerciseId: 'bench',
+        sets: [{ setIndex: 0, weightKg: 150, reps: 5, rpe: 8, performedAt: '' }],
+      },
       {
         exerciseId: 'plank',
-        sets: [{ setIndex: 0, weightKg: 0, reps: 0, durationSec: 500, performedAt: '' }],
+        sets: [{ setIndex: 0, weightKg: 0, reps: 0, durationSec: 500, rpe: 8, performedAt: '' }],
       },
     ],
   };
@@ -172,7 +176,7 @@ describe('PERF-06 : records précalculés', () => {
     const at = (weightKg: number) => {
       const entry = {
         exerciseId: 'squat',
-        sets: [{ setIndex: 0, weightKg, reps, performedAt: '' }],
+        sets: [{ setIndex: 0, weightKg, reps, rpe: 8, performedAt: '' }],
       };
       return page.isSetPr(entry, entry.sets[0]!);
     };
@@ -193,7 +197,7 @@ describe('PERF-06 : records précalculés', () => {
         page.isNewPr(id, 100, 5);
         const entry = page.currentSession!.entries[0]!;
         for (let k = 0; k < 4; k++) {
-          const set = { setIndex: k, weightKg: 80 + k, reps: 5, performedAt: '' };
+          const set = { setIndex: k, weightKg: 80 + k, reps: 5, rpe: 8, performedAt: '' };
           page.isSetPr({ ...entry, exerciseId: id }, set);
           page.isSetPr({ ...entry, exerciseId: id }, set);
         }
@@ -217,7 +221,10 @@ describe('PERF-06 : records précalculés', () => {
       startedAt: day,
       endedAt: day,
       entries: [
-        { exerciseId: 'row', sets: [{ setIndex: 0, weightKg: 250, reps: 5, performedAt: day }] },
+        {
+          exerciseId: 'row',
+          sets: [{ setIndex: 0, weightKg: 250, reps: 5, rpe: 8, performedAt: day }],
+        },
       ],
     };
     page.sessions = [...base, heavy];
@@ -231,7 +238,7 @@ describe('PERF-06 : records précalculés', () => {
             entries: [
               {
                 exerciseId: 'row',
-                sets: [{ setIndex: 0, weightKg: 1, reps: 5, performedAt: day }],
+                sets: [{ setIndex: 0, weightKg: 1, reps: 5, rpe: 8, performedAt: day }],
               },
             ],
           }
@@ -248,10 +255,11 @@ describe('PERF-06 : records précalculés', () => {
     page.sessions = history(10);
     page.currentSession = currentSession();
     const withCurrent = page.pr('bench')!;
-    page.currentSession.entries[0]!.sets.push({
+    (page.currentSession.entries[0]!.sets as SetEntry[]).push({
       setIndex: 1,
       weightKg: 400,
       reps: 5,
+      rpe: 8,
       performedAt: '',
     });
     expect(page.pr('bench')).toBeGreaterThan(withCurrent);

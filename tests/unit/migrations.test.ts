@@ -58,7 +58,7 @@ describe('runMigrationsIfNeeded', () => {
 
   it('uses navigator.locks when available to prevent concurrent runs', async () => {
     const storage = new InMemoryStorage();
-    const lockRequest = vi.fn((key: string, fn: () => Promise<void>) => fn());
+    const lockRequest = vi.fn((_key: string, fn: () => Promise<void>) => fn());
     vi.stubGlobal('navigator', { locks: { request: lockRequest } });
 
     await runMigrationsIfNeeded(storage);

@@ -95,8 +95,8 @@ describe('announceLevelUp → une seule carte', () => {
 
   it('émet EVENT_LEVELUP et la carte présente la récompense, sans doublon', () => {
     vi.useFakeTimers();
-    const c = celebration() as ReturnType<typeof celebration> & { $el: unknown };
-    c.$el = { querySelector: () => null };
+    const c = celebration() as ReturnType<typeof celebration> & { $el: HTMLElement };
+    c.$el = { querySelector: () => null } as unknown as HTMLElement;
     c.init();
     target.dispatchEvent(new Event('pointerdown'));
 

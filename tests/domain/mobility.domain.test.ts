@@ -392,7 +392,8 @@ describe('validateMobilityLibrary : détecte les erreurs', () => {
   });
 
   it('amplitude : statique long sans mention « après la séance »', () => {
-    const r: MobilityRoutine = { ...routine('amplitude-squat'), afterSessionOnly: undefined };
+    const r: MobilityRoutine = { ...routine('amplitude-squat') };
+    delete r.afterSessionOnly;
     const errs = validateMobilityLibrary({
       routines: [...MOBILITY_ROUTINES.filter((x) => x.id !== r.id), r],
     });
@@ -424,7 +425,8 @@ describe('validateMobilityLibrary : détecte les erreurs', () => {
       steps: [{ drillId: 'st-ischios' }],
       weeklySessions: [2, 3],
     };
-    const none: MobilityRoutine = { ...routine('souplesse-haut'), weeklySessions: undefined };
+    const none: MobilityRoutine = { ...routine('souplesse-haut') };
+    delete none.weeklySessions;
     const errs = validateMobilityLibrary({
       routines: [
         ...MOBILITY_ROUTINES.filter((x) => x.id !== low.id && x.id !== none.id),
@@ -909,7 +911,10 @@ describe('échauffement suggéré (suggestWarmup)', () => {
   });
 
   it('séance de cardio seul : 5 min progressives, sans séries d’approche', () => {
-    const ex = ['bike', 'rower', 'burpee'].map((id) => ({ id, muscles: musclesOf.get(id) }));
+    const ex = ['bike', 'rower', 'burpee'].map((id) => {
+      const muscles = musclesOf.get(id);
+      return muscles ? { id, muscles } : { id };
+    });
     for (const version of ['courte', 'complete'] as const) {
       const s = suggestWarmup(ex, { version });
       expect(s.steps.map((x) => x.drillId)).toEqual(['gen-cardio']);

@@ -16,7 +16,7 @@ vi.mock('../../apps/web/src/lib/training/rest-alert.js', () => ({
 
 import { seances } from '../../apps/web/src/pages/seances.page.js';
 import * as coachLib from '../../apps/web/src/lib/coach.js';
-import type { Exercise, WorkoutSession } from '../../apps/web/src/lib/training/types.js';
+import type { Exercise, SetEntry, WorkoutSession } from '../../apps/web/src/lib/training/types.js';
 
 // « Aujourd'hui » figé peu après l'historique de test : sinon la règle de reprise
 // après une pause (planNextLoad, 10 jours et plus) allégerait toutes les charges.
@@ -120,7 +120,7 @@ describe('séance allégée', () => {
     page._adapt = LIGHTEN;
     expect(page._planNow('bench')?.weightKg).toBe(90);
     // Série faite à la charge allégée, ratée (5 reps sous la fourchette 8-12).
-    page.currentSession!.entries[0]!.sets.push({ ...set(90, 5), setIndex: 0 });
+    (page.currentSession!.entries[0]!.sets as SetEntry[]).push({ ...set(90, 5), setIndex: 0 });
     page._planCache = new Map();
     expect(page._planNow('bench')?.weightKg).toBe(90); // pas 80
     expect(page.planLabel('bench')).toBe('90 kg × 9');

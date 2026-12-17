@@ -126,7 +126,11 @@ describe('saisie', () => {
 
 describe('exclusion des calculs reps × kg', () => {
   const timed = { weightKg: 40, reps: 0, rpe: 8, durationSec: 60 };
-  const loaded = { weightKg: 100, reps: 5, rpe: 8 };
+  const loaded: { weightKg: number; reps: number; rpe: number; durationSec?: number } = {
+    weightKg: 100,
+    reps: 5,
+    rpe: 8,
+  };
 
   it('pas d’e1RM sans répétition', () => {
     expect(e1rm(40, 0)).toBe(0);

@@ -28,7 +28,7 @@ import {
   snapshotActiveSession,
   writeActiveSession,
 } from '../../apps/web/src/lib/training/active-session';
-import type { WorkoutSession } from '../../apps/web/src/lib/training/types';
+import type { SetEntry, WorkoutSession } from '../../apps/web/src/lib/training/types';
 import {
   FakeSyncServer,
   appSessions,
@@ -223,7 +223,7 @@ describe('Séances : édition et annulation (saveEditedSession / cancelEditSessi
     const [loaded] = await loadSessions(phone.storage);
     const draft = loaded!;
     draft.name = 'Brouillon abandonné';
-    draft.entries[0]!.sets.pop();
+    (draft.entries[0]!.sets as SetEntry[]).pop();
     // « Annuler » : brouillon jeté, aucune écriture.
 
     expect(await phone.storage.pendingCount()).toBe(0);

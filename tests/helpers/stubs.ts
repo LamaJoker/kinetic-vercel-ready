@@ -12,6 +12,7 @@
 import type {
   StoragePort,
   StorageKey,
+  StorageWrite,
   ClockPort,
   IdGeneratorPort,
   NotifierPort,
@@ -33,6 +34,14 @@ export class InMemoryStorage implements StoragePort {
 
   async set<T>(key: StorageKey, value: T): Promise<void> {
     this.store.set(key, value);
+  }
+
+  /** Lot d'écritures (StoragePort) : passe par `set` / `remove`, que les tests espionnent. */
+  async setMany(writes: readonly StorageWrite[]): Promise<void> {
+    for (const w of writes) {
+      if (w.remove === true) await this.remove(w.key);
+      else await this.set(w.key, w.value);
+    }
   }
 
   async remove(key: StorageKey): Promise<void> {
@@ -173,6 +182,9 @@ export class FailingStorage implements StoragePort {
     throw this.error;
   }
   async set<T>(_key: StorageKey, _value: T): Promise<void> {
+    throw this.error;
+  }
+  async setMany(_writes: readonly StorageWrite[]): Promise<void> {
     throw this.error;
   }
   async remove(_key: StorageKey): Promise<void> {

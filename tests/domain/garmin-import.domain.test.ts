@@ -3,7 +3,7 @@
  * SYNTHÉTIQUES (tests/fixtures/garmin, valeurs inventées) construites sur les formes notées
  * lors d'un essai réel. Aucune vraie clé, aucun jeton, aucune vraie donnée.
  */
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {

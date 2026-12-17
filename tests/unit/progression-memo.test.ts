@@ -109,7 +109,7 @@ describe('Progression : statistiques mémorisées (PERF-05)', () => {
       entries: [
         {
           exerciseId: 'bp',
-          sets: [{ setIndex: 0, weightKg: 300, reps: 5, performedAt: now }],
+          sets: [{ setIndex: 0, weightKg: 300, reps: 5, rpe: 8, performedAt: now }],
         },
       ],
     };
