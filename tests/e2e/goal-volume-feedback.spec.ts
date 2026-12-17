@@ -82,6 +82,14 @@ test.describe('Objectif, volume par muscle, retours', () => {
     await expect(review).toContainText('Bilan 16 semaines');
     await expect(review).toContainText(/^Débutant · \d+ mois de séances/m);
     await expect(review).toContainText('Exercices qui stagnent durablement');
+    // Bilan actionnable (v9.59.0) : biceps sous-entraîné → +1 série dans le modèle, annulable.
+    const action = review.locator('[data-review-action]').first();
+    await expect(action).toHaveText('+1 série : Curl haltères dans « Pull A » (3 → 4)');
+    await action.click();
+    await expect(review).toContainText('Série ajoutée au modèle');
+    await expect(review.locator('[data-review-action]')).toHaveCount(0);
+    await review.getByRole('button', { name: 'Annuler' }).click();
+    await expect(review.locator('[data-review-action]')).toHaveCount(1);
     expect(errors).toEqual([]);
   });
 

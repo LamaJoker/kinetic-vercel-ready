@@ -18,6 +18,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.59.0',
+    date: '2026-12-17',
+    items: [
+      'Bilan 16 semaines : un bouton ajoute une série au bon exercice de ton modèle quand un muscle manque de volume.',
+      'Un exercice stagne depuis des semaines ? Le bilan propose une variante et la met dans ton modèle en un geste, annulable.',
+      'Après un changement, le bilan te laisse 2 semaines pour le tester avant de proposer autre chose.',
+    ],
+  },
+  {
     version: '9.58.0',
     date: '2026-12-17',
     items: [

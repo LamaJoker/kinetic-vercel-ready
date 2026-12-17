@@ -16,6 +16,8 @@ import {
   isLowerBodyLift,
   proposalsSummary,
   repRangeFor,
+  reviewActions,
+  suggestSubstitutions,
   replayRecommendations,
   sessionTypeMap,
   trainingReview,
@@ -24,6 +26,7 @@ import {
   type CoachGoalKey,
   type ProgressionSessionInput,
   type ReplayStats,
+  type ReviewAction,
   type TrainingReview,
   type VolumeZone,
 } from '@kinetic/core';
@@ -176,4 +179,64 @@ export function reviewRows(r: TrainingReview, names: ReadonlyMap<string, string>
     for (const m of muscles) rows.push({ k: `m:${m.key}`, c: LINE, t: `${m.label} : ${m.text}` });
   }
   return rows;
+}
+
+/** Action proposée, prête à afficher (bouton). */
+export interface ReviewActionRow {
+  action: ReviewAction;
+  /** Texte du bouton : « +1 série : Développé couché dans « Push » (3 → 4) ». */
+  label: string;
+}
+
+/**
+ * Actions du bilan (training-review.domain `reviewActions`) : modèles triés du plus
+ * utilisé au moins utilisé (16 dernières semaines), variante = meilleure substitution
+ * du catalogue (exercices visibles, même équipement de préférence).
+ */
+export function buildReviewActions(input: {
+  review: TrainingReview;
+  sessions: readonly WorkoutSession[];
+  exercises: readonly Exercise[];
+  templates: readonly WorkoutTemplate[];
+  now: number;
+}): ReviewActionRow[] {
+  const uses = new Map<string, number>();
+  for (const s of input.sessions)
+    if (s.templateId) uses.set(s.templateId, (uses.get(s.templateId) ?? 0) + 1);
+  const templates = [...input.templates].sort(
+    (a, b) => (uses.get(b.id) ?? 0) - (uses.get(a.id) ?? 0),
+  );
+  const byId = new Map(input.exercises.map((e) => [e.id, e]));
+  const toLike = (e: Exercise) => ({ ...e, equipment: [e.equipment] });
+  const candidates = input.exercises.filter((e) => !e.hidden).map(toLike);
+  const actions = reviewActions({
+    review: input.review,
+    templates,
+    exerciseMuscles: Object.fromEntries(input.exercises.map((e) => [e.id, e.muscles ?? []])),
+    now: input.now,
+    variantOf: (id) => {
+      const target = byId.get(id);
+      if (!target) return null;
+      return (
+        suggestSubstitutions({ target: toLike(target), candidates, limit: 1 })[0]?.exercise.id ??
+        null
+      );
+    },
+  });
+  const name = (id: string) => byId.get(id)?.name ?? id;
+  const tplName = (id: string) => input.templates.find((t) => t.id === id)?.name ?? '';
+  return actions.map((action) => ({
+    action,
+    label:
+      action.kind === 'addSet'
+        ? `+1 série : ${name(action.exerciseId)} dans « ${tplName(action.templateId)} » (${action.sets - 1} → ${action.sets})`
+        : `Essayer ${name(action.toExerciseId)} à la place de ${name(action.exerciseId)} dans « ${tplName(action.templateId)} »`,
+  }));
+}
+
+/** Message après une action appliquée. */
+export function reviewActionDone(row: ReviewActionRow): string {
+  return row.action.kind === 'addSet'
+    ? 'Série ajoutée au modèle. Elle comptera dès ta prochaine séance.'
+    : 'Variante mise dans le modèle. Donne-lui 4 à 6 semaines avant de juger.';
 }

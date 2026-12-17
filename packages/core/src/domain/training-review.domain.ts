@@ -411,3 +411,142 @@ export function calibrageText(r: ReplayStats): string {
     ? `Charges proposées souvent manquées (${r.manquees}/${r.compared}) : vise une RPE plus basse ou une plage de reps plus large.`
     : `Charges proposées souvent dépassées (${r.depassees}/${r.compared}) : note la RPE de tes séries, la proposition s’ajustera.`;
 }
+
+// ─── Actions proposées (bilan actionnable) ───────────────────────────────────
+
+/**
+ * Ce que le bilan propose de changer dans un modèle, en un geste :
+ *  - `addSet` : muscle « Peu de séries et pas de progrès » → +1 série à un exercice de ce
+ *    muscle dans un modèle qui le contient ;
+ *  - `swap` : exercice qui stagne durablement → une variante à la place, dans un modèle.
+ * Jamais plus de `maxActions`, jamais au-delà de `maxSets` séries par exercice.
+ */
+export type ReviewAction =
+  | { kind: 'addSet'; key: string; templateId: string; exerciseId: string; sets: number }
+  | {
+      kind: 'swap';
+      key: string;
+      templateId: string;
+      exerciseId: string;
+      toExerciseId: string;
+    };
+
+export const REVIEW_ACTION_RULES = {
+  maxActions: 4,
+  /** Séries par exercice au-delà desquelles on n'en propose plus. */
+  maxSets: 6,
+  /** Exercices qui stagnent pour lesquels une variante est cherchée. */
+  maxSwaps: 2,
+  /**
+   * Modèle modifié depuis moins de N jours : rien de plus proposé dessus. Le bilan lit
+   * l'historique, qui ne reflète pas encore le changement (sinon : +1 série à l'infini).
+   */
+  settleDays: 14,
+} as const;
+
+interface ActionTemplate {
+  id: string;
+  updatedAt?: string;
+  exercises: ReadonlyArray<{ exerciseId: string; sets: number }>;
+}
+
+export interface ReviewActionInput {
+  review: Pick<TrainingReview, 'muscles' | 'stalled'>;
+  /** Modèles de l'utilisateur, le plus utilisé d'abord. */
+  templates: readonly ActionTemplate[];
+  exerciseMuscles: Readonly<Record<string, readonly string[]>>;
+  /** Variante proposée pour un exercice (null : aucune). */
+  variantOf: (exerciseId: string) => string | null;
+  now: number;
+}
+
+export function reviewActions(input: ReviewActionInput): ReviewAction[] {
+  const out: ReviewAction[] = [];
+  const settleMs = REVIEW_ACTION_RULES.settleDays * 86_400_000;
+  const recent = (t: ActionTemplate) =>
+    input.now - (t.updatedAt ? Date.parse(t.updatedAt) : NaN) < settleMs;
+  const templates = input.templates.filter((t) => !recent(t));
+  // Muscles d'un modèle modifié récemment : déjà en cours d'ajustement, rien de plus.
+  const settling = new Set(
+    input.templates
+      .filter(recent)
+      .flatMap((t) =>
+        t.exercises.map((e) => volumeGroupOf(input.exerciseMuscles[e.exerciseId] ?? [])),
+      ),
+  );
+  const touched = new Set<string>(); // « modèle:exercice » déjà visé
+  const max = REVIEW_ACTION_RULES.maxActions;
+  for (const t of input.review.stalled.slice(0, REVIEW_ACTION_RULES.maxSwaps)) {
+    const variant = input.variantOf(t.exerciseId);
+    if (!variant || variant === t.exerciseId) continue;
+    const tpl = templates.find(
+      (x) =>
+        x.exercises.some((e) => e.exerciseId === t.exerciseId) &&
+        !x.exercises.some((e) => e.exerciseId === variant),
+    );
+    if (!tpl || out.length >= max) continue;
+    touched.add(`${tpl.id}:${t.exerciseId}`);
+    out.push({
+      kind: 'swap',
+      key: `swap:${tpl.id}:${t.exerciseId}`,
+      templateId: tpl.id,
+      exerciseId: t.exerciseId,
+      toExerciseId: variant,
+    });
+  }
+  for (const m of input.review.muscles) {
+    if (m.verdict !== 'ajouter' || settling.has(m.key) || out.length >= max) continue;
+    let pick: { tpl: ActionTemplate; exerciseId: string; sets: number } | null = null;
+    for (const tpl of templates) {
+      for (const e of tpl.exercises) {
+        if (touched.has(`${tpl.id}:${e.exerciseId}`)) continue;
+        if (!(e.sets >= 1 && e.sets < REVIEW_ACTION_RULES.maxSets)) continue;
+        if (volumeGroupOf(input.exerciseMuscles[e.exerciseId] ?? []) !== m.key) continue;
+        pick = { tpl, exerciseId: e.exerciseId, sets: e.sets };
+        break;
+      }
+      if (pick) break;
+    }
+    if (!pick) continue;
+    touched.add(`${pick.tpl.id}:${pick.exerciseId}`);
+    out.push({
+      kind: 'addSet',
+      key: `add:${pick.tpl.id}:${pick.exerciseId}`,
+      templateId: pick.tpl.id,
+      exerciseId: pick.exerciseId,
+      sets: pick.sets + 1,
+    });
+  }
+  return out;
+}
+
+/**
+ * Applique une action à la liste des modèles (copie ; l'original n'est pas touché).
+ * Renvoie null si l'action ne s'applique plus (modèle ou exercice disparu, déjà fait).
+ */
+export function applyReviewAction<
+  E extends { exerciseId: string; sets: number },
+  T extends { id: string; updatedAt?: string; exercises: readonly E[] },
+>(templates: readonly T[], action: ReviewAction, nowIso: string): T[] | null {
+  const i = templates.findIndex((t) => t.id === action.templateId);
+  const tpl = templates[i];
+  if (!tpl) return null;
+  const j = tpl.exercises.findIndex((e) => e.exerciseId === action.exerciseId);
+  const ex = tpl.exercises[j];
+  if (!ex) return null;
+  let next: E;
+  if (action.kind === 'addSet') {
+    if (ex.sets >= action.sets) return null;
+    next = { ...ex, sets: action.sets };
+  } else {
+    if (tpl.exercises.some((e) => e.exerciseId === action.toExerciseId)) return null;
+    // Variante : même consigne (séries, reps, RPE) ; la charge visée ne vaut plus.
+    const swapped = { ...ex, exerciseId: action.toExerciseId } as E & { targetWeightKg?: number };
+    delete swapped.targetWeightKg;
+    next = swapped;
+  }
+  const exercises = tpl.exercises.map((e, k) => (k === j ? next : e));
+  const copy = [...templates];
+  copy[i] = { ...tpl, exercises, updatedAt: nowIso };
+  return copy;
+}

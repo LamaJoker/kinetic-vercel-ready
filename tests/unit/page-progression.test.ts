@@ -77,3 +77,40 @@ describe('page progression', () => {
     expect(page.muscleLabel('autre_cle')).toBe('Autre_cle');
   });
 });
+
+describe('Bilan 16 semaines : action appliquée au modèle (v9.59.0)', () => {
+  beforeEach(async () => {
+    vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    await storage.clear();
+    await storage.set('kinetic:training:templates', [
+      {
+        id: 'legs',
+        name: 'Jambes',
+        createdAt: '2026-01-01T00:00:00Z',
+        exercises: [{ exerciseId: 'squat', sets: 3, targetReps: 8, targetRpe: 8 }],
+      },
+    ]);
+  });
+
+  it('+1 série enregistrée, puis « Annuler » remet le modèle', async () => {
+    const page = progression() as unknown as {
+      init(): Promise<void>;
+      templates: Array<{ exercises: Array<{ sets: number }> }>;
+      reviewDone: string;
+      applyReviewAction(row: unknown): Promise<void>;
+      undoReviewAction(): Promise<void>;
+    };
+    await page.init();
+    const action = { kind: 'addSet', key: 'k', templateId: 'legs', exerciseId: 'squat', sets: 4 };
+    await page.applyReviewAction({ action, label: '+1 série' });
+    const saved = (await storage.get('kinetic:training:templates')) as typeof page.templates;
+    expect(saved[0]!.exercises[0]!.sets).toBe(4);
+    expect(page.templates[0]!.exercises[0]!.sets).toBe(4);
+    expect(page.reviewDone).toContain('Série ajoutée');
+
+    await page.undoReviewAction();
+    const back = (await storage.get('kinetic:training:templates')) as typeof page.templates;
+    expect(back[0]!.exercises[0]!.sets).toBe(3);
+    expect(page.reviewDone).toBe('');
+  });
+});

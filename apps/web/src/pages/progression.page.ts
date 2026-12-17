@@ -1,8 +1,11 @@
 ﻿import { loc } from '../lib/num';
 import {
+  buildReviewActions,
   buildTrainingReview,
   readCoachGoalKey,
+  reviewActionDone,
   reviewRows,
+  type ReviewActionRow,
   type ReviewRow,
 } from '../lib/training-review';
 import { createDerivedCache, localDayKey } from '../lib/derived-cache';
@@ -66,10 +69,12 @@ import {
   muscleOptionLabel,
   recapLabel,
   recapOf,
+  applyReviewAction,
 } from '@kinetic/core';
 import { getDeps } from '../deps';
 import type { Exercise, WorkoutSession, WorkoutTemplate } from '../lib/training/types';
-import { loadExercises, loadSessions, loadTemplates } from '../lib/training/storage';
+import { loadExercises, loadSessions, loadTemplates, saveTemplates } from '../lib/training/storage';
+import { notifyWriteFailed } from '../lib/write-errors';
 import { estimateE1rmKg } from '../lib/training/rpe';
 import { loadMuscleMap, loadStrengthGoals } from '../lib/lazy-component';
 import type { ScrubData } from '../lib/chart-scrub';
@@ -133,6 +138,9 @@ export function progression() {
     templateIds: new Set<string>(),
     /** Modèles (noms des séances d'origine). */
     templates: [] as WorkoutTemplate[],
+    /** Bilan 16 semaines : dernière action appliquée (texte) et modèles d'avant (annuler). */
+    reviewDone: '',
+    reviewUndo: null as WorkoutTemplate[] | null,
     /** Filtre par séance mémorisé de chaque exercice. */
     sessionPrefs: readSessionPrefs(),
     /** Carte des muscles chargée (import() au premier affichage de l'onglet). */
@@ -269,18 +277,76 @@ export function progression() {
      * proposées rejouées et comparées, stagnations durables, volume × progrès par muscle.
      */
     get reviewRows(): ReviewRow[] {
+      return this._review().rows;
+    },
+
+    /** Actions du bilan (+1 série, variante) applicables aux modèles en un geste. */
+    get reviewActions(): ReviewActionRow[] {
+      return this._review().actions;
+    },
+
+    _review(): { rows: ReviewRow[]; actions: ReviewActionRow[] } {
       const goal = readCoachGoalKey();
-      return this._derive(`review:${this.userGoal ?? ''}:${goal}`, (sessions, exercises) => {
-        const review = buildTrainingReview({
-          sessions,
-          exercises,
-          templates: rawOf(this.templates),
-          volume: this.volumeReport.rows,
-          goal,
-          now: Date.now(),
-        });
-        return reviewRows(review, new Map(exercises.map((e) => [e.id, e.name])));
-      });
+      const sessions = rawOf(this.sessions);
+      const exercises = rawOf(this.exercises);
+      const templates = rawOf(this.templates);
+      return derived.get(
+        `review:${this.userGoal ?? ''}:${goal}`,
+        [sessions, exercises, templates, localDayKey()],
+        () => {
+          const now = Date.now();
+          const review = buildTrainingReview({
+            sessions,
+            exercises,
+            templates,
+            volume: this.volumeReport.rows,
+            goal,
+            now,
+          });
+          const rows = reviewRows(review, new Map(exercises.map((e) => [e.id, e.name])));
+          const actions = rows.length
+            ? buildReviewActions({ review, sessions, exercises, templates, now })
+            : [];
+          return { rows, actions };
+        },
+      );
+    },
+
+    /** Applique une action du bilan au modèle (annulable tant que la page est ouverte). */
+    async applyReviewAction(row: ReviewActionRow): Promise<void> {
+      const before = rawOf(this.templates);
+      const next = applyReviewAction(before, row.action, new Date().toISOString());
+      if (!next) {
+        notify('info', 'Ce modèle a déjà changé : rien à faire.');
+        return;
+      }
+      try {
+        const deps = await getDeps();
+        await saveTemplates(deps.storage, next);
+      } catch (err) {
+        notifyWriteFailed('le modèle', err);
+        return;
+      }
+      this.reviewUndo = before;
+      this.templates = next;
+      this.templateIds = templateExerciseIds(next);
+      this.reviewDone = reviewActionDone(row);
+    },
+
+    async undoReviewAction(): Promise<void> {
+      const before = this.reviewUndo;
+      if (!before) return;
+      try {
+        const deps = await getDeps();
+        await saveTemplates(deps.storage, before);
+      } catch (err) {
+        notifyWriteFailed('le modèle', err);
+        return;
+      }
+      this.templates = before;
+      this.templateIds = templateExerciseIds(before);
+      this.reviewUndo = null;
+      this.reviewDone = '';
     },
 
     volumeBarClass(zone: VolumeZone): string {

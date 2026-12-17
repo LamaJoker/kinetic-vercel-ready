@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.58.0).
+> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.59.0).
 
 ## Livré de v9.28 à v9.37
 
@@ -188,6 +188,10 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
 - ✅ **v9.58.0 — Gabarit Séances découpé** : `seances.html` passe de 3 660 à moins de
   1 000 lignes ; cinq blocs `pages/seances/*.html` recollés au build et en dev
   (`apps/web/page-includes.ts`), HTML servi inchangé ; garde-fou `page-includes.test.ts`.
+- ✅ **v9.59.0 — Bilan 16 semaines actionnable** : boutons « +1 série » (muscle sous-entraîné
+  sans progrès) et « Essayer une variante » (exercice qui stagne) appliqués au modèle le plus
+  utilisé, annulables ; pas de nouvelle proposition sur un modèle ou un muscle ajusté depuis
+  moins de 14 jours (`reviewActions`, `applyReviewAction`).
 
 ## À venir
 

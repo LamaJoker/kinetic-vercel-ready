@@ -712,6 +712,22 @@
         <template x-for="r in reviewRows" :key="r.k">
           <p :class="r.c" x-text="$num.loc(r.t)"></p>
         </template>
+        <!-- Actions : appliquées au modèle, annulables -->
+        <template x-for="a in reviewActions" :key="a.action.key">
+          <button
+            type="button"
+            class="k-pill mt-2 w-full text-left"
+            data-review-action
+            @click="applyReviewAction(a)"
+            x-text="a.label"
+          ></button>
+        </template>
+        <template x-if="reviewDone">
+          <p class="mt-2 text-sm text-kinetic-teal" role="status">
+            <span x-text="reviewDone"></span>
+            <button type="button" class="k-link" @click="undoReviewAction()">Annuler</button>
+          </p>
+        </template>
       </section>
     </template>
 
