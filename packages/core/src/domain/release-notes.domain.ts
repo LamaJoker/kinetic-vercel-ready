@@ -18,6 +18,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.55.0',
+    date: '2026-12-17',
+    items: [
+      'Coulisses : l’écran Séances, le plus gros de l’app, est réorganisé en 13 parties claires.',
+      'Rien ne change à l’usage : mêmes boutons, mêmes calculs, mêmes données.',
+      'Les prochaines améliorations des séances seront plus rapides à faire et à vérifier.',
+    ],
+  },
+  {
     version: '9.54.0',
     date: '2026-12-17',
     items: [

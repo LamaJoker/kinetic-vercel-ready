@@ -81,8 +81,8 @@ Documents liés : `docs/architecture/sync.md` (§ 4 et tableau final),
 | QA-08 | P3      | Erreurs d'écriture avalées                                   | Partiel | `lib/write-errors.ts` ; `write-errors.test.ts` ; `seances-records-perf.test.ts` « QA-08 (Séances) : écriture en échec signalée et annulée »                                                                         | Photos, programmes, nutrition, minuteurs, séances traités. **Reste** : « récents » de nutrition (confort, évite un double message).                             |
 | QA-09 | P3      | Double appui sur « Terminer »                                | Corrigé | `seances.page.ts` (`savingSession`, `canFinishSession`) ; `seances-records-perf.test.ts` « QA-09 : double appui… » ; `training-session-flow.test.ts` « double appui… »                                              |                                                                                                                                                                 |
 | QA-10 | P3      | `destroy()` appelé deux fois par le routeur                  | Corrigé | `lib/page-teardown.ts`, `router.ts` ; `page-teardown.test.ts` ; `tests/e2e/navigation-lifecycle.spec.ts`                                                                                                            |                                                                                                                                                                 |
-| QA-11 | P3      | Fonctions géantes (`seances()` 2 356 lignes)                 | Accepté | plan dans `docs/architecture/code-quality.md` (QA-11)                                                                                                                                                               | Découpage en 7 tranches, non fait.                                                                                                                              |
-| QA-12 | P3      | Écarts à l'architecture hexagonale                           | Partiel | `timers.page.ts` → `deps.idGen` ; core sans DOM ; ESLint `no-restricted-imports` ; `architecture-boundaries.test.ts`, `page-timers.test.ts`                                                                         | **Reste** : `seances.page.ts` et `photos.page.ts` importent encore `UuidGenerator` (exceptions listées dans `eslint.config.js`).                                |
+| QA-11 | P3      | Fonctions géantes (`seances()` 2 356 lignes)                 | Corrigé | 13 tranches `apps/web/src/pages/seances/*.ts` ; `seances.page.ts` de 4 593 à < 1 800 lignes ; `seances-slices.test.ts` ; `docs/architecture/code-quality.md` (QA-11)                                                | v9.55.0 : découpage sans changement de comportement (méthodes et gabarit inchangés). Gabarit `seances.html` non découpé (chargé en un seul fichier).            |
+| QA-12 | P3      | Écarts à l'architecture hexagonale                           | Partiel | `timers.page.ts` → `deps.idGen` ; core sans DOM ; ESLint `no-restricted-imports` ; `architecture-boundaries.test.ts`, `page-timers.test.ts`                                                                         | **Reste** : `seances/shared.ts` et `photos.page.ts` importent encore `UuidGenerator` (exceptions listées dans `eslint.config.js`).                              |
 | QA-13 | P3      | Code mort                                                    | Partiel | `lib/sync.ts` et son test supprimés, `vite-tsconfig-paths` retirée ; `pnpm typecheck`                                                                                                                               | ai-coach et send-push gardées (fermées, décision serveur) ; HybridStorage gardé pour simuler l'ancien client dans les tests.                                    |
 | QA-14 | P3      | Duplication (notifications, détection Capacitor)             | Accepté | plan dans `docs/architecture/code-quality.md` (QA-14)                                                                                                                                                               | Non migré (budget du JS de démarrage).                                                                                                                          |
 
@@ -109,7 +109,7 @@ Bilan : 63 constats, aucun non corrigé.
 | ------- | ------ | -------------------------------- |
 | Corrigé | 54     | tous les autres                  |
 | Partiel | 5      | SEC-12, F9q, QA-08, QA-12, QA-13 |
-| Accepté | 4      | QA-11, QA-14, PERF-10, PERF-12   |
+| Accepté | 3      | QA-14, PERF-10, PERF-12          |
 
 ## 6. Risques restants, classés
 
@@ -129,7 +129,7 @@ Bilan : 63 constats, aucun non corrigé.
    possibles ; coût IA borné par `daily_global_unpaid`, pas le stockage.
 7. **(P2, partiel) Stockage plein pendant une séance (F9q)** : l'utilisateur est prévenu,
    mais l'espace libérable n'est pas indiqué.
-8. **(P3) Dette de structure** : `seances()` géant (QA-11), notifications dupliquées (QA-14),
+8. **(P3) Dette de structure** : ~~`seances()` géant (QA-11, découpé en v9.55.0)~~, notifications dupliquées (QA-14),
    `UuidGenerator` dans deux pages (QA-12). Plans dans `code-quality.md`.
 9. **(Budget)** JS initial 121,6 / 130 KiB, total JS 343,5 / 350 KiB : peu de marge sur le
    total.

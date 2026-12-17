@@ -37,9 +37,9 @@ synchro, core) est mesurée, elle.
 - **Pages qui importent encore `@kinetic/adapters-web`** (listées dans `eslint.config.js`) :
   - `auth-callback.page.ts` et `profile.page.ts` : client d'authentification (échange du
     code OAuth, déconnexion, suppression du compte). C'est voulu.
-  - `seances.page.ts` et `photos.page.ts` : `new UuidGenerator()`. À remplacer par
-    `(await getDeps()).idGen`, comme `timers.page.ts`, puis retirer ces deux fichiers
-    de la liste d'exceptions ESLint.
+  - `seances/shared.ts` (page Séances) et `photos.page.ts` : `new UuidGenerator()`. À
+    remplacer par `(await getDeps()).idGen`, comme `timers.page.ts`, puis retirer ces deux
+    fichiers de la liste d'exceptions ESLint.
 - **`HybridStorage`** (packages/adapter-web/src/supabase) : l'app ne s'en sert plus
   (remplacé par `SyncedStorage`). Il est gardé parce que les tests de migration
   (`sync-scenarios`, `sync-compat-migration`) s'en servent pour reproduire les données
@@ -141,30 +141,43 @@ Plan :
 À chaque étape : `node scripts/check-bundle-size.mjs` (JS initial inchangé ou en baisse)
 et `pnpm e2e` sur mobile-chrome.
 
-## QA-11 : découpage du composant Séances (plan, non fait)
+## QA-11 : découpage du composant Séances (fait en v9.55.0)
 
-`apps/web/src/pages/seances.page.ts` compte environ 3 350 lignes, dont près de 3 000
-pour la fabrique `seances()` (218 méthodes). Le découpage n'est pas fait dans ce lot :
-c'est le composant le plus utilisé, et seules sa logique de stockage (lib/training) et
-ses parcours e2e sont couverts.
+`apps/web/src/pages/seances.page.ts` comptait 4 593 lignes, presque toutes dans la
+fabrique `seances()`. Il en compte moins de 1 800 : l'état (champs), les getters et le
+cœur de la séance en cours (saisie, exercice actif, substitution, persistance,
+enregistrement) restent dans la page ; les méthodes des autres thèmes sont dans 13
+tranches `apps/web/src/pages/seances/*.ts` :
 
-Principe : chaque tranche devient une fabrique `xxxSlice(host)` dans
-`apps/web/src/pages/seances/` (ou dans `lib/training/` quand elle n'a pas de DOM).
-Elle est étalée dans l'objet Alpine (`...restTimerSlice()`), avec le même nom de
-propriétés, pour que le gabarit `seances.html` ne change pas. Le build CSP impose des
-expressions simples dans le HTML : on garde les mêmes méthodes publiques.
+| Tranche               | Contenu                                                             |
+| --------------------- | ------------------------------------------------------------------- |
+| `context-menu.ts`     | menus contextuels (appui long), minuteur de repos                   |
+| `coach-adapt.ts`      | coach transversal, « Adapter la séance ? »                          |
+| `targets.ts`          | feuille « Objectif » d'un exercice                                  |
+| `draft-steppers.ts`   | raccourcis +/- de la saisie                                         |
+| `measure-timer.ts`    | mesure d'un exercice (durée, distance), chronomètre intégré         |
+| `gym-mode.ts`         | supersets, mode salle                                               |
+| `load-plan.ts`        | charge proposée (plan de progression)                               |
+| `last-time.ts`        | objectifs de force, plateaux, « la dernière fois », précédent       |
+| `exercise-history.ts` | feuille Historique d'un exercice, filtre par séance                 |
+| `warmup.ts`           | échauffement                                                        |
+| `history.ts`          | historique complet, évolution du modèle filtré                      |
+| `past-sessions.ts`    | corriger une série, modifier ou ajouter une séance passée           |
+| `progress.ts`         | coach, progression, affichage des séries chronométrées et supersets |
+| `shared.ts`           | types, constantes et petites fonctions communs (ex-haut de la page) |
 
-Ordre proposé, du moins risqué au plus risqué, avec un test par tranche :
+Modèle : chaque tranche exporte une interface (`XxxSlice`) dont les méthodes déclarent
+`this: SeancesPage` (`SeancesPage = ReturnType<typeof seances>`), et une fabrique
+`xxxSlice(records?)` étalée dans l'objet Alpine. L'interface explicite est nécessaire :
+sans elle, le type de `seances()` dépendrait de lui-même. Le texte des méthodes est
+inchangé, les noms publics aussi : le gabarit `seances.html` ne change pas. Les tranches
+qui lisent le cache dérivé (PERF-06) le reçoivent en paramètre. L'état et les getters
+restent dans la page (un getter étalé serait évalué une seule fois).
 
-| #   | Tranche (sections actuelles)                                                                           | Destination                                                                               | Test à écrire avant                                       |
-| --- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| 1   | Catégorisation musculaire (`getMuscleCategory`, complexité 33)                                         | table de correspondance dans `packages/core`                                              | unitaire, table exhaustive des catégories actuelles       |
-| 2   | Affichage des séries chronométrées / supersets, records (PR)                                           | `lib/training/format.ts` (pur)                                                            | unitaire sur des séances types                            |
-| 3   | Chronomètre intégré, minuteur de repos                                                                 | `seances/rest-timer.slice.ts` (s'appuie sur `lib/training/rest-timer.ts`)                 | unitaire avec horloge factice                             |
-| 4   | Mode salle, menus contextuels, raccourcis +/-                                                          | `seances/gym-mode.slice.ts`, `seances/shortcuts.slice.ts`                                 | unitaire + e2e existant                                   |
-| 5   | Correction d'une série et annulation (`undoSet`), édition d'une séance passée (`saveEditedSession`)    | `seances/history-edit.slice.ts`, finalisation pure dans `lib/training/session-edit.ts`    | intégration (étendre `training-session-flow.test.ts`)     |
-| 6   | Séance en cours : saisie, exercice actif, substitution, forme basse, persistance, `saveCurrentSession` | `seances/current-session.slice.ts`, finalisation pure dans `lib/training/session-save.ts` | intégration (déjà en place) + e2e « terminer une séance » |
-| 7   | Coach, progression, objectifs de force                                                                 | `seances/insights.slice.ts` (chargé à la demande si possible)                             | unitaire                                                  |
+Garde-fou : `tests/unit/seances-slices.test.ts` (chaque méthode d'une tranche arrive
+telle quelle sur la page, aucun doublon, page < 2 000 lignes, tranche < 600). Le gabarit
+`seances.html` (3 600 lignes) n'est pas découpé : les pages sont chargées comme un seul
+fichier texte (router.ts, `compactPageHtml`), et les tests le lisent par son chemin.
 
 Ensuite, abaisser `complexity` de 35 à 25 dans `eslint.config.js`. Corriger d'abord les
 trois fonctions du core qui sont au seuil (`recap.domain.ts`, `week-plan.domain.ts`,

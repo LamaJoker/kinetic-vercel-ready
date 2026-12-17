@@ -221,16 +221,21 @@ describe('pas de nouveau lot partagé cité par main (JS initial)', () => {
   // qu'une seconde page l'importe, Vite en fait un lot partagé dont le nom s'ajoute à
   // la table __vite__mapDeps de main.js : quelques dizaines d'octets de JS initial
   // (lot 1 Corps : stepper-values importé par bodyweight → +54 o gz).
+  // Page Séances découpée en tranches (pages/seances/*.ts) : même lot que la page.
   const PAGE_ONLY_LIBS: Record<string, string> = {
-    'lib/stepper-values': 'seances.page.ts',
+    'lib/stepper-values': 'seances/draft-steppers.ts',
   };
   const pagesDir = resolve(__dirname, '../../apps/web/src/pages');
 
   it('stepper-values n’est importé que par la page Séances', () => {
+    const pageFiles = readdirSync(pagesDir, { recursive: true, encoding: 'utf8' })
+      .map((f) => f.replaceAll('\\', '/'))
+      .filter((f) => f.endsWith('.ts'));
     for (const [lib, owner] of Object.entries(PAGE_ONLY_LIBS)) {
-      const importers = readdirSync(pagesDir)
-        .filter((f) => f.endsWith('.ts'))
-        .filter((f) => readFileSync(resolve(pagesDir, f), 'utf8').includes(`'../${lib}'`));
+      const importers = pageFiles.filter((f) => {
+        const src = readFileSync(resolve(pagesDir, f), 'utf8');
+        return src.includes(`'../${lib}'`) || src.includes(`'../../${lib}'`);
+      });
       expect(importers, lib).toEqual([owner]);
     }
   });

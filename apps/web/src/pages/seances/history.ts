@@ -1,0 +1,452 @@
+/**
+ * Page Séances — historique complet et évolution du modèle.
+ * Tranche de `seances()` (seances.page.ts) : méthodes seulement, l’état reste dans la page.
+ */
+import type { SeancesPage } from '../seances.page';
+import { HISTORY_PAGE, type HistorySection, _afterShow } from './shared';
+import { loc } from '../../lib/num';
+import {
+  HISTORY_ALL,
+  type HistoryGrouping,
+  STORAGE_KEYS,
+  type TemplateMetric,
+  type TemplatePeriod,
+  filterByTemplate,
+  groupByMonth,
+  groupByTemplate,
+  historyDateLabel,
+  metricValue,
+  newestFirst,
+  takeFromGroups,
+  templateFacets,
+  templateProgress,
+  templateSummary,
+} from '@kinetic/core';
+import { type WorkoutSession } from '../../lib/training/types';
+import { deleteSession as deleteSessionFromStorage } from '../../lib/training/storage';
+import { getDeps } from '../../deps';
+import { hapticLight } from '../../lib/haptics';
+import { lineChart } from '../../lib/line-chart';
+import { loadTrainingCalendar } from '../../lib/lazy-component';
+import { localDayKey } from '../../lib/derived-cache';
+import { notify } from '../../lib/notify';
+import { plural } from '../../lib/plural';
+import { prefersReducedMotion } from '../../lib/nav-motion';
+import { rawOf } from '../../lib/reactive-raw';
+import type { DerivedCache } from '../../lib/derived-cache';
+
+export interface HistorySlice {
+  historyFacets(this: SeancesPage): Array<{ key: string; text: string }>;
+  historyFilterKey(this: SeancesPage): string;
+  historyFilterPressed(this: SeancesPage, key: string): string;
+  setHistoryFilter(this: SeancesPage, key: string): void;
+  showHistoryBy(this: SeancesPage, group: HistoryGrouping): void;
+  historyByPressed(this: SeancesPage, group: HistoryGrouping): string;
+  _saveHistoryPrefs(this: SeancesPage): void;
+  tplShown(this: SeancesPage): boolean;
+  _tplData(this: SeancesPage): ReturnType<typeof templateProgress>;
+  tplTitle(this: SeancesPage): string;
+  setTplMetric(this: SeancesPage, key: TemplateMetric): void;
+  tplMetricPressed(this: SeancesPage, key: string): string;
+  setTplPeriod(this: SeancesPage, key: TemplatePeriod): void;
+  tplPeriodPressed(this: SeancesPage, key: string): string;
+  tplHeadline(this: SeancesPage): string;
+  tplTrend(this: SeancesPage): string;
+  tplNote(this: SeancesPage): string;
+  _tplChart(this: SeancesPage): ReturnType<typeof lineChart>;
+  tplSvg(this: SeancesPage): string;
+  tplScrub(this: SeancesPage): ReturnType<typeof lineChart>['scrub'];
+  tplExercises(this: SeancesPage): Array<{ id: string; name: string; text: string; cls: string }>;
+  showTemplateProgress(this: SeancesPage, templateId: string): void;
+  historyFiltered(this: SeancesPage): WorkoutSession[];
+  _historySections(this: SeancesPage): HistorySection[];
+  historySections(this: SeancesPage): HistorySection[];
+  visibleSessions(this: SeancesPage): WorkoutSession[];
+  historyHasMore(this: SeancesPage): boolean;
+  showMoreHistory(this: SeancesPage): void;
+  sessionTypeLabel(this: SeancesPage, session: WorkoutSession): string;
+  historyEmpty(this: SeancesPage): boolean;
+  historyListShown(this: SeancesPage): boolean;
+  setHistoryView(this: SeancesPage, view: 'list' | 'calendar'): void;
+  historyViewPressed(this: SeancesPage, view: 'list' | 'calendar'): string;
+  showSessionInList(this: SeancesPage, id: string): void;
+  _revealHistorySession(this: SeancesPage, id: string): void;
+  _openLinkedSession(this: SeancesPage): void;
+  toggleSessionDetail(this: SeancesPage, id: string): void;
+  askDeleteSession(this: SeancesPage, id: string): void;
+  cancelDelete(this: SeancesPage): void;
+  deleteSession(this: SeancesPage, id: string): Promise<void>;
+}
+
+export function historySlice(records: DerivedCache): HistorySlice {
+  return {
+    /** Filtres « Tous · 87 », « Push A · 24 »… (modèles présents, par fréquence). */
+    historyFacets(): Array<{ key: string; text: string }> {
+      const sessions = rawOf(this.sessions);
+      const templates = rawOf(this.templates);
+      return records.get('history:facets', [sessions, templates], () => [
+        { key: HISTORY_ALL, text: `Tous · ${sessions.length}` },
+        ...templateFacets(sessions, templates).map((f) => ({
+          key: f.key,
+          text: `${f.label} · ${f.count}`,
+        })),
+      ]);
+    },
+
+    /** Filtre appliqué : celui mémorisé, ou « Tous » s'il n'a plus de séance. */
+    historyFilterKey(): string {
+      const key = this.historyFilter;
+      return this.historyFacets().some((f) => f.key === key) ? key : HISTORY_ALL;
+    },
+
+    historyFilterPressed(key: string): string {
+      return this.historyFilterKey() === key ? 'true' : 'false';
+    },
+
+    setHistoryFilter(key: string): void {
+      if (key === this.historyFilterKey()) return;
+      hapticLight();
+      this.historyFilter = key;
+      this.historyShown = HISTORY_PAGE;
+      this._saveHistoryPrefs();
+    },
+
+    /** Regroupement choisi (liste) : « Par date » ou « Par modèle ». */
+    showHistoryBy(group: HistoryGrouping): void {
+      this.historyGroup = group;
+      this.historyShown = HISTORY_PAGE;
+      this.setHistoryView('list');
+      this._saveHistoryPrefs();
+    },
+
+    historyByPressed(group: HistoryGrouping): string {
+      return this.historyView === 'list' && this.historyGroup === group ? 'true' : 'false';
+    },
+
+    _saveHistoryPrefs(): void {
+      try {
+        localStorage.setItem(
+          STORAGE_KEYS.HISTORY_PREFS,
+          JSON.stringify({ filter: this.historyFilter, group: this.historyGroup }),
+        );
+      } catch {
+        /* stockage indisponible : choix gardé pour cette visite */
+      }
+    },
+
+    /** Carte affichée quand l'historique est filtré sur un modèle. */
+    tplShown(): boolean {
+      return this.historyFilterKey() !== HISTORY_ALL;
+    },
+
+    _tplData(): ReturnType<typeof templateProgress> {
+      const list = this.historyFiltered();
+      const period = this.tplPeriod;
+      return records.get('tpl:progress', [list, period], () => templateProgress(list, period));
+    },
+
+    tplTitle(): string {
+      const f = this.historyFacets().find((x) => x.key === this.historyFilterKey());
+      return f ? `Évolution · ${f.text.replace(/ · \d+$/, '')}` : 'Évolution';
+    },
+
+    setTplMetric(key: TemplateMetric): void {
+      this.tplMetric = key;
+      hapticLight();
+    },
+
+    tplMetricPressed(key: string): string {
+      return this.tplMetric === key ? 'true' : 'false';
+    },
+
+    setTplPeriod(key: TemplatePeriod): void {
+      this.tplPeriod = key;
+      hapticLight();
+    },
+
+    tplPeriodPressed(key: string): string {
+      return this.tplPeriod === key ? 'true' : 'false';
+    },
+
+    /** « +12 % », « +0,4 » (RPE, points), « — » sous 2 séances. */
+    tplHeadline(): string {
+      const sum = templateSummary(this._tplData().points, this.tplMetric);
+      if (!sum) return '—';
+      const v = sum.delta;
+      const n = `${v > 0 ? '+' : v < 0 ? '−' : ''}${String(Math.abs(v)).replace('.', ',')}`;
+      return this.tplMetric === 'rpe' ? n : `${n} %`;
+    },
+
+    /** Couleur du bilan : progrès en vert, recul en rouge (RPE : neutre). */
+    tplTrend(): string {
+      const sum = templateSummary(this._tplData().points, this.tplMetric);
+      if (!sum || this.tplMetric === 'rpe' || Math.abs(sum.delta) < 1) return 'text-gray-400';
+      return sum.delta > 0 ? 'text-kinetic-teal' : 'text-kinetic-electric';
+    },
+
+    tplNote(): string {
+      const sum = templateSummary(this._tplData().points, this.tplMetric);
+      if (!sum) return 'Encore une séance de ce modèle sur la période pour voir ton évolution.';
+      const what = {
+        strength: 'Force estimée (e1RM) à exercices égaux',
+        volume: 'Volume (kg × reps)',
+        reps: 'Répétitions totales',
+        rpe: 'RPE moyen (plus bas à charge égale = plus facile)',
+      }[this.tplMetric];
+      const span =
+        sum.span > 1
+          ? `${sum.span} dernières séances vs ${sum.span} premières`
+          : 'dernière séance vs première';
+      return `${what} : ${span}, sur ${sum.count} séances.`;
+    },
+
+    _tplChart(): ReturnType<typeof lineChart> {
+      const points = this._tplData().points;
+      const metric = this.tplMetric;
+      return records.get('tpl:chart', [points, metric], () => {
+        const unit = (v: number): string => {
+          const n = loc(String(Math.round(v * 10) / 10));
+          if (metric === 'strength') return `${v > 0 ? '+' : ''}${n} %`;
+          if (metric === 'volume') return `${loc(String(Math.round(v)))} kg`;
+          return metric === 'rpe' ? `RPE ${n}` : `${n} reps`;
+        };
+        const pts = points.flatMap((p) => {
+          const y = metricValue(p, metric);
+          return y === null
+            ? []
+            : [
+                {
+                  x: Date.parse(p.startedAt),
+                  y,
+                  label: `${this.dateDay(p.startedAt)} ${this.dateMonth(p.startedAt)}`,
+                  value: unit(y),
+                },
+              ];
+        });
+        const tick = (v: number): string =>
+          metric === 'volume' && v >= 1000
+            ? `${loc(String(Math.round(v / 100) / 10))} t`
+            : loc(String(Math.round(v * 10) / 10));
+        return lineChart(pts, tick);
+      });
+    },
+
+    tplSvg(): string {
+      return this._tplChart().svg;
+    },
+
+    tplScrub(): ReturnType<typeof lineChart>['scrub'] {
+      return this._tplChart().scrub;
+    },
+
+    /** « Développé couché · 60 × 8 → 67,5 × 8 · +12 % » (2 séances au moins). */
+    tplExercises(): Array<{ id: string; name: string; text: string; cls: string }> {
+      const set = (s: { weightKg: number; reps: number }): string =>
+        s.weightKg > 0 ? `${loc(String(s.weightKg))} × ${s.reps}` : `${s.reps} reps`;
+      return this._tplData().exercises.map((e) => ({
+        id: e.exerciseId,
+        name: this.exerciseName(e.exerciseId),
+        text: `${set(e.first)} → ${set(e.last)} · ${e.deltaPct > 0 ? '+' : e.deltaPct < 0 ? '−' : ''}${loc(String(Math.abs(e.deltaPct)))} %`,
+        cls:
+          e.deltaPct >= 1
+            ? 'text-kinetic-teal'
+            : e.deltaPct <= -1
+              ? 'text-kinetic-electric'
+              : 'text-gray-400',
+      }));
+    },
+
+    /** Menu d'un modèle › « Évolution » : historique filtré sur lui, carte à l'écran. */
+    showTemplateProgress(templateId: string): void {
+      this.showTemplates = false;
+      this.historyFilter = `t:${templateId}`;
+      this.historyShown = HISTORY_PAGE;
+      this._saveHistoryPrefs();
+      if (!this.tplShown()) {
+        notify('info', 'Aucune séance faite avec ce modèle pour l’instant.');
+        return;
+      }
+      _afterShow(() => {
+        document.getElementById('template-progress')?.scrollIntoView({
+          behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+          block: 'start',
+        });
+      });
+    },
+
+    /** Séances du filtre, de la plus récente à la plus ancienne (liste et calendrier). */
+    historyFiltered(): WorkoutSession[] {
+      const sessions = rawOf(this.sessions);
+      const templates = rawOf(this.templates);
+      const key = this.historyFilterKey();
+      return records.get('history:filtered', [sessions, templates, key], () =>
+        newestFirst(filterByTemplate(sessions, templates, key)),
+      );
+    },
+
+    /** Toutes les sections du filtre (non tronquées). */
+    _historySections(): HistorySection[] {
+      const list = this.historyFiltered();
+      const templates = rawOf(this.templates);
+      const group = this.historyGroup;
+      const today = localDayKey();
+      return records.get('history:sections', [list, templates, group, today], () =>
+        group === 'template'
+          ? groupByTemplate(list, templates).map((g) => ({
+              ...g,
+              meta: `· ${plural(g.count, 'séance')} · ${historyDateLabel(g.lastAt)}`,
+            }))
+          : groupByMonth(list).map((g) => ({ ...g, meta: `· ${plural(g.count, 'séance')}` })),
+      );
+    },
+
+    /**
+     * Sections affichées : les `historyShown` premières séances, plus la séance
+     * passée en cours de saisie en tête (ouverte en modification).
+     */
+    historySections(): HistorySection[] {
+      const all = this._historySections();
+      const draft = this.editingIsNew ? this.editingSession : null;
+      return records.get('history:shown', [all, this.historyShown, draft], () => {
+        const shown = takeFromGroups(all, this.historyShown);
+        return draft
+          ? [
+              { key: 'draft', label: 'Séance passée', meta: '· À enregistrer', sessions: [draft] },
+              ...shown,
+            ]
+          : shown;
+      });
+    },
+
+    /** Séances de l'historique (filtre appliqué), séance passée en saisie en tête. */
+    visibleSessions(): WorkoutSession[] {
+      const list = this.historyFiltered();
+      const draft = this.editingIsNew ? this.editingSession : null;
+      return draft ? [draft, ...list] : list;
+    },
+
+    historyHasMore(): boolean {
+      return this.historyFiltered().length > this.historyShown;
+    },
+
+    showMoreHistory(): void {
+      this.historyShown += HISTORY_PAGE;
+    },
+
+    /** Modèle de la séance (« Push A », « Libre »…), pastille de chaque ligne. */
+    sessionTypeLabel(session: WorkoutSession): string {
+      return this._typeOf(session).label;
+    },
+
+    /** Historique vide (aucune séance, aucune séance passée en cours de saisie). */
+    historyEmpty(): boolean {
+      return this.sessions.length === 0 && !this.editingIsNew;
+    },
+
+    historyListShown(): boolean {
+      return !this.historyEmpty() && this.historyView === 'list';
+    },
+
+    setHistoryView(view: 'list' | 'calendar'): void {
+      this.historyView = view;
+      if (view !== 'calendar' || this.calendarReady) return;
+      this.calendarError = false;
+      loadTrainingCalendar().then(
+        () => {
+          this.calendarReady = true;
+        },
+        (err: unknown) => {
+          console.warn('[seances] calendrier indisponible :', err);
+          this.calendarError = true;
+        },
+      );
+    },
+    historyViewPressed(view: 'list' | 'calendar'): string {
+      return this.historyView === view ? 'true' : 'false';
+    },
+    /** Depuis le calendrier : ouvre la séance dépliée dans la liste. */
+    showSessionInList(id: string): void {
+      if (this.expandedSessionId !== id) this.toggleSessionDetail(id);
+      this._revealHistorySession(id);
+    },
+
+    /**
+     * Amène une séance de l'historique à l'écran : liste affichée, filtre levé
+     * s'il la cache, rendu progressif étendu jusqu'à elle, puis défilement.
+     */
+    _revealHistorySession(id: string): void {
+      if (!this.historyFiltered().some((s) => s.id === id)) {
+        this.historyFilter = HISTORY_ALL;
+        this._saveHistoryPrefs();
+      }
+      const rank = this._historySections()
+        .flatMap((g) => g.sessions)
+        .findIndex((s) => s.id === id);
+      if (rank >= this.historyShown) this.historyShown = rank + 1;
+      this.historyView = 'list';
+      _afterShow(() => {
+        document.getElementById(`history-${id}`)?.scrollIntoView({
+          behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+          block: 'start',
+        });
+      });
+    },
+
+    /**
+     * Lien direct « /seances?seance=<id> » (Records, Progression) : séance dépliée
+     * dans l'historique, puis paramètre retiré de l'adresse. Id inconnu : simple avis.
+     */
+    _openLinkedSession(): void {
+      const id = new URLSearchParams(window.location?.search ?? '').get('seance');
+      if (!id) return;
+      window.history.replaceState(window.history.state, '', '/seances');
+      if (!this.sessions.some((s) => s.id === id)) {
+        notify('info', 'Séance introuvable');
+        return;
+      }
+      this.expandedSessionId = id;
+      this._revealHistorySession(id);
+    },
+
+    /** Bascule l'affichage détaillé d'une séance dans l'historique. */
+    toggleSessionDetail(id: string): void {
+      // La séance passée en cours de saisie reste ouverte (« Annuler » pour l'abandonner).
+      if (this.editingIsNew && this.editingSession?.id === id) return;
+      if (this.editingSession) this.cancelEditSession();
+      this.expandedSessionId = this.expandedSessionId === id ? null : id;
+    },
+
+    /** Demande de confirmation avant suppression. */
+    askDeleteSession(id: string): void {
+      this.confirmDeleteId = id;
+    },
+
+    cancelDelete(): void {
+      this.confirmDeleteId = null;
+    },
+
+    /** Supprime définitivement une séance et persiste. */
+    async deleteSession(id: string): Promise<void> {
+      if (this.deletingSession) return;
+      this.deletingSession = true;
+      try {
+        const deps = await getDeps();
+        const next = this.sessions.filter((s) => s.id !== id);
+        await deleteSessionFromStorage(deps.storage, id);
+        // Amis : la séance publiée est retirée (lib/friends/auto-publish.ts).
+        window.dispatchEvent(
+          new CustomEvent(STORAGE_KEYS.EVENT_SESSION_DELETED, { detail: { id } }),
+        );
+        this.sessions = next;
+        this.confirmDeleteId = null;
+        this.expandedSessionId = null;
+        notify('success', 'Séance supprimée.');
+      } catch (err) {
+        console.error('[seances] deleteSession failed:', err);
+        notify('error', 'Échec de la suppression.');
+      } finally {
+        this.deletingSession = false;
+      }
+    },
+  };
+}

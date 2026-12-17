@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.54.0).
+> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.55.0).
 
 ## Livré de v9.28 à v9.37
 
@@ -175,6 +175,9 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
 - ✅ **v9.54.0 — Tests vérifiés par TypeScript** (QA-06) : `tsconfig.tests.json` et
   `pnpm typecheck:tests`, ajouté à `pnpm typecheck` (CI, pre-push) ; les 475 erreurs de type
   des tests corrigées (mocks typés, données de test complètes), sans assouplir de règle.
+- ✅ **v9.55.0 — Page Séances découpée** (QA-11) : `seances.page.ts` passe de 4 593 à
+  moins de 1 800 lignes ; 13 tranches thématiques `pages/seances/*.ts` (interface
+  `this: SeancesPage`), méthodes et gabarit inchangés ; garde-fou `seances-slices.test.ts`.
 
 ## À venir
 
