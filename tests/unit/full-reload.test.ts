@@ -28,6 +28,7 @@ function fakeLocation(events: string[]) {
 describe('fullReload', () => {
   it('attend la fin de l’écriture en cours, ferme les bases, PUIS remplace la page', async () => {
     const events: string[] = [];
+    let budget = -1;
     const location = fakeLocation(events);
     vi.stubGlobal('window', { location });
     let finishWrite: () => void = () => undefined;
@@ -35,7 +36,10 @@ describe('fullReload', () => {
     stops.push(
       trackConnection({
         suspend: async (waitMs) => {
-          events.push(`attente ${waitMs} ms`);
+          // Budget restant au moment de l'appel : 3000 ms moins le temps écoulé depuis
+          // le départ (2999 sur une machine chargée). Borné, jamais au-delà de 3 s.
+          budget = waitMs;
+          events.push('attente');
           await settleWithin([write], waitMs);
           events.push('fermée');
         },
@@ -47,7 +51,9 @@ describe('fullReload', () => {
     events.push('écriture terminée');
     finishWrite();
     await leaving;
-    expect(events).toEqual(['attente 3000 ms', 'écriture terminée', 'fermée', 'replace /']);
+    expect(events).toEqual(['attente', 'écriture terminée', 'fermée', 'replace /']);
+    expect(budget).toBeGreaterThan(2900);
+    expect(budget).toBeLessThanOrEqual(3000);
     expect(location.assign).not.toHaveBeenCalled();
   });
 
