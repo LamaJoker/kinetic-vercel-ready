@@ -88,6 +88,17 @@ select jobname, schedule from cron.job;
 
 Attendu : `kinetic-purge-sync-tombstones` et `kinetic-purge-security-counters`.
 
+Si `cron.job` n'existe pas (« relation "cron.job" does not exist »), pg_cron n'était pas actif
+au moment des migrations : active-le (étape 3), puis programme les deux purges à la main.
+Relancer ces lignes ne crée pas de doublon :
+
+```sql
+select cron.schedule('kinetic-purge-sync-tombstones', '17 3 * * 0',
+                     'select public.purge_sync_tombstones()');
+select cron.schedule('kinetic-purge-security-counters', '23 4 * * *',
+                     'select public.purge_security_counters()');
+```
+
 ## Étape 5 : redéployer les fonctions serveur (obligatoire depuis la v9.50.0)
 
 La suppression de compte exige maintenant une connexion récente (moins de 10 minutes). La
