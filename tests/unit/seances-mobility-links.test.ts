@@ -3,8 +3,6 @@
  * (aucune donnée de séance modifiée). Carte « S'échauffer » de la séance en cours,
  * « Retour au calme » facultatif après « Terminer », « Échauffement ciblé » à l'accueil.
  */
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, it, expect, vi } from 'vitest';
 
 const storage = vi.hoisted(() => ({
@@ -20,9 +18,9 @@ vi.mock('../../apps/web/src/lib/training/rest-alert.js', () => ({
 }));
 
 import { seances } from '../../apps/web/src/pages/seances.page.js';
+import { pageHtml } from '../helpers/page-html';
 
-const PAGES = resolve(__dirname, '../../apps/web/src/pages');
-const html = (name: string) => readFileSync(resolve(PAGES, name), 'utf8');
+const html = (name: string) => pageHtml(name);
 
 describe('liens vers Mobilité', () => {
   it('« S’échauffer » : modèle de la séance en cours, sinon « en-cours » (séance libre)', () => {

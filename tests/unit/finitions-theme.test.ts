@@ -9,6 +9,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { pageHtml } from '../helpers/page-html';
 
 const WEB = resolve(__dirname, '../../apps/web/src');
 const styles = readFileSync(resolve(WEB, 'styles.css'), 'utf8');
@@ -92,14 +93,14 @@ describe('contrôle segmenté unique (.k-seg)', () => {
 
   it('no page uses the legacy k-chip filter pills any more', () => {
     for (const page of pages) {
-      const html = readFileSync(resolve(WEB, 'pages', page), 'utf8');
+      const html = pageHtml(page);
       expect(html, page).not.toMatch(/class="[^"]*\bk-chip\b/);
     }
   });
 
   it('every static k-seg has between 2 and 6 segments', () => {
     for (const page of pages) {
-      const html = readFileSync(resolve(WEB, 'pages', page), 'utf8');
+      const html = pageHtml(page);
       const groups = html.split(/class="k-seg[ "]/).slice(1);
       for (const group of groups) {
         // Fin du groupe : premier </div> (les segments sont des <button> à plat)

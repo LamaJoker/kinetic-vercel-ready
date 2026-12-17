@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.57.0).
+> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.58.0).
 
 ## Livré de v9.28 à v9.37
 
@@ -185,6 +185,9 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
 - ✅ **v9.57.0 — Duplications retirées** (QA-14) : `lib/notify.ts` seul émetteur des
   notifications, `lib/plain.ts` pour les copies sans proxy Alpine, `lib/platform.ts` pour
   détecter l'app installée sans Capacitor ; garde-fou `qa14-duplication.test.ts`.
+- ✅ **v9.58.0 — Gabarit Séances découpé** : `seances.html` passe de 3 660 à moins de
+  1 000 lignes ; cinq blocs `pages/seances/*.html` recollés au build et en dev
+  (`apps/web/page-includes.ts`), HTML servi inchangé ; garde-fou `page-includes.test.ts`.
 
 ## À venir
 

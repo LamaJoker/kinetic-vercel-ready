@@ -161,9 +161,17 @@ qui lisent le cache dérivé (PERF-06) le reçoivent en paramètre. L'état et l
 restent dans la page (un getter étalé serait évalué une seule fois).
 
 Garde-fou : `tests/unit/seances-slices.test.ts` (chaque méthode d'une tranche arrive
-telle quelle sur la page, aucun doublon, page < 2 000 lignes, tranche < 600). Le gabarit
-`seances.html` (3 600 lignes) n'est pas découpé : les pages sont chargées comme un seul
-fichier texte (router.ts, `compactPageHtml`), et les tests le lisent par son chemin.
+telle quelle sur la page, aucun doublon, page < 2 000 lignes, tranche < 600).
+
+Gabarit (v9.58.0) : `seances.html` passe de 3 660 à moins de 1 000 lignes. Cinq blocs
+sont dans `pages/seances/*.html` (mode salle, exercices de la séance, historique,
+fenêtres, progression), appelés par une ligne `<!-- @include seances/xxx.html -->`.
+`apps/web/page-includes.ts` les recolle au build (`compactPageHtml`) et en dev (plugin
+`page-includes-dev`, rechargement quand un bloc change) : le HTML servi est le même
+qu'avant. Une inclusion introuvable ou circulaire fait échouer le build. Les tests qui
+lisent un gabarit passent par `tests/helpers/page-html.ts` (`pageHtml()`), qui résout les
+inclusions. Garde-fou : `tests/unit/page-includes.test.ts` (blocs inclus une seule fois,
+aucun orphelin, balises équilibrées, page < 1 000 lignes).
 
 Ensuite, abaisser `complexity` de 35 à 25 dans `eslint.config.js`. Corriger d'abord les
 trois fonctions du core qui sont au seuil (`recap.domain.ts`, `week-plan.domain.ts`,

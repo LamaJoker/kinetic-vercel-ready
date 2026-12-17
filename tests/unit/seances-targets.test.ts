@@ -3,8 +3,6 @@
  * les prochaines fois », pré-remplissage par le poids visé ; notes des séries dans
  * l'historique (feuille « Historique », détail d'une séance passée).
  */
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const storage = vi.hoisted(() => ({
@@ -27,6 +25,7 @@ import type {
   WorkoutSession,
   WorkoutTemplate,
 } from '../../apps/web/src/lib/training/types.js';
+import { pageHtml } from '../helpers/page-html';
 
 // « Aujourd'hui » figé peu après l'historique de test : sinon la règle de reprise
 // après une pause (planNextLoad, 10 jours et plus) allégerait toutes les charges.
@@ -381,7 +380,7 @@ describe('historique : notes des séries', () => {
   });
 
   it('gabarit : note sous chaque série du détail et de la feuille, feuille « Objectif » complète', () => {
-    const html = readFileSync(resolve(__dirname, '../../apps/web/src/pages/seances.html'), 'utf8');
+    const html = pageHtml('seances.html');
     expect(html).toContain('x-text="$num.loc(set.note)"');
     expect(html).toContain('x-for="n in r.notes"');
     expect(html).toContain(':aria-label="targetAria(entry.exerciseId)"');

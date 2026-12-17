@@ -5,8 +5,6 @@
  * champ `adapted` de la séance enregistrée, feuille « Pourquoi ? » sans terme interdit,
  * carte absente hors du niveau `adaptation`, visible sans niveau de récompense.
  */
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 vi.mock('../../apps/web/src/lib/training/template-editor-nav.js', () => ({
@@ -43,6 +41,7 @@ import {
   seances,
 } from '../../apps/web/src/pages/seances.page.js';
 import type { Exercise, WorkoutSession } from '../../apps/web/src/lib/training/types.js';
+import { pageHtml } from '../helpers/page-html';
 
 // « Aujourd'hui » figé peu après l'historique de test : sinon la règle de reprise
 // après une pause (planNextLoad, 10 jours et plus) allégerait toutes les charges.
@@ -231,7 +230,7 @@ describe('carte « Adapter la séance ? »', () => {
   });
 
   it('visible sans niveau de récompense : ni $store.rewards ni Coach Avancé dans le gabarit', () => {
-    const html = readFileSync(resolve(__dirname, '../../apps/web/src/pages/seances.html'), 'utf8');
+    const html = pageHtml('seances.html');
     const start = html.indexOf('x-if="showAdaptOffer()"');
     const card = html.slice(start, html.indexOf('</section>', start));
     expect(start).toBeGreaterThan(0);

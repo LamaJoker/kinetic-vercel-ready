@@ -7,6 +7,7 @@ import {
   _resetPageComponentsForTesting,
 } from '../../apps/web/src/page-components';
 import { LAZY_COMPONENTS } from '../../apps/web/src/lib/lazy-component';
+import { pageHtml } from '../helpers/page-html';
 
 // Les modules de pages importent Alpine (MutationObserver absent sous Node).
 vi.mock('alpinejs', () => ({ default: { store: () => undefined, data: () => undefined } }));
@@ -58,7 +59,7 @@ describe('page-components : chargement des pages à la demande', () => {
     '%s : tous ses composants sont enregistrés avant affichage',
     async (name) => {
       const file = `./pages/${name}`;
-      const html = readFileSync(resolve(WEB, 'src/pages', name), 'utf8');
+      const html = pageHtml(name);
       const registered = new Set<string>();
       await loadPageComponents(file, (n, factory) => {
         expect(typeof factory).toBe('function');

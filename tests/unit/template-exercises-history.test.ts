@@ -7,9 +7,6 @@
  * Sans modèle (ou sans mélange) : comportement d'avant, sans groupe vide.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { STORAGE_KEYS } from '@kinetic/core';
 import { InMemoryStorage } from '../helpers/stubs.js';
 import type {
@@ -17,6 +14,7 @@ import type {
   WorkoutSession,
   WorkoutTemplate,
 } from '../../apps/web/src/lib/training/types.js';
+import { pageHtml } from '../helpers/page-html';
 
 const storage = new InMemoryStorage();
 vi.mock('../../apps/web/src/deps.js', () => ({
@@ -385,10 +383,7 @@ describe('Séances › Progression & records', () => {
   });
 
   it('l’exercice choisi reste affiché quand il change de groupe (:selected)', () => {
-    const html = readFileSync(
-      resolve(dirname(fileURLToPath(import.meta.url)), '../../apps/web/src/pages/seances.html'),
-      'utf8',
-    );
+    const html = pageHtml('seances.html');
     const start = html.indexOf('x-for="group in progressExerciseGroups"');
     expect(start).toBeGreaterThan(0);
     const block = html.slice(start, html.indexOf('</select>', start));

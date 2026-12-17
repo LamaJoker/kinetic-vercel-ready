@@ -79,7 +79,8 @@ describe('Séances : découpage en tranches (QA-11)', () => {
   it('la page reste sous 2 000 lignes, chaque tranche sous 600', () => {
     const lines = (f: string) => readFileSync(f, 'utf8').split('\n').length;
     expect(lines(resolve(PAGES, 'seances.page.ts'))).toBeLessThan(2000);
-    for (const file of readdirSync(SLICE_DIR)) {
+    // Tranches TypeScript ; les blocs de gabarit (*.html) : page-includes.test.ts.
+    for (const file of readdirSync(SLICE_DIR).filter((f) => f.endsWith('.ts'))) {
       expect(lines(resolve(SLICE_DIR, file)), file).toBeLessThan(600);
     }
   });

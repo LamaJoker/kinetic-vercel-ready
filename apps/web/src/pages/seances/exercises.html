@@ -1,0 +1,1281 @@
+<!-- Exercices de la séance : un seul est ouvert à la saisie à la fois.
+     Les supersets (2 ou 3 exercices liés) sont encadrés ensemble. -->
+<template x-for="block in entryBlocks()" :key="blockKey(block)">
+  <div
+    :class="block.group ? 'space-y-2 rounded-[1.75rem] bg-kinetic-purple/[0.07] p-1.5 ring-1 ring-inset ring-kinetic-purple/40' : ''"
+    :role="block.group ? 'group' : null"
+    :aria-label="supersetTitle(block)"
+  >
+    <template x-if="block.group">
+      <p class="flex items-baseline gap-2 px-2.5 pt-1.5 text-xs">
+        <span class="font-semibold text-kinetic-purple" x-text="supersetTitle(block)"></span>
+        <span class="truncate text-gray-500">Repos après le tour</span>
+      </p>
+    </template>
+    <template x-for="entry in block.items" :key="entry.exerciseId">
+      <article
+        class="transition-shadow duration-300"
+        :class="isActiveEntry(entry.exerciseId) ? 'k-hero' : 'k-card'"
+      >
+        <!-- En-tête : nom (touche pour saisir) + actions -->
+        <div class="flex items-center gap-2">
+          <h3 class="flex-1 min-w-0">
+            <button
+              type="button"
+              @click="setActiveEntry(entry.exerciseId)"
+              :aria-expanded="isActiveEntry(entry.exerciseId) ? 'true' : 'false'"
+              class="flex w-full min-h-11 items-center gap-2 text-left transition active:opacity-60"
+            >
+              <span class="min-w-0 flex-1">
+                <!-- Nom sur deux lignes au plus : avec les 4 actions (superset),
+                     une seule ligne coupait « Rowing b… » -->
+                <span class="flex items-start gap-2">
+                  <span
+                    x-show="supersetTag(entry.exerciseId)"
+                    class="mt-px flex-shrink-0 rounded-md bg-kinetic-purple/15 px-1.5 py-0.5 text-xs font-bold tabular-nums text-kinetic-purple"
+                    x-text="supersetTag(entry.exerciseId)"
+                  ></span>
+                  <span
+                    class="k-card-title k-ex-name min-w-0"
+                    x-text="exerciseName(entry.exerciseId)"
+                  ></span>
+                </span>
+                <span
+                  class="mt-0.5 block truncate whitespace-nowrap text-xs font-normal text-gray-500 tabular-nums"
+                >
+                  <span
+                    x-show="!adaptedSetsLabel(entry)"
+                    x-text="$plural(workSetCount(entry), 'série')"
+                  ></span>
+                  <span class="text-kinetic-gold" x-text="adaptedSetsLabel(entry)"></span>
+                  <span
+                    x-show="measureLabel(entry.exerciseId)"
+                    x-text="measureLabel(entry.exerciseId)"
+                  ></span>
+                  <template x-if="prLabel(entry.exerciseId)">
+                    <span>
+                      · Record
+                      <span
+                        class="text-gray-400"
+                        x-text="$num.loc(prLabel(entry.exerciseId))"
+                      ></span>
+                    </span>
+                  </template>
+                </span>
+              </span>
+              <svg
+                x-show="!isActiveEntry(entry.exerciseId)"
+                class="k-chevron rotate-90"
+                viewBox="0 0 8 14"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="m1 1 6 6-6 6"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+          </h3>
+          <div
+            x-show="isActiveEntry(entry.exerciseId)"
+            class="flex flex-shrink-0 items-center gap-1.5"
+          >
+            <button
+              type="button"
+              x-show="hasGuide(entry.exerciseId)"
+              class="k-icon-btn"
+              :class="cuesFor === entry.exerciseId ? 'k-on' : ''"
+              @click="toggleCues(entry.exerciseId)"
+              aria-label="Voir comment exécuter cet exercice"
+              title="Comment exécuter ?"
+            >
+              <svg
+                class="h-[18px] w-[18px]"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <path d="M9.6 9.2a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.5M12 17h.01" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              class="k-icon-btn"
+              :class="substitutionFor === entry.exerciseId ? 'k-on' : ''"
+              @click="openSubstitution(entry.exerciseId)"
+              aria-label="Remplacer cet exercice"
+              title="Remplacer"
+            >
+              <svg
+                class="h-[18px] w-[18px]"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              class="k-icon-btn"
+              :class="menuFor === entry.exerciseId ? 'k-on' : ''"
+              @click="toggleMenu(entry.exerciseId)"
+              :aria-expanded="menuFor === entry.exerciseId ? 'true' : 'false'"
+              aria-label="Plus d'options pour cet exercice"
+              title="Superset"
+            >
+              <svg
+                class="h-[18px] w-[18px]"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <circle cx="5" cy="12" r="1.9" />
+                <circle cx="12" cy="12" r="1.9" />
+                <circle cx="19" cy="12" r="1.9" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              class="k-icon-btn"
+              @click="removeExercise(entry.exerciseId)"
+              aria-label="Retirer cet exercice"
+              title="Retirer"
+            >
+              <svg
+                class="h-[18px] w-[18px]"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path
+                  d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Objectif de la séance (poids, reps… visés) : feuille « Objectif » -->
+        <div class="mt-1 flex items-center gap-2">
+          <p
+            class="min-w-0 flex-1 truncate text-xs text-gray-400 tabular-nums"
+            x-text="targetLabel(entry)"
+          ></p>
+          <button
+            type="button"
+            class="k-link text-sm"
+            @click="openTarget(entry.exerciseId)"
+            :aria-label="targetAria(entry.exerciseId)"
+          >
+            Objectif
+          </button>
+        </div>
+        <!-- La dernière fois + feuille Historique de l'exercice -->
+        <div class="mt-1 flex items-center gap-2">
+          <p
+            class="min-w-0 flex-1 truncate text-xs text-gray-500 tabular-nums"
+            x-text="lastTimeLabel(entry.exerciseId)"
+          ></p>
+          <button
+            type="button"
+            class="k-link text-sm"
+            @click="openHistory(entry.exerciseId)"
+            :aria-label="historyAria(entry.exerciseId)"
+          >
+            <svg
+              class="h-4 w-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2" />
+            </svg>
+            Historique
+          </button>
+        </div>
+
+        <!-- Plateau détecté (séances passées) : encart discret, pistes au toucher -->
+        <template x-if="plateauLabel(entry.exerciseId)">
+          <div class="mt-2 rounded-xl bg-kinetic-gold/10">
+            <button
+              type="button"
+              class="flex w-full items-center gap-2 px-3 py-2 text-left"
+              @click="togglePlateau(entry.exerciseId)"
+              :aria-expanded="plateauOpenFor === entry.exerciseId ? 'true' : 'false'"
+            >
+              <svg
+                class="h-4 w-4 flex-shrink-0 text-kinetic-gold"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M3 17l5-5 4 3 4-6h5" />
+              </svg>
+              <span
+                class="min-w-0 flex-1 truncate text-xs font-semibold text-kinetic-gold"
+                x-text="plateauLabel(entry.exerciseId)"
+              ></span>
+              <span
+                class="flex-shrink-0 text-xs text-gray-400"
+                x-text="plateauOpenFor === entry.exerciseId ? 'Fermer' : 'Pistes'"
+              ></span>
+            </button>
+            <div x-show="plateauOpenFor === entry.exerciseId" class="space-y-2.5 px-3 pb-3">
+              <template x-for="sg in plateauSuggestions(entry.exerciseId)" :key="sg.id">
+                <div>
+                  <p class="text-sm font-semibold text-white" x-text="sg.title"></p>
+                  <p class="mt-0.5 text-xs text-gray-400 leading-snug" x-text="sg.detail"></p>
+                  <button
+                    type="button"
+                    x-show="sg.id === 'variant'"
+                    class="k-link mt-1 text-sm"
+                    @click="plateauVariants(entry.exerciseId)"
+                  >
+                    Voir des variantes
+                  </button>
+                </div>
+              </template>
+              <button type="button" class="k-link text-sm" @click="hidePlateau(entry.exerciseId)">
+                Masquer pour cet exercice
+              </button>
+            </div>
+          </div>
+        </template>
+
+        <!-- Menu de l'exercice : supersets (lier au voisin, délier) -->
+        <template x-if="menuFor === entry.exerciseId">
+          <div class="mt-3 overflow-hidden rounded-xl bg-kinetic-elevated">
+            <div class="flex items-center justify-between gap-2 pl-4 pr-2 pt-2">
+              <p class="text-sm font-semibold text-white">Superset</p>
+              <button
+                type="button"
+                @click="closeMenu()"
+                class="k-icon-btn bg-kinetic-raised"
+                aria-label="Fermer le menu"
+              >
+                <svg
+                  class="h-3.5 w-3.5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.6"
+                  stroke-linecap="round"
+                  aria-hidden="true"
+                >
+                  <path d="M6 6l12 12M18 6 6 18" />
+                </svg>
+              </button>
+            </div>
+            <p class="px-4 pb-1 pt-0.5 text-xs text-gray-500 leading-snug">
+              Enchaîne 2 ou 3 exercices sans repos ; le repos vient à la fin du tour.
+            </p>
+            <button
+              type="button"
+              x-show="canLinkPrev(entry.exerciseId)"
+              @click="linkPrev(entry.exerciseId)"
+              class="k-row active:!bg-kinetic-raised"
+            >
+              <span
+                class="min-w-0 flex-1 text-base text-white"
+                x-text="linkPrevLabel(entry.exerciseId)"
+              ></span>
+            </button>
+            <button
+              type="button"
+              x-show="canLinkNext(entry.exerciseId)"
+              @click="linkNext(entry.exerciseId)"
+              class="k-row active:!bg-kinetic-raised"
+            >
+              <span
+                class="min-w-0 flex-1 text-base text-white"
+                x-text="linkNextLabel(entry.exerciseId)"
+              ></span>
+            </button>
+            <button
+              type="button"
+              x-show="supersetTag(entry.exerciseId)"
+              @click="unlink(entry.exerciseId)"
+              class="k-row active:!bg-kinetic-raised"
+            >
+              <span class="min-w-0 flex-1 text-base text-kinetic-coral">Délier le superset</span>
+            </button>
+            <p
+              x-show="!canLinkPrev(entry.exerciseId) && !canLinkNext(entry.exerciseId) && !supersetTag(entry.exerciseId)"
+              class="px-4 pb-3 pt-1 text-sm text-gray-500"
+            >
+              Ajoute un autre exercice juste avant ou après pour former un superset.
+            </p>
+            <a
+              x-show="isCustomExercise(entry.exerciseId)"
+              :href="'/exercices?modifier=' + entry.exerciseId"
+              class="k-row k-row-sep active:!bg-kinetic-raised"
+            >
+              <span class="min-w-0 flex-1 text-base text-white">Modifier l’exercice</span>
+              <span class="text-xs text-gray-500">Muscles, matériel…</span>
+            </a>
+            <a
+              :href="'/progression?goal=' + entry.exerciseId"
+              class="k-row k-row-sep active:!bg-kinetic-raised"
+            >
+              <span class="min-w-0 flex-1 text-base text-white">Fixer un objectif de force</span>
+            </a>
+            <a href="/minuteurs?finisher=1" class="k-row active:!bg-kinetic-raised">
+              <span class="min-w-0 flex-1 text-base text-white">Finisher HIIT</span>
+              <span class="text-xs text-gray-500">Tabata, EMOM…</span>
+            </a>
+          </div>
+        </template>
+
+        <!-- Alternatives (substitution) -->
+        <template x-if="substitutionFor === entry.exerciseId">
+          <div class="mt-3 rounded-xl bg-kinetic-elevated overflow-hidden">
+            <div class="flex items-center justify-between gap-2 pl-4 pr-2 pt-2">
+              <p class="text-sm font-semibold text-white">Alternatives suggérées</p>
+              <button
+                type="button"
+                @click="substitutionFor = null"
+                class="k-icon-btn bg-kinetic-raised"
+                aria-label="Fermer les alternatives"
+              >
+                <svg
+                  class="h-3.5 w-3.5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.6"
+                  stroke-linecap="round"
+                  aria-hidden="true"
+                >
+                  <path d="M6 6l12 12M18 6 6 18" />
+                </svg>
+              </button>
+            </div>
+            <template x-if="substitutionResults.length === 0">
+              <p class="px-4 pb-3 pt-1 text-sm text-gray-500">Aucune alternative trouvée.</p>
+            </template>
+            <div>
+              <template x-for="alt in substitutionResults" :key="alt.exercise.id">
+                <button
+                  type="button"
+                  @click="applySubstitution(entry.exerciseId, alt.exercise.id)"
+                  class="k-row active:!bg-kinetic-raised"
+                >
+                  <span class="min-w-0 flex-1">
+                    <span class="block text-base text-white" x-text="alt.exercise.name"></span>
+                    <span
+                      class="mt-0.5 block text-xs text-gray-500 leading-snug"
+                      x-text="$num.loc(alt.rationale)"
+                    ></span>
+                  </span>
+                  <span
+                    class="flex-shrink-0 text-sm font-semibold tabular-nums text-kinetic-teal"
+                    x-text="$num.loc($num.round(alt.score * 100) + ' %')"
+                  ></span>
+                  <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
+                    <path
+                      d="m1 1 6 6-6 6"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                </button>
+              </template>
+            </div>
+          </div>
+        </template>
+
+        <!-- Consignes d'exécution -->
+        <template x-if="cuesFor === entry.exerciseId && hasGuide(entry.exerciseId)">
+          <div class="mt-3 rounded-xl bg-kinetic-elevated p-4 space-y-4">
+            <div class="flex items-center justify-between gap-2 -mr-2 -mt-2">
+              <p class="text-sm font-semibold text-white">Comment exécuter</p>
+              <button
+                type="button"
+                @click="cuesFor = null"
+                class="k-icon-btn bg-kinetic-raised"
+                aria-label="Fermer les consignes"
+              >
+                <svg
+                  class="h-3.5 w-3.5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.6"
+                  stroke-linecap="round"
+                  aria-hidden="true"
+                >
+                  <path d="M6 6l12 12M18 6 6 18" />
+                </svg>
+              </button>
+            </div>
+            <figure x-show="hasIllustration(entry.exerciseId)" class="k-ill-frame">
+              <div
+                class="k-ill"
+                role="img"
+                :aria-label="'Schéma : ' + exerciseName(entry.exerciseId)"
+                x-svg="illustrationSvg(entry.exerciseId)"
+              ></div>
+              <figcaption class="mt-1 text-center text-[11px] text-gray-500">
+                Muscle principal en couleur
+              </figcaption>
+            </figure>
+            <template x-if="cues(entry.exerciseId)">
+              <div class="space-y-4">
+                <div>
+                  <p class="mb-1.5 text-xs font-semibold text-gray-500">Exécution</p>
+                  <ol class="space-y-1.5">
+                    <template x-for="(step, i) in cues(entry.exerciseId).execution" :key="i">
+                      <li class="flex gap-2.5 text-sm text-gray-300 leading-snug">
+                        <span
+                          class="mt-px flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-kinetic-raised text-[11px] font-semibold tabular-nums text-white"
+                          x-text="i + 1"
+                        ></span>
+                        <span x-text="step"></span>
+                      </li>
+                    </template>
+                  </ol>
+                </div>
+                <div>
+                  <p class="mb-1.5 text-xs font-semibold text-gray-500">Erreurs courantes</p>
+                  <ul class="space-y-1.5">
+                    <template x-for="(m, i) in cues(entry.exerciseId).mistakes" :key="i">
+                      <li class="flex gap-2.5 text-sm text-gray-300 leading-snug">
+                        <svg
+                          class="mt-0.5 h-4 w-4 flex-shrink-0 text-kinetic-electric"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2.4"
+                          stroke-linecap="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M7 7l10 10M17 7 7 17" />
+                        </svg>
+                        <span x-text="m"></span>
+                      </li>
+                    </template>
+                  </ul>
+                </div>
+                <div>
+                  <p class="mb-1.5 text-xs font-semibold text-gray-500">Conseils</p>
+                  <ul class="space-y-1.5">
+                    <template x-for="(t, i) in cues(entry.exerciseId).tips" :key="i">
+                      <li class="flex gap-2.5 text-sm text-gray-300 leading-snug">
+                        <svg
+                          class="mt-0.5 h-4 w-4 flex-shrink-0 text-kinetic-teal"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2.4"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="m5 12.5 4.5 4.5L19 7.5" />
+                        </svg>
+                        <span x-text="t"></span>
+                      </li>
+                    </template>
+                  </ul>
+                </div>
+              </div>
+            </template>
+          </div>
+        </template>
+
+        <!-- Échauffements : à part, atténués, modifiables -->
+        <div x-show="warmupSets(entry).length > 0" class="mt-3">
+          <ol class="overflow-hidden rounded-2xl bg-kinetic-elevated" aria-label="Échauffement">
+            <template x-for="s in warmupSets(entry)" :key="s.setIndex">
+              <li class="k-item">
+                <div class="flex items-center gap-2 px-3 min-h-11 py-1.5 text-gray-400">
+                  <button
+                    type="button"
+                    @click="openSetEditor(entry.exerciseId, s.setIndex)"
+                    class="relative flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-kinetic-raised text-xs font-bold after:absolute after:-inset-2.5 after:content-['']"
+                    aria-label="Modifier l'échauffement"
+                  >
+                    É
+                  </button>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.5"
+                    inputmode="decimal"
+                    :value="s.weightKg"
+                    @change="editWarmup(entry.exerciseId, s.setIndex, 'weightKg', $event.target.value)"
+                    aria-label="Charge de l'échauffement (kg)"
+                    class="h-9 w-16 min-w-0 rounded-lg bg-kinetic-raised text-center tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+                  />
+                  <span class="text-sm">kg ×</span>
+                  <input
+                    type="number"
+                    min="1"
+                    inputmode="numeric"
+                    :value="s.reps"
+                    @change="editWarmup(entry.exerciseId, s.setIndex, 'reps', $event.target.value)"
+                    aria-label="Reps de l'échauffement"
+                    class="h-9 w-12 min-w-0 rounded-lg bg-kinetic-raised text-center tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+                  />
+                  <button
+                    type="button"
+                    @click="removeWarmup(entry.exerciseId, s.setIndex)"
+                    class="k-icon-btn ml-auto bg-transparent"
+                    aria-label="Retirer cet échauffement"
+                  >
+                    <svg
+                      class="h-3.5 w-3.5"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.6"
+                      stroke-linecap="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M6 6l12 12M18 6 6 18" />
+                    </svg>
+                  </button>
+                </div>
+              </li>
+            </template>
+          </ol>
+        </div>
+
+        <!-- Séries faites -->
+        <div x-show="workSetCount(entry) > 0" class="mt-3">
+          <div
+            class="grid grid-cols-[1.75rem_1fr_2.75rem_3.25rem] items-center gap-2 px-3 pb-1.5 text-xs text-gray-500"
+            aria-hidden="true"
+          >
+            <span>#</span>
+            <span x-text="setsColumnLabel(entry.exerciseId)"></span>
+            <span class="text-right">RPE</span>
+            <span class="text-right" x-text="isTimed(entry.exerciseId) ? 'Charge' : 'e1RM'"></span>
+          </div>
+          <ol class="overflow-hidden rounded-2xl bg-kinetic-elevated">
+            <template x-for="(s, i) in workSets(entry)" :key="s.setIndex">
+              <!-- Glisser à gauche = supprimer (avec « Annuler ») -->
+              <li
+                class="k-item k-swipe k-swipe-on-elevated animate-slide-up"
+                x-swipe:left="swipeDeleteSet(entry.exerciseId, s.setIndex)"
+                data-swipe-left-label="Supprimer"
+              >
+                <div class="k-swipe-content">
+                  <button
+                    type="button"
+                    @click="openSetEditor(entry.exerciseId, s.setIndex)"
+                    title="Modifier la série"
+                    class="grid w-full grid-cols-[1.75rem_1fr_2.75rem_3.25rem] items-center gap-2 px-3 min-h-11 py-2 text-left transition-colors active:bg-kinetic-raised"
+                  >
+                    <span
+                      class="flex h-6 w-6 items-center justify-center rounded-full bg-kinetic-neon/15 text-xs font-bold tabular-nums text-kinetic-neon"
+                      x-text="i + 1"
+                    ></span>
+                    <span
+                      x-show="!isTimedEntrySet(s)"
+                      class="flex min-w-0 flex-wrap items-baseline gap-x-1 tabular-nums text-white"
+                    >
+                      <span class="text-lg font-semibold" x-text="$num.loc(s.weightKg)"></span>
+                      <span class="text-sm text-gray-500">kg</span>
+                      <span class="mx-0.5 text-gray-500" aria-hidden="true">×</span>
+                      <span class="text-lg font-semibold" x-text="s.reps"></span>
+                      <span
+                        x-show="isSetPr(entry, s)"
+                        class="ml-1.5 self-center text-[11px] font-bold text-kinetic-electric"
+                        >PR</span
+                      >
+                      <span
+                        x-show="intensityTag(s)"
+                        x-text="intensityTag(s)"
+                        class="ml-1.5 self-center text-[11px] font-bold text-kinetic-neon"
+                      ></span>
+                      <span
+                        class="ml-auto whitespace-nowrap text-xs text-gray-500"
+                        x-text="previousHint(entry.exerciseId, i)"
+                      ></span>
+                    </span>
+                    <span
+                      x-show="isTimedEntrySet(s)"
+                      class="flex min-w-0 flex-wrap items-baseline gap-x-1 tabular-nums text-white"
+                    >
+                      <span
+                        class="text-base font-semibold leading-tight"
+                        x-text="$num.loc(timedMain(s))"
+                      ></span>
+                      <span
+                        x-show="isTimedSetPr(entry, s)"
+                        class="ml-1.5 self-center text-[11px] font-bold text-kinetic-electric"
+                        >PR</span
+                      >
+                      <span
+                        class="ml-auto whitespace-nowrap text-xs text-gray-500"
+                        x-text="previousHint(entry.exerciseId, i)"
+                      ></span>
+                    </span>
+                    <span
+                      class="text-right text-sm tabular-nums text-gray-400"
+                      x-text="$num.loc(s.rpe)"
+                    ></span>
+                    <span
+                      class="text-right text-sm tabular-nums"
+                      :class="isSetPr(entry, s) ? 'font-semibold text-kinetic-electric' : 'text-gray-500'"
+                      x-text="setSideValue(s)"
+                    ></span>
+                  </button>
+                  <template x-if="s.note">
+                    <p class="-mt-1 pb-2 pl-[3rem] pr-3 text-xs italic text-gray-500 leading-snug">
+                      <span x-text="$num.loc(s.note)"></span>
+                    </p>
+                  </template>
+                </div>
+              </li>
+            </template>
+          </ol>
+        </div>
+
+        <!-- Saisie de la série suivante (exercice actif uniquement) -->
+        <template x-if="isActiveEntry(entry.exerciseId)">
+          <div class="mt-4">
+            <!-- Coach (replié : la cible reste lisible sans ouvrir) -->
+            <template x-if="coachAdvice(entry.exerciseId)">
+              <details class="group mb-3 rounded-xl bg-kinetic-elevated">
+                <summary
+                  class="flex min-h-11 items-center gap-2 px-3.5 py-2.5 cursor-pointer list-none rounded-xl [&::-webkit-details-marker]:hidden"
+                >
+                  <svg
+                    class="h-4 w-4 flex-shrink-0 text-gray-400"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9Z" />
+                    <path d="M18.5 15.5l.8 1.7 1.7.8-1.7.8-.8 1.7-.8-1.7-1.7-.8 1.7-.8Z" />
+                  </svg>
+                  <span class="text-sm font-semibold text-white">Coach</span>
+                  <span
+                    class="min-w-0 truncate text-sm text-gray-400 tabular-nums"
+                    x-text="$num.loc(coachSummary(entry.exerciseId))"
+                  ></span>
+                  <svg
+                    class="ml-auto h-4 w-4 flex-shrink-0 text-gray-500 transition-transform group-open:rotate-180"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+                    <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" />
+                  </svg>
+                </summary>
+                <div class="px-3.5 pb-3.5">
+                  <!-- Cible recommandée -->
+                  <template
+                    x-if="coachAdvice(entry.exerciseId) && coachAdvice(entry.exerciseId).weightKg > 0"
+                  >
+                    <div class="flex items-center gap-3 border-t border-white/10 pt-3">
+                      <div class="min-w-0">
+                        <p class="text-xs text-gray-500">Cible du coach</p>
+                        <p class="mt-0.5 flex items-baseline gap-1 tabular-nums">
+                          <span
+                            class="text-xl font-semibold text-white"
+                            x-text="$num.loc(coachAdvice(entry.exerciseId).weightKg + ' kg')"
+                          ></span>
+                          <span class="text-gray-500" aria-hidden="true">×</span>
+                          <span
+                            class="text-xl font-semibold text-white"
+                            x-text="coachAdvice(entry.exerciseId).reps"
+                          ></span>
+                          <span class="ml-1 text-sm text-gray-400">
+                            @ RPE
+                            <span x-text="$num.loc(coachAdvice(entry.exerciseId).rpe)"></span>
+                          </span>
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        @click="applyCoach(entry.exerciseId)"
+                        class="k-pill ml-auto h-11 bg-kinetic-raised"
+                      >
+                        Appliquer
+                      </button>
+                    </div>
+                  </template>
+                  <!-- Message conseil -->
+                  <p
+                    class="mt-3 text-sm text-gray-300 leading-relaxed"
+                    x-text="coachAdvice(entry.exerciseId) ? coachAdvice(entry.exerciseId).message : ''"
+                  ></p>
+                  <!-- Source scientifique -->
+                  <p
+                    class="mt-2 text-xs text-gray-500"
+                    x-text="'Source : ' + (coachAdvice(entry.exerciseId) ? coachAdvice(entry.exerciseId).science : '')"
+                  ></p>
+                </div>
+              </details>
+            </template>
+
+            <!-- Cible (même plan que la saisie et le coach) — avancé -->
+            <template x-if="hasPlan(entry.exerciseId)">
+              <div class="adv-only mb-3 rounded-xl bg-kinetic-elevated px-3.5 py-2.5">
+                <p
+                  class="text-base font-semibold text-white tabular-nums leading-tight"
+                  x-text="planTarget(entry.exerciseId)"
+                ></p>
+                <p
+                  class="mt-1 text-xs text-gray-500 leading-snug"
+                  x-text="planReason(entry.exerciseId)"
+                ></p>
+              </div>
+            </template>
+
+            <div class="mb-2.5 flex items-baseline justify-between gap-2 px-1">
+              <p class="font-display text-xl font-bold text-white" x-text="draftTitle(entry)"></p>
+              <p
+                class="text-sm font-semibold text-kinetic-electric"
+                x-show="!draftWarmup && isNewPr(entry.exerciseId, draft.weightKg, draft.reps)"
+              >
+                Nouveau PR !
+              </p>
+            </div>
+
+            <!-- Raccourcis : même chose que la dernière fois, échauffement -->
+            <div class="mb-2.5 flex flex-wrap gap-2">
+              <button
+                type="button"
+                x-show="draftPreviousShown(entry)"
+                @click="usePrevious(entry)"
+                class="k-pill bg-kinetic-raised"
+              >
+                Précédent
+                <span class="tabular-nums opacity-70" x-text="draftPreviousLabel(entry)"></span>
+              </button>
+              <button
+                type="button"
+                x-show="sameAsLastLabel(entry) && !draftWarmup"
+                @click="repeatLast(entry)"
+                class="k-pill bg-kinetic-raised"
+              >
+                Même chose
+                <span class="tabular-nums opacity-70" x-text="sameAsLastLabel(entry)"></span>
+              </button>
+              <button
+                type="button"
+                x-show="canAddWarmup(entry)"
+                @click="addWarmups(entry.exerciseId)"
+                class="k-pill bg-kinetic-raised"
+              >
+                Générer la montée
+              </button>
+              <button
+                type="button"
+                @click="toggleDraftWarmup()"
+                :aria-pressed="draftWarmup ? 'true' : 'false'"
+                :class="draftWarmup ? 'k-pill-accent' : 'k-pill bg-kinetic-raised'"
+              >
+                <span x-text="draftWarmupLabel"></span>
+              </button>
+              <button
+                type="button"
+                x-show="!draftWarmup && !isTimed(entry.exerciseId)"
+                @click="cycleDraftIntensity()"
+                :aria-pressed="draftIntensity ? 'true' : 'false'"
+                :class="draftIntensity ? 'k-pill-accent' : 'k-pill bg-kinetic-raised'"
+              >
+                <span x-text="draftIntensityLabel"></span>
+              </button>
+            </div>
+
+            <!-- Charge × reps : gros chiffres, gros − / + de chaque côté
+             (appui maintenu = répétition accélérée ; champ éditable au clavier) -->
+            <template x-if="!isTimed(entry.exerciseId)">
+              <div class="space-y-2">
+                <div
+                  class="rounded-2xl bg-kinetic-elevated px-2 pb-2 pt-1.5 ring-1 ring-inset ring-white/[0.06]"
+                >
+                  <label
+                    for="f-seances-kg"
+                    class="block text-center text-xs font-medium text-gray-400"
+                    >Charge (kg)</label
+                  >
+                  <div class="k-gym-stepper">
+                    <button
+                      type="button"
+                      x-hold="bumpWeight(-1)"
+                      aria-label="Diminuer la charge"
+                      class="k-step-btn"
+                    >
+                      <svg
+                        class="h-6 w-6"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.4"
+                        stroke-linecap="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M5 12h14" />
+                      </svg>
+                    </button>
+                    <input
+                      id="f-seances-kg"
+                      type="number"
+                      min="0"
+                      step="0.5"
+                      inputmode="decimal"
+                      x-model.number="draft.weightKg"
+                      class="block h-16 w-full min-w-0 rounded-lg bg-transparent text-center font-display text-[3.25rem] font-bold leading-none tabular-nums text-white [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                    />
+                    <button
+                      type="button"
+                      x-hold="bumpWeight(1)"
+                      aria-label="Augmenter la charge"
+                      class="k-step-btn"
+                    >
+                      <svg
+                        class="h-6 w-6"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.4"
+                        stroke-linecap="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M12 5v14M5 12h14" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+                <div
+                  class="rounded-2xl bg-kinetic-elevated px-2 pb-2 pt-1.5 ring-1 ring-inset ring-white/[0.06]"
+                >
+                  <label
+                    for="f-seances-reps"
+                    class="block text-center text-xs font-medium text-gray-400"
+                    >Reps</label
+                  >
+                  <div class="k-gym-stepper">
+                    <button
+                      type="button"
+                      x-hold="bumpReps(-1)"
+                      aria-label="Diminuer les reps"
+                      class="k-step-btn"
+                    >
+                      <svg
+                        class="h-6 w-6"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.4"
+                        stroke-linecap="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M5 12h14" />
+                      </svg>
+                    </button>
+                    <input
+                      id="f-seances-reps"
+                      type="number"
+                      min="1"
+                      inputmode="numeric"
+                      x-model.number="draft.reps"
+                      class="block h-16 w-full min-w-0 rounded-lg bg-transparent text-center font-display text-[3.25rem] font-bold leading-none tabular-nums text-white [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                    />
+                    <button
+                      type="button"
+                      x-hold="bumpReps(1)"
+                      aria-label="Augmenter les reps"
+                      class="k-step-btn"
+                    >
+                      <svg
+                        class="h-6 w-6"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.4"
+                        stroke-linecap="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M12 5v14M5 12h14" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+                <!-- Charge proposée et « Pourquoi ? » (plan de montée en charge) -->
+                <template x-if="hasPlan(entry.exerciseId)">
+                  <details class="px-1 text-xs text-gray-400">
+                    <summary class="min-h-11 cursor-pointer py-3">
+                      Proposé :
+                      <span class="tabular-nums" x-text="planLabel(entry.exerciseId)"></span>
+                      · <span class="font-medium text-kinetic-neon">Pourquoi ?</span>
+                    </summary>
+                    <p class="mt-1 text-gray-300" x-text="planReason(entry.exerciseId)"></p>
+                    <ul class="mt-1 space-y-0.5">
+                      <template x-for="d in planDetails(entry.exerciseId)" :key="d">
+                        <li x-text="d"></li>
+                      </template>
+                    </ul>
+                    <p class="mt-1 text-gray-500" x-text="planRef(entry.exerciseId)"></p>
+                  </details>
+                </template>
+              </div>
+            </template>
+
+            <!-- Exercice chronométré / distance : durée (chronomètre intégré),
+             distance, charge facultative -->
+            <template x-if="isTimed(entry.exerciseId)">
+              <div class="space-y-2">
+                <div
+                  class="rounded-2xl bg-kinetic-elevated p-2 ring-1 ring-inset ring-white/[0.06]"
+                >
+                  <label
+                    for="f-seances-duration"
+                    class="block pt-1 text-center text-xs font-medium text-gray-400"
+                    >Durée (min:s)</label
+                  >
+                  <!-- − / + : 5 s par appui, appui maintenu = défilement accéléré -->
+                  <div class="k-gym-stepper">
+                    <button
+                      type="button"
+                      x-hold="bumpDuration(-5)"
+                      aria-label="Retirer 5 secondes"
+                      class="k-step-btn"
+                    >
+                      <svg
+                        class="h-6 w-6"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.4"
+                        stroke-linecap="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M5 12h14" />
+                      </svg>
+                    </button>
+                    <div class="min-w-0">
+                      <input
+                        id="f-seances-duration"
+                        x-show="!stopwatchRunning(entry.exerciseId)"
+                        type="text"
+                        autocomplete="off"
+                        placeholder="0:45"
+                        x-model="draft.duration"
+                        class="block h-16 w-full min-w-0 rounded-lg bg-transparent text-center font-display text-[3.25rem] font-bold leading-none tabular-nums text-white placeholder:text-gray-600"
+                      />
+                      <p
+                        x-show="stopwatchRunning(entry.exerciseId)"
+                        class="flex h-16 items-center justify-center font-display text-[3.25rem] font-bold leading-none tabular-nums text-kinetic-neon"
+                        role="timer"
+                        aria-label="Chronomètre"
+                        x-text="stopwatchLabel()"
+                      ></p>
+                    </div>
+                    <button
+                      type="button"
+                      x-hold="bumpDuration(5)"
+                      aria-label="Ajouter 5 secondes"
+                      class="k-step-btn"
+                    >
+                      <svg
+                        class="h-6 w-6"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.4"
+                        stroke-linecap="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M12 5v14M5 12h14" />
+                      </svg>
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    @click="toggleStopwatch(entry.exerciseId)"
+                    :aria-pressed="stopwatchRunning(entry.exerciseId) ? 'true' : 'false'"
+                    :class="stopwatchRunning(entry.exerciseId) ? 'bg-kinetic-raised text-kinetic-neon' : 'bg-kinetic-neon text-kinetic-on-accent'"
+                    class="mt-1.5 h-12 w-full rounded-xl text-base font-bold transition active:opacity-80"
+                    x-text="stopwatchRunning(entry.exerciseId) ? 'Arrêter' : 'Démarrer'"
+                  ></button>
+                </div>
+                <div
+                  x-show="isDistance(entry.exerciseId)"
+                  class="flex items-center gap-2 rounded-2xl bg-kinetic-elevated py-2 pl-4 pr-2 ring-1 ring-inset ring-white/[0.06]"
+                >
+                  <label for="f-seances-distance" class="text-base text-white">Distance</label>
+                  <input
+                    id="f-seances-distance"
+                    type="text"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    placeholder="0"
+                    x-model="draft.distance"
+                    class="ml-auto h-12 w-20 min-w-0 rounded-lg bg-transparent text-right font-display text-2xl font-bold tabular-nums text-white placeholder:text-gray-600"
+                  />
+                  <div
+                    class="k-seg w-[6.5rem] flex-shrink-0"
+                    role="group"
+                    aria-label="Unité de distance"
+                  >
+                    <button
+                      type="button"
+                      class="k-seg-item"
+                      @click="setDistUnit('m')"
+                      :aria-pressed="distUnitIs('m') ? 'true' : 'false'"
+                    >
+                      m
+                    </button>
+                    <button
+                      type="button"
+                      class="k-seg-item"
+                      @click="setDistUnit('km')"
+                      :aria-pressed="distUnitIs('km') ? 'true' : 'false'"
+                    >
+                      km
+                    </button>
+                  </div>
+                </div>
+                <div
+                  class="flex items-center gap-2 rounded-2xl bg-kinetic-elevated py-2 pl-4 pr-2 ring-1 ring-inset ring-white/[0.06]"
+                >
+                  <label for="f-seances-timed-kg" class="min-w-0 text-base text-white"
+                    >Charge <span class="text-sm text-gray-500">facultative</span></label
+                  >
+                  <input
+                    id="f-seances-timed-kg"
+                    type="number"
+                    min="0"
+                    step="0.5"
+                    inputmode="decimal"
+                    placeholder="0"
+                    x-model.number="draft.weightKg"
+                    class="ml-auto h-12 w-16 min-w-0 rounded-lg bg-transparent text-center font-display text-2xl font-bold tabular-nums text-white [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                  />
+                  <div
+                    class="flex h-12 w-[7rem] flex-shrink-0 overflow-hidden rounded-xl bg-kinetic-raised divide-x divide-white/10"
+                  >
+                    <button
+                      type="button"
+                      x-hold="bumpWeight(-1)"
+                      aria-label="Diminuer la charge"
+                      class="flex flex-1 items-center justify-center text-white transition active:opacity-60"
+                    >
+                      <svg
+                        class="h-5 w-5"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.2"
+                        stroke-linecap="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M5 12h14" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      x-hold="bumpWeight(1)"
+                      aria-label="Augmenter la charge"
+                      class="flex flex-1 items-center justify-center text-white transition active:opacity-60"
+                    >
+                      <svg
+                        class="h-5 w-5"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.2"
+                        stroke-linecap="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M12 5v14M5 12h14" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </template>
+
+            <!-- RPE : secondaire, sur une rangée -->
+            <div
+              class="mt-2 flex items-center gap-2 rounded-2xl bg-kinetic-elevated py-2 pl-4 pr-2 ring-1 ring-inset ring-white/[0.06]"
+            >
+              <label for="f-seances-rpe" class="text-base text-white">RPE</label>
+              <span x-data="helpTip" data-term="rpe" class="relative inline-flex">
+                <button
+                  type="button"
+                  @click="toggle()"
+                  @click.outside="close()"
+                  aria-label="Qu'est-ce que le RPE ?"
+                  class="relative flex h-6 w-6 items-center justify-center rounded-full text-gray-500 transition active:opacity-60 after:absolute after:-inset-2.5 after:content-['']"
+                >
+                  <svg
+                    class="h-[18px] w-[18px]"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 11v5M12 7.6h.01" />
+                  </svg>
+                </button>
+                <span
+                  x-show="open"
+                  x-transition
+                  class="absolute left-0 bottom-full mb-2 z-50 w-60 rounded-xl bg-kinetic-surface p-3 text-xs text-gray-300 leading-snug font-normal normal-case tracking-normal"
+                  style="display: none"
+                >
+                  <span
+                    class="mb-0.5 block font-semibold text-white"
+                    x-text="$num.loc(label)"
+                  ></span>
+                  <span x-text="def"></span>
+                </span>
+              </span>
+              <input
+                id="f-seances-rpe"
+                type="number"
+                min="6"
+                max="10"
+                step="0.5"
+                inputmode="decimal"
+                x-model.number="draft.rpe"
+                class="ml-auto h-12 w-16 min-w-0 rounded-lg bg-transparent text-center font-display text-2xl font-bold tabular-nums text-white [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+              />
+              <div
+                class="flex h-12 w-[7rem] flex-shrink-0 overflow-hidden rounded-xl bg-kinetic-raised divide-x divide-white/10"
+              >
+                <button
+                  type="button"
+                  x-hold="bumpRpe(-0.5)"
+                  aria-label="Diminuer le RPE"
+                  class="flex flex-1 items-center justify-center text-white transition active:opacity-60"
+                >
+                  <svg
+                    class="h-5 w-5"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M5 12h14" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  x-hold="bumpRpe(0.5)"
+                  aria-label="Augmenter le RPE"
+                  class="flex flex-1 items-center justify-center text-white transition active:opacity-60"
+                >
+                  <svg
+                    class="h-5 w-5"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 5v14M5 12h14" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Note + tempo (optionnel, repliable) -->
+            <button
+              type="button"
+              @click="showSetExtras = !showSetExtras"
+              :aria-expanded="showSetExtras ? 'true' : 'false'"
+              class="mt-1 inline-flex h-11 items-center gap-1.5 px-1 text-sm font-medium text-gray-400 transition active:opacity-60"
+            >
+              <svg
+                class="h-4 w-4 transition-transform"
+                :class="showSetExtras ? 'rotate-45' : ''"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              <span x-show="!showSetExtras">Note ou tempo</span>
+              <span x-show="showSetExtras">Masquer</span>
+            </button>
+            <div x-show="showSetExtras" x-transition class="mb-3 grid grid-cols-2 gap-2">
+              <div>
+                <label for="f-seances-1" class="k-label">Note</label>
+                <input
+                  id="f-seances-1"
+                  type="text"
+                  x-model="draft.note"
+                  maxlength="200"
+                  placeholder="Ceinture, gêne…"
+                  class="k-field"
+                />
+              </div>
+              <div>
+                <label for="f-seances-2" class="k-label">Tempo</label>
+                <input
+                  id="f-seances-2"
+                  type="text"
+                  x-model="draft.tempo"
+                  maxlength="9"
+                  placeholder="3-0-X-0"
+                  class="k-field tabular-nums"
+                />
+              </div>
+            </div>
+
+            <!-- Libellé texte « + Série » (pas d'icône SVG + aria-label) : les
+             tests E2E le cherchent par nom accessible, et la variante
+             icône + aria-label n'était pas retrouvée sous WebKit. -->
+            <button
+              type="button"
+              @click="addSet(entry.exerciseId)"
+              class="k-btn-primary h-14 text-lg font-bold"
+            >
+              + Série
+            </button>
+          </div>
+        </template>
+      </article>
+    </template>
+  </div>
+</template>

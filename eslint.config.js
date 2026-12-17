@@ -118,7 +118,9 @@ export default [
 
   // ─── Fichiers de config (pas de projet TS) ───────────────────
   {
-    files: ['**/*.config.{js,mjs,ts}', 'scripts/**/*.{js,mjs}'],
+    // page-includes.ts : outil de build (Node) importé par vite.config.ts ; typé via les
+    // tests (tsconfig.tests.json), qui l'importent.
+    files: ['**/*.config.{js,mjs,ts}', 'scripts/**/*.{js,mjs}', 'apps/web/page-includes.ts'],
     languageOptions: {
       globals: globals.node,
       parserOptions: { project: false },

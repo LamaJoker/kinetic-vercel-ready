@@ -56,6 +56,7 @@ import {
   noReturnSuspected,
 } from '../../apps/web/src/components/health-shortcuts.js';
 import { healthVitalsHost } from '../../apps/web/src/components/wellness.js';
+import { pageHtml } from '../helpers/page-html';
 
 const WEB = resolve(__dirname, '../../apps/web/src');
 const listeners = new Map<string, Set<() => void>>();
@@ -452,7 +453,7 @@ describe('gabarits', () => {
   const profileHtml = readFileSync(resolve(WEB, 'pages/profile.html'), 'utf8');
   const vitaliteHtml = readFileSync(resolve(WEB, 'pages/vitalite.html'), 'utf8');
   const bodyHtml = readFileSync(resolve(WEB, 'pages/bodyweight.html'), 'utf8');
-  const seancesHtml = readFileSync(resolve(WEB, 'pages/seances.html'), 'utf8');
+  const seancesHtml = pageHtml('seances.html');
 
   it('Profil : section seulement une fois chargée (iPhone), guide avec le nom exact', () => {
     expect(profileHtml).toMatch(

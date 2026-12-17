@@ -18,6 +18,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.58.0',
+    date: '2026-12-17',
+    items: [
+      'Coulisses : la mise en page de l’écran Séances est rangée en cinq blocs (mode salle, exercices, historique, fenêtres, progression).',
+      'Rien ne change à l’écran : le contenu affiché est exactement le même.',
+      'Les prochaines nouveautés des séances seront plus simples à ajouter sans rien casser.',
+    ],
+  },
+  {
     version: '9.57.0',
     date: '2026-12-17',
     items: [

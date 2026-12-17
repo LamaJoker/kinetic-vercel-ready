@@ -1,0 +1,447 @@
+<!-- ── Partager une séance en image (lib/session-share-sheet.ts) ──────── -->
+<template x-if="shareSheet">
+  <div class="k-backdrop" @click.self="closeShareCard()" @keydown.escape.window="closeShareCard()">
+    <div class="k-sheet" role="dialog" aria-modal="true" aria-labelledby="share-card-title">
+      <h3 id="share-card-title" class="font-display text-xl font-bold text-white text-center">
+        Partager en image
+      </h3>
+      <div class="k-seg mt-4" role="group" aria-label="Format de l'image">
+        <button
+          type="button"
+          class="k-seg-item"
+          :aria-pressed="shareFormatPressed('post')"
+          @click="setShareFormat('post')"
+        >
+          Publication
+        </button>
+        <button
+          type="button"
+          class="k-seg-item"
+          :aria-pressed="shareFormatPressed('story')"
+          @click="setShareFormat('story')"
+        >
+          Story
+        </button>
+      </div>
+      <div class="mt-4 flex h-[min(52vh,26rem)] items-center justify-center">
+        <div
+          class="relative h-auto max-h-full overflow-hidden rounded-2xl bg-kinetic-elevated shadow-lg"
+          :class="sharePreviewClass()"
+        >
+          <img
+            x-show="shareSheet.url"
+            :src="shareSheet.url"
+            alt="Aperçu de l'image de la séance"
+            class="block h-full w-full object-contain"
+          />
+          <p
+            x-show="!shareSheet.url && !shareSheet.error"
+            class="absolute inset-0 flex items-center justify-center text-sm text-gray-500"
+          >
+            Création de l'image…
+          </p>
+          <p
+            x-show="shareSheet.error"
+            class="absolute inset-0 flex items-center justify-center p-4 text-center text-sm text-kinetic-electric"
+            x-text="shareSheet.error"
+          ></p>
+        </div>
+      </div>
+      <div class="mt-5 space-y-2">
+        <button
+          type="button"
+          class="k-btn-primary"
+          :disabled="!shareSheet.url || shareSheet.busy"
+          @click="confirmShareCard()"
+        >
+          Partager
+        </button>
+        <button type="button" class="k-link mx-auto flex" @click="closeShareCard()">Fermer</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- ── Annuler la séance en cours (confirmation) ─────────────────────── -->
+<template x-if="confirmAbandon">
+  <div class="k-backdrop" @click.self="cancelAbandon()" @keydown.escape.window="cancelAbandon()">
+    <div class="k-sheet" role="alertdialog" aria-modal="true" aria-labelledby="seances-abandon">
+      <h3 id="seances-abandon" class="font-display text-xl font-bold text-white text-center">
+        Annuler la séance ?
+      </h3>
+      <p class="mt-2 text-center text-sm text-gray-400">Rien ne sera enregistré.</p>
+      <div class="mt-5 space-y-2">
+        <button type="button" class="k-btn-2" @click="cancelAbandon()">Continuer la séance</button>
+        <button type="button" class="k-btn-danger" @click="abandonCurrentSession()">
+          Annuler la séance
+        </button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- ── Ajouter une séance passée ─────────────────────────────────────── -->
+<template x-if="pastSheet">
+  <div
+    class="k-backdrop"
+    @click.self="closePastSession()"
+    @keydown.escape.window="closePastSession()"
+  >
+    <div class="k-sheet" role="dialog" aria-modal="true" aria-labelledby="past-title">
+      <h3 id="past-title" class="font-display text-xl font-bold text-white text-center">
+        Séance passée
+      </h3>
+      <div class="mt-4 grid grid-cols-2 gap-2">
+        <div class="col-span-2">
+          <label class="k-label" for="past-date">Date</label>
+          <input
+            id="past-date"
+            type="date"
+            min="2000-01-01"
+            :max="pastMaxDate()"
+            x-model="pastSheet.date"
+            class="k-field"
+          />
+        </div>
+        <div>
+          <label class="k-label" for="past-time">Heure de début</label>
+          <input id="past-time" type="time" x-model="pastSheet.time" class="k-field" />
+        </div>
+        <div>
+          <label class="k-label" for="past-duration">Durée (min)</label>
+          <input
+            id="past-duration"
+            type="number"
+            min="1"
+            max="600"
+            inputmode="numeric"
+            x-model="pastSheet.duration"
+            class="k-field tabular-nums"
+          />
+        </div>
+      </div>
+      <label class="k-label mt-3" for="past-template">Séance</label>
+      <select id="past-template" x-model="pastSheet.templateId" class="k-field">
+        <option value="">Séance libre</option>
+        <template x-for="t in templates" :key="t.id">
+          <option :value="t.id" x-text="t.name"></option>
+        </template>
+      </select>
+      <p
+        x-show="pastSheet.error"
+        x-text="pastSheet.error"
+        class="mt-2 text-sm text-kinetic-electric"
+        role="alert"
+      ></p>
+      <div class="mt-5 space-y-2">
+        <button type="button" class="k-btn-primary" @click="createPastSession()">
+          Saisir les exercices
+        </button>
+        <button type="button" class="k-link mx-auto flex" @click="closePastSession()">
+          Annuler
+        </button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- ── « Pourquoi ? » du coach (constats, ce qui manque, limites : lib/coach whyRows) -->
+<template x-if="whyRows">
+  <div class="k-backdrop" @click.self="closeWhy()" @keydown.escape.window="closeWhy()">
+    <div class="k-sheet" role="dialog" aria-modal="true" aria-label="Pourquoi ?">
+      <template x-for="r in whyRows" :key="r.k"><p :class="r.c" x-text="r.t"></p></template>
+      <button type="button" class="k-btn-primary mt-5" @click="closeWhy()">Fermer</button>
+    </div>
+  </div>
+</template>
+
+<!-- ── Historique d'un exercice (séance en cours) ──────────────────────── -->
+<template x-if="exHistory">
+  <div class="k-backdrop" @click.self="closeHistory()" @keydown.escape.window="closeHistory()">
+    <div class="k-sheet" role="dialog" aria-modal="true" aria-labelledby="exh-title">
+      <h3
+        id="exh-title"
+        class="font-display text-xl font-bold text-white text-center"
+        x-text="exHistory.title"
+      ></h3>
+      <div
+        x-show="exSessionFacets().length"
+        class="k-seg k-seg-scroll mt-4"
+        x-chip-scroll
+        role="group"
+        aria-label="Filtrer par séance"
+      >
+        <template x-for="f in exSessionFacets()" :key="f.key">
+          <button
+            type="button"
+            class="k-seg-item"
+            @click="setExSessionFilter(f.key)"
+            :aria-pressed="exSessionPressed(f.key)"
+            x-text="f.text"
+          ></button>
+        </template>
+      </div>
+      <p x-show="exHistoryEmpty()" class="k-empty mt-4">Première fois sur cet exercice</p>
+      <div class="mt-4 grid grid-cols-3 gap-2">
+        <template x-for="s in exHistory.stats" :key="s.label">
+          <div class="min-w-0 rounded-xl bg-kinetic-elevated px-2.5 py-2">
+            <p class="text-xs text-gray-500" x-text="s.label"></p>
+            <p class="k-stat text-base" x-text="s.value"></p>
+            <p class="text-[11px] text-gray-500" x-text="s.sub"></p>
+          </div>
+        </template>
+      </div>
+      <ol x-show="!exHistoryEmpty()" class="k-list mt-4" aria-label="Dernières séances">
+        <template x-for="r in exHistory.rows" :key="r.id">
+          <li class="k-row">
+            <span class="min-w-0 flex-1">
+              <span class="flex gap-2 text-xs text-gray-500">
+                <span
+                  class="min-w-0 flex-1 truncate font-semibold text-white"
+                  x-text="r.type"
+                ></span>
+                <span x-text="r.date"></span>
+              </span>
+              <span class="block text-white tabular-nums" x-text="r.sets"></span>
+              <template x-for="n in r.notes" :key="n">
+                <span class="block text-xs italic text-gray-500" x-text="n"></span>
+              </template>
+            </span>
+            <span
+              class="w-4 flex-shrink-0 text-center font-bold"
+              :class="r.cls"
+              :role="r.role"
+              :aria-label="r.aria"
+              x-text="r.trend"
+            ></span>
+          </li>
+        </template>
+      </ol>
+      <a
+        x-show="isCustomExercise(exHistoryFor)"
+        :href="'/exercices?modifier=' + exHistoryFor"
+        class="k-link mt-4 block text-center"
+        >Modifier l’exercice</a
+      >
+      <button type="button" class="k-btn-primary mt-5" @click="closeHistory()">Fermer</button>
+    </div>
+  </div>
+</template>
+
+<!-- ── Objectif d'un exercice (séance en cours) ───────────────────────── -->
+<template x-if="targetForm">
+  <div class="k-backdrop" @click.self="closeTarget()" @keydown.escape.window="closeTarget()">
+    <form
+      class="k-sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="target-title"
+      @submit.prevent="saveTarget()"
+    >
+      <h3
+        id="target-title"
+        class="font-display text-xl font-bold text-white text-center"
+        x-text="targetTitle()"
+      ></h3>
+      <div class="mt-4 grid grid-cols-2 gap-3">
+        <label class="k-label"
+          >Séries
+          <input
+            type="number"
+            inputmode="numeric"
+            min="1"
+            max="10"
+            step="1"
+            required
+            x-model.number="targetForm.sets"
+            class="k-field mt-1"
+        /></label>
+        <label class="k-label"
+          >Reps
+          <input
+            type="number"
+            inputmode="numeric"
+            min="1"
+            max="50"
+            step="1"
+            required
+            x-model.number="targetForm.reps"
+            class="k-field mt-1"
+        /></label>
+        <label class="k-label"
+          >Poids (kg)
+          <input
+            type="number"
+            inputmode="decimal"
+            min="0"
+            max="1000"
+            step="0.5"
+            placeholder="Aucun"
+            x-model.number="targetForm.weightKg"
+            class="k-field mt-1"
+        /></label>
+        <label class="k-label"
+          >RPE
+          <input
+            type="number"
+            inputmode="decimal"
+            min="5"
+            max="10"
+            step="0.5"
+            required
+            x-model.number="targetForm.rpe"
+            class="k-field mt-1"
+        /></label>
+      </div>
+      <p class="mt-2 text-xs text-gray-500 tabular-nums" x-text="targetHint()"></p>
+      <label class="mt-4 flex items-start gap-3 text-sm text-white">
+        <input
+          type="checkbox"
+          x-model="targetForm.keep"
+          :disabled="!targetCanKeep()"
+          aria-describedby="target-keep-hint"
+          class="mt-0.5 h-5 w-5 accent-kinetic-neon"
+        />
+        <span
+          >Garder pour les prochaines fois (modifier le modèle)
+          <span
+            id="target-keep-hint"
+            class="block text-xs text-gray-500"
+            x-text="targetKeepHint()"
+          ></span>
+        </span>
+      </label>
+      <div class="mt-5 flex gap-2">
+        <button type="button" class="k-btn-2 flex-1" @click="closeTarget()">Annuler</button>
+        <button type="submit" class="k-btn-primary flex-1">Enregistrer</button>
+      </div>
+    </form>
+  </div>
+</template>
+
+<!-- ── Corriger une série (séance en cours ou passée) ─────────────────── -->
+<template x-if="setEditor">
+  <div class="k-backdrop" @click.self="closeSetEditor()" @keydown.escape.window="closeSetEditor()">
+    <div class="k-sheet" role="dialog" aria-modal="true" aria-labelledby="set-editor-title">
+      <h3
+        id="set-editor-title"
+        class="font-display text-xl font-bold text-white text-center"
+        x-text="setEditorTitle()"
+      ></h3>
+      <div class="k-seg mt-4" role="group" aria-label="Type de série">
+        <button
+          type="button"
+          class="k-seg-item"
+          :aria-pressed="setForm.warmup ? 'false' : 'true'"
+          @click="setFormWork()"
+        >
+          Travail
+        </button>
+        <button
+          type="button"
+          class="k-seg-item"
+          :aria-pressed="setForm.warmup ? 'true' : 'false'"
+          @click="setFormWarmup()"
+        >
+          Échauffement
+        </button>
+      </div>
+      <button
+        type="button"
+        x-show="!setForm.warmup && !setForm.timed"
+        class="k-pill bg-kinetic-raised mt-3"
+        :aria-pressed="setForm.intensity ? 'true' : 'false'"
+        @click="cycleSetFormIntensity()"
+        x-text="setFormIntensityLabel()"
+      ></button>
+      <div class="mt-4 grid grid-cols-3 gap-2">
+        <div>
+          <label class="k-label" for="set-edit-kg">Charge (kg)</label>
+          <input
+            id="set-edit-kg"
+            type="text"
+            inputmode="decimal"
+            x-model="setForm.weightKg"
+            class="k-field text-center tabular-nums"
+          />
+        </div>
+        <div x-show="!setForm.timed">
+          <label class="k-label" for="set-edit-reps">Reps</label>
+          <input
+            id="set-edit-reps"
+            type="number"
+            min="1"
+            inputmode="numeric"
+            x-model="setForm.reps"
+            class="k-field text-center tabular-nums"
+          />
+        </div>
+        <div x-show="setForm.timed">
+          <label class="k-label" for="set-edit-duration">Durée</label>
+          <input
+            id="set-edit-duration"
+            type="text"
+            autocomplete="off"
+            placeholder="1:30"
+            x-model="setForm.duration"
+            class="k-field text-center tabular-nums"
+          />
+        </div>
+        <div>
+          <label class="k-label" for="set-edit-rpe">RPE</label>
+          <input
+            id="set-edit-rpe"
+            type="text"
+            inputmode="decimal"
+            x-model="setForm.rpe"
+            class="k-field text-center tabular-nums"
+          />
+        </div>
+      </div>
+      <div x-show="setForm.distanceOn" class="mt-3">
+        <label class="k-label" for="set-edit-distance">Distance (m ou km)</label>
+        <input
+          id="set-edit-distance"
+          type="text"
+          autocomplete="off"
+          placeholder="400 m, 2,5 km"
+          x-model="setForm.distance"
+          class="k-field tabular-nums"
+        />
+      </div>
+      <label class="k-label mt-3" for="set-edit-note">Note</label>
+      <input
+        id="set-edit-note"
+        type="text"
+        maxlength="200"
+        x-model="setForm.note"
+        placeholder="Facultatif"
+        class="k-field"
+      />
+      <p
+        x-show="setFormError"
+        x-text="setFormError"
+        class="mt-2 text-sm text-kinetic-electric"
+        role="alert"
+      ></p>
+      <div class="mt-5 space-y-2">
+        <button type="button" class="k-btn-primary" @click="saveSetEditor()">Enregistrer</button>
+        <button type="button" class="k-btn-2" @click="deleteEditedSet()">
+          <span class="text-kinetic-electric">Supprimer la série</span>
+        </button>
+        <button type="button" class="k-link mx-auto flex" @click="closeSetEditor()">Annuler</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- Série supprimée : annulation possible quelques secondes -->
+<div
+  x-show="undoSet"
+  style="display: none"
+  class="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-[65] mx-auto flex max-w-md items-center gap-3 rounded-2xl k-toast px-4 py-2.5"
+  role="status"
+>
+  <span class="flex-1 text-sm text-white">Série supprimée</span>
+  <button type="button" class="k-link" @click="undoDeleteSet()">Annuler</button>
+</div>
