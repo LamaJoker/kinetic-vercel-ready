@@ -397,28 +397,12 @@ export class SyncEngine {
               if (res.notice) notices.push(res.notice);
               break;
             }
-            case 'rejected': {
-              // Le refus visait l'ancien contenu, pas l'entrée écrite après la remise à zéro.
-              if (!entry || reset) break;
-              if (r.reason === 'duplicate_key') {
-                outbox.put({ ...entry, nextTryAt: 0 }, b.key);
-                break;
-              }
-              outbox.put({ ...entry, state: 'blocked', reason: r.reason ?? 'rejected' }, b.key);
-              break;
-            }
             default: {
+              // Refus ou report : le refus visait l'ancien contenu, pas l'entrée écrite
+              // après la remise à zéro.
               if (!entry || reset) break;
-              if (r.reason === 'batch_limit') {
-                outbox.put({ ...entry, nextTryAt: 0 }, b.key);
-              } else {
-                const attempts = entry.attempts + 1;
-                outbox.put(
-                  { ...entry, attempts, nextTryAt: nowMs + backoffDelayMs(attempts) },
-                  b.key,
-                );
-                if (attempts === FAILURE_NOTIFY_THRESHOLD) failedNotify.push([b.key, attempts]);
-              }
+              const attempts = recordPushFailure(outbox, b.key, entry, r, nowMs);
+              if (attempts === FAILURE_NOTIFY_THRESHOLD) failedNotify.push([b.key, attempts]);
             }
           }
         }
@@ -1148,4 +1132,30 @@ export class SyncEngine {
     if (!(await databaseExists(this.h.db.factory, dbNameForOwner(GUEST_OWNER)))) return null;
     return LocalSyncDb.open(this.h.db.factory, GUEST_OWNER);
   }
+}
+
+/**
+ * Clé refusée (`rejected`) ou reportée (autre statut) par le serveur : l'entrée de la
+ * file est bloquée, réessayée tout de suite, ou repoussée (backoff). Renvoie le nombre
+ * d'essais après un report compté, 0 sinon.
+ */
+function recordPushFailure(
+  outbox: IDBObjectStore,
+  key: string,
+  entry: OutboxEntry,
+  r: { status: string; reason?: string },
+  nowMs: number,
+): number {
+  if (r.status === 'rejected') {
+    if (r.reason === 'duplicate_key') outbox.put({ ...entry, nextTryAt: 0 }, key);
+    else outbox.put({ ...entry, state: 'blocked', reason: r.reason ?? 'rejected' }, key);
+    return 0;
+  }
+  if (r.reason === 'batch_limit') {
+    outbox.put({ ...entry, nextTryAt: 0 }, key);
+    return 0;
+  }
+  const attempts = entry.attempts + 1;
+  outbox.put({ ...entry, attempts, nextTryAt: nowMs + backoffDelayMs(attempts) }, key);
+  return attempts;
 }

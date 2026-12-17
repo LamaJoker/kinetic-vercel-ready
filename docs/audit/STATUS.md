@@ -126,14 +126,17 @@ Bilan : 63 constats, aucun non corrigé.
 5. ~~**(P3) Suppression de compte sans réauthentification récente (SEC-11)**~~ : corrigé en
    v9.50.0 (connexion de moins de 10 minutes exigée, claim `amr`) — voir security.md.
 6. **(Sécurité, hors code) Pas de CAPTCHA à l'inscription** : comptes jetables × 50 Mo
-   possibles ; coût IA borné par `daily_global_unpaid`, pas le stockage.
+   possibles ; coût IA borné par `daily_global_unpaid`, pas le stockage. Réglages Supabase
+   sans code (e-mail confirmé, limites d'envoi) et étapes du CAPTCHA Turnstile :
+   `docs/ops/MISE-EN-PRODUCTION.md`, étape 7.
 7. ~~**(P2) Stockage plein pendant une séance (F9q)**~~ : corrigé en v9.56.0 (encart
    « Stockage plein » : espace occupé, photos à exporter, nettoyage sans risque).
 8. ~~**(P3) Dette de structure**~~ : `seances()` géant (QA-11, v9.55.0), `UuidGenerator`
    dans deux pages (QA-12, v9.56.0), duplications (QA-14, v9.57.0) : corrigés. Détail
    dans `code-quality.md`.
-9. **(Budget)** JS initial 126,6 / 130 KiB, total JS 505,4 / 508 KiB, gabarits 126,5 /
-   127 KiB (v9.56.0) : peu de marge sur le total et les gabarits.
+9. **(Budget)** JS initial 126,6 / 130 KiB, total JS 508,3 / 512 KiB (relevé en v9.61.0,
+   justification dans `scripts/check-bundle-size.mjs`), gabarits 126,8 / 127 KiB : peu de
+   marge sur les gabarits.
 10. **(P3)** ~~Écritures « récents » de nutrition sans message (QA-08), cache
     `loadSessions` aveugle à une restauration (PERF-11)~~ : corrigés en v9.56.0. Restent
     les tables mortes conservées (PERF-12).

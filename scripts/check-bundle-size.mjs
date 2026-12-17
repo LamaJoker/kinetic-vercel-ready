@@ -242,7 +242,12 @@ export const BUDGETS = {
   // réel de 0,4 KiB (504,4 KiB en local) — bilan 16 semaines (core training-review, lot de
   // Progression à la demande : stagnation durable, charges proposées rejouées, volume ×
   // progrès). JS initial inchangé (126,1 KiB) ; marge pour l'écart CI.
-  totalJsGzip: 508 * 1024,
+  // Puis relevé de 508 à 512 KiB (signalé à l'utilisateur avec la livraison) pour la v9.61.0
+  // (« je te laisse faire pour le reste ») : dépassement réel de 0,3 KiB (508,3 KiB en
+  // local) — bilan 16 semaines actionnable (v9.59.0), semaine allégée (v9.60.0, lot de
+  // Séances) et découpage de six fonctions pour le seuil de complexité 30 (v9.61.0).
+  // Tout hors démarrage : JS initial inchangé (126,6 KiB) ; marge pour l'écart CI.
+  totalJsGzip: 512 * 1024,
   // Gabarits de pages (.txt) : relevé de 100 à 120 KiB en décembre 2026 (accord explicite
   // de l'utilisateur) pour les pages Amis / Ami et la section « Amis et partage » du Profil
   // (~6,6 KiB gzip) ; téléchargés à l'affichage, hors démarrage. Avant : 98,6 / 100.

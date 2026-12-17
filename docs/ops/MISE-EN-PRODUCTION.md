@@ -122,6 +122,30 @@ Ne colle jamais la valeur d'un secret dans une discussion ou un fichier du dép�
    **« Me reconnecter »** au lieu de supprimer.
 4. Page _Amis_ : plus de message « pas encore disponibles sur ce serveur » (si 012 appliquée).
 
+## Étape 7 (facultative) : limiter les comptes jetables, sans toucher au code
+
+Il n'y a pas de CAPTCHA à l'inscription. Ces réglages Supabase freinent les comptes
+jetables sans rien changer à l'app :
+
+1. **Authentication** → **Sign In / Providers** → **Email** : vérifie que **Confirm email**
+   est activé. Un compte n'existe qu'après le clic sur le lien reçu.
+2. **Authentication** → **Rate Limits** : baisse **Rate limit for sending emails** (par
+   exemple 10 par heure) et **Rate limit for sign ups and sign ins** (par exemple 30 par
+   5 minutes et par adresse IP). Les bêta-testeurs ne s'en apercevront pas.
+3. Rien d'autre à faire : le coût IA reste plafonné par `daily_global_unpaid` (voir
+   `docs/architecture/security.md`).
+
+**CAPTCHA (plus tard, si des comptes jetables apparaissent malgré tout).** Il faut :
+
+- créer un widget **Cloudflare Turnstile** (gratuit) et récupérer sa **Site key** et sa
+  **Secret key** ;
+- dans Supabase, **Authentication** → **Attack Protection** → **Enable Captcha protection**,
+  fournisseur Turnstile, y coller la **Secret key** (jamais dans le dépôt) ;
+- me donner la **Site key** (publique). Je l'ajouterai à l'app avec le widget et
+  l'autorisation de `challenges.cloudflare.com` dans la politique de sécurité des pages
+  (CSP). N'active pas la protection dans Supabase avant cette version de l'app : les
+  connexions par lien magique seraient refusées.
+
 ## En cas de problème
 
 Envoie-moi :

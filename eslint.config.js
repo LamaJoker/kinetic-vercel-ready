@@ -43,9 +43,10 @@ export default [
       'import/no-self-import': 'error',
 
       // ─── Complexité & taille (warnings non bloquants) ────────
-      // Seuil large pour ne pas pénaliser les fonctions OAuth/onboarding
-      // existantes (à refactorer dans un PR dédié).
-      complexity: ['warn', 35],
+      // 35 → 30 en v9.61.0 (six fonctions découpées : synchro, charge proposée, bilan
+      // mensuel, semaine, rapport PDF). Bloquant en pratique (--max-warnings 0).
+      // Palier suivant : 25, plan dans docs/architecture/code-quality.md.
+      complexity: ['warn', 30],
       'max-depth': ['warn', 6],
       'max-params': ['warn', 7],
 

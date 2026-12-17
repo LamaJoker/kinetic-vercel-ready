@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.60.0).
+> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.61.0).
 
 ## Livré de v9.28 à v9.37
 
@@ -196,6 +196,10 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
   d'entraînement d'affilée (2 séances ou plus) ; 7 jours où chaque séance est « Alléger »
   (−10 %, une série de moins, marquée allégée), « Plus tard », « Arrêter »
   (`deload.domain.ts`).
+- ✅ **v9.61.0 — Complexité 35 → 30 et comptes jetables** : six fonctions découpées
+  (synchro, charge proposée, bilan mensuel, semaine, rapport PDF), seuil ESLint à 30 ;
+  guide `docs/ops/MISE-EN-PRODUCTION.md` étape 7 (réglages Supabase sans code, étapes du
+  CAPTCHA Turnstile).
 
 ## À venir
 

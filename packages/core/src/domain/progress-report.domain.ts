@@ -199,6 +199,33 @@ export function reportPeriodLabel(key: ReportPeriodKey, start: number, end: numb
   return `${head} · du ${fullDate(start)} au ${fullDate(end)}`;
 }
 
+/** Notes des séries d'un exercice (horodatage de la série, sinon de la séance). */
+function setNotes(
+  sets: ReadonlyArray<{ note?: unknown; performedAt?: string }>,
+  sessionTime: number,
+  source: () => string,
+): ProgressReport['notes'] {
+  const out: ProgressReport['notes'] = [];
+  for (const set of sets) {
+    const text = typeof set.note === 'string' ? set.note.trim() : '';
+    if (!text) continue;
+    const nt = time(set.performedAt);
+    out.push({ t: Number.isFinite(nt) ? nt : sessionTime, source: source(), text });
+  }
+  return out;
+}
+
+/** Notes des pesées. */
+function weighInNotes(
+  points: ReadonlyArray<{ t: number; note?: unknown }>,
+): ProgressReport['notes'] {
+  return points.flatMap((b) =>
+    typeof b.note === 'string' && b.note.trim()
+      ? [{ t: b.t, source: 'Pesée', text: b.note.trim() }]
+      : [],
+  );
+}
+
 export function buildProgressReport(input: ProgressReportInput, now: number): ProgressReport {
   const start = reportPeriodStart(input.period, now, earliestReportData(input));
   const end = now;
@@ -238,17 +265,7 @@ export function buildProgressReport(input: ProgressReportInput, now: number): Pr
         for (const [r, wgt] of regionWeights(input.musclesOf(e.exerciseId)))
           regions.set(r, (regions.get(r) ?? 0) + wgt * work.length);
       }
-      for (const set of e.sets) {
-        const text = typeof set.note === 'string' ? set.note.trim() : '';
-        if (text) {
-          const nt = time(set.performedAt);
-          notes.push({
-            t: Number.isFinite(nt) ? nt : t,
-            source: input.exerciseName(e.exerciseId),
-            text,
-          });
-        }
-      }
+      notes.push(...setNotes(e.sets, t, () => input.exerciseName(e.exerciseId)));
     }
   }
   const activeWeeks = weekly.filter((n) => n > 0).length;
@@ -313,9 +330,7 @@ export function buildProgressReport(input: ProgressReportInput, now: number): Pr
     .map((b) => ({ t: dayTime(b.date), v: Number(b.weight), note: b.note }))
     .filter((p) => Number.isFinite(p.t) && p.v > 0 && inside(p.t))
     .sort((a, b) => a.t - b.t);
-  for (const b of bodyweight)
-    if (typeof b.note === 'string' && b.note.trim())
-      notes.push({ t: b.t, source: 'Pesée', text: b.note.trim() });
+  notes.push(...weighInNotes(bodyweight));
 
   // Mensurations.
   const meas = (input.measurements ?? [])
@@ -494,6 +509,38 @@ function chart(
 }
 
 /** Rendu du bilan en PDF (chaîne ASCII, prête à écrire en latin1 / ASCII). */
+/** Hausse en vert, baisse en corail, stable en gris. */
+function deltaColor(pct: number): PdfColor {
+  return pct > 0 ? TEAL : pct < 0 ? CORAL_INK : MUTED;
+}
+
+/** Tuiles de la page « Synthèse » : [libellé, valeur, sous-titre]. */
+function summaryStats(
+  S: ProgressReport['summary'],
+  ton: { value: string; unit: string },
+): Array<[string, string, string]> {
+  const bwStart = S.bodyweightStart;
+  const bwEnd = S.bodyweightEnd;
+  return [
+    ['Séances', fmtFr(S.sessions, 0), `${fmtFr(S.perWeek)} par semaine en moyenne`],
+    [
+      'Temps d’entraînement',
+      hours(S.minutes),
+      S.sessions ? `${Math.round(S.minutes / S.sessions)} min par séance` : '—',
+    ],
+    ['Tonnage', `${ton.value} ${ton.unit}`, `${fmtFr(S.workSets, 0)} séries de travail`],
+    ['Régularité', `${S.regularityPct} %`, `${S.activeWeeks} semaines actives sur ${S.totalWeeks}`],
+    [
+      'Poids de corps',
+      bwEnd !== null ? `${fmtFr(bwEnd)} kg` : '—',
+      bwStart !== null && bwEnd !== null
+        ? `début ${fmtFr(bwStart)} kg · ${signed(bwEnd - bwStart)} kg`
+        : 'Aucune pesée sur la période',
+    ],
+    ['Records battus', fmtFr(S.records, 0), 'e1RM des principaux exercices'],
+  ];
+}
+
 export function renderProgressReportPdf(r: ProgressReport, now: number): string {
   const doc = createPdf({
     title: `Bilan de progression — ${r.name}`,
@@ -587,26 +634,7 @@ export function renderProgressReportPdf(r: ProgressReport, now: number): string 
   // Synthèse.
   newPage();
   section('Synthèse', r.periodLabel);
-  const bwStart = S.bodyweightStart;
-  const bwEnd = S.bodyweightEnd;
-  const stats: Array<[string, string, string]> = [
-    ['Séances', fmtFr(S.sessions, 0), `${fmtFr(S.perWeek)} par semaine en moyenne`],
-    [
-      'Temps d’entraînement',
-      hours(S.minutes),
-      S.sessions ? `${Math.round(S.minutes / S.sessions)} min par séance` : '—',
-    ],
-    ['Tonnage', `${ton.value} ${ton.unit}`, `${fmtFr(S.workSets, 0)} séries de travail`],
-    ['Régularité', `${S.regularityPct} %`, `${S.activeWeeks} semaines actives sur ${S.totalWeeks}`],
-    [
-      'Poids de corps',
-      bwEnd !== null ? `${fmtFr(bwEnd)} kg` : '—',
-      bwStart !== null && bwEnd !== null
-        ? `début ${fmtFr(bwStart)} kg · ${signed(bwEnd - bwStart)} kg`
-        : 'Aucune pesée sur la période',
-    ],
-    ['Records battus', fmtFr(S.records, 0), 'e1RM des principaux exercices'],
-  ];
+  const stats = summaryStats(S, ton);
   const sw = (W - 12) / 2;
   stats.forEach(([label, value, sub], i) => {
     const x = M + (i % 2) * (sw + 12);
@@ -655,7 +683,7 @@ export function renderProgressReportPdf(r: ProgressReport, now: number): string 
         {
           size: 10,
           bold: true,
-          color: ex.deltaPct > 0 ? TEAL : ex.deltaPct < 0 ? CORAL_INK : MUTED,
+          color: deltaColor(ex.deltaPct),
         },
       );
     const best = ex.bestSet

@@ -122,6 +122,36 @@ function validDay(d: unknown): d is number {
   return typeof d === 'number' && Number.isInteger(d) && d >= 0 && d <= 6;
 }
 
+/** Messages de la semaine : séances déplacées, repos trop court (choix manuel), non placées. */
+function planMessages(
+  items: readonly PlanItem[],
+  unplaced: readonly PlanItem[],
+  restOk: (d: number, it: PlanItem) => boolean,
+): string[] {
+  const messages: string[] = [];
+  for (const it of items) {
+    if (it.status === 'moved' && it.day !== null) {
+      messages.push(
+        `${it.name} déplacé à ${PLAN_DAY_NAMES[it.day]}${it.manual ? ' (ton choix)' : ''}`,
+      );
+    }
+    if (it.manual && it.day !== null && !restOk(it.day, it)) {
+      messages.push(
+        `Attention : ${it.name} le ${PLAN_DAY_NAMES[it.day]} laisse moins d'un jour de repos aux mêmes muscles.`,
+      );
+    }
+  }
+  if (unplaced.length > 0) {
+    const names = unplaced.map((i) => i.name).join(', ');
+    messages.push(
+      unplaced.length === 1
+        ? `Semaine trop entamée : plus de jour libre pour ${names} sans enchaîner les mêmes muscles. Mieux vaut la sauter, la semaine prochaine repart normalement.`
+        : `Semaine trop entamée : plus de jour libre pour ${names} sans enchaîner les mêmes muscles. Mieux vaut les sauter, la semaine prochaine repart normalement.`,
+    );
+  }
+  return messages;
+}
+
 /**
  * Planifie la semaine.
  * @param sessions séances prévues, dans l'ordre du cycle
@@ -213,26 +243,7 @@ export function planWeek(
     }
   }
 
-  for (const it of items) {
-    if (it.status === 'moved' && it.day !== null) {
-      messages.push(
-        `${it.name} déplacé à ${PLAN_DAY_NAMES[it.day]}${it.manual ? ' (ton choix)' : ''}`,
-      );
-    }
-    if (it.manual && it.day !== null && !restOk(it.day, it)) {
-      messages.push(
-        `Attention : ${it.name} le ${PLAN_DAY_NAMES[it.day]} laisse moins d'un jour de repos aux mêmes muscles.`,
-      );
-    }
-  }
-  if (unplaced.length > 0) {
-    const names = unplaced.map((i) => i.name).join(', ');
-    messages.push(
-      unplaced.length === 1
-        ? `Semaine trop entamée : plus de jour libre pour ${names} sans enchaîner les mêmes muscles. Mieux vaut la sauter, la semaine prochaine repart normalement.`
-        : `Semaine trop entamée : plus de jour libre pour ${names} sans enchaîner les mêmes muscles. Mieux vaut les sauter, la semaine prochaine repart normalement.`,
-    );
-  }
+  messages.push(...planMessages(items, unplaced, restOk));
 
   const days: PlanDay[] = SHORT.map((short, day) => ({
     day,

@@ -173,7 +173,16 @@ lisent un gabarit passent par `tests/helpers/page-html.ts` (`pageHtml()`), qui r
 inclusions. Garde-fou : `tests/unit/page-includes.test.ts` (blocs inclus une seule fois,
 aucun orphelin, balises équilibrées, page < 1 000 lignes).
 
-Ensuite, abaisser `complexity` de 35 à 25 dans `eslint.config.js`. Corriger d'abord les
-trois fonctions du core qui sont au seuil (`recap.domain.ts`, `week-plan.domain.ts`,
-`progress-report.domain.ts`). Les autres grandes fabriques (profil, nutrition,
-progression, mensurations, `stores/vitalite.ts`) suivront le même modèle.
+Complexité (v9.61.0) : seuil `complexity` abaissé de 35 à 30 dans `eslint.config.js`. Six
+fonctions découpées en petites fonctions nommées, comportement inchangé (tests existants) :
+`engine.ts` (envoi de la file : `recordPushFailure`), `planNextLoad` (`firstPlan`,
+`bodyweightPlan`), `buildRecap` (`recordGain`, `milestonesIn`), `planWeek`
+(`planMessages`), `buildProgressReport` (`setNotes`, `weighInNotes`) et
+`renderProgressReportPdf` (`summaryStats`, `deltaColor`).
+
+Palier suivant, 25 : douze fonctions entre 26 et 30, dont `pullPass` et la boucle
+d'écriture de `SyncedStorage` (synchro : à découper avec les scénarios de
+`sync-scenarios`), `saveEditedSession` (Séances), `auth-callback` `init`,
+`hcToPayload`, `stallAdvice`, `constatsPerformance`, `recentRecords`,
+`templateProgress`, `parseOpenFoodFactsProduct`, `drawShareCard` et `week-plan.ts`
+(composant). Liste à jour : `npx eslint . --rule '{"complexity":["error",25]}'`.

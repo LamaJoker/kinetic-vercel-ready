@@ -230,6 +230,67 @@ function label(ref: Ref): string {
 }
 
 /** Prochaine charge et reps de l'exercice, règles appliquées dans l'ordre (voir module). */
+
+type PlanBase = Pick<LoadPlan, 'rpe' | 'minReps' | 'maxReps'>;
+
+/** 1. Aucune référence : poids visé du modèle, sinon « première fois ». */
+function firstPlan(ctx: ProgressionContext, base: PlanBase, planned: number): LoadPlan {
+  if (planned > 0 && !ctx.bodyweight) {
+    return {
+      ...base,
+      weightKg: planned,
+      reps: base.minReps,
+      action: 'planned',
+      reason: 'Poids visé de ton modèle : ajuste-le après ta première série.',
+      details: [`Fourchette ${base.minReps}-${base.maxReps} reps.`],
+      referenceLabel: '',
+      referenceWeightKg: null,
+    };
+  }
+  return {
+    ...base,
+    weightKg: 0,
+    reps: base.minReps,
+    action: 'first',
+    reason: ctx.bodyweight
+      ? 'Première fois : note tes reps, on visera une de plus la prochaine fois.'
+      : 'Choisis une charge qui laisse 2-3 reps en réserve',
+    details: [],
+    referenceLabel: '',
+    referenceWeightKg: null,
+  };
+}
+
+/**
+ * 9. Poids du corps : une rep de plus que la dernière fois. Au-delà du haut de la
+ * fourchette, les reps en plus deviennent de l'endurance : on propose un lest
+ * (ceinture, sac, gilet) ou une variante plus dure.
+ */
+function bodyweightPlan(
+  reps: number,
+  range: { min: number; max: number },
+  details: string[],
+  plan: (weightKg: number, reps: number, action: LoadAction, reason: string) => LoadPlan,
+): LoadPlan {
+  if (reps >= range.max + 3) {
+    details.push(
+      `${reps} reps, bien au-delà de ${range.min}-${range.max} : un lest de 2,5 à 5 kg (ceinture, sac) ou une variante plus dure t’y ramène.`,
+    );
+    return plan(
+      0,
+      reps + 1,
+      'add_reps',
+      'Fourchette dépassée : ajoute un lest léger ou une variante plus dure.',
+    );
+  }
+  if (reps >= range.max) {
+    details.push(
+      `Haut de la fourchette atteint : dès que possible, un lest léger (2,5 kg) et retour à ${range.min} reps.`,
+    );
+  }
+  return plan(0, reps + 1, 'add_reps', 'Poids du corps : une rep de plus que la dernière fois.');
+}
+
 export function planNextLoad(ctx: ProgressionContext): LoadPlan {
   const range = {
     min: Math.max(1, Math.floor(ctx.range.min) || 1),
@@ -252,32 +313,7 @@ export function planNextLoad(ctx: ProgressionContext): LoadPlan {
   const base = { rpe, minReps: range.min, maxReps: range.max };
 
   // 1. Aucune référence.
-  if (!ref) {
-    if (planned > 0 && !ctx.bodyweight) {
-      return {
-        ...base,
-        weightKg: planned,
-        reps: range.min,
-        action: 'planned',
-        reason: 'Poids visé de ton modèle : ajuste-le après ta première série.',
-        details: [`Fourchette ${range.min}-${range.max} reps.`],
-        referenceLabel: '',
-        referenceWeightKg: null,
-      };
-    }
-    return {
-      ...base,
-      weightKg: 0,
-      reps: range.min,
-      action: 'first',
-      reason: ctx.bodyweight
-        ? 'Première fois : note tes reps, on visera une de plus la prochaine fois.'
-        : 'Choisis une charge qui laisse 2-3 reps en réserve',
-      details: [],
-      referenceLabel: '',
-      referenceWeightKg: null,
-    };
-  }
+  if (!ref) return firstPlan(ctx, base, planned);
 
   const { head } = ref;
   const refKg = head.weightKg;
@@ -295,32 +331,7 @@ export function planNextLoad(ctx: ProgressionContext): LoadPlan {
   });
 
   // 9. Poids du corps : une rep de plus que la dernière fois, jamais de charge pré-remplie.
-  // Au-delà du haut de la fourchette, les reps en plus deviennent de l'endurance :
-  // on propose un lest (ceinture, sac, gilet) ou une variante plus dure.
-  if (refKg <= 0) {
-    if (head.reps >= range.max + 3) {
-      details.push(
-        `${head.reps} reps, bien au-delà de ${range.min}-${range.max} : un lest de 2,5 à 5 kg (ceinture, sac) ou une variante plus dure t’y ramène.`,
-      );
-      return plan(
-        0,
-        head.reps + 1,
-        'add_reps',
-        'Fourchette dépassée : ajoute un lest léger ou une variante plus dure.',
-      );
-    }
-    if (head.reps >= range.max) {
-      details.push(
-        `Haut de la fourchette atteint : dès que possible, un lest léger (2,5 kg) et retour à ${range.min} reps.`,
-      );
-    }
-    return plan(
-      0,
-      head.reps + 1,
-      'add_reps',
-      'Poids du corps : une rep de plus que la dernière fois.',
-    );
-  }
+  if (refKg <= 0) return bodyweightPlan(head.reps, range, details, plan);
 
   const step =
     Number(ctx.incrementKg) > 0

@@ -388,6 +388,34 @@ function formSummary(
 }
 
 /** Bilan complet d'une période à la date `now`. */
+/**
+ * Gain d'e1RM si `est` bat tout l'historique d'avant ET le record déjà noté dans la
+ * période ; null sinon.
+ */
+function recordGain(
+  est: number,
+  prior: number | undefined,
+  rec: RecapRecord | undefined,
+): number | null {
+  return est > 0 && prior !== undefined && est > prior && (!rec || est > rec.e1rm)
+    ? est - prior
+    : null;
+}
+
+/** Objectifs atteints dans la période (date du jour ou horodatage), dans l'ordre. */
+function milestonesIn<M extends { at: string }>(
+  list: readonly M[] | undefined,
+  start: string,
+  end: string,
+): M[] {
+  return (list ?? [])
+    .filter((m) => {
+      const d = /^\d{4}-\d{2}-\d{2}$/.test(m.at) ? m.at : isoDayOf(m.at);
+      return d >= start && d <= end;
+    })
+    .sort((a, b) => a.at.localeCompare(b.at));
+}
+
 export function buildRecap(input: RecapInput, period: RecapPeriod, now: Date): RecapSummary {
   const { start, end } = recapRange(period);
   const today = dayOf(now);
@@ -442,15 +470,14 @@ export function buildRecap(input: RecapInput, period: RecapPeriod, now: Date): R
         tonnage += reps * w;
         if (est > sessionBest) sessionBest = est;
         if (weights) for (const [r, wt] of weights) regions.set(r, (regions.get(r) ?? 0) + wt);
-        const prior = best.get(e.exerciseId);
-        const rec = records.get(e.exerciseId);
-        if (est > 0 && prior !== undefined && est > prior && (!rec || est > rec.e1rm)) {
+        const gain = recordGain(est, best.get(e.exerciseId), records.get(e.exerciseId));
+        if (gain !== null) {
           records.set(e.exerciseId, {
             exerciseId: e.exerciseId,
             weightKg: w,
             reps,
             e1rm: round1(est),
-            gainKg: round1(est - prior),
+            gainKg: round1(gain),
             day,
           });
         }
@@ -475,12 +502,7 @@ export function buildRecap(input: RecapInput, period: RecapPeriod, now: Date): R
   const weekStats = countWeeks(start, lastDay, weekCounts, input.weeklyTarget);
   const muscles = muscleSummary(regions, Math.max(1, (dayDiff(start, lastDay) + 1) / 7));
   const form = formSummary(input.checkins, start, end);
-  const milestones = (input.milestones ?? [])
-    .filter((m) => {
-      const d = /^\d{4}-\d{2}-\d{2}$/.test(m.at) ? m.at : isoDayOf(m.at);
-      return d >= start && d <= end;
-    })
-    .sort((a, b) => a.at.localeCompare(b.at));
+  const milestones = milestonesIn(input.milestones, start, end);
 
   const prev = shiftRecapPeriod(period, -1);
   const prevRange = recapRange(prev);

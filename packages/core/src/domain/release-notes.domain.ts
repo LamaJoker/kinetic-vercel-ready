@@ -18,6 +18,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.61.0',
+    date: '2026-12-17',
+    items: [
+      'Coulisses : six calculs parmi les plus longs (synchro, charge proposée, bilans, planning) sont découpés en étapes plus simples.',
+      'Rien ne change à l’usage : mêmes propositions, mêmes bilans, mêmes données.',
+      'Moins de risques d’erreur lors des prochaines évolutions de ces calculs.',
+    ],
+  },
+  {
     version: '9.60.0',
     date: '2026-12-17',
     items: [
