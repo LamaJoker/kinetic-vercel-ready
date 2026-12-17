@@ -620,6 +620,8 @@ export function seances() {
     _activeWriter: null as ActiveSessionWriter | null,
     /** Coupé au démontage : stopRest() du destroy ne doit pas effacer le repos enregistré. */
     _persistOff: false,
+    /** Page quittée (destroy) : la fin d'un init() encore en cours ne doit plus rien brancher. */
+    _destroyed: false,
     _onHide: null as (() => void) | null,
     // Alpine attache $watch dynamiquement — typage minimal
     $watch: undefined as ((path: string, cb: () => void) => void) | undefined,
@@ -938,6 +940,9 @@ export function seances() {
       } finally {
         this.loading = false;
       }
+      // Page quittée pendant le chargement : ni minuteur (il tournerait sans fin), ni
+      // $watch posés sur un composant détruit (« Undefined variable: currentSession »).
+      if (this._destroyed) return;
 
       if (this.tickHandle === null && typeof window !== 'undefined') {
         this.tickHandle = window.setInterval(() => {
@@ -1150,6 +1155,7 @@ export function seances() {
     // replaces the page. Clears the 1-second ticker and any pending rest timer
     // so they don't accumulate across SPA navigations.
     destroy(): void {
+      this._destroyed = true;
       if (this.tickHandle !== null) {
         window.clearInterval(this.tickHandle);
         this.tickHandle = null;
@@ -2476,6 +2482,8 @@ export function seances() {
         bodyweight: ex?.equipment === 'bodyweight',
         lowerBody: isLowerBodyLift(`${exerciseId} ${ex?.name ?? ''}`),
         typeKey: this._planTypeKey(),
+        // Reprise après une pause : mesurée au début de la séance en cours (stable).
+        now: this.currentSession?.startedAt ?? Date.now(),
       });
       this._planCache.set(key, plan);
       return plan;

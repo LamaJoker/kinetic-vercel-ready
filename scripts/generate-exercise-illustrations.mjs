@@ -707,6 +707,70 @@ EX['overhead-triceps'] = () =>
   );
 
 // ─── Gainage ────────────────────────────────────────────────────────────────
+// ─── Ajouts (v9.49) ─────────────────────────────────────────────────────────
+// Haussement d'épaules : debout, haltères le long du corps, trapèzes en accent.
+EX['shrug'] = () =>
+  scene(
+    'Haussement d’épaules',
+    { hip: [72, 84], torso: 180, head: 178, ua: 2, fa: 0, th: 1, sh: -1 },
+    [['torso', -1, 0.92, 0.55]],
+    { front: (j) => dumbbellEnd(add(j.arm.H, 0, 3)) },
+  );
+
+// Step-up : pied avant sur une box, on pousse avec la jambe avant.
+EX['step-up'] = () =>
+  scene(
+    'Step-up',
+    { hip: [70, 92], torso: 176, head: 176, ua: 4, fa: 0, th: 70, sh: -6, th2: -6, sh2: -4 },
+    [
+      ['th', -1, 0.55],
+      ['glute', 1],
+    ],
+    {
+      back: (j) => rect(j.leg.A[0] - 14, j.leg.A[1] + 3, 40, FLOOR - j.leg.A[1] - 3, 3, 'g'),
+      front: (j) => dumbbellEnd(add(j.arm.H, 0, 3)),
+    },
+  );
+
+// Swing kettlebell : haut du mouvement, hanches verrouillées, bras à l'horizontale.
+EX['kettlebell-swing'] = () =>
+  scene(
+    'Swing kettlebell',
+    { hip: [62, 88], torso: 184, head: 180, ua: 88, fa: 90, th: 2, sh: -2 },
+    [
+      ['glute', 1],
+      ['th', 1, 0.45, 0.85],
+    ],
+    {
+      front: (j) =>
+        `${circle(add(j.arm.H, 90, 7), 7.5, 'p')}${line(add(j.arm.H, 90, -1), add(j.arm.H, 90, 4), 3.4, 'g')}`,
+    },
+  );
+
+// Extension lombaire sur banc à 45° : dos en accent, chevilles calées.
+EX['back-extension'] = () =>
+  scene(
+    'Extension lombaire',
+    {
+      hip: [88, 92],
+      torso: 132,
+      head: 128,
+      ua: 70,
+      fa: 160,
+      th: -48,
+      sh: -48,
+      ft: 40,
+      ground: false,
+    },
+    [
+      ['torso', -1, 0.4],
+      ['glute', -1],
+    ],
+    {
+      back: `${line([94, 104], [56, 140], 6, 'g')}${line([66, 132], [66, FLOOR], 4, 'g')}${line([88, 110], [88, FLOOR], 4, 'g')}`,
+    },
+  );
+
 EX['plank'] = () =>
   scene(
     'Gainage',

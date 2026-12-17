@@ -85,6 +85,40 @@ describe('schémas d’exercices : fichiers', () => {
     expect(files.length).toBeGreaterThanOrEqual(30);
   });
 
+  it('les 25 mouvements les plus courants (et leurs variantes) ont un schéma', () => {
+    const main = [
+      'sq',
+      'fsq',
+      'hacksquat',
+      'legpress',
+      'rdl',
+      'dl',
+      'sumo',
+      'hipthrust',
+      'lunges',
+      'stepup',
+      'bp',
+      'ibp',
+      'dbibp',
+      'ohp',
+      'dip',
+      'pushup',
+      'pullup',
+      'lat',
+      'row',
+      'tbrow',
+      'cableRow',
+      'curl',
+      'preachercurl',
+      'triext',
+      'latraise',
+      'shrug',
+      'back_ext',
+      'kettleswing',
+    ];
+    expect(main.filter((id) => !EXERCISE_ILLUSTRATIONS[id])).toEqual([]);
+  });
+
   it('chaque identifiant existe dans le catalogue', () => {
     const ids = new Set(catalog.map((e) => e.id));
     const unknown = Object.keys(EXERCISE_ILLUSTRATIONS).filter((id) => !ids.has(id));

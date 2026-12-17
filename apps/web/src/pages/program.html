@@ -354,6 +354,9 @@
               class="block text-base text-white font-semibold truncate"
               x-text="split.name"
             ></span>
+            <template x-if="splitBadge(split.type)">
+              <span class="k-goal-badge mt-1" x-text="splitBadge(split.type)"></span>
+            </template>
             <span
               class="block text-xs text-gray-500 mt-0.5 truncate"
               x-text="$num.loc(split.description.replace(', ' + split.daysPerWeek + 'j/sem', ''))"

@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-16** (v9.48.0).
+> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.49.0).
 
 ## Livré de v9.28 à v9.37
 
@@ -137,6 +137,15 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
   « Cette semaine » et en tête du Profil), série sur une ligne au lieu de deux tuiles, XP
   non répétée dans le Profil. Profil : Explorer en tête, récompenses repliées (la prochaine
   seulement), couleur d'accent dans Préférences.
+- ✅ **v9.49.0 — Repères d'entraînement et retours** : séries dures par muscle et par
+  semaine face à la plage de l'objectif (Progression › Volume, `weekly-volume.domain.ts`) ;
+  objectif principal modifiable dans Profil, qui marque splits et programmes conseillés
+  (`goal-guide.domain.ts`) ; reprise après une pause (−10 % après 10 jours sans
+  l'exercice, −15 % après 28, retour à la charge d'avant dès la séance réussie) ;
+  4 schémas de plus et 71 exercices illustrés ; « Une idée, un souci ? » (message partagé
+  par le téléphone, ticket GitHub) et comptage anonyme des écrans, facultatif et local ;
+  workflow TestFlight prêt (inactif sans secrets Apple, `docs/testflight.md`) ; e2e : démo
+  partagée (`tests/e2e/support/demo.ts`) et restauration complète de bout en bout.
 
 ## À venir
 

@@ -25,6 +25,16 @@ import type {
   WorkoutTemplate,
 } from '../../apps/web/src/lib/training/types.js';
 
+// « Aujourd'hui » figé peu après l'historique de test : sinon la règle de reprise
+// après une pause (planNextLoad, 10 jours et plus) allégerait toutes les charges.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-12-10T10:00:00Z'));
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 const SQUAT: Exercise = {
   id: 'sq',
   name: 'Squat',

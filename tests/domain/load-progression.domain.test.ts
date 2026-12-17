@@ -505,3 +505,82 @@ describe('planNextLoad : historique du même type de séance (jamais léger cont
     expect(preferSessionType(items, undefined, keyOf).map((x) => x.id)).toEqual([1, 2]);
   });
 });
+
+describe('planNextLoad : reprise après une pause', () => {
+  const at = (day: number) => `2026-12-${String(day).padStart(2, '0')}T18:00:00Z`;
+  const history = [session([s(100, 10, 8), s(100, 10, 8)], 1)];
+
+  it('sans `now` : aucune règle liée au temps (comportement inchangé)', () => {
+    const plan = planNextLoad(ctx(history));
+    expect(plan.action).toBe('add_reps');
+    expect(plan.weightKg).toBe(100);
+  });
+
+  it('moins de 10 jours : progression normale', () => {
+    const plan = planNextLoad(ctx(history, { now: at(10) }));
+    expect(plan.action).toBe('add_reps');
+    expect(plan.weightKg).toBe(100);
+  });
+
+  it('10 à 27 jours sans l’exercice : −10 %, reps de la dernière fois', () => {
+    const plan = planNextLoad(ctx(history, { now: at(13) }));
+    expect(plan.action).toBe('comeback');
+    expect(plan.weightKg).toBe(90);
+    expect(plan.reps).toBe(10);
+    expect(plan.reason).toContain('Reprise après 12 jours');
+    expect(plan.details.join(' ')).toContain('−10 %');
+  });
+
+  it('28 jours et plus : −15 %', () => {
+    const plan = planNextLoad(ctx(history, { now: Date.parse('2027-01-05T18:00:00Z') }));
+    expect(plan.action).toBe('comeback');
+    expect(plan.weightKg).toBe(85);
+    expect(plan.details.join(' ')).toContain('−15 %');
+  });
+
+  it('remplace une hausse de charge prévue', () => {
+    const top = [session([s(100, 12, 8), s(100, 12, 8)], 1)];
+    expect(planNextLoad(ctx(top)).action).toBe('add_load');
+    const plan = planNextLoad(ctx(top, { now: at(20) }));
+    expect(plan.action).toBe('comeback');
+    expect(plan.weightKg).toBe(90);
+    expect(plan.reps).toBe(12);
+  });
+
+  it('charge trop petite pour −10 % (pas trop gros) : pas de reprise allégée', () => {
+    const kb = [session([s(8, 10, 8)], 1)];
+    const plan = planNextLoad(ctx(kb, { equipment: 'kettlebell', incrementKg: 4, now: at(20) }));
+    expect(plan.action).not.toBe('comeback');
+    expect(plan.weightKg).toBe(8);
+  });
+
+  it('poids du corps : pas concerné', () => {
+    const bw = [session([s(0, 10)], 1)];
+    const plan = planNextLoad(ctx(bw, { bodyweight: true, now: at(25) }));
+    expect(plan.action).toBe('add_reps');
+  });
+
+  it('séance de reprise réussie : retour direct à la charge d’avant la pause', () => {
+    const sessions = [
+      session([s(100, 10, 8), s(100, 10, 8)], 1),
+      session([s(90, 10, 7), s(90, 10, 7)], 15),
+    ];
+    const plan = planNextLoad(ctx(sessions, { now: at(18) }));
+    expect(plan.weightKg).toBe(100);
+    expect(plan.action).toBe('add_load');
+    expect(plan.reason).toContain('Reprise validée');
+  });
+
+  it('séance de reprise ratée : on consolide la charge allégée', () => {
+    const sessions = [session([s(100, 10, 8)], 1), session([s(90, 6, 10)], 15)];
+    const plan = planNextLoad(ctx(sessions, { now: at(18) }));
+    expect(plan.weightKg).toBe(90);
+    expect(plan.action).toBe('hold');
+  });
+
+  it('allègement volontaire sans pause : pas de retour forcé', () => {
+    const sessions = [session([s(100, 10, 8)], 1), session([s(90, 10, 8)], 5)];
+    const plan = planNextLoad(ctx(sessions, { now: at(8) }));
+    expect(plan.weightKg).toBe(90);
+  });
+});

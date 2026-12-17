@@ -101,6 +101,14 @@ initTheme();
 initDisplayDensity();
 initHomeCards();
 initTextSize(); // taille du texte : Dynamic Type (iPhone) ou réglage du profil
+// Comptage anonyme des écrans : module chargé seulement si l'utilisateur l'a activé.
+try {
+  if (localStorage.getItem(STORAGE_KEYS.USAGE_OPT_IN) === '1') {
+    void import('./lib/usage-stats').then((m) => m.startUsageStats());
+  }
+} catch {
+  /* stockage bloqué : pas de comptage */
+}
 
 import { getDeps } from './deps';
 

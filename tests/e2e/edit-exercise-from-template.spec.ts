@@ -9,6 +9,7 @@
  * l'exercice et feuille Historique) ramène à la séance, l'historique est intact.
  */
 import { test, expect, type Page } from '@playwright/test';
+import { clickDemoAndWaitForReload, isIgnorablePageError } from './support/demo';
 
 const BASE = 'http://localhost:3000';
 const NAME = 'Press leg horizontal';
@@ -45,13 +46,14 @@ test('modifier un exercice perso depuis le modèle et la séance, historique gar
   page,
 }) => {
   const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('pageerror', (e) => {
+    if (!isIgnorablePageError(e.message)) errors.push(e.message);
+  });
   page.on('console', (m) => {
     if (/Alpine|CSP|is not defined/i.test(m.text()) && m.type() !== 'log') errors.push(m.text());
   });
   await open(page, '/onboarding');
-  await page.getByRole('button', { name: 'Voir la démo' }).click();
-  await page.waitForURL(`${BASE}/`, { timeout: 15_000 });
+  await clickDemoAndWaitForReload(page);
 
   // Exercice perso : quadriceps seulement.
   await open(page, '/exercices');

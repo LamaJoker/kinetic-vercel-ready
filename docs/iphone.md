@@ -4,6 +4,9 @@ Kinetic n'est pas sur l'App Store. On l'installe soi-même avec son **compte App
 gratuit** et un outil d'installation gratuit, **AltStore** (le plus simple) ou
 **SideStore**.
 
+> Avec un compte Apple Developer payant, Kinetic peut aussi passer par **TestFlight**
+> (plus de re-signature tous les 7 jours) : voir [testflight.md](testflight.md).
+
 ## Ce qu'il faut
 
 - Un iPhone sous iOS 15 ou plus récent.

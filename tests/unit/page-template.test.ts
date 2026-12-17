@@ -38,6 +38,31 @@ describe('page-template : gabarits de pages en fichiers statiques', () => {
     await expect(load()).resolves.toBe('<p>ok</p>');
   });
 
+  it('échec réseau (« Failed to fetch ») : un second essai automatique, pas plus', async () => {
+    vi.useFakeTimers();
+    try {
+      const fetchMock = vi
+        .fn()
+        .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+        .mockResolvedValueOnce(response('<p>ok</p>'));
+      vi.stubGlobal('fetch', fetchMock);
+      const done = pageTemplate('/static/assets/x.txt')();
+      await vi.advanceTimersByTimeAsync(300);
+      await expect(done).resolves.toBe('<p>ok</p>');
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+
+      const down = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'));
+      vi.stubGlobal('fetch', down);
+      const failed = pageTemplate('/static/assets/y.txt')();
+      const check = expect(failed).rejects.toThrow('Failed to fetch');
+      await vi.advanceTimersByTimeAsync(300);
+      await check;
+      expect(down).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('le module généré au build exporte le chargeur du fichier émis', () => {
     const code = pageTemplateModule('import.meta.ROLLUP_FILE_URL_ref1');
     expect(code).toMatch(/import \{ pageTemplate \} from ".*page-template\.ts";/);

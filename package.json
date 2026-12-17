@@ -35,7 +35,8 @@
     "e2e:a11y": "playwright test tests/e2e/a11y.spec.ts",
     "supabase:gen-types": "supabase gen types typescript --project-id $SUPABASE_PROJECT_ID --schema public > packages/adapter-web/src/database.types.ts",
     "prepare": "husky",
-    "size": "pnpm build && node scripts/check-bundle-size.mjs"
+    "size": "pnpm build && node scripts/check-bundle-size.mjs",
+    "size:why": "KINETIC_BUNDLE_WHY=1 pnpm build && node scripts/bundle-why.mjs"
   },
   "engines": {
     "node": ">=20",

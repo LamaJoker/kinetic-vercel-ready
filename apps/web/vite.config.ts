@@ -336,6 +336,7 @@ function stubNativeOnlyCapacitorWeb(): Plugin {
 export const LAZY_CORE_MODULES = [
   'domain/glossary.domain', // glossaire (page Glossaire, bulles ⓘ)
   'domain/app-map.domain', // plan de l'app (page Tout Kinetic, /explorer)
+  'domain/goal-guide.domain', // objectif principal : repères (Profil, Programme, Programmes)
   'domain/exercise-cues.domain', // consignes d'exécution (Séances)
   // programmes 5/3/1, etc. (page Programmes). Ses appels au niveau du module sont
   // annotés @__PURE__ : sinon Rollup le croit à effets de bord et l'importe partout.
@@ -380,6 +381,10 @@ export const LAZY_CORE_MODULES = [
  * (module → module hôte) : pas de lot de plus à nommer dans le JS de démarrage.
  */
 export const LAZY_CORE_COMPANIONS: Record<string, string> = {
+  // « Une idée / un souci ? » et comptage anonyme des écrans (Profil) — avec les repères d'objectif
+  'domain/feedback.domain': 'domain/goal-guide.domain',
+  // séries par muscle et par semaine, plage visée (Progression › Volume) — avec la carte
+  'domain/weekly-volume.domain': 'domain/muscle-map.domain',
   // textes, étiquettes et lexique interdit du coach — avec son moteur
   'domain/coach-text.domain': 'domain/coach.domain',
   // exercices de mes modèles en tête (Records, Progression, Séances) — avec l'historique
@@ -445,6 +450,36 @@ const APP_VERSION = (
   JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'utf8')) as { version: string }
 ).version;
 
+/**
+ * `pnpm size:why` (KINETIC_BUNDLE_WHY=1) : poids de chaque fichier source dans les lots JS,
+ * écrit dans dist/bundle-why.json puis lu par scripts/bundle-why.mjs. Inactif sinon.
+ * Tailles « rendues » par Rollup (minifiées, avant gzip) : le script les ramène au gzip
+ * de leur lot au prorata.
+ */
+function bundleWhyReport(): Plugin {
+  return {
+    name: 'kinetic-bundle-why',
+    apply: 'build',
+    generateBundle(_options, bundle) {
+      if (process.env['KINETIC_BUNDLE_WHY'] !== '1') return;
+      const chunks: { file: string; code: number; modules: Record<string, number> }[] = [];
+      for (const item of Object.values(bundle)) {
+        if (item.type !== 'chunk') continue;
+        const modules: Record<string, number> = {};
+        for (const [id, info] of Object.entries(item.modules)) {
+          if (info.renderedLength > 0) modules[id] = info.renderedLength;
+        }
+        chunks.push({ file: item.fileName, code: item.code.length, modules });
+      }
+      this.emitFile({
+        type: 'asset',
+        fileName: 'bundle-why.json',
+        source: JSON.stringify(chunks),
+      });
+    },
+  };
+}
+
 export default defineConfig({
   define: {
     'import.meta.env.VITE_APP_VERSION': JSON.stringify(APP_VERSION),
@@ -454,6 +489,7 @@ export default defineConfig({
     stubUnusedSupabaseAuth(),
     stubNativeOnlyCapacitorWeb(),
     injectSwVersion(),
+    bundleWhyReport(),
   ],
 
   resolve: {

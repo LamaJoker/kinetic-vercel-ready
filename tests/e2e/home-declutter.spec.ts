@@ -10,6 +10,7 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { clickDemoAndWaitForReload, isIgnorablePageError } from './support/demo';
 
 const BASE = 'http://localhost:3000';
 
@@ -28,9 +29,7 @@ async function waitForApp(page: Page): Promise<void> {
 async function openDemo(page: Page): Promise<string[]> {
   const errors: string[] = [];
   page.on('pageerror', (e) => {
-    // WebKit signale ainsi une requête annulée par une navigation (catalogue d'exercices
-    // préchargé, puis rechargement de la page) ; même filtre que coach-adapt.spec.ts.
-    if (!/due to access control checks/.test(e.message)) errors.push(e.message);
+    if (!isIgnorablePageError(e.message)) errors.push(e.message);
   });
   page.on('console', (m) => {
     if (/Alpine|CSP|is not defined/i.test(m.text()) && m.type() !== 'log') errors.push(m.text());
@@ -38,11 +37,7 @@ async function openDemo(page: Page): Promise<string[]> {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(`${BASE}/onboarding`);
   await waitForApp(page);
-  await Promise.all([
-    page.waitForEvent('load', { timeout: 15_000 }),
-    page.getByRole('button', { name: 'Voir la démo' }).click(),
-  ]);
-  await page.waitForURL(`${BASE}/`, { timeout: 15_000 });
+  await clickDemoAndWaitForReload(page);
   await waitForApp(page);
   return errors;
 }

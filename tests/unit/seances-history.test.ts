@@ -160,6 +160,27 @@ describe('historique complet', () => {
     expect(p.sessionTypeLabel({ ...p.sessions[0]!, id: 'hors-liste' })).toBe('Push A');
   });
 
+  it('page quittée avant la fin du chargement : ni minuteur ni $watch branchés après coup', async () => {
+    const setInterval = vi.fn(() => 1);
+    vi.stubGlobal('window', {
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+      setInterval,
+      clearInterval: vi.fn(),
+    });
+    vi.stubGlobal('sessionStorage', { getItem: () => null, removeItem: vi.fn() });
+    const p = seances();
+    const watch = vi.fn();
+    (p as unknown as { $watch: typeof watch }).$watch = watch;
+    const loading = p.init();
+    p.destroy(); // l'utilisateur change d'écran pendant le chargement
+    await loading;
+    expect(setInterval).not.toHaveBeenCalled();
+    expect(watch).not.toHaveBeenCalled();
+    expect(p.tickHandle).toBeNull();
+  });
+
   it('choix relus à l’ouverture ; la suite se charge en approchant du bas', async () => {
     ls.set(STORAGE_KEYS.HISTORY_PREFS, JSON.stringify({ filter: 't:push', group: 'template' }));
     const on = { addEventListener: vi.fn(), removeEventListener: vi.fn() };

@@ -822,6 +822,15 @@ button.k-row:active {
   .k-pill-accent {
     @apply inline-flex h-9 flex-shrink-0 items-center justify-center gap-1.5 rounded-full bg-kinetic-neon px-4 text-sm font-semibold text-kinetic-on-accent transition active:scale-95 active:brightness-90 disabled:cursor-not-allowed disabled:opacity-40;
   }
+  /* Interrupteur iOS : <input type="checkbox" class="peer sr-only"> puis
+     <span class="k-switch" aria-hidden="true">, dans un <label>. */
+  .k-switch {
+    @apply relative flex-shrink-0 w-[51px] h-[31px] rounded-full bg-kinetic-raised transition-colors duration-200 peer-checked:bg-kinetic-teal peer-focus-visible:ring-2 peer-focus-visible:ring-kinetic-neon peer-disabled:opacity-40 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:w-[27px] after:h-[27px] after:rounded-full after:bg-white after:shadow-md after:transition-transform after:duration-200 peer-checked:after:translate-x-5;
+  }
+  /* Pastille « Conseillé pour ton objectif » (Programme, Programmes) */
+  .k-goal-badge {
+    @apply inline-flex w-fit items-center rounded-full bg-kinetic-teal/15 px-2 py-0.5 text-[11px] font-semibold text-kinetic-teal;
+  }
   /* Lien-texte d'action (couleur d'accent, sans fond) */
   .k-link {
     @apply inline-flex items-center gap-1 py-1 text-base font-medium text-kinetic-neon active:opacity-60;

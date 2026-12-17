@@ -58,6 +58,13 @@ Seuils (gzip) : JS initial ≤ 130 KiB (ce que paie chaque ouverture de l'app), 
 (`.txt`) ≤ 120 KiB, CSS ≤ 30 KiB, tout `dist` ≤ 3 MiB. Le script affiche aussi les
 10 plus gros fichiers JS : c'est par eux qu'il faut commencer quand un seuil approche.
 
+`pnpm size:why` va plus loin : il classe les **fichiers sources** par poids gzip estimé
+(plugin `bundleWhyReport` de `apps/web/vite.config.ts`, actif seulement avec
+`KINETIC_BUNDLE_WHY=1`, puis `scripts/bundle-why.mjs`). Décembre 2026 : en tête,
+`seances.page.ts` (~22 KiB), Alpine CSP (~20), la bibliothèque de mobilité (~19, chargée
+seulement sur /mobilite), `mobility.page.ts` (~13). Aucun module n'est dupliqué entre lots.
+Interrupteurs : classe `.k-switch` (styles.css) plutôt que la longue liste d'utilitaires.
+
 Novembre 2026, le total était plein (349,7 / 350). Économies réelles, sans changement
 visible, plutôt que relever le seuil :
 

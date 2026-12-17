@@ -10,6 +10,9 @@
  * page HTML servie à sa place (repli SPA sur un fichier disparu après un
  * déploiement) — le routeur affiche alors son message « Impossible de charger ».
  */
+/** Attente avant le second essai d'un téléchargement échoué (réseau). */
+export const RETRY_DELAY_MS = 300;
+
 export function pageTemplate(url: string): () => Promise<string> {
   // Promesse gardée : un préchargement (page d'arrivée, main.ts) et l'affichage
   // qui suit partagent le même téléchargement. Oubliée en cas d'échec (réessai).
@@ -17,7 +20,15 @@ export function pageTemplate(url: string): () => Promise<string> {
   return () => {
     if (pending) return pending;
     pending = (async () => {
-      const resp = await fetch(url);
+      let resp: Response;
+      try {
+        resp = await fetch(url);
+      } catch {
+        // Échec réseau ponctuel (service worker qui s'active au premier lancement,
+        // réseau qui bascule) : un second essai, sinon le message « Impossible de charger ».
+        await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
+        resp = await fetch(url);
+      }
       const type = resp.headers.get('content-type') ?? '';
       if (!resp.ok || type.includes('text/html')) {
         throw new Error(`[page-template] ${url} : ${resp.status} ${type}`);

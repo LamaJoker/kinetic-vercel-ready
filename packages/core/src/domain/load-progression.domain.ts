@@ -9,6 +9,8 @@
  * l'historique est plus lourd. Hors décharge, jamais moins de 90 % de la dernière
  * charge de travail. Exercice présent dans plusieurs modèles : historique du modèle
  * en cours dès qu'il en a un (jamais léger contre lourd), sinon toutes les séances.
+ * Reprise : 10 jours sans l'exercice → −10 % (28 jours → −15 %), puis retour à la
+ * charge d'avant dès la séance de reprise réussie.
  *
  * Sources : Helms, Morgan, Valdez — Muscle & Strength Pyramid (2019) ;
  * Schoenfeld — Science & Development of Muscle Hypertrophy (2020) ; charte RPE RTS
@@ -61,6 +63,11 @@ export interface ProgressionContext {
    * quand il en a au moins une (jamais léger contre lourd) ; sinon toutes.
    */
   typeKey?: string | undefined;
+  /**
+   * Maintenant (ms ou ISO) : active la règle de reprise après une pause. Absent :
+   * aucune règle liée au temps écoulé (tests, appels purs).
+   */
+  now?: number | string | undefined;
 }
 
 export type LoadAction =
@@ -70,7 +77,8 @@ export type LoadAction =
   | 'add_load'
   | 'jump_load'
   | 'hold'
-  | 'deload';
+  | 'deload'
+  | 'comeback';
 
 export interface LoadPlan {
   weightKg: number;
@@ -144,6 +152,9 @@ const JUMP_CAP = 1.2;
 const DELOAD_MIN_RATIO = 0.8;
 /** RPE jusqu'à laquelle on monte la charge en haut de fourchette (au moins 9). */
 const ADD_LOAD_MAX_RPE = 9;
+/** Reprise : à partir de 10 jours sans l'exercice, −10 % ; à partir de 28 jours, −15 %. */
+export const COMEBACK_MIN_DAYS = 10;
+export const COMEBACK_LONG_DAYS = 28;
 const MONTHS = [
   'janv.',
   'févr.',
@@ -418,7 +429,77 @@ export function planNextLoad(ctx: ProgressionContext): LoadPlan {
   // 8. Garde-fou : jamais sous 90 % de la référence (hors décharge).
   const floor = refKg * FLOOR_RATIO;
   if (out.weightKg < floor) out.weightKg = clean(Math.ceil(floor / step - 1e-9) * step);
-  return out;
+
+  // 10-11. Reprise après une pause (module : comebackPlan).
+  return comebackPlan(ctx, { all, ref, prev, range, refKg, step, out, details, plan }) ?? out;
+}
+
+interface ComebackInput {
+  all: Ref[];
+  ref: Ref;
+  prev: Ref | undefined;
+  range: RepRange;
+  refKg: number;
+  step: number;
+  out: LoadPlan;
+  details: string[];
+  plan: (weightKg: number, reps: number, action: LoadAction, reason: string) => LoadPlan;
+}
+
+/**
+ * Reprise après une pause : la force baisse peu en 2 à 4 semaines, mais tendons et
+ * coordination ont besoin d'une séance ou deux. On repart plus léger (règle 10), puis
+ * on revient à la charge d'avant dès la séance de reprise réussie (règle 11).
+ * Null : aucune des deux ne s'applique.
+ */
+function comebackPlan(ctx: ProgressionContext, c: ComebackInput): LoadPlan | null {
+  const { all, ref, prev, range, refKg, step, out, details, plan } = c;
+  const head = ref.head;
+  // 10. Plus léger après 10 jours sans l'exercice.
+  const last = all.at(-1) ?? ref;
+  const days = daysBetween(last.session.startedAt, ctx.now);
+  if (days !== null && days >= COMEBACK_MIN_DAYS) {
+    const cut = days >= COMEBACK_LONG_DAYS ? 0.15 : 0.1;
+    let w = roundStep(refKg * (1 - cut), step);
+    if (w >= refKg) w = refKg - step;
+    if (w > 0 && w >= refKg * DELOAD_MIN_RATIO - 1e-9 && w < out.weightKg) {
+      const reps = Math.max(range.min, Math.min(head.reps, range.max));
+      details.length = 0;
+      details.push(
+        `Dernière fois il y a ${days} jours : −${Math.round(cut * 100)} % pour reprendre en douceur.`,
+        'Si ça passe bien, on revient à ta charge d’avant dès la prochaine séance.',
+      );
+      return plan(w, reps, 'comeback', `Reprise après ${days} jours : on repart à ${kg(w)} kg.`);
+    }
+  }
+
+  // 11. Séance de reprise réussie : retour direct à la charge d'avant la pause.
+  if (prev && out.weightKg < prev.head.weightKg && !failed(ref, range)) {
+    const gap = daysBetween(prev.session.startedAt, ref.session.startedAt);
+    const sincePrev = daysBetween(ref.session.startedAt, ctx.now);
+    if (
+      gap !== null &&
+      gap >= COMEBACK_MIN_DAYS &&
+      (sincePrev === null || sincePrev < COMEBACK_MIN_DAYS) &&
+      refKg >= prev.head.weightKg * (1 - 0.15) - 1e-9
+    ) {
+      const back = prev.head.weightKg;
+      details.push(
+        `Reprise réussie à ${kg(refKg)} kg : retour à ta charge d’avant la pause (${kg(back)} kg).`,
+      );
+      return plan(back, range.min, 'add_load', `Reprise validée : retour à ${kg(back)} kg.`);
+    }
+  }
+  return null;
+}
+
+/** Jours entiers entre deux instants (null si l'un est absent ou invalide, ou négatif). */
+function daysBetween(from: string, to: number | string | undefined): number | null {
+  if (to === undefined) return null;
+  const a = Date.parse(from);
+  const b = typeof to === 'number' ? to : Date.parse(to);
+  if (!Number.isFinite(a) || !Number.isFinite(b) || b < a) return null;
+  return Math.floor((b - a) / DAY_MS);
 }
 
 /**

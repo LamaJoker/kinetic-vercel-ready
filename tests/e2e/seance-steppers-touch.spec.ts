@@ -14,6 +14,7 @@
  *   4. appui maintenu : répétition (le RPE aussi, comme la charge).
  */
 import { test, expect, type Page, type Locator } from '@playwright/test';
+import { clickDemoAndWaitForReload, isIgnorablePageError } from './support/demo';
 
 const BASE = 'http://localhost:3000';
 
@@ -34,9 +35,7 @@ async function waitForApp(page: Page): Promise<void> {
 async function openCurrentSession(page: Page): Promise<string[]> {
   const errors: string[] = [];
   page.on('pageerror', (e) => {
-    // WebKit signale ainsi une requête annulée par une navigation (catalogue
-    // d'exercices préchargé) : sans rapport avec les gestes testés ici.
-    if (!/due to access control checks/.test(e.message)) errors.push(e.message);
+    if (!isIgnorablePageError(e.message)) errors.push(e.message);
   });
   // Bannière « Installer Kinetic » (Safari iOS) écartée : elle recouvre le bas de l'écran.
   await page.addInitScript(() => {
@@ -48,8 +47,7 @@ async function openCurrentSession(page: Page): Promise<string[]> {
   });
   await page.goto(`${BASE}/onboarding`);
   await waitForApp(page);
-  await page.getByRole('button', { name: 'Voir la démo' }).click();
-  await page.waitForURL(`${BASE}/`, { timeout: 15_000 });
+  await clickDemoAndWaitForReload(page);
   await page.goto(`${BASE}/seances`);
   await waitForApp(page);
   await page.getByRole('button', { name: /Reprendre la dernière séance/ }).click();

@@ -7,6 +7,7 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { clickDemoAndWaitForReload, isIgnorablePageError } from './support/demo';
 
 const BASE = 'http://localhost:3000';
 
@@ -25,8 +26,7 @@ async function waitForApp(page: Page): Promise<void> {
 async function openAddSheet(page: Page): Promise<void> {
   await page.goto(`${BASE}/onboarding`);
   await waitForApp(page);
-  await page.getByRole('button', { name: 'Voir la démo' }).click();
-  await page.waitForURL(`${BASE}/`, { timeout: 15_000 });
+  await clickDemoAndWaitForReload(page);
   await page.goto(`${BASE}/nutrition`);
   await waitForApp(page);
   await page.getByRole('button', { name: 'Ajouter un aliment au repas Matin' }).click();
@@ -44,7 +44,9 @@ async function choosePainComplet(page: Page): Promise<void> {
 test.describe('Nutrition — portions usuelles', () => {
   test('pain complet : 1 tranche proposée, + → 2 tranches, ajouté au journal', async ({ page }) => {
     const errors: string[] = [];
-    page.on('pageerror', (err) => errors.push(err.message));
+    page.on('pageerror', (err) => {
+      if (!isIgnorablePageError(err.message)) errors.push(err.message);
+    });
     page.on('console', (msg) => {
       if (/Alpine (Expression )?(Error|Warning)|CSP/i.test(msg.text())) errors.push(msg.text());
     });

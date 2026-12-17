@@ -1,0 +1,159 @@
+name: TestFlight
+
+# Envoi de l'app iPhone sur TestFlight (compte Apple Developer PAYANT nécessaire).
+# Lancement à la main seulement (Actions › TestFlight › Run workflow) : une tâche Mac
+# de plus à chaque envoi se disputerait les machines avec « Applications ».
+#
+# Sans les secrets ci-dessous, rien n'est construit : la tâche « Secrets Apple »
+# l'indique et s'arrête en succès. Guide pas à pas : docs/testflight.md.
+#   APPLE_TEAM_ID              identifiant d'équipe (10 caractères)
+#   ASC_KEY_ID                 clé API App Store Connect (rôle Admin ou App Manager)
+#   ASC_ISSUER_ID              « Issuer ID » de cette clé
+#   ASC_KEY_P8_BASE64          fichier AuthKey_XXXX.p8 encodé en base64
+# Signature gérée par Apple (cloud signing) : ni certificat ni profil à exporter.
+on:
+  workflow_dispatch:
+
+env:
+  NODE_VERSION: '22'
+  PNPM_VERSION: '9.15.9'
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    name: Secrets Apple
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - name: Check secrets
+        id: check
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          KEY_P8: ${{ secrets.ASC_KEY_P8_BASE64 }}
+        run: |
+          missing=""
+          [ -n "$TEAM" ] || missing="$missing APPLE_TEAM_ID"
+          [ -n "$KEY_ID" ] || missing="$missing ASC_KEY_ID"
+          [ -n "$ISSUER" ] || missing="$missing ASC_ISSUER_ID"
+          [ -n "$KEY_P8" ] || missing="$missing ASC_KEY_P8_BASE64"
+          if [ -n "$missing" ]; then
+            echo "::notice::TestFlight non configuré, secrets manquants :$missing (voir docs/testflight.md)"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  testflight:
+    name: Envoi TestFlight
+    needs: secrets
+    if: needs.secrets.outputs.ready == 'true' && github.repository == 'LamaJoker/kinetic-vercel-ready'
+    runs-on: macos-15-intel
+    concurrency:
+      group: macos-runner-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read app version
+        id: version
+        run: |
+          v=$(node -p "require('./apps/web/package.json').version")
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          # Numéro de build croissant à chaque essai (TestFlight refuse un numéro déjà envoyé).
+          echo "build=$(node -p "'$v'.split('.').map(Number).reduce((a, n) => a * 100 + n, 0)").${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+
+      - uses: pnpm/action-setup@v6
+        with: { version: '${{ env.PNPM_VERSION }}' }
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '${{ env.NODE_VERSION }}'
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build packages
+        run: |
+          pnpm --filter @kinetic/core build
+          pnpm --filter @kinetic/adapters-web build
+
+      - name: Build web app
+        run: pnpm --filter @kinetic/web build
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_PUBLIC_SITE_URL: ${{ secrets.VITE_PUBLIC_SITE_URL || vars.VITE_PUBLIC_SITE_URL || '' }}
+          VITE_APP_VERSION: ${{ steps.version.outputs.version }}
+
+      - name: Sync Capacitor
+        working-directory: apps/web
+        run: pnpm exec cap sync ios
+
+      # Clé API écrite hors du dépôt, effacée en fin de tâche (étape « Clean up »).
+      - name: App Store Connect key
+        env:
+          KEY_P8: ${{ secrets.ASC_KEY_P8_BASE64 }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/asc"
+          printf '%s' "$KEY_P8" | base64 --decode > "$RUNNER_TEMP/asc/AuthKey.p8"
+          chmod 600 "$RUNNER_TEMP/asc/AuthKey.p8"
+
+      - name: Archive
+        working-directory: apps/web/ios/App
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          xcodebuild archive \
+            -project App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Kinetic.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey.p8" \
+            -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER" \
+            DEVELOPMENT_TEAM="$TEAM" \
+            CODE_SIGN_STYLE=Automatic \
+            MARKETING_VERSION=${{ steps.version.outputs.version }} \
+            CURRENT_PROJECT_VERSION=${{ steps.version.outputs.build }} > archive.log 2>&1 \
+            || { grep -E "error:|ARCHIVE FAILED" archive.log | head -60; tail -40 archive.log; exit 1; }
+          tail -5 archive.log
+
+      - name: Upload to TestFlight
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$TEAM</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          EOF
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Kinetic.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey.p8" \
+            -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER"
+          echo "::notice::Version ${{ steps.version.outputs.version }} (build ${{ steps.version.outputs.build }}) envoyée : disponible dans TestFlight après le traitement d'Apple (10 à 30 min)."
+
+      - name: Clean up
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/asc"

@@ -7,6 +7,7 @@
  * /seances (dépliée) ; un lien vers une séance inconnue ne casse rien.
  */
 import { test, expect, type Page } from '@playwright/test';
+import { clickDemoAndWaitForReload, isIgnorablePageError } from './support/demo';
 
 const BASE = 'http://localhost:3000';
 
@@ -24,23 +25,14 @@ async function waitForApp(page: Page): Promise<void> {
 async function loadDemo(page: Page): Promise<string[]> {
   const errors: string[] = [];
   page.on('pageerror', (e) => {
-    // WebKit signale ainsi une requête annulée par une navigation (catalogue d'exercices
-    // préchargé, puis rechargement de la page) ; même filtre que coach-adapt.spec.ts.
-    if (!/due to access control checks/.test(e.message)) errors.push(e.message);
+    if (!isIgnorablePageError(e.message)) errors.push(e.message);
   });
   page.on('console', (m) => {
     if (/Alpine|CSP|is not defined/i.test(m.text()) && m.type() !== 'log') errors.push(m.text());
   });
   await page.goto(`${BASE}/onboarding`);
   await waitForApp(page);
-  // La démo écrite, l'app recharge la page (`location.replace('/')`, après fermeture des
-  // bases) : attendre ce chargement, sinon le `goto` suivant peut être interrompu par lui
-  // (vu sous WebKit).
-  await Promise.all([
-    page.waitForEvent('load', { timeout: 15_000 }),
-    page.getByRole('button', { name: 'Voir la démo' }).click(),
-  ]);
-  await page.waitForURL(`${BASE}/`, { timeout: 15_000 });
+  await clickDemoAndWaitForReload(page);
   return errors;
 }
 

@@ -18,6 +18,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.49.0',
+    date: '2026-12-17',
+    items: [
+      'Nouveau : « Séries par muscle » (Progression › Volume) compare tes séries de la semaine à la plage de ton objectif.',
+      'Ton objectif se change dans Profil ; après une pause de 10 jours, les charges proposées repartent 10 % plus bas.',
+      '« Une idée, un souci ? » dans Profil : envoie ton retour par SMS ou mail. Et 4 schémas d’exercices de plus.',
+    ],
+  },
+  {
     version: '9.48.0',
     date: '2026-12-16',
     items: [

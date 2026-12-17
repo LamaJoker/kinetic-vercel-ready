@@ -1,6 +1,7 @@
 import {
   PROGRAMS_CATALOG,
   findProgram,
+  programFitsGoal,
   resolveProgramSession,
   STORAGE_KEYS,
   type LiftKey,
@@ -25,10 +26,22 @@ export function programsPage() {
     selectedProgram: null as ProgramCatalogEntry | null,
     oneRms: {} as OneRepMaxes,
     currentWeekIndex: 0,
+    /** Objectif du profil : programmes adaptés marqués « Conseillé pour ton objectif ». */
+    userGoal: null as string | null,
+
+    fitsGoal(p: ProgramCatalogEntry): boolean {
+      return programFitsGoal(p.goal, this.userGoal);
+    },
 
     async init(): Promise<void> {
       try {
         const deps = await getDeps();
+        void deps.storage
+          .get<{ goal?: string }>(STORAGE_KEYS.USER_PROFILE)
+          .then((profile) => {
+            this.userGoal = profile?.goal ?? null;
+          })
+          .catch(() => undefined);
         const saved = await deps.storage.get<OneRepMaxes>(STORAGE_KEYS.PROGRAM_ONE_RMS);
         if (saved && typeof saved === 'object') this.oneRms = saved;
         const active = await deps.storage.get<{ id: string; weekIndex: number }>(

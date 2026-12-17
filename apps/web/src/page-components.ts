@@ -42,14 +42,19 @@ export const PAGE_COMPONENTS: Record<string, () => Promise<ComponentMap>> = {
   './pages/program.html': () =>
     import('./pages/program.page').then((m) => ({ program: m.program })),
   './pages/profile.html': () =>
-    Promise.all([import('./pages/profile.page'), import('./components/native-extras')]).then(
-      ([m, n]) => ({
-        profile: m.profile,
-        friendsSharing: m.friendsSharing,
-        appShortcuts: n.appShortcuts,
-        appIconPicker: n.appIconPicker,
-      }),
-    ),
+    Promise.all([
+      import('./pages/profile.page'),
+      import('./components/native-extras'),
+      import('./components/goal-card'),
+      import('./components/feedback-card'),
+    ]).then(([m, n, g, f]) => ({
+      profile: m.profile,
+      friendsSharing: m.friendsSharing,
+      goalCard: g.goalCard,
+      feedbackCard: f.feedbackCard,
+      appShortcuts: n.appShortcuts,
+      appIconPicker: n.appIconPicker,
+    })),
   './pages/auth-callback.html': () =>
     import('./pages/auth-callback.page').then((m) => ({ authCallback: m.authCallback })),
   './pages/bodyweight.html': () =>

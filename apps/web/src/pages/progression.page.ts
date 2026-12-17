@@ -3,14 +3,9 @@ import { createDerivedCache, localDayKey } from '../lib/derived-cache';
 import { rawOf } from '../lib/reactive-raw';
 import {
   STORAGE_KEYS,
-  defaultRecapPeriod,
-  isoLocalDay,
-  muscleOptionLabel,
-  recapLabel,
-  recapOf,
-} from '@kinetic/core';
-import { getDeps } from '../deps';
-import {
+  WEEKLY_VOLUME_DAYS,
+  buildMuscleMap,
+  weeklyVolumeReport,
   detectPlateau,
   dismissPlateau,
   isLowerBodyLift,
@@ -58,7 +53,15 @@ import {
   entrySetsOf,
   exerciseHistory,
   historyDateLabel,
+  type VolumeZone,
+  type WeeklyVolumeReport,
+  defaultRecapPeriod,
+  isoLocalDay,
+  muscleOptionLabel,
+  recapLabel,
+  recapOf,
 } from '@kinetic/core';
+import { getDeps } from '../deps';
 import type { Exercise, WorkoutSession, WorkoutTemplate } from '../lib/training/types';
 import { loadExercises, loadSessions, loadTemplates } from '../lib/training/storage';
 import { estimateE1rmKg } from '../lib/training/rpe';
@@ -128,6 +131,8 @@ export function progression() {
     sessionPrefs: readSessionPrefs(),
     /** Carte des muscles chargée (import() au premier affichage de l'onglet). */
     muscleMapReady: false,
+    /** Objectif du profil : plage de séries visée par muscle (Volume › Séries par muscle). */
+    userGoal: null as string | null,
     /** « Mes objectifs » (composant strengthGoals, chargé à la demande). */
     goalsReady: false,
     /** Alertes de plateau masquées (exercice → fin du masquage). */
@@ -156,6 +161,10 @@ export function progression() {
       }
       try {
         const deps = await getDeps();
+        const profile = await deps.storage
+          .get<{ goal?: string }>(STORAGE_KEYS.USER_PROFILE)
+          .catch(() => null);
+        this.userGoal = profile?.goal ?? null;
         this.exercises = await loadExercises(deps.storage);
         this.templates = await loadTemplates(deps.storage).catch(() => []);
         this.templateIds = templateExerciseIds(this.templates);
@@ -234,6 +243,31 @@ export function progression() {
       return derived.get(name, [sessions, exercises, localDayKey()], () =>
         compute(sessions, exercises),
       );
+    },
+
+    /** Séries par muscle et par semaine (14 jours) face à la plage visée de l'objectif. */
+    get volumeReport(): WeeklyVolumeReport {
+      return this._derive(`volume:${this.userGoal ?? ''}`, (sessions, exercises) => {
+        const muscles = new Map(exercises.map((e) => [e.id, e.muscles ?? []]));
+        const map = buildMuscleMap({
+          sessions,
+          musclesOf: (id) => muscles.get(id) ?? [],
+          days: WEEKLY_VOLUME_DAYS,
+        });
+        return weeklyVolumeReport(map, this.userGoal);
+      });
+    },
+
+    volumeBarClass(zone: VolumeZone): string {
+      return zone === 'ok'
+        ? 'bg-kinetic-teal'
+        : zone === 'high'
+          ? 'bg-kinetic-gold'
+          : 'bg-kinetic-electric';
+    },
+
+    volumeZoneLabel(zone: VolumeZone): string {
+      return { none: 'Rien', low: 'En dessous', ok: 'Dans la plage', high: 'Au-dessus' }[zone];
     },
 
     _analyticsSets(): AnalyticsSet[] {

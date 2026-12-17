@@ -653,6 +653,58 @@
 
   <!-- ─── Onglet VOLUME ─────────────────────────────────────── -->
   <div x-show="totalSessions > 0 && activeTab === 'volume'" x-transition.opacity.duration.200ms>
+    <!-- Séries par muscle et par semaine face à la plage visée (weekly-volume.domain) -->
+    <section class="k-card mb-3" aria-labelledby="vol-muscles-title" data-volume-muscles>
+      <h2 id="vol-muscles-title" class="k-card-title">Séries par muscle</h2>
+      <p class="text-xs text-gray-500 mt-0.5" x-text="$num.loc(volumeReport.targetLabel)"></p>
+      <template x-if="!volumeReport.hasData">
+        <p class="text-sm text-gray-500 py-4">
+          Aucune séance ces 2 dernières semaines : les repères reviennent avec ta prochaine.
+        </p>
+      </template>
+      <template x-if="volumeReport.hasData">
+        <div>
+          <p class="text-sm text-white mt-3" x-text="volumeReport.summary"></p>
+          <ul class="mt-2 divide-y divide-white/5">
+            <template x-for="row in volumeReport.rows" :key="row.key">
+              <li class="py-2.5" :data-volume-row="row.key" :data-zone="row.zone">
+                <div class="flex items-baseline justify-between gap-3">
+                  <span class="text-sm font-medium text-white" x-text="row.label"></span>
+                  <span class="text-xs text-gray-400 tabular-nums">
+                    <span
+                      class="font-semibold text-white"
+                      x-text="$num.loc(row.setsPerWeek)"
+                    ></span>
+                    / sem ·
+                    <span x-text="volumeZoneLabel(row.zone)"></span>
+                  </span>
+                </div>
+                <div class="relative mt-1.5 h-2 rounded-full bg-white/10" aria-hidden="true">
+                  <div
+                    class="absolute inset-y-0 rounded-full bg-kinetic-teal/25"
+                    :style="'left: ' + row.bandStartPct + '%; width: ' + (row.bandEndPct - row.bandStartPct) + '%'"
+                  ></div>
+                  <div
+                    class="absolute inset-y-0 left-0 rounded-full"
+                    :class="volumeBarClass(row.zone)"
+                    :style="'width: ' + row.fillPct + '%'"
+                  ></div>
+                </div>
+                <template x-if="row.zone !== 'ok'">
+                  <p class="mt-1 text-xs text-gray-500 leading-snug" x-text="row.advice"></p>
+                </template>
+              </li>
+            </template>
+          </ul>
+          <p class="mt-3 text-[11px] text-gray-500 leading-snug">
+            Moyenne des 14 derniers jours. Une série compte pour le muscle principal de l'exercice,
+            ½ pour les secondaires. Bande verte : plage visée pour ton objectif (Schoenfeld 2017,
+            Pelland 2024).
+          </p>
+        </div>
+      </template>
+    </section>
+
     <div class="k-card">
       <div class="min-w-0">
         <h2 class="k-card-title">Tonnage hebdomadaire</h2>

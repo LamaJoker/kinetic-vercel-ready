@@ -1,4 +1,4 @@
-﻿import { STORAGE_KEYS, PRESET_SPLITS } from '@kinetic/core';
+﻿import { STORAGE_KEYS, PRESET_SPLITS, splitRankForGoal } from '@kinetic/core';
 import { getDeps } from '../deps';
 import { navigate } from '../router';
 import { loadWeekPlan } from '../lib/lazy-component';
@@ -120,6 +120,15 @@ export function program() {
     planTodayName: undefined as string | null | undefined,
     /** Séances faites / prévues selon le planning (remplace les jours cochés). */
     planWeek: null as { doneCount: number; total: number } | null,
+
+    /** Objectif du profil (lose_fat, gain_muscle…) : découpages conseillés marqués. */
+    userGoal: null as string | null,
+
+    /** « Conseillé pour ton objectif » sur les 2 découpages les mieux adaptés, sinon ''. */
+    splitBadge(type: string): string {
+      const rank = splitRankForGoal(type as Parameters<typeof splitRankForGoal>[0], this.userGoal);
+      return rank >= 0 && rank <= 1 ? 'Conseillé pour ton objectif' : '';
+    },
 
     availableSplits: [
       {
@@ -243,14 +252,16 @@ export function program() {
       try {
         const deps = await getDeps();
         // Lectures parallèles : 4 round-trips IDB → 1 batch
-        const [stored, completed, todo, genCount] = await Promise.all([
+        const [stored, completed, todo, genCount, profile] = await Promise.all([
           deps.storage.get<ActiveProgram>(STORAGE_KEYS.PROGRAM_ACTIVE),
           deps.storage.get<number[]>(STORAGE_KEYS.PROGRAM_COMPLETED_DAYS(this.weekKey())),
           deps.storage.get<Record<string, boolean>>(
             STORAGE_KEYS.PROGRAM_TODO_STATUS(this.todayKey()),
           ),
           deps.storage.get<number>(STORAGE_KEYS.PROGRAM_GENERATED_COUNT),
+          deps.storage.get<{ goal?: string }>(STORAGE_KEYS.USER_PROFILE).catch(() => null),
         ]);
+        this.userGoal = profile?.goal ?? null;
         if (stored) this.activeProgram = stored;
         if (completed) this.completedDayIds = completed;
         if (todo) this.todoStatus = todo;

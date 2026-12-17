@@ -15,6 +15,7 @@
 import { test, expect, type Page, type ConsoleMessage } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { clickDemoAndWaitForReload } from './support/demo';
 
 const BASE = 'http://localhost:3000';
 const routerSource = readFileSync(resolve(__dirname, '../../apps/web/src/router.ts'), 'utf8');
@@ -108,8 +109,7 @@ test.describe('Toutes les pages — avec données de démo', () => {
 
   test('chaque page s affiche correctement', async ({ page }) => {
     await goto(page, '/onboarding', false);
-    await page.getByRole('button', { name: 'Voir la démo' }).click();
-    await page.waitForURL(`${BASE}/`, { timeout: 15_000 });
+    await clickDemoAndWaitForReload(page);
     await waitForApp(page);
 
     for (const path of ROUTES.filter((r) => !SKIP.has(r) && r !== '/onboarding')) {
@@ -196,8 +196,7 @@ test.describe('Parcours fonctionnels', () => {
 
   test('nutrition : les barres de macros ont une largeur calculée', async ({ page }) => {
     await goto(page, '/onboarding', false);
-    await page.getByRole('button', { name: 'Voir la démo' }).click();
-    await page.waitForURL(`${BASE}/`, { timeout: 15_000 });
+    await clickDemoAndWaitForReload(page);
     await page.goto(`${BASE}/nutrition`);
     await waitForApp(page);
     const bars = page.locator('#app-outlet [role="progressbar"] > div');

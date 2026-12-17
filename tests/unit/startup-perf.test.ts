@@ -110,8 +110,11 @@ describe('pageTemplate : préchargement partagé', () => {
   });
 
   it('échec : la demande suivante réessaie', async () => {
+    vi.useFakeTimers();
+    // Deux échecs : l'essai et le second essai automatique (page-template.ts).
     const fetchMock = vi
       .fn()
+      .mockRejectedValueOnce(new Error('hors ligne'))
       .mockRejectedValueOnce(new Error('hors ligne'))
       .mockResolvedValue({
         ok: true,
@@ -121,7 +124,11 @@ describe('pageTemplate : préchargement partagé', () => {
       });
     vi.stubGlobal('fetch', fetchMock);
     const load = pageTemplate('/static/assets/x.txt');
-    await expect(load()).rejects.toThrow('hors ligne');
+    const first = expect(load()).rejects.toThrow('hors ligne');
+    await vi.advanceTimersByTimeAsync(300);
+    await first;
+    vi.useRealTimers();
     expect(await load()).toBe('ok');
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 });

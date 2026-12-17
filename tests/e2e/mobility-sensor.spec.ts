@@ -7,6 +7,7 @@
  * s'enregistre et apparaît dans « Mes résultats ».
  */
 import { test, expect, type Page } from '@playwright/test';
+import { clickDemoAndWaitForReload, isIgnorablePageError } from './support/demo';
 
 const BASE = 'http://localhost:3000';
 
@@ -27,14 +28,15 @@ test('angle du tibia mesuré au téléphone, enregistré', async ({ page, contex
   // Chromium demande, comme iOS, l'accès aux capteurs (accordé d'office sur téléphone).
   await context.grantPermissions(['accelerometer', 'gyroscope']);
   const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('pageerror', (e) => {
+    if (!isIgnorablePageError(e.message)) errors.push(e.message);
+  });
   page.on('console', (m) => {
     if (/Alpine|CSP|is not defined/i.test(m.text()) && m.type() !== 'log') errors.push(m.text());
   });
   await page.goto(`${BASE}/onboarding`);
   await waitForApp(page);
-  await page.getByRole('button', { name: 'Voir la démo' }).click();
-  await page.waitForURL(`${BASE}/`, { timeout: 15_000 });
+  await clickDemoAndWaitForReload(page);
   await waitForApp(page);
   await page.goto(`${BASE}/mobilite?test=fente-angle-tibia`);
   await waitForApp(page);
@@ -76,8 +78,7 @@ test('sans capteur : message et saisie à la main', async ({ page, context }) =>
   await context.grantPermissions(['accelerometer', 'gyroscope']);
   await page.goto(`${BASE}/onboarding`);
   await waitForApp(page);
-  await page.getByRole('button', { name: 'Voir la démo' }).click();
-  await page.waitForURL(`${BASE}/`, { timeout: 15_000 });
+  await clickDemoAndWaitForReload(page);
   await page.goto(`${BASE}/mobilite?test=flexion-epaule-angle`);
   await waitForApp(page);
   const form = page.getByRole('form', { name: 'Noter mon résultat' });

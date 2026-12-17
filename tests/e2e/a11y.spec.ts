@@ -10,6 +10,7 @@
 
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { clickDemoAndWaitForReload } from './support/demo';
 
 async function setupApp(page: Page, path = '/'): Promise<void> {
   // Set test override before any app code runs. Bypasses router's IDB
@@ -97,8 +98,7 @@ test.describe('A11y — Smoke (axe-core)', () => {
 
   test('Vitalité avec les cartes Apple Santé (démo)', async ({ page }) => {
     await setupApp(page, '/onboarding');
-    await page.getByRole('button', { name: 'Voir la démo' }).click();
-    await page.waitForURL('http://localhost:3000/', { timeout: 15_000 });
+    await clickDemoAndWaitForReload(page);
     await page.goto('http://localhost:3000/vitalite');
     await expect(page.getByRole('heading', { name: 'Cœur et récupération' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Activités · 7 jours' })).toBeVisible();

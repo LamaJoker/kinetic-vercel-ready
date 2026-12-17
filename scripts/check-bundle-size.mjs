@@ -226,7 +226,14 @@ export const BUDGETS = {
   // en local) — plan de l'app « Tout Kinetic » (core-app-map, textes et synonymes de 22
   // fonctionnalités), page explorer, visite guidée réécrite (10 étapes) et v9.46.0 (journée
   // impossible à noter, recherche d'aliments). Tout hors démarrage ; marge pour l'écart CI.
-  totalJsGzip: 491 * 1024,
+  // Puis relevé de 491 à 500 KiB (signalé à l'utilisateur avec la livraison) pour les
+  // chantiers 1 à 9 (v9.49.0, demande de l'utilisateur) : dépassement réel de 6 KiB (497,0 KiB
+  // en local) — séries par muscle et par semaine (core weekly-volume, Progression › Volume),
+  // objectif principal modifiable (goal-guide, carte Profil, badges Programme/Programmes),
+  // reprise après une pause (load-progression), « Une idée, un souci ? » et comptage anonyme
+  // (feedback, usage-stats). Tout hors démarrage (JS initial 125,9 KiB inchangé à 0,3 près),
+  // aucun gain sûr trouvé ailleurs (pnpm size:why) ; marge pour l'écart CI.
+  totalJsGzip: 500 * 1024,
   // Gabarits de pages (.txt) : relevé de 100 à 120 KiB en décembre 2026 (accord explicite
   // de l'utilisateur) pour les pages Amis / Ami et la section « Amis et partage » du Profil
   // (~6,6 KiB gzip) ; téléchargés à l'affichage, hors démarrage. Avant : 98,6 / 100.

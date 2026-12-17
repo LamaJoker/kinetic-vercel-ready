@@ -41,6 +41,9 @@
                 class="block text-xs text-gray-500 mt-1.5 truncate tabular-nums"
                 x-text="$num.loc(goalLabel(p.goal) + ' · ' + p.daysPerWeek + ' j/sem · ' + p.durationWeeks + ' sem')"
               ></span>
+              <template x-if="fitsGoal(p)">
+                <span class="k-goal-badge mt-1.5">Conseillé pour ton objectif</span>
+              </template>
             </span>
             <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
               <path

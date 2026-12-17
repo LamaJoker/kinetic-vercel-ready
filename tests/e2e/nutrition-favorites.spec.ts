@@ -6,6 +6,7 @@
  * Modelé sur nutrition-portions.spec.ts (démo chargée, feuille « Ajouter »).
  */
 import { test, expect, type Page } from '@playwright/test';
+import { clickDemoAndWaitForReload, isIgnorablePageError } from './support/demo';
 
 const BASE = 'http://localhost:3000';
 
@@ -29,22 +30,14 @@ test.describe('Nutrition — favoris par repas', () => {
   test('huile épinglée au dîner : absente des favoris du matin', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (err) => {
-      // WebKit signale ainsi une requête annulée par une navigation (catalogue d'exercices
-      // préchargé, puis rechargement de la page) ; même filtre que coach-adapt.spec.ts.
-      if (!/due to access control checks/.test(err.message)) errors.push(err.message);
+      if (!isIgnorablePageError(err.message)) errors.push(err.message);
     });
     page.on('console', (msg) => {
       if (/Alpine (Expression )?(Error|Warning)|CSP/i.test(msg.text())) errors.push(msg.text());
     });
     await page.goto(`${BASE}/onboarding`);
     await waitForApp(page);
-    // La démo écrite, l'app recharge la page (`location.replace('/')`) : attendre ce
-    // chargement, sinon le `goto` suivant peut être interrompu par lui (vu sous WebKit).
-    await Promise.all([
-      page.waitForEvent('load', { timeout: 15_000 }),
-      page.getByRole('button', { name: 'Voir la démo' }).click(),
-    ]);
-    await page.waitForURL(`${BASE}/`, { timeout: 15_000 });
+    await clickDemoAndWaitForReload(page);
     await page.goto(`${BASE}/nutrition`);
     await waitForApp(page);
 
