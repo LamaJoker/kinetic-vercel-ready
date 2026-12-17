@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.61.0).
+> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.62.0).
 
 ## Livré de v9.28 à v9.37
 
@@ -200,6 +200,7 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
   (synchro, charge proposée, bilan mensuel, semaine, rapport PDF), seuil ESLint à 30 ;
   guide `docs/ops/MISE-EN-PRODUCTION.md` étape 7 (réglages Supabase sans code, étapes du
   CAPTCHA Turnstile).
+- ✅ **v9.62.0** — Coach plus clair : la semaine plus légère part de ta charge actuelle (plus jamais au-dessus) ; l'historique affiche ↑ quand la meilleure série est égale mais la séance plus fournie. Déploiement des fonctions Supabase depuis GitHub.
 
 ## À venir
 

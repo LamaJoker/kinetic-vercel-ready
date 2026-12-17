@@ -117,7 +117,9 @@ describe('exerciseHistory', () => {
     expect(h.recent.map((r) => r.sessionId)).toEqual(['s6', 's5', 's4', 's3', 's2']);
     expect(h.recent[0]?.label).toBe('80×5');
     expect(h.recent[1]?.label).toBe('77,5×6 · 77,5×6');
-    expect(h.recent.map((r) => r.trend)).toEqual(['up', 'down', 'same', 'same', 'up']);
+    // s3 (75×8 · 72,5×8) bat s2 (75×8) : même meilleure série, une série de plus ;
+    // s4 (75×8 seule) fait moins que s3.
+    expect(h.recent.map((r) => r.trend)).toEqual(['up', 'down', 'down', 'up', 'up']);
     expect(h.recent[4]?.warmups).toBe(1);
     expect(exerciseHistory(sessions, 'bp', { limit: 2 }).recent).toHaveLength(2);
     // La plus ancienne de tout l'historique n'a pas de variation.
@@ -185,6 +187,35 @@ describe('exerciseHistory', () => {
     expect(d.heaviest).toBeNull();
     expect(d.bestVolume).toBeNull();
     expect(d.recent.map((r) => r.trend)).toEqual(['down', 'up', null]);
+  });
+
+  it('même meilleure série : le travail total départage (14×15·14×14·14×12 > 14×15·14×12·14×12)', () => {
+    const lat = (id: string, at: string, reps: number[]) =>
+      sess(id, at, [{ exerciseId: 'lat', sets: reps.map((r) => w(14, r)) }]);
+    const h = exerciseHistory(
+      [
+        lat('a', '2026-12-05T10:00:00Z', [15, 12, 12]),
+        lat('b', '2026-12-12T10:00:00Z', [15, 14, 12]),
+        lat('c', '2026-12-14T10:00:00Z', [15, 14, 12]),
+        lat('d', '2026-12-16T10:00:00Z', [15, 14]),
+      ],
+      'lat',
+    );
+    expect(h.recent.map((r) => [r.sessionId, r.trend])).toEqual([
+      ['d', 'down'],
+      ['c', 'same'],
+      ['b', 'up'],
+      ['a', null],
+    ]);
+    // Poids du corps : reps totales à meilleure série égale.
+    const dips = exerciseHistory(
+      [
+        sess('x', '2026-12-01T10:00:00Z', [{ exerciseId: 'dips', sets: [w(0, 12), w(0, 8)] }]),
+        sess('y', '2026-12-08T10:00:00Z', [{ exerciseId: 'dips', sets: [w(0, 12), w(0, 10)] }]),
+      ],
+      'dips',
+    );
+    expect(dips.recent[0]?.trend).toBe('up');
   });
 
   it('ignore les dates invalides', () => {

@@ -42,6 +42,8 @@ export interface PlateauReport {
   bestE1rm: number;
   topKg: number;
   topReps: number;
+  /** Charge la plus lourde de la DERNIÈRE séance : base de la semaine plus légère. */
+  lastKg: number;
   /** RPE moyen des séries de travail du plateau (null si non saisi). */
   avgRpe: number | null;
   suggestions: PlateauSuggestion[];
@@ -82,6 +84,17 @@ const TOLERANCE = 0.01;
 const fmt = (n: number): string =>
   n.toLocaleString('fr-FR', { maximumFractionDigits: 2 }).replace(/[\u202f\u00a0]/g, ' ');
 const roundTo = (n: number, step: number): number => Math.round(n / step) * step;
+
+/**
+ * Environ −10 % de `base`, arrondi au pas de charge et toujours STRICTEMENT plus
+ * léger que `base` (0 si impossible : on parle alors de séries en moins).
+ */
+export function lighterKg(base: number, step: number): number {
+  if (!(base > 0)) return 0;
+  let kg = roundTo(base * 0.9, step);
+  if (kg >= base) kg = Math.floor((base - 1e-9) / step) * step;
+  return kg > 0 ? Math.round(kg * 100) / 100 : 0;
+}
 
 /** Plateau en cours sur l'exercice, ou null. */
 export function detectPlateau(
@@ -162,6 +175,7 @@ export function detectPlateau(
     bestE1rm: best.e1,
     topKg: best.kg,
     topReps: best.reps,
+    lastKg: last.kg,
     avgRpe,
     suggestions: [],
   };
@@ -182,7 +196,7 @@ export function detectPlateau(
 
 /** Pistes concrètes et argumentées, de la plus pertinente à la moins. */
 export function plateauSuggestions(
-  p: Pick<PlateauReport, 'bestE1rm' | 'topKg' | 'sessions' | 'avgRpe'>,
+  p: Pick<PlateauReport, 'bestE1rm' | 'topKg' | 'sessions' | 'avgRpe'> & { lastKg?: number },
   incrementKg = 2.5,
   topReps: readonly number[] = [],
   profile: PlateauProfile = {},
@@ -191,12 +205,20 @@ export function plateauSuggestions(
   const loaded = p.topKg > 0;
   const out: PlateauSuggestion[] = [];
   const tired = (p.avgRpe ?? 0) >= 8.5;
+  const fatigue = tired
+    ? `RPE moyen ${fmt(p.avgRpe!)} : la fatigue masque sans doute ta force. `
+    : '';
+  // −10 % de la charge ACTUELLE (dernière séance), jamais du record : sinon un record
+  // ancien à 36 kg proposerait « 32,5 kg » à qui travaille déjà à 32 kg.
+  const base = p.lastKg !== undefined && p.lastKg > 0 ? p.lastKg : p.topKg;
+  const lighter = lighterKg(base, inc);
   const deload: PlateauSuggestion = {
     id: 'deload',
     title: 'Semaine plus légère',
-    detail: loaded
-      ? `${tired ? `RPE moyen ${fmt(p.avgRpe!)} : la fatigue masque sans doute ta force. ` : ''}Une semaine vers ${fmt(roundTo(p.topKg * 0.9, inc))} kg (−10 %), mêmes reps, puis reprends : on repart souvent plus haut.`
-      : `${tired ? `RPE moyen ${fmt(p.avgRpe!)} : la fatigue masque sans doute ta force. ` : ''}Une semaine avec un tiers de séries en moins, puis reprends : on repart souvent plus haut.`,
+    detail:
+      loaded && lighter > 0
+        ? `${fatigue}Une semaine vers ${fmt(lighter)} kg au lieu de ${fmt(base)} kg (−10 %), mêmes reps, puis reprends : on repart souvent plus haut.`
+        : `${fatigue}Une semaine avec un tiers de séries en moins, puis reprends : on repart souvent plus haut.`,
   };
   if (tired) out.push(deload);
 

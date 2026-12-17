@@ -18,6 +18,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.62.0',
+    date: '2026-12-17',
+    items: [
+      'Plateau : « Semaine plus légère » propose −10 % de la charge de ta dernière séance (ex. 30 kg au lieu de 32 kg), et plus jamais une charge plus lourde que celle que tu fais.',
+      "Historique d'un exercice : à meilleure série égale, la flèche compare le travail total (14×15 · 14×14 · 14×12 affiche ↑ face à 14×15 · 14×12 · 14×12).",
+      'Serveur : les fonctions Supabase se redéploient depuis GitHub (Actions › Fonctions Supabase), sans terminal.',
+    ],
+  },
+  {
     version: '9.61.0',
     date: '2026-12-17',
     items: [

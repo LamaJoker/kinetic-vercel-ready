@@ -197,8 +197,32 @@ function volumeOf(sets: readonly HistorySet[]): number {
   return v;
 }
 
+/**
+ * Travail total de la séance, pour départager deux meilleures séries égales :
+ * volume (kg × reps) en charge, reps totales au poids du corps, durée ou distance
+ * cumulée en chrono. Ex. 14×15·14×14·14×12 fait plus que 14×15·14×12·14×12.
+ */
+function sessionWork(sets: readonly HistorySet[], measure: Measure): number {
+  if (measure === 'load') return volumeOf(sets);
+  let w = 0;
+  for (const s of sets) w += setScore(s, measure);
+  return w;
+}
+
 /** Écart (kg, s ou m) sous lequel deux séances sont jugées égales. */
 const SAME_EPS = 0.05;
+
+/** Meilleure série d'abord ; à égalité, le travail total de la séance. */
+function trendOf(
+  sets: readonly HistorySet[],
+  prev: readonly HistorySet[] | undefined,
+  measure: Measure,
+): HistoryTrend | null {
+  if (!prev) return null;
+  let diff = sessionScore(sets, measure) - sessionScore(prev, measure);
+  if (Math.abs(diff) <= SAME_EPS) diff = sessionWork(sets, measure) - sessionWork(prev, measure);
+  return diff > SAME_EPS ? 'up' : diff < -SAME_EPS ? 'down' : 'same';
+}
 
 /**
  * Bilan de l'exercice pour la feuille « Historique » : records sur tout
@@ -245,7 +269,6 @@ export function exerciseHistory<S extends HistorySet>(
     const score = sessionScore(p.sets, measure);
     // Avec `typeOf` : comparée à la séance d'avant du MÊME type (jamais léger contre lourd).
     const prev = done.slice(i + 1).find((q) => q.type?.typeKey === p.type?.typeKey);
-    const diff = prev ? score - sessionScore(prev.sets, measure) : null;
     return {
       sessionId: p.sessionId,
       startedAt: p.startedAt,
@@ -253,7 +276,7 @@ export function exerciseHistory<S extends HistorySet>(
       warmups: p.warmups,
       label: formatSetsShort(p.sets),
       score,
-      trend: diff === null ? null : diff > SAME_EPS ? 'up' : diff < -SAME_EPS ? 'down' : 'same',
+      trend: trendOf(p.sets, prev?.sets, measure),
       notes: p.notes,
       ...p.type,
     };

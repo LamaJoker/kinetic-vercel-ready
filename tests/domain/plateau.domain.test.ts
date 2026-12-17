@@ -3,6 +3,7 @@ import {
   detectPlateau,
   dismissPlateau,
   isPlateauDismissed,
+  lighterKg,
   plateauSuggestions,
   type PlateauSession,
 } from '@kinetic/core';
@@ -193,5 +194,72 @@ describe('masquer l’alerte', () => {
     expect(isPlateauDismissed(d, 'ohp', NOW + 22 * DAY)).toBe(false);
     expect(isPlateauDismissed(d, 'sq', NOW)).toBe(false);
     expect(isPlateauDismissed(null, 'ohp', NOW)).toBe(false);
+  });
+});
+
+describe('semaine plus légère : −10 % de la charge actuelle', () => {
+  it('record ancien à 36 kg, travail actuel à 32 kg : propose 30 kg, jamais plus que 32', () => {
+    const cable = (daysAgo: number, sets: Array<[number, number]>): PlateauSession => ({
+      startedAt: new Date(NOW - daysAgo * DAY).toISOString(),
+      entries: [
+        {
+          exerciseId: 'skull',
+          sets: sets.map(([weightKg, reps]) => ({ weightKg, reps, rpe: 10 })),
+        },
+      ],
+    });
+    const p = detectPlateau(
+      [
+        cable(30, [
+          [36, 7],
+          [32, 8],
+        ]),
+        cable(22, [
+          [32, 8],
+          [32, 8],
+        ]),
+        cable(15, [
+          [32, 8],
+          [32, 7],
+        ]),
+        cable(8, [
+          [32, 8],
+          [32, 8],
+          [27, 7],
+        ]),
+        cable(1, [
+          [32, 8],
+          [32, 8],
+          [27, 7],
+        ]),
+      ],
+      'skull',
+      { now: NOW },
+    )!;
+    expect(p.topKg).toBe(36);
+    expect(p.lastKg).toBe(32);
+    const deload = p.suggestions.find((s) => s.id === 'deload')!;
+    expect(deload.detail).toContain('vers 30 kg au lieu de 32 kg (−10 %)');
+    expect(deload.detail).not.toContain('32,5');
+  });
+
+  it('toujours strictement plus léger que la charge actuelle', () => {
+    expect(lighterKg(32, 2.5)).toBe(30);
+    expect(lighterKg(100, 2.5)).toBe(90);
+    expect(lighterKg(10, 2.5)).toBe(7.5); // 9 → 10 refusé
+    expect(lighterKg(12, 5)).toBe(10); // 10,8 → 10
+    expect(lighterKg(5, 5)).toBe(0); // impossible : on parlera de séries en moins
+    for (let kg = 2.5; kg <= 200; kg += 1.25) {
+      for (const step of [1, 1.25, 2.5, 5]) expect(lighterKg(kg, step)).toBeLessThan(kg);
+    }
+  });
+
+  it('sans charge plus légère possible : un tiers de séries en moins', () => {
+    const s = plateauSuggestions(
+      { bestE1rm: 6, topKg: 5, lastKg: 5, sessions: 4, avgRpe: 9 },
+      5,
+      [8],
+    );
+    expect(s[0]!.detail).toContain('un tiers de séries en moins');
   });
 });
