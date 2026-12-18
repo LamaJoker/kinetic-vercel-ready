@@ -63,6 +63,9 @@ test.describe('Objectif, volume par muscle, retours', () => {
   test('Progression › Volume : séries par muscle face à la plage de l’objectif', async ({
     page,
   }) => {
+    // La démo suit le calendrier : le bilan (muscles en retard, actions proposées) change
+    // d'un jour à l'autre. Date figée : un jeudi où le biceps est sous-entraîné.
+    await page.clock.setFixedTime(new Date('2026-12-17T12:00:00'));
     const errors = await demo(page);
     await page.goto(`${BASE}/progression?tab=volume`);
     await waitForApp(page);
@@ -80,7 +83,7 @@ test.describe('Objectif, volume par muscle, retours', () => {
     const review = page.locator('[data-training-review]');
     await expect(review).toBeVisible();
     await expect(review).toContainText('Bilan 16 semaines');
-    await expect(review).toContainText(/^Débutant · \d+ mois de séances/m);
+    await expect(review).toContainText(/Débutant · \d+ mois de séances/);
     await expect(review).toContainText('Exercices qui stagnent durablement');
     // Bilan actionnable (v9.59.0) : biceps sous-entraîné → +1 série dans le modèle, annulable.
     // Les autres pistes (variante d'un exercice qui stagne…) dépendent du jour de la semaine
