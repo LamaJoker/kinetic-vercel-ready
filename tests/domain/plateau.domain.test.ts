@@ -208,39 +208,44 @@ describe('semaine plus légère : −10 % de la charge actuelle', () => {
         },
       ],
     });
-    const p = detectPlateau(
-      [
-        cable(30, [
-          [36, 7],
-          [32, 8],
-        ]),
-        cable(22, [
-          [32, 8],
-          [32, 8],
-        ]),
-        cable(15, [
-          [32, 8],
-          [32, 7],
-        ]),
-        cable(8, [
-          [32, 8],
-          [32, 8],
-          [27, 7],
-        ]),
-        cable(1, [
-          [32, 8],
-          [32, 8],
-          [27, 7],
-        ]),
-      ],
-      'skull',
-      { now: NOW },
-    )!;
+    const sessions = [
+      cable(30, [
+        [36, 7],
+        [32, 8],
+      ]),
+      cable(22, [
+        [32, 8],
+        [32, 8],
+      ]),
+      cable(15, [
+        [32, 8],
+        [32, 7],
+      ]),
+      cable(8, [
+        [32, 8],
+        [32, 8],
+        [27, 7],
+      ]),
+      cable(1, [
+        [32, 8],
+        [32, 8],
+        [27, 7],
+      ]),
+    ];
+    const p = detectPlateau(sessions, 'skull', { now: NOW })!;
     expect(p.topKg).toBe(36);
     expect(p.lastKg).toBe(32);
     const deload = p.suggestions.find((s) => s.id === 'deload')!;
-    expect(deload.detail).toContain('vers 30 kg au lieu de 32 kg (−10 %)');
+    // Pourcentage réel affiché (30 / 32 kg = −6 %, plus « −10 % » arrondi faux).
+    expect(deload.detail).toContain('vers 30 kg au lieu de 32 kg (−6 %)');
     expect(deload.detail).not.toContain('32,5');
+    // Sur une poulie : 30 kg n'existe pas sur la pile, la plaque notée en dessous (27 kg).
+    const onCable = detectPlateau(sessions, 'skull', { now: NOW, equipment: 'cable' })!;
+    const cableDeload = onCable.suggestions.find((s) => s.id === 'deload')!;
+    expect(cableDeload.detail).toContain('vers 27 kg au lieu de 32 kg (−16 %)');
+    const micro = onCable.suggestions.find((s) => s.id === 'micro-load')!;
+    expect(micro.title).toBe('Une rep de plus avant la plaque suivante');
+    expect(micro.detail).not.toContain('1,25');
   });
 
   it('toujours strictement plus léger que la charge actuelle', () => {

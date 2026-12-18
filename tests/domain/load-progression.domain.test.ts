@@ -609,3 +609,118 @@ describe('planNextLoad : reprise après une pause', () => {
     expect(plan.weightKg).toBe(90);
   });
 });
+
+describe('planNextLoad : réglé sur de vraies séances (v9.65.0)', () => {
+  it('à l’échec par habitude (RPE 10 partout) : une rep de plus, jamais de décharge', () => {
+    const paul = [
+      session([s(24, 11, 10), s(24, 8, 10), s(22, 9, 10)], 5),
+      session([s(24, 11, 10), s(24, 8, 10), s(22, 9, 10)], 12),
+      session([s(24, 11, 10), s(24, 8, 10), s(22, 9, 10)], 17),
+    ];
+    const plan = planNextLoad(ctx(paul, { range: { min: 10, max: 14 } }));
+    expect(plan).toMatchObject({ action: 'add_reps', weightKg: 24, reps: 12 });
+    expect(plan.details.join(' ')).toContain('jusqu’à l’échec');
+    // Série de tête au haut de la fourchette : on monte, même si les suivantes perdent des reps.
+    const top = planNextLoad(
+      ctx(
+        [session([s(16, 14, 10), s(14, 14, 10)], 15), session([s(16, 14, 10), s(14, 13, 10)], 17)],
+        {
+          range: { min: 10, max: 14 },
+          equipment: 'dumbbell',
+        },
+      ),
+    );
+    expect(top).toMatchObject({ action: 'add_load', weightKg: 18, reps: 10 });
+  });
+
+  it('à l’échec par habitude mais sous la fourchette deux fois : décharge maintenue', () => {
+    const plan = planNextLoad(ctx([session([s(40, 6, 10)], 1), session([s(40, 6, 10)], 4)]));
+    expect(plan.action).toBe('deload');
+  });
+
+  it('RPE 9,5 dans la fourchette deux fois, d’habitude à RPE 8 : on consolide, pas de décharge', () => {
+    const plan = planNextLoad(
+      ctx([
+        session([s(40, 10, 8)], 1),
+        session([s(40, 10, 8)], 4),
+        session([s(40, 10, 8)], 7),
+        session([s(40, 9, 9.5)], 10),
+        session([s(40, 9, 9.5)], 13),
+      ]),
+    );
+    expect(plan).toMatchObject({ action: 'hold', weightKg: 40, reps: 9 });
+  });
+
+  it('séries lestées de 3 reps en fin de dips : pas la référence d’une fourchette de 15', () => {
+    const plan = planNextLoad(
+      ctx([session([s(72.5, 15, 8.5), s(92.5, 10, 9), s(112.5, 3, 9.5), s(112.5, 3, 10)])], {
+        range: { min: 15, max: 19 },
+        equipment: 'bodyweight',
+      }),
+    );
+    expect(plan).toMatchObject({ action: 'add_reps', weightKg: 72.5, reps: 16 });
+    expect(plan.referenceWeightKg).toBe(72.5);
+  });
+
+  it('passage voulu à plus lourd (20 kg × 20 → 64 kg × 10) : la plage suit, pas de décharge', () => {
+    const plan = planNextLoad(
+      ctx(
+        [
+          session([s(20, 20, 8), s(20, 20, 8)], 1),
+          session([s(32.5, 10, 9), s(32.5, 9, 9)], 7),
+          session([s(64, 10, 9.5), s(64, 9, 9.5)], 14),
+          session([s(64, 10, 9.5), s(64, 8, 9.5)], 17),
+        ],
+        { range: repRangeFor(15, 'hypertrophie') },
+      ),
+    );
+    expect(plan.action).not.toBe('deload');
+    expect(plan).toMatchObject({ weightKg: 64, reps: 10, minReps: 10, maxReps: 14 });
+    expect(plan.details.join(' ')).toContain('plage réelle (10-14)');
+  });
+
+  it('sous la fourchette sans effort maximal : deux reps de plus, pas 10 → 15 d’un coup', () => {
+    const plan = planNextLoad(
+      ctx([session([s(64, 10, 8.5), s(64, 10, 8.5)])], { range: { min: 15, max: 19 } }),
+    );
+    expect(plan).toMatchObject({ action: 'add_reps', weightKg: 64, reps: 12 });
+  });
+
+  it('demi-reps notées (10,5) : reps proposées entières', () => {
+    const plan = planNextLoad(
+      ctx([session([s(27, 10.5, 9), s(27, 8, 9)])], { range: { min: 10, max: 14 } }),
+    );
+    expect(Number.isInteger(plan.reps)).toBe(true);
+    expect(plan.reps).toBe(11);
+  });
+
+  it('poulie : charges calées sur les plaques déjà notées (27, 32, 36 kg)', () => {
+    const stack = { range: { min: 10, max: 14 }, equipment: 'cable' };
+    // Décharge : 32 → 27 (30 n'existe pas sur la pile).
+    const deload = planNextLoad(
+      ctx(
+        [
+          session([s(36, 7), s(27, 9)], 1),
+          session([s(32, 8), s(32, 8)], 5),
+          session([s(32, 8), s(32, 7)], 9),
+        ],
+        stack,
+      ),
+    );
+    expect(deload).toMatchObject({ action: 'deload', weightKg: 27 });
+    expect(deload.details.join(' ')).toContain('27 kg plutôt que 30 kg');
+    // Fourchette remplie : 32 → 36 (34,5 n'existe pas), et la raison le dit.
+    const up = planNextLoad(
+      ctx([session([s(36, 7), s(27, 9)], 1), session([s(32, 14, 8), s(32, 14, 8)], 5)], stack),
+    );
+    expect(up).toMatchObject({ action: 'add_load', weightKg: 36 });
+    expect(up.reason).toContain('on ajoute 4 kg');
+    // Barre : pas de calage (charges libres au pas de 2,5).
+    const bar = planNextLoad(
+      ctx([session([s(36, 7), s(27, 9)], 1), session([s(32, 14, 8), s(32, 14, 8)], 5)], {
+        range: { min: 10, max: 14 },
+      }),
+    );
+    expect(bar.weightKg).toBe(34.5);
+  });
+});

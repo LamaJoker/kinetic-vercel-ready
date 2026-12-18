@@ -18,6 +18,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.65.0',
+    date: '2026-12-18',
+    items: [
+      "Tu vas souvent jusqu'à l'échec ? Le coach juge maintenant tes progrès aux reps et aux charges : fini les « semaines légères » proposées en série.",
+      'Passé à plus lourd avec moins de reps ? Le coach suit ta plage réelle et te propose de mettre à jour ton modèle.',
+      'Poulies et machines : charges proposées calées sur les plaques que tu as déjà utilisées (27 kg plutôt que 30 kg).',
+    ],
+  },
+  {
     version: '9.64.0',
     date: '2026-12-17',
     items: [

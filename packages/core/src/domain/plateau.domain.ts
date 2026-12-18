@@ -12,6 +12,7 @@ import {
   type LoadedSet,
   type TimedFields,
 } from './workout-sets.domain.js';
+import { isStackEquipment, snapToUsedLoad, usedLoadsOf } from './used-loads.domain.js';
 
 type PlateauSet = LoadedSet & TimedFields & { rpe?: number };
 export interface PlateauSession {
@@ -69,6 +70,8 @@ export interface PlateauProfile {
   workSets?: number | undefined;
   /** Dégressives ou rest-pause déjà notées pendant le plateau. */
   usedIntensity?: boolean | undefined;
+  /** Charges déjà notées sur la poulie / machine (plaques de 4-5 kg) : vide sinon. */
+  loads?: readonly number[] | undefined;
 }
 
 const DAY = 86_400_000;
@@ -103,6 +106,7 @@ export function detectPlateau(
   opts: PlateauOptions,
 ): PlateauReport | null {
   const { now, incrementKg = 2.5, minSessions = 4 } = opts;
+  const notedSets: Array<{ weightKg: number }> = [];
   const perSession: Array<{
     at: string;
     e1: number;
@@ -121,6 +125,7 @@ export function detectPlateau(
     // Mini-séries dégressives / rest-pause : ni record, ni RPE moyen (souvent 10).
     const sets = all.filter((x) => !isIntensitySet(x));
     if (sets.length === 0) continue;
+    notedSets.push(...sets);
     let e1 = 0,
       kg = -1,
       reps = 0;
@@ -189,6 +194,7 @@ export function detectPlateau(
       lowerBody: opts.lowerBody,
       workSets: counts[counts.length >> 1] ?? 0,
       usedIntensity: flat.some((s) => s.intensity),
+      loads: isStackEquipment(opts.equipment) ? usedLoadsOf(notedSets) : [],
     },
   );
   return report;
@@ -211,13 +217,15 @@ export function plateauSuggestions(
   // −10 % de la charge ACTUELLE (dernière séance), jamais du record : sinon un record
   // ancien à 36 kg proposerait « 32,5 kg » à qui travaille déjà à 32 kg.
   const base = p.lastKg !== undefined && p.lastKg > 0 ? p.lastKg : p.topKg;
-  const lighter = lighterKg(base, inc);
+  const loads = profile.loads ?? [];
+  const lighter = snapToUsedLoad(lighterKg(base, inc), base, loads);
+  const pct = Math.round((1 - lighter / base) * 100);
   const deload: PlateauSuggestion = {
     id: 'deload',
     title: 'Semaine plus légère',
     detail:
       loaded && lighter > 0
-        ? `${fatigue}Une semaine vers ${fmt(lighter)} kg au lieu de ${fmt(base)} kg (−10 %), mêmes reps, puis reprends : on repart souvent plus haut.`
+        ? `${fatigue}Une semaine vers ${fmt(lighter)} kg au lieu de ${fmt(base)} kg (−${pct} %), mêmes reps, puis reprends : on repart souvent plus haut.`
         : `${fatigue}Une semaine avec un tiers de séries en moins, puis reprends : on repart souvent plus haut.`,
   };
   if (tired) out.push(deload);
@@ -234,11 +242,20 @@ export function plateauSuggestions(
       detail: `Tu tournes autour de ${usual} reps. Trois ou quatre semaines en ${lo}–${hi} reps (≈ ${fmt(kgAt)} kg) changent le stimulus${heavy ? ' et font travailler la force' : ' et ajoutent du volume utile'}.`,
     });
     const micro = Math.max(0.5, roundTo(inc / 2, 0.25));
-    out.push({
-      id: 'micro-load',
-      title: `Micro-charges : +${fmt(micro)} kg`,
-      detail: `Plutôt que +${fmt(inc)} kg d'un coup, ajoute ${fmt(micro)} kg (micro-disques, haltères intermédiaires) ou une rep par séance : des petits pas que le corps suit.`,
-    });
+    out.push(
+      isStackEquipment(profile.equipment)
+        ? {
+            id: 'micro-load',
+            title: 'Une rep de plus avant la plaque suivante',
+            detail:
+              'Sur une poulie ou une machine, les plaques sautent souvent de 4-5 kg : gagne une rep par séance jusqu’au haut de ta fourchette avant de passer à la plaque suivante (ou ajoute un petit poids aimanté si tu en as un).',
+          }
+        : {
+            id: 'micro-load',
+            title: `Micro-charges : +${fmt(micro)} kg`,
+            detail: `Plutôt que +${fmt(inc)} kg d'un coup, ajoute ${fmt(micro)} kg (micro-disques, haltères intermédiaires) ou une rep par séance : des petits pas que le corps suit.`,
+          },
+    );
   } else {
     out.push({
       id: 'micro-load',

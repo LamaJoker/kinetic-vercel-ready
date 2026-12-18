@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.64.0).
+> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.65.0).
 
 ## Livré de v9.28 à v9.37
 
@@ -204,6 +204,7 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
 - ✅ **v9.62.1** — Coach : « reprise après une pause » seulement si l'écart dépasse d'une semaine ton rythme habituel sur l'exercice (une rotation où l'exercice revient tous les 10 jours n'est plus vue comme une pause).
 - ✅ **v9.63.0** — Séances › Historique › Évolution d'un modèle : la liste par exercice suit la mesure choisie (Volume en kg, Reps, RPE), plus seulement la meilleure série.
 - ✅ **v9.64.0** — App plus légère : minification terser (−10,2 KiB de JS, −3,3 KiB au démarrage) et gabarits de pages compactés (−3,1 KiB). Guide du site web gratuit (Vercel) pour l'iPhone sans AltStore.
+- ✅ **v9.65.0 — Coach réglé sur de vraies séances** : relu sur deux sauvegardes réelles. RPE 10 habituelle jugée aux reps et aux charges (plus de décharge en série), plage de reps qui suit un passage voulu à plus lourd, séries lestées de fin d'exercice hors référence, poulies et machines calées sur les plaques déjà notées, demi-reps arrondies.
 
 ## À venir
 
