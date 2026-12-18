@@ -53,4 +53,14 @@ describe('android-test.yml', () => {
     expect(runner.indexOf('adb shell wm density 320')).toBeGreaterThan(-1);
     expect(runner.indexOf('adb shell wm density 320')).toBeLessThan(drive);
   });
+
+  it('cache Gradle (Maven Central renvoie parfois 429) dans les deux workflows Android', () => {
+    const apps = readFileSync(resolve(ROOT, '.github/workflows/apps.yml'), 'utf8');
+    for (const w of [yml, apps]) {
+      expect(w).toMatch(
+        /uses: actions\/setup-java@v4\n\s+with:[\s\S]*?cache: gradle\n\s+cache-dependency-path:/,
+      );
+      expect(w).toContain('apps/web/android/gradle/wrapper/gradle-wrapper.properties');
+    }
+  });
 });

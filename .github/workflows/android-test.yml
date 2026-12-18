@@ -53,6 +53,12 @@ jobs:
         with:
           java-version: '21'
           distribution: temurin
+          # Dépendances Gradle gardées d'un lancement à l'autre : Maven Central refuse
+          # parfois les rafales de téléchargements (« 429 Too Many Requests »).
+          cache: gradle
+          cache-dependency-path: |
+            apps/web/android/**/*.gradle
+            apps/web/android/gradle/wrapper/gradle-wrapper.properties
 
       - name: Install Android SDK platform 36
         run: |
