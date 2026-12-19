@@ -109,7 +109,7 @@ select t.eq((select string_agg(sig, ',' order by sig) from pub_funcs
   || 'friends_feed(timestamp with time zone,uuid,integer),'
   || 'get_changes_since(timestamp with time zone),keep_alive(),list_friends(),'
   || 'publish_shared_session(text,jsonb),publish_shared_stats(jsonb),react(uuid,boolean),'
-  || 'regenerate_invite_code(),remove_friend(uuid),respond_friend_request(uuid,boolean),'
+  || 'react_with(uuid,text),regenerate_invite_code(),remove_friend(uuid),respond_friend_request(uuid,boolean),'
   || 'send_friend_request(text),set_social_visibility(text),'
   || 'sync_delete_all(),sync_lock_self(),sync_pull(timestamp with time zone,text,integer),'
   || 'sync_pull_v2(timestamp with time zone,text,integer),sync_push(jsonb),sync_usage(),'
@@ -121,7 +121,7 @@ select t.eq((select string_agg(sig, ',' order by sig) from pub_funcs
   'delete_social_profile(),ensure_social_profile(text,text,text),friend_profile(uuid),'
   || 'friends_feed(timestamp with time zone,uuid,integer),list_friends(),'
   || 'publish_shared_session(text,jsonb),publish_shared_stats(jsonb),react(uuid,boolean),'
-  || 'regenerate_invite_code(),remove_friend(uuid),respond_friend_request(uuid,boolean),'
+  || 'react_with(uuid,text),regenerate_invite_code(),remove_friend(uuid),respond_friend_request(uuid,boolean),'
   || 'send_friend_request(text),set_social_visibility(text),sync_lock_self(),'
   || 'unpublish_shared_session(text),upsert_daily_log(date,integer,integer,integer,jsonb)',
   'SECURITY DEFINER exposées aux clients : sync_lock_self, upsert_daily_log et les RPC amis de 012 (auth.uid() interne)');
@@ -162,11 +162,12 @@ select t.eq((select string_agg(sig, ',') from pub_funcs
                -- 012 : l'uuid désigne la CIBLE (ami, séance), l'appelant est toujours
                -- auth.uid() et l'accès est conditionné par l'amitié (tests 98).
                and sig not in ('friend_profile(uuid)', 'friends_feed(timestamp with time zone,uuid,integer)',
-                               'react(uuid,boolean)', 'remove_friend(uuid)',
+                               'react(uuid,boolean)', 'react_with(uuid,text)', 'remove_friend(uuid)',
                                'respond_friend_request(uuid,boolean)')),
   null, 'SECURITY DEFINER avec paramètre utilisateur : service_role seulement (hors RPC amis revues)');
 select t.ok(not has_function_privilege('anon', 'public.friend_profile(uuid)', 'EXECUTE')
         and not has_function_privilege('anon', 'public.react(uuid,boolean)', 'EXECUTE')
+        and not has_function_privilege('anon', 'public.react_with(uuid,text)', 'EXECUTE')
         and not exists (select 1 from pub_funcs where sig like 'social\_%'
                         and (has_function_privilege('authenticated', oid, 'EXECUTE')
                              or has_function_privilege('anon', oid, 'EXECUTE'))),

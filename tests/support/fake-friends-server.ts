@@ -48,6 +48,10 @@ export class FakeFriendsServer {
   stats = new Map<string, Record<string, unknown>>();
   sessions: SharedRow[] = [];
   reactions = new Map<string, Set<string>>();
+  /** Migration 013 appliquée : réactions 💪 🔥 👏 (react_with, reaction_counts). */
+  quickReactions = false;
+  /** Réaction de chacun par séance (013) : séance → (utilisateur → emoji). */
+  emojis = new Map<string, Map<string, string>>();
   calls: Array<{ user: string | null; fn: string; args: Record<string, unknown> }> = [];
   /** Coupe le réseau : chaque appel échoue comme un fetch hors ligne. */
   offline = false;
@@ -110,7 +114,29 @@ export class FakeFriendsServer {
       session: row.payload,
       reactions: r.size,
       reacted_by_me: r.has(viewer),
+      ...(this.quickReactions ? this.quickView(row.id, viewer) : {}),
     };
+  }
+
+  private quickView(id: string, viewer: string): Record<string, unknown> {
+    const mine = this.emojis.get(id) ?? new Map<string, string>();
+    const counts: Record<string, number> = {};
+    for (const e of mine.values()) counts[e] = (counts[e] ?? 0) + 1;
+    return { reaction_counts: counts, my_reaction: mine.get(viewer) ?? null };
+  }
+
+  private setReaction(id: string, uid: string, emoji: string | null): void {
+    const set = this.reactions.get(id) ?? new Set<string>();
+    const mine = this.emojis.get(id) ?? new Map<string, string>();
+    if (emoji) {
+      set.add(uid);
+      mine.set(uid, emoji);
+    } else {
+      set.delete(uid);
+      mine.delete(uid);
+    }
+    this.reactions.set(id, set);
+    this.emojis.set(id, mine);
   }
 
   private visibleSession(id: string, viewer: string): SharedRow | null {
@@ -257,11 +283,25 @@ export class FakeFriendsServer {
       case 'react': {
         const row = this.visibleSession(String(args['p_session']), uid);
         if (!row) return fail('42501', 403);
-        const set = this.reactions.get(row.id) ?? new Set<string>();
-        if (args['p_on'] === true) set.add(uid);
-        else set.delete(uid);
-        this.reactions.set(row.id, set);
+        const had = this.emojis.get(row.id)?.get(uid);
+        if (args['p_on'] === true) this.setReaction(row.id, uid, had ?? '💪');
+        else this.setReaction(row.id, uid, null);
+        const set = this.reactions.get(row.id)!;
         return ok({ reactions: set.size, reacted_by_me: set.has(uid) });
+      }
+      case 'react_with': {
+        if (!this.quickReactions) return fail('PGRST202', 404);
+        const emoji = args['p_emoji'] as string | null;
+        if (emoji !== null && !['💪', '🔥', '👏'].includes(emoji)) return fail('22023');
+        const row = this.visibleSession(String(args['p_session']), uid);
+        if (!row) return fail('42501', 403);
+        this.setReaction(row.id, uid, emoji);
+        const set = this.reactions.get(row.id)!;
+        return ok({
+          reactions: set.size,
+          reacted_by_me: set.has(uid),
+          ...this.quickView(row.id, uid),
+        });
       }
       default:
         return fail('PGRST202', 404);

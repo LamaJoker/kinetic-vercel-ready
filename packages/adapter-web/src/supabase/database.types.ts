@@ -175,6 +175,11 @@ export interface Database {
         Args: { p_session: string; p_on: boolean };
         Returns: Json;
       };
+      /** Migration 013 : réactions rapides 💪 🔥 👏 (p_emoji null = retirer). */
+      react_with: {
+        Args: { p_session: string; p_emoji: string | null };
+        Returns: Json;
+      };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;

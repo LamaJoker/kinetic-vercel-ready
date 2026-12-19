@@ -18,6 +18,7 @@ select
   to_regclass('public.sync_meta') is not null as "010_appliquee",
   to_regproc('public.consume_rate_limit') is not null as "011_appliquee",
   to_regclass('public.friendships') is not null as "012_appliquee",
+  to_regprocedure('public.react_with(uuid, text)') is not null as "013_appliquee",
   exists (select 1 from pg_extension where extname = 'pg_cron') as "pg_cron_active";
 ```
 
@@ -42,12 +43,15 @@ elles programment ces purges seulement si pg_cron est déjà là.
 
 ## Étape 4 : appliquer les migrations manquantes
 
-Pour chaque migration à `false`, **une à la fois, dans cet ordre** : 010, puis 011, puis 012.
+Pour chaque migration à `false`, **une à la fois, dans cet ordre** : 010, puis 011, puis 012,
+puis 013.
 
 1. Ouvre le fichier sur GitHub :
    - [`010_sync_reliability.sql`](../../supabase/migrations/010_sync_reliability.sql)
    - [`011_security_hardening.sql`](../../supabase/migrations/011_security_hardening.sql)
    - [`012_friends.sql`](../../supabase/migrations/012_friends.sql)
+   - [`013_friends_reactions.sql`](../../supabase/migrations/013_friends_reactions.sql)
+     (réactions 💪 🔥 👏 ; sans elle, l'app garde le 💪 seul)
 2. Bouton **Raw**, tout sélectionner, copier.
 3. _SQL Editor_ → **New query** → coller → **Run**.
 4. Attendu : « Success. No rows returned ». Des lignes `NOTICE` sont normales.
@@ -56,7 +60,7 @@ Pour chaque migration à `false`, **une à la fois, dans cet ordre** : 010, puis
 Remarques :
 
 - 011 refuse de s'exécuter si 010 manque : c'est voulu.
-- Si tu rejoues 011 un jour, rejoue 012 juste après (011 remet les droits à zéro).
+- Si tu rejoues 011 un jour, rejoue 012 puis 013 juste après (011 remet les droits à zéro).
 - Ces migrations ne suppriment aucune donnée d'utilisateur.
 
 ### Contrôles après les migrations

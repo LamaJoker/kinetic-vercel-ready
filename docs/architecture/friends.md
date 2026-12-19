@@ -28,13 +28,13 @@
 
 ## 2. Schéma
 
-| Table               | Colonnes                                                                                                                                               | Accès direct `authenticated` |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------- |
-| `social_profiles`   | `user_id` (pk → `auth.users`), `handle`, `avatar_emoji`, `avatar_color` (`#rrggbb`), `visibility`, `invite_code` (unique), `created_at`, `updated_at`  | SELECT de **sa** ligne       |
-| `friendships`       | `user_a < user_b` (pk, paire non ordonnée → `social_profiles`), `status` `pending`/`accepted`, `requested_by`, `created_at`, `accepted_at`             | aucun                        |
-| `shared_stats`      | `user_id` (pk), `payload` (≤ 8 Ko), `updated_at`                                                                                                       | SELECT de **sa** ligne       |
-| `shared_sessions`   | `id` uuid (pk), `user_id`, `session_id` (unique par utilisateur, `^[A-Za-z0-9_.:-]{1,64}$`), `started_at` (tiré du payload), `payload` (≤ 4 Ko), dates | SELECT de **ses** lignes     |
-| `session_reactions` | `session_ref` (→ `shared_sessions`, cascade), `user_id`, `emoji` = `💪`, `created_at` ; pk (`session_ref`, `user_id`)                                  | aucun                        |
+| Table               | Colonnes                                                                                                                                                | Accès direct `authenticated` |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| `social_profiles`   | `user_id` (pk → `auth.users`), `handle`, `avatar_emoji`, `avatar_color` (`#rrggbb`), `visibility`, `invite_code` (unique), `created_at`, `updated_at`   | SELECT de **sa** ligne       |
+| `friendships`       | `user_a < user_b` (pk, paire non ordonnée → `social_profiles`), `status` `pending`/`accepted`, `requested_by`, `created_at`, `accepted_at`              | aucun                        |
+| `shared_stats`      | `user_id` (pk), `payload` (≤ 8 Ko), `updated_at`                                                                                                        | SELECT de **sa** ligne       |
+| `shared_sessions`   | `id` uuid (pk), `user_id`, `session_id` (unique par utilisateur, `^[A-Za-z0-9_.:-]{1,64}$`), `started_at` (tiré du payload), `payload` (≤ 4 Ko), dates  | SELECT de **ses** lignes     |
+| `session_reactions` | `session_ref` (→ `shared_sessions`, cascade), `user_id`, `emoji` ∈ `💪` `🔥` `👏` (013 ; `💪` seul avant), `created_at` ; pk (`session_ref`, `user_id`) | aucun                        |
 
 Aucune écriture directe : tout passe par les RPC (RLS activée et forcée, aucun droit `anon`).
 
@@ -138,6 +138,7 @@ interface SharedSessionView {
 | `friend_profile(p_user uuid)`                                                                  | `SocialProfile & { visibility, since, stats: (SharedStats & { updated_at }) \| null, sessions: SharedSessionView[] }` — `stats` si visibilité ≥ `stats` ; `sessions` : 10 dernières si visibilité = `sessions`, sinon `[]`.                                                                                                                                                                                                                                                                   | `42501` si non ami (ou inexistant : même réponse)      |
 | `friends_feed(p_before timestamptz = null, p_before_id uuid = null, p_limit int = 20)`         | `{ items: (SocialProfile & SharedSessionView)[], next: { before, before_id } \| null }` — séances des amis en visibilité `sessions`, `started_at` desc. Page suivante : repasser `next`. `p_limit` 1–50.                                                                                                                                                                                                                                                                                      | `22023`                                                |
 | `react(p_session uuid, p_on boolean)`                                                          | `{ reactions: number, reacted_by_me: boolean }` — 💪 posé / retiré (idempotent). Seulement sur la séance **visible** d'un **ami** (pas la sienne).                                                                                                                                                                                                                                                                                                                                            | `22023`, `42501` (non visible : même réponse)          |
+| `react_with(p_session uuid, p_emoji text)` (013)                                               | `{ reactions, reacted_by_me, my_reaction, reaction_counts }` — pose, change (une réaction par personne et par séance) ou retire (`p_emoji` null) sa réaction 💪 🔥 👏. Mêmes règles d'accès que `react`. Les séances lues (`friends_feed`, `friend_profile`) portent aussi `reaction_counts` (`{ "💪": 2 }`) et `my_reaction` ; leur absence indique un serveur sans 013 : l'app garde le 💪 seul.                                                                                            | `22023` (emoji hors liste), `42501`                    |
 
 ### Codes d'erreur (`error.code` de supabase-js)
 
@@ -179,8 +180,9 @@ startedAt) / 60 000)` borné à 1440.
 
 ## 6. Exploitation
 
-- Rejouer 011 **après** 012 retire les droits accordés par 012 (011 remet les droits de tout
-  `public` à zéro) : rejouer alors 012. `test-sql.sh` rejoue 010 → 012 dans l'ordre.
+- Rejouer 011 **après** 012 retire les droits accordés par 012 et 013 (011 remet les droits de
+  tout `public` à zéro) : rejouer alors 012 puis 013. `test-sql.sh` rejoue 010 → 013 dans
+  l'ordre.
 - Les compteurs de rate limit (`rate_limits`, scopes `social_friend_request` et
   `social_invite_code`) sont purgés par `purge_security_counters()` (011).
 - Rien à purger périodiquement : le nombre de lignes par compte est borné (1 profil, 1 stats,

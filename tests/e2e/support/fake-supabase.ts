@@ -120,6 +120,10 @@ export class FakeFriendsBackend {
   stats = new Map<string, Record<string, unknown>>();
   sessions: FakeSession[] = [];
   reactions = new Map<string, Set<string>>();
+  /** Migration 013 appliquée (react_with, reaction_counts) ; sinon 💪 seul. */
+  quickReactions = false;
+  /** Ma réaction par séance (013) ; celles des autres comptent comme 💪. */
+  myEmoji = new Map<string, string>();
   /** Appels RPC reçus (nom + arguments), dans l'ordre. */
   calls: { fn: string; args: Record<string, unknown> }[] = [];
   /** Réseau coupé : toute requête Supabase échoue comme hors ligne. */
@@ -220,7 +224,18 @@ export class FakeFriendsBackend {
       session: s.payload,
       reactions: r.size,
       reacted_by_me: r.has(ME),
+      ...(this.quickReactions ? this.quickView(s.id) : {}),
     };
+  }
+
+  private quickView(id: string) {
+    const r = this.reactions.get(id) ?? new Set<string>();
+    const mine = r.has(ME) ? (this.myEmoji.get(id) ?? '💪') : null;
+    const counts: Record<string, number> = {};
+    const others = r.size - (mine ? 1 : 0);
+    if (others > 0) counts['💪'] = others;
+    if (mine) counts[mine] = (counts[mine] ?? 0) + 1;
+    return { reaction_counts: counts, my_reaction: mine };
   }
 
   private visibleSessions(owner: string): FakeSession[] {
@@ -416,6 +431,26 @@ export class FakeFriendsBackend {
         else set.delete(ME);
         this.reactions.set(s.id, set);
         return { status: 200, body: { reactions: set.size, reacted_by_me: set.has(ME) } };
+      }
+      case 'react_with': {
+        if (!this.quickReactions) return null;
+        const s = this.sessions.find((x) => x.id === args['p_session']);
+        if (!s || s.user_id === ME || !this.areFriends(ME, s.user_id)) return forbidden();
+        if (this.profiles.get(s.user_id)?.visibility !== 'sessions') return forbidden();
+        const emoji = args['p_emoji'];
+        const set = this.reactions.get(s.id) ?? new Set<string>();
+        if (typeof emoji === 'string') {
+          set.add(ME);
+          this.myEmoji.set(s.id, emoji);
+        } else {
+          set.delete(ME);
+          this.myEmoji.delete(s.id);
+        }
+        this.reactions.set(s.id, set);
+        return {
+          status: 200,
+          body: { reactions: set.size, reacted_by_me: set.has(ME), ...this.quickView(s.id) },
+        };
       }
       default:
         return null;

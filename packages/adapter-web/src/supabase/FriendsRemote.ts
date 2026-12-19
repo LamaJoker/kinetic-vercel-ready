@@ -35,7 +35,8 @@ export type FriendsRpcName =
   | 'list_friends'
   | 'friend_profile'
   | 'friends_feed'
-  | 'react';
+  | 'react'
+  | 'react_with';
 
 /** Sous-ensemble du client Supabase utilisé (permet un faux client en test). */
 export type FriendsRpcClient = Pick<SupabaseClient<Database>, 'rpc'>;
@@ -159,6 +160,10 @@ export interface SharedSessionView {
   session: SharedSession;
   reactions: number;
   reacted_by_me: boolean;
+  /** Décompte par réaction (migration 013) ; null : serveur sans réactions rapides (💪 seul). */
+  reaction_counts: Record<string, number> | null;
+  /** Ma réaction (013), null sinon. */
+  my_reaction: string | null;
 }
 export interface FriendProfile extends SocialProfile {
   visibility: SocialVisibility;
@@ -254,7 +259,29 @@ function sessionViewOf(raw: unknown): SharedSessionView {
     session: sessionOf(o['session']),
     reactions: nb(o['reactions']),
     reacted_by_me: o['reacted_by_me'] === true,
+    reaction_counts: countsOf(o['reaction_counts']),
+    my_reaction: reactionOf(o['my_reaction']),
   };
+}
+
+/** Réactions rapides acceptées par le serveur (migration 013). */
+export const REACTION_EMOJIS = ['💪', '🔥', '👏'] as const;
+
+function reactionOf(raw: unknown): string | null {
+  return typeof raw === 'string' && (REACTION_EMOJIS as readonly string[]).includes(raw)
+    ? raw
+    : null;
+}
+
+/** Décompte lu du serveur, réactions connues seulement ; null si absent (avant 013). */
+function countsOf(raw: unknown): Record<string, number> | null {
+  if (!isObj(raw)) return null;
+  const out: Record<string, number> = {};
+  for (const e of REACTION_EMOJIS) {
+    const n = nb(raw[e]);
+    if (n > 0) out[e] = n;
+  }
+  return out;
 }
 
 function recordOf(raw: unknown): SharedRecord {
@@ -450,4 +477,23 @@ export class FriendsRemote {
     const o = isObj(data) ? data : {};
     return { reactions: nb(o['reactions']), reactedByMe: o['reacted_by_me'] === true };
   }
+
+  /** Pose, change (une par séance) ou retire (null) ma réaction — migration 013. */
+  async reactWith(sessionRef: string, emoji: string | null): Promise<ReactionState> {
+    const data = await this.call('react_with', { p_session: sessionRef, p_emoji: emoji });
+    const o = isObj(data) ? data : {};
+    return {
+      reactions: nb(o['reactions']),
+      reactedByMe: o['reacted_by_me'] === true,
+      myReaction: reactionOf(o['my_reaction']),
+      counts: countsOf(o['reaction_counts']) ?? {},
+    };
+  }
+}
+
+export interface ReactionState {
+  reactions: number;
+  reactedByMe: boolean;
+  myReaction: string | null;
+  counts: Record<string, number>;
 }

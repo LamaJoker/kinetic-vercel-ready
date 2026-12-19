@@ -327,6 +327,33 @@ test.describe('Amis (connecté)', () => {
     expect(errors).toEqual([]);
   });
 
+  test('réactions rapides (migration 013) : 💪 🔥 👏, une par séance, changée puis retirée', async ({
+    page,
+  }) => {
+    const be = seed();
+    be.quickReactions = true;
+    const errors = await openApp(page, be, '/amis');
+    const card = page.getByTestId('friends-feed').locator('article').filter({ hasText: 'Push A' });
+    await expect(card.getByRole('button', { name: /^Envoyer un / })).toHaveCount(3);
+    await card.getByRole('button', { name: 'Envoyer un 🔥' }).click();
+    const fire = card.getByRole('button', { name: 'Retirer mon 🔥' });
+    await expect(fire).toHaveAttribute('aria-pressed', 'true');
+    await expect(fire).toHaveText('🔥 1');
+    await expect.poll(() => be.myEmoji.get(be.sessions[0]!.id)).toBe('🔥');
+
+    // Une seule réaction par personne : 👏 remplace 🔥.
+    await card.getByRole('button', { name: 'Envoyer un 👏' }).click();
+    await expect(card.getByRole('button', { name: 'Retirer mon 👏' })).toHaveText('👏 1');
+    await expect(card.getByRole('button', { name: 'Envoyer un 🔥' })).toHaveText('🔥 0');
+    await expect.poll(() => be.myEmoji.get(be.sessions[0]!.id)).toBe('👏');
+
+    // Toucher la sienne la retire.
+    await card.getByRole('button', { name: 'Retirer mon 👏' }).click();
+    await expect(card.getByRole('button', { name: /^Retirer mon / })).toHaveCount(0);
+    await expect.poll(() => be.reactions.get(be.sessions[0]!.id)?.has(ME) ?? false).toBe(false);
+    expect(errors).toEqual([]);
+  });
+
   test('confidentialité : l’ami baisse son réglage, ses séances quittent le fil ; mon réglage', async ({
     page,
   }) => {

@@ -23,6 +23,7 @@ import {
 import { friendsRemote } from '../lib/friends/client';
 import { hapticSuccess, hapticTap } from '../lib/haptics';
 import { notify } from '../lib/notify';
+import { react as reactTo, reactionButtons, type ReactionButton } from '../lib/friends/reactions';
 
 export type FriendStatus = 'loading' | 'guest' | 'ready' | 'forbidden' | 'error';
 
@@ -200,29 +201,23 @@ export function friendPage(deps: FriendPageDeps = defaultDeps) {
       return best ? `${sets} · ${best}` : sets;
     },
 
-    reactLabel(v: SharedSessionView): string {
-      return v.reacted_by_me ? 'Retirer mon 💪' : 'Envoyer un 💪';
-    },
-
-    async toggleReact(v: SharedSessionView): Promise<void> {
+    /** 💪 🔥 👏 (ou 💪 seul avant la migration 013) : poser, changer, retirer. */
+    async react(v: SharedSessionView, emoji: string): Promise<void> {
       const remote = this._remote;
       if (!remote || this.busy[v.id]) return;
-      const on = !v.reacted_by_me;
-      v.reacted_by_me = on;
-      v.reactions = Math.max(0, v.reactions + (on ? 1 : -1));
       hapticTap();
       this.busy = { ...this.busy, [v.id]: true };
       try {
-        const r = await remote.react(v.id, on);
-        v.reactions = r.reactions;
-        v.reacted_by_me = r.reactedByMe;
+        await reactTo(remote, v, emoji);
       } catch (err) {
-        v.reacted_by_me = !on;
-        v.reactions = Math.max(0, v.reactions + (on ? -1 : 1));
         notify('error', friendsErrorMessage(err));
       } finally {
         this.busy = { ...this.busy, [v.id]: false };
       }
+    },
+
+    reactionButtons(v: SharedSessionView): ReactionButton[] {
+      return reactionButtons(v);
     },
 
     askRemove(): void {

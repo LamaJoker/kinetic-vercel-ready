@@ -43,6 +43,8 @@ function session(id: string, startedAt: string, who = bob, name = 'Push A'): Fee
     session: { name, templateName: null, startedAt, durationMin: 62, topExercises: [] },
     reactions: 0,
     reacted_by_me: false,
+    reaction_counts: null,
+    my_reaction: null,
   };
 }
 

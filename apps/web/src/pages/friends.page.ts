@@ -66,6 +66,7 @@ import {
   type FeedEntry,
   type FeedRecordItem,
 } from '../lib/friends/feed';
+import { react as reactTo, reactionButtons, type ReactionButton } from '../lib/friends/reactions';
 import { readMyWeekSessions, weekRowLabel, weekSubtitle } from '../lib/friends/week';
 import { hapticSuccess, hapticTap, hapticWarning } from '../lib/haptics';
 import { notify } from '../lib/notify';
@@ -633,26 +634,23 @@ export function friendsPage(deps: FriendsPageDeps = defaultDeps) {
       return `🏆 ${item.handle} : ${recordText(item.rec)}`;
     },
 
-    async toggleReact(item: FeedItem): Promise<void> {
+    /** 💪 🔥 👏 (ou 💪 seul avant la migration 013) : poser, changer, retirer. */
+    async react(item: FeedItem, emoji: string): Promise<void> {
       const remote = this._remote;
       if (!remote || this.busy[item.id]) return;
-      const on = !item.reacted_by_me;
-      // Optimiste : retour immédiat, annulé si le serveur refuse.
-      item.reacted_by_me = on;
-      item.reactions = Math.max(0, item.reactions + (on ? 1 : -1));
       hapticTap();
       this.busy = { ...this.busy, [item.id]: true };
       try {
-        const r = await remote.react(item.id, on);
-        item.reactions = r.reactions;
-        item.reacted_by_me = r.reactedByMe;
+        await reactTo(remote, item, emoji);
       } catch (err) {
-        item.reacted_by_me = !on;
-        item.reactions = Math.max(0, item.reactions + (on ? -1 : 1));
         notify('error', friendsErrorMessage(err));
       } finally {
         this.busy = { ...this.busy, [item.id]: false };
       }
+    },
+
+    reactionButtons(item: FeedItem): ReactionButton[] {
+      return reactionButtons(item);
     },
 
     // ─── Affichage ──────────────────────────────────────────────────────────
@@ -694,10 +692,6 @@ export function friendsPage(deps: FriendsPageDeps = defaultDeps) {
       const best = formatSharedSet(ex.best);
       const sets = `${ex.sets} série${ex.sets > 1 ? 's' : ''}`;
       return best ? `${sets} · ${best}` : sets;
-    },
-
-    reactLabel(item: FeedItem): string {
-      return item.reacted_by_me ? 'Retirer mon 💪' : 'Envoyer un 💪';
     },
 
     friendHref(id: string): string {

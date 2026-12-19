@@ -173,10 +173,16 @@ describe('/amis', () => {
     expect(page.avatarStyle(item)).toBe('background-color: #6366f1');
     expect(page.friendHref(BOB)).toBe(`/ami?id=${BOB}`);
 
-    await page.toggleReact(item);
+    // Serveur sans migration 013 : le 💪 seul, comme avant.
+    expect(page.reactionButtons(item).map((b) => b.emoji)).toEqual(['💪']);
+    await page.react(item, '💪');
     expect(item).toMatchObject({ reactions: 1, reacted_by_me: true });
-    expect(page.reactLabel(item)).toBe('Retirer mon 💪');
-    await page.toggleReact(item);
+    expect(page.reactionButtons(item)[0]).toMatchObject({
+      label: 'Retirer mon 💪',
+      pressed: 'true',
+      count: 1,
+    });
+    await page.react(item, '💪');
     expect(item).toMatchObject({ reactions: 0, reacted_by_me: false });
 
     // Invitation
@@ -284,7 +290,7 @@ describe('/amis', () => {
     await page.loadFeed(true);
     const item = page.feed[0]!;
     server.friendships = []; // ami retiré entre-temps
-    await page.toggleReact(item);
+    await page.react(item, '💪');
     expect(item).toMatchObject({ reactions: 0, reacted_by_me: false });
     expect(notify).toHaveBeenCalledWith('error', "Ce profil n'est pas accessible.");
     server.offline = true;
@@ -347,8 +353,8 @@ describe('/ami', () => {
     expect(page.templateLine(v)).toBe('Bas du corps');
     expect(page.exerciseLine(page.topExercises(v)[0]!)).toBe('5 séries · 120 kg × 5');
     expect(page.dayLabel(v.started_at)).toBe('hier');
-    await page.toggleReact(v);
-    expect(page.reactLabel(v)).toBe('Retirer mon 💪');
+    await page.react(v, '💪');
+    expect(page.reactionButtons(v)[0]!.label).toBe('Retirer mon 💪');
     expect(page.avatarStyle).toBe('background-color: #6366f1');
     page.askRemove();
     expect(page.showRemove).toBe(true);
@@ -624,5 +630,60 @@ describe('/amis : défi de la semaine', () => {
     page.feed = [row(19)] as typeof page.feed;
     await page._fillWeek();
     expect(feed).toHaveBeenCalledTimes(1); // dimanche 15 atteint : semaine couverte
+  });
+});
+
+describe('/amis : réactions rapides (migration 013)', () => {
+  it('💪 🔥 👏 : une par séance, changée puis retirée ; fiche d’un ami aussi', async () => {
+    server.quickReactions = true;
+    server.addProfile(ME, 'Léa', 'none');
+    server.addProfile(BOB, 'Bob', 'sessions');
+    server.befriend(ME, BOB);
+    publishBob();
+    const page = friendsPage(pageDeps());
+    await page.init();
+    await page.loadFeed(true);
+    const item = page.feed[0]!;
+    const view = () =>
+      page
+        .reactionButtons(item)
+        .map((b) => `${b.emoji}${b.count}${b.pressed === 'true' ? '*' : ''}`);
+    expect(view()).toEqual(['💪0', '🔥0', '👏0']);
+    expect(page.reactionButtons(item)[1]!.label).toBe('Envoyer un 🔥');
+
+    await page.react(item, '🔥');
+    expect(view()).toEqual(['💪0', '🔥1*', '👏0']);
+    expect(page.reactionButtons(item)[1]!.label).toBe('Retirer mon 🔥');
+    expect(server.emojis.get(item.id)?.get(ME)).toBe('🔥');
+
+    await page.react(item, '👏'); // change : une seule réaction par personne
+    expect(view()).toEqual(['💪0', '🔥0', '👏1*']);
+    expect(item.reactions).toBe(1);
+
+    await page.react(item, '👏'); // retire
+    expect(view()).toEqual(['💪0', '🔥0', '👏0']);
+    expect(item).toMatchObject({ reactions: 0, reacted_by_me: false, my_reaction: null });
+  });
+
+  it('refus du serveur : tout revient comme avant, message', async () => {
+    server.quickReactions = true;
+    server.addProfile(ME, 'Léa', 'none');
+    server.addProfile(BOB, 'Bob', 'sessions');
+    server.befriend(ME, BOB);
+    publishBob();
+    const page = friendsPage(pageDeps());
+    await page.init();
+    await page.loadFeed(true);
+    const item = page.feed[0]!;
+    await page.react(item, '💪');
+    server.friendships = [];
+    await page.react(item, '🔥');
+    expect(item).toMatchObject({
+      my_reaction: '💪',
+      reaction_counts: { '💪': 1 },
+      reactions: 1,
+      reacted_by_me: true,
+    });
+    expect(notify).toHaveBeenCalledWith('error', "Ce profil n'est pas accessible.");
   });
 });

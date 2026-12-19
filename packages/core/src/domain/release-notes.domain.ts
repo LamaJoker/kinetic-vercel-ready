@@ -18,6 +18,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.71.0',
+    date: '2026-12-19',
+    items: [
+      'Amis : réagis aux séances de tes amis avec 💪, 🔥 ou 👏, une réaction par séance ; touche-la à nouveau pour la retirer, ou choisis-en une autre.',
+      "Fil et fiche d'un ami affichent le nombre de chaque réaction.",
+      "Nécessite la mise à jour du serveur (migration 013) ; d'ici là, le 💪 reste disponible comme avant.",
+    ],
+  },
+  {
     version: '9.70.0',
     date: '2026-12-19',
     items: [

@@ -398,17 +398,20 @@
                   </li>
                 </template>
               </ul>
-              <button
-                type="button"
-                class="mt-3"
-                :class="item.reacted_by_me ? 'k-pill-accent' : 'k-pill'"
-                :aria-pressed="item.reacted_by_me ? 'true' : 'false'"
-                :aria-label="reactLabel(item)"
-                @click="toggleReact(item)"
-              >
-                <span aria-hidden="true">💪</span>
-                <span class="tabular-nums" x-text="item.reactions"></span>
-              </button>
+              <div class="mt-3 flex flex-wrap gap-2">
+                <template x-for="b in reactionButtons(item)" :key="b.emoji">
+                  <button
+                    type="button"
+                    :class="b.cls"
+                    :aria-pressed="b.pressed"
+                    :aria-label="b.label"
+                    @click="react(item, b.emoji)"
+                  >
+                    <span aria-hidden="true" x-text="b.emoji"></span>
+                    <span class="tabular-nums" x-text="b.count"></span>
+                  </button>
+                </template>
+              </div>
             </article>
           </template>
         </div>
