@@ -23,6 +23,7 @@ import { getThemeMode, setThemeMode, type ThemeMode } from '../lib/theme';
 import { getDisplayDensity, setDisplayDensity, type DisplayDensity } from '../lib/display-mode';
 import { getTextSizePref, setTextSizePref } from '../lib/text-size';
 import { navigate } from '../router';
+import { PAGE_SETTLED_EVENT } from '../lib/nav-motion';
 import { hapticsEnabled, setHapticsEnabled, hapticTap } from '../lib/haptics';
 import { wakeLockEnabled, setWakeLockEnabled, wakeLockSupported } from '../lib/wake-lock';
 import {
@@ -143,11 +144,20 @@ function focusFromQuery(): void {
   } catch {
     /* ignore */
   }
-  requestAnimationFrame(() => {
+  const scroll = (): void => {
     document
       .querySelector<HTMLElement>(`[data-profile-focus="${focus}"]`)
       ?.scrollIntoView({ block: 'start' });
-  });
+  };
+  requestAnimationFrame(scroll);
+  // Le routeur remet la page en haut en tâche de fond (après le rendu) : si cela
+  // arrive après nous, on redescend à la section.
+  const onSettled = (): void => {
+    window.removeEventListener(PAGE_SETTLED_EVENT, onSettled);
+    requestAnimationFrame(scroll);
+  };
+  window.addEventListener(PAGE_SETTLED_EVENT, onSettled);
+  setTimeout(() => window.removeEventListener(PAGE_SETTLED_EVENT, onSettled), 3000);
 }
 
 /** Données réellement sauvegardées dans le cloud (rien en attente ni bloqué), F6. */

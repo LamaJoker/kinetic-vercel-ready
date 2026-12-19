@@ -23,6 +23,7 @@ import {
   snapshotsEnabled,
   storeSnapshot,
   PAGE_SWAP_EVENT,
+  PAGE_SETTLED_EVENT,
 } from './lib/nav-motion';
 
 /**
@@ -395,6 +396,7 @@ async function render(path: string, direction: NavDirection = 'none'): Promise<v
             .querySelector<HTMLElement>('[data-page-title]')
             ?.textContent?.trim();
           if (pageTitle) document.title = `${pageTitle} — Kinetic`;
+          window.dispatchEvent(new CustomEvent(PAGE_SETTLED_EVENT));
         },
         { timeout: 300 },
       );

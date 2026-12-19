@@ -206,3 +206,9 @@ export function getSnapshot(path: string): HTMLElement | undefined {
 
 /** Émis (window) par le routeur juste avant de remplacer la page affichée. */
 export const PAGE_SWAP_EVENT = 'k-page-swap';
+
+/**
+ * Émis (window) par le routeur une fois la nouvelle page posée : remise en haut
+ * de page et focus faits. Une page qui veut défiler ailleurs le fait après.
+ */
+export const PAGE_SETTLED_EVENT = 'k-page-settled';
