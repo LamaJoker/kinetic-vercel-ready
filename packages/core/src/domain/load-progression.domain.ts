@@ -163,6 +163,12 @@ export const FAILURE_HABIT_RPE = 9.5;
 const HEAD_REPS_SLACK = 3;
 /** Plage suivie : charge au moins 10 % au-dessus de la dernière séance dans la fourchette. */
 const HEAVIER_SHIFT = 1.1;
+/** Séries lourdes : charge au moins 15 % au-dessus de la série de tête (ou de la dernière séance dans la fourchette). */
+const HEAVY_SHIFT = 1.15;
+/** Bas de l'hypertrophie : plage des séries lourdes (6-10 reps). */
+export const HEAVY_RANGE: Readonly<RepRange> = { min: 6, max: 10 };
+/** Reps minimales d'une série lourde pour s'en servir (une série à 1-2 reps est un test). */
+const HEAVY_MIN_REPS = 3;
 /** Reprise : à partir de 10 jours sans l'exercice, −10 % ; à partir de 28 jours, −15 %. */
 export const COMEBACK_MIN_DAYS = 10;
 export const COMEBACK_LONG_DAYS = 28;
@@ -453,6 +459,49 @@ function deloadPlan(c: RuleInput): LoadPlan | null {
   return plan(w, range.min, 'deload', 'Décharge : 2 séances difficiles d’affilée');
 }
 
+/**
+ * 3 bis. Séries lourdes : la dernière séance a des séries au moins 15 % plus lourdes
+ * que la série de tête, trop courtes pour la fourchette (3 reps et plus, sous le bas
+ * moins 3) — ou n'a plus QUE ces séries, 15 % au-dessus de la dernière séance dans
+ * la fourchette. Montée voulue : on progresse sur cette charge de 6 à 10 reps (bas
+ * de l'hypertrophie), puis on ajoute un pas. Null : pas de séries lourdes.
+ */
+function heavyPlan(c: RuleInput, refs: readonly Ref[]): LoadPlan | null {
+  const { ref, range, refKg, step, details, plan } = c;
+  if (range.min <= HEAVY_RANGE.max) return null;
+  const sets = loadSetsOf(ref.session.sets)
+    .filter((s) => Number.isFinite(s.weightKg) && !isIntensitySet(s))
+    .map((s) => ({ weightKg: s.weightKg, reps: Math.floor(s.reps) }));
+  const heavyKg = Math.max(...sets.map((s) => s.weightKg));
+  const reps = Math.max(...sets.filter((s) => s.weightKg === heavyKg).map((s) => s.reps));
+  if (reps < HEAVY_MIN_REPS || reps >= range.min - HEAD_REPS_SLACK) return null;
+  const inRange = refs.filter((r) => r.head.reps >= range.min).at(-1);
+  const base = heavyKg > refKg ? refKg : (inRange?.head.weightKg ?? 0);
+  if (!(base > 0) || heavyKg < base * HEAVY_SHIFT - 1e-9) return null;
+  details.push(
+    `${kg(heavyKg)} kg × ${reps} la dernière fois, bien plus lourd que ta fourchette ${range.min}-${range.max} : on progresse sur cette charge de ${HEAVY_RANGE.min} à ${HEAVY_RANGE.max} reps (bas de l’hypertrophie), puis on ajoute du poids.`,
+  );
+  const low = { minReps: HEAVY_RANGE.min, maxReps: HEAVY_RANGE.max };
+  if (reps >= HEAVY_RANGE.max) {
+    const w = c.fit(heavyKg + step);
+    return {
+      ...plan(
+        w,
+        HEAVY_RANGE.min,
+        'add_load',
+        `${HEAVY_RANGE.max} reps à ${kg(heavyKg)} kg : on monte à ${kg(w)} kg.`,
+      ),
+      ...low,
+    };
+  }
+  const target = Math.max(HEAVY_RANGE.min, reps + 1);
+  details.push(`Si tu bloques avant ${target}, garde la charge : une rep de plus par séance.`);
+  return {
+    ...plan(heavyKg, target, 'add_reps', `Tu es monté à ${kg(heavyKg)} kg : vise ${target} reps.`),
+    ...low,
+  };
+}
+
 /** 4-7. Montée en charge (double progression) à partir de la série de tête. */
 function progressPlan(c: RuleInput): LoadPlan {
   const { ref, range, rpe, refKg, step, habit, details, plan } = c;
@@ -611,6 +660,11 @@ export function planNextLoad(ctx: ProgressionContext): LoadPlan {
   };
   const prev = refs.at(-2);
   const rule: RuleInput = { ref, prev, range, rpe, refKg, step, habit, fit, details, plan };
+
+  // Montée à une charge nettement plus lourde (112,5 kg × 3 aux dips) : on progresse sur
+  // cette charge dans le bas de l'hypertrophie, pas « 112,5 kg × 15 ».
+  const heavy = heavyPlan(rule, refs);
+  if (heavy) return heavy;
 
   const deload = deloadPlan(rule);
   if (deload) return deload;

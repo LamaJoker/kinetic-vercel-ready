@@ -18,6 +18,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.66.0',
+    date: '2026-12-19',
+    items: [
+      'Monté à une charge bien plus lourde (dips 112,5 kg × 3) ? Le coach te fait progresser sur cette charge de 6 à 10 reps, au lieu de viser 15.',
+      'À 10 reps sur cette charge, il te propose le pas suivant.',
+      "Une série d'une ou deux reps (test de force) ne change pas tes charges proposées.",
+    ],
+  },
+  {
     version: '9.65.0',
     date: '2026-12-18',
     items: [

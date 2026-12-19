@@ -658,7 +658,9 @@ describe('planNextLoad : réglé sur de vraies séances (v9.65.0)', () => {
         equipment: 'bodyweight',
       }),
     );
-    expect(plan).toMatchObject({ action: 'add_reps', weightKg: 72.5, reps: 16 });
+    // Jamais « 112,5 kg × 15 » ; depuis v9.66.0, progression sur la charge lourde (6-10 reps).
+    expect(plan.reps).toBeLessThan(15);
+    expect(plan).toMatchObject({ weightKg: 112.5, reps: 6 });
     expect(plan.referenceWeightKg).toBe(72.5);
   });
 
@@ -722,5 +724,40 @@ describe('planNextLoad : réglé sur de vraies séances (v9.65.0)', () => {
       }),
     );
     expect(bar.weightKg).toBe(34.5);
+  });
+});
+
+describe('planNextLoad : montée à une charge bien plus lourde (v9.66.0)', () => {
+  const dips = { range: { min: 15, max: 19 }, equipment: 'bodyweight' };
+
+  it('dips 72,5 × 15 puis 112,5 × 3 : vise 112,5 kg × 6 (bas de l’hypertrophie), pas × 15', () => {
+    const plan = planNextLoad(
+      ctx([session([s(72.5, 15, 8.5), s(92.5, 10, 9), s(112.5, 3, 9.5), s(112.5, 3, 10)])], dips),
+    );
+    expect(plan).toMatchObject({
+      action: 'add_reps',
+      weightKg: 112.5,
+      reps: 6,
+      minReps: 6,
+      maxReps: 10,
+    });
+    expect(plan.reason).toBe('Tu es monté à 112,5 kg : vise 6 reps.');
+  });
+
+  it('séances suivantes à la charge lourde seule : une rep de plus, puis un pas à 10 reps', () => {
+    const before = session([s(72.5, 15, 8.5), s(72.5, 15, 9)], 1);
+    const seven = planNextLoad(ctx([before, session([s(112.5, 6, 10), s(112.5, 5, 10)], 4)], dips));
+    expect(seven).toMatchObject({ action: 'add_reps', weightKg: 112.5, reps: 7 });
+    const up = planNextLoad(ctx([before, session([s(112.5, 10, 10), s(112.5, 8, 10)], 4)], dips));
+    expect(up).toMatchObject({ action: 'add_load', weightKg: 115, reps: 6 });
+  });
+
+  it('une série de 1-2 reps (test de force) ou une fourchette basse : règle habituelle', () => {
+    const single = planNextLoad(ctx([session([s(72.5, 15, 8.5), s(120, 1, 10)])], dips));
+    expect(single).toMatchObject({ weightKg: 72.5, reps: 16 });
+    // Fourchette 8-12 : 40 × 4 après 40 × 8, c'est un échec, pas une montée.
+    const fail = planNextLoad(ctx([session([s(40, 8, 8)], 1), session([s(40, 4, 10)], 4)]));
+    expect(fail.action).toBe('hold');
+    expect(fail.reps).toBe(8);
   });
 });
