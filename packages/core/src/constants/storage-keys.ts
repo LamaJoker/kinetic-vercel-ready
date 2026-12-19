@@ -135,6 +135,8 @@ export const STORAGE_KEYS = {
   STRENGTH_GOALS: 'kinetic:goals:strength' as const,
   /** Alertes de plateau masquées : exercice → date ISO de fin du masquage. */
   PLATEAU_DISMISSED: 'kinetic:plateau:dismissed' as const,
+  /** Charge maximale disponible par exercice (haltères jusqu'à 64 kg) : exercice → kg, 0 = aucune. */
+  LOAD_CAPS: 'kinetic:training:load-caps' as const,
 
   // ─── Forme du jour & hydratation (wellness.domain) ────────────
   /** Check-ins du matin : { 'AAAA-MM-JJ': CheckIn } (120 derniers jours). */

@@ -73,6 +73,11 @@ export interface ProgressionContext {
    * aucune règle liée au temps écoulé (tests, appels purs).
    */
   now?: number | string | undefined;
+  /**
+   * Charge maximale disponible (haltères jusqu'à 64 kg, pile de la machine) : jamais
+   * proposée au-dessus ; une fois atteinte, on progresse en reps.
+   */
+  maxKg?: number | undefined;
 }
 
 export type LoadAction =
@@ -606,7 +611,59 @@ function contextNotes(
   }
 }
 
+/**
+ * Charge maximale disponible : jamais au-dessus. Déjà faite à cette charge : on
+ * progresse en reps (une de plus que le meilleur à cette charge), puis tempo, pause
+ * ou série de plus. Pas encore faite : on monte jusqu'à elle, pas plus.
+ */
+export function capToMaxKg(
+  p: LoadPlan,
+  maxKg: number | undefined,
+  lastSessions: ReadonlyArray<ProgressionSessionInput>,
+): LoadPlan {
+  const max = Number(maxKg);
+  if (!(max > 0) || p.weightKg <= max + 1e-9) return p;
+  const details = [...p.details];
+  let best = 0;
+  for (const x of [...lastSessions].reverse()) {
+    const reps = loadSetsOf(x.sets)
+      .filter((s) => s.weightKg >= max - 1e-9 && !isIntensitySet(s))
+      .map((s) => Math.floor(s.reps));
+    if (reps.length) {
+      best = Math.max(...reps);
+      break;
+    }
+  }
+  if (best > 0) {
+    const reps = best + 1;
+    details.push(
+      `${kg(max)} kg, c’est ta charge max : on progresse en reps. Ensuite, descente lente (3 s), une seconde de pause en bas ou une série de plus.`,
+    );
+    return {
+      ...p,
+      weightKg: max,
+      reps,
+      action: 'add_reps',
+      reason: `Charge max (${kg(max)} kg) : vise ${reps} reps.`,
+      details,
+      maxReps: Math.max(p.maxReps, reps),
+    };
+  }
+  details.push(`Tu n’as pas plus lourd que ${kg(max)} kg : on s’arrête à ta charge max.`);
+  return {
+    ...p,
+    weightKg: max,
+    action: p.action === 'jump_load' ? 'add_load' : p.action,
+    reason: `On monte à ${kg(max)} kg, ta charge max.`,
+    details,
+  };
+}
+
 export function planNextLoad(ctx: ProgressionContext): LoadPlan {
+  return capToMaxKg(planUncapped(ctx), ctx.maxKg, ctx.lastSessions);
+}
+
+function planUncapped(ctx: ProgressionContext): LoadPlan {
   const { range: model, rpe, planned } = baseOf(ctx);
   let range = model;
   let { all, refs } = refsOf(ctx, range);

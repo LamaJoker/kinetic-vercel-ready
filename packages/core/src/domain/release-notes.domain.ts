@@ -18,6 +18,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.67.0',
+    date: '2026-12-19',
+    items: [
+      "Charge max disponible : dans « Pourquoi ? », touche « Je n'ai pas plus lourd » (tes haltères à 64 kg) : le coach ne propose plus au-dessus.",
+      'À ta charge max, il te fait progresser en reps, puis avec une descente lente, une pause ou une série de plus.',
+      "Réglable d'un pas avec − et +, ou « Retirer » ; synchronisée entre tes appareils.",
+    ],
+  },
+  {
     version: '9.66.0',
     date: '2026-12-19',
     items: [

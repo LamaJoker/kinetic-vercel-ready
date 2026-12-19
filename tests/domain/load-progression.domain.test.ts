@@ -761,3 +761,41 @@ describe('planNextLoad : montée à une charge bien plus lourde (v9.66.0)', () =
     expect(fail.reps).toBe(8);
   });
 });
+
+describe('planNextLoad : charge max disponible (v9.67.0)', () => {
+  it('déjà à la charge max : même charge, une rep de plus que le meilleur', () => {
+    const plan = planNextLoad(
+      ctx([session([s(64, 14, 8), s(64, 14, 8)])], {
+        range: { min: 10, max: 14 },
+        equipment: 'dumbbell',
+        maxKg: 64,
+      }),
+    );
+    expect(plan).toMatchObject({ action: 'add_reps', weightKg: 64, reps: 15, maxReps: 15 });
+    expect(plan.reason).toBe('Charge max (64 kg) : vise 15 reps.');
+    expect(plan.details.join(' ')).toContain('descente lente');
+  });
+
+  it('pas encore à la charge max : on monte jusqu’à elle, pas plus', () => {
+    const plan = planNextLoad(ctx([session([s(62.5, 12, 8), s(62.5, 12, 8)])], { maxKg: 64 }));
+    expect(plan).toMatchObject({ action: 'add_load', weightKg: 64 });
+    expect(plan.reason).toBe('On monte à 64 kg, ta charge max.');
+  });
+
+  it('séries lourdes aux dips à la charge max : reps en plus au lieu de 115 kg', () => {
+    const plan = planNextLoad(
+      ctx([session([s(72.5, 15, 8.5), s(112.5, 10, 10)])], {
+        range: { min: 15, max: 19 },
+        equipment: 'bodyweight',
+        maxKg: 112.5,
+      }),
+    );
+    expect(plan).toMatchObject({ weightKg: 112.5, reps: 11 });
+  });
+
+  it('sous la charge max ou sans charge max : rien ne change', () => {
+    const history = [session([s(40, 12, 8), s(40, 12, 8)])];
+    expect(planNextLoad(ctx(history, { maxKg: 64 }))).toEqual(planNextLoad(ctx(history)));
+    expect(planNextLoad(ctx(history, { maxKg: 0 })).weightKg).toBe(42.5);
+  });
+});

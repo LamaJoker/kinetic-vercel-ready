@@ -93,7 +93,7 @@ import { exerciseHistorySlice } from './seances/exercise-history';
 import { gymModeSlice } from './seances/gym-mode';
 import { historySlice } from './seances/history';
 import { lastTimeSlice } from './seances/last-time';
-import { loadPlanSlice } from './seances/load-plan';
+import { loadPlanSlice, normalizeLoadCaps } from './seances/load-plan';
 import { measureTimerSlice } from './seances/measure-timer';
 import { pastSessionsSlice } from './seances/past-sessions';
 import { progressSlice } from './seances/progress';
@@ -223,6 +223,8 @@ export function seances() {
     /** Alerte de plateau dépliée (pistes) pour cet exercice. */
     plateauOpenFor: null as string | null,
     plateauDismissed: {} as PlateauDismissals,
+    /** Charge max disponible par exercice (kg, 0 = aucune) : plafond du coach. */
+    loadCaps: {} as Record<string, number>,
     _plateauCache: new Map<string, PlateauReport | null>(),
     _plateauCacheVersion: '',
     /** Objectifs de force (célébrés à la série qui les remplit). */
@@ -518,6 +520,7 @@ export function seances() {
 
         this.plateauDismissed =
           (await deps.storage.get<PlateauDismissals>(STORAGE_KEYS.PLATEAU_DISMISSED)) ?? {};
+        this.loadCaps = normalizeLoadCaps(await deps.storage.get(STORAGE_KEYS.LOAD_CAPS));
         this._strengthGoals = normalizeGoals(await deps.storage.get(STORAGE_KEYS.STRENGTH_GOALS));
 
         this._adapt = readAdaptChoice();

@@ -945,6 +945,46 @@
                       </template>
                     </ul>
                     <p class="mt-1 text-gray-500" x-text="planRef(entry.exerciseId)"></p>
+                    <!-- Charge max disponible : plafond du coach, puis progression en reps -->
+                    <div class="mt-1 flex flex-wrap items-center gap-x-3">
+                      <span class="text-gray-300" x-text="loadCapLabel(entry.exerciseId)"></span>
+                      <template x-if="!hasLoadCap(entry.exerciseId)">
+                        <button
+                          type="button"
+                          class="k-link min-h-11"
+                          @click="setLoadCap(entry.exerciseId)"
+                        >
+                          Je n’ai pas plus lourd
+                        </button>
+                      </template>
+                      <template x-if="hasLoadCap(entry.exerciseId)">
+                        <span class="flex items-center gap-x-3">
+                          <button
+                            type="button"
+                            class="k-link min-h-11 min-w-11"
+                            aria-label="Charge max : un pas de moins"
+                            @click="stepLoadCap(entry.exerciseId, -1)"
+                          >
+                            −
+                          </button>
+                          <button
+                            type="button"
+                            class="k-link min-h-11 min-w-11"
+                            aria-label="Charge max : un pas de plus"
+                            @click="stepLoadCap(entry.exerciseId, 1)"
+                          >
+                            +
+                          </button>
+                          <button
+                            type="button"
+                            class="k-link min-h-11"
+                            @click="clearLoadCap(entry.exerciseId)"
+                          >
+                            Retirer
+                          </button>
+                        </span>
+                      </template>
+                    </div>
                   </details>
                 </template>
               </div>

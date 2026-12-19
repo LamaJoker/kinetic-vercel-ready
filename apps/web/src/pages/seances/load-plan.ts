@@ -5,8 +5,12 @@
 import type { SeancesPage } from '../seances.page';
 import { COACH_GOALS, type CoachGoal, sessionsCacheVersion } from './shared';
 import { loc } from '../../lib/num';
+import { getDeps } from '../../deps';
+import { hapticLight } from '../../lib/haptics';
+import { notifyWriteFailed } from '../../lib/write-errors';
 import {
   HISTORY_FREE,
+  STORAGE_KEYS,
   type LoadPlan,
   isLowerBodyLift,
   loadSetsOf,
@@ -32,6 +36,23 @@ export interface LoadPlanSlice {
   planReason(this: SeancesPage, exerciseId: string): string;
   planDetails(this: SeancesPage, exerciseId: string): string[];
   planRef(this: SeancesPage, exerciseId: string): string;
+  loadCapLabel(this: SeancesPage, exerciseId: string): string;
+  hasLoadCap(this: SeancesPage, exerciseId: string): boolean;
+  setLoadCap(this: SeancesPage, exerciseId: string): Promise<void>;
+  stepLoadCap(this: SeancesPage, exerciseId: string, dir: number): Promise<void>;
+  clearLoadCap(this: SeancesPage, exerciseId: string): Promise<void>;
+  _saveLoadCap(this: SeancesPage, exerciseId: string, kg: number): Promise<void>;
+}
+
+/** Charges max lues du stockage : exercice → kg (> 0 et fini), le reste écarté. */
+export function normalizeLoadCaps(raw: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const [id, v] of Object.entries(raw as Record<string, unknown>)) {
+    const kg = Number(v);
+    if (id && Number.isFinite(kg) && kg > 0 && kg <= 1000) out[id] = Math.round(kg * 100) / 100;
+  }
+  return out;
 }
 
 export function loadPlanSlice(): LoadPlanSlice {
@@ -65,7 +86,8 @@ export function loadPlanSlice(): LoadPlanSlice {
       }
       const entry = this.currentEntries.find((e) => e.exerciseId === exerciseId);
       const t = entry?.target;
-      const key = `${exerciseId}|${this.currentSession?.id}|${this.coachGoal}|${t?.reps}|${t?.rpe}|${t?.weightKg}`;
+      const cap = this.loadCaps[exerciseId];
+      const key = `${exerciseId}|${this.currentSession?.id}|${this.coachGoal}|${t?.reps}|${t?.rpe}|${t?.weightKg}|${cap}`;
       if (this._planCache.has(key)) return this._planCache.get(key) ?? null;
       const ex = this.exercises.find((e) => e.id === exerciseId);
       // Nom ACTUEL du modèle (comme l'historique) ; type : référence du même modèle.
@@ -98,6 +120,7 @@ export function loadPlanSlice(): LoadPlanSlice {
         typeKey: this._planTypeKey(),
         // Reprise après une pause : mesurée au début de la séance en cours (stable).
         now: this.currentSession?.startedAt ?? Date.now(),
+        maxKg: cap,
       });
       this._planCache.set(key, plan);
       return plan;
@@ -167,6 +190,60 @@ export function loadPlanSlice(): LoadPlanSlice {
     planRef(exerciseId: string): string {
       const ref = this._planFor(exerciseId)?.referenceLabel;
       return ref ? `Dernière fois : ${ref}` : '';
+    },
+
+    /** « Charge max dispo : 64 kg » ou « Charge max dispo : aucune ». */
+    loadCapLabel(exerciseId: string): string {
+      const kg = this.loadCaps[exerciseId];
+      return `Charge max dispo : ${kg ? `${loc(kg)} kg` : 'aucune'}`;
+    },
+
+    hasLoadCap(exerciseId: string): boolean {
+      return (this.loadCaps[exerciseId] ?? 0) > 0;
+    },
+
+    /** « Je n'ai pas plus lourd » : la charge la plus lourde déjà notée sur l'exercice. */
+    async setLoadCap(exerciseId: string): Promise<void> {
+      const heaviest = Math.max(
+        0,
+        ...this.sessions.flatMap((s) =>
+          s.entries
+            .filter((e) => e.exerciseId === exerciseId)
+            .flatMap((e) => loadSetsOf(e.sets).map((x) => x.weightKg)),
+        ),
+      );
+      const kg = heaviest > 0 ? heaviest : (this._planNow(exerciseId)?.weightKg ?? 0);
+      if (kg > 0) await this._saveLoadCap(exerciseId, kg);
+    },
+
+    /** ± un pas de charge de l'exercice (jamais sous le pas). */
+    async stepLoadCap(exerciseId: string, dir: number): Promise<void> {
+      const step = this.exercises.find((e) => e.id === exerciseId)?.incrementKg || 2.5;
+      const next =
+        Math.round(((this.loadCaps[exerciseId] ?? 0) + Math.sign(dir) * step) * 100) / 100;
+      if (next >= step) await this._saveLoadCap(exerciseId, next);
+    },
+
+    async clearLoadCap(exerciseId: string): Promise<void> {
+      await this._saveLoadCap(exerciseId, 0);
+    },
+
+    /** 0 = retirée (gardée à 0 pour la synchro champ par champ). */
+    async _saveLoadCap(exerciseId: string, kg: number): Promise<void> {
+      const previous = this.loadCaps;
+      const next = { ...previous };
+      if (kg > 0) next[exerciseId] = kg;
+      else delete next[exerciseId];
+      this.loadCaps = next;
+      hapticLight();
+      try {
+        const deps = await getDeps();
+        const stored = normalizeLoadCaps(await deps.storage.get(STORAGE_KEYS.LOAD_CAPS));
+        await deps.storage.set(STORAGE_KEYS.LOAD_CAPS, { ...stored, [exerciseId]: kg });
+      } catch (err) {
+        this.loadCaps = previous;
+        notifyWriteFailed('la charge max', err);
+      }
     },
   };
 }

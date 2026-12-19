@@ -247,6 +247,7 @@ export const SYNC_MERGE_RULES: readonly SyncMergeRule[] = /* @__PURE__ */ (() =>
   ),
   prefix(prefixOf(K.PROGRAM_TODO_STATUS), FIELDS, 'Cases du jour : champ par champ.'),
   exact(K.PROGRAM_ONE_RMS, FIELDS, '1RM par exercice : champ par champ.'),
+  exact(K.LOAD_CAPS, FIELDS, 'Charge max par exercice : champ par champ (0 = retirée).'),
 
   // ── Compteurs et scalaires monotones ──
   exact(

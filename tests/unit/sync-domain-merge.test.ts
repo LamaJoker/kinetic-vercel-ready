@@ -697,6 +697,11 @@ describe('objets indexés et réglages', () => {
     expect(valueOf(r)).toEqual({ bench: '2026-12-01', dead: '2026-12-10', squat: '2026-11-01' });
   });
 
+  it('charge max par exercice : champ par champ, 0 = retirée', () => {
+    const r = resolve(STORAGE_KEYS.LOAD_CAPS, alive({ ibp: 64 }), alive({ dip: 112.5 }));
+    expect(valueOf(r)).toEqual({ ibp: 64, dip: 112.5 });
+  });
+
   it('profil : champ par champ avec ancêtre, sans copie', () => {
     const anc = { name: 'Léa', weightKg: 60, goal: 'force' };
     const r = resolve(
