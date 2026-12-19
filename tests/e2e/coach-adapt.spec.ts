@@ -80,6 +80,25 @@ async function openSession(
   return errors;
 }
 
+/** Brouillon de la séance en cours présent dans IndexedDB. */
+function activeSessionSaved(page: Page): Promise<boolean> {
+  return page.evaluate(
+    () =>
+      new Promise<boolean>((done) => {
+        const req = indexedDB.open('kinetic-guest');
+        req.onerror = () => done(false);
+        req.onsuccess = () => {
+          const get = req.result
+            .transaction('kv')
+            .objectStore('kv')
+            .get('kinetic:training:active-session');
+          get.onsuccess = () => done(get.result != null);
+          get.onerror = () => done(false);
+        };
+      }),
+  );
+}
+
 const LOW = { sleep: 'bad', energy: 1, soreness: 'heavy' };
 const FORBIDDEN =
   /surentra[iî]nement|maladie|diagnostic|sympt[oô]me|blessure|danger|alerte|d[ée]tect[ée]|deload recommand/i;
@@ -130,6 +149,8 @@ test.describe('Coach : « Adapter la séance ? »', () => {
     const { sessionId } = JSON.parse(
       (await page.evaluate(() => localStorage.getItem('kinetic:form:lighten')))!,
     ) as { sessionId: string };
+    // Brouillon de la séance écrit (délai de 400 ms) avant tout rechargement.
+    await expect.poll(() => activeSessionSaved(page)).toBe(true);
 
     for (const [legacy, lightened] of [
       ['keep', false],

@@ -29,9 +29,14 @@ export const DEMO_NOW = new Date('2026-12-16T12:00:00');
  * Clique « Voir la démo » (page d'onboarding affichée) et attend la page rechargée.
  * Horloge de la page installée à `DEMO_NOW` (le temps continue de s'écouler : minuteurs
  * et chronos fonctionnent) ; un parcours peut la régler ensuite (`page.clock`).
+ * `ownClock` : le parcours a déjà installé SA propre horloge (ex. 23 h 59 pour minuit),
+ * on ne la remplace pas.
  */
-export async function clickDemoAndWaitForReload(page: Page): Promise<void> {
-  await page.clock.install({ time: DEMO_NOW });
+export async function clickDemoAndWaitForReload(
+  page: Page,
+  opts: { ownClock?: boolean } = {},
+): Promise<void> {
+  if (!opts.ownClock) await page.clock.install({ time: DEMO_NOW });
   await Promise.all([
     page.waitForEvent('load', { timeout: 15_000 }),
     page.getByRole('button', { name: 'Voir la démo' }).click(),

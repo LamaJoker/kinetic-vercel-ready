@@ -36,6 +36,14 @@ async function openDemoBody(page: Page): Promise<string[]> {
   page.on('console', (m) => {
     if (/Alpine|CSP|is not defined/i.test(m.text()) && m.type() !== 'log') errors.push(m.text());
   });
+  // Bandeau « Installer l'app » masqué : il recouvrirait le bas de page (liens à toucher).
+  await page.addInitScript(() => {
+    try {
+      localStorage.setItem('kinetic:pwa:install-dismissed', String(Date.now()));
+    } catch {
+      /* noop */
+    }
+  });
   await page.goto(`${BASE}/onboarding`);
   await waitForApp(page);
   await clickDemoAndWaitForReload(page);

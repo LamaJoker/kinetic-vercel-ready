@@ -5,7 +5,7 @@
  * sauvegardées doivent revenir à l'identique, et les pages principales les afficher.
  */
 import { test, expect, type Page } from '@playwright/test';
-import { clickDemoAndWaitForReload, isIgnorablePageError } from './support/demo';
+import { clickDemoAndWaitForReload, DEMO_NOW, isIgnorablePageError } from './support/demo';
 
 const BASE = 'http://localhost:3000';
 
@@ -101,6 +101,8 @@ test.describe('Sauvegarde complète : export puis restauration sur un appareil n
     // ── Appareil B : navigateur vierge, onboarding passé, import du fichier.
     const fresh = await browser.newContext();
     const other = await fresh.newPage();
+    // Même date que l'appareil A (démo à date figée) : « dernier passage » identique.
+    await other.clock.install({ time: DEMO_NOW });
     other.on('pageerror', (e) => {
       if (!isIgnorablePageError(e.message)) errors.push(e.message);
     });

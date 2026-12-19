@@ -13,7 +13,9 @@ describe('e2e : date figée avec la démo', () => {
   it('l’aide installe l’horloge à DEMO_NOW avant de cliquer « Voir la démo »', () => {
     expect(helper).toMatch(/export const DEMO_NOW = new Date\('2026-12-16T12:00:00'\)/);
     const body = helper.slice(helper.indexOf('export async function clickDemoAndWaitForReload'));
-    expect(body.indexOf('page.clock.install({ time: DEMO_NOW })')).toBeGreaterThan(0);
+    expect(
+      body.indexOf('if (!opts.ownClock) await page.clock.install({ time: DEMO_NOW })'),
+    ).toBeGreaterThan(0);
     expect(body.indexOf('page.clock.install')).toBeLessThan(body.indexOf('Voir la démo'));
     expect(new Date('2026-12-16T12:00:00').getDay()).toBe(3); // mercredi
   });
@@ -25,6 +27,17 @@ describe('e2e : date figée avec la démo', () => {
       if (!src.includes('Voir la démo') && !src.includes('clickDemoAndWaitForReload')) continue;
       expect(src, f).toContain('clickDemoAndWaitForReload');
       expect(src, f).not.toMatch(/clock\.install\(\)/);
+      // Horloge propre au parcours : seulement si elle est installée AVANT, dans le même test.
+      if (src.includes('ownClock')) expect(src, f).toMatch(/clock\.install\(\{ time: now \}\)/);
+    }
+  });
+
+  it('un second appareil (nouveau contexte) d’un parcours démo prend aussi DEMO_NOW', () => {
+    const specs = readdirSync(DIR).filter((f) => f.endsWith('.spec.ts'));
+    for (const f of specs) {
+      const src = readFileSync(join(DIR, f), 'utf8');
+      if (!src.includes('clickDemoAndWaitForReload') || !src.includes('newContext(')) continue;
+      expect(src, f).toMatch(/\.clock\.install\(\{ time: DEMO_NOW \}\)/);
     }
   });
 });

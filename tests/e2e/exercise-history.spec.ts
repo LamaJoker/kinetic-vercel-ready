@@ -44,6 +44,9 @@ async function startPushA(page: Page): Promise<string[]> {
     .first()
     .click();
   await expect(page.getByRole('heading', { name: 'Séance en cours' })).toBeVisible();
+  // Titre focalisé au démarrage (deux images plus tard) : attendu avant d'ouvrir une
+  // feuille, sinon c'est lui qui reprendrait le focus à sa fermeture.
+  await expect(page.locator('#seances-current')).toBeFocused();
   return errors;
 }
 

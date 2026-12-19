@@ -33,7 +33,8 @@ async function waitForApp(page: Page): Promise<void> {
 }
 
 /** Démo chargée, page Nutrition ouverte ; erreurs de page / CSP collectées. */
-async function openDemoNutrition(page: Page): Promise<string[]> {
+/** `ownClock` : horloge déjà installée par le parcours (minuit), gardée telle quelle. */
+async function openDemoNutrition(page: Page, ownClock = false): Promise<string[]> {
   const errors: string[] = [];
   page.on('pageerror', (e) => {
     if (!isIgnorablePageError(e.message)) errors.push(e.message);
@@ -43,7 +44,7 @@ async function openDemoNutrition(page: Page): Promise<string[]> {
   });
   await page.goto(`${BASE}/onboarding`);
   await waitForApp(page);
-  await clickDemoAndWaitForReload(page);
+  await clickDemoAndWaitForReload(page, { ownClock });
   await page.goto(`${BASE}/nutrition`);
   await waitForApp(page);
   return errors;
@@ -243,7 +244,7 @@ test.describe('Nutrition : minuit, page ouverte', () => {
     const now = new Date();
     now.setHours(23, 59, 0, 0);
     await page.clock.install({ time: now });
-    const errors = await openDemoNutrition(page);
+    const errors = await openDemoNutrition(page, true);
     const day0 = await localDay(page, 0);
     await expect(dayLabel(page)).toHaveText("Aujourd'hui");
     await addFood(page, 'brocoli', /^Brocoli/);
@@ -268,7 +269,7 @@ test.describe('Nutrition : minuit, page ouverte', () => {
     const now = new Date();
     now.setHours(23, 59, 0, 0);
     await page.clock.install({ time: now });
-    const errors = await openDemoNutrition(page);
+    const errors = await openDemoNutrition(page, true);
     const day0 = await localDay(page, 0);
     await dayGroup(page).getByRole('button', { name: 'Jour suivant' }).click();
     await expect(dayLabel(page)).toHaveText('Demain');
