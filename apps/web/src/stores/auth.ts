@@ -19,6 +19,7 @@ import {
   getAuthUser,
   getLocalSessionUser,
   signInWithEmail,
+  verifyEmailCode,
   signInWithGitHub,
   signInWithGoogle,
   signOut,
@@ -33,6 +34,7 @@ import { avatarText as computeAvatarText } from '../lib/avatar.js';
 import { fullReload } from '../lib/full-reload';
 import { rememberOAuthProvider } from '../lib/oauth-feedback';
 import { isNativeShell } from '../lib/platform';
+import { normalizeEmailCode, emailCodeError } from '../lib/email-code';
 import {
   forgetDeviceAccount,
   readDeviceAccount,
@@ -81,6 +83,10 @@ export function authStore() {
     error: null as string | null,
     magicLinkSent: false,
     emailInput: '',
+    /** Adresse à laquelle le dernier lien / code a été envoyé. */
+    codeEmail: '',
+    codeInput: '',
+    codeBusy: false,
     /** FIX #5 : track si on est déjà allé chercher l'user une fois */
     _initDone: false,
     /** H5 FIX : handle pour unsubscribe à la destruction */
@@ -268,10 +274,53 @@ export function authStore() {
         authRateLimiter.recordMagicLink(email);
         rememberOAuthProvider(null); // un échec du lien ne doit pas être attribué à GitHub/Google
         await signInWithEmail(email);
+        this.codeEmail = email;
+        this.codeInput = '';
         this.magicLinkSent = true;
       } catch (err) {
         this.error = err instanceof Error ? err.message : 'Erreur inconnue';
       }
+    },
+
+    /** Connexion par le code du mail, sans quitter l'app (iPhone, écran d'accueil). */
+    async loginWithCode(): Promise<void> {
+      if (this.codeBusy) return;
+      this.error = null;
+      const code = normalizeEmailCode(this.codeInput);
+      if (!code) {
+        this.error = 'Entre les chiffres du code reçu par mail.';
+        return;
+      }
+      if (!this.codeEmail) {
+        this.error = 'Demande d’abord un lien de connexion.';
+        return;
+      }
+      this.codeBusy = true;
+      try {
+        await verifyEmailCode(this.codeEmail, code);
+        this.magicLinkSent = false;
+        this.codeInput = '';
+        // Comme le retour du lien (auth-callback) : accueil, ou Amis si une invitation attend.
+        let target = '/';
+        try {
+          if (localStorage.getItem(STORAGE_KEYS.FRIENDS_PENDING_INVITE)) target = '/amis';
+        } catch {
+          /* stockage indisponible : accueil */
+        }
+        window.history.replaceState({}, '', target);
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      } catch (err) {
+        this.error = emailCodeError(err instanceof Error ? err.message : '');
+      } finally {
+        this.codeBusy = false;
+      }
+    },
+
+    /** Revenir au formulaire pour corriger l'adresse ou renvoyer un lien. */
+    resetEmailLogin(): void {
+      this.magicLinkSent = false;
+      this.codeInput = '';
+      this.error = null;
     },
 
     async loginWithGitHub(): Promise<void> {

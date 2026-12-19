@@ -128,6 +128,9 @@ export class FakeFriendsBackend {
   calls: { fn: string; args: Record<string, unknown> }[] = [];
   /** Réseau coupé : toute requête Supabase échoue comme hors ligne. */
   offline = false;
+  /** Connexion par e-mail : adresses des liens / codes demandés, code accepté. */
+  otpRequests: string[] = [];
+  emailCode = '123456';
 
   addUser(p: Omit<FakeProfile, 'visibility'> & { visibility?: Visibility }): FakeProfile {
     const full: FakeProfile = { visibility: 'none', ...p };
@@ -487,6 +490,21 @@ export class FakeFriendsBackend {
     }
     if (url.pathname === '/auth/v1/user') return json(200, fakeSession().user);
     if (url.pathname === '/auth/v1/token') return json(200, fakeSession());
+    if (url.pathname === '/auth/v1/otp') {
+      const body = (req.postDataJSON() ?? {}) as { email?: string };
+      this.otpRequests.push(String(body.email ?? ''));
+      return json(200, {});
+    }
+    if (url.pathname === '/auth/v1/verify') {
+      const body = (req.postDataJSON() ?? {}) as { email?: string; token?: string };
+      if (body.token !== this.emailCode)
+        return json(403, {
+          code: 403,
+          error_code: 'otp_expired',
+          msg: 'Token has expired or is invalid',
+        });
+      return json(200, fakeSession(ME, String(body.email ?? 'alice@example.test')));
+    }
     if (url.pathname === '/auth/v1/logout') return json(204, undefined);
     const rpc = /^\/rest\/v1\/rpc\/([a-z_0-9]+)$/.exec(url.pathname);
     if (rpc) {

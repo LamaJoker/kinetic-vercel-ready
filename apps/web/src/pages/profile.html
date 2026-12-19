@@ -921,6 +921,21 @@
     </section>
   </template>
 
+  <!-- iPhone / iPad dans le navigateur : ce que le site peut et ne peut pas faire -->
+  <template x-if="iosWeb">
+    <section data-testid="ios-web-reminders">
+      <h2 class="k-section mb-2.5">Rappels</h2>
+      <div class="k-card mb-8 text-sm text-gray-300 space-y-2">
+        <p>Sur iPhone, le site ne peut pas t'envoyer de rappel quand Kinetic est fermé.</p>
+        <p class="text-xs text-gray-500">
+          Ajoute Kinetic à l'écran d'accueil (Partager, puis « Sur l'écran d'accueil ») : il s'ouvre
+          d'un geste, en plein écran, et marche hors connexion. Pour te connecter depuis l'écran
+          d'accueil, utilise le code reçu par mail.
+        </p>
+      </div>
+    </section>
+  </template>
+
   <!-- Rappels et widget (application Android) -->
   <div x-show="nativeApp">
     <h2 class="k-section mb-2.5" x-text="androidApp ? 'Rappels et widget' : 'Rappels'">

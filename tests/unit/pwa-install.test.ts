@@ -47,11 +47,15 @@ function installWindow(): void {
   };
 }
 
-function installNavigator(opts: { ua: string; standalone?: boolean }): void {
+function installNavigator(opts: { ua: string; standalone?: boolean; touch?: number }): void {
   Object.defineProperty(globalThis, 'navigator', {
     configurable: true,
     writable: true,
-    value: { userAgent: opts.ua, standalone: opts.standalone ?? false },
+    value: {
+      userAgent: opts.ua,
+      standalone: opts.standalone ?? false,
+      maxTouchPoints: opts.touch ?? 0,
+    },
   });
 }
 
@@ -122,6 +126,46 @@ describe('pwa-install', () => {
     vi.advanceTimersByTime(5000);
     expect(inst.isIos).toBe(true);
     expect(inst.visible).toBe(true);
+  });
+
+  it('Chrome sur iPhone : bannière iOS avec le conseil Safari', async () => {
+    installNavigator({
+      ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 CriOS/120.0 Mobile/15E148 Safari/604.1',
+    });
+    const { pwaInstallPrompt } = await import('../../apps/web/src/lib/pwa-install.js');
+    const inst = pwaInstallPrompt();
+    vi.useFakeTimers();
+    inst.init();
+    vi.advanceTimersByTime(5000);
+    expect(inst.visible).toBe(true);
+    expect(inst.isIos).toBe(true);
+    expect(inst.iosOther).toBe(true);
+  });
+
+  it('iosBrowserKind : iPhone, iPad (annoncé comme un Mac), autres navigateurs', async () => {
+    const { iosBrowserKind } = await import('../../apps/web/src/lib/pwa-install.js');
+    const safari =
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1';
+    const ipad =
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/17.0 Safari/605.1.15';
+    expect(iosBrowserKind(safari)).toBe('safari');
+    expect(iosBrowserKind(ipad, 5)).toBe('safari');
+    expect(iosBrowserKind(ipad, 0)).toBeNull(); // vrai Mac
+    expect(iosBrowserKind(safari.replace('Version/17.0', 'FxiOS/120.0'))).toBe('other');
+    expect(iosBrowserKind(safari.replace(' Safari/604.1', ' Instagram 300.0'))).toBe('other');
+    expect(iosBrowserKind('Mozilla/5.0 (Linux; Android 14) Chrome/120 Mobile Safari')).toBeNull();
+  });
+
+  it('isIosWeb : vrai dans le navigateur de l’iPhone, faux une fois installé', async () => {
+    const ua =
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Safari';
+    installNavigator({ ua });
+    let mod = await import('../../apps/web/src/lib/pwa-install.js');
+    expect(mod.isIosWeb()).toBe(true);
+    installNavigator({ ua, standalone: true });
+    vi.resetModules();
+    mod = await import('../../apps/web/src/lib/pwa-install.js');
+    expect(mod.isIosWeb()).toBe(false);
   });
 
   it('pwaInstallPrompt affiche la bannière quand beforeinstallprompt a été émis', async () => {

@@ -77,6 +77,7 @@ export {
   getLocalSessionUser,
   AUTH_STORAGE_KEY,
   signInWithEmail,
+  verifyEmailCode,
   signInWithGitHub,
   signInWithGoogle,
   signOut,

@@ -27,13 +27,26 @@ export function initPwaInstallPrompt(): void {
   });
 }
 
-function isIosSafari(): boolean {
-  if (typeof navigator === 'undefined') return false;
-  const ua = navigator.userAgent;
-  const isIos =
-    /iPad|iPhone|iPod/.test(ua) && !(window as Window & { MSStream?: unknown }).MSStream;
-  const isSafari = /^((?!chrome|android).)*safari/i.test(ua);
-  return isIos && isSafari;
+/**
+ * Appareil iOS / iPadOS et navigateur : 'safari', 'other' (Chrome, Firefox, Edge,
+ * navigateur intégré d'une app…) ou null hors iOS. Les iPad récents s'annoncent
+ * comme un Mac : on les reconnaît à l'écran tactile.
+ */
+export function iosBrowserKind(ua: string, maxTouchPoints = 0): 'safari' | 'other' | null {
+  const ios = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && maxTouchPoints > 1);
+  if (!ios) return null;
+  if (/CriOS|FxiOS|EdgiOS|OPiOS|GSA\/|FBAN|FBAV|Instagram|Line\//.test(ua)) return 'other';
+  return /Safari/.test(ua) ? 'safari' : 'other';
+}
+
+function currentIosKind(): 'safari' | 'other' | null {
+  if (typeof navigator === 'undefined') return null;
+  return iosBrowserKind(navigator.userAgent, navigator.maxTouchPoints ?? 0);
+}
+
+/** Vrai sur iPhone / iPad quand Kinetic tourne dans le navigateur (pas installé). */
+export function isIosWeb(): boolean {
+  return currentIosKind() !== null && !isStandaloneInstalled();
 }
 
 function isStandaloneInstalled(): boolean {
@@ -67,12 +80,14 @@ function dismissedRecently(): boolean {
  * Visibilité conditionnée à :
  *   - Pas déjà installé en standalone
  *   - Pas dismissé dans les 14 derniers jours
- *   - ET (deferredPrompt dispo OU iOS Safari)
+ *   - ET (deferredPrompt dispo OU iPhone / iPad)
  */
 export function pwaInstallPrompt() {
   return {
     visible: false,
     isIos: false,
+    /** iOS hors Safari : le menu Partager peut manquer, on propose aussi Safari. */
+    iosOther: false,
 
     init(): void {
       // Délai léger pour laisser le user atterir avant le pop-up
@@ -82,7 +97,9 @@ export function pwaInstallPrompt() {
     _evaluate(): void {
       if (isStandaloneInstalled()) return;
       if (dismissedRecently()) return;
-      this.isIos = isIosSafari();
+      const kind = currentIosKind();
+      this.isIos = kind !== null;
+      this.iosOther = kind === 'other';
       if (deferredPrompt || this.isIos) this.visible = true;
     },
 

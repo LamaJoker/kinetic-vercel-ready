@@ -177,7 +177,8 @@ export const SUPABASE_AUTH_UNUSED_STUBS: Record<string, string> = {
 
 /**
  * Méthodes de GoTrueClient (`supabase.auth`) jamais appelées par Kinetic, qui
- * ne se connecte que par lien magique (signInWithOtp + exchangeCodeForSession)
+ * ne se connecte que par lien magique (signInWithOtp + exchangeCodeForSession,
+ * ou verifyOtp avec le code du même mail)
  * ou OAuth (signInWithOAuth) : mot de passe, inscription, MFA, passkeys, SSO,
  * Web3, serveur OAuth, liaison d'identités, vérification locale des JWT…
  * Une classe n'est pas élaguée par Rollup : au build, le corps de chacune est
@@ -199,7 +200,6 @@ export const GOTRUE_UNUSED_METHODS = [
   'signInWithSolana',
   'signInWithPasskey',
   'registerPasskey',
-  'verifyOtp',
   'resend',
   'resetPasswordForEmail',
   'reauthenticate',

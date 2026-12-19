@@ -9,6 +9,7 @@ export {
   getAuthUser,
   getLocalSessionUser,
   signInWithEmail,
+  verifyEmailCode,
   signInWithGitHub,
   signInWithGoogle,
   signOut,

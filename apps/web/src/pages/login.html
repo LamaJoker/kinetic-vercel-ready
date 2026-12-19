@@ -93,6 +93,35 @@
     <p class="text-base font-semibold text-white">Lien envoyé !</p>
     <p class="mt-1 text-sm text-gray-500">Ouvre ta boîte mail pour te connecter.</p>
   </div>
+  <!-- Code du mail : connexion sans quitter l'app (iPhone, écran d'accueil) -->
+  <form
+    x-show="$store.auth.magicLinkSent"
+    class="k-card w-full max-w-sm mx-auto mt-4"
+    data-testid="email-code"
+    @submit.prevent="$store.auth.loginWithCode()"
+  >
+    <label for="email-code" class="k-label">Code reçu par mail</label>
+    <p class="mb-2 text-xs text-gray-500">
+      Kinetic installé sur l'écran d'accueil de l'iPhone ? Le lien s'ouvre dans Safari : entre
+      plutôt ici le code du mail.
+    </p>
+    <input
+      id="email-code"
+      type="text"
+      inputmode="numeric"
+      autocomplete="one-time-code"
+      maxlength="12"
+      x-model="$store.auth.codeInput"
+      placeholder="123456"
+      class="k-field tracking-widest"
+    />
+    <button type="submit" class="k-btn-primary mt-3" :disabled="$store.auth.codeBusy">
+      Se connecter avec le code
+    </button>
+    <button type="button" class="k-btn-2 mt-2 text-sm" @click="$store.auth.resetEmailLogin()">
+      Changer d’adresse ou renvoyer
+    </button>
+  </form>
 
   <!-- Boutons OAuth + Email -->
   <div x-show="!$store.auth.magicLinkSent" class="k-stagger w-full max-w-sm mx-auto space-y-3">

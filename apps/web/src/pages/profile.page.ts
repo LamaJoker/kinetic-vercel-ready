@@ -24,6 +24,7 @@ import { getDisplayDensity, setDisplayDensity, type DisplayDensity } from '../li
 import { getTextSizePref, setTextSizePref } from '../lib/text-size';
 import { navigate } from '../router';
 import { PAGE_SETTLED_EVENT } from '../lib/nav-motion';
+import { isIosWeb } from '../lib/pwa-install';
 import { hapticsEnabled, setHapticsEnabled, hapticTap } from '../lib/haptics';
 import { wakeLockEnabled, setWakeLockEnabled, wakeLockSupported } from '../lib/wake-lock';
 import {
@@ -373,6 +374,8 @@ export function profile() {
     profileShareUrl: '',
     sharingProfile: false,
     nativeApp: false,
+    /** iPhone / iPad dans le navigateur : pas de rappel possible app fermée. */
+    iosWeb: false,
     androidApp: false,
     reminderRoutine: true,
     reminderTime: '20:00',
@@ -608,6 +611,7 @@ export function profile() {
         void this._refreshSyncExtras();
         void this._refreshRestoreUndo().catch(() => undefined);
         this.nativeApp = Capacitor.isNativePlatform();
+        this.iosWeb = !this.nativeApp && isIosWeb();
         this.androidApp = this.nativeApp && Capacitor.getPlatform() === 'android';
         const reminders = getReminderPrefs();
         const permitted = await remindersPermitted();

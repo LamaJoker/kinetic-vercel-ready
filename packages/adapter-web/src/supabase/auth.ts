@@ -224,6 +224,17 @@ export async function signInWithEmail(email: string): Promise<void> {
 }
 
 /**
+ * Connexion par le code reçu dans le mail (même envoi que le lien). Utile sur
+ * iPhone quand Kinetic est sur l'écran d'accueil : le lien du mail s'ouvre dans
+ * Safari, dont la session n'est pas partagée avec l'app installée.
+ */
+export async function verifyEmailCode(email: string, code: string): Promise<void> {
+  if (!supabase) throw new Error('Supabase non configuré');
+  const { error } = await supabase.auth.verifyOtp({ email, token: code, type: 'email' });
+  if (error) throw new Error(error.message);
+}
+
+/**
  * OAuth avec support Capacitor.
  * Sur mobile : ouvre un vrai navigateur (Chrome Custom Tabs, SFSafariViewController)
  * via @capacitor/browser pour contourner le blocage Google/GitHub dans les WebViews.

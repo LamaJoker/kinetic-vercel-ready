@@ -151,7 +151,21 @@ Ne colle jamais la valeur d'un secret dans une discussion ou un fichier du dép�
    **« Me reconnecter »** au lieu de supprimer.
 4. Page _Amis_ : plus de message « pas encore disponibles sur ce serveur » (si 012 appliquée).
 
-## Étape 7 (facultative) : limiter les comptes jetables, sans toucher au code
+## Étape 7 : code de connexion dans le mail (iPhone, site sur l'écran d'accueil)
+
+Depuis la v9.72.0, l'écran « Lien envoyé ! » propose aussi d'entrer **le code du mail**.
+Sur iPhone, quand Kinetic est ajouté à l'écran d'accueil, le lien du mail s'ouvre dans
+Safari, qui ne partage pas sa session avec l'app installée : le code règle ce cas.
+Supabase envoie déjà un code avec chaque lien, mais le modèle de mail par défaut ne
+l'affiche pas :
+
+1. **Authentication** → **Emails** → **Templates** → **Magic Link**.
+2. Ajoute une ligne au message, par exemple :
+   `<p>Ou entre ce code dans Kinetic : <strong>{{ .Token }}</strong></p>`
+3. Fais de même dans **Confirm signup** (premier compte : c'est ce mail-là qui part).
+4. Enregistre. Rien d'autre : le lien continue de marcher comme avant.
+
+## Étape 8 (facultative) : limiter les comptes jetables, sans toucher au code
 
 Il n'y a pas de CAPTCHA à l'inscription. Ces réglages Supabase freinent les comptes
 jetables sans rien changer à l'app :

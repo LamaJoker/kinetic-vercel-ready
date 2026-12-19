@@ -18,6 +18,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.72.0',
+    date: '2026-12-19',
+    items: [
+      "Sur iPhone, Kinetic ajouté à l'écran d'accueil : connecte-toi avec le code reçu par mail, sans passer par Safari.",
+      "Bannière « Installer Kinetic » aussi sur iPad et dans Chrome ou Firefox sur iPhone, avec le conseil d'ouvrir Safari si besoin.",
+      "Profil sur iPhone (site) : un encadré Rappels explique ce que le site peut faire et comment l'ouvrir d'un geste.",
+    ],
+  },
+  {
     version: '9.71.0',
     date: '2026-12-19',
     items: [

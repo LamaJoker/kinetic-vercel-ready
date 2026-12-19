@@ -16,6 +16,7 @@ vi.mock('@kinetic/adapters-web', () => ({
   // Session locale (lecture sans réseau, sync.md § 4.5) : aucune par défaut.
   getLocalSessionUser: vi.fn().mockReturnValue(null),
   signInWithEmail: vi.fn().mockResolvedValue(undefined),
+  verifyEmailCode: vi.fn().mockResolvedValue(undefined),
   signInWithGitHub: vi.fn().mockResolvedValue(undefined),
   signInWithGoogle: vi.fn().mockResolvedValue(undefined),
   signOut: vi.fn().mockResolvedValue(undefined),
@@ -42,6 +43,7 @@ vi.mock('../../apps/web/src/deps.js', () => ({
 import { authStore } from '../../apps/web/src/stores/auth.js';
 import {
   signInWithEmail,
+  verifyEmailCode,
   signInWithGitHub,
   signInWithGoogle,
   signOut,
@@ -53,6 +55,7 @@ import { flushAndResetDeps } from '../../apps/web/src/deps.js';
 
 // Typed mock handles for per-test overrides
 const mockSignInWithEmail = vi.mocked(signInWithEmail);
+const mockVerifyEmailCode = vi.mocked(verifyEmailCode);
 const mockSignInWithGitHub = vi.mocked(signInWithGitHub);
 const mockSignInWithGoogle = vi.mocked(signInWithGoogle);
 const mockCallbackUrl = vi.mocked(callbackUrl);
@@ -116,6 +119,68 @@ describe('authStore', () => {
       await store.init();
       await store.init(); // second call resets the guard then re-dispatches
       expect(dispatchFn).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  // ── loginWithCode (code du mail) ───────────────────────────────────────
+
+  describe('loginWithCode', () => {
+    const replaceState = vi.fn();
+    beforeEach(() => {
+      vi.stubGlobal('window', {
+        dispatchEvent: dispatchFn,
+        location,
+        history: { replaceState },
+      });
+      vi.stubGlobal('PopStateEvent', class extends Event {});
+      vi.stubGlobal('localStorage', { getItem: () => null });
+      replaceState.mockClear();
+    });
+
+    it('vérifie le code (espaces ignorés) pour l’adresse du lien, puis va à l’accueil', async () => {
+      store.emailInput = 'User@Example.com';
+      await store.loginWithEmail();
+      store.codeInput = '123 456';
+      await store.loginWithCode();
+      expect(mockVerifyEmailCode).toHaveBeenCalledWith('user@example.com', '123456');
+      expect(store.magicLinkSent).toBe(false);
+      expect(store.error).toBeNull();
+      expect(replaceState).toHaveBeenCalledWith({}, '', '/');
+    });
+
+    it('code mal saisi : message, aucun appel', async () => {
+      store.codeEmail = 'user@example.com';
+      store.codeInput = '12a4';
+      await store.loginWithCode();
+      expect(store.error).toBe('Entre les chiffres du code reçu par mail.');
+      expect(mockVerifyEmailCode).not.toHaveBeenCalled();
+    });
+
+    it('sans lien demandé : message, aucun appel', async () => {
+      store.codeInput = '123456';
+      await store.loginWithCode();
+      expect(store.error).toBe('Demande d’abord un lien de connexion.');
+      expect(mockVerifyEmailCode).not.toHaveBeenCalled();
+    });
+
+    it('code refusé : message en français, reste sur la connexion', async () => {
+      mockVerifyEmailCode.mockRejectedValueOnce(new Error('Token has expired or is invalid'));
+      store.codeEmail = 'user@example.com';
+      store.codeInput = '123456';
+      await store.loginWithCode();
+      expect(store.error).toMatch(/^Code incorrect ou expiré/);
+      expect(store.codeBusy).toBe(false);
+      expect(replaceState).not.toHaveBeenCalled();
+    });
+
+    it('resetEmailLogin revient au formulaire', () => {
+      store.magicLinkSent = true;
+      store.codeInput = '1';
+      store.error = 'x';
+      store.resetEmailLogin();
+      expect(store.magicLinkSent).toBe(false);
+      expect(store.codeInput).toBe('');
+      expect(store.error).toBeNull();
     });
   });
 
