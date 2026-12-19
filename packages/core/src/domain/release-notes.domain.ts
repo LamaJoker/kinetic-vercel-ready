@@ -18,6 +18,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.68.0',
+    date: '2026-12-19',
+    items: [
+      "Historique d'un exercice : chaque séance affiche son volume (kg × reps) ou le total de reps pour le poids du corps.",
+      'En haut de la liste, cette semaine contre la semaine dernière, avec le pourcentage quand la comparaison est juste.',
+      'Tests : la démo e2e tourne à une date fixe pour ne plus dépendre du jour où la CI passe.',
+    ],
+  },
+  {
     version: '9.67.0',
     date: '2026-12-19',
     items: [

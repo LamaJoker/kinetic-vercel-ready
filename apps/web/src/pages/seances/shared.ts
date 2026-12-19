@@ -263,6 +263,8 @@ export const SERIES_DASH = [
 export interface HistoryView {
   title: string;
   stats: Array<{ label: string; value: string; sub: string }>;
+  /** « Cette semaine : 2 400 kg · semaine dernière : 2 100 kg (+14 %) » ; vide sinon. */
+  week: string;
   rows: Array<{
     id: string;
     /** Séance d'origine : « Legs B » (« Libre » sans modèle). */
@@ -276,6 +278,8 @@ export interface HistoryView {
     aria: string | null;
     /** Notes des séries : « S2 · genou un peu sensible » (« É1 · … » : échauffement). */
     notes: string[];
+    /** « Volume 960 kg » / « 48 reps au total » ; vide en chrono. */
+    work: string;
   }>;
 }
 

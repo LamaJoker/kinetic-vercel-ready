@@ -13,7 +13,7 @@
  *   5. bandeau de sécurité visible, règles dépliables.
  */
 import { test, expect, type Page } from '@playwright/test';
-import { clickDemoAndWaitForReload, isIgnorablePageError } from './support/demo';
+import { DEMO_NOW, clickDemoAndWaitForReload, isIgnorablePageError } from './support/demo';
 
 const BASE = 'http://localhost:3000';
 
@@ -140,7 +140,7 @@ test.describe('Récup › Mobilité', () => {
   test('lecteur guidé : transitions, pause, côtés, « Fait », arrêt avant la moitié', async ({
     page,
   }) => {
-    await page.clock.install();
+    await page.clock.install({ time: DEMO_NOW });
     const errors = await openDemo(page);
     await page.goto(`${BASE}/mobilite?routine=echauffer-squat`);
     await waitForApp(page);
@@ -213,7 +213,7 @@ test.describe('Récup › Mobilité', () => {
   });
 
   test('routine menée au bout : « Bravo » et entrée dans l’historique', async ({ page }) => {
-    await page.clock.install();
+    await page.clock.install({ time: DEMO_NOW });
     const errors = await openDemo(page);
     // Ouverture directe du lecteur (lien partagé) : écran « Commencer ».
     await page.goto(`${BASE}/mobilite?routine=calme-general&lecture=1`);
@@ -286,7 +286,7 @@ test.describe('Récup › Mobilité', () => {
     await expect(page.getByRole('link', { name: /Ouverture en livre\s*Open book/ })).toBeVisible();
 
     // Lecteur : schéma au-dessus de l'anneau, figé en pause, retourné côté droit.
-    await page.clock.install();
+    await page.clock.install({ time: DEMO_NOW });
     await page.goto(`${BASE}/mobilite?routine=amplitude-fente&lecture=1&version=courte`);
     await waitForApp(page);
     await page.getByRole('button', { name: 'Commencer' }).click();
@@ -320,7 +320,7 @@ test.describe('Récup › Mobilité', () => {
   test('lecteur à 390×844 : avec le schéma, la scène tient sans défiler', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const errors = await openDemo(page);
-    await page.clock.install();
+    await page.clock.install({ time: DEMO_NOW });
     await page.goto(`${BASE}/mobilite?routine=amplitude-fente&lecture=1&version=courte`);
     await waitForApp(page);
     await page.getByRole('button', { name: 'Commencer' }).click();

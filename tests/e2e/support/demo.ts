@@ -18,8 +18,20 @@ export function isIgnorablePageError(message: string): boolean {
   return /due to access control checks/.test(message);
 }
 
-/** Clique « Voir la démo » (page d'onboarding affichée) et attend la page rechargée. */
+/**
+ * « Maintenant » des parcours avec la démo : un mercredi à midi. La démo (8 semaines de
+ * séances, repas, pesées) est générée par rapport au jour courant ; sans date fixe, un
+ * parcours pouvait échouer seulement le vendredi, le lundi ou vers minuit.
+ */
+export const DEMO_NOW = new Date('2026-12-16T12:00:00');
+
+/**
+ * Clique « Voir la démo » (page d'onboarding affichée) et attend la page rechargée.
+ * Horloge de la page installée à `DEMO_NOW` (le temps continue de s'écouler : minuteurs
+ * et chronos fonctionnent) ; un parcours peut la régler ensuite (`page.clock`).
+ */
 export async function clickDemoAndWaitForReload(page: Page): Promise<void> {
+  await page.clock.install({ time: DEMO_NOW });
   await Promise.all([
     page.waitForEvent('load', { timeout: 15_000 }),
     page.getByRole('button', { name: 'Voir la démo' }).click(),

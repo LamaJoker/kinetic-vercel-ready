@@ -135,6 +135,8 @@ describe('exerciseHistory', () => {
       heaviest: null,
       bestVolume: null,
       recent: [],
+      workUnit: 'reps',
+      week: null,
     });
   });
 
@@ -284,7 +286,10 @@ describe('exerciseHistory : séance d’origine (typeOf)', () => {
   });
 
   it('sans typeOf : sortie inchangée (aucun champ ajouté)', () => {
-    const h = exerciseHistory(sessions, 'sq', { limit: 2 });
+    const h = exerciseHistory(sessions, 'sq', {
+      limit: 2,
+      now: Date.parse('2026-12-10T12:00:00Z'),
+    });
     expect(h).toStrictEqual({
       timed: false,
       count: 4,
@@ -305,6 +310,7 @@ describe('exerciseHistory : séance d’origine (typeOf)', () => {
           score: 84,
           trend: 'down',
           notes: [],
+          work: 720,
         },
         {
           sessionId: 'a2',
@@ -315,8 +321,90 @@ describe('exerciseHistory : séance d’origine (typeOf)', () => {
           score: expect.closeTo(119.6, 1),
           trend: 'up',
           notes: [],
+          work: 512.5,
         },
       ],
+      workUnit: 'kg',
+      week: null,
     });
+  });
+});
+
+describe('exerciseHistory : volume par séance et semaine contre semaine (v9.68.0)', () => {
+  // Mercredi 16 déc. 2026, midi (heure locale) : semaine du lundi 14.
+  const now = new Date(2026, 11, 16, 12).getTime();
+  const at = (d: number, h = 10) => new Date(2026, 11, d, h).toISOString();
+  const s = (id: string, iso: string, sets: Array<[number, number]>) => ({
+    id,
+    startedAt: iso,
+    entries: [{ exerciseId: 'ibp', sets: sets.map(([weightKg, reps]) => w(weightKg, reps)) }],
+  });
+
+  it('volume de chaque séance, puis cette semaine (lun. → maintenant) contre la précédente', () => {
+    const h = exerciseHistory(
+      [
+        s('a', at(6), [
+          [60, 10],
+          [60, 10],
+        ]), // semaine d'avant-avant : ignorée
+        s('b', at(9), [
+          [64, 10],
+          [64, 8],
+        ]), // semaine dernière : 1 152
+        s('c', at(11), [
+          [64, 10],
+          [64, 10],
+        ]), // semaine dernière : 1 280
+        s('d', at(14), [
+          [64, 10],
+          [64, 10],
+          [64, 9],
+        ]), // cette semaine : 1 856
+        s('e', at(17), [[70, 10]]), // demain : pas encore
+      ],
+      'ibp',
+      { now },
+    );
+    expect(h.workUnit).toBe('kg');
+    expect(h.recent.map((r) => r.work)).toEqual([700, 1856, 1280, 1152, 1200]);
+    expect(h.week).toEqual({
+      unit: 'kg',
+      thisWeek: 1856,
+      lastWeek: 2432,
+      thisCount: 1,
+      lastCount: 2,
+    });
+  });
+
+  it('poids du corps : reps au total ; chronométré : rien', () => {
+    const bw = exerciseHistory(
+      [
+        s('a', at(15), [
+          [0, 12],
+          [0, 10],
+        ]),
+      ],
+      'ibp',
+      { now },
+    );
+    expect(bw.workUnit).toBe('reps');
+    expect(bw.recent[0]!.work).toBe(22);
+    expect(bw.week).toMatchObject({ unit: 'reps', thisWeek: 22, lastWeek: 0 });
+    const timed = exerciseHistory(
+      [
+        {
+          id: 't',
+          startedAt: at(15),
+          entries: [
+            { exerciseId: 'ibp', sets: [{ setIndex: 0, reps: 0, weightKg: 0, durationSec: 60 }] },
+          ],
+        },
+      ],
+      'ibp',
+      { now },
+    );
+    expect(timed.workUnit).toBeNull();
+    expect(timed.week).toBeNull();
+    expect(timed.recent[0]!.work).toBe(0);
   });
 });

@@ -191,6 +191,11 @@
           </div>
         </template>
       </div>
+      <p
+        x-show="exHistory.week"
+        class="mt-3 text-center text-sm text-gray-300 tabular-nums"
+        x-text="exHistory.week"
+      ></p>
       <ol x-show="!exHistoryEmpty()" class="k-list mt-4" aria-label="Dernières séances">
         <template x-for="r in exHistory.rows" :key="r.id">
           <li class="k-row">
@@ -203,6 +208,11 @@
                 <span x-text="r.date"></span>
               </span>
               <span class="block text-white tabular-nums" x-text="r.sets"></span>
+              <span
+                x-show="r.work"
+                class="block text-xs text-gray-400 tabular-nums"
+                x-text="r.work"
+              ></span>
               <template x-for="n in r.notes" :key="n">
                 <span class="block text-xs italic text-gray-500" x-text="n"></span>
               </template>

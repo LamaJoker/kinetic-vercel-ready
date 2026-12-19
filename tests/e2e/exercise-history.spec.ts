@@ -91,6 +91,11 @@ test.describe('Historique en direct (séance en cours)', () => {
     const rows = sheet.getByRole('list', { name: 'Dernières séances' }).getByRole('listitem');
     await expect(rows).toHaveCount(5);
     await expect(rows.first()).toContainText(/[\d,]+×\d+ · /);
+    // Volume de chaque séance (v9.68.0), et cette semaine contre la précédente.
+    for (const row of await rows.all()) await expect(row).toContainText(/Volume [\d ]+ kg/);
+    await expect(
+      sheet.getByText(/^Cette semaine : ([\d ]+ kg|pas encore) · semaine dernière : [\d ]+ kg/),
+    ).toBeVisible();
     // Chaque passage nomme sa séance d'origine (modèle de la démo).
     for (const row of await rows.all()) await expect(row).toContainText('Push A');
     // Dates alignées à droite, avec ou sans flèche de tendance sur la ligne.
@@ -127,6 +132,12 @@ test.describe('Historique en direct (séance en cours)', () => {
     const sheet = page.getByRole('dialog', { name: 'Historique · Dips' });
     await expect(sheet.getByText('Meilleure série')).toBeVisible();
     await expect(sheet.getByText(/^\d+ reps$/).first()).toBeVisible();
+    await expect(
+      sheet
+        .getByRole('listitem')
+        .first()
+        .getByText(/^\d+ reps au total$/),
+    ).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(sheet).toBeHidden();
     expect(errors).toEqual([]);

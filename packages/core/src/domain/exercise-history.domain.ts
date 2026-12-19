@@ -73,6 +73,18 @@ export interface ExerciseSessionSummary<S extends HistorySet> extends HistoryTyp
   trend: HistoryTrend | null;
   /** Notes des séries, dans l'ordre (vide sans note). */
   notes: HistorySetNote[];
+  /** Travail de la séance : volume (kg × reps) en charge, reps au poids du corps, 0 en chrono. */
+  work: number;
+}
+
+/** Travail de l'exercice cette semaine (depuis lundi) et la semaine d'avant. */
+export interface ExerciseWeekWork {
+  unit: 'kg' | 'reps';
+  thisWeek: number;
+  lastWeek: number;
+  /** Séances de chaque semaine. */
+  thisCount: number;
+  lastCount: number;
 }
 
 export interface ExerciseHistory<S extends HistorySet> {
@@ -91,6 +103,10 @@ export interface ExerciseHistory<S extends HistorySet> {
   bestVolume: ({ volumeKg: number; startedAt: string } & RecordRef) | null;
   /** Dernières séances, de la plus récente à la plus ancienne. */
   recent: ExerciseSessionSummary<S>[];
+  /** Unité de `work` : kg (volume), reps (poids du corps) ; null en chrono. */
+  workUnit: 'kg' | 'reps' | null;
+  /** Cette semaine contre la semaine d'avant (null en chrono ou sans séance sur les deux). */
+  week: ExerciseWeekWork | null;
 }
 
 interface Performed<S extends HistorySet> {
@@ -231,10 +247,46 @@ function trendOf(
  * `typeOf` : chaque passage porte son type de séance (`typeKey`, `typeLabel`) et
  * chaque record sa séance (`sessionId`, `typeLabel`) ; sans lui, sortie inchangée.
  */
+/** Lundi 00:00 (heure locale) de la semaine de `ms`. */
+function mondayOf(ms: number): number {
+  const d = new Date(ms);
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return d.getTime();
+}
+
+/** Travail cette semaine (lundi → `now`) et la semaine d'avant, ou null. */
+function weekWork(
+  done: ReadonlyArray<Performed<HistorySet>>,
+  measure: Measure,
+  now: number,
+): ExerciseWeekWork | null {
+  if (measure === 'timed') return null;
+  const start = mondayOf(now);
+  const prevStart = mondayOf(start - 1);
+  const w: ExerciseWeekWork = {
+    unit: measure === 'load' ? 'kg' : 'reps',
+    thisWeek: 0,
+    lastWeek: 0,
+    thisCount: 0,
+    lastCount: 0,
+  };
+  for (const p of done) {
+    if (p.ms >= start && p.ms <= now) {
+      w.thisWeek += sessionWork(p.sets, measure);
+      w.thisCount++;
+    } else if (p.ms >= prevStart && p.ms < start) {
+      w.lastWeek += sessionWork(p.sets, measure);
+      w.lastCount++;
+    }
+  }
+  return w.thisCount + w.lastCount > 0 ? w : null;
+}
+
 export function exerciseHistory<S extends HistorySet>(
   sessions: ReadonlyArray<HistorySession<S>>,
   exerciseId: string,
-  options: HistoryCut & { limit?: number; typeOf?: HistoryTypeOf } = {},
+  options: HistoryCut & { limit?: number; typeOf?: HistoryTypeOf; now?: number } = {},
 ): ExerciseHistory<S> {
   const done = performedSessions(sessions, exerciseId, options);
   const ref = (p: Performed<S>): RecordRef =>
@@ -278,10 +330,13 @@ export function exerciseHistory<S extends HistorySet>(
       score,
       trend: trendOf(p.sets, prev?.sets, measure),
       notes: p.notes,
+      work: measure === 'timed' ? 0 : sessionWork(p.sets, measure),
       ...p.type,
     };
   });
-  return { timed, count: done.length, best, heaviest, bestVolume, recent };
+  const workUnit = measure === 'load' ? 'kg' : measure === 'reps' ? 'reps' : null;
+  const week = weekWork(done, measure, options.now ?? Date.now());
+  return { timed, count: done.length, best, heaviest, bestVolume, recent, workUnit, week };
 }
 
 const MONTHS = [

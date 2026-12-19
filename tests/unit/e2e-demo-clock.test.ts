@@ -1,0 +1,30 @@
+/**
+ * Parcours e2e avec la démo : date figée (mercredi midi, `DEMO_NOW`) installée par
+ * l'aide partagée, pour qu'aucun parcours n'échoue seulement un jour de la semaine.
+ */
+import { describe, it, expect } from 'vitest';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+const DIR = join(__dirname, '../e2e');
+const helper = readFileSync(join(DIR, 'support/demo.ts'), 'utf8');
+
+describe('e2e : date figée avec la démo', () => {
+  it('l’aide installe l’horloge à DEMO_NOW avant de cliquer « Voir la démo »', () => {
+    expect(helper).toMatch(/export const DEMO_NOW = new Date\('2026-12-16T12:00:00'\)/);
+    const body = helper.slice(helper.indexOf('export async function clickDemoAndWaitForReload'));
+    expect(body.indexOf('page.clock.install({ time: DEMO_NOW })')).toBeGreaterThan(0);
+    expect(body.indexOf('page.clock.install')).toBeLessThan(body.indexOf('Voir la démo'));
+    expect(new Date('2026-12-16T12:00:00').getDay()).toBe(3); // mercredi
+  });
+
+  it('les parcours avec la démo passent par l’aide, et réinstallent l’horloge à DEMO_NOW', () => {
+    const specs = readdirSync(DIR).filter((f) => f.endsWith('.spec.ts'));
+    for (const f of specs) {
+      const src = readFileSync(join(DIR, f), 'utf8');
+      if (!src.includes('Voir la démo') && !src.includes('clickDemoAndWaitForReload')) continue;
+      expect(src, f).toContain('clickDemoAndWaitForReload');
+      expect(src, f).not.toMatch(/clock\.install\(\)/);
+    }
+  });
+});

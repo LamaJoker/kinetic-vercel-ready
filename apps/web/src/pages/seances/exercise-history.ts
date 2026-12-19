@@ -38,7 +38,7 @@ import {
 import { hapticLight } from '../../lib/haptics';
 import { plural } from '../../lib/plural';
 import { rawOf } from '../../lib/reactive-raw';
-import type { DerivedCache } from '../../lib/derived-cache';
+import { type DerivedCache, localDayKey } from '../../lib/derived-cache';
 
 export interface ExerciseHistorySlice {
   _typeMap(this: SeancesPage): Map<string, SessionType>;
@@ -186,10 +186,12 @@ export function exerciseHistorySlice(records: DerivedCache): ExerciseHistorySlic
       const templates = rawOf(this.templates);
       const key = this._exHistoryKey(exerciseId);
       const types = this._typeMap();
-      return records.get(`hist:${exerciseId}`, [list, key, types], () =>
+      // Par jour aussi : « cette semaine » dépend de la date.
+      return records.get(`hist:${exerciseId}`, [list, key, types, localDayKey()], () =>
         exerciseHistory(filterByTemplate(list, templates, key), exerciseId, {
           limit: 5,
           typeOf: (s) => types.get(s.id)!,
+          now: Date.now(),
         }),
       );
     },
@@ -247,9 +249,15 @@ export function exerciseHistorySlice(records: DerivedCache): ExerciseHistorySlic
           role: aria ? ('img' as const) : null,
           aria: aria ? `${aria} par rapport à la séance d’avant` : null,
           notes: r.notes.map((n) => `${n.warmup ? 'É' : 'S'}${n.setNumber} · ${n.text}`),
+          work: workLabel(r.work, h.workUnit),
         };
       });
-      return { title: `Historique · ${this.exerciseName(id)}`, stats, rows };
+      return {
+        title: `Historique · ${this.exerciseName(id)}`,
+        stats,
+        week: weekLabel(h.week),
+        rows,
+      };
     },
 
     /**
@@ -349,4 +357,42 @@ export function exerciseHistorySlice(records: DerivedCache): ExerciseHistorySlic
       this.draft.weightKg = Number(set?.weightKg) || 0;
     },
   };
+}
+
+const num = (v: number): string =>
+  Math.round(v)
+    .toLocaleString('fr-FR')
+    .replace(/[\u202f\u00a0]/g, ' ');
+
+/** « Volume 960 kg » (charge), « 48 reps au total » (poids du corps), vide sinon. */
+export function workLabel(work: number, unit: 'kg' | 'reps' | null): string {
+  if (!(work > 0) || !unit) return '';
+  return unit === 'kg' ? `Volume ${num(work)} kg` : `${num(work)} reps au total`;
+}
+
+/**
+ * « Cette semaine : 2 400 kg · semaine dernière : 2 100 kg (+14 %) ». Pourcentage
+ * seulement à nombre de séances égal ou supérieur (sinon une semaine entamée paraît
+ * en baisse) ; vide sans séance sur les deux semaines.
+ */
+export function weekLabel(
+  w: {
+    unit: 'kg' | 'reps';
+    thisWeek: number;
+    lastWeek: number;
+    thisCount: number;
+    lastCount: number;
+  } | null,
+): string {
+  if (!w) return '';
+  const v = (x: number): string =>
+    w.unit === 'kg' ? `${num(x)} kg` : plural(Math.round(x), 'rep');
+  const pct =
+    w.lastWeek > 0 && w.thisWeek > 0 && w.thisCount >= w.lastCount
+      ? Math.round(((w.thisWeek - w.lastWeek) / w.lastWeek) * 100)
+      : null;
+  const delta = pct === null ? '' : ` (${pct > 0 ? '+' : pct < 0 ? '−' : ''}${Math.abs(pct)} %)`;
+  const now = w.thisCount ? v(w.thisWeek) : 'pas encore';
+  const before = w.lastCount ? v(w.lastWeek) : 'aucune séance';
+  return `Cette semaine : ${now} · semaine dernière : ${before}${delta}`;
 }
