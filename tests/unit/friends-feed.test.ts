@@ -301,6 +301,7 @@ describe('page Amis : fil séances + records', () => {
     copy: vi.fn(async () => 'copied' as const),
     republish: vi.fn(),
     online: () => true,
+    mySessions: async () => [],
   });
 
   it('records des amis (stats partagées) mêlés aux séances, triés ; ami « Rien » non lu', async () => {

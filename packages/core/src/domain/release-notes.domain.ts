@@ -18,6 +18,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.70.0',
+    date: '2026-12-19',
+    items: [
+      'Amis : « Défi de la semaine », le classement au nombre de séances depuis lundi, départagé par le tonnage, avec 🥇🥈🥉 et toi dedans.',
+      "Calculé sur ton téléphone à partir des séances que tes amis partagent déjà : rien de nouveau n'est envoyé.",
+      'Les amis qui ne partagent pas leurs séances ne sont pas classés ; le nombre de jours restants est affiché.',
+    ],
+  },
+  {
     version: '9.69.0',
     date: '2026-12-19',
     items: [

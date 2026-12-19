@@ -240,6 +240,36 @@
       </div>
     </template>
 
+    <!-- Défi de la semaine : classement calculé sur l'appareil (lib/friends/week.ts) -->
+    <template x-if="weekShown">
+      <section class="mb-5" aria-labelledby="week-title" data-testid="friends-week">
+        <h2 id="week-title" class="k-section mb-1">Défi de la semaine</h2>
+        <p class="text-xs text-gray-500 mb-2.5 px-1" x-text="weekSubtitle"></p>
+        <ol class="k-list">
+          <template x-for="r in weekRows" :key="r.key">
+            <li class="k-row" :aria-label="r.aria">
+              <span
+                class="w-7 flex-shrink-0 text-center text-base font-bold"
+                :class="r.rankClass"
+                aria-hidden="true"
+                x-text="r.rank"
+              ></span>
+              <span
+                class="w-9 h-9 flex-shrink-0 rounded-full flex items-center justify-center text-lg"
+                :style="r.style"
+                aria-hidden="true"
+                x-text="r.emoji"
+              ></span>
+              <span class="flex-1 min-w-0" aria-hidden="true">
+                <span class="block text-base truncate" :class="r.nameClass" x-text="r.name"></span>
+                <span class="block text-xs text-gray-500" x-text="r.label"></span>
+              </span>
+            </li>
+          </template>
+        </ol>
+      </section>
+    </template>
+
     <!-- Amis -->
     <h2 class="k-section mb-2.5">Mes amis</h2>
     <div class="k-empty mb-5" x-show="friends.length === 0">

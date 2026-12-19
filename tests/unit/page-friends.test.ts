@@ -66,6 +66,7 @@ function pageDeps(over: Record<string, unknown> = {}) {
     copy: vi.fn(async () => 'copied' as const),
     republish: vi.fn(),
     online: () => true,
+    mySessions: async () => [],
     ...over,
   };
 }
@@ -563,5 +564,65 @@ describe('lot « lib-friends »', () => {
     for (const f of files) {
       expect(readFileSync(f, 'utf8'), f).not.toMatch(/^import[^;]*from '(\.\.\/)+router'/m);
     }
+  });
+});
+
+describe('/amis : défi de la semaine', () => {
+  // NOW = vendredi 20 novembre 2026 : semaine du lundi 16.
+  it('classement : moi et les amis qui partagent leurs séances, médailles, libellés', async () => {
+    server.addProfile(ME, 'Léa', 'sessions');
+    server.addProfile(BOB, 'Bob', 'sessions');
+    server.befriend(ME, BOB);
+    publishBob('s1', '2026-11-19T10:00:00.000Z');
+    publishBob('s2', '2026-11-17T10:00:00.000Z');
+    publishBob('s0', '2026-11-12T10:00:00.000Z'); // semaine d'avant
+    const page = friendsPage(
+      pageDeps({
+        mySessions: async () => [{ startedAt: '2026-11-18T09:00:00.000Z', tonnageKg: 800 }],
+      }),
+    );
+    await page.init();
+    await vi.waitFor(() => expect(page.weekShown).toBe(true));
+    await vi.waitFor(() => expect(page.weekMine).toHaveLength(1));
+    expect(page.weekRows.map((r) => [r.rank, r.name, r.label])).toEqual([
+      ['🥇', 'Bob', '2 séances · 10,4 t'],
+      ['🥈', 'Léa (toi)', '1 séance · 800 kg'],
+    ]);
+    expect(page.weekRows[1]!.aria).toBe('2e : Léa (toi), 1 séance · 800 kg');
+    expect(page.weekSubtitle).toBe('Le plus de séances depuis lundi · encore 3 jours');
+  });
+
+  it('aucun ami ne partage ses séances : pas de défi ; mes séances illisibles : défi sans erreur', async () => {
+    server.addProfile(ME, 'Léa', 'none');
+    server.addProfile(BOB, 'Bob', 'stats');
+    server.befriend(ME, BOB);
+    const page = friendsPage(
+      pageDeps({
+        mySessions: async () => {
+          throw new Error('stockage');
+        },
+      }),
+    );
+    await page.init();
+    await page.loadWeek();
+    expect(page.weekMine).toEqual([]);
+    expect(page.weekShown).toBe(false);
+  });
+
+  it('fil chargé page par page jusqu’à lundi (4 pages au plus)', async () => {
+    const page = friendsPage(pageDeps());
+    const row = (day: number) => ({ user_id: BOB, started_at: `2026-11-${day}T10:00:00.000Z` });
+    const feed = vi.fn(async () => ({ items: [row(17)], next: { before: 'x', before_id: 'y' } }));
+    page._remote = { feed } as unknown as typeof page._remote;
+    page.feed = [row(19)] as typeof page.feed;
+    page.feedNext = { before: 'a', before_id: 'b' } as typeof page.feedNext;
+    await page._fillWeek();
+    expect(feed).toHaveBeenCalledTimes(3); // jamais avant lundi : 1 + 3 pages au plus
+
+    feed.mockClear();
+    feed.mockResolvedValueOnce({ items: [row(15)], next: { before: 'x', before_id: 'y' } });
+    page.feed = [row(19)] as typeof page.feed;
+    await page._fillWeek();
+    expect(feed).toHaveBeenCalledTimes(1); // dimanche 15 atteint : semaine couverte
   });
 });

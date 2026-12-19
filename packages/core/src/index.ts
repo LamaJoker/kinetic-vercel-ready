@@ -135,6 +135,7 @@ export * from './domain/routine-tasks.domain.js';
 export * from './domain/dated-log.domain.js';
 export * from './domain/qr.domain.js';
 export * from './domain/social-share.domain.js';
+export * from './domain/friends-week.domain.js';
 export * from './domain/mobility.domain.js';
 export * from './domain/mobility-library.domain.js';
 export * from './domain/mobility-tests.domain.js';

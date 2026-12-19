@@ -482,6 +482,7 @@ export const FRIENDS_MODULES = [
   'apps/web/src/pages/friend.page',
   'packages/adapter-web/src/supabase/FriendsRemote',
   'packages/core/src/domain/social-share.domain',
+  'packages/core/src/domain/friends-week.domain',
   'packages/core/src/domain/qr.domain',
 ];
 export const STARTUP_SHARED_LIBS = [

@@ -25,7 +25,11 @@ import {
   normalizeInviteCode,
   qrSvg,
   safeAvatarColor,
+  feedCoversWeek,
+  weekBoard,
   type SharedExercise,
+  type WeekBoard,
+  type WeekMySession,
   type SocialVisibility,
 } from '@kinetic/core';
 import {
@@ -62,6 +66,7 @@ import {
   type FeedEntry,
   type FeedRecordItem,
 } from '../lib/friends/feed';
+import { readMyWeekSessions, weekRowLabel, weekSubtitle } from '../lib/friends/week';
 import { hapticSuccess, hapticTap, hapticWarning } from '../lib/haptics';
 import { notify } from '../lib/notify';
 
@@ -77,6 +82,23 @@ export interface FriendsPageDeps {
   copy(text: string): Promise<ShareOutcome>;
   republish(): void;
   online(): boolean;
+  /** Mes séances de la semaine (défi), lues sur l'appareil. */
+  mySessions(now: Date): Promise<WeekMySession[]>;
+}
+
+/** Au plus ce nombre de pages du fil chargées pour couvrir la semaine du défi. */
+const WEEK_FEED_PAGES = 4;
+
+export interface WeekRowView {
+  key: string;
+  rank: string;
+  rankClass: string;
+  name: string;
+  nameClass: string;
+  label: string;
+  emoji: string;
+  style: string;
+  aria: string;
 }
 
 const defaultDeps: FriendsPageDeps = {
@@ -95,6 +117,7 @@ const defaultDeps: FriendsPageDeps = {
   copy: (text) => copyText(text),
   republish: republishAll,
   online: () => typeof navigator === 'undefined' || navigator.onLine !== false,
+  mySessions: (now) => readMyWeekSessions(now),
 };
 
 const SEND_MESSAGES: Record<SendRequestStatus, string> = {
@@ -138,6 +161,8 @@ export function friendsPage(deps: FriendsPageDeps = defaultDeps) {
     /** Records récents des amis qui partagent leurs stats (friend_profile). */
     records: [] as FeedRecordItem[],
     recordsLoading: false,
+    /** Mes séances de la semaine (défi). */
+    weekMine: [] as WeekMySession[],
 
     // Premier réglage
     handleInput: '',
@@ -214,8 +239,9 @@ export function friendsPage(deps: FriendsPageDeps = defaultDeps) {
         }
         this.status = 'ready';
         this.pendingCode = peekPendingInvite();
-        void this.loadFeed(true);
+        void this.loadFeed(true).then(() => this._fillWeek());
         void this.loadRecords();
+        void this.loadWeek();
       } catch (err) {
         this._fail(err);
       }
@@ -522,6 +548,72 @@ export function friendsPage(deps: FriendsPageDeps = defaultDeps) {
       } finally {
         this.recordsLoading = false;
       }
+    },
+
+    // ─── Défi de la semaine ─────────────────────────────────────────────────
+
+    /** Mes séances de la semaine ; échec = défi sans moi plutôt qu'une erreur. */
+    async loadWeek(): Promise<void> {
+      try {
+        this.weekMine = await deps.mySessions(deps.now());
+      } catch {
+        this.weekMine = [];
+      }
+    },
+
+    /** Charge le fil jusqu'à lundi (quelques pages au plus) pour classer toute la semaine. */
+    async _fillWeek(): Promise<void> {
+      for (let i = 1; i < WEEK_FEED_PAGES && !this._weekCovered() && !this.feedError; i++) {
+        await this.loadFeed(false);
+      }
+    },
+
+    _weekCovered(): boolean {
+      return feedCoversWeek(this.feed, this.feedNext !== null, deps.now());
+    },
+
+    get _week(): WeekBoard {
+      return weekBoard({
+        now: deps.now(),
+        me: this.me,
+        mySessions: this.weekMine,
+        friends: this.friends,
+        feed: this.feed,
+      });
+    },
+
+    /** Défi affiché : au moins un ami classé, fil chargé jusqu'à lundi. */
+    get weekShown(): boolean {
+      return (
+        this.status === 'ready' &&
+        !this.feedError &&
+        this.friends.some((f) => f.visibility === 'sessions') &&
+        this._weekCovered()
+      );
+    },
+
+    get weekSubtitle(): string {
+      return weekSubtitle(this._week);
+    },
+
+    get weekRows(): WeekRowView[] {
+      const medals = ['', '🥇', '🥈', '🥉'];
+      return this._week.rows.map((r) => {
+        const label = weekRowLabel(r.sessions, r.tonnageKg);
+        const name = r.me ? `${r.handle} (toi)` : r.handle;
+        const top = r.sessions > 0 && r.rank <= 3;
+        return {
+          key: r.user_id,
+          rank: top ? medals[r.rank]! : String(r.rank),
+          rankClass: top ? '' : 'text-gray-500',
+          name,
+          nameClass: r.me ? 'text-white font-semibold' : 'text-white',
+          label,
+          emoji: r.avatar_emoji,
+          style: `background-color: ${safeAvatarColor(r.avatar_color)}`,
+          aria: `${r.rank}${r.rank === 1 ? 'er' : 'e'} : ${name}, ${label}`,
+        };
+      });
     },
 
     /** « Rien pour l'instant » : tout est chargé, sans séance ni record, sans erreur. */

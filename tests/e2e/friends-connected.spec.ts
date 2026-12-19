@@ -258,6 +258,15 @@ test.describe('Amis (connecté)', () => {
     expect(count(be, 'list_friends')).toBe(1);
     expect(count(be, 'friends_feed')).toBe(1);
 
+    // Défi de la semaine (v9.70.0) : moi et Bob (il partage ses séances), calculé sur
+    // l'appareil ; Chloé (demande) n'y est pas.
+    const week = page.getByTestId('friends-week');
+    await expect(week.getByRole('heading', { name: 'Défi de la semaine' })).toBeVisible();
+    await expect(week.getByText(/^Le plus de séances depuis lundi · /)).toBeVisible();
+    await expect(week.getByRole('listitem')).toHaveCount(2);
+    await expect(week.getByRole('listitem', { name: /^\d+(er|e) : Bob, / })).toBeVisible();
+    await expect(week.getByRole('listitem', { name: /\(toi\), / })).toBeVisible();
+
     const incoming = page.getByRole('heading', { name: 'Demandes reçues' }).locator('..');
     await incoming.getByRole('button', { name: 'Accepter' }).click();
     await expect(toast(page, 'Chloé est maintenant ton ami ✓')).toBeVisible();
@@ -538,6 +547,7 @@ test.describe('Amis (connecté)', () => {
       const errors = await openApp(page, be, '/amis', { theme });
       await expect(page.getByTestId('friends-feed').getByText('Push A')).toBeVisible();
       await expect(page.locator('[data-feed-record]').first()).toBeVisible();
+      await expect(page.getByTestId('friends-week')).toBeVisible(); // défi audité aussi
       await expectNoSeriousA11y(page, `amis-${theme}`);
       await page.getByTestId('friends-invite').click();
       await expect(page.getByRole('dialog', { name: 'Inviter un ami' })).toBeVisible();
