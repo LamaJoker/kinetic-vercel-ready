@@ -160,6 +160,45 @@
     </a>
   </template>
 
+  <!-- Tes données : synchro à reprendre ou sauvegarde oubliée (lib/data-safety.ts) ; rien si tout va bien -->
+  <template x-if="$store.sync.notice">
+    <section class="k-card mb-3" role="status" aria-label="Tes données" data-testid="data-safety">
+      <p class="flex items-center gap-2 text-sm font-semibold text-white">
+        <span
+          aria-hidden="true"
+          class="w-2 h-2 rounded-full flex-shrink-0"
+          :class="$store.sync.notice.tone === 'warn' ? 'bg-kinetic-electric' : 'bg-gray-400'"
+        ></span>
+        <span x-text="$store.sync.notice.title"></span>
+      </p>
+      <p class="mt-1 text-sm text-gray-400" x-text="$store.sync.notice.detail"></p>
+      <div class="mt-1 flex items-center gap-4">
+        <a
+          x-show="$store.sync.notice.action === 'link'"
+          :href="$store.sync.notice.href"
+          class="k-link min-h-11 text-sm inline-flex items-center"
+          x-text="$store.sync.notice.actionLabel"
+        ></a>
+        <button
+          type="button"
+          x-show="$store.sync.notice.action === 'retry' || $store.sync.notice.action === 'sync'"
+          :disabled="$store.sync.busy"
+          class="k-link min-h-11 text-sm"
+          @click="$store.sync.noticeAct()"
+          x-text="$store.sync.notice.actionLabel"
+        ></button>
+        <button
+          type="button"
+          x-show="$store.sync.notice.snoozable"
+          class="k-link min-h-11 text-sm text-gray-400"
+          @click="$store.sync.snoozeNotice()"
+        >
+          Plus tard
+        </button>
+      </div>
+    </section>
+  </template>
+
   <!-- Forme du jour : check-in du matin en 3 touches (components/wellness.ts, à la demande) -->
   <template x-if="wellnessReady">
     <section x-data="formCheckin" class="k-card mb-3" aria-labelledby="form-title">

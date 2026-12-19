@@ -131,6 +131,25 @@ function backupLabel(now: Date = new Date()): string {
   return `Dernière sauvegarde il y a ${days} jours`;
 }
 
+/**
+ * Accueil › carte « Tes données » : /profile?focus=donnees|sync amène à la section
+ * (paramètre retiré de l'adresse).
+ */
+function focusFromQuery(): void {
+  const focus = new URLSearchParams(window.location.search).get('focus');
+  if (focus !== 'donnees' && focus !== 'sync') return;
+  try {
+    window.history.replaceState(window.history.state, '', window.location.pathname);
+  } catch {
+    /* ignore */
+  }
+  requestAnimationFrame(() => {
+    document
+      .querySelector<HTMLElement>(`[data-profile-focus="${focus}"]`)
+      ?.scrollIntoView({ block: 'start' });
+  });
+}
+
 /** Données réellement sauvegardées dans le cloud (rien en attente ni bloqué), F6. */
 function isCloudSynced(): boolean {
   return (Alpine.store('sync') as { cloudBackedUp: boolean }).cloudBackedUp;
@@ -611,6 +630,7 @@ export function profile() {
       } catch (err) {
         console.error('[profile] init failed:', err);
       }
+      focusFromQuery();
     },
 
     /** Applique un réglage de rappel ; demande l'autorisation système à l'activation. */

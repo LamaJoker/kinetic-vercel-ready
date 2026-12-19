@@ -608,7 +608,12 @@
       </button>
     </div>
     <!-- Synchronisation (docs/architecture/sync.md § 4.9) -->
-    <div class="k-row" x-show="$store.sync.enabled" data-testid="sync-status">
+    <div
+      class="k-row scroll-mt-6"
+      x-show="$store.sync.enabled"
+      data-testid="sync-status"
+      data-profile-focus="sync"
+    >
       <span class="flex-1 min-w-0">
         <span
           class="block text-base"
@@ -1586,7 +1591,7 @@
   </section>
 
   <!-- Données -->
-  <h2 class="k-section mb-2.5">Données</h2>
+  <h2 class="k-section mb-2.5 scroll-mt-6" data-profile-focus="donnees">Données</h2>
   <div class="k-list mb-3">
     <div class="k-row">
       <span class="flex-1 min-w-0">

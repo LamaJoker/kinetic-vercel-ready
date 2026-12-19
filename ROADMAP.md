@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.68.0).
+> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.69.0).
 
 ## Livré de v9.28 à v9.37
 
@@ -208,6 +208,7 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
 - ✅ **v9.66.0 — Montée à une charge bien plus lourde** : séries à +15 % ou plus, trop courtes pour la fourchette (dips 112,5 kg × 3) : progression sur cette charge de 6 à 10 reps (bas de l'hypertrophie), puis un pas, au lieu de « × 15 ».
 - ✅ **v9.67.0 — Charge max disponible** : par exercice, depuis « Pourquoi ? » (« Je n'ai pas plus lourd », ±, Retirer), synchronisée champ par champ. Le coach ne la dépasse jamais ; une fois atteinte, il fait progresser en reps, puis tempo, pause ou série de plus.
 - ✅ **v9.68.0 — Volume dans l'historique d'exercice et tests à date fixe** : volume par séance et comparaison semaine contre semaine dans la fiche Historique ; démo e2e figée au mercredi 16 décembre 2026.
+- ✅ **v9.69.0 — Carte « Tes données » sur l'accueil** : synchro à reprendre (reconnexion, éléments bloqués, hors ligne) ou rappel de sauvegarde après 30 jours sans compte, avec « Plus tard ».
 
 ## À venir
 

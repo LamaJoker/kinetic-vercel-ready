@@ -3,6 +3,7 @@
  * Alimenté par l'événement `kinetic:sync-status` publié par SyncedStorage.
  * Usage : <span x-text="$store.sync.label"></span>
  */
+import Alpine from 'alpinejs';
 import {
   STORAGE_KEYS,
   EMPTY_SYNC_STATUS,
@@ -12,6 +13,13 @@ import {
   type SyncStatus,
 } from '@kinetic/core';
 import { getSyncedStorage } from '../deps';
+import {
+  backupSnoozedUntil,
+  dataSafetyNotice,
+  snoozeBackupNudge,
+  type SafetyNotice,
+} from '../lib/data-safety';
+import { daysSinceBackup, lastBackupAt } from '../lib/reminders';
 
 const TIME_FMT: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' };
 const DAY_FMT: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' };
@@ -31,9 +39,12 @@ export function syncStore() {
   return {
     status: EMPTY_SYNC_STATUS as SyncStatus,
     busy: false,
+    /** Fin du report « Plus tard » de la carte de sauvegarde (réactif). */
+    snoozedUntil: null as number | null,
     _onStatus: null as ((ev: Event) => void) | null,
 
     init(): void {
+      this.snoozedUntil = backupSnoozedUntil();
       this._onStatus = (ev: Event) => {
         const detail = (ev as CustomEvent<SyncStatus>).detail;
         if (detail && typeof detail === 'object') this.status = detail;
@@ -88,6 +99,33 @@ export function syncStore() {
     /** Données réellement sauvegardées dans le cloud (rappel de sauvegarde, F6). */
     get cloudBackedUp(): boolean {
       return isCloudBackedUp(this.status);
+    },
+
+    /** Carte « Tes données » de l'accueil (null : rien à signaler). */
+    get notice(): SafetyNotice | null {
+      const auth = Alpine.store('auth') as
+        | { isAuthenticated: boolean; isGuest: boolean }
+        | undefined;
+      return dataSafetyNotice({
+        status: this.status,
+        signedIn: !!auth && auth.isAuthenticated && !auth.isGuest,
+        daysSinceBackup: daysSinceBackup(),
+        everBackedUp: lastBackupAt() !== null,
+        snoozedUntil: this.snoozedUntil,
+        now: Date.now(),
+      });
+    },
+
+    /** Action principale de la carte (réessayer / synchroniser). */
+    async noticeAct(): Promise<void> {
+      const action = this.notice?.action;
+      if (action === 'retry') await this.retryBlocked();
+      else if (action === 'sync') await this.syncNow();
+    },
+
+    /** « Plus tard » : la carte de sauvegarde revient dans 7 jours. */
+    snoozeNotice(): void {
+      this.snoozedUntil = snoozeBackupNudge();
     },
 
     /** « Synchroniser maintenant ». */
