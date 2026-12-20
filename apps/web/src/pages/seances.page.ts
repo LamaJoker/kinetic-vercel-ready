@@ -1295,6 +1295,8 @@ export function seances() {
     editingSession: null as WorkoutSession | null,
     /** Le brouillon est une séance passée ajoutée (pas encore dans l'historique). */
     editingIsNew: false,
+    /** Série touchée dans l'historique : corrigée puis enregistrée aussitôt (v9.76.0). */
+    quickSetEdit: false,
     /** Exercice à ajouter au brouillon. */
     pastExerciseId: '',
     /** Feuille « Ajouter une séance passée ». */

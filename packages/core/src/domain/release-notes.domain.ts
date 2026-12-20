@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.76.0',
+    date: '2026-12-20',
+    items: [
+      "Dans l'historique, touche une série pour la corriger : la séance est enregistrée dès que tu valides, sans passer par « Modifier ».",
+      'Le coach repart de la valeur corrigée : un 64 × 10 noté par erreur redevient 64 × 6 pour la prochaine cible.',
+      "Correctif : après une modification, la séance affichait encore les anciennes valeurs jusqu'au rechargement.",
+    ],
+  },
+  {
     version: '9.75.0',
     date: '2026-12-20',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "Sur iPhone, Kinetic ajouté à l'écran d'accueil : connecte-toi avec le code reçu par mail, sans passer par Safari.",
       "Bannière « Installer Kinetic » aussi sur iPad et dans Chrome ou Firefox sur iPhone, avec le conseil d'ouvrir Safari si besoin.",
       "Profil sur iPhone (site) : un encadré Rappels explique ce que le site peut faire et comment l'ouvrir d'un geste.",
-    ],
-  },
-  {
-    version: '9.71.0',
-    date: '2026-12-19',
-    items: [
-      'Amis : réagis aux séances de tes amis avec 💪, 🔥 ou 👏, une réaction par séance ; touche-la à nouveau pour la retirer, ou choisis-en une autre.',
-      "Fil et fiche d'un ami affichent le nombre de chaque réaction.",
-      "Nécessite la mise à jour du serveur (migration 013) ; d'ici là, le 💪 reste disponible comme avant.",
     ],
   },
 ];

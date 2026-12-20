@@ -82,6 +82,8 @@ export interface PastSessionsSlice {
   swipeDeleteSet(this: SeancesPage, exerciseId: string, setIndex: number): void;
   undoDeleteSet(this: SeancesPage): void;
   isEditingSession(this: SeancesPage, id: string): boolean;
+  _endQuickSetEdit(this: SeancesPage): void;
+  pastSetLocked(this: SeancesPage, sessionId: string): boolean;
   pastSetClass(this: SeancesPage, sessionId: string, set: SetEntry): string;
   detailEntries(this: SeancesPage, session: WorkoutSession): readonly SessionExerciseEntry[];
   startEditSession(this: SeancesPage, id: string): void;
@@ -96,10 +98,6 @@ export interface PastSessionsSlice {
   addPastExercise(this: SeancesPage): void;
   exerciseNameOf(this: SeancesPage, id: string): string;
   setE1rm(this: SeancesPage, weightKg: number, reps: number): number;
-  dateDay(this: SeancesPage, iso: string): string;
-  dateMonth(this: SeancesPage, iso: string): string;
-  formatDateLong(this: SeancesPage, iso: string): string;
-  formatTime(this: SeancesPage, iso: string): string;
 }
 
 export function pastSessionsSlice(): PastSessionsSlice {
@@ -147,10 +145,35 @@ export function pastSessionsSlice(): PastSessionsSlice {
       this._openSetEditor('current', exerciseId, setIndex);
     },
 
-    /** Toucher une série d'une séance passée (en mode « Modifier » seulement). */
+    /**
+     * Toucher une série d'une séance passée. En mode « Modifier » : brouillon habituel.
+     * Sinon, correction rapide (64 × 10 → 64 × 6) : la séance est enregistrée dès
+     * « Enregistrer » dans la feuille, sans passer par « Modifier ».
+     */
     openPastSetEditor(sessionId: string, exerciseId: string, setIndex: number): void {
-      if (this.editingSession?.id !== sessionId) return;
+      if (this.editingSession && this.editingSession.id !== sessionId) return;
+      if (!this.editingSession) {
+        const s = this.sessions.find((x) => x.id === sessionId);
+        if (!s) return;
+        this.editingIsNew = false;
+        this.editingSession = plain(s);
+        this.editName = s.name;
+        this.editStart = '';
+        this.quickSetEdit = true;
+      }
       this._openSetEditor('history', exerciseId, setIndex);
+      if (!this.setEditor) this._endQuickSetEdit();
+    },
+
+    _endQuickSetEdit(): void {
+      if (!this.quickSetEdit) return;
+      this.quickSetEdit = false;
+      this.editingSession = null;
+    },
+
+    /** Une autre séance est en modification : ses séries restent inertes. */
+    pastSetLocked(sessionId: string): boolean {
+      return !!this.editingSession && this.editingSession.id !== sessionId;
     },
 
     setEditorTitle(): string {
@@ -181,6 +204,7 @@ export function pastSessionsSlice(): PastSessionsSlice {
     closeSetEditor(): void {
       const ed = this.setEditor;
       this.setEditor = null;
+      this._endQuickSetEdit();
       if (!ed?.isNew) return;
       const session = this._scopeSession(ed.scope);
       if (session) {
@@ -222,6 +246,10 @@ export function pastSessionsSlice(): PastSessionsSlice {
       }
       this._setScopeSession(ed.scope, updateSessionSet(session, ed.exerciseId, ed.setIndex, input));
       this.setEditor = null;
+      if (ed.scope === 'history' && this.quickSetEdit) {
+        void this.saveEditedSession();
+        return;
+      }
       hapticSuccess();
     },
 
@@ -283,25 +311,32 @@ export function pastSessionsSlice(): PastSessionsSlice {
     // ── Séance passée ──
 
     isEditingSession(id: string): boolean {
-      return this.editingSession?.id === id;
+      return !this.quickSetEdit && this.editingSession?.id === id;
     },
 
-    /** Ligne de série de l'historique : atténuée si échauffement, touchable en modification. */
+    /** Ligne de série de l'historique : atténuée si échauffement, touchable pour la corriger. */
     pastSetClass(sessionId: string, set: SetEntry): string {
       const warm = isWarmupSet(set) ? 'opacity-50 ' : '';
-      return this.editingSession?.id === sessionId
+      if (this.pastSetLocked(sessionId)) return warm;
+      // Toujours touchable (correction rapide) ; fond marqué en mode « Modifier ».
+      return this.isEditingSession(sessionId)
         ? `${warm}min-h-10 px-2 -mx-2 bg-kinetic-raised/60 active:bg-kinetic-raised`
-        : warm;
+        : `${warm}min-h-10 px-2 -mx-2 active:bg-kinetic-raised`;
     },
 
     /** Exercices affichés dans le détail : le brouillon si la séance est en modification. */
     detailEntries(session: WorkoutSession): readonly SessionExerciseEntry[] {
-      return this.editingSession?.id === session.id ? this.editingSession.entries : session.entries;
+      if (this.editingSession?.id === session.id) return this.editingSession.entries;
+      // Relue dans `sessions` : juste après un enregistrement, Alpine peut évaluer cette
+      // liste avant de rafraîchir la variable `s` de la boucle (séries corrigées
+      // affichées avec leurs anciennes valeurs jusqu'au rechargement).
+      return (this.sessions.find((x) => x.id === session.id) ?? session).entries;
     },
 
     startEditSession(id: string): void {
       const s = this.sessions.find((x) => x.id === id);
       if (!s) return;
+      this.quickSetEdit = false;
       this.editingIsNew = false;
       this.editingSession = plain(s);
       this.editName = s.name;
@@ -312,6 +347,7 @@ export function pastSessionsSlice(): PastSessionsSlice {
 
     cancelEditSession(): void {
       if (this.editingIsNew) this.expandedSessionId = null;
+      this.quickSetEdit = false;
       this.editingIsNew = false;
       this.editingSession = null;
       this.setEditor = null;
@@ -332,8 +368,10 @@ export function pastSessionsSlice(): PastSessionsSlice {
       const draft = this.editingSession;
       if (!draft || this.savingEdit) return;
       const isNew = this.editingIsNew;
+      const quick = this.quickSetEdit;
       const warn = (message: string): void => {
         notify('warning', message);
+        this._endQuickSetEdit();
       };
       const entries = normalizeSupersets(draft.entries.filter((e) => e.sets.length > 0));
       if (entries.length === 0) {
@@ -395,6 +433,7 @@ export function pastSessionsSlice(): PastSessionsSlice {
         this._suggestionCacheVersion = '';
         this.editingSession = null;
         this.editingIsNew = false;
+        this.quickSetEdit = false;
         this.setEditor = null;
         if (this.undoSet?.scope === 'history') this.undoSet = null;
         hapticSuccess();
@@ -402,7 +441,11 @@ export function pastSessionsSlice(): PastSessionsSlice {
         if (isNew) this._revealHistorySession(next.id);
         notify(
           'success',
-          isNew ? `Séance ajoutée au ${this.formatDateLong(next.startedAt)}.` : 'Séance modifiée.',
+          isNew
+            ? `Séance ajoutée au ${this.formatDateLong(next.startedAt)}.`
+            : quick
+              ? 'Série corrigée.'
+              : 'Séance modifiée.',
         );
         // Objectifs (remplacement par id), succès et progression se recalculent.
         window.dispatchEvent(
@@ -411,6 +454,7 @@ export function pastSessionsSlice(): PastSessionsSlice {
       } catch (err) {
         console.error('[seances] saveEditedSession failed:', err);
         notify('error', 'Échec de l’enregistrement. Réessaie.');
+        this._endQuickSetEdit();
       } finally {
         this.savingEdit = false;
       }
@@ -514,42 +558,6 @@ export function pastSessionsSlice(): PastSessionsSlice {
     /** e1RM Epley pour un set donné. */
     setE1rm(weightKg: number, reps: number): number {
       return Math.round(estimateE1rmKg(weightKg, reps) * 10) / 10;
-    },
-
-    /** Jour du mois (« 14 ») pour la pastille de date de l'historique. */
-    dateDay(iso: string): string {
-      const d = new Date(iso);
-      return Number.isNaN(d.getTime()) ? '' : String(d.getDate());
-    },
-
-    /** Mois abrégé (« nov. ») pour la pastille de date de l'historique. */
-    dateMonth(iso: string): string {
-      const d = new Date(iso);
-      return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('fr-FR', { month: 'short' });
-    },
-
-    /** Date au format long pour l'entête de détail. */
-    formatDateLong(iso: string): string {
-      try {
-        return new Date(iso).toLocaleDateString('fr-FR', {
-          weekday: 'long',
-          day: 'numeric',
-          month: 'long',
-          year: 'numeric',
-        });
-      } catch {
-        return iso;
-      }
-    },
-
-    /** Heure HH:mm. */
-    formatTime(iso: string): string {
-      try {
-        const d = new Date(iso);
-        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-      } catch {
-        return '';
-      }
     },
   };
 }

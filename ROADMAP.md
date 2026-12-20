@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.75.0).
+> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.76.0).
 
 ## Livré de v9.28 à v9.37
 
@@ -215,6 +215,7 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
 - ✅ **v9.73.0 — Plus léger et e2e fiabilisés** : nouveautés limitées aux 5 dernières versions (−3,8 KiB de JS) ; le démarrage d'une séance ne vole plus le focus si l'utilisateur a déjà agi ; navigation hors ligne retentée dans le test.
 - ✅ **v9.74.0 — Import Strong et Hevy rattaché au catalogue** : « Bench Press (Barbell) », « Lat Pulldown (Cable) »… rejoignent les exercices de Kinetic (muscles, records, coach) au lieu de créer des doublons sans muscles ; rapport d'import plus lisible.
 - ✅ **v9.75.0 — Aperçu de la prochaine séance** : dans Modèles, l'œil montre pour chaque exercice la cible du coach (charge × reps) et la dernière fois, plus l'échéance de la semaine allégée ; « Commencer cette séance » la lance.
+- ✅ **v9.76.0 — Corriger une série en un geste** : dans l'historique, toucher une série ouvre sa feuille ; « Enregistrer » corrige la séance aussitôt (64 × 10 → 64 × 6), sans passer par « Modifier ». Correctif : la liste se met à jour sans recharger.
 
 ## À venir
 

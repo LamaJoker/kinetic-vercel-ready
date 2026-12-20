@@ -471,7 +471,7 @@
       ></p>
       <div class="mt-5 space-y-2">
         <button type="button" class="k-btn-primary" @click="saveSetEditor()">Enregistrer</button>
-        <button type="button" class="k-btn-2" @click="deleteEditedSet()">
+        <button type="button" class="k-btn-2" x-show="!quickSetEdit" @click="deleteEditedSet()">
           <span class="text-kinetic-electric">Supprimer la série</span>
         </button>
         <button type="button" class="k-link mx-auto flex" @click="closeSetEditor()">Annuler</button>

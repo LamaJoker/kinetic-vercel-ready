@@ -143,13 +143,15 @@ describe('séance en cours : corriger une série', () => {
 });
 
 describe('séance passée : « Modifier »', () => {
-  it('les séries ne sont touchables qu’en mode modification', () => {
+  it('en mode modification, seules les séries de cette séance sont touchables', () => {
     const page = makePage();
-    page.openPastSetEditor('typo', 'bench', 0);
-    expect(page.setEditor).toBeNull();
     page.startEditSession('typo');
+    expect(page.pastSetLocked('old')).toBe(true);
+    page.openPastSetEditor('old', 'bench', 0);
+    expect(page.setEditor).toBeNull();
     page.openPastSetEditor('typo', 'bench', 0);
     expect(page.setEditor).toMatchObject({ scope: 'history', setIndex: 0 });
+    expect(page.quickSetEdit).toBe(false);
   });
 
   it('corriger 400 → 40 : enregistré, records et événements recalculés', async () => {
@@ -229,6 +231,62 @@ describe('séance passée : « Modifier »', () => {
     page.cancelEditSession();
     expect(page.detailEntries(page.sessions[1]!)[0]!.sets).toHaveLength(2);
     expect(page.undoSet).toBeNull();
+  });
+});
+
+describe('séance passée : correction rapide d’une série (v9.76.0)', () => {
+  it('toucher une série hors « Modifier » : corrigée et enregistrée en un geste', async () => {
+    const page = makePage();
+    expect(page.pastSetLocked('typo')).toBe(false);
+    page.openPastSetEditor('typo', 'bench', 0);
+    expect(page.setEditor).toMatchObject({ scope: 'history', setIndex: 0 });
+    expect(page.quickSetEdit).toBe(true);
+    // Les champs nom / date et « Enregistrer la séance » restent masqués.
+    expect(page.isEditingSession('typo')).toBe(false);
+    page.setForm.weightKg = '64';
+    page.setForm.reps = 6;
+    page.saveSetEditor();
+    await vi.waitFor(() => expect(page.editingSession).toBeNull());
+    const saved = store.get(STORAGE_KEYS.TRAINING_SESSION('typo')) as WorkoutSession;
+    expect([saved.entries[0]!.sets[0]!.weightKg, saved.entries[0]!.sets[0]!.reps]).toEqual([64, 6]);
+    // Nom et date d'origine conservés, autre série intacte.
+    const before = page.sessions.find((s) => s.id === 'typo')!;
+    expect(saved.name).toBe(before.name);
+    expect(saved.startedAt).toBe(before.startedAt);
+    expect(saved.entries[0]!.sets[1]!.weightKg).toBe(62.5);
+    expect(page.quickSetEdit).toBe(false);
+    expect(events(STORAGE_KEYS.EVENT_NOTIFY).at(-1)!.detail.message).toBe('Série corrigée.');
+  });
+
+  it('détail affiché : relu dans `sessions`, même depuis l’ancien objet de la boucle', async () => {
+    const page = makePage();
+    const stale = page.sessions.find((s) => s.id === 'typo')!;
+    page.openPastSetEditor('typo', 'bench', 0);
+    page.setForm.weightKg = '64';
+    page.setForm.reps = 6;
+    page.saveSetEditor();
+    await vi.waitFor(() => expect(page.editingSession).toBeNull());
+    expect(page.detailEntries(stale)[0]!.sets[0]!.weightKg).toBe(64);
+  });
+
+  it('« Annuler » dans la feuille : rien n’est enregistré, aucun brouillon ne reste', () => {
+    const page = makePage();
+    page.openPastSetEditor('typo', 'bench', 0);
+    page.setForm.weightKg = '1';
+    page.closeSetEditor();
+    expect(store.size).toBe(0);
+    expect(page.editingSession).toBeNull();
+    expect(page.quickSetEdit).toBe(false);
+  });
+
+  it('saisie invalide : la feuille reste ouverte, rien n’est enregistré', () => {
+    const page = makePage();
+    page.openPastSetEditor('typo', 'bench', 0);
+    page.setForm.reps = '' as unknown as number;
+    page.saveSetEditor();
+    expect(page.setFormError).not.toBe('');
+    expect(page.setEditor).not.toBeNull();
+    expect(store.size).toBe(0);
   });
 });
 

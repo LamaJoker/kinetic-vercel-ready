@@ -240,6 +240,9 @@
                 </template>
 
                 <!-- Liste exercices + sets -->
+                <p x-show="!isEditingSession(s.id)" class="mb-2 text-xs text-gray-500">
+                  Touche une série pour la corriger.
+                </p>
                 <div class="space-y-2 mb-3">
                   <template x-for="entry in detailEntries(s)" :key="entry.exerciseId">
                     <div class="rounded-2xl bg-kinetic-elevated p-3.5">
@@ -252,7 +255,7 @@
                           <div>
                             <button
                               type="button"
-                              :disabled="!isEditingSession(s.id)"
+                              :disabled="pastSetLocked(s.id)"
                               @click="openPastSetEditor(s.id, entry.exerciseId, set.setIndex)"
                               class="flex w-full items-center justify-between text-xs gap-2 text-left rounded-lg"
                               :class="pastSetClass(s.id, set)"

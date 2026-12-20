@@ -212,6 +212,42 @@ test.describe('Calendrier → liste', () => {
   });
 });
 
+test.describe('Corriger une série enregistrée (v9.76.0)', () => {
+  test('toucher la série, la corriger : enregistrée sans « Modifier », gardée au rechargement', async ({
+    page,
+  }) => {
+    const errors = await openDemoSeances(page);
+    const row = rows(page).nth(1);
+    const id = await row.getAttribute('id');
+    await row.scrollIntoViewIfNeeded();
+    await row.locator('button').first().click();
+    await expect(row.getByText('Touche une série pour la corriger.')).toBeVisible();
+    const firstSet = row.getByRole('button', { name: /kg × \d+ reps/ }).first();
+    await firstSet.click();
+    const sheet = page.getByRole('dialog', { name: /^Modifier la série · / });
+    await expect(sheet).toBeVisible();
+    // Pas de suppression ici : elle reste derrière « Modifier » (avec « Annuler »).
+    await expect(sheet.getByRole('button', { name: 'Supprimer la série' })).toBeHidden();
+    await sheet.getByLabel('Charge (kg)').fill('64');
+    await sheet.getByLabel('Reps').fill('6');
+    await sheet.getByRole('button', { name: 'Enregistrer' }).click();
+    await expect(sheet).toBeHidden();
+    await expect(page.getByText('Série corrigée.').first()).toBeVisible();
+    // Pas de mode « Modifier » ouvert derrière la feuille.
+    const same = page.locator(`#${id}`);
+    await expect(same.getByLabel('Nom de la séance')).toHaveCount(0);
+    await expect(same.getByRole('button', { name: /64 kg × 6 reps/ })).toBeVisible();
+
+    await page.reload();
+    await waitForApp(page);
+    const again = page.locator(`#${id}`);
+    await again.scrollIntoViewIfNeeded();
+    await again.locator('button').first().click();
+    await expect(again.getByRole('button', { name: /64 kg × 6 reps/ })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+});
+
 test.describe('Relancer une séance : retour direct sur la séance en cours', () => {
   test('depuis l historique (« Refaire »)', async ({ page }) => {
     const errors = await openDemoSeances(page);

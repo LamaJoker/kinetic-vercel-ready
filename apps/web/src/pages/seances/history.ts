@@ -77,6 +77,10 @@ export interface HistorySlice {
   askDeleteSession(this: SeancesPage, id: string): void;
   cancelDelete(this: SeancesPage): void;
   deleteSession(this: SeancesPage, id: string): Promise<void>;
+  dateDay(this: SeancesPage, iso: string): string;
+  dateMonth(this: SeancesPage, iso: string): string;
+  formatDateLong(this: SeancesPage, iso: string): string;
+  formatTime(this: SeancesPage, iso: string): string;
 }
 
 export function historySlice(records: DerivedCache): HistorySlice {
@@ -464,6 +468,42 @@ export function historySlice(records: DerivedCache): HistorySlice {
         notify('error', 'Échec de la suppression.');
       } finally {
         this.deletingSession = false;
+      }
+    },
+
+    /** Jour du mois (« 14 ») pour la pastille de date de l'historique. */
+    dateDay(iso: string): string {
+      const d = new Date(iso);
+      return Number.isNaN(d.getTime()) ? '' : String(d.getDate());
+    },
+
+    /** Mois abrégé (« nov. ») pour la pastille de date de l'historique. */
+    dateMonth(iso: string): string {
+      const d = new Date(iso);
+      return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('fr-FR', { month: 'short' });
+    },
+
+    /** Date au format long pour l'entête de détail. */
+    formatDateLong(iso: string): string {
+      try {
+        return new Date(iso).toLocaleDateString('fr-FR', {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+        });
+      } catch {
+        return iso;
+      }
+    },
+
+    /** Heure HH:mm. */
+    formatTime(iso: string): string {
+      try {
+        const d = new Date(iso);
+        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      } catch {
+        return '';
       }
     },
   };
