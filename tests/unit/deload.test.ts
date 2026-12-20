@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DELOAD_RULES,
+  deloadOutlook,
   deloadState,
   parseDeloadStored,
   trainingWeeksInARow,
@@ -87,5 +88,30 @@ describe('deloadState', () => {
     expect(parseDeloadStored({ startedAt: '2026-12-01T00:00:00Z' })).toEqual({
       startedAt: '2026-12-01T00:00:00Z',
     });
+  });
+});
+
+describe('deloadOutlook (aperçu d’un modèle)', () => {
+  const base = { active: false, daysLeft: 0, offer: false, weeks: 0 };
+  it('en cours : jours restants, ou dernier jour', () => {
+    expect(deloadOutlook({ ...base, active: true, daysLeft: 4 })).toBe(
+      'Semaine allégée en cours : encore 4 jours, charges −10 % et une série de moins.',
+    );
+    expect(deloadOutlook({ ...base, active: true, daysLeft: 1 })).toMatch(/dernier jour/);
+  });
+  it('conseillée maintenant', () => {
+    expect(deloadOutlook({ ...base, offer: true, weeks: 7 })).toBe(
+      "Semaine allégée conseillée maintenant : 7 semaines d'entraînement d'affilée.",
+    );
+  });
+  it('à venir : semaines restantes avant la proposition', () => {
+    expect(deloadOutlook({ ...base, weeks: 2 })).toBe(
+      "Prochaine semaine allégée : après encore 4 semaines d'entraînement.",
+    );
+    expect(deloadOutlook({ ...base, weeks: 5 })).toBe(
+      "Prochaine semaine allégée : après encore 1 semaine d'entraînement.",
+    );
+    // Proposition repoussée (« Plus tard ») ou semaine allégée récente.
+    expect(deloadOutlook({ ...base, weeks: 6 })).toBe('Semaine allégée à prévoir prochainement.');
   });
 });

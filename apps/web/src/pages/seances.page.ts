@@ -194,6 +194,8 @@ export function seances() {
     coachGoals: COACH_GOALS,
 
     showTemplates: false,
+    /** Aperçu d'un modèle : charges que le coach proposera (feuille, load-plan.ts). */
+    previewId: null as string | null,
     selectedExerciseId: '',
     showProgress: true,
     progressExerciseId: '',
@@ -1049,7 +1051,8 @@ export function seances() {
       }
     },
 
-    startFromTemplate(templateId: string): void {
+    /** force : démarrage depuis une feuille (aperçu) dont la fermeture déplace le focus. */
+    startFromTemplate(templateId: string, force = false): void {
       const t = this.templates.find((x) => x.id === templateId);
       if (!t) return;
       this.currentSession = {
@@ -1066,7 +1069,7 @@ export function seances() {
           })),
         ),
       };
-      this._revealCurrentSession();
+      this._revealCurrentSession(force);
     },
 
     /** Objectifs du modèle d'origine (séance relancée / dupliquée) sur les exercices sans objectif. */
@@ -1087,7 +1090,7 @@ export function seances() {
      * panneaux fermés, écran ramené sur la séance en cours et ses exercices, titre
      * focalisé (lecteurs d'écran). Défilement immédiat sous mouvement réduit.
      */
-    _revealCurrentSession(): void {
+    _revealCurrentSession(force = false): void {
       this.showTemplates = false;
       this.showAutoGen = false;
       this.pastSheet = null;
@@ -1097,7 +1100,7 @@ export function seances() {
         const title = document.getElementById('seances-current');
         if (!title) return;
         const sheetOpen = document.documentElement?.classList.contains('k-sheet-open') ?? false;
-        if (_userMovedOn(before, document.activeElement, sheetOpen)) return;
+        if (!force && _userMovedOn(before, document.activeElement, sheetOpen)) return;
         title.scrollIntoView({
           behavior: prefersReducedMotion() ? 'auto' : 'smooth',
           block: 'start',

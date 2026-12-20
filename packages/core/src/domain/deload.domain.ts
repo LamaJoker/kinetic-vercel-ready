@@ -109,3 +109,23 @@ export function deloadState(input: {
     weeks,
   };
 }
+
+/**
+ * Phrase « quand vient la semaine allégée » (aperçu d'un modèle, Séances) :
+ * en cours, conseillée maintenant, ou dans combien de semaines d'entraînement.
+ */
+export function deloadOutlook(state: DeloadState): string {
+  if (state.active) {
+    return state.daysLeft > 1
+      ? `Semaine allégée en cours : encore ${state.daysLeft} jours, charges −10 % et une série de moins.`
+      : 'Semaine allégée en cours : dernier jour, charges −10 % et une série de moins.';
+  }
+  if (state.offer) {
+    return `Semaine allégée conseillée maintenant : ${state.weeks} semaines d'entraînement d'affilée.`;
+  }
+  const left = DELOAD_RULES.afterWeeks - state.weeks;
+  if (left <= 0) return 'Semaine allégée à prévoir prochainement.';
+  return left === 1
+    ? "Prochaine semaine allégée : après encore 1 semaine d'entraînement."
+    : `Prochaine semaine allégée : après encore ${left} semaines d'entraînement.`;
+}

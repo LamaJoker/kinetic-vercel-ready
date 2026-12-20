@@ -11,6 +11,9 @@ import { notifyWriteFailed } from '../../lib/write-errors';
 import {
   HISTORY_FREE,
   STORAGE_KEYS,
+  deloadOutlook,
+  targetFromLine,
+  type ExerciseTarget,
   type LoadPlan,
   isLowerBodyLift,
   loadSetsOf,
@@ -25,6 +28,17 @@ export interface LoadPlanSlice {
   _pastSessionsSorted(this: SeancesPage): WorkoutSession[];
   _planTypeKey(this: SeancesPage): string;
   _planFor(this: SeancesPage, exerciseId: string): LoadPlan | null;
+  _planWith(
+    this: SeancesPage,
+    exerciseId: string,
+    opts: { target: ExerciseTarget | undefined; typeKey: string; now: number | string },
+  ): LoadPlan;
+  openPreview(this: SeancesPage, templateId: string): void;
+  closePreview(this: SeancesPage): void;
+  previewTitle(this: SeancesPage): string;
+  previewRows(this: SeancesPage): PreviewRow[];
+  previewOutlook(this: SeancesPage): string;
+  startPreview(this: SeancesPage): void;
   _adaptedPlan(this: SeancesPage, exerciseId: string): LoadPlan | null;
   _planNow(
     this: SeancesPage,
@@ -42,6 +56,16 @@ export interface LoadPlanSlice {
   stepLoadCap(this: SeancesPage, exerciseId: string, dir: number): Promise<void>;
   clearLoadCap(this: SeancesPage, exerciseId: string): Promise<void>;
   _saveLoadCap(this: SeancesPage, exerciseId: string, kg: number): Promise<void>;
+}
+
+/** Ligne de l'aperçu d'un modèle : exercice, proposition du coach, référence. */
+export interface PreviewRow {
+  id: string;
+  name: string;
+  /** « 82,5 kg × 8 », « Première fois : à toi de choisir », « Chronométré ». */
+  target: string;
+  /** « Dernière fois : 80 × 8 · 80 × 8 (Push A, 9 déc.) » ou explication. */
+  detail: string;
 }
 
 /** Charges max lues du stockage : exercice → kg (> 0 et fini), le reste écarté. */
@@ -89,7 +113,21 @@ export function loadPlanSlice(): LoadPlanSlice {
       const cap = this.loadCaps[exerciseId];
       const key = `${exerciseId}|${this.currentSession?.id}|${this.coachGoal}|${t?.reps}|${t?.rpe}|${t?.weightKg}|${cap}`;
       if (this._planCache.has(key)) return this._planCache.get(key) ?? null;
+      const plan = this._planWith(exerciseId, {
+        target: t,
+        typeKey: this._planTypeKey(),
+        // Reprise après une pause : mesurée au début de la séance en cours (stable).
+        now: this.currentSession?.startedAt ?? Date.now(),
+      });
+      this._planCache.set(key, plan);
+      return plan;
+    },
+
+    /** Plan de charge pour un objectif, un type de séance et un instant donnés. */
+    _planWith(exerciseId, opts): LoadPlan {
+      const types = this._typeMap();
       const ex = this.exercises.find((e) => e.id === exerciseId);
+      const t = opts.target;
       // Nom ACTUEL du modèle (comme l'historique) ; type : référence du même modèle.
       const lastSessions = this._pastSessionsSorted().flatMap((s) => {
         const sets = s.entries.filter((e) => e.exerciseId === exerciseId).flatMap((e) => e.sets);
@@ -108,7 +146,7 @@ export function loadPlanSlice(): LoadPlanSlice {
           : [];
       });
       const preset = COACH_GOALS[this.coachGoal as CoachGoal];
-      const plan = planNextLoad({
+      return planNextLoad({
         lastSessions,
         range: repRangeFor(t?.reps, this.coachGoal as CoachGoal),
         targetRpe: t?.rpe ?? preset.targetRpe,
@@ -117,13 +155,74 @@ export function loadPlanSlice(): LoadPlanSlice {
         plannedWeightKg: t?.weightKg,
         bodyweight: ex?.equipment === 'bodyweight',
         lowerBody: isLowerBodyLift(`${exerciseId} ${ex?.name ?? ''}`),
-        typeKey: this._planTypeKey(),
-        // Reprise après une pause : mesurée au début de la séance en cours (stable).
-        now: this.currentSession?.startedAt ?? Date.now(),
-        maxKg: cap,
+        typeKey: opts.typeKey,
+        now: opts.now,
+        maxKg: this.loadCaps[exerciseId],
       });
-      this._planCache.set(key, plan);
-      return plan;
+    },
+
+    // ─── Aperçu d'un modèle : la prochaine séance avant de la lancer ─────────
+
+    openPreview(templateId: string): void {
+      if (this.templates.some((t) => t.id === templateId)) this.previewId = templateId;
+    },
+    closePreview(): void {
+      this.previewId = null;
+    },
+    previewTitle(): string {
+      const t = this.templates.find((x) => x.id === this.previewId);
+      return t ? `Prochaine séance : ${t.name}` : '';
+    },
+    /** Ce que le coach proposera pour chaque exercice (même calcul qu'en séance). */
+    previewRows(): PreviewRow[] {
+      const tpl = this.templates.find((x) => x.id === this.previewId);
+      if (!tpl) return [];
+      const probe = {
+        id: '__preview__',
+        name: tpl.name,
+        templateId: tpl.id,
+        startedAt: new Date().toISOString(),
+        entries: [],
+      } as WorkoutSession;
+      const key = this._typeOf(probe).key;
+      const typeKey = key === HISTORY_FREE ? '' : key;
+      const now = Date.now();
+      return tpl.exercises.map((line) => {
+        const ex = this.exercises.find((e) => e.id === line.exerciseId);
+        const name = this.exerciseName(line.exerciseId);
+        if (this.isTimed(line.exerciseId)) {
+          return { id: line.exerciseId, name, target: 'Chronométré', detail: '' };
+        }
+        const plan = this._planWith(line.exerciseId, {
+          target: targetFromLine(line),
+          typeKey,
+          now,
+        });
+        if (plan.action === 'first' || plan.weightKg <= 0) {
+          const bw = ex?.equipment === 'bodyweight';
+          return {
+            id: line.exerciseId,
+            name,
+            target: bw ? `Poids du corps × ${plan.reps}` : 'Première fois : à toi de choisir',
+            detail: bw ? plan.reason : '',
+          };
+        }
+        return {
+          id: line.exerciseId,
+          name,
+          target: `${loc(plan.weightKg)} kg × ${plan.reps}`,
+          detail: plan.referenceLabel ? `Dernière fois : ${plan.referenceLabel}` : plan.reason,
+        };
+      });
+    },
+    previewOutlook(): string {
+      return deloadOutlook(this.deload());
+    },
+    /** « Commencer » depuis l'aperçu. */
+    startPreview(): void {
+      const id = this.previewId;
+      this.previewId = null;
+      if (id) this.startFromTemplate(id, true);
     },
 
     /**

@@ -135,3 +135,38 @@ describe('plan de charge : historique du modèle en cours', () => {
     expect(p.planRef('sq')).toBe('Dernière fois : 70 × 12 · 70 × 12 (Jambes B, 1 déc.)');
   });
 });
+
+describe('aperçu de la prochaine séance (v9.75.0)', () => {
+  const history = [past('b1', LEGS_B, 1, 70, 12), past('a1', LEGS_A, 3, 100, 5)];
+
+  it('même cible qu’en séance, sans démarrer de séance', () => {
+    const p = page(history, undefined, '');
+    p.currentSession = null;
+    p.openPreview('tpl-b');
+    expect(p.previewTitle()).toBe('Prochaine séance : Legs B');
+    const [row] = p.previewRows();
+    expect(row?.name).toBe('Squat');
+    expect(row?.target).toBe('70 kg × 13');
+    expect(row?.detail).toBe('Dernière fois : 70 × 12 · 70 × 12 (Legs B, 1 déc.)');
+    expect(p.previewOutlook()).toMatch(/allégée/);
+    expect(p.currentSession).toBeNull();
+  });
+
+  it('première fois : poids visé du modèle, sinon au choix ; « Commencer » lance le modèle', () => {
+    const bare: WorkoutTemplate = {
+      ...LEGS_B,
+      id: 'tpl-c',
+      exercises: [{ exerciseId: 'sq', sets: 3, targetReps: 8, targetRpe: 8 }],
+    };
+    const p = page([], [LEGS_A, bare], '');
+    p.currentSession = null;
+    p.openPreview('tpl-a');
+    expect(p.previewRows()[0]?.target).toBe('100 kg × 5');
+    p.openPreview('tpl-c');
+    expect(p.previewRows()[0]?.target).toBe('Première fois : à toi de choisir');
+    p.openPreview('tpl-a');
+    p.startPreview();
+    expect(p.previewId).toBeNull();
+    expect((p.currentSession as WorkoutSession | null)?.templateId).toBe('tpl-a');
+  });
+});

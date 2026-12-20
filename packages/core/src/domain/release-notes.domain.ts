@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.75.0',
+    date: '2026-12-20',
+    items: [
+      "Dans Modèles, l'icône œil montre la prochaine séance : pour chaque exercice, la charge et les reps que le coach te proposera.",
+      "La dernière fois est rappelée sous chaque exercice, pour savoir d'où part la progression.",
+      "L'aperçu annonce aussi la prochaine semaine allégée : en cours, conseillée maintenant ou dans combien de semaines.",
+    ],
+  },
+  {
     version: '9.74.0',
     date: '2026-12-20',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       'Amis : réagis aux séances de tes amis avec 💪, 🔥 ou 👏, une réaction par séance ; touche-la à nouveau pour la retirer, ou choisis-en une autre.',
       "Fil et fiche d'un ami affichent le nombre de chaque réaction.",
       "Nécessite la mise à jour du serveur (migration 013) ; d'ici là, le 💪 reste disponible comme avant.",
-    ],
-  },
-  {
-    version: '9.70.0',
-    date: '2026-12-19',
-    items: [
-      'Amis : « Défi de la semaine », le classement au nombre de séances depuis lundi, départagé par le tonnage, avec 🥇🥈🥉 et toi dedans.',
-      "Calculé sur ton téléphone à partir des séances que tes amis partagent déjà : rien de nouveau n'est envoyé.",
-      'Les amis qui ne partagent pas leurs séances ne sont pas classés ; le nombre de jours restants est affiché.',
     ],
   },
 ];

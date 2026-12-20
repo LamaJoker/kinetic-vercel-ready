@@ -145,6 +145,41 @@
   </div>
 </template>
 
+<!-- ── Aperçu d'un modèle : charges que le coach proposera (load-plan.ts) ─ -->
+<template x-if="previewId">
+  <div class="k-backdrop" @click.self="closePreview()" @keydown.escape.window="closePreview()">
+    <div class="k-sheet" role="dialog" aria-modal="true" aria-labelledby="preview-title">
+      <h2
+        id="preview-title"
+        class="text-lg font-semibold text-white mb-1"
+        x-text="previewTitle()"
+      ></h2>
+      <p class="text-xs text-gray-500 mb-3">
+        Ce que le coach te proposera, d'après tes dernières séances.
+      </p>
+      <ul class="k-list mb-3" data-testid="preview-rows">
+        <template x-for="r in previewRows()" :key="r.id">
+          <li class="k-row">
+            <span class="flex-1 min-w-0">
+              <span class="block text-base text-white" x-text="r.name"></span>
+              <span class="block text-xs text-gray-500" x-show="r.detail" x-text="r.detail"></span>
+            </span>
+            <span
+              class="text-sm font-semibold text-kinetic-neon tabular-nums text-right"
+              x-text="r.target"
+            ></span>
+          </li>
+        </template>
+      </ul>
+      <p class="text-sm text-gray-300" data-testid="preview-deload" x-text="previewOutlook()"></p>
+      <button type="button" class="k-btn-primary mt-5" @click="startPreview()">
+        Commencer cette séance
+      </button>
+      <button type="button" class="k-btn-2 mt-2" @click="closePreview()">Fermer</button>
+    </div>
+  </div>
+</template>
+
 <!-- ── « Pourquoi ? » du coach (constats, ce qui manque, limites : lib/coach whyRows) -->
 <template x-if="whyRows">
   <div class="k-backdrop" @click.self="closeWhy()" @keydown.escape.window="closeWhy()">
