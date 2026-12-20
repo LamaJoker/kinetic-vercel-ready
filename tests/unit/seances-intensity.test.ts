@@ -70,6 +70,9 @@ function makePage(lastSets: ReturnType<typeof set>[] = [set(0, 14, 12), set(1, 1
 
 beforeEach(() => {
   vi.useFakeTimers();
+  // Deux jours après la séance précédente (10/12) : hors règle de reprise (≥ 10 jours),
+  // quel que soit le jour où la suite tourne.
+  vi.setSystemTime(new Date('2026-12-12T10:00:00Z'));
   vi.stubGlobal('window', { dispatchEvent: vi.fn() });
 });
 afterEach(() => {

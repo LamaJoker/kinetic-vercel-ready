@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   RELEASE_NOTES,
+  RELEASE_NOTES_KEPT,
   WHATS_NEW_MAX_VERSIONS,
   compareVersions,
   parseVersion,
@@ -30,6 +31,11 @@ const base = { tourQueued: false, automated: false };
 describe('RELEASE_NOTES', () => {
   it('la version de l’app a ses nouveautés (pas de publication sans elles)', () => {
     expect(RELEASE_NOTES[0]!.version).toBe(APP_VERSION);
+  });
+
+  it('seules les dernières versions sont embarquées (l’app ne grossit pas à chaque version)', () => {
+    expect(RELEASE_NOTES_KEPT).toBeGreaterThan(WHATS_NEW_MAX_VERSIONS);
+    expect(RELEASE_NOTES.length).toBeLessThanOrEqual(RELEASE_NOTES_KEPT);
   });
 
   it('versions valides, uniques, de la plus récente à la plus ancienne ; textes courts', () => {

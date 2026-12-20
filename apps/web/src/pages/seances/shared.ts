@@ -210,6 +210,21 @@ export interface HistorySection {
  * Alpine ne l'affiche qu'à l'image suivante ; masquée, elle ne défilerait pas et
  * refuserait le focus. D'où deux images.
  */
+/**
+ * Ramener l'écran sur la séance en cours après son démarrage ? Pas si l'utilisateur a
+ * déjà agi entre-temps (focus déplacé ailleurs, feuille ouverte) : on lui volerait
+ * le focus et le défilement (téléphone chargé : les images d'attente s'allongent).
+ */
+export function _userMovedOn(
+  before: Element | null,
+  now: Element | null,
+  sheetOpen: boolean,
+): boolean {
+  if (sheetOpen) return true;
+  if (!now || now === before) return false;
+  return now.tagName !== 'BODY';
+}
+
 export function _afterShow(cb: () => void): void {
   if (typeof requestAnimationFrame !== 'function') return;
   requestAnimationFrame(() => requestAnimationFrame(cb));

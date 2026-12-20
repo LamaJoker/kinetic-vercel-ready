@@ -313,14 +313,28 @@ test.describe('Kinetic App — PWA & Offline', () => {
     // Naviguer (pas reload) vers la même URL : page.reload() peut contourner
     // le SW sur Firefox en mode offline. page.goto() force une nouvelle requête
     // de navigation qui est interceptée par le fetch handler du SW.
-    await page.goto('http://localhost:3000', { waitUntil: 'domcontentloaded' }).catch(() => {});
-
-    // L'app ou la page offline doit afficher quelque chose (pas de page blanche)
-    const bodyText = await page
-      .locator('body')
-      .innerText({ timeout: 8000 })
-      .catch(() => '');
-    expect(bodyText.length).toBeGreaterThan(0);
+    // Sur CI (Chromium), la toute première navigation après la coupure échoue encore
+    // parfois sans passer par le SW (page d'erreur, texte vide) alors que fetch('/') juste
+    // avant était servi par lui. On renavigue comme le ferait l'utilisateur : la page
+    // doit s'afficher hors ligne en 20 s au plus, et le motif d'échec reste dans le message.
+    let lastError = '';
+    await expect(async () => {
+      lastError = '';
+      await page
+        .goto('http://localhost:3000', { waitUntil: 'domcontentloaded' })
+        .catch((e: Error) => {
+          lastError = e.message.split('\n')[0] ?? '';
+        });
+      // L'app ou la page offline doit afficher quelque chose (pas de page blanche)
+      const bodyText = await page
+        .locator('body')
+        .innerText({ timeout: 3000 })
+        .catch(() => '');
+      expect(
+        bodyText.length,
+        `navigation hors ligne : ${lastError || 'page vide'}`,
+      ).toBeGreaterThan(0);
+    }).toPass({ timeout: 20_000, intervals: [500, 1000, 2000] });
 
     await context.setOffline(false);
   });

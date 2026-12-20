@@ -114,6 +114,7 @@ import {
   _readGymMode,
   HISTORY_PAGE,
   _afterShow,
+  _userMovedOn,
   _readHistoryPrefs,
   _readExSessionPrefs,
   type HistoryView,
@@ -1091,9 +1092,12 @@ export function seances() {
       this.showAutoGen = false;
       this.pastSheet = null;
       this.confirmDeleteId = null;
+      const before = typeof document === 'undefined' ? null : document.activeElement;
       _afterShow(() => {
         const title = document.getElementById('seances-current');
         if (!title) return;
+        const sheetOpen = document.documentElement?.classList.contains('k-sheet-open') ?? false;
+        if (_userMovedOn(before, document.activeElement, sheetOpen)) return;
         title.scrollIntoView({
           behavior: prefersReducedMotion() ? 'auto' : 'smooth',
           block: 'start',
