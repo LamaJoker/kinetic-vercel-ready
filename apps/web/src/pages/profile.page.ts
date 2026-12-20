@@ -312,6 +312,20 @@ export { friendsSharing } from '../components/friends-sharing';
 
 export function profile() {
   return {
+    /** Rapport d'import : d'où viennent les séances. */
+    get importSourceLabel(): string {
+      const src = this.lastImportReport?.source;
+      if (src === 'strong-csv') return 'Import depuis Strong';
+      if (src === 'hevy-csv') return 'Import depuis Hevy';
+      return 'Import d’une sauvegarde Kinetic';
+    },
+    /** Rapport d'import : exercices Strong / Hevy rattachés au catalogue. */
+    get importMatchedLabel(): string {
+      const n = this.lastImportReport?.matchedExercises ?? 0;
+      return n > 1
+        ? `${n} exercices reconnus et rattachés à ceux de Kinetic`
+        : `${n} exercice reconnu et rattaché à ceux de Kinetic`;
+    },
     get levelRingStyle(): string {
       const xp = Alpine.store('xp') as { progressPercent?: number } | undefined;
       return levelRingStyle(xp?.progressPercent);

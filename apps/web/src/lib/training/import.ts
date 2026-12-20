@@ -33,6 +33,7 @@ import {
   saveExercises,
   saveSessions,
 } from './storage';
+import { remapImportedExercises } from './import-match';
 
 /** « W » échauffement, « D » dégressive (colonne « Set Order » de Strong). */
 function strongSetKind(raw: string): Pick<SetEntry, 'kind'> {
@@ -69,6 +70,8 @@ export interface ImportReport {
   importedSessions: number; // sessions effectivement ajoutées (hors doublons)
   duplicateSessions: number;
   createdExercises: number;
+  /** Exercices de Strong / Hevy rattachés à un exercice déjà connu (import-match.ts). */
+  matchedExercises: number;
   skippedRows: number;
 }
 
@@ -400,9 +403,10 @@ export function parseHevyCsv(content: string): { bundle: ImportBundle; skipped: 
 
 export async function mergeIntoStorage(
   storage: StoragePort,
-  bundle: ImportBundle,
+  input: ImportBundle,
   source: ImportFormat,
 ): Promise<ImportReport> {
+  let bundle = input;
   const [existingSessions, existingExercises] = await Promise.all([
     loadSessions(storage),
     loadExercises(storage),
@@ -410,6 +414,14 @@ export async function mergeIntoStorage(
 
   const existingSessionIds = new Set(existingSessions.map((s) => s.id));
   const existingExerciseIds = new Set(existingExercises.map((e) => e.id));
+
+  // Strong / Hevy : « Bench Press (Barbell) » rattaché au Développé couché déjà connu.
+  let matched = 0;
+  if (source !== 'kinetic-json') {
+    const r = remapImportedExercises(bundle.sessions, bundle.createdExercises, existingExercises);
+    bundle = { ...bundle, sessions: r.sessions, createdExercises: r.created };
+    matched = r.matched;
+  }
 
   const newSessions: WorkoutSession[] = [];
   let duplicates = 0;
@@ -457,6 +469,7 @@ export async function mergeIntoStorage(
     importedSessions: newSessions.length,
     duplicateSessions: duplicates,
     createdExercises: newExercises.length,
+    matchedExercises: matched,
     skippedRows: 0, // les skipped CSV sont retournés en amont
   };
 }

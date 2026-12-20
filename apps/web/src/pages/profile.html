@@ -1756,7 +1756,7 @@
   </div>
   <template x-if="lastImportReport">
     <div class="k-card mb-3 text-sm text-gray-400">
-      <p class="font-semibold text-white mb-1" x-text="'Source : ' + lastImportReport.source"></p>
+      <p class="font-semibold text-white mb-1" x-text="importSourceLabel"></p>
       <p>
         <span
           class="text-white font-semibold"
@@ -1767,6 +1767,11 @@
           x-text="$plural(lastImportReport.createdExercises, 'exercice créé', 'exercices créés')"
         ></span>
       </p>
+      <p
+        x-show="lastImportReport.matchedExercises > 0"
+        class="mt-1"
+        x-text="importMatchedLabel"
+      ></p>
       <p
         x-show="lastImportReport.skippedRows > 0"
         class="text-gray-500 mt-1"

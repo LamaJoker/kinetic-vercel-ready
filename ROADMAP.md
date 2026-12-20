@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.73.0).
+> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.74.0).
 
 ## Livré de v9.28 à v9.37
 
@@ -213,6 +213,7 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
 - ✅ **v9.71.0 — Réactions rapides 💪 🔥 👏** : une réaction par séance d'ami, changeable ou retirée ; migration 013 non destructive (react_with), l'app garde le 💪 seul tant qu'elle n'est pas appliquée.
 - ✅ **v9.72.0 — iPhone via le site** : connexion par le code du mail (le lien s'ouvre dans Safari, pas dans l'app de l'écran d'accueil), bannière d'installation pour iPad et Chrome/Firefox sur iPhone, encadré Rappels dans Profil.
 - ✅ **v9.73.0 — Plus léger et e2e fiabilisés** : nouveautés limitées aux 5 dernières versions (−3,8 KiB de JS) ; le démarrage d'une séance ne vole plus le focus si l'utilisateur a déjà agi ; navigation hors ligne retentée dans le test.
+- ✅ **v9.74.0 — Import Strong et Hevy rattaché au catalogue** : « Bench Press (Barbell) », « Lat Pulldown (Cable) »… rejoignent les exercices de Kinetic (muscles, records, coach) au lieu de créer des doublons sans muscles ; rapport d'import plus lisible.
 
 ## À venir
 

@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.74.0',
+    date: '2026-12-20',
+    items: [
+      'Import depuis Strong ou Hevy : les exercices connus (développé couché, tirage vertical…) sont rattachés à ceux de Kinetic.',
+      'Tes séances importées comptent donc tout de suite pour les muscles travaillés, les records et les conseils du coach.',
+      "Le rapport d'import dit d'où viennent les séances et combien d'exercices ont été reconnus.",
+    ],
+  },
+  {
     version: '9.73.0',
     date: '2026-12-20',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       'Amis : « Défi de la semaine », le classement au nombre de séances depuis lundi, départagé par le tonnage, avec 🥇🥈🥉 et toi dedans.',
       "Calculé sur ton téléphone à partir des séances que tes amis partagent déjà : rien de nouveau n'est envoyé.",
       'Les amis qui ne partagent pas leurs séances ne sont pas classés ; le nombre de jours restants est affiché.',
-    ],
-  },
-  {
-    version: '9.69.0',
-    date: '2026-12-19',
-    items: [
-      "Accueil : une carte « Tes données » apparaît seulement s'il faut agir : reconnexion, éléments non synchronisés, synchro interrompue ou modifications en attente hors ligne.",
-      'Sans compte : rappel « Sauvegarde tes données » après 30 jours sans export, qui mène à Profil › Données ; « Plus tard » le repousse de 7 jours.',
-      'Tests e2e : parcours de la démo rendus stables avec la date figée (minuit, restauration, reprise de séance).',
     ],
   },
 ];
