@@ -13,6 +13,14 @@
 import { test, expect } from '@playwright/test';
 import { clickDemoAndWaitForReload } from './support/demo';
 
+type IssueDetails = {
+  genericIssueDetails?: { errorType?: string };
+  stylesheetLoadingIssueDetails?: {
+    styleSheetLoadingIssueReason?: string;
+    failedRequestInfo?: { url?: string; failureMessage?: string };
+  };
+};
+
 const BASE = 'http://localhost:3000';
 
 test.describe('Alertes du navigateur', () => {
@@ -42,15 +50,17 @@ test.describe('Alertes du navigateur', () => {
     const cdp = await page.context().newCDPSession(page);
     const issues: string[] = [];
     let where = '';
-    cdp.on(
-      'Audits.issueAdded',
-      (e: {
-        issue: { code: string; details?: { genericIssueDetails?: { errorType?: string } } };
-      }) =>
-        issues.push(
-          `${where} : ${e.issue.code} ${e.issue.details?.genericIssueDetails?.errorType ?? ''}`.trim(),
-        ),
-    );
+    // Détail utile au diagnostic : type d'erreur, motif et ressource concernée.
+    cdp.on('Audits.issueAdded', (e: { issue: { code: string; details?: IssueDetails } }) => {
+      const d = e.issue.details ?? {};
+      const extra = [
+        d.genericIssueDetails?.errorType,
+        d.stylesheetLoadingIssueDetails?.styleSheetLoadingIssueReason,
+        d.stylesheetLoadingIssueDetails?.failedRequestInfo?.url,
+        d.stylesheetLoadingIssueDetails?.failedRequestInfo?.failureMessage,
+      ].filter(Boolean);
+      issues.push(`${where} : ${e.issue.code} ${extra.join(' ')}`.trim());
+    });
     await cdp.send('Audits.enable');
     await page.goto(`${BASE}/onboarding`);
     await expect(page.getByRole('button', { name: 'Voir la démo' })).toBeVisible({
@@ -71,9 +81,13 @@ test.describe('Alertes du navigateur', () => {
       '/template-editor',
     ]) {
       where = path;
-      await page.goto(`${BASE}${path}`);
+      // Déjà sur l'accueil après la démo : pas de rechargement (il annulerait ce qui charge).
+      if (new URL(page.url()).pathname !== path) await page.goto(`${BASE}${path}`);
       await expect(page.locator('#app-outlet')).not.toBeEmpty({ timeout: 10_000 });
       await page.waitForTimeout(1200);
+      // Rien en cours (ex. feuille de style chargée à la demande) avant de changer de page :
+      // une requête annulée par la navigation n'est pas un défaut de l'app.
+      await page.waitForLoadState('networkidle', { timeout: 10_000 });
     }
     expect(issues).toEqual([]);
   });
