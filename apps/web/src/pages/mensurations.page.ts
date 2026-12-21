@@ -1,4 +1,5 @@
-﻿import { ROLE_COLORS } from '../lib/palette';
+﻿import { revealAfterScroll } from '../lib/scroll-guard';
+import { ROLE_COLORS } from '../lib/palette';
 import {
   MEASUREMENT_BOUNDS_CM,
   MIN_LOG_DATE,
@@ -707,8 +708,11 @@ export function mensurations() {
     startEntry(): void {
       const el = document.getElementById('f-mensurations-1');
       if (!el) return;
-      el.scrollIntoView({ block: 'center', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+      const smooth = !prefersReducedMotion();
+      el.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' });
       el.focus({ preventScroll: true });
+      // Courbes ou cartes chargées au-dessus pendant le trajet : le champ finit à l'écran.
+      if (smooth) void revealAfterScroll(el);
     },
 
     /**

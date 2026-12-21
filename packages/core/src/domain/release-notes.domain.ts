@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.83.0',
+    date: '2026-12-21',
+    items: [
+      "Séances et Progression s'ouvrent sans à-coup : l'historique et les onglets ne préparent plus en cachette ce que tu n'as pas ouvert.",
+      "« + Mesures » amène toujours le premier champ à l'écran, même tapé dès l'arrivée sur la page.",
+      'Une page ouverte ne revient plus en haut toute seule si tu as déjà commencé à la faire défiler.',
+    ],
+  },
+  {
     version: '9.82.0',
     date: '2026-12-21',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       'Pendant le repos, les notifications ne cachent plus les boutons −15, +15 et Passer du minuteur.',
       "« Série supprimée · Annuler » s'affiche au-dessus du minuteur de repos au lieu de le recouvrir.",
       'Toutes les pages sont vérifiées sur petit écran : le dernier élément reste visible au-dessus de la barre du bas.',
-    ],
-  },
-  {
-    version: '9.78.0',
-    date: '2026-12-21',
-    items: [
-      "Démarrage plus rapide : le premier écran s'affiche environ deux fois plus tôt sur une connexion lente.",
-      "Si le chargement traîne, un message l'indique avec un bouton « Recharger », au lieu d'un écran vide.",
-      "Sur téléphone, le logo reste affiché jusqu'à ce que la première page soit prête : plus d'écran vide entre les deux.",
     ],
   },
 ];

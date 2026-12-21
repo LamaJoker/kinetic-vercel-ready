@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.82.0).
+> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.83.0).
 
 ## Livré de v9.28 à v9.37
 
@@ -222,6 +222,7 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
 - ✅ **v9.80.0 — Alertes techniques comprises et corrigées** : alerte « FencedFrame » venue d'Alpine (lecture de window.fence au démarrage) écartée au build ; lueur ambiante sortie de position fixed (page plus peinte deux fois : mémoire GPU des tuiles divisée par ~2).
 - ✅ **v9.81.0 — Parcours réels testés de bout en bout** : synchronisation entre deux appareils (fusion sans perte), scan alimentaire (Open Food Facts : trouvé, inconnu, hors ligne), autorisations de notifications accordées, refusées ou déjà bloquées.
 - ✅ **v9.82.0 — Relecture professionnelle de la mobilité** : fiche de relecture générée depuis le contenu réel (80 éléments), relectures tracées (qui, profession, date, empreinte du texte relu), périmées dès que le texte change ; l'app affiche « Pas encore relu par un professionnel de santé » tant que ce n'est pas fait.
+- ✅ **v9.83.0 — Pages plus fluides** : Séances ne construit plus le détail caché de chaque séance (6 500 → 1 400 éléments, blocage ÷ 6), Progression n'affiche que l'onglet ouvert (2 250 → 470) ; « + Mesures » et la remise en haut des pages ne s'annulent plus ; budget de DOM vérifié par les tests.
 
 ## À venir
 

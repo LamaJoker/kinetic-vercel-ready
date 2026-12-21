@@ -48,12 +48,21 @@ let ls = fakeLocalStorage();
 const scrolled: Array<{ id: string; opts: unknown }> = [];
 const focused: string[] = [];
 let reduceMotion = false;
+/** Position du champ à la fin du défilement doux (-1 : resté hors de l'écran). */
+let topAfterScroll = 300;
+const winListeners = new Map<string, Set<() => void>>();
 
 function el(id: string) {
   return {
+    isConnected: true,
     scrollIntoView: (opts: unknown) => scrolled.push({ id, opts }),
     focus: () => focused.push(id),
+    getBoundingClientRect: () => ({ top: topAfterScroll, bottom: topAfterScroll + 40, height: 40 }),
   };
+}
+
+function fireWindow(type: string): void {
+  for (const fn of [...(winListeners.get(type) ?? [])]) fn();
 }
 
 async function loaded(entries: MeasurementEntry[], extra: Record<string, unknown> = {}) {
@@ -78,11 +87,19 @@ beforeEach(() => {
   scrolled.length = 0;
   focused.length = 0;
   reduceMotion = false;
+  topAfterScroll = 300;
+  winListeners.clear();
   ls = fakeLocalStorage();
   vi.stubGlobal('localStorage', ls);
   vi.stubGlobal('window', {
     dispatchEvent: () => true,
     matchMedia: () => ({ matches: reduceMotion }),
+    innerHeight: 800,
+    addEventListener: (type: string, fn: () => void) => {
+      if (!winListeners.has(type)) winListeners.set(type, new Set());
+      winListeners.get(type)!.add(fn);
+    },
+    removeEventListener: (type: string, fn: () => void) => winListeners.get(type)?.delete(fn),
   });
   vi.stubGlobal('document', { getElementById: (id: string) => el(id) });
 });
@@ -166,6 +183,27 @@ describe('saisie rapide', () => {
     });
     expect(focused).toEqual(['f-mensurations-1']);
     expect(s.formGroups[0]!.fields[0]).toMatchObject({ key: 'neck', id: 'f-mensurations-1' });
+  });
+
+  it('« + Mesures » : défilement arrêté à côté (contenu chargé au-dessus) → rattrapé', async () => {
+    const s = await loaded(E);
+    topAfterScroll = 2000; // le champ a été repoussé sous l'écran pendant le trajet
+    s.startEntry();
+    expect(scrolled).toHaveLength(1);
+    fireWindow('scrollend');
+    await Promise.resolve();
+    expect(scrolled.at(-1)).toEqual({
+      id: 'f-mensurations-1',
+      opts: { block: 'center', behavior: 'auto' },
+    });
+  });
+
+  it('« + Mesures » : champ arrivé à l’écran → aucun second défilement', async () => {
+    const s = await loaded(E);
+    s.startEntry();
+    fireWindow('scrollend');
+    await Promise.resolve();
+    expect(scrolled).toHaveLength(1);
   });
 
   it('ordre du corps, de haut en bas, identique pour les tuiles et le formulaire', async () => {

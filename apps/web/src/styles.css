@@ -1318,6 +1318,10 @@ a.bg-kinetic-neon:is(.rounded-xl, .rounded-full, .rounded-2xl):active {
 .k-stagger > template {
   animation: none;
 }
+/* Onglet construit à l'affichage (x-if) : même fondu que l'ancien x-transition. */
+.k-fade {
+  animation: k-fade-in 200ms ease both;
+}
 #app-outlet.k-route-in > * > .k-backdrop {
   animation: k-fade-in 200ms ease both;
 }

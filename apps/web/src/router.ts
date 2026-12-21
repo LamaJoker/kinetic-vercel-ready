@@ -8,6 +8,7 @@ import { STORAGE_KEYS } from '@kinetic/core';
 import { getDeps } from './deps';
 import { afterFirstRender, ric } from './lib/performance';
 import { destroyPageComponents } from './lib/page-teardown';
+import { interactionClock, trackUserInteraction, userActedSince } from './lib/scroll-guard';
 import { loadPageComponents } from './page-components';
 import {
   type NavDirection,
@@ -327,9 +328,12 @@ async function render(path: string, direction: NavDirection = 'none'): Promise<v
   const leavingPath = renderedPath;
   renderedPath = normalizedPath;
 
+  // Instant de l'affichage : un geste fait APRÈS lui annule le retour en haut différé.
+  let swappedAt = interactionClock();
   const swap = (): void => {
     // Rendu plus récent arrivé pendant la capture de la View Transition : on le laisse faire.
     if (seq !== renderSeq) return;
+    swappedAt = interactionClock();
 
     // Geste « retour » (iOS) : copie figée de la page quittée, montrée derrière
     // la page pendant le glissement (native-gestures.ts). Puis les calques
@@ -354,6 +358,9 @@ async function render(path: string, direction: NavDirection = 'none'): Promise<v
       // classe en forçant un reflow pour rejouer l'animation à chaque page.
       // Pas au premier écran : il remplace le squelette de chargement, et la cascade
       // (jusqu'à ~0,6 s d'opacité nulle) ne ferait que retarder l'affichage utile.
+      // Nouvelle page en haut dès l'affichage (et non au moment calme suivant, où un geste
+      // déjà fait serait annulé) ; la mise en page est de toute façon forcée juste après.
+      window.scrollTo(0, 0);
       void host.offsetWidth;
       host.classList.add('k-route-in');
     }
@@ -418,7 +425,8 @@ async function render(path: string, direction: NavDirection = 'none'): Promise<v
     if (normalizedPath !== '/auth-callback') {
       ric(
         () => {
-          window.scrollTo({ top: 0, behavior: 'auto' });
+          // Déjà touchée (bouton tapé dès l'arrivée) : ne pas annuler son défilement.
+          if (!userActedSince(swappedAt)) window.scrollTo({ top: 0, behavior: 'auto' });
           try {
             host.focus({ preventScroll: true });
           } catch {
@@ -465,6 +473,7 @@ export function navigate(path: string, replace = false): void {
 }
 
 export function initRouter(): void {
+  trackUserInteraction();
   document.addEventListener(
     'click',
     (e) => {

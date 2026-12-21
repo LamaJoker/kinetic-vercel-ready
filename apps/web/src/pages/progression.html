@@ -452,949 +452,969 @@
   </div>
 
   <!-- ─── Onglet FORCE ──────────────────────────────────────── -->
-  <div x-show="totalSessions > 0 && activeTab === 'force'" x-transition.opacity.duration.200ms>
-    <div class="k-card">
-      <label for="f-progression-1" class="k-label">Exercice</label>
-      <select id="f-progression-1" x-model="selectedExerciseId" class="k-field">
-        <template x-for="g in exerciseGroups" :key="g.label">
-          <optgroup :label="g.label">
-            <template x-for="ex in g.items" :key="ex.exerciseId">
-              <option
-                :value="ex.exerciseId"
-                x-text="exerciseName(ex.exerciseId)"
-                :selected="ex.exerciseId === selectedExerciseId"
-              ></option>
-            </template>
-          </optgroup>
-        </template>
-        <template x-for="ex in exerciseFlat" :key="ex.exerciseId">
-          <option
-            :value="ex.exerciseId"
-            x-text="exerciseName(ex.exerciseId)"
-            :selected="ex.exerciseId === selectedExerciseId"
-          ></option>
-        </template>
-      </select>
-      <div
-        x-show="sessionFacets().length"
-        class="k-seg k-seg-scroll mt-3"
-        x-chip-scroll
-        role="group"
-        aria-label="Filtrer par séance"
-      >
-        <template x-for="f in sessionFacets()" :key="f.key">
-          <button
-            type="button"
-            class="k-seg-item"
-            @click="setSessionFilter(f.key)"
-            :aria-pressed="sessionFilterPressed(f.key)"
-            x-text="f.text"
-          ></button>
-        </template>
-      </div>
-
-      <div class="mt-5 min-w-0">
-        <h2 class="k-card-title">Courbe e1RM</h2>
-        <p class="text-xs text-gray-500 mt-0.5" x-text="forceSubtitle()"></p>
-      </div>
-
-      <template x-if="forceHasData()">
-        <div>
-          <div class="mt-3 flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
-            <p class="k-stat text-[2.75rem]">
-              <span x-text="formatNumber(forceLatest(), 1)" x-count></span
-              ><span class="k-unit">kg</span>
-            </p>
-            <p
-              class="mb-1 inline-flex items-center rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold tabular-nums"
-              :class="forceTrend() === 'up' ? 'text-kinetic-teal' : forceTrend() === 'down' ? 'text-kinetic-electric' : 'text-gray-500'"
-              x-text="$num.loc(forceDeltaLabel())"
-            ></p>
-          </div>
-          <div class="k-scrub mt-4" x-scrub="forceScrub()">
-            <div x-svg="forceSvg()" class="w-full text-gray-500"></div>
-          </div>
-          <div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-3 text-xs text-gray-500">
-            <span x-show="!forceLegend().length" class="inline-flex items-center gap-1.5">
-              <span class="w-2.5 h-2.5 rounded-full bg-kinetic-neon" aria-hidden="true"></span>
-              e1RM
-            </span>
-            <template x-for="l in forceLegend()" :key="l.key">
-              <button
-                type="button"
-                class="inline-flex min-h-11 items-center gap-1.5"
-                @click="setSessionFilter(l.key)"
-                :aria-pressed="sessionFilterPressed(l.key)"
-                :disabled="l.off"
-              >
-                <span class="w-2.5 h-2.5 rounded-full" :class="l.dot" aria-hidden="true"></span>
-                <span x-text="l.label"></span>
-              </button>
-            </template>
-            <span class="inline-flex items-center gap-1.5">
-              <span
-                class="w-2.5 h-2.5 rounded-full border-2 border-kinetic-neon bg-kinetic-surface"
-                aria-hidden="true"
-              ></span>
-              Record :
-              <span
-                class="text-white font-semibold tabular-nums"
-                x-text="$num.loc(formatNumber(forceBest(), 1) + ' kg')"
-              ></span>
-            </span>
-          </div>
-        </div>
-      </template>
-      <template x-if="!forceHasData()">
-        <p class="text-sm text-gray-500 text-center py-8" x-text="forceEmptyText()"></p>
-      </template>
-      <template x-if="forceRecent().length">
-        <div class="mt-4">
-          <h3 class="k-label">Dernières séances</h3>
-          <div class="k-list">
-            <template x-for="r in forceRecent()" :key="r.id">
-              <a :href="r.href" class="k-row">
-                <span class="min-w-0 flex-1">
-                  <span class="flex gap-2 text-xs text-gray-500">
-                    <span
-                      class="min-w-0 flex-1 truncate font-semibold text-white"
-                      x-text="r.type"
-                    ></span>
-                    <span x-text="r.date"></span>
-                  </span>
-                  <span class="block text-white tabular-nums" x-text="r.sets"></span>
-                </span>
-              </a>
-            </template>
-          </div>
-        </div>
-      </template>
-    </div>
-
-    <!-- Plateau sur l'exercice affiché : pistes concrètes, masquable -->
-    <template x-for="p in selectedPlateaus" :key="p.exerciseId">
-      <section class="k-card mt-3" aria-label="Alerte de plateau">
-        <div class="flex items-start gap-3">
-          <span
-            class="mt-0.5 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-kinetic-gold/15 text-kinetic-gold"
-            aria-hidden="true"
-          >
-            <svg
-              class="h-5 w-5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="M3 17l5-5 4 3 4-6h5" />
-            </svg>
-          </span>
-          <div class="min-w-0 flex-1">
-            <h2 class="k-card-title text-kinetic-gold" x-text="plateauTitle(p)"></h2>
-            <p class="mt-0.5 text-xs text-gray-500 tabular-nums" x-text="plateauSince(p)"></p>
-          </div>
-        </div>
-        <ul class="mt-3 space-y-3">
-          <template x-for="sg in p.suggestions" :key="sg.id">
-            <li>
-              <p class="text-sm font-semibold text-white" x-text="sg.title"></p>
-              <p
-                class="mt-0.5 text-sm text-gray-400 leading-snug"
-                x-text="suggestionDetail(p, sg)"
-              ></p>
-            </li>
+  <template x-if="totalSessions > 0 && activeTab === 'force'">
+    <div class="k-fade">
+      <div class="k-card">
+        <label for="f-progression-1" class="k-label">Exercice</label>
+        <select id="f-progression-1" x-model="selectedExerciseId" class="k-field">
+          <template x-for="g in exerciseGroups" :key="g.label">
+            <optgroup :label="g.label">
+              <template x-for="ex in g.items" :key="ex.exerciseId">
+                <option
+                  :value="ex.exerciseId"
+                  x-text="exerciseName(ex.exerciseId)"
+                  :selected="ex.exerciseId === selectedExerciseId"
+                ></option>
+              </template>
+            </optgroup>
           </template>
-        </ul>
-        <button type="button" class="k-link mt-3" @click="hidePlateau(p.exerciseId)">
-          Masquer pour cet exercice
-        </button>
-      </section>
-    </template>
-
-    <!-- Autres exercices en plateau -->
-    <template x-if="otherPlateaus.length > 0">
-      <section class="mt-3" aria-labelledby="prog-plateaus-title">
-        <h2 id="prog-plateaus-title" class="k-section mb-2.5">Plateaux détectés</h2>
-        <div class="k-list">
-          <template x-for="p in otherPlateaus" :key="p.exerciseId">
-            <button
-              type="button"
-              class="k-row w-full text-left"
-              @click="selectExercise(p.exerciseId)"
-            >
-              <span class="min-w-0 flex-1">
-                <span
-                  class="block truncate text-base text-white"
-                  x-text="exerciseName(p.exerciseId)"
-                ></span>
-                <span class="block text-xs text-kinetic-gold" x-text="plateauTitle(p)"></span>
-              </span>
-              <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
-                <path
-                  d="m1 1 6 6-6 6"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
-            </button>
+          <template x-for="ex in exerciseFlat" :key="ex.exerciseId">
+            <option
+              :value="ex.exerciseId"
+              x-text="exerciseName(ex.exerciseId)"
+              :selected="ex.exerciseId === selectedExerciseId"
+            ></option>
           </template>
-        </div>
-      </section>
-    </template>
-
-    <button type="button" class="k-btn-2 mt-3" @click="newGoalForSelected()">
-      Fixer un objectif sur cet exercice
-    </button>
-  </div>
-
-  <!-- ─── Onglet VOLUME ─────────────────────────────────────── -->
-  <div x-show="totalSessions > 0 && activeTab === 'volume'" x-transition.opacity.duration.200ms>
-    <!-- Séries par muscle et par semaine face à la plage visée (weekly-volume.domain) -->
-    <section class="k-card mb-3" aria-labelledby="vol-muscles-title" data-volume-muscles>
-      <h2 id="vol-muscles-title" class="k-card-title">Séries par muscle</h2>
-      <p class="text-xs text-gray-500 mt-0.5" x-text="$num.loc(volumeReport.targetLabel)"></p>
-      <template x-if="!volumeReport.hasData">
-        <p class="text-sm text-gray-500 py-4">
-          Aucune séance ces 2 dernières semaines : les repères reviennent avec ta prochaine.
-        </p>
-      </template>
-      <template x-if="volumeReport.hasData">
-        <div>
-          <p class="text-sm text-white mt-3" x-text="volumeReport.summary"></p>
-          <ul class="mt-2 divide-y divide-white/5">
-            <template x-for="row in volumeReport.rows" :key="row.key">
-              <li class="py-2.5" :data-volume-row="row.key" :data-zone="row.zone">
-                <div class="flex items-baseline justify-between gap-3">
-                  <span class="text-sm font-medium text-white" x-text="row.label"></span>
-                  <span class="text-xs text-gray-400 tabular-nums">
-                    <span
-                      class="font-semibold text-white"
-                      x-text="$num.loc(row.setsPerWeek)"
-                    ></span>
-                    / sem ·
-                    <span x-text="volumeZoneLabel(row.zone)"></span>
-                  </span>
-                </div>
-                <div class="relative mt-1.5 h-2 rounded-full bg-white/10" aria-hidden="true">
-                  <div
-                    class="absolute inset-y-0 rounded-full bg-kinetic-teal/25"
-                    :style="'left: ' + row.bandStartPct + '%; width: ' + (row.bandEndPct - row.bandStartPct) + '%'"
-                  ></div>
-                  <div
-                    class="absolute inset-y-0 left-0 rounded-full"
-                    :class="volumeBarClass(row.zone)"
-                    :style="'width: ' + row.fillPct + '%'"
-                  ></div>
-                </div>
-                <template x-if="row.zone !== 'ok'">
-                  <p class="mt-1 text-xs text-gray-500 leading-snug" x-text="row.advice"></p>
-                </template>
-              </li>
-            </template>
-          </ul>
-          <p class="mt-3 text-[11px] text-gray-500 leading-snug">
-            Moyenne des 14 derniers jours. Une série compte pour le muscle principal de l'exercice,
-            ½ pour les secondaires. Bande verte : plage visée pour ton objectif (Schoenfeld 2017,
-            Pelland 2024).
-          </p>
-        </div>
-      </template>
-    </section>
-
-    <!-- Bilan 16 semaines (training-review.domain) : lignes préparées dans le JS -->
-    <template x-if="reviewRows.length">
-      <section class="k-card mb-3" aria-labelledby="vol-review-title" data-training-review>
-        <h2 id="vol-review-title" class="k-card-title">Bilan 16 semaines</h2>
-        <template x-for="r in reviewRows" :key="r.k">
-          <p :class="r.c" x-text="$num.loc(r.t)"></p>
-        </template>
-        <!-- Actions : appliquées au modèle, annulables -->
-        <template x-for="a in reviewActions" :key="a.action.key">
-          <button
-            type="button"
-            class="k-pill mt-2 w-full text-left"
-            data-review-action
-            @click="applyReviewAction(a)"
-            x-text="a.label"
-          ></button>
-        </template>
-        <template x-if="reviewDone">
-          <p class="mt-2 text-sm text-kinetic-teal" role="status">
-            <span x-text="reviewDone"></span>
-            <button type="button" class="k-link" @click="undoReviewAction()">Annuler</button>
-          </p>
-        </template>
-      </section>
-    </template>
-
-    <div class="k-card">
-      <div class="min-w-0">
-        <h2 class="k-card-title">Tonnage hebdomadaire</h2>
-        <span class="block text-xs text-gray-500 mt-0.5">12 dernières semaines</span>
-      </div>
-
-      <template x-if="weeklyBuckets.length === 0">
-        <p class="text-sm text-gray-500 text-center py-8">Aucune donnée hebdomadaire.</p>
-      </template>
-
-      <template x-if="weeklyBuckets.length > 0">
-        <div class="mt-4">
-          <p
-            class="text-xs text-gray-500"
-            x-text="'Semaine ' + formatWeek(weeklyBuckets.at(-1).isoWeek)"
-          ></p>
-          <div class="flex items-baseline gap-3 mt-1">
-            <p class="k-stat text-[2.5rem]">
-              <span x-text="$num.loc(formatNumber(weeklyBuckets.at(-1).tonnageKg))" x-count></span
-              ><span class="k-unit">kg</span>
-            </p>
-            <span class="text-sm text-gray-500 ml-auto tabular-nums">
-              <span
-                class="font-semibold text-white"
-                x-text="$num.loc(weeklyBuckets.at(-1).totalSets)"
-              ></span>
-              séries
-            </span>
-          </div>
-        </div>
-      </template>
-
-      <div
-        x-show="weeklyBuckets.length > 0"
-        class="relative flex items-end justify-between gap-1.5 h-44 mt-5 border-b border-white/10"
-      >
-        <template x-for="(b, i) in weeklyBuckets" :key="b.isoWeek">
-          <div class="flex-1 h-full flex items-end">
-            <div
-              class="w-full rounded-t-[6px] rounded-b-[2px] transition-opacity duration-300"
-              :class="barClass(i)"
-              :style="'height: ' + barHeightPct(b.tonnageKg) + '%; min-height: 3px'"
-              :title="formatWeek(b.isoWeek) + ' — ' + formatNumber(b.tonnageKg) + ' kg'"
-            ></div>
-          </div>
-        </template>
-      </div>
-      <div x-show="weeklyBuckets.length > 0" class="flex justify-between gap-1.5 mt-1.5">
-        <template x-for="(b, i) in weeklyBuckets" :key="'l-' + b.isoWeek">
-          <span
-            class="flex-1 text-center text-[11px] tabular-nums"
-            :class="i === weeklyBuckets.length - 1 ? 'text-white font-semibold' : 'text-gray-500'"
-            x-text="formatWeek(b.isoWeek)"
-          ></span>
-        </template>
-      </div>
-    </div>
-  </div>
-
-  <!-- ─── Onglet MUSCLES ────────────────────────────────────── -->
-  <div x-show="totalSessions > 0 && activeTab === 'muscles'" x-transition.opacity.duration.200ms>
-    <!-- Carte des muscles (composant chargé à la demande : lib/lazy-component.ts) -->
-    <template x-if="muscleMapReady">
-      <section
-        x-data="muscleMap"
-        x-effect="sync(sessions, exercises)"
-        class="k-card mb-3"
-        aria-labelledby="mm-title"
-      >
-        <div class="flex items-center justify-between gap-3 mb-1">
-          <h2 id="mm-title" class="k-card-title">Carte des muscles</h2>
-          <div
-            x-show="!isRecovery"
-            class="k-seg w-32"
-            role="group"
-            aria-label="Période de la carte"
-          >
-            <button
-              type="button"
-              class="k-seg-item"
-              @click="setDays(7)"
-              :aria-pressed="daysPressed(7)"
-            >
-              7 j
-            </button>
-            <button
-              type="button"
-              class="k-seg-item"
-              @click="setDays(30)"
-              :aria-pressed="daysPressed(30)"
-            >
-              30 j
-            </button>
-          </div>
-        </div>
-        <div class="k-seg mt-2 mb-3" role="group" aria-label="Affichage de la carte">
-          <button
-            type="button"
-            class="k-seg-item"
-            @click="setView('volume')"
-            :aria-pressed="viewPressed('volume')"
-          >
-            Volume
-          </button>
-          <button
-            type="button"
-            class="k-seg-item"
-            @click="setView('recovery')"
-            :aria-pressed="viewPressed('recovery')"
-          >
-            Récupération
-          </button>
-        </div>
-        <p
-          x-show="!isRecovery"
-          class="text-sm text-gray-500 mb-3 tabular-nums"
-          x-text="summary()"
-        ></p>
-        <p
-          x-show="isRecovery"
-          class="text-sm font-semibold text-white mb-3"
-          x-text="freshLabel()"
-        ></p>
-
-        <!-- Toucher une zone : délégation (x-svg recrée les formes à chaque rendu) -->
-        <div class="k-mm-box" x-svg="svg()" @click="pickFromEvent($event)"></div>
-
-        <!-- Légende du mode récupération -->
+        </select>
         <div
-          x-show="isRecovery"
-          class="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5"
+          x-show="sessionFacets().length"
+          class="k-seg k-seg-scroll mt-3"
+          x-chip-scroll
+          role="group"
+          aria-label="Filtrer par séance"
         >
-          <template x-for="l in recoveryLegend" :key="l.key">
-            <span class="inline-flex items-center gap-1.5 text-xs text-gray-400">
-              <span :class="l.cls" aria-hidden="true"></span>
-              <span x-text="l.label"></span>
-            </span>
+          <template x-for="f in sessionFacets()" :key="f.key">
+            <button
+              type="button"
+              class="k-seg-item"
+              @click="setSessionFilter(f.key)"
+              :aria-pressed="sessionFilterPressed(f.key)"
+              x-text="f.text"
+            ></button>
           </template>
         </div>
 
-        <!-- Zone touchée en mode récupération -->
-        <template x-if="isRecovery && recoveryDetail">
-          <div class="mt-4 rounded-2xl bg-kinetic-ink/60 p-4" role="status" aria-live="polite">
-            <p class="flex items-center gap-2 text-base font-semibold text-white">
-              <span :class="recoveryDetail.cls" aria-hidden="true"></span>
-              <span x-text="recoveryDetail.sentence"></span>
-            </p>
-            <p class="mt-1 text-sm text-gray-400 tabular-nums" x-text="recoveryDetail.state"></p>
-          </div>
-        </template>
+        <div class="mt-5 min-w-0">
+          <h2 class="k-card-title">Courbe e1RM</h2>
+          <p class="text-xs text-gray-500 mt-0.5" x-text="forceSubtitle()"></p>
+        </div>
 
-        <!-- Liste du mode récupération -->
-        <div x-show="isRecovery" class="mt-4">
-          <h3 class="k-caption mb-1.5" x-show="recoveryRows().length > 0">
-            Fatigue estimée par zone
-          </h3>
-          <ul class="space-y-0.5">
-            <template x-for="r in recoveryRows()" :key="r.key">
-              <li>
+        <template x-if="forceHasData()">
+          <div>
+            <div class="mt-3 flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
+              <p class="k-stat text-[2.75rem]">
+                <span x-text="formatNumber(forceLatest(), 1)" x-count></span
+                ><span class="k-unit">kg</span>
+              </p>
+              <p
+                class="mb-1 inline-flex items-center rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold tabular-nums"
+                :class="forceTrend() === 'up' ? 'text-kinetic-teal' : forceTrend() === 'down' ? 'text-kinetic-electric' : 'text-gray-500'"
+                x-text="$num.loc(forceDeltaLabel())"
+              ></p>
+            </div>
+            <div class="k-scrub mt-4" x-scrub="forceScrub()">
+              <div x-svg="forceSvg()" class="w-full text-gray-500"></div>
+            </div>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-3 text-xs text-gray-500">
+              <span x-show="!forceLegend().length" class="inline-flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-kinetic-neon" aria-hidden="true"></span>
+                e1RM
+              </span>
+              <template x-for="l in forceLegend()" :key="l.key">
                 <button
                   type="button"
-                  class="flex w-full items-center gap-3 rounded-xl px-1 py-1.5 text-left active:bg-kinetic-elevated"
-                  @click="select(r.key)"
-                  :aria-pressed="isSelected(r.key) ? 'true' : 'false'"
+                  class="inline-flex min-h-11 items-center gap-1.5"
+                  @click="setSessionFilter(l.key)"
+                  :aria-pressed="sessionFilterPressed(l.key)"
+                  :disabled="l.off"
                 >
-                  <span
-                    class="w-28 flex-shrink-0 truncate text-sm text-white"
-                    x-text="r.label"
-                  ></span>
-                  <span class="k-mm-track" aria-hidden="true">
-                    <span class="block" :class="r.barCls" :style="r.width"></span>
-                  </span>
-                  <span
-                    class="w-12 text-right text-sm font-semibold text-white tabular-nums"
-                    x-text="r.value"
-                  ></span>
+                  <span class="w-2.5 h-2.5 rounded-full" :class="l.dot" aria-hidden="true"></span>
+                  <span x-text="l.label"></span>
                 </button>
+              </template>
+              <span class="inline-flex items-center gap-1.5">
+                <span
+                  class="w-2.5 h-2.5 rounded-full border-2 border-kinetic-neon bg-kinetic-surface"
+                  aria-hidden="true"
+                ></span>
+                Record :
+                <span
+                  class="text-white font-semibold tabular-nums"
+                  x-text="$num.loc(formatNumber(forceBest(), 1) + ' kg')"
+                ></span>
+              </span>
+            </div>
+          </div>
+        </template>
+        <template x-if="!forceHasData()">
+          <p class="text-sm text-gray-500 text-center py-8" x-text="forceEmptyText()"></p>
+        </template>
+        <template x-if="forceRecent().length">
+          <div class="mt-4">
+            <h3 class="k-label">Dernières séances</h3>
+            <div class="k-list">
+              <template x-for="r in forceRecent()" :key="r.id">
+                <a :href="r.href" class="k-row">
+                  <span class="min-w-0 flex-1">
+                    <span class="flex gap-2 text-xs text-gray-500">
+                      <span
+                        class="min-w-0 flex-1 truncate font-semibold text-white"
+                        x-text="r.type"
+                      ></span>
+                      <span x-text="r.date"></span>
+                    </span>
+                    <span class="block text-white tabular-nums" x-text="r.sets"></span>
+                  </span>
+                </a>
+              </template>
+            </div>
+          </div>
+        </template>
+      </div>
+
+      <!-- Plateau sur l'exercice affiché : pistes concrètes, masquable -->
+      <template x-for="p in selectedPlateaus" :key="p.exerciseId">
+        <section class="k-card mt-3" aria-label="Alerte de plateau">
+          <div class="flex items-start gap-3">
+            <span
+              class="mt-0.5 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-kinetic-gold/15 text-kinetic-gold"
+              aria-hidden="true"
+            >
+              <svg
+                class="h-5 w-5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M3 17l5-5 4 3 4-6h5" />
+              </svg>
+            </span>
+            <div class="min-w-0 flex-1">
+              <h2 class="k-card-title text-kinetic-gold" x-text="plateauTitle(p)"></h2>
+              <p class="mt-0.5 text-xs text-gray-500 tabular-nums" x-text="plateauSince(p)"></p>
+            </div>
+          </div>
+          <ul class="mt-3 space-y-3">
+            <template x-for="sg in p.suggestions" :key="sg.id">
+              <li>
+                <p class="text-sm font-semibold text-white" x-text="sg.title"></p>
+                <p
+                  class="mt-0.5 text-sm text-gray-400 leading-snug"
+                  x-text="suggestionDetail(p, sg)"
+                ></p>
               </li>
             </template>
           </ul>
-          <p class="mt-3 text-xs text-gray-500">
-            Estimation : séries de travail des 7 derniers jours × intensité (RPE), qui s'effacent en
-            48 à 72 h selon la taille du muscle. Les courbatures déclarées au check-in du matin
-            l'augmentent.
+          <button type="button" class="k-link mt-3" @click="hidePlateau(p.exerciseId)">
+            Masquer pour cet exercice
+          </button>
+        </section>
+      </template>
+
+      <!-- Autres exercices en plateau -->
+      <template x-if="otherPlateaus.length > 0">
+        <section class="mt-3" aria-labelledby="prog-plateaus-title">
+          <h2 id="prog-plateaus-title" class="k-section mb-2.5">Plateaux détectés</h2>
+          <div class="k-list">
+            <template x-for="p in otherPlateaus" :key="p.exerciseId">
+              <button
+                type="button"
+                class="k-row w-full text-left"
+                @click="selectExercise(p.exerciseId)"
+              >
+                <span class="min-w-0 flex-1">
+                  <span
+                    class="block truncate text-base text-white"
+                    x-text="exerciseName(p.exerciseId)"
+                  ></span>
+                  <span class="block text-xs text-kinetic-gold" x-text="plateauTitle(p)"></span>
+                </span>
+                <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
+                  <path
+                    d="m1 1 6 6-6 6"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </button>
+            </template>
+          </div>
+        </section>
+      </template>
+
+      <button type="button" class="k-btn-2 mt-3" @click="newGoalForSelected()">
+        Fixer un objectif sur cet exercice
+      </button>
+    </div>
+  </template>
+
+  <!-- ─── Onglet VOLUME ─────────────────────────────────────── -->
+  <template x-if="totalSessions > 0 && activeTab === 'volume'">
+    <div class="k-fade">
+      <!-- Séries par muscle et par semaine face à la plage visée (weekly-volume.domain) -->
+      <section class="k-card mb-3" aria-labelledby="vol-muscles-title" data-volume-muscles>
+        <h2 id="vol-muscles-title" class="k-card-title">Séries par muscle</h2>
+        <p class="text-xs text-gray-500 mt-0.5" x-text="$num.loc(volumeReport.targetLabel)"></p>
+        <template x-if="!volumeReport.hasData">
+          <p class="text-sm text-gray-500 py-4">
+            Aucune séance ces 2 dernières semaines : les repères reviennent avec ta prochaine.
           </p>
-        </div>
-
-        <!-- Légende : séries de travail par semaine -->
-        <div
-          x-show="!isRecovery"
-          class="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5"
-        >
-          <span class="text-xs text-gray-500">Séries / sem.</span>
-          <template x-for="l in legend" :key="l.key">
-            <span class="inline-flex items-center gap-1.5 text-xs text-gray-400 tabular-nums">
-              <span :class="l.cls" aria-hidden="true"></span>
-              <span x-text="l.label"></span>
-            </span>
-          </template>
-        </div>
-
-        <!-- Détail de la zone touchée -->
-        <template x-if="!isRecovery && detail">
-          <div class="mt-4 rounded-2xl bg-kinetic-ink/60 p-4" role="status" aria-live="polite">
-            <div class="flex items-start justify-between gap-3">
-              <div class="min-w-0">
-                <p class="flex items-center gap-2 text-base font-semibold text-white">
-                  <span :class="detail.levelCls" aria-hidden="true"></span>
-                  <span x-text="detail.label"></span>
-                </p>
-                <p class="mt-0.5 text-sm text-gray-400 tabular-nums">
-                  <span x-text="detail.sets"></span> · <span x-text="detail.perWeek"></span> ·
-                  <span x-text="detail.levelLabel"></span>
-                </p>
-              </div>
-              <span class="k-stat text-xl text-white flex-shrink-0" x-text="detail.tonnage"></span>
-            </div>
-            <ul class="mt-3 space-y-1.5" x-show="detail.exercises.length > 0">
-              <template x-for="e in detail.exercises" :key="e.id">
-                <li class="flex items-center justify-between gap-3 text-sm">
-                  <span class="truncate text-gray-300" x-text="e.name"></span>
-                  <span class="flex-shrink-0 text-gray-500 tabular-nums" x-text="e.sets"></span>
+        </template>
+        <template x-if="volumeReport.hasData">
+          <div>
+            <p class="text-sm text-white mt-3" x-text="volumeReport.summary"></p>
+            <ul class="mt-2 divide-y divide-white/5">
+              <template x-for="row in volumeReport.rows" :key="row.key">
+                <li class="py-2.5" :data-volume-row="row.key" :data-zone="row.zone">
+                  <div class="flex items-baseline justify-between gap-3">
+                    <span class="text-sm font-medium text-white" x-text="row.label"></span>
+                    <span class="text-xs text-gray-400 tabular-nums">
+                      <span
+                        class="font-semibold text-white"
+                        x-text="$num.loc(row.setsPerWeek)"
+                      ></span>
+                      / sem ·
+                      <span x-text="volumeZoneLabel(row.zone)"></span>
+                    </span>
+                  </div>
+                  <div class="relative mt-1.5 h-2 rounded-full bg-white/10" aria-hidden="true">
+                    <div
+                      class="absolute inset-y-0 rounded-full bg-kinetic-teal/25"
+                      :style="'left: ' + row.bandStartPct + '%; width: ' + (row.bandEndPct - row.bandStartPct) + '%'"
+                    ></div>
+                    <div
+                      class="absolute inset-y-0 left-0 rounded-full"
+                      :class="volumeBarClass(row.zone)"
+                      :style="'width: ' + row.fillPct + '%'"
+                    ></div>
+                  </div>
+                  <template x-if="row.zone !== 'ok'">
+                    <p class="mt-1 text-xs text-gray-500 leading-snug" x-text="row.advice"></p>
+                  </template>
                 </li>
               </template>
             </ul>
-            <p x-show="detail.exercises.length === 0" class="mt-2 text-sm text-gray-500">
-              Aucune série sur la période.
+            <p class="mt-3 text-[11px] text-gray-500 leading-snug">
+              Moyenne des 14 derniers jours. Une série compte pour le muscle principal de
+              l'exercice, ½ pour les secondaires. Bande verte : plage visée pour ton objectif
+              (Schoenfeld 2017, Pelland 2024).
             </p>
           </div>
         </template>
+      </section>
 
-        <!-- Liste accessible (même données que la silhouette) -->
-        <div x-show="!isRecovery && hasData()" class="mt-4">
-          <h3 class="k-caption mb-1.5">Séries effectives par zone</h3>
-          <ul class="space-y-0.5">
-            <template x-for="r in rows()" :key="r.key">
-              <li>
-                <button
-                  type="button"
-                  class="flex w-full items-center gap-3 rounded-xl px-1 py-1.5 text-left active:bg-kinetic-elevated"
-                  @click="select(r.key)"
-                  :aria-pressed="isSelected(r.key) ? 'true' : 'false'"
+      <!-- Bilan 16 semaines (training-review.domain) : lignes préparées dans le JS -->
+      <template x-if="reviewRows.length">
+        <section class="k-card mb-3" aria-labelledby="vol-review-title" data-training-review>
+          <h2 id="vol-review-title" class="k-card-title">Bilan 16 semaines</h2>
+          <template x-for="r in reviewRows" :key="r.k">
+            <p :class="r.c" x-text="$num.loc(r.t)"></p>
+          </template>
+          <!-- Actions : appliquées au modèle, annulables -->
+          <template x-for="a in reviewActions" :key="a.action.key">
+            <button
+              type="button"
+              class="k-pill mt-2 w-full text-left"
+              data-review-action
+              @click="applyReviewAction(a)"
+              x-text="a.label"
+            ></button>
+          </template>
+          <template x-if="reviewDone">
+            <p class="mt-2 text-sm text-kinetic-teal" role="status">
+              <span x-text="reviewDone"></span>
+              <button type="button" class="k-link" @click="undoReviewAction()">Annuler</button>
+            </p>
+          </template>
+        </section>
+      </template>
+
+      <div class="k-card">
+        <div class="min-w-0">
+          <h2 class="k-card-title">Tonnage hebdomadaire</h2>
+          <span class="block text-xs text-gray-500 mt-0.5">12 dernières semaines</span>
+        </div>
+
+        <template x-if="weeklyBuckets.length === 0">
+          <p class="text-sm text-gray-500 text-center py-8">Aucune donnée hebdomadaire.</p>
+        </template>
+
+        <template x-if="weeklyBuckets.length > 0">
+          <div class="mt-4">
+            <p
+              class="text-xs text-gray-500"
+              x-text="'Semaine ' + formatWeek(weeklyBuckets.at(-1).isoWeek)"
+            ></p>
+            <div class="flex items-baseline gap-3 mt-1">
+              <p class="k-stat text-[2.5rem]">
+                <span x-text="$num.loc(formatNumber(weeklyBuckets.at(-1).tonnageKg))" x-count></span
+                ><span class="k-unit">kg</span>
+              </p>
+              <span class="text-sm text-gray-500 ml-auto tabular-nums">
+                <span
+                  class="font-semibold text-white"
+                  x-text="$num.loc(weeklyBuckets.at(-1).totalSets)"
+                ></span>
+                séries
+              </span>
+            </div>
+          </div>
+        </template>
+
+        <div
+          x-show="weeklyBuckets.length > 0"
+          class="relative flex items-end justify-between gap-1.5 h-44 mt-5 border-b border-white/10"
+        >
+          <template x-for="(b, i) in weeklyBuckets" :key="b.isoWeek">
+            <div class="flex-1 h-full flex items-end">
+              <div
+                class="w-full rounded-t-[6px] rounded-b-[2px] transition-opacity duration-300"
+                :class="barClass(i)"
+                :style="'height: ' + barHeightPct(b.tonnageKg) + '%; min-height: 3px'"
+                :title="formatWeek(b.isoWeek) + ' — ' + formatNumber(b.tonnageKg) + ' kg'"
+              ></div>
+            </div>
+          </template>
+        </div>
+        <div x-show="weeklyBuckets.length > 0" class="flex justify-between gap-1.5 mt-1.5">
+          <template x-for="(b, i) in weeklyBuckets" :key="'l-' + b.isoWeek">
+            <span
+              class="flex-1 text-center text-[11px] tabular-nums"
+              :class="i === weeklyBuckets.length - 1 ? 'text-white font-semibold' : 'text-gray-500'"
+              x-text="formatWeek(b.isoWeek)"
+            ></span>
+          </template>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- ─── Onglet MUSCLES ────────────────────────────────────── -->
+  <template x-if="totalSessions > 0 && activeTab === 'muscles'">
+    <div class="k-fade">
+      <!-- Carte des muscles (composant chargé à la demande : lib/lazy-component.ts) -->
+      <template x-if="muscleMapReady">
+        <section
+          x-data="muscleMap"
+          x-effect="sync(sessions, exercises)"
+          class="k-card mb-3"
+          aria-labelledby="mm-title"
+        >
+          <div class="flex items-center justify-between gap-3 mb-1">
+            <h2 id="mm-title" class="k-card-title">Carte des muscles</h2>
+            <div
+              x-show="!isRecovery"
+              class="k-seg w-32"
+              role="group"
+              aria-label="Période de la carte"
+            >
+              <button
+                type="button"
+                class="k-seg-item"
+                @click="setDays(7)"
+                :aria-pressed="daysPressed(7)"
+              >
+                7 j
+              </button>
+              <button
+                type="button"
+                class="k-seg-item"
+                @click="setDays(30)"
+                :aria-pressed="daysPressed(30)"
+              >
+                30 j
+              </button>
+            </div>
+          </div>
+          <div class="k-seg mt-2 mb-3" role="group" aria-label="Affichage de la carte">
+            <button
+              type="button"
+              class="k-seg-item"
+              @click="setView('volume')"
+              :aria-pressed="viewPressed('volume')"
+            >
+              Volume
+            </button>
+            <button
+              type="button"
+              class="k-seg-item"
+              @click="setView('recovery')"
+              :aria-pressed="viewPressed('recovery')"
+            >
+              Récupération
+            </button>
+          </div>
+          <p
+            x-show="!isRecovery"
+            class="text-sm text-gray-500 mb-3 tabular-nums"
+            x-text="summary()"
+          ></p>
+          <p
+            x-show="isRecovery"
+            class="text-sm font-semibold text-white mb-3"
+            x-text="freshLabel()"
+          ></p>
+
+          <!-- Toucher une zone : délégation (x-svg recrée les formes à chaque rendu) -->
+          <div class="k-mm-box" x-svg="svg()" @click="pickFromEvent($event)"></div>
+
+          <!-- Légende du mode récupération -->
+          <div
+            x-show="isRecovery"
+            class="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5"
+          >
+            <template x-for="l in recoveryLegend" :key="l.key">
+              <span class="inline-flex items-center gap-1.5 text-xs text-gray-400">
+                <span :class="l.cls" aria-hidden="true"></span>
+                <span x-text="l.label"></span>
+              </span>
+            </template>
+          </div>
+
+          <!-- Zone touchée en mode récupération -->
+          <template x-if="isRecovery && recoveryDetail">
+            <div class="mt-4 rounded-2xl bg-kinetic-ink/60 p-4" role="status" aria-live="polite">
+              <p class="flex items-center gap-2 text-base font-semibold text-white">
+                <span :class="recoveryDetail.cls" aria-hidden="true"></span>
+                <span x-text="recoveryDetail.sentence"></span>
+              </p>
+              <p class="mt-1 text-sm text-gray-400 tabular-nums" x-text="recoveryDetail.state"></p>
+            </div>
+          </template>
+
+          <!-- Liste du mode récupération -->
+          <div x-show="isRecovery" class="mt-4">
+            <h3 class="k-caption mb-1.5" x-show="recoveryRows().length > 0">
+              Fatigue estimée par zone
+            </h3>
+            <ul class="space-y-0.5">
+              <template x-for="r in recoveryRows()" :key="r.key">
+                <li>
+                  <button
+                    type="button"
+                    class="flex w-full items-center gap-3 rounded-xl px-1 py-1.5 text-left active:bg-kinetic-elevated"
+                    @click="select(r.key)"
+                    :aria-pressed="isSelected(r.key) ? 'true' : 'false'"
+                  >
+                    <span
+                      class="w-28 flex-shrink-0 truncate text-sm text-white"
+                      x-text="r.label"
+                    ></span>
+                    <span class="k-mm-track" aria-hidden="true">
+                      <span class="block" :class="r.barCls" :style="r.width"></span>
+                    </span>
+                    <span
+                      class="w-12 text-right text-sm font-semibold text-white tabular-nums"
+                      x-text="r.value"
+                    ></span>
+                  </button>
+                </li>
+              </template>
+            </ul>
+            <p class="mt-3 text-xs text-gray-500">
+              Estimation : séries de travail des 7 derniers jours × intensité (RPE), qui s'effacent
+              en 48 à 72 h selon la taille du muscle. Les courbatures déclarées au check-in du matin
+              l'augmentent.
+            </p>
+          </div>
+
+          <!-- Légende : séries de travail par semaine -->
+          <div
+            x-show="!isRecovery"
+            class="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5"
+          >
+            <span class="text-xs text-gray-500">Séries / sem.</span>
+            <template x-for="l in legend" :key="l.key">
+              <span class="inline-flex items-center gap-1.5 text-xs text-gray-400 tabular-nums">
+                <span :class="l.cls" aria-hidden="true"></span>
+                <span x-text="l.label"></span>
+              </span>
+            </template>
+          </div>
+
+          <!-- Détail de la zone touchée -->
+          <template x-if="!isRecovery && detail">
+            <div class="mt-4 rounded-2xl bg-kinetic-ink/60 p-4" role="status" aria-live="polite">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <p class="flex items-center gap-2 text-base font-semibold text-white">
+                    <span :class="detail.levelCls" aria-hidden="true"></span>
+                    <span x-text="detail.label"></span>
+                  </p>
+                  <p class="mt-0.5 text-sm text-gray-400 tabular-nums">
+                    <span x-text="detail.sets"></span> · <span x-text="detail.perWeek"></span> ·
+                    <span x-text="detail.levelLabel"></span>
+                  </p>
+                </div>
+                <span
+                  class="k-stat text-xl text-white flex-shrink-0"
+                  x-text="detail.tonnage"
+                ></span>
+              </div>
+              <ul class="mt-3 space-y-1.5" x-show="detail.exercises.length > 0">
+                <template x-for="e in detail.exercises" :key="e.id">
+                  <li class="flex items-center justify-between gap-3 text-sm">
+                    <span class="truncate text-gray-300" x-text="e.name"></span>
+                    <span class="flex-shrink-0 text-gray-500 tabular-nums" x-text="e.sets"></span>
+                  </li>
+                </template>
+              </ul>
+              <p x-show="detail.exercises.length === 0" class="mt-2 text-sm text-gray-500">
+                Aucune série sur la période.
+              </p>
+            </div>
+          </template>
+
+          <!-- Liste accessible (même données que la silhouette) -->
+          <div x-show="!isRecovery && hasData()" class="mt-4">
+            <h3 class="k-caption mb-1.5">Séries effectives par zone</h3>
+            <ul class="space-y-0.5">
+              <template x-for="r in rows()" :key="r.key">
+                <li>
+                  <button
+                    type="button"
+                    class="flex w-full items-center gap-3 rounded-xl px-1 py-1.5 text-left active:bg-kinetic-elevated"
+                    @click="select(r.key)"
+                    :aria-pressed="isSelected(r.key) ? 'true' : 'false'"
+                  >
+                    <span
+                      class="w-28 flex-shrink-0 truncate text-sm text-white"
+                      x-text="r.label"
+                    ></span>
+                    <span class="k-mm-track" aria-hidden="true">
+                      <span class="block" :class="r.barCls" :style="r.width"></span>
+                    </span>
+                    <span
+                      class="w-10 text-right text-sm font-semibold text-white tabular-nums"
+                      x-text="r.value"
+                    ></span>
+                  </button>
+                </li>
+              </template>
+            </ul>
+            <p x-show="idleLabels()" class="mt-3 text-xs text-gray-500">
+              <span class="font-semibold text-gray-400">Pas travaillé :</span>
+              <span x-text="idleLabels()"></span>
+            </p>
+            <p class="mt-2 text-xs text-gray-500">
+              Muscle principal : 1 série ; muscles secondaires : ½. Échauffements exclus.
+            </p>
+          </div>
+        </section>
+      </template>
+
+      <template x-if="muscles.length === 0">
+        <div class="k-empty">
+          <p>Aucune donnée</p>
+          <p class="text-sm text-gray-500 mt-1">
+            Vérifie que tes exercices ont des muscles renseignés.
+          </p>
+        </div>
+      </template>
+
+      <div x-show="muscles.length > 0">
+        <h2 class="k-caption mb-1.5">Répartition des séries par groupe musculaire</h2>
+        <div class="k-list k-stagger">
+          <template x-for="(m, i) in muscles" :key="m.muscle">
+            <div class="k-row py-3">
+              <span
+                class="w-28 flex-shrink-0 text-base text-white truncate"
+                :class="i === 0 ? 'font-semibold' : ''"
+                x-text="$num.loc(muscleLabel(m.muscle))"
+              ></span>
+              <div class="flex-1 h-2 bg-kinetic-ink rounded-full overflow-hidden">
+                <div
+                  class="h-full bg-kinetic-neon rounded-full"
+                  :style="'width: ' + $num.round(m.share * 100) + '%'"
+                ></div>
+              </div>
+              <span
+                class="w-12 text-right text-base font-semibold text-white tabular-nums"
+                x-text="$num.round(m.share * 100) + '%'"
+              ></span>
+            </div>
+          </template>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- ─── Onglet HEATMAP ──────────────────────────────────────── -->
+  <template x-if="totalSessions > 0 && activeTab === 'heatmap'">
+    <div class="k-fade">
+      <div class="k-card">
+        <div class="flex items-baseline justify-between gap-3 mb-4">
+          <h2 class="k-card-title">Activité</h2>
+          <span class="text-xs text-gray-500">20 dernières semaines</span>
+        </div>
+
+        <div class="flex gap-1.5">
+          <!-- Labels jours -->
+          <div class="flex flex-col gap-[3px]" aria-hidden="true">
+            <template x-for="d in ['D','L','M','M','J','V','S']">
+              <span
+                class="flex-1 w-3 flex items-center justify-center text-[11px] leading-none text-gray-500"
+                x-text="d"
+              ></span>
+            </template>
+          </div>
+          <!-- Grille -->
+          <div class="flex gap-[3px] flex-1 min-w-0">
+            <template x-for="(week, wi) in heatmapGrid" :key="wi">
+              <div class="flex-1 flex flex-col gap-[3px]">
+                <template x-for="(cell, di) in week" :key="di">
+                  <div
+                    class="aspect-square rounded-[4px] cursor-default transition-transform hover:scale-125"
+                    :class="heatmapColor(cell.count)"
+                    :title="cell.label + (cell.count > 0 ? ' : ' + $plural(cell.count, 'séance') : '')"
+                  ></div>
+                </template>
+              </div>
+            </template>
+          </div>
+        </div>
+
+        <!-- Repères temporels + légende -->
+        <div
+          class="flex items-center justify-between gap-3 mt-2 pl-[1.125rem] text-[11px] text-gray-500"
+        >
+          <span>Il y a 20 sem.</span>
+          <span class="inline-flex items-center gap-1" aria-hidden="true">
+            Moins
+            <span class="w-2.5 h-2.5 rounded-[3px] bg-kinetic-elevated"></span>
+            <span class="w-2.5 h-2.5 rounded-[3px] bg-kinetic-teal/45"></span>
+            <span class="w-2.5 h-2.5 rounded-[3px] bg-kinetic-teal/75"></span>
+            <span class="w-2.5 h-2.5 rounded-[3px] bg-kinetic-teal"></span>
+            Plus
+          </span>
+          <span>Auj.</span>
+        </div>
+
+        <!-- Résumé période -->
+        <dl class="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-white/10">
+          <div>
+            <dt class="text-xs text-gray-500">20 semaines</dt>
+            <dd
+              class="k-stat text-lg mt-1"
+              x-text="$plural(sessionsInLastWeeks(20), 'séance')"
+            ></dd>
+          </div>
+          <div>
+            <dt class="text-xs text-gray-500">Total</dt>
+            <dd class="k-stat text-lg mt-1" x-text="$num.loc(totalSessions + ' séances')"></dd>
+          </div>
+          <div>
+            <dt class="text-xs text-gray-500">Régularité</dt>
+            <dd class="k-stat text-lg mt-1" x-text="consistency + '%'"></dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+  </template>
+
+  <!-- ─── Onglet RECORDS : trophées ──────────────────────────── -->
+  <template x-if="totalSessions > 0 && activeTab === 'records'">
+    <div class="k-fade">
+      <template x-if="records.length === 0">
+        <div class="k-empty">
+          <p>Pas encore de record</p>
+          <p class="text-sm text-gray-500 mt-1">Tes records personnels apparaîtront ici.</p>
+        </div>
+      </template>
+
+      <div x-show="records.length > 0">
+        <div class="flex items-baseline justify-between px-4 mb-1.5">
+          <h2 class="text-xs text-gray-500">Records personnels</h2>
+          <span class="text-xs text-gray-500 tabular-nums" x-text="records.length + ' PR'"></span>
+        </div>
+        <div class="k-list k-stagger">
+          <template x-for="(pr, i) in records" :key="pr.exerciseId + '-' + pr.achievedAt">
+            <a :href="prHref(pr)" class="k-row k-row-icon py-3">
+              <span class="k-glyph h-10 w-10 rounded-full" :class="prGlyphClass(i)">
+                <svg
+                  class="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
                 >
+                  <path
+                    d="M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4.5v1.5A3.5 3.5 0 0 0 8 11M17 6h2.5v1.5A3.5 3.5 0 0 1 16 11M12 14v4M8.5 20h7"
+                  />
+                </svg>
+              </span>
+              <div class="flex-1 min-w-0">
+                <p
+                  class="text-base font-semibold text-white truncate"
+                  x-text="exerciseName(pr.exerciseId)"
+                ></p>
+                <p
+                  class="text-xs text-gray-500 tabular-nums mt-0.5"
+                  x-text="$num.loc(prDetail(pr))"
+                ></p>
+              </div>
+              <div class="text-right flex-shrink-0">
+                <p class="k-stat text-[1.375rem]">
+                  <span x-text="$num.loc(formatNumber(pr.e1rmKg, 1))"></span
+                  ><span class="k-unit">kg</span>
+                </p>
+                <p class="text-[11px] text-gray-500 mt-0.5">e1RM</p>
+              </div>
+            </a>
+          </template>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- ─── Onglet COMPARER : deux périodes ───────────────────── -->
+  <template x-if="totalSessions > 0 && activeTab === 'compare'">
+    <div class="k-fade">
+      <div
+        class="k-seg k-seg-scroll mb-3"
+        x-chip-scroll
+        role="group"
+        aria-label="Période de référence"
+      >
+        <button
+          type="button"
+          @click="setPreset('month')"
+          :aria-pressed="cmpPreset === 'month' ? 'true' : 'false'"
+          class="k-seg-item"
+        >
+          Mois préc.
+        </button>
+        <button
+          type="button"
+          @click="setPreset('year')"
+          :aria-pressed="cmpPreset === 'year' ? 'true' : 'false'"
+          class="k-seg-item"
+        >
+          Il y a 1 an
+        </button>
+        <button
+          type="button"
+          @click="setPreset('4w')"
+          :aria-pressed="cmpPreset === '4w' ? 'true' : 'false'"
+          class="k-seg-item"
+        >
+          4 semaines
+        </button>
+        <button
+          type="button"
+          @click="setPreset('custom')"
+          :aria-pressed="cmpPreset === 'custom' ? 'true' : 'false'"
+          class="k-seg-item"
+        >
+          Personnalisé
+        </button>
+      </div>
+
+      <div x-show="cmpPreset === 'custom'" class="k-card mb-3 grid grid-cols-2 gap-x-3 gap-y-2">
+        <p class="col-span-2 text-xs font-semibold text-kinetic-neon">Période A</p>
+        <label class="text-xs text-gray-500"
+          >Du<input type="date" x-model="cmpAStart" class="k-field mt-1"
+        /></label>
+        <label class="text-xs text-gray-500"
+          >Au<input type="date" x-model="cmpAEnd" class="k-field mt-1"
+        /></label>
+        <p class="col-span-2 mt-1 text-xs font-semibold text-kinetic-purple">
+          Période B (référence)
+        </p>
+        <label class="text-xs text-gray-500"
+          >Du<input type="date" x-model="cmpBStart" class="k-field mt-1"
+        /></label>
+        <label class="text-xs text-gray-500"
+          >Au<input type="date" x-model="cmpBEnd" class="k-field mt-1"
+        /></label>
+      </div>
+
+      <template x-if="!comparison">
+        <p class="k-card text-sm text-gray-400">Choisis les dates des deux périodes.</p>
+      </template>
+
+      <template x-if="comparison">
+        <div>
+          <div class="k-hero mb-4">
+            <h2 class="k-card-title">A comparé à B</h2>
+            <p class="mt-2 flex items-center gap-2 text-sm text-white">
+              <span class="w-2.5 h-2.5 rounded-full bg-kinetic-neon" aria-hidden="true"></span>
+              <span>A · <span x-text="cmpLabel('a')"></span></span>
+            </p>
+            <p class="mt-1 flex items-center gap-2 text-sm text-gray-400">
+              <span class="w-2.5 h-2.5 rounded-full bg-kinetic-purple" aria-hidden="true"></span>
+              <span>B · <span x-text="cmpLabel('b')"></span></span>
+            </p>
+          </div>
+
+          <ul class="k-list mb-6" aria-label="Indicateurs">
+            <template x-for="m in comparison.metrics" :key="m.key">
+              <li class="k-row gap-3">
+                <span class="flex-1 min-w-0 text-base text-white" x-text="m.label"></span>
+                <span class="text-right">
                   <span
-                    class="w-28 flex-shrink-0 truncate text-sm text-white"
-                    x-text="r.label"
+                    class="block font-semibold tabular-nums text-white"
+                    x-text="$num.loc(cmpValue(m, 'a'))"
                   ></span>
-                  <span class="k-mm-track" aria-hidden="true">
-                    <span class="block" :class="r.barCls" :style="r.width"></span>
-                  </span>
                   <span
-                    class="w-10 text-right text-sm font-semibold text-white tabular-nums"
-                    x-text="r.value"
+                    class="block text-xs tabular-nums text-gray-500"
+                    x-text="$num.loc('vs ' + cmpValue(m, 'b'))"
                   ></span>
-                </button>
+                </span>
+                <span
+                  class="inline-flex items-center justify-end gap-0.5 w-[4.5rem] flex-shrink-0 text-sm font-semibold tabular-nums"
+                  :class="cmpToneClass(m)"
+                >
+                  <svg
+                    x-show="m.trend === 'up'"
+                    class="w-3 h-3"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 19V5M5 12l7-7 7 7" />
+                  </svg>
+                  <svg
+                    x-show="m.trend === 'down'"
+                    class="w-3 h-3"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 5v14M5 12l7 7 7-7" />
+                  </svg>
+                  <span x-text="$num.loc(cmpDelta(m))"></span>
+                </span>
               </li>
             </template>
           </ul>
-          <p x-show="idleLabels()" class="mt-3 text-xs text-gray-500">
-            <span class="font-semibold text-gray-400">Pas travaillé :</span>
-            <span x-text="idleLabels()"></span>
+
+          <h2 class="k-section mb-2.5">Top exercices (tonnage)</h2>
+          <ul class="k-list mb-6" x-show="comparison.topExercises.length">
+            <template x-for="r in comparison.topExercises" :key="r.id">
+              <li class="k-row gap-3">
+                <span
+                  class="flex-1 min-w-0 truncate text-base text-white"
+                  x-text="exerciseName(r.id)"
+                ></span>
+                <span class="text-right">
+                  <span
+                    class="block font-semibold tabular-nums text-white"
+                    x-text="$num.loc(formatTonnage(r.a) + ' kg')"
+                  ></span>
+                  <span
+                    class="block text-xs tabular-nums text-gray-500"
+                    x-text="$num.loc('vs ' + formatTonnage(r.b) + ' kg')"
+                  ></span>
+                </span>
+                <span
+                  class="inline-flex items-center justify-end gap-0.5 w-[4.5rem] flex-shrink-0 text-sm font-semibold tabular-nums"
+                  :class="cmpToneClass(r)"
+                >
+                  <svg
+                    x-show="r.trend === 'up'"
+                    class="w-3 h-3"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 19V5M5 12l7-7 7 7" />
+                  </svg>
+                  <svg
+                    x-show="r.trend === 'down'"
+                    class="w-3 h-3"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 5v14M5 12l7 7 7-7" />
+                  </svg>
+                  <span x-text="$num.loc(cmpDelta(r))"></span>
+                </span>
+              </li>
+            </template>
+          </ul>
+          <p x-show="!comparison.topExercises.length" class="k-card mb-6 text-sm text-gray-400">
+            Aucune série chargée sur ces périodes.
           </p>
+
+          <h2 class="k-section mb-2.5">Séries par groupe musculaire</h2>
+          <ul class="k-list" x-show="comparison.muscles.length">
+            <template x-for="r in comparison.muscles" :key="r.id">
+              <li class="k-row gap-3">
+                <span
+                  class="flex-1 min-w-0 truncate text-base text-white"
+                  x-text="muscleLabel(r.id)"
+                ></span>
+                <span class="text-right tabular-nums">
+                  <span class="font-semibold text-white" x-text="$num.loc(r.a)"></span>
+                  <span class="text-xs text-gray-500" x-text="$num.loc('vs ' + r.b)"></span>
+                </span>
+                <span
+                  class="inline-flex items-center justify-end gap-0.5 w-[4.5rem] flex-shrink-0 text-sm font-semibold tabular-nums"
+                  :class="cmpToneClass(r)"
+                >
+                  <svg
+                    x-show="r.trend === 'up'"
+                    class="w-3 h-3"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 19V5M5 12l7-7 7 7" />
+                  </svg>
+                  <svg
+                    x-show="r.trend === 'down'"
+                    class="w-3 h-3"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 5v14M5 12l7 7 7-7" />
+                  </svg>
+                  <span x-text="$num.loc(cmpDelta(r))"></span>
+                </span>
+              </li>
+            </template>
+          </ul>
           <p class="mt-2 text-xs text-gray-500">
-            Muscle principal : 1 série ; muscles secondaires : ½. Échauffements exclus.
+            Muscle principal = 1 série, secondaires = ½. Échauffements exclus. Les périodes
+            prédéfinies s'arrêtent au même jour pour rester comparables.
           </p>
         </div>
-      </section>
-    </template>
-
-    <template x-if="muscles.length === 0">
-      <div class="k-empty">
-        <p>Aucune donnée</p>
-        <p class="text-sm text-gray-500 mt-1">
-          Vérifie que tes exercices ont des muscles renseignés.
-        </p>
-      </div>
-    </template>
-
-    <div x-show="muscles.length > 0">
-      <h2 class="k-caption mb-1.5">Répartition des séries par groupe musculaire</h2>
-      <div class="k-list k-stagger">
-        <template x-for="(m, i) in muscles" :key="m.muscle">
-          <div class="k-row py-3">
-            <span
-              class="w-28 flex-shrink-0 text-base text-white truncate"
-              :class="i === 0 ? 'font-semibold' : ''"
-              x-text="$num.loc(muscleLabel(m.muscle))"
-            ></span>
-            <div class="flex-1 h-2 bg-kinetic-ink rounded-full overflow-hidden">
-              <div
-                class="h-full bg-kinetic-neon rounded-full"
-                :style="'width: ' + $num.round(m.share * 100) + '%'"
-              ></div>
-            </div>
-            <span
-              class="w-12 text-right text-base font-semibold text-white tabular-nums"
-              x-text="$num.round(m.share * 100) + '%'"
-            ></span>
-          </div>
-        </template>
-      </div>
+      </template>
     </div>
-  </div>
-
-  <!-- ─── Onglet HEATMAP ──────────────────────────────────────── -->
-  <div x-show="totalSessions > 0 && activeTab === 'heatmap'" x-transition.opacity.duration.200ms>
-    <div class="k-card">
-      <div class="flex items-baseline justify-between gap-3 mb-4">
-        <h2 class="k-card-title">Activité</h2>
-        <span class="text-xs text-gray-500">20 dernières semaines</span>
-      </div>
-
-      <div class="flex gap-1.5">
-        <!-- Labels jours -->
-        <div class="flex flex-col gap-[3px]" aria-hidden="true">
-          <template x-for="d in ['D','L','M','M','J','V','S']">
-            <span
-              class="flex-1 w-3 flex items-center justify-center text-[11px] leading-none text-gray-500"
-              x-text="d"
-            ></span>
-          </template>
-        </div>
-        <!-- Grille -->
-        <div class="flex gap-[3px] flex-1 min-w-0">
-          <template x-for="(week, wi) in heatmapGrid" :key="wi">
-            <div class="flex-1 flex flex-col gap-[3px]">
-              <template x-for="(cell, di) in week" :key="di">
-                <div
-                  class="aspect-square rounded-[4px] cursor-default transition-transform hover:scale-125"
-                  :class="heatmapColor(cell.count)"
-                  :title="cell.label + (cell.count > 0 ? ' : ' + $plural(cell.count, 'séance') : '')"
-                ></div>
-              </template>
-            </div>
-          </template>
-        </div>
-      </div>
-
-      <!-- Repères temporels + légende -->
-      <div
-        class="flex items-center justify-between gap-3 mt-2 pl-[1.125rem] text-[11px] text-gray-500"
-      >
-        <span>Il y a 20 sem.</span>
-        <span class="inline-flex items-center gap-1" aria-hidden="true">
-          Moins
-          <span class="w-2.5 h-2.5 rounded-[3px] bg-kinetic-elevated"></span>
-          <span class="w-2.5 h-2.5 rounded-[3px] bg-kinetic-teal/45"></span>
-          <span class="w-2.5 h-2.5 rounded-[3px] bg-kinetic-teal/75"></span>
-          <span class="w-2.5 h-2.5 rounded-[3px] bg-kinetic-teal"></span>
-          Plus
-        </span>
-        <span>Auj.</span>
-      </div>
-
-      <!-- Résumé période -->
-      <dl class="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-white/10">
-        <div>
-          <dt class="text-xs text-gray-500">20 semaines</dt>
-          <dd class="k-stat text-lg mt-1" x-text="$plural(sessionsInLastWeeks(20), 'séance')"></dd>
-        </div>
-        <div>
-          <dt class="text-xs text-gray-500">Total</dt>
-          <dd class="k-stat text-lg mt-1" x-text="$num.loc(totalSessions + ' séances')"></dd>
-        </div>
-        <div>
-          <dt class="text-xs text-gray-500">Régularité</dt>
-          <dd class="k-stat text-lg mt-1" x-text="consistency + '%'"></dd>
-        </div>
-      </dl>
-    </div>
-  </div>
-
-  <!-- ─── Onglet RECORDS : trophées ──────────────────────────── -->
-  <div x-show="totalSessions > 0 && activeTab === 'records'" x-transition.opacity.duration.200ms>
-    <template x-if="records.length === 0">
-      <div class="k-empty">
-        <p>Pas encore de record</p>
-        <p class="text-sm text-gray-500 mt-1">Tes records personnels apparaîtront ici.</p>
-      </div>
-    </template>
-
-    <div x-show="records.length > 0">
-      <div class="flex items-baseline justify-between px-4 mb-1.5">
-        <h2 class="text-xs text-gray-500">Records personnels</h2>
-        <span class="text-xs text-gray-500 tabular-nums" x-text="records.length + ' PR'"></span>
-      </div>
-      <div class="k-list k-stagger">
-        <template x-for="(pr, i) in records" :key="pr.exerciseId + '-' + pr.achievedAt">
-          <a :href="prHref(pr)" class="k-row k-row-icon py-3">
-            <span class="k-glyph h-10 w-10 rounded-full" :class="prGlyphClass(i)">
-              <svg
-                class="w-5 h-5"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path
-                  d="M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4.5v1.5A3.5 3.5 0 0 0 8 11M17 6h2.5v1.5A3.5 3.5 0 0 1 16 11M12 14v4M8.5 20h7"
-                />
-              </svg>
-            </span>
-            <div class="flex-1 min-w-0">
-              <p
-                class="text-base font-semibold text-white truncate"
-                x-text="exerciseName(pr.exerciseId)"
-              ></p>
-              <p
-                class="text-xs text-gray-500 tabular-nums mt-0.5"
-                x-text="$num.loc(prDetail(pr))"
-              ></p>
-            </div>
-            <div class="text-right flex-shrink-0">
-              <p class="k-stat text-[1.375rem]">
-                <span x-text="$num.loc(formatNumber(pr.e1rmKg, 1))"></span
-                ><span class="k-unit">kg</span>
-              </p>
-              <p class="text-[11px] text-gray-500 mt-0.5">e1RM</p>
-            </div>
-          </a>
-        </template>
-      </div>
-    </div>
-  </div>
-
-  <!-- ─── Onglet COMPARER : deux périodes ───────────────────── -->
-  <div x-show="totalSessions > 0 && activeTab === 'compare'" x-transition.opacity.duration.200ms>
-    <div
-      class="k-seg k-seg-scroll mb-3"
-      x-chip-scroll
-      role="group"
-      aria-label="Période de référence"
-    >
-      <button
-        type="button"
-        @click="setPreset('month')"
-        :aria-pressed="cmpPreset === 'month' ? 'true' : 'false'"
-        class="k-seg-item"
-      >
-        Mois préc.
-      </button>
-      <button
-        type="button"
-        @click="setPreset('year')"
-        :aria-pressed="cmpPreset === 'year' ? 'true' : 'false'"
-        class="k-seg-item"
-      >
-        Il y a 1 an
-      </button>
-      <button
-        type="button"
-        @click="setPreset('4w')"
-        :aria-pressed="cmpPreset === '4w' ? 'true' : 'false'"
-        class="k-seg-item"
-      >
-        4 semaines
-      </button>
-      <button
-        type="button"
-        @click="setPreset('custom')"
-        :aria-pressed="cmpPreset === 'custom' ? 'true' : 'false'"
-        class="k-seg-item"
-      >
-        Personnalisé
-      </button>
-    </div>
-
-    <div x-show="cmpPreset === 'custom'" class="k-card mb-3 grid grid-cols-2 gap-x-3 gap-y-2">
-      <p class="col-span-2 text-xs font-semibold text-kinetic-neon">Période A</p>
-      <label class="text-xs text-gray-500"
-        >Du<input type="date" x-model="cmpAStart" class="k-field mt-1"
-      /></label>
-      <label class="text-xs text-gray-500"
-        >Au<input type="date" x-model="cmpAEnd" class="k-field mt-1"
-      /></label>
-      <p class="col-span-2 mt-1 text-xs font-semibold text-kinetic-purple">Période B (référence)</p>
-      <label class="text-xs text-gray-500"
-        >Du<input type="date" x-model="cmpBStart" class="k-field mt-1"
-      /></label>
-      <label class="text-xs text-gray-500"
-        >Au<input type="date" x-model="cmpBEnd" class="k-field mt-1"
-      /></label>
-    </div>
-
-    <template x-if="!comparison">
-      <p class="k-card text-sm text-gray-400">Choisis les dates des deux périodes.</p>
-    </template>
-
-    <template x-if="comparison">
-      <div>
-        <div class="k-hero mb-4">
-          <h2 class="k-card-title">A comparé à B</h2>
-          <p class="mt-2 flex items-center gap-2 text-sm text-white">
-            <span class="w-2.5 h-2.5 rounded-full bg-kinetic-neon" aria-hidden="true"></span>
-            <span>A · <span x-text="cmpLabel('a')"></span></span>
-          </p>
-          <p class="mt-1 flex items-center gap-2 text-sm text-gray-400">
-            <span class="w-2.5 h-2.5 rounded-full bg-kinetic-purple" aria-hidden="true"></span>
-            <span>B · <span x-text="cmpLabel('b')"></span></span>
-          </p>
-        </div>
-
-        <ul class="k-list mb-6" aria-label="Indicateurs">
-          <template x-for="m in comparison.metrics" :key="m.key">
-            <li class="k-row gap-3">
-              <span class="flex-1 min-w-0 text-base text-white" x-text="m.label"></span>
-              <span class="text-right">
-                <span
-                  class="block font-semibold tabular-nums text-white"
-                  x-text="$num.loc(cmpValue(m, 'a'))"
-                ></span>
-                <span
-                  class="block text-xs tabular-nums text-gray-500"
-                  x-text="$num.loc('vs ' + cmpValue(m, 'b'))"
-                ></span>
-              </span>
-              <span
-                class="inline-flex items-center justify-end gap-0.5 w-[4.5rem] flex-shrink-0 text-sm font-semibold tabular-nums"
-                :class="cmpToneClass(m)"
-              >
-                <svg
-                  x-show="m.trend === 'up'"
-                  class="w-3 h-3"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                  stroke-width="3"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M12 19V5M5 12l7-7 7 7" />
-                </svg>
-                <svg
-                  x-show="m.trend === 'down'"
-                  class="w-3 h-3"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                  stroke-width="3"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M12 5v14M5 12l7 7 7-7" />
-                </svg>
-                <span x-text="$num.loc(cmpDelta(m))"></span>
-              </span>
-            </li>
-          </template>
-        </ul>
-
-        <h2 class="k-section mb-2.5">Top exercices (tonnage)</h2>
-        <ul class="k-list mb-6" x-show="comparison.topExercises.length">
-          <template x-for="r in comparison.topExercises" :key="r.id">
-            <li class="k-row gap-3">
-              <span
-                class="flex-1 min-w-0 truncate text-base text-white"
-                x-text="exerciseName(r.id)"
-              ></span>
-              <span class="text-right">
-                <span
-                  class="block font-semibold tabular-nums text-white"
-                  x-text="$num.loc(formatTonnage(r.a) + ' kg')"
-                ></span>
-                <span
-                  class="block text-xs tabular-nums text-gray-500"
-                  x-text="$num.loc('vs ' + formatTonnage(r.b) + ' kg')"
-                ></span>
-              </span>
-              <span
-                class="inline-flex items-center justify-end gap-0.5 w-[4.5rem] flex-shrink-0 text-sm font-semibold tabular-nums"
-                :class="cmpToneClass(r)"
-              >
-                <svg
-                  x-show="r.trend === 'up'"
-                  class="w-3 h-3"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                  stroke-width="3"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M12 19V5M5 12l7-7 7 7" />
-                </svg>
-                <svg
-                  x-show="r.trend === 'down'"
-                  class="w-3 h-3"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                  stroke-width="3"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M12 5v14M5 12l7 7 7-7" />
-                </svg>
-                <span x-text="$num.loc(cmpDelta(r))"></span>
-              </span>
-            </li>
-          </template>
-        </ul>
-        <p x-show="!comparison.topExercises.length" class="k-card mb-6 text-sm text-gray-400">
-          Aucune série chargée sur ces périodes.
-        </p>
-
-        <h2 class="k-section mb-2.5">Séries par groupe musculaire</h2>
-        <ul class="k-list" x-show="comparison.muscles.length">
-          <template x-for="r in comparison.muscles" :key="r.id">
-            <li class="k-row gap-3">
-              <span
-                class="flex-1 min-w-0 truncate text-base text-white"
-                x-text="muscleLabel(r.id)"
-              ></span>
-              <span class="text-right tabular-nums">
-                <span class="font-semibold text-white" x-text="$num.loc(r.a)"></span>
-                <span class="text-xs text-gray-500" x-text="$num.loc('vs ' + r.b)"></span>
-              </span>
-              <span
-                class="inline-flex items-center justify-end gap-0.5 w-[4.5rem] flex-shrink-0 text-sm font-semibold tabular-nums"
-                :class="cmpToneClass(r)"
-              >
-                <svg
-                  x-show="r.trend === 'up'"
-                  class="w-3 h-3"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                  stroke-width="3"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M12 19V5M5 12l7-7 7 7" />
-                </svg>
-                <svg
-                  x-show="r.trend === 'down'"
-                  class="w-3 h-3"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                  stroke-width="3"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M12 5v14M5 12l7 7 7-7" />
-                </svg>
-                <span x-text="$num.loc(cmpDelta(r))"></span>
-              </span>
-            </li>
-          </template>
-        </ul>
-        <p class="mt-2 text-xs text-gray-500">
-          Muscle principal = 1 série, secondaires = ½. Échauffements exclus. Les périodes
-          prédéfinies s'arrêtent au même jour pour rester comparables.
-        </p>
-      </div>
-    </template>
-  </div>
+  </template>
 </div>
