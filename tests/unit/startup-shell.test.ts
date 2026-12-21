@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { stylesheetFirst } from '../../apps/web/vite.config';
+import { skipDeprecatedAlpineGlobals, stylesheetFirst } from '../../apps/web/vite.config';
 import capacitorConfig from '../../apps/web/capacitor.config';
 
 const web = (f: string): string => readFileSync(resolve(__dirname, '../../apps/web', f), 'utf8');
@@ -63,5 +63,28 @@ describe('écran de lancement natif', () => {
     const bars = capacitorConfig.plugins?.['SystemBars'] as { initialViewportFitValueHint: string };
     expect(bars.initialViewportFitValueHint).toBe('cover');
     expect(web('index.html')).toMatch(/<meta name="viewport" content="[^"]*viewport-fit=cover/);
+  });
+});
+
+describe('Alpine : global `fence` ignoré (alerte FencedFrame)', () => {
+  it('ajoute `fence` à la liste des globaux qu’Alpine ne lit pas', () => {
+    const src =
+      'Object.getOwnPropertyNames(globalThis).forEach((key) => {\n' +
+      '  if (key === "styleMedia" || key === "sharedStorage")\n    return;\n';
+    expect(skipDeprecatedAlpineGlobals(src)).toContain(
+      'key === "styleMedia" || key === "sharedStorage" || key === "fence"',
+    );
+  });
+
+  it('signale une version d’Alpine dont la liste a changé (null : le build échoue)', () => {
+    expect(skipDeprecatedAlpineGlobals('if (key === "styleMedia") return;')).toBeNull();
+  });
+
+  it('la version installée d’Alpine contient bien la liste attendue', () => {
+    const alpine = readFileSync(
+      resolve(__dirname, '../../node_modules/@alpinejs/csp/dist/module.esm.js'),
+      'utf8',
+    );
+    expect(skipDeprecatedAlpineGlobals(alpine)).not.toBeNull();
   });
 });

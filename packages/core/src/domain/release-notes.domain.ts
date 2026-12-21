@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.80.0',
+    date: '2026-12-21',
+    items: [
+      "Moins de mémoire graphique utilisée : chaque page n'est plus dessinée deux fois, ce qui allège les téléphones modestes.",
+      "Le halo coloré en haut d'écran défile désormais avec la page.",
+      "Correction d'une alerte du navigateur au démarrage, qui baissait la note « bonnes pratiques » du site.",
+    ],
+  },
+  {
     version: '9.79.0',
     date: '2026-12-21',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "Dans l'historique, touche une série pour la corriger : la séance est enregistrée dès que tu valides, sans passer par « Modifier ».",
       'Le coach repart de la valeur corrigée : un 64 × 10 noté par erreur redevient 64 × 6 pour la prochaine cible.',
       "Correctif : après une modification, la séance affichait encore les anciennes valeurs jusqu'au rechargement.",
-    ],
-  },
-  {
-    version: '9.75.0',
-    date: '2026-12-20',
-    items: [
-      "Dans Modèles, l'icône œil montre la prochaine séance : pour chaque exercice, la charge et les reps que le coach te proposera.",
-      "La dernière fois est rappelée sous chaque exercice, pour savoir d'où part la progression.",
-      "L'aperçu annonce aussi la prochaine semaine allégée : en cours, conseillée maintenant ou dans combien de semaines.",
     ],
   },
 ];

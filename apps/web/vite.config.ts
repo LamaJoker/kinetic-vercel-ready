@@ -327,6 +327,40 @@ function stubUnusedSupabaseAuth(): Plugin {
 }
 
 /**
+ * Alpine (build CSP) lit au chargement chaque propriété de `globalThis` pour interdire
+ * les globaux dans les expressions des gabarits. Il saute déjà `styleMedia` et
+ * `sharedStorage`, dont la simple lecture déclenche un avertissement de Chrome. `fence`
+ * (API Privacy Sandbox) est dans le même cas : sa lecture émet l'alerte « FencedFrame »
+ * (API obsolète, panneau Problèmes, Lighthouse « Bonnes pratiques »), constatée encore
+ * avec @alpinejs/csp 3.17.6. Hors d'un fenced frame, `window.fence` vaut `null` : l'exclure
+ * de la liste ne change rien à la protection. Kinetic n'utilise aucun fenced frame.
+ */
+const ALPINE_SKIPPED_GLOBALS = 'key === "styleMedia" || key === "sharedStorage"';
+
+export function skipDeprecatedAlpineGlobals(code: string): string | null {
+  if (!code.includes(ALPINE_SKIPPED_GLOBALS)) return null;
+  return code.replace(ALPINE_SKIPPED_GLOBALS, `${ALPINE_SKIPPED_GLOBALS} || key === "fence"`);
+}
+
+function alpineSkipFenceGlobal(): Plugin {
+  return {
+    name: 'kinetic-alpine-skip-fence',
+    apply: 'build',
+    transform(code, id) {
+      if (!/[\\/]@alpinejs[\\/]csp[\\/]dist[\\/]module\.esm\.js$/.test(id)) return null;
+      const out = skipDeprecatedAlpineGlobals(code);
+      if (out === null) {
+        this.error(
+          '@alpinejs/csp : liste des globaux ignorés introuvable. Vérifier si `fence` y est ' +
+            'déjà, puis adapter skipDeprecatedAlpineGlobals (vite.config.ts).',
+        );
+      }
+      return { code: out, map: null };
+    },
+  };
+}
+
+/**
  * Plugins Capacitor appelés uniquement dans l'app native (derrière
  * `Capacitor.isNativePlatform()`) : leur implémentation web (`./web` importé
  * par `dist/esm/index.js`) n'est jamais chargée sur téléphone, ni appelée sur
@@ -579,6 +613,7 @@ export default defineConfig({
     pageIncludesDev(),
     stubUnusedSupabaseAuth(),
     stubNativeOnlyCapacitorWeb(),
+    alpineSkipFenceGlobal(),
     injectSwVersion(),
     stylesheetFirstPlugin(),
     bundleWhyReport(),

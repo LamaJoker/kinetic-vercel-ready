@@ -272,10 +272,15 @@ body {
 }
 
 /* Lueur ambiante : sous tout le contenu (z-index -1, le fond du <body> est
-   propagé au canevas). Fixe, donc aucun coût au défilement. */
+   propagé au canevas), en haut du document : elle défile avec la page.
+   Pas `position: fixed` : un calque fixe sous le contenu oblige le navigateur à
+   peindre TOUTE la page dans un second calque GPU au-dessus de lui (« overlap »),
+   ce qui double la mémoire des tuiles (WebView Android : « tile memory limits
+   exceeded »). Mesuré : 7,2 → 3,5 écrans de calques sur l'accueil, 10,2 → 4,9 sur
+   Profil (tests/e2e/compositing.spec.ts). */
 body::before {
   content: '';
-  position: fixed;
+  position: absolute;
   inset: 0 0 auto 0;
   height: 75vh;
   z-index: -1;
