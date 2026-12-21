@@ -26,6 +26,7 @@ import {
   FakeSyncStore,
   fakeSession,
 } from './support/fake-supabase';
+import { isIgnorablePageError } from './support/demo';
 
 test.skip(
   !existsSync(`${DIST_DIR}/index.html`),
@@ -51,7 +52,10 @@ async function phone(
   const ctx = await browser.newContext({ ...device, serviceWorkers: 'block' });
   const page = await ctx.newPage();
   const errors: string[] = [];
-  page.on('pageerror', (err) => errors.push(err.message));
+  // WebKit : requête en cours (ex. liste d'amis) annulée par la navigation du parcours.
+  page.on('pageerror', (err) => {
+    if (!isIgnorablePageError(err.message)) errors.push(err.message);
+  });
   page.on('console', (msg) => {
     if (msg.type() === 'error' && /Content Security Policy|Alpine|is not defined/i.test(msg.text()))
       errors.push(msg.text());
@@ -167,7 +171,9 @@ test.describe('Synchronisation entre deux appareils', () => {
     await saveSession(a.page);
     await expect(a.page.getByText('1 séance', { exact: true })).toBeVisible();
     await saveSession(b.page);
-    await expect(b.page.getByText('1 séance', { exact: true })).toBeVisible();
+    // B a pu déjà récupérer la séance de A par la synchro automatique (envoi de A après
+    // sa sauvegarde) : « 1 séance » ou « 2 séances », les deux sont justes ici.
+    await expect(b.page.getByText(/^[12] séances?$/).first()).toBeVisible();
     await syncNow(a.page); // le cloud prend la version de A
     await syncNow(b.page); // conflit pour B : fusion avec la version de A
     await syncNow(a.page); // A récupère la fusion

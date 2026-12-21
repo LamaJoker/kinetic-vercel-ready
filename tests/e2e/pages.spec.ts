@@ -15,7 +15,7 @@
 import { test, expect, type Page, type ConsoleMessage } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { clickDemoAndWaitForReload } from './support/demo';
+import { clickDemoAndWaitForReload, isIgnorablePageError } from './support/demo';
 
 const BASE = 'http://localhost:3000';
 const routerSource = readFileSync(resolve(__dirname, '../../apps/web/src/router.ts'), 'utf8');
@@ -31,7 +31,10 @@ interface Problems {
 
 function watch(page: Page): Problems {
   const p: Problems = { errors: [], badResponses: [] };
-  page.on('pageerror', (err) => p.errors.push(`pageerror: ${err.message}`));
+  // WebKit : requête annulée par la navigation suivante (ex. base d'aliments) ignorée.
+  page.on('pageerror', (err) => {
+    if (!isIgnorablePageError(err.message)) p.errors.push(`pageerror: ${err.message}`);
+  });
   page.on('console', (msg: ConsoleMessage) => {
     const text = msg.text();
     const alpine =

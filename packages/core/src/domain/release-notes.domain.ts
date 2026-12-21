@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.85.0',
+    date: '2026-12-21',
+    items: [
+      "Le bouton qui lance la recherche d'un code-barres s'annonce « Chercher ce code-barres » : un lecteur d'écran ne le confond plus avec l'onglet Chercher.",
+      'Les parcours sur iPhone (moteur de Safari) sont désormais rejoués en entier avant chaque version, et huit tests instables ont été corrigés à la source.',
+      "La synchronisation entre deux téléphones est vérifiée aussi quand la synchro automatique récupère une séance plus tôt que prévu : rien n'est perdu.",
+    ],
+  },
+  {
     version: '9.84.0',
     date: '2026-12-21',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       'Synchronisation vérifiée entre deux téléphones : une séance faite sur chacun en même temps, les deux sont gardées.',
       'Scan alimentaire vérifié : produit trouvé et pré-rempli, produit inconnu, réseau coupé ou code trop court, avec un message clair.',
       'Notifications vérifiées : accordées, refusées ou déjà bloquées, ton profil se crée toujours sans erreur.',
-    ],
-  },
-  {
-    version: '9.80.0',
-    date: '2026-12-21',
-    items: [
-      "Moins de mémoire graphique utilisée : chaque page n'est plus dessinée deux fois, ce qui allège les téléphones modestes.",
-      "Le halo coloré en haut d'écran défile désormais avec la page.",
-      "Correction d'une alerte du navigateur au démarrage, qui baissait la note « bonnes pratiques » du site.",
     ],
   },
 ];

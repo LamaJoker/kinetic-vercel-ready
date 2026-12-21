@@ -2,8 +2,8 @@
  * tests/e2e/support/demo.ts — chargement de la démo, partagé par les specs.
  *
  * « Voir la démo » écrit les données puis recharge la page (`fullReload('/')` :
- * écritures attendues, bases fermées, `location.replace`). Attendre l'événement `load` de
- * ce rechargement avant toute navigation : sinon un `goto` peut être interrompu par lui
+ * écritures attendues, bases fermées, `location.replace`). Attendre le NOUVEAU document
+ * avant toute navigation : sinon un `goto` peut être interrompu par lui
  * (« Navigation … is interrupted by another navigation to / », vu sous WebKit).
  */
 import type { Page } from '@playwright/test';
@@ -37,9 +37,27 @@ export async function clickDemoAndWaitForReload(
   opts: { ownClock?: boolean } = {},
 ): Promise<void> {
   if (!opts.ownClock) await page.clock.install({ time: DEMO_NOW });
-  await Promise.all([
-    page.waitForEvent('load', { timeout: 15_000 }),
-    page.getByRole('button', { name: 'Voir la démo' }).click(),
-  ]);
+  await reloadedBy(page, () => page.getByRole('button', { name: 'Voir la démo' }).click());
   await page.waitForURL(`${BASE}/`, { timeout: 15_000 });
+}
+
+/**
+ * Lance `action` (qui provoque un rechargement complet de l'app) et attend que le NOUVEAU
+ * document soit chargé. Un marqueur posé dans le document actuel ne disparaît qu'avec lui :
+ * ni l'URL (le routeur peut déjà y être passé sans recharger) ni un événement `load` (celui
+ * du document actuel peut arriver en retard sous WebKit) ne prouvent le rechargement ;
+ * sans cela, le `goto` suivant était interrompu par lui.
+ */
+export async function reloadedBy(page: Page, action: () => Promise<unknown>): Promise<void> {
+  await page.evaluate(() => {
+    (window as Window & { __kineticBeforeReload?: boolean }).__kineticBeforeReload = true;
+  });
+  await action();
+  await page.waitForFunction(
+    () =>
+      !(window as Window & { __kineticBeforeReload?: boolean }).__kineticBeforeReload &&
+      document.readyState === 'complete',
+    undefined,
+    { timeout: 15_000 },
+  );
 }

@@ -252,8 +252,12 @@ test.describe('Mensurations : saisie rapide, comparaison', () => {
   }) => {
     const errors = await openDemoMensurations(page);
     const tile = page.getByRole('button', { name: /^Taille/ }).first();
-    await tile.scrollIntoViewIfNeeded();
-    await expect(page.locator('#mens-active-title')).not.toBeInViewport();
+    // Défilement de script (pas un geste) : la remise en haut différée du routeur peut
+    // encore passer après lui ; on refait la mise en place jusqu'à ce que la page soit posée.
+    await expect(async () => {
+      await tile.scrollIntoViewIfNeeded();
+      await expect(page.locator('#mens-active-title')).not.toBeInViewport({ timeout: 500 });
+    }).toPass({ timeout: 10_000 });
     await tile.click();
     await expect(page.locator('#mens-active-title')).toHaveText('Taille');
     await expect(page.locator('#mens-active-title')).toBeInViewport();

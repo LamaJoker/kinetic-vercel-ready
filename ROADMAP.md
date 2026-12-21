@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.84.0).
+> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.85.0).
 
 ## Livré de v9.28 à v9.37
 
@@ -224,6 +224,7 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
 - ✅ **v9.82.0 — Relecture professionnelle de la mobilité** : fiche de relecture générée depuis le contenu réel (80 éléments), relectures tracées (qui, profession, date, empreinte du texte relu), périmées dès que le texte change ; l'app affiche « Pas encore relu par un professionnel de santé » tant que ce n'est pas fait.
 - ✅ **v9.83.0 — Pages plus fluides** : Séances ne construit plus le détail caché de chaque séance (6 500 → 1 400 éléments, blocage ÷ 6), Progression n'affiche que l'onglet ouvert (2 250 → 470) ; « + Mesures » et la remise en haut des pages ne s'annulent plus ; budget de DOM vérifié par les tests.
 - ✅ **v9.84.0 — Champs de formulaire nommés** : 54 champs reçoivent un nom (saisie automatique, accessibilité, Lighthouse) ; test statique sur tous les gabarits et contrôle e2e du panneau Problèmes de Chrome sur 11 pages avec données de démo ; le décompte (mobilité, minuteur) se fige à l'instant exact de la pause.
+- ✅ **v9.85.0 — Fiabilité sur iPhone** : bouton du code-barres nommé « Chercher ce code-barres » (plus de doublon « Chercher ») ; suite e2e iPhone (WebKit) reproduite en local, huit tests instables corrigés à la cause (attente du vrai rechargement après « Voir la démo » ou une restauration, synchro automatique plus rapide que prévu, requêtes annulées par la navigation, horloge posée dès le départ).
 
 ## À venir
 

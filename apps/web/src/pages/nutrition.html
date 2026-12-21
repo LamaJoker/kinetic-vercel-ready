@@ -1081,6 +1081,7 @@
               type="button"
               @click="scanProduct()"
               :disabled="scanning || !barcode.trim()"
+              aria-label="Chercher ce code-barres"
               class="k-pill h-11"
               x-text="scanning ? '…' : 'Chercher'"
             ></button>
@@ -1499,6 +1500,7 @@
               type="button"
               @click="scanProduct()"
               :disabled="scanning || !barcode.trim()"
+              aria-label="Chercher ce code-barres"
               class="k-pill h-11"
               x-text="scanning ? '…' : 'Chercher'"
             ></button>

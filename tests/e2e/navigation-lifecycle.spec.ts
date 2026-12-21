@@ -48,7 +48,10 @@ test('destroy() d’un composant de page appelé une seule fois par navigation',
 
   await page.locator('a[href="/vitalite"]').first().click();
   await expect(page).toHaveURL(/vitalite/);
-  // L'observateur de mutations d'Alpine passe après le remplacement de la page.
+  // L'observateur de mutations d'Alpine passe après le remplacement de la page : on attend
+  // le premier appel (délai variable, WebKit chargé), puis on vérifie qu'il n'y en a pas d'autre.
+  const destroyed = () => page.evaluate(() => (window as ProbeWindow).__probeDestroyed ?? 0);
+  await expect.poll(destroyed, { timeout: 5_000 }).toBeGreaterThanOrEqual(1);
   await page.waitForTimeout(300);
-  expect(await page.evaluate(() => (window as ProbeWindow).__probeDestroyed)).toBe(1);
+  expect(await destroyed()).toBe(1);
 });

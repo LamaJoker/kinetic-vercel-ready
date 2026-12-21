@@ -138,7 +138,10 @@ test.describe('Scan alimentaire (code-barres → Open Food Facts)', () => {
     await expect.poll(() => calls).toBe(2);
     await expect(notFound.first()).toBeVisible();
     // Le bouton redevient utilisable après l'échec (pas bloqué sur « … »).
-    await expect(sheet.getByRole('button', { name: 'Chercher', exact: true }).last()).toBeEnabled();
+    await expect(sheet.getByRole('button', { name: 'Chercher ce code-barres' })).toBeEnabled();
+    // Un seul bouton « Chercher » (l'onglet) : le bouton du code-barres a son propre nom,
+    // un lecteur d'écran ne les confond plus (et le sélecteur des tests non plus).
+    await expect(sheet.getByRole('button', { name: 'Chercher', exact: true })).toHaveCount(1);
 
     await field.fill('123');
     await field.press('Enter');

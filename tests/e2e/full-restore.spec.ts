@@ -5,7 +5,12 @@
  * sauvegardées doivent revenir à l'identique, et les pages principales les afficher.
  */
 import { test, expect, type Page } from '@playwright/test';
-import { clickDemoAndWaitForReload, DEMO_NOW, isIgnorablePageError } from './support/demo';
+import {
+  clickDemoAndWaitForReload,
+  DEMO_NOW,
+  isIgnorablePageError,
+  reloadedBy,
+} from './support/demo';
 
 const BASE = 'http://localhost:3000';
 
@@ -78,9 +83,13 @@ test.describe('Sauvegarde complète : export puis restauration sur un appareil n
     });
 
     // ── Appareil A : la démo, puis export JSON depuis Profil › Données.
+    // Horloge posée dès le premier chargement (comme sur B) : sinon une écriture datée du
+    // vrai jour (ex. remise à zéro quotidienne de Vitalité) pouvait précéder la démo.
+    const now = DEMO_NOW;
+    await page.clock.install({ time: now });
     await page.goto(`${BASE}/onboarding`);
     await waitForApp(page);
-    await clickDemoAndWaitForReload(page);
+    await clickDemoAndWaitForReload(page, { ownClock: true });
     await waitForApp(page);
     const before = await dumpKv(page);
     const sessionsBefore = sessionCount(before);
@@ -117,10 +126,9 @@ test.describe('Sauvegarde complète : export puis restauration sur un appareil n
     const sheet = other.locator('[x-show="showRestoreSheet"]');
     await expect(sheet).toBeVisible();
     await expect(sheet).toContainText('dans la sauvegarde');
-    await Promise.all([
-      other.waitForEvent('load', { timeout: 15_000 }),
+    await reloadedBy(other, () =>
       sheet.getByRole('button', { name: 'Restaurer la sauvegarde' }).click(),
-    ]);
+    );
     await waitForApp(other);
 
     const after = await dumpKv(other);
