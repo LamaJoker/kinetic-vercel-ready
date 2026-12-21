@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.78.0).
+> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.79.0).
 
 ## Livré de v9.28 à v9.37
 
@@ -218,6 +218,7 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
 - ✅ **v9.76.0 — Corriger une série en un geste** : dans l'historique, toucher une série ouvre sa feuille ; « Enregistrer » corrige la séance aussitôt (64 × 10 → 64 × 6), sans passer par « Modifier ». Correctif : la liste se met à jour sans recharger.
 - ✅ **v9.77.0 — Code et contenu mesurés à part** : mouvements de Mobilité, glossaire et consignes d'exécution dans des lots `data-…` avec leur propre budget (26,3 / 32 KiB) ; le budget du code repasse de 506,0 à 480,1 / 512 KiB. 5 méthodes jamais utilisées retirées.
 - ✅ **v9.78.0 — Démarrage plus rapide** : premier lancement direct sur l'accueil de bienvenue, feuille de style avant les scripts, pas de cascade au premier écran, message de démarrage lent avec « Recharger », écran de lancement natif gardé jusqu'à la première page (LCP mesuré 2,5 s → 1,6 s en 4G lente).
+- ✅ **v9.79.0 — Rien de caché en bas d'écran** : contrôle automatique de chaque page (320 et 390 px, zone de sécurité iPhone simulée, bandeau de séance, minuteur de repos) ; notifications et « Série supprimée » passent au-dessus du minuteur de repos ; Android bord-à-bord annoncé d'avance (SystemBars).
 
 ## À venir
 

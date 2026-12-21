@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.79.0',
+    date: '2026-12-21',
+    items: [
+      'Pendant le repos, les notifications ne cachent plus les boutons −15, +15 et Passer du minuteur.',
+      "« Série supprimée · Annuler » s'affiche au-dessus du minuteur de repos au lieu de le recouvrir.",
+      'Toutes les pages sont vérifiées sur petit écran : le dernier élément reste visible au-dessus de la barre du bas.',
+    ],
+  },
+  {
     version: '9.78.0',
     date: '2026-12-21',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "Dans Modèles, l'icône œil montre la prochaine séance : pour chaque exercice, la charge et les reps que le coach te proposera.",
       "La dernière fois est rappelée sous chaque exercice, pour savoir d'où part la progression.",
       "L'aperçu annonce aussi la prochaine semaine allégée : en cours, conseillée maintenant ou dans combien de semaines.",
-    ],
-  },
-  {
-    version: '9.74.0',
-    date: '2026-12-20',
-    items: [
-      'Import depuis Strong ou Hevy : les exercices connus (développé couché, tirage vertical…) sont rattachés à ceux de Kinetic.',
-      'Tes séances importées comptent donc tout de suite pour les muscles travaillés, les records et les conseils du coach.',
-      "Le rapport d'import dit d'où viennent les séances et combien d'exercices ont été reconnus.",
     ],
   },
 ];

@@ -492,6 +492,16 @@ body:has(.k-session-banner:not([style*='display: none'])) .k-toast-stack {
 body:has(.k-tabbar-dock[style*='display: none']) .k-toast-stack {
   bottom: calc(env(safe-area-inset-bottom) + 1rem);
 }
+/* Minuteur de repos affiché (Séances, capsule : bas = zone sûre + 5rem, hauteur 7rem) :
+   notifications et « Série supprimée · Annuler » passent au-dessus de lui, sinon elles
+   masquent ses boutons −15 / +15 / Passer. */
+body:has(.k-rest-capsule:not([style*='display: none'])) .k-toast-stack {
+  bottom: calc(env(safe-area-inset-bottom) + 12.5rem);
+  transform: none;
+}
+body:has(.k-rest-capsule:not([style*='display: none'])) .k-undo-bar {
+  bottom: calc(env(safe-area-inset-bottom) + 12.5rem);
+}
 
 @media (prefers-reduced-motion: reduce) {
   .k-topbar-title,

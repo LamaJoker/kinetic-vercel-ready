@@ -58,4 +58,10 @@ describe('écran de lancement natif', () => {
     const splash = capacitorConfig.plugins?.['SplashScreen'] as { launchShowDuration: number };
     expect(splash.launchShowDuration).toBeGreaterThanOrEqual(3000);
   });
+
+  it('Android bord-à-bord : viewport-fit=cover annoncé d’avance, comme dans index.html', () => {
+    const bars = capacitorConfig.plugins?.['SystemBars'] as { initialViewportFitValueHint: string };
+    expect(bars.initialViewportFitValueHint).toBe('cover');
+    expect(web('index.html')).toMatch(/<meta name="viewport" content="[^"]*viewport-fit=cover/);
+  });
 });

@@ -51,6 +51,12 @@ const config: CapacitorConfig = {
       androidScaleType: 'CENTER_CROP',
       showSpinner: false,
     },
+    SystemBars: {
+      // Android bord-à-bord : la page déclare viewport-fit=cover (index.html). L'indiquer
+      // d'avance évite qu'au lancement la WebView soit d'abord décalée des barres système,
+      // puis recalée une fois la balise lue (saut de mise en page).
+      initialViewportFitValueHint: 'cover',
+    },
     StatusBar: {
       style: 'DARK',
       backgroundColor: '#0B0E1A',

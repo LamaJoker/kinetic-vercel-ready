@@ -5,7 +5,7 @@
   <section
     x-show="fullscreenRest && restRemainingSec() > 0 && !gymOn()"
     :class="fullscreenRest ? '' : 'pointer-events-none'"
-    class="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+5rem)] z-[60] mx-auto max-w-md k-toast rounded-[28px] overflow-hidden"
+    class="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+5rem)] z-[60] mx-auto max-w-md k-toast rounded-[28px] overflow-hidden k-rest-capsule"
     role="timer"
     aria-live="off"
     aria-label="Minuteur de repos"
