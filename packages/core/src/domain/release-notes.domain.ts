@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.82.0',
+    date: '2026-12-21',
+    items: [
+      "Mobilité : chaque mouvement, routine et test indique s'il a été relu par un professionnel de santé, avec son nom, sa profession et la date.",
+      "Si un texte change après sa relecture, il repasse en attente : Kinetic ne présente jamais comme validé un contenu qui ne l'est pas.",
+      'Une fiche de relecture des 80 éléments est prête pour un kinésithérapeute : choix, consignes, dose et contre-indications de chaque mouvement.',
+    ],
+  },
+  {
     version: '9.81.0',
     date: '2026-12-21',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "Démarrage plus rapide : le premier écran s'affiche environ deux fois plus tôt sur une connexion lente.",
       "Si le chargement traîne, un message l'indique avec un bouton « Recharger », au lieu d'un écran vide.",
       "Sur téléphone, le logo reste affiché jusqu'à ce que la première page soit prête : plus d'écran vide entre les deux.",
-    ],
-  },
-  {
-    version: '9.77.0',
-    date: '2026-12-21',
-    items: [
-      "Rien ne change à l'écran : cette version range mieux l'application pour la garder rapide.",
-      'Les textes (Mobilité, glossaire, consignes) sont séparés du code et suivis à part, pour repérer plus tôt toute dérive de poids.',
-      'Un peu de code qui ne servait plus a été retiré.',
     ],
   },
 ];

@@ -139,6 +139,8 @@ export * from './domain/friends-week.domain.js';
 export * from './domain/mobility.domain.js';
 export * from './domain/mobility-library.domain.js';
 export * from './domain/mobility-tests.domain.js';
+export * from './domain/mobility-review.domain.js';
+export * from './domain/mobility-review-sheet.js';
 export * from './domain/inclinometer.domain.js';
 export * from './domain/health-import.domain.js';
 export * from './domain/hc-import.domain.js';

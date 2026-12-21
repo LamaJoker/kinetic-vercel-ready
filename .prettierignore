@@ -6,3 +6,6 @@ apps/web/ios/
 apps/web/public/sw.js
 pnpm-lock.yaml
 packages/adapter-web/src/supabase/database.types.ts
+
+# Fiche générée (pnpm mobility:review-sheet) : comparée octet par octet par les tests.
+docs/mobilite-relecture/fiche-relecture.*

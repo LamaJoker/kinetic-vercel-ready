@@ -489,6 +489,7 @@ export const LAZY_CORE_COMPANIONS: Record<string, string> = {
   'domain/load-progression.domain': 'domain/exercise-target.domain',
   // tests d'amplitude suivis, programmes sur plusieurs semaines, minutes par muscle
   'domain/mobility-tests.domain': 'domain/mobility.domain',
+  'domain/mobility-review.domain': 'domain/mobility.domain', // relectures professionnelles
   'domain/inclinometer.domain': 'domain/mobility.domain', // mesure d'angle au téléphone
   // muscle principal / secondaires (Mes exercices), rubriques du choix d'exercice (Séances)
   'domain/exercise-muscles.domain': 'domain/muscle-map.domain',

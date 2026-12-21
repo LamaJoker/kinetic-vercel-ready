@@ -238,6 +238,7 @@
             <template x-for="t in g.items" :key="t"><li x-text="t"></li></template>
           </ul>
         </template>
+        <p class="mt-2 text-xs text-gray-500" x-text="safetyReviewLine()"></p>
       </div>
     </div>
   </section>
@@ -627,6 +628,7 @@
 
   <!-- Sources de la routine ou du mouvement -->
   <section x-show="hasSources()" style="display: none" aria-label="Sources">
+    <p class="mb-1 text-xs text-gray-500" x-text="reviewLine()"></p>
     <button
       type="button"
       class="k-link text-sm"

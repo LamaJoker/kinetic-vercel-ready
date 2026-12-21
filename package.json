@@ -37,6 +37,7 @@
     "supabase:gen-types": "supabase gen types typescript --project-id $SUPABASE_PROJECT_ID --schema public > packages/adapter-web/src/database.types.ts",
     "prepare": "husky",
     "size": "pnpm build && node scripts/check-bundle-size.mjs",
+    "mobility:review-sheet": "pnpm -C packages/core build && node scripts/mobility-review-sheet.mjs",
     "size:why": "KINETIC_BUNDLE_WHY=1 pnpm build && node scripts/bundle-why.mjs"
   },
   "engines": {

@@ -32,6 +32,7 @@ import {
   MOBILITY_DRILLS,
   MOBILITY_EQUIPMENT_LABELS,
   MOBILITY_EVIDENCE_LABELS,
+  mobilityReviewLine,
   MOBILITY_GOALS,
   MOBILITY_JOINT_LABELS,
   MOBILITY_LEVEL_LABELS,
@@ -1586,6 +1587,18 @@ export function mobilityPage() {
 
     reminder(): string {
       return this.routine?.reminder ?? '';
+    },
+
+    /** Relecture professionnelle de l'élément affiché (jamais « validé » sans relecture). */
+    reviewLine(): string {
+      if (this.view === 'drill')
+        return this.drill ? mobilityReviewLine('mouvement', this.drill.id) : '';
+      if (this.view === 'test') return this.test ? mobilityReviewLine('test', this.test.id) : '';
+      return this.routine ? mobilityReviewLine('routine', this.routine.id) : '';
+    },
+
+    safetyReviewLine(): string {
+      return mobilityReviewLine('general', 'securite');
     },
 
     hasSources(): boolean {

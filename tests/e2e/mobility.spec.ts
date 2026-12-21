@@ -83,6 +83,8 @@ test.describe('Récup › Mobilité', () => {
     await rules.click();
     await expect(rules).toHaveAttribute('aria-expanded', 'true');
     await expect(safety.getByText('Pas de rebond en fin d’amplitude.')).toBeVisible();
+    // Relecture professionnelle : jamais présenté comme validé tant que personne n'a relu.
+    await expect(safety.getByText('Pas encore relu par un professionnel de santé.')).toBeVisible();
 
     // Filtres : objectif dans l'adresse.
     const filters = page.getByRole('group', { name: 'Objectif' });
@@ -115,6 +117,11 @@ test.describe('Récup › Mobilité', () => {
       page.getByRole('heading', { level: 1, name: 'Balancement de jambe latéral' }),
     ).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: 'Consignes' })).toBeVisible();
+    await expect(
+      page
+        .getByRole('region', { name: 'Sources' })
+        .getByText('Pas encore relu par un professionnel de santé.'),
+    ).toBeVisible();
     // « Retour » : la fiche de la routine (en reculant dans l'historique), puis la liste.
     await page.getByRole('button', { name: 'Retour' }).click();
     await page.waitForURL(`${BASE}/mobilite?routine=echauffer-squat`);
