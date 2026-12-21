@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildMacroBars, ringDash } from '../../apps/web/src/stores/nutrition.js';
+import { buildMacroBars } from '../../apps/web/src/stores/nutrition.js';
 
 const targets = { proteinG: 170, carbsG: 282, fatG: 78 };
 
@@ -27,13 +27,5 @@ describe('barres de macros', () => {
   it('sans plan : barres vides, sans division par zéro', () => {
     const bars = buildMacroBars({ proteinG: 50, carbsG: 50, fatG: 50 }, null);
     expect(bars.every((b) => b.pct === 0 && !b.over)).toBe(true);
-  });
-});
-
-describe('anneau des calories', () => {
-  it('remplit proportionnellement et plafonne', () => {
-    expect(ringDash(1254, 2508, 188)).toBe('94.0 188');
-    expect(ringDash(5000, 2508, 188)).toBe('188.0 188');
-    expect(ringDash(100, 0, 188)).toBe('0.0 188');
   });
 });

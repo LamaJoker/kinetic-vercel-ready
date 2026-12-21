@@ -365,7 +365,7 @@ describe('« Ajouter une séance passée »', () => {
     expect(page.editingIsNew).toBe(true);
     expect(['old', 'typo', 'now']).not.toContain(draft.id); // identifiant neuf
     // Visible en tête de l'historique, pas encore enregistré.
-    expect(page.visibleSessions()[0]!.id).toBe(draft.id);
+    expect(page.historySections()[0]!.sessions[0]!.id).toBe(draft.id);
     expect(page.sessions).toHaveLength(2);
     // Charge de la dernière fois AVANT le 5 novembre (séance du 3 : 60 kg).
     expect(draft.entries[0]!.sets.map((s) => [s.weightKg, s.reps])).toEqual([
@@ -415,7 +415,11 @@ describe('« Ajouter une séance passée »', () => {
     page.openPastSession();
     page.createPastSession();
     page.cancelEditSession();
-    expect(page.visibleSessions().map((s) => s.id)).toEqual([id, 'typo', 'old']);
+    expect(page.historySections().flatMap((g) => g.sessions.map((s) => s.id))).toEqual([
+      id,
+      'typo',
+      'old',
+    ]);
     expect(page.expandedSessionId).toBeNull();
   });
 

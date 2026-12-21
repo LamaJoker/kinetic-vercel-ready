@@ -62,7 +62,6 @@ export interface HistorySlice {
   historyFiltered(this: SeancesPage): WorkoutSession[];
   _historySections(this: SeancesPage): HistorySection[];
   historySections(this: SeancesPage): HistorySection[];
-  visibleSessions(this: SeancesPage): WorkoutSession[];
   historyHasMore(this: SeancesPage): boolean;
   showMoreHistory(this: SeancesPage): void;
   sessionTypeLabel(this: SeancesPage, session: WorkoutSession): string;
@@ -338,13 +337,6 @@ export function historySlice(records: DerivedCache): HistorySlice {
             ]
           : shown;
       });
-    },
-
-    /** Séances de l'historique (filtre appliqué), séance passée en saisie en tête. */
-    visibleSessions(): WorkoutSession[] {
-      const list = this.historyFiltered();
-      const draft = this.editingIsNew ? this.editingSession : null;
-      return draft ? [draft, ...list] : list;
     },
 
     historyHasMore(): boolean {

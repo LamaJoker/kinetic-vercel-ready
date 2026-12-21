@@ -80,11 +80,6 @@ export function buildMacroBars(
   });
 }
 
-export function ringDash(value: number, target: number, circumference: number): string {
-  const ratio = target > 0 ? Math.max(0, Math.min(1, value / target)) : 0;
-  return `${(ratio * circumference).toFixed(1)} ${circumference}`;
-}
-
 const KEY_PLAN = STORAGE_KEYS.NUTRITION_PLAN;
 const KEY_LOG = (date: string) => STORAGE_KEYS.NUTRITION_LOG(date);
 const KEY_UNLOGGABLE = STORAGE_KEYS.NUTRITION_UNLOGGABLE;
@@ -162,12 +157,6 @@ export function nutritionStore() {
      */
     get macroBars(): MacroBar[] {
       return buildMacroBars(this.consumed, this.plan?.macros ?? null);
-    },
-
-    /** Anneau des calories : `stroke-dasharray` de l'arc rempli (circonférence 188). */
-    get kcalDash(): string {
-      const target = this.plan?.macros?.kcal ?? 0;
-      return ringDash(this.consumed.kcal, target, 188);
     },
 
     get remaining() {

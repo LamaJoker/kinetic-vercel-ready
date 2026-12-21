@@ -104,8 +104,8 @@ const ids = (list: readonly { id: string }[]) => list.map((s) => s.id);
 describe('historique complet', () => {
   it('toutes les séances, plus récentes d’abord, par mois ; rendu progressif', () => {
     const p = makePage(70);
-    expect(p.visibleSessions()).toHaveLength(70); // plus de limite à 5
-    expect(p.visibleSessions()[0]!.id).toBe('s69');
+    expect(p.historyFiltered()).toHaveLength(70); // plus de limite à 5
+    expect(p.historyFiltered()[0]!.id).toBe('s69');
     const sections = p.historySections();
     expect(sections[0]).toMatchObject({ key: '2026-11', label: 'Novembre 2026' });
     expect(sections[0]!.meta).toMatch(/^· \d+ séances$/);
@@ -132,7 +132,7 @@ describe('historique complet', () => {
     p.setHistoryFilter('t:legs');
     expect(p.historyFilterPressed('t:legs')).toBe('true');
     expect(ids(p.historyFiltered())).toEqual(['s7', 's4', 's1']);
-    expect(ids(p.visibleSessions())).toEqual(['s7', 's4', 's1']);
+    expect(ids(p.historySections().flatMap((g) => g.sessions))).toEqual(['s7', 's4', 's1']);
     expect(JSON.parse(ls.get(STORAGE_KEYS.HISTORY_PREFS)!)).toEqual({
       filter: 't:legs',
       group: 'date',
@@ -233,7 +233,7 @@ describe('historique complet', () => {
     p.createPastSession();
     const [first] = p.historySections();
     expect(first).toMatchObject({ key: 'draft', meta: '· À enregistrer' });
-    expect(p.visibleSessions()[0]!.id).toBe(p.editingSession!.id);
+    expect(first!.sessions[0]!.id).toBe(p.editingSession!.id);
   });
 
   it('séance passée à une date ancienne : enregistrée, rangée avec son modèle et montrée', async () => {

@@ -399,45 +399,6 @@ describe('authStore', () => {
     });
   });
 
-  describe('initials', () => {
-    it('returns initials from full_name', () => {
-      store.user = { id: 'u1', email: null, full_name: 'Alice Martin', avatar_url: null };
-      expect(store.initials).toBe('AM');
-    });
-
-    it('returns first letter of single name', () => {
-      store.user = { id: 'u1', email: null, full_name: 'Alice', avatar_url: null };
-      expect(store.initials).toBe('A');
-    });
-
-    it('falls back to email when full_name is null, using local-part + domain initial', () => {
-      // split on '@': ['bob', 'test.com'] → first chars → 'BT'
-      store.user = { id: 'u1', email: 'bob@test.com', full_name: null, avatar_url: null };
-      expect(store.initials).toBe('BT');
-    });
-
-    it('returns ? when user is null', () => {
-      store.user = null;
-      expect(store.initials).toBe('?');
-    });
-
-    it('truncates to 2 characters max', () => {
-      store.user = {
-        id: 'u1',
-        email: null,
-        full_name: 'Alice Bob Charlie',
-        avatar_url: null,
-      };
-      expect(store.initials).toHaveLength(2);
-    });
-
-    it('returns "?" when full_name is empty string and produces no initials (covers line 231 || "?" fallback)', () => {
-      // '' split on /\s+|@/ → [''] → filter(Boolean) → [] → join → '' → '' || '?' → '?'
-      store.user = { id: 'u1', email: null, full_name: '', avatar_url: null };
-      expect(store.initials).toBe('?');
-    });
-  });
-
   // ── _diagCallbackUrl ────────────────────────────────────────────────────
 
   describe('_diagCallbackUrl', () => {

@@ -455,18 +455,5 @@ export function authStore() {
     get showAvatarIcon(): boolean {
       return this.avatarText === '';
     },
-
-    get initials(): string {
-      const name = this.user?.full_name ?? this.user?.email ?? '?';
-      return (
-        name
-          .split(/\s+|@/)
-          .filter(Boolean)
-          .map((n) => n[0] ?? '')
-          .join('')
-          .toUpperCase()
-          .slice(0, 2) || '?'
-      );
-    },
   };
 }

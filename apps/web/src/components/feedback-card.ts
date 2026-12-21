@@ -13,7 +13,6 @@ import {
   FEEDBACK_KINDS,
   feedbackIssueUrl,
   feedbackMessage,
-  topScreens,
   usageSummary,
   type FeedbackInput,
   type FeedbackKind,
@@ -75,13 +74,6 @@ export function feedbackCard() {
         : this.kind === 'idea'
           ? 'Ce qui te manque, ce qui serait plus simple…'
           : 'Ton message';
-    },
-
-    /** Écrans les plus ouverts, pour l'aperçu (« /seances : 42 »). */
-    get topLines(): string[] {
-      return topScreens(this.usageOn ? readUsage() : null, 5).map(
-        (t) => `${t.screen} : ${t.count}`,
-      );
     },
 
     openSheet(): void {
