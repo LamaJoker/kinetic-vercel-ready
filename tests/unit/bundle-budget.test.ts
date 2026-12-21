@@ -2,8 +2,14 @@ import ts from 'typescript';
 import { describe, it, expect } from 'vitest';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { initialJsFiles, BUDGETS, largestJs } from '../../scripts/check-bundle-size.mjs';
+import {
+  initialJsFiles,
+  BUDGETS,
+  largestJs,
+  isContentChunk,
+} from '../../scripts/check-bundle-size.mjs';
 import viteConfig, {
+  CONTENT_CORE_CHUNKS,
   LAZY_CORE_COMPANIONS,
   LAZY_CORE_MODULES,
   LAZY_TRAINING_MODULES,
@@ -238,5 +244,44 @@ describe('pas de nouveau lot partagé cité par main (JS initial)', () => {
       });
       expect(importers, lib).toEqual([owner]);
     }
+  });
+});
+
+describe('contenu rédigé : lots `data-…` mesurés à part du code (v9.77.0)', () => {
+  const output = (
+    viteConfig as { build: { rollupOptions: { output: { manualChunks(id: string): unknown } } } }
+  ).build.rollupOptions.output;
+  const chunkOf = (rel: string) =>
+    output.manualChunks(resolve(__dirname, '../../packages/core/src', rel));
+
+  it('reconnaît un lot de contenu à son nom, pas un lot de code', () => {
+    expect(isContentChunk('static/chunks/data-mobility-Cu_h6Ouf.js')).toBe(true);
+    expect(isContentChunk('static/chunks/data-exercise-cues-o5vfL--O.js')).toBe(true);
+    expect(isContentChunk('static/chunks/core-mobility-BPTm8Tjp.js')).toBe(false);
+    expect(isContentChunk('static/chunks/lib-data-safety-AbCdEf12.js')).toBe(false);
+    expect(isContentChunk('static/chunks/data-mobility-Cu_h6Ouf.css')).toBe(false);
+  });
+
+  it('budget du contenu séparé, plus petit que celui du code', () => {
+    const b = BUDGETS as Record<string, number>;
+    expect(b['contentJsGzip']).toBeGreaterThan(0);
+    expect(b['contentJsGzip']).toBeLessThan(b['totalJsGzip']!);
+  });
+
+  it('chaque module de contenu existe, part dans son lot data-…, sans appel au chargement', () => {
+    for (const [m, chunk] of Object.entries(CONTENT_CORE_CHUNKS)) {
+      const file = resolve(__dirname, `../../packages/core/src/${m}.ts`);
+      expect(existsSync(file), m).toBe(true);
+      expect(chunk, m).toMatch(/^data-[a-z0-9-]+$/);
+      expect(chunkOf(`${m}.ts`), m).toBe(chunk);
+      expect(LAZY_CORE_COMPANIONS[m], m).toBeUndefined();
+      expect(moduleLevelCalls(readFileSync(file, 'utf8')), m).toEqual([]);
+    }
+  });
+
+  it('Mobilité : contenu dans data-mobility, logique toujours dans core-mobility', () => {
+    expect(chunkOf('domain/mobility-library.domain.ts')).toBe('data-mobility');
+    expect(chunkOf('domain/mobility.domain.ts')).toBe('core-mobility');
+    expect(chunkOf('domain/mobility-tests.domain.ts')).toBe('core-mobility');
   });
 });

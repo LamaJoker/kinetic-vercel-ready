@@ -453,8 +453,6 @@ export const LAZY_CORE_COMPANIONS: Record<string, string> = {
   'domain/used-loads.domain': 'domain/plateau.domain',
   // montée en charge (charge proposée, « Pourquoi ce poids ? ») — avec les objectifs (Séances)
   'domain/load-progression.domain': 'domain/exercise-target.domain',
-  // contenu de Mobilité (mouvements, routines, tests, sources) — avec sa logique
-  'domain/mobility-library.domain': 'domain/mobility.domain',
   // tests d'amplitude suivis, programmes sur plusieurs semaines, minutes par muscle
   'domain/mobility-tests.domain': 'domain/mobility.domain',
   'domain/inclinometer.domain': 'domain/mobility.domain', // mesure d'angle au téléphone
@@ -466,6 +464,19 @@ export const LAZY_CORE_COMPANIONS: Record<string, string> = {
   'domain/hc-import.domain': 'domain/health-import.domain',
   // API Personal Garmin (réponses → charge commune) — avec l'import Santé commun
   'domain/garmin-import.domain': 'domain/health-import.domain',
+};
+/**
+ * Contenu rédigé (textes, listes, fiches) : un lot `data-…` à part, toujours à la demande.
+ * Ces lots sont mesurés par leur propre budget (scripts/check-bundle-size.mjs, « Contenu »),
+ * pas par celui du code : ajouter une routine ou un terme ne doit pas masquer une dérive du
+ * code, ni l'inverse. Seuls des modules faits presque entièrement de littéraux vont ici
+ * (une ou deux fonctions de recherche tolérées) ; jamais un module du démarrage.
+ */
+export const CONTENT_CORE_CHUNKS: Record<string, string> = {
+  // mouvements, routines, tests d'amplitude, sources (Récup › Mobilité)
+  'domain/mobility-library.domain': 'data-mobility',
+  'domain/glossary.domain': 'data-glossary', // termes du glossaire et des bulles ⓘ
+  'domain/exercise-cues.domain': 'data-exercise-cues', // consignes d'exécution (Séances)
 };
 
 /** Modules de lib/ importés au démarrage ET par un lot à la demande (voir manualChunks). */
@@ -598,6 +609,8 @@ export default defineConfig({
           // Domain layer (packages/core) — pure logic, peut être caché agressivement
           // Sauf les données et la logique propres à des écrans rares (LAZY_CORE_MODULES).
           if (id.includes('packages/core/')) {
+            const content = Object.keys(CONTENT_CORE_CHUNKS).find((m) => id.includes(m));
+            if (content) return CONTENT_CORE_CHUNKS[content];
             const companion = Object.keys(LAZY_CORE_COMPANIONS).find((m) => id.includes(m));
             const lazy = companion
               ? LAZY_CORE_COMPANIONS[companion]

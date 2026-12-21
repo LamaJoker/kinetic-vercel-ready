@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.77.0',
+    date: '2026-12-21',
+    items: [
+      "Rien ne change à l'écran : cette version range mieux l'application pour la garder rapide.",
+      'Les textes (Mobilité, glossaire, consignes) sont séparés du code et suivis à part, pour repérer plus tôt toute dérive de poids.',
+      'Un peu de code qui ne servait plus a été retiré.',
+    ],
+  },
+  {
     version: '9.76.0',
     date: '2026-12-20',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "Séance démarrée : si tu touches déjà un bouton, l'écran ne te ramène plus de force sur le titre.",
       "L'app est un peu plus légère : seules les nouveautés des dernières versions sont embarquées.",
       'Contrôles automatiques plus fiables avant chaque version (hors connexion, objectifs de séance).',
-    ],
-  },
-  {
-    version: '9.72.0',
-    date: '2026-12-19',
-    items: [
-      "Sur iPhone, Kinetic ajouté à l'écran d'accueil : connecte-toi avec le code reçu par mail, sans passer par Safari.",
-      "Bannière « Installer Kinetic » aussi sur iPad et dans Chrome ou Firefox sur iPhone, avec le conseil d'ouvrir Safari si besoin.",
-      "Profil sur iPhone (site) : un encadré Rappels explique ce que le site peut faire et comment l'ouvrir d'un geste.",
     ],
   },
 ];

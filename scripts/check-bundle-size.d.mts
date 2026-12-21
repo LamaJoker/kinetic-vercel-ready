@@ -5,6 +5,7 @@
 export declare const BUDGETS: Readonly<Record<string, number>>;
 export declare function initialJsFiles(indexHtml: string): string[];
 export declare function compilerLeftovers(relPaths: string[]): string[];
+export declare function isContentChunk(rel: string): boolean;
 export declare function largestJs<
   T extends { rel: string; gz: number; raw: number; initial: boolean },
 >(entries: readonly T[], n?: number): T[];

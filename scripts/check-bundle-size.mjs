@@ -270,8 +270,23 @@ export const BUDGETS = {
   // (dépassement réel : 126,2 KiB) : « Bilan des conseils » de Récupération › Lecture croisée,
   // case « Joindre le bilan du coach » du retour (Profil), reconnexion avant suppression.
   totalTemplatesGzip: 127 * 1024,
+  // Contenu rédigé (lots `data-…`, voir CONTENT_CORE_CHUNKS dans vite.config.ts) : mouvements
+  // et routines de Mobilité, glossaire, consignes d'exécution. Sorti du « Total JS » en
+  // décembre 2026 (v9.77.0, accord explicite de l'utilisateur) pour que ce budget ne mesure
+  // plus que du code : 26,3 KiB mesurés au découpage (code : 506,0 → 480,1 KiB). Marge pour
+  // de nouvelles routines ou fiches. Toujours à la demande (vérifié ci-dessous : un lot de
+  // contenu dans le JS initial fait échouer l'audit).
+  contentJsGzip: 32 * 1024,
   totalCssGzip: 30 * 1024, // 30 KiB gzip pour tout le CSS
 };
+
+/**
+ * Lot de contenu rédigé (`static/chunks/data-<nom>-<hash>.js`), mesuré à part du code.
+ * @param {string} rel chemin relatif à dist
+ */
+export function isContentChunk(rel) {
+  return /(^|\/)data-[a-z0-9-]+-[\w-]{8}\.js$/.test(rel);
+}
 
 /**
  * Fichiers JS du chargement initial, d'après dist/index.html : script(s) module
@@ -363,6 +378,7 @@ function main() {
   const initial = new Set(initialJsFiles(readFileSync(join(DIST, 'index.html'), 'utf8')));
   let totalSize = 0;
   let totalJsGzip = 0;
+  let contentJsGzip = 0;
   let initialJsGzip = 0;
   let totalTemplatesGzip = 0;
   let totalCssGzip = 0;
@@ -398,7 +414,15 @@ function main() {
 
     if (f.endsWith('.js')) {
       jsEntries.push({ rel, gz, raw: st.size, initial: initial.has(rel) });
-      totalJsGzip += gz;
+      if (isContentChunk(rel)) {
+        contentJsGzip += gz;
+        if (initial.has(rel)) {
+          console.error(
+            `    ${PALETTE.err}✗ Contenu chargé au démarrage : ${rel} (doit rester à la demande)${PALETTE.reset}`,
+          );
+          allOk = false;
+        }
+      } else totalJsGzip += gz;
       if (initial.has(rel)) initialJsGzip += gz;
       if (st.size > BUDGETS.singleJsRaw) {
         console.error(
@@ -445,7 +469,8 @@ function main() {
   console.log('');
   allOk = check('Total dist', totalSize, BUDGETS.totalDist) && allOk;
   allOk = check('JS initial gzip', initialJsGzip, BUDGETS.initialJsGzip) && allOk;
-  allOk = check('Total JS gzip', totalJsGzip, BUDGETS.totalJsGzip) && allOk;
+  allOk = check('Total JS gzip (code)', totalJsGzip, BUDGETS.totalJsGzip) && allOk;
+  allOk = check('Contenu gzip (data-…)', contentJsGzip, BUDGETS.contentJsGzip) && allOk;
   allOk = check('Gabarits de pages gzip', totalTemplatesGzip, BUDGETS.totalTemplatesGzip) && allOk;
   allOk = check('Total CSS gzip', totalCssGzip, BUDGETS.totalCssGzip) && allOk;
 
