@@ -113,7 +113,13 @@ try {
 import { getDeps } from './deps';
 
 import { initRouter, navigate, preloadRoute } from './router';
-import { isBodyTab, isNutritionTab, isRecupTab } from './lib/nav-motion';
+import {
+  isBodyTab,
+  isNutritionTab,
+  isRecupTab,
+  isTrainingTab,
+  isProfileTab,
+} from './lib/nav-motion';
 import { scheduleStreakReminder } from './lib/streak-reminder';
 import { Capacitor } from '@capacitor/core';
 import { syncWeeklyRecap, syncSessionReminder, syncBackupReminder } from './lib/reminders';
@@ -224,15 +230,21 @@ Alpine.data('navShell', () => ({
   isRecupPage(this: { currentPath: string }) {
     return isRecupTab(this.currentPath);
   },
+  isTrainingPage(this: { currentPath: string }) {
+    return isTrainingTab(this.currentPath);
+  },
+  isProfilePage(this: { currentPath: string }) {
+    return isProfileTab(this.currentPath);
+  },
   /** Rang de l'onglet actif (0 à 5), ou -1 hors des six onglets. */
   tabIndex(this: { currentPath: string }) {
     const p = this.currentPath;
     if (p === '/') return 0;
-    if (p === '/seances') return 1;
+    if (isTrainingTab(p)) return 1;
     if (isNutritionTab(p)) return 2;
     if (isBodyTab(p)) return 3;
     if (isRecupTab(p)) return 4;
-    if (p === '/profile') return 5;
+    if (isProfileTab(p)) return 5;
     return -1;
   },
   /** Pastille active de la barre d'onglets : glisse sous l'onglet courant

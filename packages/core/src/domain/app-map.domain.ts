@@ -43,7 +43,7 @@ export const APP_MAP: readonly AppSection[] = [
         title: 'Programmes',
         hint: 'Programmes complets : 5/3/1, Push Pull Legs, débutant…',
         href: '/programs',
-        where: 'Profil › Explorer',
+        where: 'Séances › Programmes',
         keywords: ['programme', 'plan', 'ppl', '531', 'gzclp', 'full body', 'split'],
       },
       {
@@ -67,7 +67,7 @@ export const APP_MAP: readonly AppSection[] = [
         title: 'Progression',
         hint: 'Courbes de force et de volume, carte des muscles, objectifs',
         href: '/progression',
-        where: 'Accueil',
+        where: 'Séances › Progression',
         keywords: ['courbe', 'force', 'volume', 'muscles', 'objectif', 'graphique', 'evolution'],
       },
       {
@@ -75,7 +75,7 @@ export const APP_MAP: readonly AppSection[] = [
         title: 'Records',
         hint: 'Tes meilleures charges et répétitions',
         href: '/records',
-        where: 'Accueil',
+        where: 'Séances › Records',
         keywords: ['record', 'pr', 'max', 'meilleure'],
       },
       {
@@ -107,7 +107,7 @@ export const APP_MAP: readonly AppSection[] = [
         title: 'Outils de calcul',
         hint: '1RM, table de pourcentages, table RPE',
         href: '/outils',
-        where: 'Accueil',
+        where: 'Séances › Outils',
         keywords: ['1rm', 'calcul', 'pourcentage', 'rpe', 'calculatrice', 'outil'],
       },
     ],

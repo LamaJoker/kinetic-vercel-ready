@@ -1,0 +1,63 @@
+/**
+ * tests/e2e/back-keeps-place.spec.ts — on ne perd ni sa place ni son repère.
+ *
+ * Avant : ouvrir une page depuis le bas du profil puis revenir ramenait tout en haut, et
+ * aucun onglet n'était allumé sur Records, Programmes, Amis… Joué aussi sur WebKit.
+ */
+import { test, expect, type Page } from '@playwright/test';
+import { clickDemoAndWaitForReload } from './support/demo';
+
+const BASE = 'http://localhost:3000';
+
+test.describe.configure({ timeout: 90_000 });
+
+const top = (page: Page): Promise<number> => page.evaluate(() => Math.round(window.scrollY));
+const tabs = (page: Page) => page.getByRole('navigation', { name: 'Navigation principale' });
+
+test('retour : la page rouvre à la même hauteur, une page neuve commence en haut', async ({
+  page,
+}) => {
+  await page.goto(`${BASE}/onboarding`);
+  await clickDemoAndWaitForReload(page);
+  await page.goto(`${BASE}/profile`);
+  const link = page.locator('#app-outlet a[href="/glossaire"]').first();
+  await expect(link).toBeVisible();
+  await page.waitForTimeout(800); // cartes du profil chargées
+  await link.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  const before = await top(page);
+  expect(before).toBeGreaterThan(200);
+
+  await link.click();
+  await expect(page.getByRole('heading', { name: 'Glossaire', level: 1 })).toBeVisible();
+  await expect.poll(() => top(page)).toBe(0);
+
+  await page.locator('#app-outlet a.k-back').first().click();
+  await expect(page).toHaveURL(`${BASE}/profile`);
+  await expect(link).toBeInViewport();
+  await page.waitForTimeout(1200); // la hauteur tient une fois la page posée
+  expect(Math.abs((await top(page)) - before)).toBeLessThanOrEqual(2);
+
+  // Rouvrir l'onglet depuis la barre : en haut, comme toute page neuve.
+  await tabs(page).getByRole('link', { name: 'Accueil' }).click();
+  await expect(page).toHaveURL(`${BASE}/`);
+  await expect.poll(() => top(page)).toBe(0);
+});
+
+test('Séances mène à tout l’entraînement, onglet toujours allumé', async ({ page }) => {
+  await page.goto(`${BASE}/onboarding`);
+  await clickDemoAndWaitForReload(page);
+  await page.goto(`${BASE}/seances`);
+  const links = page.getByRole('navigation', { name: 'Entraînement' });
+  for (const [name, path] of [
+    ['Programmes', '/programs'],
+    ['Progression', '/progression'],
+    ['Records', '/records'],
+    ['Outils de calcul', '/outils'],
+  ] as const) {
+    await links.getByRole('link', { name }).click();
+    await expect(page).toHaveURL(`${BASE}${path}`);
+    await expect(tabs(page).locator('[aria-current="page"]')).toHaveText('Séances');
+    await page.locator('#app-outlet a.k-back').first().click();
+    await expect(page).toHaveURL(`${BASE}/seances`);
+  }
+});

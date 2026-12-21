@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.87.0',
+    date: '2026-12-21',
+    items: [
+      "Retour : la page se rouvre là où tu l'avais laissée, au lieu de repartir tout en haut.",
+      "Barre du bas : l'onglet reste allumé sur toutes ses pages. Records ou Programmes sont dans Séances, Amis ou Succès dans Profil.",
+      "Séances : Programmes, Progression, Records et Outils s'ouvrent directement depuis l'onglet.",
+    ],
+  },
+  {
     version: '9.86.0',
     date: '2026-12-21',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "Séances et Progression s'ouvrent sans à-coup : l'historique et les onglets ne préparent plus en cachette ce que tu n'as pas ouvert.",
       "« + Mesures » amène toujours le premier champ à l'écran, même tapé dès l'arrivée sur la page.",
       'Une page ouverte ne revient plus en haut toute seule si tu as déjà commencé à la faire défiler.',
-    ],
-  },
-  {
-    version: '9.82.0',
-    date: '2026-12-21',
-    items: [
-      "Mobilité : chaque mouvement, routine et test indique s'il a été relu par un professionnel de santé, avec son nom, sa profession et la date.",
-      "Si un texte change après sa relecture, il repasse en attente : Kinetic ne présente jamais comme validé un contenu qui ne l'est pas.",
-      'Une fiche de relecture des 80 éléments est prête pour un kinésithérapeute : choix, consignes, dose et contre-indications de chaque mouvement.',
     ],
   },
 ];

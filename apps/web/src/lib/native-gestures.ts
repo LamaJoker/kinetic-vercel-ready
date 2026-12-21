@@ -43,6 +43,7 @@ import {
   prefersReducedMotion,
   pathAt,
   getSnapshot,
+  scrollAt,
   enableSnapshots,
   PAGE_SWAP_EVENT,
 } from './nav-motion';
@@ -214,6 +215,8 @@ function mountSwipeLayers(): SwipeLayers {
   const snap = prev ? getSnapshot(prev) : undefined;
   const page = snap ? inertClone(snap) : document.createElement('div');
   page.classList.add('k-swipe-ghost-page');
+  // Montrée à la hauteur où elle sera rouverte (routeur, holdScroll) : pas de saut à la fin.
+  if (snap) page.style.marginTop = `-${scrollAt(currentHistoryIdx() - 1)}px`;
   const dim = document.createElement('div');
   dim.className = 'k-swipe-ghost-dim';
   ghost.append(page, dim);

@@ -179,7 +179,7 @@
         </a>
         <a
           href="/seances"
-          :aria-current="currentPath === '/seances' ? 'page' : null"
+          :aria-current="isTrainingPage() ? 'page' : null"
           class="k-tab flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 rounded-full"
         >
           <svg
@@ -265,7 +265,7 @@
         </a>
         <a
           href="/profile"
-          :aria-current="currentPath === '/profile' ? 'page' : null"
+          :aria-current="isProfilePage() ? 'page' : null"
           class="k-tab flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 rounded-full"
         >
           <svg

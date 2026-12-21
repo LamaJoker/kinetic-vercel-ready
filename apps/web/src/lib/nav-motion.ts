@@ -50,6 +50,41 @@ export function isRecupTab(path: string): boolean {
   return ['/vitalite', '/mobilite'].includes(normalize(path));
 }
 
+/** Sous-pages de l'onglet « Séances » : tout ce qui touche à l'entraînement. */
+const TRAINING_PAGES: readonly string[] = [
+  '/seances',
+  '/exercices',
+  '/modele',
+  '/program',
+  '/programs',
+  '/progression',
+  '/records',
+  '/bilan',
+  '/outils',
+  '/plates',
+  '/minuteurs',
+];
+
+/** Sous-pages de l'onglet « Profil » : compte, amis, récompenses, aide. */
+const PROFILE_PAGES: readonly string[] = [
+  '/profile',
+  '/achievements',
+  '/amis',
+  '/ami',
+  '/glossaire',
+  '/explorer',
+];
+
+/** Pages de l'onglet « Séances » de la barre du bas. */
+export function isTrainingTab(path: string): boolean {
+  return TRAINING_PAGES.includes(normalize(path));
+}
+
+/** Pages de l'onglet « Profil » de la barre du bas. */
+export function isProfileTab(path: string): boolean {
+  return PROFILE_PAGES.includes(normalize(path));
+}
+
 export function isRootTab(path: string): boolean {
   return ROOT_TABS.includes(normalize(path));
 }
@@ -170,6 +205,23 @@ export function backGoesToPrevious(
   previous: string | undefined,
 ): boolean {
   return idx > 0 && previous !== undefined && previous !== normalize(current);
+}
+
+// Hauteur de défilement de chaque entrée d'historique : « Retour » rouvre la page là où
+// on l'avait laissée, au lieu de la reprendre tout en haut.
+const scrollByIdx = new Map<number, number>();
+
+export function rememberScroll(idx: number, top: number): void {
+  scrollByIdx.set(idx, Math.max(0, Math.round(top)));
+}
+
+/** Entrée neuve (ou remplacée) : elle commence en haut. */
+export function forgetScroll(idx: number): void {
+  scrollByIdx.delete(idx);
+}
+
+export function scrollAt(idx: number): number {
+  return scrollByIdx.get(idx) ?? 0;
 }
 
 /** Chemin connu d'une entrée d'historique (undefined si inconnu). */

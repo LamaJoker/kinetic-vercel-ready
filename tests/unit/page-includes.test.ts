@@ -50,9 +50,16 @@ describe('seances.html découpé', () => {
   const pages = readdirSync(PAGES_DIR).filter((f) => f.endsWith('.html'));
   const parts = readdirSync(resolve(PAGES_DIR, 'seances')).filter((f) => f.endsWith('.html'));
 
-  it('cinq blocs, chacun inclus une seule fois, aucun orphelin', () => {
+  it('six blocs, chacun inclus une seule fois, aucun orphelin', () => {
     expect(parts.sort()).toEqual(
-      ['exercises.html', 'gym-mode.html', 'history.html', 'modals.html', 'progress.html'].sort(),
+      [
+        'exercises.html',
+        'gym-mode.html',
+        'history.html',
+        'modals.html',
+        'progress.html',
+        'training-links.html',
+      ].sort(),
     );
     const uses = pages.flatMap((p) => includedFiles(resolve(PAGES_DIR, p)));
     for (const part of parts) {

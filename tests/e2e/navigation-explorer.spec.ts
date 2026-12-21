@@ -136,11 +136,11 @@ test.describe('Navigation', () => {
     await waitForApp(page);
     await expect(page.getByRole('navigation', { name: 'Récupération' })).toBeVisible();
 
-    // Ouvert directement : le lien du bouton (Programmes → accueil).
+    // Ouvert directement : le lien du bouton (Programmes → son onglet, Séances).
     await page.goto(`${BASE}/programs`);
     await waitForApp(page);
     await outlet(page).getByRole('link', { name: 'Retour' }).first().click();
-    await page.waitForURL(`${BASE}/`);
+    await page.waitForURL(`${BASE}/seances`);
     expect(errors).toEqual([]);
   });
 

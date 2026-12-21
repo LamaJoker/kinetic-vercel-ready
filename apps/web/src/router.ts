@@ -22,6 +22,9 @@ import {
   rememberPath,
   backGoesToPrevious,
   pathAt,
+  rememberScroll,
+  forgetScroll,
+  scrollAt,
   snapshotsEnabled,
   storeSnapshot,
   PAGE_SWAP_EVENT,
@@ -298,7 +301,27 @@ function canViewTransition(): boolean {
   );
 }
 
-async function render(path: string, direction: NavDirection = 'none'): Promise<void> {
+/** Temps laissé à une page rouverte pour retrouver sa hauteur (cartes chargées après). */
+const SCROLL_RESTORE_MS = 1000;
+
+/**
+ * Rouvre la page à la hauteur où on l'avait laissée. Ses cartes arrivent parfois après
+ * l'affichage : on y revient à chaque image tant que la page grandit, et on s'arrête au
+ * premier geste de la personne ou si une autre navigation a pris la main.
+ */
+function holdScroll(top: number, seq: number, since: number): void {
+  if (seq !== renderSeq || userActedSince(since)) return;
+  if (Math.abs(window.scrollY - top) > 1) window.scrollTo(0, top);
+  if (interactionClock() - since < SCROLL_RESTORE_MS) {
+    requestAnimationFrame(() => holdScroll(top, seq, since));
+  }
+}
+
+async function render(
+  path: string,
+  direction: NavDirection = 'none',
+  scrollTop = 0,
+): Promise<void> {
   const seq = ++renderSeq;
   // FIX #3 : Préserver le hash AVANT toute navigation — Supabase en a besoin
   // pour les magic links et OAuth (tokens dans le fragment #access_token=...)
@@ -379,6 +402,7 @@ async function render(path: string, direction: NavDirection = 'none'): Promise<v
     } catch (e) {
       console.warn('[router] Alpine.initTree failed:', e);
     }
+    if (scrollTop > 0) holdScroll(scrollTop, seq, swappedAt);
   };
 
   if (useViewTransition) {
@@ -427,7 +451,9 @@ async function render(path: string, direction: NavDirection = 'none'): Promise<v
       ric(
         () => {
           // Déjà touchée (bouton tapé dès l'arrivée) : ne pas annuler son défilement.
-          if (!userActedSince(swappedAt)) window.scrollTo({ top: 0, behavior: 'auto' });
+          if (scrollTop === 0 && !userActedSince(swappedAt)) {
+            window.scrollTo({ top: 0, behavior: 'auto' });
+          }
           try {
             host.focus({ preventScroll: true });
           } catch {
@@ -464,6 +490,8 @@ export function navigate(path: string, replace = false): void {
     rememberPath(idx, target);
   } else if (target !== window.location.pathname + window.location.search) {
     // Requête comprise : un lien « /nutrition » depuis « /nutrition?date=… » rouvre aujourd'hui.
+    rememberScroll(idx, window.scrollY);
+    forgetScroll(idx + 1);
     window.history.pushState({ kIdx: idx + 1 }, '', target);
     rememberPath(idx, from);
     rememberPath(idx + 1, target);
@@ -506,6 +534,9 @@ export function initRouter(): void {
   // hash OAuth), sinon le retour vers elle serait un simple fondu au lieu d'un « back ».
   const initialIdx = readHistoryIdx(window.history.state);
   setHistoryIdx(initialIdx ?? 0);
+  // Le routeur gère lui-même la hauteur (holdScroll) : celle du navigateur s'appliquerait
+  // à la page quittée, avant que la bonne soit affichée.
+  if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';
   rememberPath(initialIdx ?? 0, window.location.pathname || '/');
   if (initialIdx === null) {
     try {
@@ -534,6 +565,7 @@ export function initRouter(): void {
       window.history.go(fromIdx - toIdx);
       return;
     }
+    rememberScroll(fromIdx, window.scrollY);
     if (toIdx !== null) {
       setHistoryIdx(toIdx);
       rememberPath(toIdx, to);
@@ -547,7 +579,7 @@ export function initRouter(): void {
         fromIdx,
         toIdx,
       );
-    void render(to, dir);
+    void render(to, dir, toIdx === null ? 0 : scrollAt(toIdx));
   });
 
   // Gestes natifs (retour par le bord, tirer pour rafraîchir), chargés à part.

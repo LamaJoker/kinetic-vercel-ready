@@ -87,7 +87,7 @@ describe('barre du bas : onglet Nutrition', () => {
     expect(bar).toContain('>Nutrition</span>');
     const main = read('src/main.ts');
     expect(main).toContain('if (isNutritionTab(p)) return 2;');
-    expect(main).toContain("if (p === '/profile') return 5;");
+    expect(main).toContain('if (isProfileTab(p)) return 5;');
     expect(main).toContain('return isNutritionTab(this.currentPath);');
     const css = read('src/styles.css');
     expect(css).toContain('width: calc((100% - 0.75rem) / 6);');
