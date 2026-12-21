@@ -28,6 +28,8 @@ const config: CapacitorConfig = {
   // Jamais de journal du pont natif, même en build debug (APK de bêta) : il écrirait dans
   // logcat chaque appel (en-têtes : clé et jeton Garmin) et chaque réponse (tests/unit/garmin).
   loggingBehavior: 'none',
+  // Fond de la WebView avant la première image : bleu nuit (PAGE_BG_DARK), pas blanc.
+  backgroundColor: '#0B0E1A',
   android: {
     allowMixedContent: false,
   },
@@ -41,7 +43,9 @@ const config: CapacitorConfig = {
       iconColor: '#FF7A66', // corail (ACCENT_HEX, src/lib/palette.ts)
     },
     SplashScreen: {
-      launchShowDuration: 1500,
+      // Masquage automatique = filet seulement : lib/mobile.ts retire l'écran dès que la
+      // première page est affichée (whenFirstRender).
+      launchShowDuration: 3000,
       backgroundColor: '#0B0E1A', // fond bleu nuit (PAGE_BG_DARK)
       androidSplashResourceName: 'splash',
       androidScaleType: 'CENTER_CROP',

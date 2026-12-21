@@ -188,7 +188,12 @@ async function resolveHtml(path: string): Promise<string> {
  * suit les retrouve prêts (mêmes promesses).
  */
 export function preloadRoute(path: string): void {
-  const file = ROUTES[(path || '/').split('?')[0] as RouteKey];
+  let route = (path || '/').split('?')[0] as RouteKey;
+  // Premier lancement : le rendu redirigera vers l'accueil de bienvenue. Précharger
+  // la page demandée (souvent le tableau de bord et ses modules) ne ferait que
+  // retarder l'écran réellement affiché.
+  if (!ONBOARDING_EXEMPT.includes(route) && !onboardedHint()) route = '/onboarding';
+  const file = ROUTES[route];
   const load = file ? PAGE_LOADERS[file] : undefined;
   if (!file || !load) return;
   void load()
@@ -221,6 +226,29 @@ let renderSeq = 0;
 
 let _onboardingKnown: boolean | null = null;
 
+/**
+ * Indice synchrone « profil déjà créé sur cet appareil » (localStorage). Il ne sert
+ * qu'à choisir la page à précharger au démarrage : la redirection vers l'accueil de
+ * bienvenue reste décidée par la lecture du profil (hasCompletedOnboarding). Un indice
+ * périmé coûte au pire un préchargement inutile, jamais un mauvais écran.
+ */
+export function onboardedHint(): boolean {
+  try {
+    return localStorage.getItem(STORAGE_KEYS.ONBOARDED_HINT) === '1';
+  } catch {
+    return true; // stockage indisponible : comportement d'avant (page demandée)
+  }
+}
+
+function rememberOnboarded(done: boolean): void {
+  try {
+    if (done) localStorage.setItem(STORAGE_KEYS.ONBOARDED_HINT, '1');
+    else localStorage.removeItem(STORAGE_KEYS.ONBOARDED_HINT);
+  } catch {
+    /* mode privé : pas d'indice, préchargement de la page demandée */
+  }
+}
+
 async function hasCompletedOnboarding(): Promise<boolean> {
   // E2E test override: allow tests to skip the IDB onboarding check without
   // having to write USER_PROFILE to IDB (which causes a persistent IDB
@@ -233,6 +261,7 @@ async function hasCompletedOnboarding(): Promise<boolean> {
     (window as Window & { __kineticSkipOnboarding?: boolean }).__kineticSkipOnboarding === true
   ) {
     _onboardingKnown = true;
+    rememberOnboarded(true);
     return true;
   }
   if (_onboardingKnown !== null) return _onboardingKnown;
@@ -240,6 +269,7 @@ async function hasCompletedOnboarding(): Promise<boolean> {
     const deps = await getDeps();
     const profile = await deps.storage.get(STORAGE_KEYS.USER_PROFILE);
     _onboardingKnown = Boolean(profile);
+    rememberOnboarded(_onboardingKnown);
     return _onboardingKnown;
   } catch {
     _onboardingKnown = true;
@@ -319,9 +349,11 @@ async function render(path: string, direction: NavDirection = 'none'): Promise<v
     if (useViewTransition) {
       // La View Transition anime l'écran entier : nouvel écran capturé en haut de page.
       window.scrollTo(0, 0);
-    } else {
+    } else if (leavingPath !== null) {
       // Entrée de page en cascade (styles.css → #app-outlet.k-route-in). On remet la
       // classe en forçant un reflow pour rejouer l'animation à chaque page.
+      // Pas au premier écran : il remplace le squelette de chargement, et la cascade
+      // (jusqu'à ~0,6 s d'opacité nulle) ne ferait que retarder l'affichage utile.
       void host.offsetWidth;
       host.classList.add('k-route-in');
     }
@@ -525,6 +557,7 @@ export function initRouter(): void {
 
   window.addEventListener(STORAGE_KEYS.EVENT_ONBOARDING_COMPLETE, () => {
     _onboardingKnown = true;
+    rememberOnboarded(true);
     void render(window.location.pathname || '/');
   });
 

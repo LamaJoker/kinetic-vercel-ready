@@ -1382,6 +1382,38 @@ button.k-card:active {
   animation: k-shimmer 1.4s ease-in-out infinite;
 }
 
+/* Démarrage lent (index.html) : visible seulement si l'app n'a rien affiché après 6 s. */
+.k-boot-slow {
+  visibility: hidden;
+  margin: 1.5rem auto 0;
+  max-width: 20rem;
+  padding: 0 1rem;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--tx2);
+  animation: k-boot-reveal 0.3s ease-out 6s both;
+}
+.k-boot-slow a {
+  display: inline-block;
+  margin-top: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.75rem 1rem;
+  font-weight: 600;
+  color: var(--tx);
+  text-decoration: underline;
+}
+/* Pas de `visibility` au départ : pendant le délai (remplissage `both`), le message
+   reste masqué, y compris pour les lecteurs d'écran. */
+@keyframes k-boot-reveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    visibility: visible;
+    opacity: 1;
+  }
+}
+
 /* ─── Accueil personnalisé (lib/home-cards.ts) ───
    <html data-home-hide="water muscles"> masque les cartes facultatives listées. */
 html[data-home-hide~='friends'] [data-home-card='friends'],
@@ -1442,6 +1474,11 @@ html[data-density='advanced'] .adv-badge {
     animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+  /* Sans mouvement, mais toujours après 6 s : sinon le message de démarrage lent
+     apparaîtrait à chaque lancement. */
+  .k-boot-slow {
+    animation-delay: 6s !important;
   }
   /* Pas de zoom à la pression ni de montée : l'état final s'affiche directement */
   .k-press:active,

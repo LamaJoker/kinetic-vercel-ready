@@ -84,7 +84,12 @@ describe('initMobile', () => {
 
     expect(vi.mocked(StatusBar.setStyle)).toHaveBeenCalled();
     expect(vi.mocked(StatusBar.setBackgroundColor)).toHaveBeenCalled();
-    expect(vi.mocked(SplashScreen.hide)).toHaveBeenCalled();
+    // Écran de lancement gardé tant qu'aucune page n'est affichée (pas d'écran vide).
+    await new Promise((r) => setTimeout(r, 0));
+    expect(vi.mocked(SplashScreen.hide)).not.toHaveBeenCalled();
+    const { _flushFirstRenderForTesting } = await import('../../apps/web/src/lib/performance.js');
+    _flushFirstRenderForTesting(); // première page affichée
+    await vi.waitFor(() => expect(vi.mocked(SplashScreen.hide)).toHaveBeenCalled());
   });
 
   it('swallows StatusBar errors on native platform (catch noop line 51)', async () => {

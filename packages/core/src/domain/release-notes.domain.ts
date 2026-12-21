@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.78.0',
+    date: '2026-12-21',
+    items: [
+      "Démarrage plus rapide : le premier écran s'affiche environ deux fois plus tôt sur une connexion lente.",
+      "Si le chargement traîne, un message l'indique avec un bouton « Recharger », au lieu d'un écran vide.",
+      "Sur téléphone, le logo reste affiché jusqu'à ce que la première page soit prête : plus d'écran vide entre les deux.",
+    ],
+  },
+  {
     version: '9.77.0',
     date: '2026-12-21',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       'Import depuis Strong ou Hevy : les exercices connus (développé couché, tirage vertical…) sont rattachés à ceux de Kinetic.',
       'Tes séances importées comptent donc tout de suite pour les muscles travaillés, les records et les conseils du coach.',
       "Le rapport d'import dit d'où viennent les séances et combien d'exercices ont été reconnus.",
-    ],
-  },
-  {
-    version: '9.73.0',
-    date: '2026-12-20',
-    items: [
-      "Séance démarrée : si tu touches déjà un bouton, l'écran ne te ramène plus de force sur le titre.",
-      "L'app est un peu plus légère : seules les nouveautés des dernières versions sont embarquées.",
-      'Contrôles automatiques plus fiables avant chaque version (hors connexion, objectifs de séance).',
     ],
   },
 ];

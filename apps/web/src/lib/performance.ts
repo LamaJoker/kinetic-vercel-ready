@@ -199,8 +199,24 @@ export function afterFirstRender(cb: () => void, timeout = 2000): void {
   else firstRenderWaiters.push(run);
 }
 
+/**
+ * Promesse résolue dès le premier écran affiché (ou au filet de FIRST_RENDER_FALLBACK_MS),
+ * sans attendre de temps mort : pour retirer l'écran de lancement natif au bon moment.
+ */
+export function whenFirstRender(): Promise<void> {
+  return new Promise((resolve) => {
+    if (firstRenderDone) resolve();
+    else firstRenderWaiters.push(resolve);
+  });
+}
+
 /** Tests : remet l'attente du premier écran à zéro (ou la marque comme passée). */
 export function _setFirstRenderDoneForTesting(done: boolean): void {
   firstRenderDone = done;
   if (!done) firstRenderWaiters = [];
+}
+
+/** Tests : simule l'affichage de la première page (réveille les attentes). */
+export function _flushFirstRenderForTesting(): void {
+  flushFirstRender();
 }

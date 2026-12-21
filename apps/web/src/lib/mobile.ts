@@ -7,6 +7,7 @@ import { createDeepLinkGate, firstLaunchUrl, maskHealthLink, parseDeepLink } fro
 import { currentHistoryIdx } from './nav-motion';
 import { pageBackground } from './palette';
 import { notify } from './notify';
+import { whenFirstRender } from './performance';
 import {
   decodeOAuthParam,
   recallOAuthProvider,
@@ -138,12 +139,16 @@ export async function initMobile(): Promise<void> {
     .then(({ runAutotest }) => runAutotest(openRoute))
     .catch((err) => debugLog(`autotest: ${String(err).slice(0, 200)}`));
 
-  try {
-    const { SplashScreen } = await import('@capacitor/splash-screen');
-    await SplashScreen.hide({ fadeOutDuration: 300 });
-  } catch {
-    /* ignore */
-  }
+  // Écran de lancement retiré quand la première page est réellement affichée (et non
+  // dès l'arrivée du script) : plus d'écran vide entre le logo et l'application sur un
+  // téléphone lent. Filets : masquage automatique natif (launchShowDuration) et
+  // FIRST_RENDER_FALLBACK_MS si aucune page ne s'affiche.
+  void whenFirstRender()
+    .then(async () => {
+      const { SplashScreen } = await import('@capacitor/splash-screen');
+      await SplashScreen.hide({ fadeOutDuration: 200 });
+    })
+    .catch(() => undefined);
 
   try {
     const { App: CapApp } = await import('@capacitor/app');

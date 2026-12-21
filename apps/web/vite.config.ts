@@ -516,6 +516,31 @@ const APP_VERSION = (
 ).version;
 
 /**
+ * Place la feuille de style principale avant le script d'entrée et ses `modulepreload`.
+ * Elle est la seule ressource qui bloque la première image : déclarée en dernier (ordre
+ * d'injection de Vite), elle partait après dix modules JS et attendait une connexion libre
+ * sur un réseau lent (HTTP/1.1, WebView). Aucun octet de plus, seul l'ordre change.
+ */
+export function stylesheetFirst(html: string): string {
+  const css = /\n?[ \t]*<link rel="stylesheet"[^>]*href="\/static\/assets\/main-[^"]+\.css">/.exec(
+    html,
+  );
+  const script = /([ \t]*)<script type="module"[^>]*src="\/static\/main-/.exec(html);
+  if (!css || !script || css.index < script.index) return html;
+  const tag = css[0].trim();
+  const rest = html.slice(0, css.index) + html.slice(css.index + css[0].length);
+  return rest.replace(script[0], `${script[1]}${tag}\n${script[0]}`);
+}
+
+function stylesheetFirstPlugin(): Plugin {
+  return {
+    name: 'kinetic-stylesheet-first',
+    apply: 'build',
+    transformIndexHtml: { order: 'post', handler: stylesheetFirst },
+  };
+}
+
+/**
  * `pnpm size:why` (KINETIC_BUNDLE_WHY=1) : poids de chaque fichier source dans les lots JS,
  * écrit dans dist/bundle-why.json puis lu par scripts/bundle-why.mjs. Inactif sinon.
  * Tailles « rendues » par Rollup (minifiées, avant gzip) : le script les ramène au gzip
@@ -555,6 +580,7 @@ export default defineConfig({
     stubUnusedSupabaseAuth(),
     stubNativeOnlyCapacitorWeb(),
     injectSwVersion(),
+    stylesheetFirstPlugin(),
     bundleWhyReport(),
   ],
 
