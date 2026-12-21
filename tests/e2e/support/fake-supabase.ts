@@ -113,8 +113,114 @@ const pair = (x: string, y: string): [string, string] => (x < y ? [x, y] : [y, x
 let uuidSeq = 0;
 const nextUuid = (): string => `aaaaaaaa-0000-4000-8000-${String(++uuidSeq).padStart(12, '0')}`;
 
+interface StoredRow {
+  value: unknown;
+  deleted: boolean;
+  updated_at: string;
+}
+
+/**
+ * Table `user_storage` en mémoire, avec les règles des RPC de la migration 010 :
+ * `sync_push` écrit si la version de base (`base`) est à jour, sinon répond `conflict`
+ * avec la valeur du serveur ; `sync_pull_v2` rend les lignes modifiées après le curseur
+ * (`updated_at`, `key`), suppressions comprises. Partagée par plusieurs pages, elle joue
+ * le cloud commun à deux appareils du même compte.
+ */
+export class FakeSyncStore {
+  rows = new Map<string, StoredRow>();
+  private last = 0;
+
+  /** Horodatage serveur strictement croissant (comme clock_timestamp()). */
+  private stamp(): string {
+    this.last = Math.max(Date.now(), this.last + 1);
+    return new Date(this.last).toISOString();
+  }
+
+  push(items: { key: string; value?: unknown; deleted?: boolean | null; base?: string | null }[]) {
+    const seen = new Set<string>();
+    return items.map((item) => {
+      const key = item.key;
+      if (typeof key !== 'string' || !/^[a-zA-Z0-9:_-]{1,200}$/.test(key)) {
+        return { key, status: 'rejected', reason: 'invalid_key', updated_at: null };
+      }
+      if (seen.has(key)) {
+        return { key, status: 'rejected', reason: 'duplicate_key', updated_at: null };
+      }
+      seen.add(key);
+      const deleted = item.deleted === true;
+      if (!deleted && !('value' in item)) {
+        return { key, status: 'rejected', reason: 'missing_value', updated_at: null };
+      }
+      const value = deleted ? null : item.value;
+      const cur = this.rows.get(key);
+      const base = item.base ? Date.parse(item.base) : null;
+      if (cur && (base === null || Date.parse(cur.updated_at) > base)) {
+        const same =
+          cur.deleted === deleted &&
+          (deleted || JSON.stringify(cur.value) === JSON.stringify(value));
+        if (same) return { key, status: 'ok', updated_at: cur.updated_at, deleted: cur.deleted };
+        return {
+          key,
+          status: 'conflict',
+          updated_at: cur.updated_at,
+          server_deleted: cur.deleted,
+          ...(cur.deleted ? {} : { server_value: cur.value }),
+        };
+      }
+      const row = { value, deleted, updated_at: this.stamp() };
+      this.rows.set(key, row);
+      return { key, status: 'ok', updated_at: row.updated_at, deleted };
+    });
+  }
+
+  pull(since: string | null, afterKey: string, limit: number) {
+    const s = since ? Date.parse(since) : -Infinity;
+    const after = afterKey ?? '';
+    const sorted = [...this.rows.entries()]
+      .filter(([key, r]) => {
+        const t = Date.parse(r.updated_at);
+        return t > s || (t === s && key > after);
+      })
+      .sort(([ka, a], [kb, b]) => a.updated_at.localeCompare(b.updated_at) || ka.localeCompare(kb));
+    const max = Math.min(Math.max(limit || 500, 1), 1000);
+    const page = sorted.slice(0, max);
+    return {
+      changes: page.map(([key, r]) => ({
+        key,
+        value: r.value,
+        deleted: r.deleted,
+        updated_at: r.updated_at,
+      })),
+      has_more: sorted.length > max,
+      resync_required: false,
+      horizon: null,
+      server_time: new Date().toISOString(),
+    };
+  }
+
+  deleteAll() {
+    let n = 0;
+    let at: string | null = null;
+    for (const [key, r] of this.rows) {
+      if (r.deleted) continue;
+      at = this.stamp();
+      this.rows.set(key, { value: null, deleted: true, updated_at: at });
+      n++;
+    }
+    return { deleted_count: n, updated_at: at };
+  }
+
+  /** Valeur courante d'une clé (non supprimée), pour les vérifications des tests. */
+  value(key: string): unknown {
+    const r = this.rows.get(key);
+    return r && !r.deleted ? r.value : undefined;
+  }
+}
+
 /** Serveur amis en mémoire (l'app parle toujours en tant que `ME`). */
 export class FakeFriendsBackend {
+  /** Cloud de synchronisation partagé (null : accusés de réception seulement, rien gardé). */
+  sync: FakeSyncStore | null = null;
   profiles = new Map<string, FakeProfile>();
   friendships: Friendship[] = [];
   stats = new Map<string, Record<string, unknown>>();
@@ -518,6 +624,23 @@ export class FakeFriendsBackend {
       this.calls.push({ fn, args });
       const friends = this.rpc(fn, args);
       if (friends) return json(friends.status, friends.body);
+      if (this.sync) {
+        if (fn === 'sync_push') {
+          const items = Array.isArray(args['p_items']) ? (args['p_items'] as never[]) : [];
+          return json(200, this.sync.push(items));
+        }
+        if (fn === 'sync_pull_v2') {
+          return json(
+            200,
+            this.sync.pull(
+              (args['p_since'] as string | null) ?? null,
+              String(args['p_after_key'] ?? ''),
+              Number(args['p_limit'] ?? 500),
+            ),
+          );
+        }
+        if (fn === 'sync_delete_all') return json(200, this.sync.deleteAll());
+      }
       if (fn === 'sync_pull_v2')
         return json(200, { changes: [], has_more: false, resync_required: false });
       if (fn === 'sync_push') {

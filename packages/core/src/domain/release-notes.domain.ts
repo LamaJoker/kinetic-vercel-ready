@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.81.0',
+    date: '2026-12-21',
+    items: [
+      'Synchronisation vérifiée entre deux téléphones : une séance faite sur chacun en même temps, les deux sont gardées.',
+      'Scan alimentaire vérifié : produit trouvé et pré-rempli, produit inconnu, réseau coupé ou code trop court, avec un message clair.',
+      'Notifications vérifiées : accordées, refusées ou déjà bloquées, ton profil se crée toujours sans erreur.',
+    ],
+  },
+  {
     version: '9.80.0',
     date: '2026-12-21',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "Rien ne change à l'écran : cette version range mieux l'application pour la garder rapide.",
       'Les textes (Mobilité, glossaire, consignes) sont séparés du code et suivis à part, pour repérer plus tôt toute dérive de poids.',
       'Un peu de code qui ne servait plus a été retiré.',
-    ],
-  },
-  {
-    version: '9.76.0',
-    date: '2026-12-20',
-    items: [
-      "Dans l'historique, touche une série pour la corriger : la séance est enregistrée dès que tu valides, sans passer par « Modifier ».",
-      'Le coach repart de la valeur corrigée : un 64 × 10 noté par erreur redevient 64 × 6 pour la prochaine cible.',
-      "Correctif : après une modification, la séance affichait encore les anciennes valeurs jusqu'au rechargement.",
     ],
   },
 ];
