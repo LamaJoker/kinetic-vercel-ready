@@ -2,7 +2,12 @@
 <section>
   <h2 class="k-section mb-2.5">Progression &amp; records</h2>
   <div class="k-card">
-    <select x-model="progressExerciseId" aria-label="Exercice" class="k-field">
+    <select
+      name="progressExerciseId"
+      x-model="progressExerciseId"
+      aria-label="Exercice"
+      class="k-field"
+    >
       <option value="">Choisir un exercice…</option>
       <template x-for="group in progressExerciseGroups" :key="group.category">
         <optgroup :label="group.category">

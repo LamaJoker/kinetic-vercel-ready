@@ -299,6 +299,8 @@ export function timersPage() {
         ? resumeTimerClock(this.clock, now)
         : pauseTimerClock(this.clock, now);
       this._lastMs = timerElapsedMs(this.clock, now);
+      // L'affichage suit l'instant de la pause, pas le dernier tic (jusqu'à 200 ms plus tôt).
+      this.elapsedMs = this._lastMs;
       hapticMedium();
     },
 

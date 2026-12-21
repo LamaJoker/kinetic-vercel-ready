@@ -292,6 +292,7 @@
         <label class="k-label"
           >Séries
           <input
+            name="targetForm-sets"
             type="number"
             inputmode="numeric"
             min="1"
@@ -304,6 +305,7 @@
         <label class="k-label"
           >Reps
           <input
+            name="targetForm-reps"
             type="number"
             inputmode="numeric"
             min="1"
@@ -316,6 +318,7 @@
         <label class="k-label"
           >Poids (kg)
           <input
+            name="targetForm-weightKg"
             type="number"
             inputmode="decimal"
             min="0"
@@ -328,6 +331,7 @@
         <label class="k-label"
           >RPE
           <input
+            name="targetForm-rpe"
             type="number"
             inputmode="decimal"
             min="5"
@@ -341,6 +345,7 @@
       <p class="mt-2 text-xs text-gray-500 tabular-nums" x-text="targetHint()"></p>
       <label class="mt-4 flex items-start gap-3 text-sm text-white">
         <input
+          name="targetForm-keep"
           type="checkbox"
           x-model="targetForm.keep"
           :disabled="!targetCanKeep()"

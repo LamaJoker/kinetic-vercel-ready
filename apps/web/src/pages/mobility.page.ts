@@ -1999,6 +1999,9 @@ export function mobilityPage() {
         ? pauseTimerClock(this.runClock, now)
         : resumeTimerClock(this.runClock, now);
       this._lastMs = timerElapsedMs(this.clock, now);
+      // L'affichage suit l'instant de la pause : sans cela, il garde la valeur du dernier tic
+      // (jusqu'à 200 ms plus tôt) et le tic suivant le faisait encore bouger d'une seconde.
+      this.elapsedMs = this._lastMs;
       hapticLight();
     },
 

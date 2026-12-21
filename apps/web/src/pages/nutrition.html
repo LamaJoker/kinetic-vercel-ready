@@ -55,6 +55,7 @@
         ></p>
         <!-- Champ date natif posé sur le libellé : le toucher ouvre le calendrier. -->
         <input
+          name="choisir-le-jour-du-journal"
           type="date"
           class="absolute inset-0 w-full h-full opacity-0"
           aria-label="Choisir le jour du journal"
@@ -458,6 +459,7 @@
           >
         </span>
         <input
+          name="rappel-du-soir-si-des-proteines-manquent"
           type="checkbox"
           :checked="prefs.proteinReminder"
           @change="toggleProteinReminder()"
@@ -585,7 +587,7 @@
     <div class="k-list mb-3">
       <label class="k-row cursor-pointer select-none">
         <span class="flex-1 min-w-0 text-base text-white">Jour d'entraînement</span>
-        <input type="checkbox" x-model="trainingToday" class="peer sr-only" />
+        <input name="trainingToday" type="checkbox" x-model="trainingToday" class="peer sr-only" />
         <span aria-hidden="true" class="k-switch"></span>
       </label>
     </div>
@@ -944,6 +946,7 @@
               <path d="M16 16l4.5 4.5" />
             </svg>
             <input
+              name="foodQuery"
               x-model="foodQuery"
               @input.debounce.200ms="searchFood()"
               @focus="searchFood()"
@@ -1041,6 +1044,7 @@
           <div class="mt-3 flex items-center gap-2">
             <div class="relative flex-1 min-w-0">
               <input
+                name="barcode"
                 x-model="barcode"
                 @keydown.enter.prevent="scanProduct()"
                 inputmode="numeric"
@@ -1089,6 +1093,7 @@
               <div class="bg-kinetic-ink rounded-xl overflow-hidden">
                 <div class="k-row">
                   <input
+                    name="newMeal-name"
                     x-model="newMeal.name"
                     placeholder="Nom de l'aliment"
                     aria-label="Nom de l'aliment (saisie manuelle)"
@@ -1312,6 +1317,7 @@
           <div class="bg-kinetic-ink rounded-xl overflow-hidden">
             <div class="k-row">
               <input
+                name="recipeDraft-name"
                 x-model="recipeDraft.name"
                 placeholder="Nom de la recette"
                 aria-label="Nom de la recette"
@@ -1368,6 +1374,7 @@
                   </template>
                 </div>
                 <input
+                  name="setIngredientGrams"
                   type="number"
                   min="1"
                   step="any"
@@ -1407,6 +1414,7 @@
           <!-- Ajouter un ingrédient : recherche, favoris, récents, code-barres -->
           <div class="mt-4 relative">
             <input
+              name="recipeQuery"
               x-model="recipeQuery"
               @input.debounce.200ms="searchRecipeFood()"
               placeholder="Ajouter un ingrédient"
@@ -1455,6 +1463,7 @@
           </div>
           <div class="mt-3 flex items-center gap-2">
             <input
+              name="barcode"
               x-model="barcode"
               @keydown.enter.prevent="scanProduct()"
               inputmode="numeric"
@@ -1542,6 +1551,7 @@
               x-text="copyDayLabel"
             ></p>
             <input
+              name="copyDate"
               type="date"
               x-model="copyDate"
               :min="dayMin"

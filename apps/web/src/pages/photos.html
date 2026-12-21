@@ -56,6 +56,7 @@
         </svg>
         <span>Prendre une photo</span>
         <input
+          name="photoFiles"
           type="file"
           accept="image/*"
           capture="environment"
@@ -87,6 +88,7 @@
         </svg>
         <span>Depuis la galerie</span>
         <input
+          name="photoFiles"
           type="file"
           accept="image/*"
           multiple
@@ -542,6 +544,7 @@
               <label class="k-row cursor-pointer">
                 <span class="text-base text-white flex-1 min-w-0">Date</span>
                 <input
+                  name="setDraftDay"
                   type="date"
                   :value="d.day"
                   :max="today"
@@ -552,6 +555,7 @@
               <label class="k-row cursor-text">
                 <span class="text-base text-white flex-shrink-0">Poids</span>
                 <input
+                  name="photoWeight"
                   type="number"
                   step="0.1"
                   inputmode="decimal"
@@ -655,6 +659,7 @@
           <label class="k-row cursor-text">
             <span class="text-base text-white flex-shrink-0">Poids</span>
             <input
+              name="photoWeight"
               type="number"
               step="0.1"
               inputmode="decimal"

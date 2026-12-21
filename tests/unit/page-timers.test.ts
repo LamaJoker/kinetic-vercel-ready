@@ -86,6 +86,21 @@ describe('page Minuteurs', () => {
     expect(saved!.id).toBe(idGen.newId.mock.results[0]!.value);
   });
 
+  it('pause entre deux tics : le décompte affiché se fige tout de suite et ne bouge plus', async () => {
+    stubWindow('');
+    const p = timersPage();
+    await p.init();
+    p.start();
+    vi.advanceTimersByTime(TIMER_PREP_SEC * 1000 + 800); // dernier tic juste avant une seconde ronde
+    const shown = p.clockText();
+    vi.setSystemTime(Date.now() + 250); // la seconde est franchie, sans tic
+    p.togglePause();
+    const frozen = p.clockText();
+    expect(frozen).not.toBe(shown);
+    vi.advanceTimersByTime(30_000);
+    expect(p.clockText()).toBe(frozen);
+  });
+
   it('déroulé : prêt, effort, pause, passer, fin', async () => {
     stubWindow('');
     const p = timersPage();

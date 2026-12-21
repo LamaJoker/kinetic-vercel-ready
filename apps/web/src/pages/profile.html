@@ -406,6 +406,7 @@
           <span class="block text-xs text-gray-500" x-text="usageLabel"></span>
         </span>
         <input
+          name="usageOn"
           type="checkbox"
           class="sr-only peer"
           :checked="usageOn"
@@ -453,18 +454,28 @@
           class="k-field mt-3 h-auto resize-none py-3"
         ></textarea>
         <label class="mt-3 flex items-center gap-2 text-sm text-gray-300">
-          <input type="checkbox" x-model="withTech" class="accent-kinetic-teal" />
+          <input name="withTech" type="checkbox" x-model="withTech" class="accent-kinetic-teal" />
           Joindre la version et le type d'appareil
         </label>
         <template x-if="usageOn">
           <label class="mt-2 flex items-center gap-2 text-sm text-gray-300">
-            <input type="checkbox" x-model="withUsage" class="accent-kinetic-teal" />
+            <input
+              name="withUsage"
+              type="checkbox"
+              x-model="withUsage"
+              class="accent-kinetic-teal"
+            />
             Joindre mes écrans les plus ouverts
           </label>
         </template>
         <template x-if="coachLines.length">
           <label class="mt-2 flex items-start gap-2 text-sm text-gray-300" data-feedback-coach>
-            <input type="checkbox" x-model="withCoach" class="mt-1 accent-kinetic-teal" />
+            <input
+              name="withCoach"
+              type="checkbox"
+              x-model="withCoach"
+              class="mt-1 accent-kinetic-teal"
+            />
             <span>
               Joindre le bilan du coach
               <span class="block text-xs text-gray-500">
@@ -584,6 +595,7 @@
     <label class="k-row">
       <span class="text-base text-white flex-shrink-0">Nom affiché</span>
       <input
+        name="displayNameInput"
         type="text"
         x-model="displayNameInput"
         @input.debounce.800ms="saveName()"
@@ -758,6 +770,7 @@
             >
           </span>
           <input
+            name="healthAutoImport"
             type="checkbox"
             class="peer sr-only"
             :checked="auto"
@@ -771,6 +784,7 @@
             <span class="block text-xs text-gray-500" x-text="weightsHint"></span>
           </span>
           <input
+            name="sendWeights"
             type="checkbox"
             class="peer sr-only"
             :checked="sendWeights"
@@ -948,6 +962,7 @@
           <span class="block text-xs text-gray-500">Seulement si elle n'est pas terminée</span>
         </span>
         <input
+          name="reminderRoutine"
           type="checkbox"
           class="peer sr-only"
           :checked="reminderRoutine"
@@ -958,6 +973,7 @@
       <label class="k-row" x-show="reminderRoutine">
         <span class="flex-1 min-w-0 text-base text-white">Heure du rappel</span>
         <input
+          name="setReminderTime"
           type="time"
           :value="reminderTime"
           @change="setReminderTime($event)"
@@ -970,6 +986,7 @@
           <span class="block text-xs text-gray-500">Le dimanche à 18 h</span>
         </span>
         <input
+          name="reminderWeekly"
           type="checkbox"
           class="peer sr-only"
           :checked="reminderWeekly"
@@ -985,6 +1002,7 @@
           >
         </span>
         <input
+          name="reminderSession"
           type="checkbox"
           class="peer sr-only"
           :checked="reminderSession"
@@ -1011,6 +1029,7 @@
       <label class="k-row" x-show="reminderSession">
         <span class="flex-1 min-w-0 text-base text-white">Heure de la séance</span>
         <input
+          name="setSessionTime"
           type="time"
           :value="reminderSessionTime"
           @change="setSessionTime($event)"
@@ -1026,6 +1045,7 @@
           ></span>
         </span>
         <input
+          name="reminderBackup"
           type="checkbox"
           class="peer sr-only"
           :checked="reminderBackup"
@@ -1059,6 +1079,7 @@
           <span class="block text-xs text-gray-500" x-text="healthHint"></span>
         </span>
         <input
+          name="healthOn"
           type="checkbox"
           class="peer sr-only"
           :checked="healthOn"
@@ -1484,6 +1505,7 @@
         >
       </span>
       <input
+        name="wakeLockOn"
         type="checkbox"
         class="peer sr-only"
         :checked="wakeLockOn"
@@ -1496,7 +1518,13 @@
         <span class="block text-sm font-semibold text-white">Vibrations</span>
         <span class="block text-xs text-gray-500">Onglets, séries validées, records</span>
       </span>
-      <input type="checkbox" class="peer sr-only" :checked="hapticsOn" @change="toggleHaptics()" />
+      <input
+        name="hapticsOn"
+        type="checkbox"
+        class="peer sr-only"
+        :checked="hapticsOn"
+        @change="toggleHaptics()"
+      />
       <span aria-hidden="true" class="k-switch"></span>
     </label>
   </div>
@@ -1655,6 +1683,7 @@
         <span class="block text-xs text-gray-500" x-text="autoBackupWhere"></span>
       </span>
       <input
+        name="autoBackupOn"
         type="checkbox"
         class="peer sr-only"
         :checked="autoBackupOn"
@@ -1722,6 +1751,7 @@
         />
       </svg>
       <input
+        name="importFile"
         type="file"
         accept=".csv,.json,text/csv,application/json"
         class="hidden"
@@ -1790,6 +1820,7 @@
     </p>
     <div class="flex gap-2">
       <input
+        name="profilePseudo"
         x-model="profilePseudo"
         placeholder="Ton pseudo"
         aria-label="Pseudo affiché sur le profil partagé"

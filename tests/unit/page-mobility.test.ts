@@ -615,6 +615,21 @@ describe('page Mobilité : relecture (retours, journal, lecteur)', () => {
     p.destroy();
   });
 
+  it('pause entre deux tics : le décompte affiché se fige tout de suite et ne bouge plus', async () => {
+    const p = await page('?routine=echauffer-squat&lecture=1&version=courte');
+    p.startPlayer();
+    vi.advanceTimersByTime(6_800); // dernier tic : 1:59 affiché
+    expect(p.clockText()).toBe('1:59');
+    // 250 ms passent sans tic (le prochain serait à 7 000) : on franchit la seconde.
+    vi.setSystemTime(Date.now() + 250);
+    p.togglePause();
+    const frozen = p.clockText();
+    expect(frozen).toBe('1:58');
+    vi.advanceTimersByTime(60_000);
+    expect(p.clockText()).toBe(frozen);
+    p.destroy();
+  });
+
   it('« Terminer » met le temps en pause pendant la question, « Continuer » le relance', async () => {
     const p = await page('?routine=echauffer-squat&lecture=1&version=courte');
     p.startPlayer();

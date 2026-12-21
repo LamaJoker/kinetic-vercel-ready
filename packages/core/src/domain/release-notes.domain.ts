@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.84.0',
+    date: '2026-12-21',
+    items: [
+      "Les champs de saisie portent désormais un nom : le navigateur peut mieux proposer la saisie automatique et les lecteurs d'écran s'y retrouvent.",
+      "Chrome ne signale plus aucune alerte sur les pages de l'application, et un contrôle automatique sur onze pages empêche d'en réintroduire.",
+      "En pause, le décompte de la routine mobilité et du minuteur se fige à la seconde près, au lieu de bouger encore d'une seconde.",
+    ],
+  },
+  {
     version: '9.83.0',
     date: '2026-12-21',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "Moins de mémoire graphique utilisée : chaque page n'est plus dessinée deux fois, ce qui allège les téléphones modestes.",
       "Le halo coloré en haut d'écran défile désormais avec la page.",
       "Correction d'une alerte du navigateur au démarrage, qui baissait la note « bonnes pratiques » du site.",
-    ],
-  },
-  {
-    version: '9.79.0',
-    date: '2026-12-21',
-    items: [
-      'Pendant le repos, les notifications ne cachent plus les boutons −15, +15 et Passer du minuteur.',
-      "« Série supprimée · Annuler » s'affiche au-dessus du minuteur de repos au lieu de le recouvrir.",
-      'Toutes les pages sont vérifiées sur petit écran : le dernier élément reste visible au-dessus de la barre du bas.',
     ],
   },
 ];
