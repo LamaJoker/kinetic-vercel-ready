@@ -65,7 +65,7 @@ test('Chrome sur iPhone : bannière d’installation avec Partager et le conseil
 
 test('Profil sur iPhone (site) : encadré Rappels, sans violation axe grave', async ({ page }) => {
   const errors = await loadDemo(page, true);
-  await page.goto(`${BASE}/profile`);
+  await page.goto(`${BASE}/profile?vue=reglages`);
   await waitForApp(page);
   const box = page.getByTestId('ios-web-reminders');
   await expect(box).toBeVisible();

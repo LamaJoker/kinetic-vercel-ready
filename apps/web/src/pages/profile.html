@@ -5,90 +5,17 @@
     <span class="text-kinetic-neon" x-show="savedAt" x-text="savedAt" x-transition></span>
   </div>
 
-  <!-- Héros : identité, niveau et XP -->
-  <section class="k-hero mb-3" aria-label="Identité et niveau">
-    <div class="flex items-center gap-4">
-      <div class="k-ring-box w-[4.75rem] h-[4.75rem] text-kinetic-neon">
-        <svg class="k-ring" viewBox="0 0 36 36" aria-hidden="true" style="--k-ring-w: 2.4">
-          <circle class="k-ring-track" cx="18" cy="18" r="16.6" pathLength="100" />
-          <circle
-            class="k-ring-value"
-            cx="18"
-            cy="18"
-            r="16.6"
-            pathLength="100"
-            :style="levelRingStyle"
-          />
-        </svg>
-        <div
-          class="w-[3.75rem] h-[3.75rem] rounded-full flex items-center justify-center font-display font-bold text-2xl select-none ring-1 ring-white/10"
-          :class="$store.rewards.hasLegendBadge ? 'bg-kinetic-neon text-kinetic-on-accent' : 'bg-kinetic-raised text-white'"
-        >
-          <span x-show="!$store.auth.showAvatarIcon" x-text="$store.auth.avatarText"></span>
-          <svg
-            x-show="$store.auth.showAvatarIcon"
-            class="k-avatar-icon"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-            aria-hidden="true"
-          >
-            <circle cx="12" cy="8" r="4.25" />
-            <path
-              d="M3.75 20.25c.9-4.1 4.2-6.5 8.25-6.5s7.35 2.4 8.25 6.5a.75.75 0 0 1-.74.9H4.49a.75.75 0 0 1-.74-.9Z"
-            />
-          </svg>
-        </div>
-      </div>
-      <div class="min-w-0 flex-1">
-        <p
-          class="font-display font-bold text-[1.375rem] leading-tight tracking-tight text-white truncate"
-          x-text="displayName || 'Anonyme'"
-        ></p>
-        <p
-          class="text-sm text-gray-400 truncate mt-0.5"
-          x-text="$store.auth.user && $store.auth.user.email ? $store.auth.user.email : 'Mode invité'"
-        ></p>
-      </div>
-    </div>
-
-    <!-- Niveau -->
-    <div class="mt-5 flex items-end justify-between gap-3">
-      <h2 class="min-w-0 text-base font-semibold text-white truncate">
-        Niveau <span class="tabular-nums" x-text="$store.xp.currentLevel"></span>
-        <span class="font-normal text-gray-400" x-text="'· ' + $store.xp.title"></span>
-      </h2>
-      <p class="k-stat text-[1.625rem] flex-shrink-0">
-        <span x-text="$store.xp.xp"></span><span class="k-unit">XP</span>
-      </p>
-    </div>
-    <div class="mt-3 h-2 bg-kinetic-raised rounded-full overflow-hidden">
-      <div
-        class="h-full bg-kinetic-neon rounded-full transition-all duration-700 ease-out"
-        :style="'width: ' + $store.xp.progressPercent + '%'"
-      ></div>
-    </div>
-    <p
-      class="text-xs text-gray-400 mt-2.5 tabular-nums"
-      x-show="!$store.xp.isMaxLevel"
-      x-text="'Encore ' + $store.xp.remaining + ' XP pour le niveau ' + ($store.xp.currentLevel + 1)"
-    ></p>
-    <p class="text-xs text-kinetic-neon font-semibold mt-2.5" x-show="$store.xp.isMaxLevel">
-      Niveau maximum atteint
-    </p>
-  </section>
-
-  <!-- Chiffres clés -->
-  <!-- (L'XP est déjà dans l'en-tête, avec le niveau.) -->
-  <div class="k-card !px-0 mb-3 grid grid-cols-2 divide-x divide-white/10">
-    <div class="px-3 text-center">
-      <p class="k-stat text-[1.75rem] text-kinetic-electric" x-text="streak + ''"></p>
-      <p class="text-xs font-medium text-gray-400 mt-1.5">Série</p>
-      <p class="text-[11px] text-gray-500 tabular-nums" x-text="'Record ' + bestStreak"></p>
-    </div>
-    <div class="px-3 text-center">
-      <p class="k-stat text-[1.75rem] text-kinetic-teal" x-text="tasksCompleted"></p>
-      <p class="text-xs font-medium text-gray-400 mt-1.5">Tâches</p>
-    </div>
+  <!-- Trois vues d'une même page (?vue=…) : Moi | Réglages | Données -->
+  <div role="group" aria-label="Vue du profil" class="k-seg k-seg-nav mb-4" data-profile-views>
+    <template x-for="v in views" :key="v.id">
+      <button
+        type="button"
+        class="k-seg-item"
+        :aria-pressed="view === v.id"
+        @click="setView(v.id)"
+        x-text="v.label"
+      ></button>
+    </template>
   </div>
 
   <!-- Mode démo -->
@@ -104,291 +31,428 @@
       </button>
     </div>
   </template>
-  <div class="mb-5" aria-hidden="true" x-show="!demoActive"></div>
-
-  <!-- Ton objectif (components/goal-card.ts) : ce qu'il change, et le changer ici -->
-  <section x-data="goalCard" aria-labelledby="goal-title" class="mb-8" data-profile-goal>
-    <h2 id="goal-title" class="k-section mb-2.5">Ton objectif</h2>
-    <template x-if="guide">
-      <div class="k-card">
-        <div class="flex items-start justify-between gap-3">
-          <div class="min-w-0">
-            <p class="font-display text-xl font-bold text-white" x-text="guide.label"></p>
-            <p class="mt-1 text-sm text-gray-400 leading-snug" x-text="guide.summary"></p>
-          </div>
-          <button type="button" class="k-pill flex-shrink-0" @click="openSheet()">Changer</button>
-        </div>
-        <ul class="mt-3 space-y-1.5 border-t border-white/10 pt-3">
-          <template x-for="line in lines" :key="line">
-            <li class="flex gap-2 text-sm text-gray-300 leading-snug">
-              <span
-                class="mt-[0.45rem] h-1.5 w-1.5 flex-shrink-0 rounded-full bg-kinetic-teal"
-              ></span>
-              <span x-text="$num.loc(line)"></span>
-            </li>
-          </template>
-        </ul>
-      </div>
-    </template>
-    <template x-if="!guide">
-      <a href="/onboarding" class="k-card k-press block">
-        <span class="block text-base font-semibold text-white">Choisir mon objectif</span>
-        <span class="block text-sm text-gray-400 mt-0.5">
-          Perte de gras, prise de muscle, recomposition ou force : l'app adapte ses repères.
-        </span>
-      </a>
-    </template>
-
-    <!-- Feuille : changer d'objectif -->
-    <div
-      x-show="sheetOpen"
-      class="k-backdrop fixed"
-      style="display: none"
-      @click.self="closeSheet()"
-      @keydown.escape.window="closeSheet()"
-    >
-      <div class="k-sheet" role="dialog" aria-modal="true" aria-labelledby="goal-sheet-title">
-        <h3 id="goal-sheet-title" class="text-center font-display text-xl font-bold text-white">
-          Ton objectif
-        </h3>
-        <p class="mt-1 text-center text-sm text-gray-400">
-          Calories et protéines de l'onglet Nutrition sont recalculées.
-        </p>
-        <div class="k-list mt-4" role="radiogroup" aria-labelledby="goal-sheet-title">
-          <template x-for="o in options" :key="o.id">
-            <button
-              type="button"
-              role="radio"
-              class="k-row w-full text-left"
-              :aria-checked="o.checked"
-              :disabled="saving"
-              @click="choose(o.id)"
+  <div x-show="view === 'moi'" data-profile-view="moi">
+    <!-- Héros : identité, niveau et XP -->
+    <section class="k-hero mb-3" aria-label="Identité et niveau">
+      <div class="flex items-center gap-4">
+        <div class="k-ring-box w-[4.75rem] h-[4.75rem] text-kinetic-neon">
+          <svg class="k-ring" viewBox="0 0 36 36" aria-hidden="true" style="--k-ring-w: 2.4">
+            <circle class="k-ring-track" cx="18" cy="18" r="16.6" pathLength="100" />
+            <circle
+              class="k-ring-value"
+              cx="18"
+              cy="18"
+              r="16.6"
+              pathLength="100"
+              :style="levelRingStyle"
+            />
+          </svg>
+          <div
+            class="w-[3.75rem] h-[3.75rem] rounded-full flex items-center justify-center font-display font-bold text-2xl select-none ring-1 ring-white/10"
+            :class="$store.rewards.hasLegendBadge ? 'bg-kinetic-neon text-kinetic-on-accent' : 'bg-kinetic-raised text-white'"
+          >
+            <span x-show="!$store.auth.showAvatarIcon" x-text="$store.auth.avatarText"></span>
+            <svg
+              x-show="$store.auth.showAvatarIcon"
+              class="k-avatar-icon"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
             >
-              <span class="flex-1 min-w-0">
-                <span class="block text-base font-semibold text-white" x-text="o.label"></span>
-                <span class="block text-xs text-gray-500 leading-snug" x-text="o.summary"></span>
-              </span>
-              <template x-if="o.checked === 'true'">
-                <svg
-                  class="h-5 w-5 flex-shrink-0 text-kinetic-teal"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2.6"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M5 12.5l4.5 4.5L19 7.5" />
-                </svg>
-              </template>
-            </button>
-          </template>
+              <circle cx="12" cy="8" r="4.25" />
+              <path
+                d="M3.75 20.25c.9-4.1 4.2-6.5 8.25-6.5s7.35 2.4 8.25 6.5a.75.75 0 0 1-.74.9H4.49a.75.75 0 0 1-.74-.9Z"
+              />
+            </svg>
+          </div>
         </div>
-        <button type="button" class="k-btn-2 mt-4" @click="closeSheet()">Fermer</button>
+        <div class="min-w-0 flex-1">
+          <p
+            class="font-display font-bold text-[1.375rem] leading-tight tracking-tight text-white truncate"
+            x-text="displayName || 'Anonyme'"
+          ></p>
+          <p
+            class="text-sm text-gray-400 truncate mt-0.5"
+            x-text="$store.auth.user && $store.auth.user.email ? $store.auth.user.email : 'Mode invité'"
+          ></p>
+        </div>
+      </div>
+
+      <!-- Niveau -->
+      <div class="mt-5 flex items-end justify-between gap-3">
+        <h2 class="min-w-0 text-base font-semibold text-white truncate">
+          Niveau <span class="tabular-nums" x-text="$store.xp.currentLevel"></span>
+          <span class="font-normal text-gray-400" x-text="'· ' + $store.xp.title"></span>
+        </h2>
+        <p class="k-stat text-[1.625rem] flex-shrink-0">
+          <span x-text="$store.xp.xp"></span><span class="k-unit">XP</span>
+        </p>
+      </div>
+      <div class="mt-3 h-2 bg-kinetic-raised rounded-full overflow-hidden">
+        <div
+          class="h-full bg-kinetic-neon rounded-full transition-all duration-700 ease-out"
+          :style="'width: ' + $store.xp.progressPercent + '%'"
+        ></div>
+      </div>
+      <p
+        class="text-xs text-gray-400 mt-2.5 tabular-nums"
+        x-show="!$store.xp.isMaxLevel"
+        x-text="'Encore ' + $store.xp.remaining + ' XP pour le niveau ' + ($store.xp.currentLevel + 1)"
+      ></p>
+      <p class="text-xs text-kinetic-neon font-semibold mt-2.5" x-show="$store.xp.isMaxLevel">
+        Niveau maximum atteint
+      </p>
+    </section>
+
+    <!-- Chiffres clés -->
+    <!-- (L'XP est déjà dans l'en-tête, avec le niveau.) -->
+    <div class="k-card !px-0 mb-8 grid grid-cols-2 divide-x divide-white/10">
+      <div class="px-3 text-center">
+        <p class="k-stat text-[1.75rem] text-kinetic-electric" x-text="streak + ''"></p>
+        <p class="text-xs font-medium text-gray-400 mt-1.5">Série</p>
+        <p class="text-[11px] text-gray-500 tabular-nums" x-text="'Record ' + bestStreak"></p>
+      </div>
+      <div class="px-3 text-center">
+        <p class="k-stat text-[1.75rem] text-kinetic-teal" x-text="tasksCompleted"></p>
+        <p class="text-xs font-medium text-gray-400 mt-1.5">Tâches</p>
       </div>
     </div>
-  </section>
 
-  <!-- Explorer -->
-  <h2 class="k-section mb-2.5">Explorer</h2>
-  <div class="k-list mb-8">
-    <a href="/explorer" class="k-row k-row-icon">
-      <span class="k-glyph bg-kinetic-neon" aria-hidden="true">
-        <svg
-          class="h-[1.125rem] w-[1.125rem]"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-        >
-          <rect x="4" y="4" width="6.5" height="6.5" rx="1.6" />
-          <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6" />
-          <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6" />
-          <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6" />
-        </svg>
-      </span>
-      <span class="flex-1 min-w-0">
-        <span class="block text-base text-white">Tout Kinetic</span>
-        <span class="block text-xs text-gray-500">Chaque fonctionnalité, et où la trouver</span>
-      </span>
-      <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
-        <path
-          d="m1 1 6 6-6 6"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-      </svg>
-    </a>
-    <a href="/programs" class="k-row k-row-icon">
-      <span class="k-glyph bg-kinetic-purple" aria-hidden="true">
-        <svg
-          class="h-[1.125rem] w-[1.125rem]"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11" />
-        </svg>
-      </span>
-      <span class="flex-1 min-w-0">
-        <span class="block text-base text-white">Programmes</span>
-        <span class="block text-xs text-gray-500"
-          >5/3/1, Starting Strength, GZCLP, Madcow, nSuns</span
-        >
-      </span>
-      <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
-        <path
-          d="m1 1 6 6-6 6"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-      </svg>
-    </a>
-    <a href="/photos" class="k-row k-row-icon">
-      <span class="k-glyph bg-kinetic-teal" aria-hidden="true">
-        <svg
-          class="h-[1.125rem] w-[1.125rem]"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path
-            d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"
-          />
-          <circle cx="12" cy="13" r="3.2" />
-        </svg>
-      </span>
-      <span class="flex-1 min-w-0">
-        <span class="block text-base text-white">Photos de progrès</span>
-        <span class="block text-xs text-gray-500">Avant / après, aussi dans l'onglet Corps</span>
-      </span>
-      <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
-        <path
-          d="m1 1 6 6-6 6"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-      </svg>
-    </a>
-    <a href="/outils" class="k-row k-row-icon">
-      <span class="k-glyph bg-kinetic-electric" aria-hidden="true">
-        <svg
-          class="h-[1.125rem] w-[1.125rem]"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <rect x="5" y="3" width="14" height="18" rx="3" />
-          <path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01" />
-        </svg>
-      </span>
-      <span class="flex-1 min-w-0">
-        <span class="block text-base text-white">Outils de calcul</span>
-        <span class="block text-xs text-gray-500">1RM, table de pourcentages, table RPE</span>
-      </span>
-      <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
-        <path
-          d="m1 1 6 6-6 6"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-      </svg>
-    </a>
-    <a href="/glossaire" class="k-row k-row-icon">
-      <span class="k-glyph bg-kinetic-gold" aria-hidden="true">
-        <svg
-          class="h-[1.125rem] w-[1.125rem]"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="M5 4.5h9.5A4.5 4.5 0 0 1 19 9v10.5H9.5A4.5 4.5 0 0 1 5 15z" />
-          <path d="M9 9h6M9 13h4" />
-        </svg>
-      </span>
-      <span class="flex-1 min-w-0">
-        <span class="block text-base text-white">Glossaire</span>
-        <span class="block text-xs text-gray-500"
-          >RPE, e1RM, deload, tonnage… expliqués simplement</span
-        >
-      </span>
-      <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
-        <path
-          d="m1 1 6 6-6 6"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-      </svg>
-    </a>
-    <button type="button" class="k-row k-row-icon w-full text-left" @click="replayTour()">
-      <span class="k-glyph bg-kinetic-neon" aria-hidden="true">
-        <svg
-          class="h-[1.125rem] w-[1.125rem]"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <circle cx="12" cy="12" r="8.5" />
-          <path d="m14.8 9.2-1.9 3.7-3.7 1.9 1.9-3.7z" />
-        </svg>
-      </span>
-      <span class="flex-1 min-w-0">
-        <span class="block text-base text-white">Revoir la visite</span>
-        <span class="block text-xs text-gray-500">Les fonctionnalités phares, écran par écran</span>
-      </span>
-      <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
-        <path
-          d="m1 1 6 6-6 6"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-      </svg>
-    </button>
-  </div>
-
-  <!-- Une idée, un souci ? (components/feedback-card.ts) : message partagé, comptage anonyme -->
-  <section
-    x-data="feedbackCard"
-    aria-labelledby="feedback-title"
-    class="mb-8"
-    data-profile-feedback
-  >
-    <h2 id="feedback-title" class="k-section mb-2.5">Une idée, un souci ?</h2>
-    <div class="k-list">
-      <button type="button" class="k-row w-full text-left" @click="openSheet()">
-        <span class="flex-1 min-w-0">
-          <span class="block text-base text-white">Écrire un retour</span>
-          <span class="block text-xs text-gray-500">
-            Envoyé par SMS, WhatsApp ou mail : c'est toi qui choisis
+    <!-- Ton objectif (components/goal-card.ts) : ce qu'il change, et le changer ici -->
+    <section x-data="goalCard" aria-labelledby="goal-title" class="mb-8" data-profile-goal>
+      <h2 id="goal-title" class="k-section mb-2.5">Ton objectif</h2>
+      <template x-if="guide">
+        <div class="k-card">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <p class="font-display text-xl font-bold text-white" x-text="guide.label"></p>
+              <p class="mt-1 text-sm text-gray-400 leading-snug" x-text="guide.summary"></p>
+            </div>
+            <button type="button" class="k-pill flex-shrink-0" @click="openSheet()">Changer</button>
+          </div>
+          <ul class="mt-3 space-y-1.5 border-t border-white/10 pt-3">
+            <template x-for="line in lines" :key="line">
+              <li class="flex gap-2 text-sm text-gray-300 leading-snug">
+                <span
+                  class="mt-[0.45rem] h-1.5 w-1.5 flex-shrink-0 rounded-full bg-kinetic-teal"
+                ></span>
+                <span x-text="$num.loc(line)"></span>
+              </li>
+            </template>
+          </ul>
+        </div>
+      </template>
+      <template x-if="!guide">
+        <a href="/onboarding" class="k-card k-press block">
+          <span class="block text-base font-semibold text-white">Choisir mon objectif</span>
+          <span class="block text-sm text-gray-400 mt-0.5">
+            Perte de gras, prise de muscle, recomposition ou force : l'app adapte ses repères.
           </span>
+        </a>
+      </template>
+
+      <!-- Feuille : changer d'objectif -->
+      <div
+        x-show="sheetOpen"
+        class="k-backdrop fixed"
+        style="display: none"
+        @click.self="closeSheet()"
+        @keydown.escape.window="closeSheet()"
+      >
+        <div class="k-sheet" role="dialog" aria-modal="true" aria-labelledby="goal-sheet-title">
+          <h3 id="goal-sheet-title" class="text-center font-display text-xl font-bold text-white">
+            Ton objectif
+          </h3>
+          <p class="mt-1 text-center text-sm text-gray-400">
+            Calories et protéines de l'onglet Nutrition sont recalculées.
+          </p>
+          <div class="k-list mt-4" role="radiogroup" aria-labelledby="goal-sheet-title">
+            <template x-for="o in options" :key="o.id">
+              <button
+                type="button"
+                role="radio"
+                class="k-row w-full text-left"
+                :aria-checked="o.checked"
+                :disabled="saving"
+                @click="choose(o.id)"
+              >
+                <span class="flex-1 min-w-0">
+                  <span class="block text-base font-semibold text-white" x-text="o.label"></span>
+                  <span class="block text-xs text-gray-500 leading-snug" x-text="o.summary"></span>
+                </span>
+                <template x-if="o.checked === 'true'">
+                  <svg
+                    class="h-5 w-5 flex-shrink-0 text-kinetic-teal"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M5 12.5l4.5 4.5L19 7.5" />
+                  </svg>
+                </template>
+              </button>
+            </template>
+          </div>
+          <button type="button" class="k-btn-2 mt-4" @click="closeSheet()">Fermer</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Amis et partage (components/friends-sharing.ts, docs/architecture/friends.md) -->
+    <section x-data="friendsSharing" x-init="init()" aria-labelledby="friends-sharing-title">
+      <h2 id="friends-sharing-title" class="k-section mb-2.5">Amis et partage</h2>
+      <div class="k-list mb-2" data-testid="profile-friends">
+        <a href="/amis" class="k-row k-row-icon">
+          <span class="k-glyph bg-kinetic-electric" aria-hidden="true">🤝</span>
+          <span class="flex-1 min-w-0">
+            <span class="block text-base text-white">Amis</span>
+            <span
+              class="block text-xs text-gray-500"
+              x-show="status === 'ready'"
+              x-text="summary"
+            ></span>
+            <span class="block text-xs text-gray-500" x-show="status === 'none'">
+              Inviter un ami avec un code, voir ses séances
+            </span>
+            <span class="block text-xs text-gray-500" x-show="status === 'guest'">
+              Nécessite un compte connecté
+            </span>
+            <span
+              class="block text-xs text-gray-500"
+              x-show="status === 'offline'"
+              x-text="'Serveur injoignable · je partage : ' + localLabel"
+            ></span>
+          </span>
+          <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
+            <path
+              d="m1 1 6 6-6 6"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </a>
+        <template x-for="o in options" :key="o.value">
+          <button
+            type="button"
+            role="radio"
+            class="k-row w-full text-left"
+            x-show="status === 'ready'"
+            :aria-checked="isVisibility(o.value) ? 'true' : 'false'"
+            :disabled="busy"
+            @click="setVisibility(o.value)"
+          >
+            <span
+              class="w-5 h-5 flex-shrink-0 rounded-full border-2"
+              :class="isVisibility(o.value) ? 'border-kinetic-neon bg-kinetic-neon' : 'border-gray-500'"
+              aria-hidden="true"
+            ></span>
+            <span class="flex-1 min-w-0">
+              <span class="block text-base text-white" x-text="o.title"></span>
+              <span class="block text-xs text-gray-500" x-text="o.desc"></span>
+            </span>
+          </button>
+        </template>
+        <div class="k-row" x-show="status === 'ready'">
+          <span class="flex-1 min-w-0">
+            <span class="block text-base text-white">Code d’invitation</span>
+            <span class="block text-xs text-gray-500 tabular-nums" x-text="codeLabel"></span>
+          </span>
+          <button type="button" class="k-pill" x-show="!confirmRegen" @click="askRegen()">
+            Nouveau code
+          </button>
+          <button
+            type="button"
+            class="k-pill-accent"
+            x-show="confirmRegen"
+            :disabled="busy"
+            @click="regenerate()"
+          >
+            Confirmer
+          </button>
+          <button type="button" class="k-pill" x-show="confirmRegen" @click="cancelRegen()">
+            Annuler
+          </button>
+        </div>
+        <div class="k-row" x-show="status === 'ready'">
+          <span class="flex-1 min-w-0">
+            <span class="block text-base text-kinetic-electric">Quitter les amis</span>
+            <span class="block text-xs text-gray-500"
+              >Efface ton profil d’ami, tes amis et tout ce que tu partages</span
+            >
+          </span>
+          <button type="button" class="k-pill" x-show="!confirmLeave" @click="askLeave()">
+            Quitter
+          </button>
+          <button
+            type="button"
+            class="k-pill-accent"
+            x-show="confirmLeave"
+            :disabled="busy"
+            @click="leave()"
+          >
+            Confirmer
+          </button>
+          <button type="button" class="k-pill" x-show="confirmLeave" @click="cancelLeave()">
+            Annuler
+          </button>
+        </div>
+      </div>
+      <p class="text-xs text-gray-500 mb-8 px-1" x-text="neverShared"></p>
+    </section>
+
+    <!-- Profil partagé -->
+    <h2 class="k-section mt-5 mb-2.5">Partage</h2>
+    <div class="k-card mb-8">
+      <h2 class="text-base font-semibold text-white">Partager mon profil</h2>
+      <p class="text-sm text-gray-500 mt-1 mb-3">
+        Un lien public avec tes records, ta série et ton niveau. Tout est encodé dans le lien, aucun
+        serveur n'est appelé.
+      </p>
+      <div class="flex gap-2">
+        <input
+          name="profilePseudo"
+          x-model="profilePseudo"
+          placeholder="Ton pseudo"
+          aria-label="Pseudo affiché sur le profil partagé"
+          maxlength="32"
+          class="flex-1 min-w-0 h-11 bg-kinetic-ink rounded-xl px-3 text-base text-white focus:outline-none focus:ring-2 focus:ring-kinetic-neon"
+        />
+        <button
+          @click="shareProfile()"
+          :disabled="sharingProfile"
+          class="h-11 px-5 rounded-xl bg-kinetic-elevated text-white active:bg-kinetic-raised text-base font-semibold disabled:opacity-40"
+        >
+          <span x-show="!sharingProfile">Partager</span>
+          <span x-show="sharingProfile">…</span>
+        </button>
+      </div>
+      <template x-if="profileShareUrl">
+        <p class="text-xs text-gray-500 mt-2 break-all">
+          <span x-text="profileShareUrl"></span>
+        </p>
+      </template>
+    </div>
+
+    <!-- Explorer -->
+    <h2 class="k-section mb-2.5">Explorer</h2>
+    <div class="k-list mb-8">
+      <a href="/explorer" class="k-row k-row-icon">
+        <span class="k-glyph bg-kinetic-neon" aria-hidden="true">
+          <svg
+            class="h-[1.125rem] w-[1.125rem]"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <rect x="4" y="4" width="6.5" height="6.5" rx="1.6" />
+            <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6" />
+            <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6" />
+            <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6" />
+          </svg>
+        </span>
+        <span class="flex-1 min-w-0">
+          <span class="block text-base text-white">Tout Kinetic</span>
+          <span class="block text-xs text-gray-500">Chaque fonctionnalité, et où la trouver</span>
+        </span>
+        <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
+          <path
+            d="m1 1 6 6-6 6"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </a>
+      <a href="/photos" class="k-row k-row-icon">
+        <span class="k-glyph bg-kinetic-teal" aria-hidden="true">
+          <svg
+            class="h-[1.125rem] w-[1.125rem]"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"
+            />
+            <circle cx="12" cy="13" r="3.2" />
+          </svg>
+        </span>
+        <span class="flex-1 min-w-0">
+          <span class="block text-base text-white">Photos de progrès</span>
+          <span class="block text-xs text-gray-500">Avant / après, aussi dans l'onglet Corps</span>
+        </span>
+        <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
+          <path
+            d="m1 1 6 6-6 6"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </a>
+      <a href="/glossaire" class="k-row k-row-icon">
+        <span class="k-glyph bg-kinetic-gold" aria-hidden="true">
+          <svg
+            class="h-[1.125rem] w-[1.125rem]"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M5 4.5h9.5A4.5 4.5 0 0 1 19 9v10.5H9.5A4.5 4.5 0 0 1 5 15z" />
+            <path d="M9 9h6M9 13h4" />
+          </svg>
+        </span>
+        <span class="flex-1 min-w-0">
+          <span class="block text-base text-white">Glossaire</span>
+          <span class="block text-xs text-gray-500"
+            >RPE, e1RM, deload, tonnage… expliqués simplement</span
+          >
+        </span>
+        <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
+          <path
+            d="m1 1 6 6-6 6"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </a>
+      <button type="button" class="k-row k-row-icon w-full text-left" @click="replayTour()">
+        <span class="k-glyph bg-kinetic-neon" aria-hidden="true">
+          <svg
+            class="h-[1.125rem] w-[1.125rem]"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="12" cy="12" r="8.5" />
+            <path d="m14.8 9.2-1.9 3.7-3.7 1.9 1.9-3.7z" />
+          </svg>
+        </span>
+        <span class="flex-1 min-w-0">
+          <span class="block text-base text-white">Revoir la visite</span>
+          <span class="block text-xs text-gray-500"
+            >Les fonctionnalités phares, écran par écran</span
+          >
         </span>
         <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
           <path
@@ -400,357 +464,809 @@
           />
         </svg>
       </button>
-      <label class="k-row cursor-pointer">
-        <span class="flex-1 min-w-0">
-          <span class="block text-base text-white">Compter mes écrans (anonyme)</span>
-          <span class="block text-xs text-gray-500" x-text="usageLabel"></span>
-        </span>
-        <input
-          name="usageOn"
-          type="checkbox"
-          class="sr-only peer"
-          :checked="usageOn"
-          @change="toggleUsage()"
-          data-feedback-usage
-        />
-        <span class="k-switch" aria-hidden="true"></span>
-      </label>
     </div>
-    <p class="mt-2 px-1 text-xs text-gray-500 leading-snug">
-      Le comptage note seulement quels écrans tu ouvres, sur cet appareil. Il n'est jamais envoyé
-      seul : tu peux le joindre à un retour pour aider à améliorer l'app.
-    </p>
 
-    <!-- Feuille : écrire un retour -->
-    <div
-      x-show="sheetOpen"
-      class="k-backdrop fixed"
-      style="display: none"
-      @click.self="closeSheet()"
-      @keydown.escape.window="closeSheet()"
-    >
-      <div class="k-sheet" role="dialog" aria-modal="true" aria-labelledby="feedback-sheet-title">
-        <h3 id="feedback-sheet-title" class="text-center font-display text-xl font-bold text-white">
-          Une idée, un souci ?
-        </h3>
-        <div class="k-seg mt-4" role="group" aria-label="Type de retour">
-          <template x-for="k in kinds" :key="k.id">
-            <button
-              type="button"
-              class="k-seg-item"
-              :aria-pressed="k.checked"
-              @click="setKind(k.id)"
-              x-text="k.label"
-            ></button>
+    <!-- Récompenses par niveau -->
+    <!-- Repliées : la prochaine à débloquer seulement ; « Voir les 8 récompenses » déplie. -->
+    <div class="mb-2.5 flex items-baseline justify-between gap-3">
+      <h2 class="k-section">Récompenses</h2>
+      <p class="text-xs text-gray-500 tabular-nums" x-text="rewardsSummary"></p>
+    </div>
+    <div class="k-list mb-3" data-profile-rewards>
+      <template x-for="reward in shownRewards" :key="reward.level">
+        <div class="k-row">
+          <span
+            class="w-8 h-8 flex-shrink-0 rounded-full flex items-center justify-center text-sm font-bold tabular-nums"
+            :class="rewardBadgeClass(reward.level)"
+            x-text="reward.level"
+          ></span>
+          <span class="flex-1 min-w-0">
+            <span
+              class="block text-base truncate"
+              :class="$store.rewards.isUnlocked(reward.level) ? 'text-white' : 'text-gray-500'"
+              x-text="reward.title"
+            ></span>
+            <span
+              class="block text-xs text-gray-500 line-clamp-2"
+              x-text="reward.description"
+            ></span>
+          </span>
+          <template x-if="$store.rewards.isUnlocked(reward.level)">
+            <svg
+              class="w-5 h-5 flex-shrink-0 text-kinetic-teal"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              role="img"
+              aria-label="Débloquée"
+            >
+              <path d="m5 12.5 4.5 4.5L19 7.5" />
+            </svg>
+          </template>
+          <template x-if="!$store.rewards.isUnlocked(reward.level)">
+            <span
+              class="text-sm text-gray-500 tabular-nums flex-shrink-0"
+              x-text="'Niv. ' + reward.level"
+            ></span>
           </template>
         </div>
-        <label for="feedback-text" class="sr-only">Ton message</label>
-        <textarea
-          id="feedback-text"
-          x-model="text"
-          rows="5"
-          maxlength="4000"
-          :placeholder="placeholder"
-          class="k-field mt-3 h-auto resize-none py-3"
-        ></textarea>
-        <label class="mt-3 flex items-center gap-2 text-sm text-gray-300">
-          <input name="withTech" type="checkbox" x-model="withTech" class="accent-kinetic-teal" />
-          Joindre la version et le type d'appareil
-        </label>
-        <template x-if="usageOn">
-          <label class="mt-2 flex items-center gap-2 text-sm text-gray-300">
-            <input
-              name="withUsage"
-              type="checkbox"
-              x-model="withUsage"
-              class="accent-kinetic-teal"
-            />
-            Joindre mes écrans les plus ouverts
-          </label>
-        </template>
-        <template x-if="coachLines.length">
-          <label class="mt-2 flex items-start gap-2 text-sm text-gray-300" data-feedback-coach>
-            <input
-              name="withCoach"
-              type="checkbox"
-              x-model="withCoach"
-              class="mt-1 accent-kinetic-teal"
-            />
-            <span>
-              Joindre le bilan du coach
-              <span class="block text-xs text-gray-500">
-                Des nombres seulement : ni date, ni exercice, ni mesure de santé.
-              </span>
-            </span>
-          </label>
-        </template>
-        <details class="mt-3 text-xs text-gray-500">
-          <summary class="cursor-pointer">Voir le message envoyé</summary>
-          <pre
-            class="mt-2 whitespace-pre-wrap font-sans"
-            x-text="preview"
-            data-feedback-preview
-          ></pre>
-        </details>
-        <div class="mt-5 space-y-2">
-          <button type="button" class="k-btn" :disabled="!canSend" @click="send()">Envoyer…</button>
-          <a
-            class="k-btn-2 block text-center"
-            :href="issueUrl"
-            target="_blank"
-            rel="noopener"
-            x-show="text.trim().length >= 3"
-            >Ouvrir un ticket GitHub</a
-          >
-          <button type="button" class="k-btn-2" @click="closeSheet()">Fermer</button>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Récompenses par niveau -->
-  <!-- Repliées : la prochaine à débloquer seulement ; « Voir les 8 récompenses » déplie. -->
-  <div class="mb-2.5 flex items-baseline justify-between gap-3">
-    <h2 class="k-section">Récompenses</h2>
-    <p class="text-xs text-gray-500 tabular-nums" x-text="rewardsSummary"></p>
-  </div>
-  <div class="k-list mb-3" data-profile-rewards>
-    <template x-for="reward in shownRewards" :key="reward.level">
-      <div class="k-row">
-        <span
-          class="w-8 h-8 flex-shrink-0 rounded-full flex items-center justify-center text-sm font-bold tabular-nums"
-          :class="rewardBadgeClass(reward.level)"
-          x-text="reward.level"
-        ></span>
-        <span class="flex-1 min-w-0">
-          <span
-            class="block text-base truncate"
-            :class="$store.rewards.isUnlocked(reward.level) ? 'text-white' : 'text-gray-500'"
-            x-text="reward.title"
-          ></span>
-          <span class="block text-xs text-gray-500 line-clamp-2" x-text="reward.description"></span>
-        </span>
-        <template x-if="$store.rewards.isUnlocked(reward.level)">
-          <svg
-            class="w-5 h-5 flex-shrink-0 text-kinetic-teal"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.4"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            role="img"
-            aria-label="Débloquée"
-          >
-            <path d="m5 12.5 4.5 4.5L19 7.5" />
-          </svg>
-        </template>
-        <template x-if="!$store.rewards.isUnlocked(reward.level)">
-          <span
-            class="text-sm text-gray-500 tabular-nums flex-shrink-0"
-            x-text="'Niv. ' + reward.level"
-          ></span>
-        </template>
-      </div>
-    </template>
-    <button
-      type="button"
-      class="k-row k-press w-full text-left"
-      :aria-expanded="rewardsOpen ? 'true' : 'false'"
-      @click="toggleRewards()"
-    >
-      <span class="flex-1 text-base text-kinetic-neon" x-text="rewardsToggleLabel"></span>
-    </button>
-  </div>
-
-  <!-- Gel de série (si débloqué) -->
-  <template x-if="$store.rewards.hasStreakFreeze">
-    <div class="k-card mb-3 flex items-center justify-between gap-3">
-      <div class="min-w-0">
-        <p class="text-base text-white">
-          Gel de série ·
-          <span class="tabular-nums" x-text="$store.rewards.freezeTokens"></span>
-          jeton<span x-text="$store.rewards.freezeTokens !== 1 ? 's' : ''"></span>
-        </p>
-        <p class="text-xs text-gray-500 mt-0.5">
-          Protège ta série sans compléter de tâche aujourd'hui. Renouvelé chaque semaine.
-        </p>
-      </div>
-      <button
-        @click="$store.rewards.useStreakFreeze()"
-        :disabled="$store.rewards.freezeTokens <= 0 || $store.rewards.freezeLoading"
-        class="flex-shrink-0 h-9 px-4 rounded-full bg-kinetic-elevated text-kinetic-neon text-sm font-semibold active:bg-kinetic-raised disabled:opacity-40 disabled:cursor-not-allowed"
-      >
-        <span x-show="!$store.rewards.freezeLoading">Utiliser</span>
-        <span x-show="$store.rewards.freezeLoading">…</span>
-      </button>
-    </div>
-  </template>
-
-  <div class="mb-5" aria-hidden="true"></div>
-
-  <!-- Compte -->
-  <h2 class="k-section mb-2.5">Compte</h2>
-  <div class="k-list mb-8">
-    <label class="k-row">
-      <span class="text-base text-white flex-shrink-0">Nom affiché</span>
-      <input
-        name="displayNameInput"
-        type="text"
-        x-model="displayNameInput"
-        @input.debounce.800ms="saveName()"
-        placeholder="Prénom ou pseudo"
-        maxlength="40"
-        class="flex-1 min-w-0 bg-transparent text-right text-base text-white focus:outline-none"
-      />
-    </label>
-    <div class="k-row" x-show="$store.auth.isAuthenticated && !$store.auth.isGuest">
-      <span class="flex-1 min-w-0">
-        <span class="block text-base text-white">Connecté</span>
-        <span
-          class="block text-xs text-gray-500 truncate"
-          x-text="$store.auth.user ? $store.auth.user.email : ''"
-        ></span>
-      </span>
-      <button
-        @click="$store.auth.logout()"
-        class="flex-shrink-0 h-9 px-4 rounded-full bg-kinetic-elevated text-white text-sm font-medium active:bg-kinetic-raised"
-      >
-        Se déconnecter
-      </button>
-    </div>
-    <!-- Synchronisation (docs/architecture/sync.md § 4.9) -->
-    <div
-      class="k-row scroll-mt-6"
-      x-show="$store.sync.enabled"
-      data-testid="sync-status"
-      data-profile-focus="sync"
-    >
-      <span class="flex-1 min-w-0">
-        <span
-          class="block text-base"
-          :class="$store.sync.isError ? 'text-kinetic-electric' : 'text-white'"
-          x-text="$store.sync.label"
-        ></span>
-        <span class="block text-xs text-gray-500" x-text="$store.sync.lastSyncLabel"></span>
-      </span>
+      </template>
       <button
         type="button"
-        @click="$store.sync.syncNow()"
-        :disabled="$store.sync.busy"
-        class="flex-shrink-0 h-9 px-4 rounded-full bg-kinetic-elevated text-white text-sm font-medium active:bg-kinetic-raised disabled:opacity-40"
+        class="k-row k-press w-full text-left"
+        :aria-expanded="rewardsOpen ? 'true' : 'false'"
+        @click="toggleRewards()"
       >
-        <span x-show="!$store.sync.busy">Synchroniser</span>
-        <span x-show="$store.sync.busy">…</span>
+        <span class="flex-1 text-base text-kinetic-neon" x-text="rewardsToggleLabel"></span>
       </button>
     </div>
-    <div class="k-row flex-col items-stretch" x-show="$store.sync.hasBlocked">
-      <span class="block text-sm text-white">Non synchronisé (conservé sur cet appareil)</span>
-      <template x-for="item in $store.sync.blockedItems" :key="item.key">
-        <span class="block text-xs text-gray-400">
-          <span x-text="item.label"></span>
-          <span class="text-gray-600"> · </span>
-          <span class="break-all" x-text="item.key"></span>
-        </span>
-      </template>
-      <span class="flex gap-2 mt-2">
+
+    <!-- Gel de série (si débloqué) -->
+    <template x-if="$store.rewards.hasStreakFreeze">
+      <div class="k-card mb-3 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <p class="text-base text-white">
+            Gel de série ·
+            <span class="tabular-nums" x-text="$store.rewards.freezeTokens"></span>
+            jeton<span x-text="$store.rewards.freezeTokens !== 1 ? 's' : ''"></span>
+          </p>
+          <p class="text-xs text-gray-500 mt-0.5">
+            Protège ta série sans compléter de tâche aujourd'hui. Renouvelé chaque semaine.
+          </p>
+        </div>
         <button
-          type="button"
-          @click="$store.sync.retryBlocked()"
-          :disabled="$store.sync.busy"
-          class="h-9 px-4 rounded-full bg-kinetic-elevated text-white text-sm font-medium active:bg-kinetic-raised disabled:opacity-40"
+          @click="$store.rewards.useStreakFreeze()"
+          :disabled="$store.rewards.freezeTokens <= 0 || $store.rewards.freezeLoading"
+          class="flex-shrink-0 h-9 px-4 rounded-full bg-kinetic-elevated text-kinetic-neon text-sm font-semibold active:bg-kinetic-raised disabled:opacity-40 disabled:cursor-not-allowed"
         >
-          Réessayer
+          <span x-show="!$store.rewards.freezeLoading">Utiliser</span>
+          <span x-show="$store.rewards.freezeLoading">…</span>
         </button>
-        <button
-          type="button"
-          @click="exportJson()"
-          class="h-9 px-4 rounded-full bg-kinetic-elevated text-white text-sm font-medium active:bg-kinetic-raised"
-        >
-          Exporter une sauvegarde
-        </button>
-      </span>
-    </div>
-    <button
-      type="button"
-      class="k-row"
-      x-show="$store.sync.recoveryCount > 0"
-      @click="openRecovery()"
+      </div>
+    </template>
+
+    <div class="mb-5" aria-hidden="true"></div>
+
+    <!-- Une idée, un souci ? (components/feedback-card.ts) : message partagé, comptage anonyme -->
+    <section
+      x-data="feedbackCard"
+      aria-labelledby="feedback-title"
+      class="mb-8"
+      data-profile-feedback
     >
-      <span class="flex-1 min-w-0 text-left">
-        <span class="block text-base text-white">Éléments mis de côté</span>
-        <span class="block text-xs text-gray-500">
-          Copies conservées après une synchronisation : à restaurer ou supprimer
-        </span>
-      </span>
-      <span class="flex-shrink-0 text-sm text-gray-400" x-text="$store.sync.recoveryCount"></span>
-    </button>
-    <div class="k-row flex-col items-stretch" x-show="$store.sync.enabled && showGuestImport">
-      <span class="block text-base text-white">Données de cet appareil</span>
-      <span class="block text-xs text-gray-500" x-text="guestDataLabel"></span>
-      <span class="flex gap-2 mt-2">
-        <button
-          type="button"
-          @click="importGuestData()"
-          :disabled="guestBusy"
-          class="h-9 px-4 rounded-full bg-kinetic-neon text-kinetic-on-accent text-sm font-semibold disabled:opacity-40"
-        >
-          Ajouter à mon compte
+      <h2 id="feedback-title" class="k-section mb-2.5">Une idée, un souci ?</h2>
+      <div class="k-list">
+        <button type="button" class="k-row w-full text-left" @click="openSheet()">
+          <span class="flex-1 min-w-0">
+            <span class="block text-base text-white">Écrire un retour</span>
+            <span class="block text-xs text-gray-500">
+              Envoyé par SMS, WhatsApp ou mail : c'est toi qui choisis
+            </span>
+          </span>
+          <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
+            <path
+              d="m1 1 6 6-6 6"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
         </button>
-        <button
-          type="button"
-          x-show="guestDataDecision !== 'declined'"
-          @click="declineGuestData()"
-          class="h-9 px-4 rounded-full bg-kinetic-elevated text-white text-sm font-medium active:bg-kinetic-raised"
-        >
-          Ne pas les ajouter
-        </button>
-      </span>
-    </div>
-    <div class="k-row" x-show="!$store.auth.isAuthenticated || $store.auth.isGuest">
-      <span class="flex-1 min-w-0">
-        <span class="block text-base text-white">Mode invité</span>
-        <span class="block text-xs text-gray-500">Connecte-toi pour sauvegarder dans le cloud</span>
-      </span>
-      <a
-        href="/login"
-        class="flex-shrink-0 h-9 px-4 inline-flex items-center rounded-full bg-kinetic-neon text-kinetic-on-accent text-sm font-semibold"
+        <label class="k-row cursor-pointer">
+          <span class="flex-1 min-w-0">
+            <span class="block text-base text-white">Compter mes écrans (anonyme)</span>
+            <span class="block text-xs text-gray-500" x-text="usageLabel"></span>
+          </span>
+          <input
+            name="usageOn"
+            type="checkbox"
+            class="sr-only peer"
+            :checked="usageOn"
+            @change="toggleUsage()"
+            data-feedback-usage
+          />
+          <span class="k-switch" aria-hidden="true"></span>
+        </label>
+      </div>
+      <p class="mt-2 px-1 text-xs text-gray-500 leading-snug">
+        Le comptage note seulement quels écrans tu ouvres, sur cet appareil. Il n'est jamais envoyé
+        seul : tu peux le joindre à un retour pour aider à améliorer l'app.
+      </p>
+
+      <!-- Feuille : écrire un retour -->
+      <div
+        x-show="sheetOpen"
+        class="k-backdrop fixed"
+        style="display: none"
+        @click.self="closeSheet()"
+        @keydown.escape.window="closeSheet()"
       >
-        Se connecter
-      </a>
-    </div>
-    <div
-      class="k-row"
-      x-show="$store.auth.isAuthenticated && $store.auth.user && $store.auth.user.id !== 'guest'"
-    >
-      <span class="flex-1 min-w-0">
-        <span class="block text-base text-white">Restaurer depuis le cloud</span>
-        <span class="block text-xs text-gray-500">Utile sur un nouvel appareil</span>
-      </span>
-      <button
-        @click="restoreFromCloud()"
-        :disabled="restoring"
-        class="flex-shrink-0 h-9 px-4 rounded-full bg-kinetic-elevated text-white text-sm font-medium active:bg-kinetic-raised disabled:opacity-40"
-      >
-        <span x-show="!restoring">Restaurer</span>
-        <span x-show="restoring">…</span>
-      </button>
-    </div>
+        <div class="k-sheet" role="dialog" aria-modal="true" aria-labelledby="feedback-sheet-title">
+          <h3
+            id="feedback-sheet-title"
+            class="text-center font-display text-xl font-bold text-white"
+          >
+            Une idée, un souci ?
+          </h3>
+          <div class="k-seg mt-4" role="group" aria-label="Type de retour">
+            <template x-for="k in kinds" :key="k.id">
+              <button
+                type="button"
+                class="k-seg-item"
+                :aria-pressed="k.checked"
+                @click="setKind(k.id)"
+                x-text="k.label"
+              ></button>
+            </template>
+          </div>
+          <label for="feedback-text" class="sr-only">Ton message</label>
+          <textarea
+            id="feedback-text"
+            x-model="text"
+            rows="5"
+            maxlength="4000"
+            :placeholder="placeholder"
+            class="k-field mt-3 h-auto resize-none py-3"
+          ></textarea>
+          <label class="mt-3 flex items-center gap-2 text-sm text-gray-300">
+            <input name="withTech" type="checkbox" x-model="withTech" class="accent-kinetic-teal" />
+            Joindre la version et le type d'appareil
+          </label>
+          <template x-if="usageOn">
+            <label class="mt-2 flex items-center gap-2 text-sm text-gray-300">
+              <input
+                name="withUsage"
+                type="checkbox"
+                x-model="withUsage"
+                class="accent-kinetic-teal"
+              />
+              Joindre mes écrans les plus ouverts
+            </label>
+          </template>
+          <template x-if="coachLines.length">
+            <label class="mt-2 flex items-start gap-2 text-sm text-gray-300" data-feedback-coach>
+              <input
+                name="withCoach"
+                type="checkbox"
+                x-model="withCoach"
+                class="mt-1 accent-kinetic-teal"
+              />
+              <span>
+                Joindre le bilan du coach
+                <span class="block text-xs text-gray-500">
+                  Des nombres seulement : ni date, ni exercice, ni mesure de santé.
+                </span>
+              </span>
+            </label>
+          </template>
+          <details class="mt-3 text-xs text-gray-500">
+            <summary class="cursor-pointer">Voir le message envoyé</summary>
+            <pre
+              class="mt-2 whitespace-pre-wrap font-sans"
+              x-text="preview"
+              data-feedback-preview
+            ></pre>
+          </details>
+          <div class="mt-5 space-y-2">
+            <button type="button" class="k-btn" :disabled="!canSend" @click="send()">
+              Envoyer…
+            </button>
+            <a
+              class="k-btn-2 block text-center"
+              :href="issueUrl"
+              target="_blank"
+              rel="noopener"
+              x-show="text.trim().length >= 3"
+              >Ouvrir un ticket GitHub</a
+            >
+            <button type="button" class="k-btn-2" @click="closeSheet()">Fermer</button>
+          </div>
+        </div>
+      </div>
+    </section>
   </div>
 
-  <!-- Apple Santé via l'app Raccourcis (iPhone seulement, components/health-shortcuts.ts) -->
-  <template x-if="shortcutsReady">
-    <section x-data="healthShortcuts" aria-labelledby="health-sc-title" class="mb-8">
-      <h2 id="health-sc-title" class="k-section mb-2.5">Apple Santé (via Raccourcis)</h2>
+  <div x-show="view === 'reglages'" data-profile-view="reglages">
+    <!-- Préférences -->
+    <h2 class="k-section mb-2.5">Préférences</h2>
+    <div class="k-card mb-8 space-y-5">
+      <!-- Thème de couleur (niveau 3 : Cyber ; niveau 7 : les autres) -->
+      <template x-if="$store.rewards.hasColorThemes">
+        <div>
+          <p class="text-sm font-semibold text-white mb-2">Couleur d'accent</p>
+
+          <div class="grid grid-cols-5 gap-2">
+            <template x-for="theme in $store.rewards.availableThemes" :key="theme.id">
+              <button
+                @click="$store.rewards.applyTheme(theme.id)"
+                :title="theme.label"
+                class="k-press flex flex-col items-center gap-1.5 rounded-2xl p-2.5 ring-1"
+                :class="$store.rewards.currentTheme === theme.id
+                      ? 'bg-white/10 ring-2 ring-kinetic-neon'
+                      : 'bg-kinetic-elevated ring-white/5 hover:ring-white/15'"
+              >
+                <!-- Aperçu double-couleur -->
+                <div
+                  class="w-9 h-9 rounded-full overflow-hidden flex -rotate-45 shadow-md shadow-black/40 ring-1 ring-white/15"
+                >
+                  <div class="w-1/2 h-full" :style="'background: ' + theme.neon"></div>
+                  <div class="w-1/2 h-full" :style="'background: ' + theme.accent"></div>
+                </div>
+              </button>
+            </template>
+          </div>
+
+          <p
+            class="text-xs text-gray-500 mt-3"
+            x-text="'Thème actif : ' + $store.rewards.currentThemeLabel"
+          ></p>
+        </div>
+      </template>
+      <!-- Accueil : cartes facultatives (feuille de l'accueil, lib/home-cards.ts) -->
+      <a href="/?personnaliser=1" class="flex items-center gap-3 k-press" data-profile-home-cards>
+        <span class="flex-1 min-w-0">
+          <span class="block text-sm font-semibold text-white">Accueil</span>
+          <span class="block text-xs text-gray-500">Choisir les cartes affichées</span>
+        </span>
+        <span class="text-sm text-kinetic-neon flex-shrink-0">Personnaliser</span>
+      </a>
+      <div>
+        <p class="text-sm font-semibold text-white mb-2">Apparence</p>
+        <div class="k-seg" role="group" aria-label="Apparence">
+          <button
+            type="button"
+            @click="setTheme('dark')"
+            class="k-seg-item"
+            :aria-pressed="themeMode === 'dark' ? 'true' : 'false'"
+          >
+            Foncé
+          </button>
+          <button
+            type="button"
+            @click="setTheme('light')"
+            class="k-seg-item"
+            :aria-pressed="themeMode === 'light' ? 'true' : 'false'"
+          >
+            Clair
+          </button>
+          <button
+            type="button"
+            @click="setTheme('system')"
+            class="k-seg-item"
+            :aria-pressed="themeMode === 'system' ? 'true' : 'false'"
+          >
+            Auto
+          </button>
+        </div>
+        <p class="text-xs text-gray-500 mt-2">Auto suit le réglage de ton appareil.</p>
+      </div>
+      <!-- Icône de l'application (native seulement : plugin KineticIcon) -->
+      <div x-data="appIconPicker" x-show="available" x-cloak>
+        <p class="text-sm font-semibold text-white mb-2">Icône de l'app</p>
+        <div class="grid grid-cols-3 gap-2" role="group" aria-label="Icône de l'app">
+          <button
+            type="button"
+            class="k-press flex flex-col items-center gap-1.5 rounded-2xl p-2.5 ring-1 ring-white/5 bg-kinetic-elevated aria-pressed:ring-2 aria-pressed:ring-kinetic-neon disabled:opacity-60"
+            @click="choose('corail')"
+            :aria-pressed="pressed('corail')"
+            :disabled="busy"
+          >
+            <svg class="w-12 h-12" viewBox="0 0 32 32" aria-hidden="true">
+              <rect width="32" height="32" rx="7" fill="#0B0E1A" />
+              <circle cx="16" cy="16" r="12" fill="#FF7A66" />
+              <circle
+                cx="16"
+                cy="16"
+                r="8.5"
+                fill="none"
+                stroke="#0B0E1A"
+                stroke-opacity=".25"
+                stroke-width="1.5"
+              />
+              <circle cx="16" cy="16" r="3.2" fill="#0B0E1A" />
+            </svg>
+            <span class="text-xs font-medium text-white">Corail</span>
+          </button>
+          <button
+            type="button"
+            class="k-press flex flex-col items-center gap-1.5 rounded-2xl p-2.5 ring-1 ring-white/5 bg-kinetic-elevated aria-pressed:ring-2 aria-pressed:ring-kinetic-neon disabled:opacity-60"
+            @click="choose('nuit')"
+            :aria-pressed="pressed('nuit')"
+            :disabled="busy"
+          >
+            <svg class="w-12 h-12" viewBox="0 0 32 32" aria-hidden="true">
+              <rect width="32" height="32" rx="7" fill="#05070F" />
+              <circle cx="16" cy="16" r="12" fill="#1A2036" />
+              <circle
+                cx="16"
+                cy="16"
+                r="8.5"
+                fill="none"
+                stroke="#FF7A66"
+                stroke-opacity=".9"
+                stroke-width="1.5"
+              />
+              <circle cx="16" cy="16" r="3.2" fill="#FF7A66" />
+            </svg>
+            <span class="text-xs font-medium text-white">Nuit</span>
+          </button>
+          <button
+            type="button"
+            class="k-press flex flex-col items-center gap-1.5 rounded-2xl p-2.5 ring-1 ring-white/5 bg-kinetic-elevated aria-pressed:ring-2 aria-pressed:ring-kinetic-neon disabled:opacity-60"
+            @click="choose('minimal')"
+            :aria-pressed="pressed('minimal')"
+            :disabled="busy"
+          >
+            <svg class="w-12 h-12" viewBox="0 0 32 32" aria-hidden="true">
+              <rect width="32" height="32" rx="7" fill="#F4F2EE" />
+              <circle cx="16" cy="16" r="11.2" fill="none" stroke="#0B0E1A" stroke-width="1.6" />
+              <circle
+                cx="16"
+                cy="16"
+                r="8.5"
+                fill="none"
+                stroke="#0B0E1A"
+                stroke-opacity=".25"
+                stroke-width="1.5"
+              />
+              <circle cx="16" cy="16" r="3.2" fill="#0B0E1A" />
+            </svg>
+            <span class="text-xs font-medium text-white">Minimaliste</span>
+          </button>
+        </div>
+        <p class="text-xs text-gray-500 mt-2" x-show="android">
+          Sur certains téléphones, Kinetic se ferme au changement d'icône : rouvre-la depuis l'écran
+          d'accueil.
+        </p>
+        <p class="text-xs text-gray-500 mt-2" x-show="!android">
+          L'iPhone confirme le changement par un message.
+        </p>
+      </div>
+      <div>
+        <p class="text-sm font-semibold text-white mb-2">Affichage</p>
+        <div class="k-seg" role="group" aria-label="Affichage">
+          <button
+            type="button"
+            @click="setDensity('simple')"
+            class="k-seg-item"
+            :aria-pressed="density === 'simple' ? 'true' : 'false'"
+          >
+            Simple
+          </button>
+          <button
+            type="button"
+            @click="setDensity('advanced')"
+            class="k-seg-item"
+            :aria-pressed="density === 'advanced' ? 'true' : 'false'"
+          >
+            Avancé
+          </button>
+        </div>
+        <p class="text-xs text-gray-500 mt-2">
+          Simple masque les détails poussés (périodisation, scores Wilks / IPF GL, équilibre
+          musculaire).
+        </p>
+      </div>
+      <div>
+        <p class="text-sm font-semibold text-white mb-2">Taille du texte</p>
+        <div class="k-seg k-seg-fit" role="group" aria-label="Taille du texte">
+          <button
+            type="button"
+            @click="setTextSize('system')"
+            class="k-seg-item"
+            :aria-pressed="textSize === 'system' ? 'true' : 'false'"
+          >
+            Système
+          </button>
+          <button
+            type="button"
+            @click="setTextSize('normal')"
+            class="k-seg-item"
+            :aria-pressed="textSize === 'normal' ? 'true' : 'false'"
+          >
+            Normal
+          </button>
+          <button
+            type="button"
+            @click="setTextSize('large')"
+            class="k-seg-item"
+            :aria-pressed="textSize === 'large' ? 'true' : 'false'"
+          >
+            Grand
+          </button>
+          <button
+            type="button"
+            @click="setTextSize('xlarge')"
+            class="k-seg-item"
+            :aria-pressed="textSize === 'xlarge' ? 'true' : 'false'"
+          >
+            Très grand
+          </button>
+        </div>
+        <p class="text-xs text-gray-500 mt-2">
+          Système suit la taille du texte réglée sur ton téléphone (Accessibilité).
+        </p>
+      </div>
+      <label class="flex items-center gap-3 cursor-pointer select-none" x-show="wakeLockAvailable">
+        <span class="flex-1 min-w-0">
+          <span class="block text-sm font-semibold text-white"
+            >Garder l'écran allumé en séance</span
+          >
+          <span class="block text-xs text-gray-500"
+            >Pendant une séance en cours, l'écran ne se met pas en veille</span
+          >
+        </span>
+        <input
+          name="wakeLockOn"
+          type="checkbox"
+          class="peer sr-only"
+          :checked="wakeLockOn"
+          @change="toggleWakeLock()"
+        />
+        <span aria-hidden="true" class="k-switch"></span>
+      </label>
+      <label class="flex items-center gap-3 cursor-pointer select-none" x-show="nativeApp">
+        <span class="flex-1 min-w-0">
+          <span class="block text-sm font-semibold text-white">Vibrations</span>
+          <span class="block text-xs text-gray-500">Onglets, séries validées, records</span>
+        </span>
+        <input
+          name="hapticsOn"
+          type="checkbox"
+          class="peer sr-only"
+          :checked="hapticsOn"
+          @change="toggleHaptics()"
+        />
+        <span aria-hidden="true" class="k-switch"></span>
+      </label>
+    </div>
+
+    <!-- Apple Santé via l'app Raccourcis (iPhone seulement, components/health-shortcuts.ts) -->
+    <template x-if="shortcutsReady">
+      <section x-data="healthShortcuts" aria-labelledby="health-sc-title" class="mb-8">
+        <h2 id="health-sc-title" class="k-section mb-2.5">Apple Santé (via Raccourcis)</h2>
+        <div class="k-list">
+          <button type="button" class="k-row" :disabled="busy" @click="importNow()">
+            <span class="flex-1 min-w-0">
+              <span class="block text-base text-kinetic-neon">Importer maintenant</span>
+              <span class="block text-xs text-gray-500" x-text="importLabel"></span>
+            </span>
+          </button>
+          <button type="button" class="k-row" @click="installShortcut()">
+            <span class="flex-1 min-w-0 text-base text-white">Installer le raccourci</span>
+            <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
+              <path
+                d="M1 1l6 6-6 6"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </button>
+          <label class="k-row cursor-pointer select-none">
+            <span class="flex-1 min-w-0">
+              <span class="block text-base text-white">Importer chaque jour à l'ouverture</span>
+              <span class="block text-xs text-gray-500"
+                >Chaque jour, à la première ouverture, Kinetic lance le raccourci : l'app Raccourcis
+                s'ouvre une seconde puis revient.</span
+              >
+            </span>
+            <input
+              name="healthAutoImport"
+              type="checkbox"
+              class="peer sr-only"
+              :checked="auto"
+              @change="toggleAuto($event)"
+            />
+            <span aria-hidden="true" class="k-switch"></span>
+          </label>
+          <label class="k-row cursor-pointer select-none">
+            <span class="flex-1 min-w-0">
+              <span class="block text-base text-white">Envoyer mes pesées à Santé</span>
+              <span class="block text-xs text-gray-500" x-text="weightsHint"></span>
+            </span>
+            <input
+              name="sendWeights"
+              type="checkbox"
+              class="peer sr-only"
+              :checked="sendWeights"
+              :disabled="weightsByPlugin"
+              @change="toggleWeights($event)"
+            />
+            <span aria-hidden="true" class="k-switch"></span>
+          </label>
+        </div>
+        <p x-show="noReturn" class="k-caption mt-2 !text-kinetic-coral" role="alert">
+          Le raccourci n'a rien renvoyé. Vérifie qu'il s'appelle exactement «&nbsp;Kinetic
+          Santé&nbsp;».
+          <button type="button" class="k-link text-sm" @click="openGuide()">Voir le guide</button>
+        </p>
+        <p x-show="lastFailed" class="k-caption mt-2 !text-kinetic-coral">
+          Dernier essai : échoué.
+          <button type="button" class="k-link text-sm" @click="openGuide()">Voir le guide</button>
+        </p>
+        <p class="k-caption mt-2">
+          Pas, sommeil, cœur, pesées et calories de tes séances, lus dans Santé par l'app
+          Raccourcis. Rien ne quitte ton iPhone, sauf ta synchro.
+        </p>
+
+        <!-- Feuille : guide d'installation du raccourci (détail : docs/iphone.md) -->
+        <div
+          x-show="guideOpen"
+          @click.self="closeGuide()"
+          @keydown.escape.window="closeGuide()"
+          class="k-backdrop fixed"
+          style="display: none"
+        >
+          <div class="k-sheet" role="dialog" aria-modal="true" aria-labelledby="health-guide-title">
+            <div class="flex items-start justify-between gap-3">
+              <h3 id="health-guide-title" class="font-display font-bold text-xl text-white">
+                Installer les raccourcis Santé
+              </h3>
+              <button type="button" class="k-link flex-shrink-0 text-sm" @click="closeGuide()">
+                Fermer
+              </button>
+            </div>
+            <p class="mt-1.5 text-sm text-gray-400">
+              Le raccourci lit Santé puis rouvre Kinetic avec tes données. Tu le crées une seule
+              fois dans l'app Raccourcis (compte 20 à 30 minutes). Son nom doit être exactement
+              <span class="text-white">Kinetic Santé</span>.
+            </p>
+            <ol class="mt-4 list-decimal space-y-2 pl-5 text-sm text-gray-300">
+              <li>Raccourcis › + › nomme-le «&nbsp;Kinetic Santé&nbsp;».</li>
+              <li>«&nbsp;Obtenir le dictionnaire&nbsp;» de l'Entrée du raccourci.</li>
+              <li>
+                «&nbsp;Rechercher des échantillons de santé&nbsp;» : Nombre de pas, 14 derniers
+                jours, regroupés par Jour.
+              </li>
+              <li>
+                «&nbsp;Répéter avec chaque élément&nbsp;» : «&nbsp;Formater la date&nbsp;» (format
+                personnalisé yyyy-MM-dd), puis un Texte date_Valeur. Après la boucle :
+                «&nbsp;Combiner le texte&nbsp;» avec «&nbsp;;&nbsp;».
+              </li>
+              <li>Pareil pour Énergie active et Minutes d'exercice.</li>
+              <li>
+                Analyse du sommeil, 8 jours, sans regroupement : Texte début_fin_Valeur, dates au
+                format yyyy-MM-dd'T'HH:mm.
+              </li>
+              <li>
+                FC au repos, Variabilité de la FC, Poids (kg), Masse grasse, 14 jours : Texte
+                date_Valeur, date au format yyyy-MM-dd'T'HH:mm.
+              </li>
+              <li>
+                Pour chaque élément de «&nbsp;seances&nbsp;» du dictionnaire : somme de l'Énergie
+                active et moyenne de la Fréquence cardiaque entre debut et fin, en Texte
+                debut_somme_moyenne.
+              </li>
+              <li>
+                Un Texte, une ligne par donnée : v=1, r=1, pas=, kcal=, ex=, som=, fcr=, vfc=,
+                poids=, mg=, seance= (ent= est réservé : ne l'ajoute pas).
+              </li>
+              <li>
+                «&nbsp;Encoder l'URL&nbsp;» ce texte, puis «&nbsp;Ouvrir les URL&nbsp;» avec cette
+                adresse, où [n] est la valeur n du dictionnaire :
+                <span class="mt-1 flex items-start gap-2">
+                  <span class="min-w-0 break-words text-white"
+                    >com.lamajoker.kinetic://<wbr />open/sante?<wbr />n=[n]&amp;<wbr />d=[texte
+                    encodé]</span
+                  >
+                  <button
+                    type="button"
+                    class="k-link flex-shrink-0 text-sm"
+                    @click="copyReturnUrl()"
+                    x-text="copyLabel"
+                  ></button>
+                </span>
+              </li>
+            </ol>
+            <h4 class="mt-5 text-sm font-semibold text-white">Au premier import</h4>
+            <ul class="mt-1.5 list-disc space-y-1 pl-5 text-sm text-gray-300">
+              <li>Autorise «&nbsp;Kinetic Santé&nbsp;» à lire Santé : coche tout.</li>
+              <li>Autorise Raccourcis à ouvrir Kinetic : «&nbsp;Toujours autoriser&nbsp;».</li>
+              <li>Selon ta version d'iOS, confirme que Kinetic peut lancer un raccourci.</li>
+            </ul>
+            <h4 class="mt-5 text-sm font-semibold text-white">
+              Envoyer tes pesées : «&nbsp;Kinetic Pesée&nbsp;»
+            </h4>
+            <button
+              type="button"
+              x-show="weightIcloud"
+              class="k-link mt-1.5 text-sm"
+              @click="installWeightShortcut()"
+            >
+              Ajouter par le lien iCloud
+            </button>
+            <ol class="mt-1.5 list-decimal space-y-2 pl-5 text-sm text-gray-300">
+              <li>Raccourcis › + › nomme-le «&nbsp;Kinetic Pesée&nbsp;».</li>
+              <li>«&nbsp;Obtenir le dictionnaire&nbsp;» de l'Entrée du raccourci.</li>
+              <li>
+                «&nbsp;Enregistrer un échantillon de santé&nbsp;» : type Poids, Valeur : champ kg,
+                Date : champ date.
+              </li>
+              <li>
+                «&nbsp;Si&nbsp;» mg a une valeur : pareil, type Masse grasse, Valeur mg (en %).
+              </li>
+              <li>
+                «&nbsp;Ouvrir les URL&nbsp;», où [n] est la valeur n du dictionnaire :
+                <span class="mt-1 flex items-start gap-2">
+                  <span class="min-w-0 break-words text-white"
+                    >com.lamajoker.kinetic://<wbr />open/sante-pesee?<wbr />n=[n]&amp;<wbr />ok=1</span
+                  >
+                  <button
+                    type="button"
+                    class="k-link flex-shrink-0 text-sm"
+                    @click="copyWeightUrl()"
+                    x-text="copyWeightLabel"
+                  ></button>
+                </span>
+              </li>
+              <li>Au premier envoi, autorise «&nbsp;Kinetic Pesée&nbsp;» à écrire dans Santé.</li>
+            </ol>
+            <p class="mt-2 text-sm text-gray-400">
+              Seules les pesées saisies sur cet iPhone partent. Une pesée corrigée s'ajoute dans
+              Santé ; supprimée ou déplacée, elle y reste : fais-le aussi dans l'app Santé.
+            </p>
+            <a
+              href="https://github.com/LamaJoker/kinetic-vercel-ready/blob/main/docs/iphone.md#apple-santé-via-raccourcis"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="k-link mt-4 text-sm"
+              >Guide détaillé, étape par étape</a
+            >
+            <button type="button" class="k-btn-2 mt-4" @click="closeGuide()">OK</button>
+          </div>
+        </div>
+      </section>
+    </template>
+
+    <!-- iPhone / iPad dans le navigateur : ce que le site peut et ne peut pas faire -->
+    <template x-if="iosWeb">
+      <section data-testid="ios-web-reminders">
+        <h2 class="k-section mb-2.5">Rappels</h2>
+        <div class="k-card mb-8 text-sm text-gray-300 space-y-2">
+          <p>Sur iPhone, le site ne peut pas t'envoyer de rappel quand Kinetic est fermé.</p>
+          <p class="text-xs text-gray-500">
+            Ajoute Kinetic à l'écran d'accueil (Partager, puis « Sur l'écran d'accueil ») : il
+            s'ouvre d'un geste, en plein écran, et marche hors connexion. Pour te connecter depuis
+            l'écran d'accueil, utilise le code reçu par mail.
+          </p>
+        </div>
+      </section>
+    </template>
+
+    <!-- Rappels et widget (application Android) -->
+    <div x-show="nativeApp">
+      <h2 class="k-section mb-2.5" x-text="androidApp ? 'Rappels et widget' : 'Rappels'">
+        Rappels et widget
+      </h2>
       <div class="k-list">
-        <button type="button" class="k-row" :disabled="busy" @click="importNow()">
+        <label class="k-row cursor-pointer select-none">
           <span class="flex-1 min-w-0">
-            <span class="block text-base text-kinetic-neon">Importer maintenant</span>
-            <span class="block text-xs text-gray-500" x-text="importLabel"></span>
+            <span class="block text-base text-white">Rappel de routine</span>
+            <span class="block text-xs text-gray-500">Seulement si elle n'est pas terminée</span>
           </span>
-        </button>
-        <button type="button" class="k-row" @click="installShortcut()">
-          <span class="flex-1 min-w-0 text-base text-white">Installer le raccourci</span>
+          <input
+            name="reminderRoutine"
+            type="checkbox"
+            class="peer sr-only"
+            :checked="reminderRoutine"
+            @change="toggleRoutineReminder()"
+          />
+          <span aria-hidden="true" class="k-switch"></span>
+        </label>
+        <label class="k-row" x-show="reminderRoutine">
+          <span class="flex-1 min-w-0 text-base text-white">Heure du rappel</span>
+          <input
+            name="setReminderTime"
+            type="time"
+            :value="reminderTime"
+            @change="setReminderTime($event)"
+            class="flex-shrink-0 h-9 px-3 rounded-lg bg-kinetic-elevated text-white text-base tabular-nums"
+          />
+        </label>
+        <label class="k-row cursor-pointer select-none">
+          <span class="flex-1 min-w-0">
+            <span class="block text-base text-white">Bilan de la semaine</span>
+            <span class="block text-xs text-gray-500">Le dimanche à 18 h</span>
+          </span>
+          <input
+            name="reminderWeekly"
+            type="checkbox"
+            class="peer sr-only"
+            :checked="reminderWeekly"
+            @change="toggleWeeklyRecap()"
+          />
+          <span aria-hidden="true" class="k-switch"></span>
+        </label>
+        <label class="k-row cursor-pointer select-none">
+          <span class="flex-1 min-w-0">
+            <span class="block text-base text-white">Rappel de séance</span>
+            <span class="block text-xs text-gray-500"
+              >Les jours choisis, sauf si tu t'es déjà entraîné</span
+            >
+          </span>
+          <input
+            name="reminderSession"
+            type="checkbox"
+            class="peer sr-only"
+            :checked="reminderSession"
+            @change="toggleSessionReminder()"
+          />
+          <span aria-hidden="true" class="k-switch"></span>
+        </label>
+        <div class="k-row" x-show="reminderSession">
+          <span class="flex-1 min-w-0 text-base text-white">Jours</span>
+          <div class="flex gap-1" role="group" aria-label="Jours d'entraînement">
+            <template x-for="chip in weekChips" :key="chip.day">
+              <button
+                type="button"
+                @click="toggleSessionDay(chip.day)"
+                :aria-pressed="isSessionDay(chip.day) ? 'true' : 'false'"
+                :aria-label="chip.name"
+                class="w-8 h-8 rounded-full text-sm font-semibold"
+                :class="isSessionDay(chip.day) ? 'k-on' : 'k-off'"
+                x-text="chip.label"
+              ></button>
+            </template>
+          </div>
+        </div>
+        <label class="k-row" x-show="reminderSession">
+          <span class="flex-1 min-w-0 text-base text-white">Heure de la séance</span>
+          <input
+            name="setSessionTime"
+            type="time"
+            :value="reminderSessionTime"
+            @change="setSessionTime($event)"
+            class="flex-shrink-0 h-9 px-3 rounded-lg bg-kinetic-elevated text-white text-base tabular-nums"
+          />
+        </label>
+        <label class="k-row cursor-pointer select-none" x-show="!cloudSynced">
+          <span class="flex-1 min-w-0">
+            <span class="block text-base text-white">Rappel de sauvegarde</span>
+            <span
+              class="block text-xs text-gray-500"
+              x-text="lastBackupLabel + ' · tous les 30 jours'"
+            ></span>
+          </span>
+          <input
+            name="reminderBackup"
+            type="checkbox"
+            class="peer sr-only"
+            :checked="reminderBackup"
+            @change="toggleBackupReminder()"
+          />
+          <span aria-hidden="true" class="k-switch"></span>
+        </label>
+        <button type="button" class="k-row" x-show="androidApp" @click="addWidget()">
+          <span class="flex-1 min-w-0">
+            <span class="block text-base text-white">Ajouter le widget</span>
+            <span class="block text-xs text-gray-500">Série et routine sur l'écran d'accueil</span>
+          </span>
           <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
             <path
               d="M1 1l6 6-6 6"
@@ -761,451 +1277,40 @@
             />
           </svg>
         </button>
-        <label class="k-row cursor-pointer select-none">
+      </div>
+      <div class="mb-8" aria-hidden="true"></div>
+
+      <h2 class="k-section mb-2.5" x-show="healthState !== 'unsupported'">Santé</h2>
+      <div class="k-list" x-show="healthState !== 'unsupported'">
+        <label class="k-row cursor-pointer select-none" x-show="healthState === 'available'">
           <span class="flex-1 min-w-0">
-            <span class="block text-base text-white">Importer chaque jour à l'ouverture</span>
-            <span class="block text-xs text-gray-500"
-              >Chaque jour, à la première ouverture, Kinetic lance le raccourci : l'app Raccourcis
-              s'ouvre une seconde puis revient.</span
-            >
+            <span class="block text-base text-white" x-text="healthLabel">Health Connect</span>
+            <span class="block text-xs text-gray-500" x-text="healthHint"></span>
           </span>
           <input
-            name="healthAutoImport"
+            name="healthOn"
             type="checkbox"
             class="peer sr-only"
-            :checked="auto"
-            @change="toggleAuto($event)"
+            :checked="healthOn"
+            @change="toggleHealth($event)"
           />
           <span aria-hidden="true" class="k-switch"></span>
         </label>
-        <label class="k-row cursor-pointer select-none">
+        <button type="button" class="k-row" x-show="hcNeedsPerms" @click="askHcPerms()">
           <span class="flex-1 min-w-0">
-            <span class="block text-base text-white">Envoyer mes pesées à Santé</span>
-            <span class="block text-xs text-gray-500" x-text="weightsHint"></span>
+            <span class="block text-base text-kinetic-neon" x-text="hcPermsTitle"></span>
+            <span class="block text-xs text-gray-500" x-text="hcPermsHint"></span>
           </span>
-          <input
-            name="sendWeights"
-            type="checkbox"
-            class="peer sr-only"
-            :checked="sendWeights"
-            :disabled="weightsByPlugin"
-            @change="toggleWeights($event)"
-          />
-          <span aria-hidden="true" class="k-switch"></span>
-        </label>
-      </div>
-      <p x-show="noReturn" class="k-caption mt-2 !text-kinetic-coral" role="alert">
-        Le raccourci n'a rien renvoyé. Vérifie qu'il s'appelle exactement «&nbsp;Kinetic
-        Santé&nbsp;».
-        <button type="button" class="k-link text-sm" @click="openGuide()">Voir le guide</button>
-      </p>
-      <p x-show="lastFailed" class="k-caption mt-2 !text-kinetic-coral">
-        Dernier essai : échoué.
-        <button type="button" class="k-link text-sm" @click="openGuide()">Voir le guide</button>
-      </p>
-      <p class="k-caption mt-2">
-        Pas, sommeil, cœur, pesées et calories de tes séances, lus dans Santé par l'app Raccourcis.
-        Rien ne quitte ton iPhone, sauf ta synchro.
-      </p>
-
-      <!-- Feuille : guide d'installation du raccourci (détail : docs/iphone.md) -->
-      <div
-        x-show="guideOpen"
-        @click.self="closeGuide()"
-        @keydown.escape.window="closeGuide()"
-        class="k-backdrop fixed"
-        style="display: none"
-      >
-        <div class="k-sheet" role="dialog" aria-modal="true" aria-labelledby="health-guide-title">
-          <div class="flex items-start justify-between gap-3">
-            <h3 id="health-guide-title" class="font-display font-bold text-xl text-white">
-              Installer les raccourcis Santé
-            </h3>
-            <button type="button" class="k-link flex-shrink-0 text-sm" @click="closeGuide()">
-              Fermer
-            </button>
-          </div>
-          <p class="mt-1.5 text-sm text-gray-400">
-            Le raccourci lit Santé puis rouvre Kinetic avec tes données. Tu le crées une seule fois
-            dans l'app Raccourcis (compte 20 à 30 minutes). Son nom doit être exactement
-            <span class="text-white">Kinetic Santé</span>.
-          </p>
-          <ol class="mt-4 list-decimal space-y-2 pl-5 text-sm text-gray-300">
-            <li>Raccourcis › + › nomme-le «&nbsp;Kinetic Santé&nbsp;».</li>
-            <li>«&nbsp;Obtenir le dictionnaire&nbsp;» de l'Entrée du raccourci.</li>
-            <li>
-              «&nbsp;Rechercher des échantillons de santé&nbsp;» : Nombre de pas, 14 derniers jours,
-              regroupés par Jour.
-            </li>
-            <li>
-              «&nbsp;Répéter avec chaque élément&nbsp;» : «&nbsp;Formater la date&nbsp;» (format
-              personnalisé yyyy-MM-dd), puis un Texte date_Valeur. Après la boucle : «&nbsp;Combiner
-              le texte&nbsp;» avec «&nbsp;;&nbsp;».
-            </li>
-            <li>Pareil pour Énergie active et Minutes d'exercice.</li>
-            <li>
-              Analyse du sommeil, 8 jours, sans regroupement : Texte début_fin_Valeur, dates au
-              format yyyy-MM-dd'T'HH:mm.
-            </li>
-            <li>
-              FC au repos, Variabilité de la FC, Poids (kg), Masse grasse, 14 jours : Texte
-              date_Valeur, date au format yyyy-MM-dd'T'HH:mm.
-            </li>
-            <li>
-              Pour chaque élément de «&nbsp;seances&nbsp;» du dictionnaire : somme de l'Énergie
-              active et moyenne de la Fréquence cardiaque entre debut et fin, en Texte
-              debut_somme_moyenne.
-            </li>
-            <li>
-              Un Texte, une ligne par donnée : v=1, r=1, pas=, kcal=, ex=, som=, fcr=, vfc=, poids=,
-              mg=, seance= (ent= est réservé : ne l'ajoute pas).
-            </li>
-            <li>
-              «&nbsp;Encoder l'URL&nbsp;» ce texte, puis «&nbsp;Ouvrir les URL&nbsp;» avec cette
-              adresse, où [n] est la valeur n du dictionnaire :
-              <span class="mt-1 flex items-start gap-2">
-                <span class="min-w-0 break-words text-white"
-                  >com.lamajoker.kinetic://<wbr />open/sante?<wbr />n=[n]&amp;<wbr />d=[texte
-                  encodé]</span
-                >
-                <button
-                  type="button"
-                  class="k-link flex-shrink-0 text-sm"
-                  @click="copyReturnUrl()"
-                  x-text="copyLabel"
-                ></button>
-              </span>
-            </li>
-          </ol>
-          <h4 class="mt-5 text-sm font-semibold text-white">Au premier import</h4>
-          <ul class="mt-1.5 list-disc space-y-1 pl-5 text-sm text-gray-300">
-            <li>Autorise «&nbsp;Kinetic Santé&nbsp;» à lire Santé : coche tout.</li>
-            <li>Autorise Raccourcis à ouvrir Kinetic : «&nbsp;Toujours autoriser&nbsp;».</li>
-            <li>Selon ta version d'iOS, confirme que Kinetic peut lancer un raccourci.</li>
-          </ul>
-          <h4 class="mt-5 text-sm font-semibold text-white">
-            Envoyer tes pesées : «&nbsp;Kinetic Pesée&nbsp;»
-          </h4>
-          <button
-            type="button"
-            x-show="weightIcloud"
-            class="k-link mt-1.5 text-sm"
-            @click="installWeightShortcut()"
-          >
-            Ajouter par le lien iCloud
-          </button>
-          <ol class="mt-1.5 list-decimal space-y-2 pl-5 text-sm text-gray-300">
-            <li>Raccourcis › + › nomme-le «&nbsp;Kinetic Pesée&nbsp;».</li>
-            <li>«&nbsp;Obtenir le dictionnaire&nbsp;» de l'Entrée du raccourci.</li>
-            <li>
-              «&nbsp;Enregistrer un échantillon de santé&nbsp;» : type Poids, Valeur : champ kg,
-              Date : champ date.
-            </li>
-            <li>«&nbsp;Si&nbsp;» mg a une valeur : pareil, type Masse grasse, Valeur mg (en %).</li>
-            <li>
-              «&nbsp;Ouvrir les URL&nbsp;», où [n] est la valeur n du dictionnaire :
-              <span class="mt-1 flex items-start gap-2">
-                <span class="min-w-0 break-words text-white"
-                  >com.lamajoker.kinetic://<wbr />open/sante-pesee?<wbr />n=[n]&amp;<wbr />ok=1</span
-                >
-                <button
-                  type="button"
-                  class="k-link flex-shrink-0 text-sm"
-                  @click="copyWeightUrl()"
-                  x-text="copyWeightLabel"
-                ></button>
-              </span>
-            </li>
-            <li>Au premier envoi, autorise «&nbsp;Kinetic Pesée&nbsp;» à écrire dans Santé.</li>
-          </ol>
-          <p class="mt-2 text-sm text-gray-400">
-            Seules les pesées saisies sur cet iPhone partent. Une pesée corrigée s'ajoute dans Santé
-            ; supprimée ou déplacée, elle y reste : fais-le aussi dans l'app Santé.
-          </p>
-          <a
-            href="https://github.com/LamaJoker/kinetic-vercel-ready/blob/main/docs/iphone.md#apple-santé-via-raccourcis"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="k-link mt-4 text-sm"
-            >Guide détaillé, étape par étape</a
-          >
-          <button type="button" class="k-btn-2 mt-4" @click="closeGuide()">OK</button>
-        </div>
-      </div>
-    </section>
-  </template>
-
-  <!-- iPhone / iPad dans le navigateur : ce que le site peut et ne peut pas faire -->
-  <template x-if="iosWeb">
-    <section data-testid="ios-web-reminders">
-      <h2 class="k-section mb-2.5">Rappels</h2>
-      <div class="k-card mb-8 text-sm text-gray-300 space-y-2">
-        <p>Sur iPhone, le site ne peut pas t'envoyer de rappel quand Kinetic est fermé.</p>
-        <p class="text-xs text-gray-500">
-          Ajoute Kinetic à l'écran d'accueil (Partager, puis « Sur l'écran d'accueil ») : il s'ouvre
-          d'un geste, en plein écran, et marche hors connexion. Pour te connecter depuis l'écran
-          d'accueil, utilise le code reçu par mail.
-        </p>
-      </div>
-    </section>
-  </template>
-
-  <!-- Rappels et widget (application Android) -->
-  <div x-show="nativeApp">
-    <h2 class="k-section mb-2.5" x-text="androidApp ? 'Rappels et widget' : 'Rappels'">
-      Rappels et widget
-    </h2>
-    <div class="k-list">
-      <label class="k-row cursor-pointer select-none">
-        <span class="flex-1 min-w-0">
-          <span class="block text-base text-white">Rappel de routine</span>
-          <span class="block text-xs text-gray-500">Seulement si elle n'est pas terminée</span>
-        </span>
-        <input
-          name="reminderRoutine"
-          type="checkbox"
-          class="peer sr-only"
-          :checked="reminderRoutine"
-          @change="toggleRoutineReminder()"
-        />
-        <span aria-hidden="true" class="k-switch"></span>
-      </label>
-      <label class="k-row" x-show="reminderRoutine">
-        <span class="flex-1 min-w-0 text-base text-white">Heure du rappel</span>
-        <input
-          name="setReminderTime"
-          type="time"
-          :value="reminderTime"
-          @change="setReminderTime($event)"
-          class="flex-shrink-0 h-9 px-3 rounded-lg bg-kinetic-elevated text-white text-base tabular-nums"
-        />
-      </label>
-      <label class="k-row cursor-pointer select-none">
-        <span class="flex-1 min-w-0">
-          <span class="block text-base text-white">Bilan de la semaine</span>
-          <span class="block text-xs text-gray-500">Le dimanche à 18 h</span>
-        </span>
-        <input
-          name="reminderWeekly"
-          type="checkbox"
-          class="peer sr-only"
-          :checked="reminderWeekly"
-          @change="toggleWeeklyRecap()"
-        />
-        <span aria-hidden="true" class="k-switch"></span>
-      </label>
-      <label class="k-row cursor-pointer select-none">
-        <span class="flex-1 min-w-0">
-          <span class="block text-base text-white">Rappel de séance</span>
-          <span class="block text-xs text-gray-500"
-            >Les jours choisis, sauf si tu t'es déjà entraîné</span
-          >
-        </span>
-        <input
-          name="reminderSession"
-          type="checkbox"
-          class="peer sr-only"
-          :checked="reminderSession"
-          @change="toggleSessionReminder()"
-        />
-        <span aria-hidden="true" class="k-switch"></span>
-      </label>
-      <div class="k-row" x-show="reminderSession">
-        <span class="flex-1 min-w-0 text-base text-white">Jours</span>
-        <div class="flex gap-1" role="group" aria-label="Jours d'entraînement">
-          <template x-for="chip in weekChips" :key="chip.day">
-            <button
-              type="button"
-              @click="toggleSessionDay(chip.day)"
-              :aria-pressed="isSessionDay(chip.day) ? 'true' : 'false'"
-              :aria-label="chip.name"
-              class="w-8 h-8 rounded-full text-sm font-semibold"
-              :class="isSessionDay(chip.day) ? 'k-on' : 'k-off'"
-              x-text="chip.label"
-            ></button>
-          </template>
-        </div>
-      </div>
-      <label class="k-row" x-show="reminderSession">
-        <span class="flex-1 min-w-0 text-base text-white">Heure de la séance</span>
-        <input
-          name="setSessionTime"
-          type="time"
-          :value="reminderSessionTime"
-          @change="setSessionTime($event)"
-          class="flex-shrink-0 h-9 px-3 rounded-lg bg-kinetic-elevated text-white text-base tabular-nums"
-        />
-      </label>
-      <label class="k-row cursor-pointer select-none" x-show="!cloudSynced">
-        <span class="flex-1 min-w-0">
-          <span class="block text-base text-white">Rappel de sauvegarde</span>
-          <span
-            class="block text-xs text-gray-500"
-            x-text="lastBackupLabel + ' · tous les 30 jours'"
-          ></span>
-        </span>
-        <input
-          name="reminderBackup"
-          type="checkbox"
-          class="peer sr-only"
-          :checked="reminderBackup"
-          @change="toggleBackupReminder()"
-        />
-        <span aria-hidden="true" class="k-switch"></span>
-      </label>
-      <button type="button" class="k-row" x-show="androidApp" @click="addWidget()">
-        <span class="flex-1 min-w-0">
-          <span class="block text-base text-white">Ajouter le widget</span>
-          <span class="block text-xs text-gray-500">Série et routine sur l'écran d'accueil</span>
-        </span>
-        <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
-          <path
-            d="M1 1l6 6-6 6"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-        </svg>
-      </button>
-    </div>
-    <div class="mb-8" aria-hidden="true"></div>
-
-    <h2 class="k-section mb-2.5" x-show="healthState !== 'unsupported'">Santé</h2>
-    <div class="k-list" x-show="healthState !== 'unsupported'">
-      <label class="k-row cursor-pointer select-none" x-show="healthState === 'available'">
-        <span class="flex-1 min-w-0">
-          <span class="block text-base text-white" x-text="healthLabel">Health Connect</span>
-          <span class="block text-xs text-gray-500" x-text="healthHint"></span>
-        </span>
-        <input
-          name="healthOn"
-          type="checkbox"
-          class="peer sr-only"
-          :checked="healthOn"
-          @change="toggleHealth($event)"
-        />
-        <span aria-hidden="true" class="k-switch"></span>
-      </label>
-      <button type="button" class="k-row" x-show="hcNeedsPerms" @click="askHcPerms()">
-        <span class="flex-1 min-w-0">
-          <span class="block text-base text-kinetic-neon" x-text="hcPermsTitle"></span>
-          <span class="block text-xs text-gray-500" x-text="hcPermsHint"></span>
-        </span>
-      </button>
-      <button type="button" class="k-row" x-show="hcExtra" :disabled="hcBusy" @click="importHc()">
-        <span class="flex-1 min-w-0">
-          <span class="block text-base text-kinetic-neon">Importer maintenant</span>
-          <span class="block text-xs text-gray-500" x-text="hcImportHint"></span>
-        </span>
-      </button>
-      <details class="k-row-sep relative group" x-show="hcExtra">
-        <summary class="k-row cursor-pointer">
-          <span class="flex-1 min-w-0 text-base text-white">Relier ta montre Garmin</span>
-          <svg
-            class="k-chevron group-open:rotate-90"
-            viewBox="0 0 8 14"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M1 1l6 6-6 6"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-          </svg>
-        </summary>
-        <p class="px-4 pb-3 whitespace-pre-line text-xs text-gray-400" x-text="hcGuide"></p>
-      </details>
-      <button
-        type="button"
-        class="k-row"
-        x-show="healthState === 'not-installed'"
-        @click="toggleHealth()"
-      >
-        <span class="flex-1 min-w-0">
-          <span class="block text-base text-white">Installer Health Connect</span>
-          <span class="block text-xs text-gray-500"
-            >Nécessaire pour relier ta montre, tes pas, ton sommeil et ton poids</span
-          >
-        </span>
-        <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
-          <path
-            d="M1 1l6 6-6 6"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-        </svg>
-      </button>
-    </div>
-    <div class="mb-8" aria-hidden="true" x-show="healthState !== 'unsupported'"></div>
-  </div>
-
-  <!-- Garmin Connect : clé API Personal (components/garmin-connect.ts), juste après Santé ; web : une ligne -->
-  <section aria-labelledby="garmin-title" class="mb-8">
-    <h2 id="garmin-title" class="k-section mb-2.5">Garmin Connect</h2>
-    <p class="k-caption" x-show="!garminApp" x-text="garminWebText"></p>
-    <template x-if="garminReady">
-      <div x-data="garminConnect">
-        <p class="k-caption mb-2.5" x-show="!hasKey">
-          Pour ton Body Battery, ton stress et ta VFC, colle ici ta clé Garmin personnelle
-          (gratuite).<span x-show="android">
-            Pas, sommeil, poids et activités passent aussi par Health Connect (section Santé).</span
-          >
-        </p>
-        <div class="k-list">
-          <label for="f-garmin-key" class="k-row" x-show="askKey">
-            <span class="flex-shrink-0 text-base text-white">Ta clé API</span>
-            <input
-              id="f-garmin-key"
-              type="password"
-              autocomplete="off"
-              autocapitalize="off"
-              spellcheck="false"
-              placeholder="Colle-la ici"
-              x-model="keyInput"
-              class="flex-1 min-w-0 bg-transparent text-right text-base text-white focus:outline-none"
-            />
-          </label>
-          <label for="f-garmin-exp" class="k-row">
-            <span class="flex-shrink-0">
-              <span class="block text-base text-white">Elle expire le</span>
-              <span class="block text-xs text-gray-500">Facultatif : rappel 7 j avant</span>
-            </span>
-            <input
-              id="f-garmin-exp"
-              type="date"
-              x-model="expiresInput"
-              @change="saveExpiry()"
-              class="flex-1 min-w-0 bg-transparent text-right text-base text-white tabular-nums focus:outline-none"
-            />
-          </label>
-          <button type="button" class="k-row" x-show="askKey" :disabled="busy" @click="save()">
-            <span class="flex-1 min-w-0 text-base text-kinetic-neon">Enregistrer</span>
-          </button>
-          <button type="button" class="k-row" x-show="hasKey" :disabled="busy" @click="syncNow()">
-            <span class="flex-1 min-w-0">
-              <span class="block text-base text-kinetic-neon">Synchroniser maintenant</span>
-              <span class="block text-xs text-gray-500" x-text="syncHint"></span>
-            </span>
-          </button>
-        </div>
-        <p x-show="alert" class="k-caption mt-2 !text-kinetic-coral" x-text="alert"></p>
-        <div class="k-list mt-2.5" x-show="hasKey">
-          <button type="button" class="k-row" x-show="!askKey" @click="replace()">
-            <span class="flex-1 min-w-0 text-base text-white">Remplacer la clé</span>
-          </button>
-          <button type="button" class="k-row" @click="remove()">
-            <span class="flex-1 min-w-0 text-base text-kinetic-coral">Supprimer la clé</span>
-          </button>
-        </div>
-        <details class="k-list mt-2.5 group" :open="!hasKey">
+        </button>
+        <button type="button" class="k-row" x-show="hcExtra" :disabled="hcBusy" @click="importHc()">
+          <span class="flex-1 min-w-0">
+            <span class="block text-base text-kinetic-neon">Importer maintenant</span>
+            <span class="block text-xs text-gray-500" x-text="hcImportHint"></span>
+          </span>
+        </button>
+        <details class="k-row-sep relative group" x-show="hcExtra">
           <summary class="k-row cursor-pointer">
-            <span class="flex-1 min-w-0 text-base text-white">Créer ta clé (2 min)</span>
+            <span class="flex-1 min-w-0 text-base text-white">Relier ta montre Garmin</span>
             <svg
               class="k-chevron group-open:rotate-90"
               viewBox="0 0 8 14"
@@ -1221,338 +1326,352 @@
               />
             </svg>
           </summary>
-          <p class="px-4 pb-3 whitespace-pre-line text-xs text-gray-400" x-text="guide"></p>
-          <a
-            href="https://connect.garmin.com/"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="k-row k-row-sep text-base text-kinetic-neon"
-            >Ouvrir connect.garmin.com</a
-          >
+          <p class="px-4 pb-3 whitespace-pre-line text-xs text-gray-400" x-text="hcGuide"></p>
         </details>
-        <p class="k-caption mt-2" x-text="privacy"></p>
-      </div>
-    </template>
-  </section>
-
-  <div x-show="nativeApp">
-    <!-- Raccourcis : liens internes (icône de l'app, app Raccourcis d'iPhone) -->
-    <section x-data="appShortcuts" aria-labelledby="shortcuts-title">
-      <h2 id="shortcuts-title" class="k-section mb-2.5">Raccourcis</h2>
-      <div class="k-card mb-2.5 space-y-2 text-sm text-gray-400">
-        <p>
-          Appui long sur l'icône de Kinetic : Séance du jour, Pesée, +1 verre d'eau et Check-in du
-          matin.
-        </p>
-        <p x-show="!android">
-          Pour Siri, l'écran d'accueil ou une automatisation : ouvre l'app
-          <span class="text-white">Raccourcis</span>, touche +, ajoute l'action
-          <span class="text-white">« Ouvrir l'URL »</span>, colle un lien copié ci-dessous puis
-          donne un nom au raccourci.
-        </p>
-        <p x-show="android">
-          Les liens ci-dessous ouvrent aussi ces actions depuis une appli d'automatisation.
-        </p>
-      </div>
-      <div class="k-list">
-        <template x-for="item in items" :key="item.slug">
-          <div class="k-row">
-            <span class="flex-1 min-w-0">
-              <span class="block text-base text-white" x-text="item.title"></span>
-              <span class="block text-xs text-gray-500 truncate" x-text="item.hint"></span>
-            </span>
-            <button
-              type="button"
-              class="k-pill"
-              @click="copy(item)"
-              :aria-label="copyAria(item)"
-              x-text="copyLabel(item)"
+        <button
+          type="button"
+          class="k-row"
+          x-show="healthState === 'not-installed'"
+          @click="toggleHealth()"
+        >
+          <span class="flex-1 min-w-0">
+            <span class="block text-base text-white">Installer Health Connect</span>
+            <span class="block text-xs text-gray-500"
+              >Nécessaire pour relier ta montre, tes pas, ton sommeil et ton poids</span
             >
-              Copier
+          </span>
+          <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
+            <path
+              d="M1 1l6 6-6 6"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+      </div>
+      <div class="mb-8" aria-hidden="true" x-show="healthState !== 'unsupported'"></div>
+    </div>
+
+    <!-- Garmin Connect : clé API Personal (components/garmin-connect.ts), juste après Santé ; web : une ligne -->
+    <section aria-labelledby="garmin-title" class="mb-8">
+      <h2 id="garmin-title" class="k-section mb-2.5">Garmin Connect</h2>
+      <p class="k-caption" x-show="!garminApp" x-text="garminWebText"></p>
+      <template x-if="garminReady">
+        <div x-data="garminConnect">
+          <p class="k-caption mb-2.5" x-show="!hasKey">
+            Pour ton Body Battery, ton stress et ta VFC, colle ici ta clé Garmin personnelle
+            (gratuite).<span x-show="android">
+              Pas, sommeil, poids et activités passent aussi par Health Connect (section
+              Santé).</span
+            >
+          </p>
+          <div class="k-list">
+            <label for="f-garmin-key" class="k-row" x-show="askKey">
+              <span class="flex-shrink-0 text-base text-white">Ta clé API</span>
+              <input
+                id="f-garmin-key"
+                type="password"
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+                placeholder="Colle-la ici"
+                x-model="keyInput"
+                class="flex-1 min-w-0 bg-transparent text-right text-base text-white focus:outline-none"
+              />
+            </label>
+            <label for="f-garmin-exp" class="k-row">
+              <span class="flex-shrink-0">
+                <span class="block text-base text-white">Elle expire le</span>
+                <span class="block text-xs text-gray-500">Facultatif : rappel 7 j avant</span>
+              </span>
+              <input
+                id="f-garmin-exp"
+                type="date"
+                x-model="expiresInput"
+                @change="saveExpiry()"
+                class="flex-1 min-w-0 bg-transparent text-right text-base text-white tabular-nums focus:outline-none"
+              />
+            </label>
+            <button type="button" class="k-row" x-show="askKey" :disabled="busy" @click="save()">
+              <span class="flex-1 min-w-0 text-base text-kinetic-neon">Enregistrer</span>
+            </button>
+            <button type="button" class="k-row" x-show="hasKey" :disabled="busy" @click="syncNow()">
+              <span class="flex-1 min-w-0">
+                <span class="block text-base text-kinetic-neon">Synchroniser maintenant</span>
+                <span class="block text-xs text-gray-500" x-text="syncHint"></span>
+              </span>
             </button>
           </div>
-        </template>
-      </div>
-      <div class="mb-8" aria-hidden="true"></div>
-    </section>
-  </div>
-
-  <!-- Préférences -->
-  <h2 class="k-section mb-2.5">Préférences</h2>
-  <div class="k-card mb-8 space-y-5">
-    <!-- Thème de couleur (niveau 3 : Cyber ; niveau 7 : les autres) -->
-    <template x-if="$store.rewards.hasColorThemes">
-      <div>
-        <p class="text-sm font-semibold text-white mb-2">Couleur d'accent</p>
-
-        <div class="grid grid-cols-5 gap-2">
-          <template x-for="theme in $store.rewards.availableThemes" :key="theme.id">
-            <button
-              @click="$store.rewards.applyTheme(theme.id)"
-              :title="theme.label"
-              class="k-press flex flex-col items-center gap-1.5 rounded-2xl p-2.5 ring-1"
-              :class="$store.rewards.currentTheme === theme.id
-                      ? 'bg-white/10 ring-2 ring-kinetic-neon'
-                      : 'bg-kinetic-elevated ring-white/5 hover:ring-white/15'"
-            >
-              <!-- Aperçu double-couleur -->
-              <div
-                class="w-9 h-9 rounded-full overflow-hidden flex -rotate-45 shadow-md shadow-black/40 ring-1 ring-white/15"
-              >
-                <div class="w-1/2 h-full" :style="'background: ' + theme.neon"></div>
-                <div class="w-1/2 h-full" :style="'background: ' + theme.accent"></div>
-              </div>
+          <p x-show="alert" class="k-caption mt-2 !text-kinetic-coral" x-text="alert"></p>
+          <div class="k-list mt-2.5" x-show="hasKey">
+            <button type="button" class="k-row" x-show="!askKey" @click="replace()">
+              <span class="flex-1 min-w-0 text-base text-white">Remplacer la clé</span>
             </button>
+            <button type="button" class="k-row" @click="remove()">
+              <span class="flex-1 min-w-0 text-base text-kinetic-coral">Supprimer la clé</span>
+            </button>
+          </div>
+          <details class="k-list mt-2.5 group" :open="!hasKey">
+            <summary class="k-row cursor-pointer">
+              <span class="flex-1 min-w-0 text-base text-white">Créer ta clé (2 min)</span>
+              <svg
+                class="k-chevron group-open:rotate-90"
+                viewBox="0 0 8 14"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M1 1l6 6-6 6"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </summary>
+            <p class="px-4 pb-3 whitespace-pre-line text-xs text-gray-400" x-text="guide"></p>
+            <a
+              href="https://connect.garmin.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="k-row k-row-sep text-base text-kinetic-neon"
+              >Ouvrir connect.garmin.com</a
+            >
+          </details>
+          <p class="k-caption mt-2" x-text="privacy"></p>
+        </div>
+      </template>
+    </section>
+
+    <div x-show="nativeApp">
+      <!-- Raccourcis : liens internes (icône de l'app, app Raccourcis d'iPhone) -->
+      <section x-data="appShortcuts" aria-labelledby="shortcuts-title">
+        <h2 id="shortcuts-title" class="k-section mb-2.5">Raccourcis</h2>
+        <div class="k-card mb-2.5 space-y-2 text-sm text-gray-400">
+          <p>
+            Appui long sur l'icône de Kinetic : Séance du jour, Pesée, +1 verre d'eau et Check-in du
+            matin.
+          </p>
+          <p x-show="!android">
+            Pour Siri, l'écran d'accueil ou une automatisation : ouvre l'app
+            <span class="text-white">Raccourcis</span>, touche +, ajoute l'action
+            <span class="text-white">« Ouvrir l'URL »</span>, colle un lien copié ci-dessous puis
+            donne un nom au raccourci.
+          </p>
+          <p x-show="android">
+            Les liens ci-dessous ouvrent aussi ces actions depuis une appli d'automatisation.
+          </p>
+        </div>
+        <div class="k-list">
+          <template x-for="item in items" :key="item.slug">
+            <div class="k-row">
+              <span class="flex-1 min-w-0">
+                <span class="block text-base text-white" x-text="item.title"></span>
+                <span class="block text-xs text-gray-500 truncate" x-text="item.hint"></span>
+              </span>
+              <button
+                type="button"
+                class="k-pill"
+                @click="copy(item)"
+                :aria-label="copyAria(item)"
+                x-text="copyLabel(item)"
+              >
+                Copier
+              </button>
+            </div>
           </template>
         </div>
-
-        <p
-          class="text-xs text-gray-500 mt-3"
-          x-text="'Thème actif : ' + $store.rewards.currentThemeLabel"
-        ></p>
-      </div>
-    </template>
-    <!-- Accueil : cartes facultatives (feuille de l'accueil, lib/home-cards.ts) -->
-    <a href="/?personnaliser=1" class="flex items-center gap-3 k-press" data-profile-home-cards>
-      <span class="flex-1 min-w-0">
-        <span class="block text-sm font-semibold text-white">Accueil</span>
-        <span class="block text-xs text-gray-500">Choisir les cartes affichées</span>
-      </span>
-      <span class="text-sm text-kinetic-neon flex-shrink-0">Personnaliser</span>
-    </a>
-    <div>
-      <p class="text-sm font-semibold text-white mb-2">Apparence</p>
-      <div class="k-seg" role="group" aria-label="Apparence">
-        <button
-          type="button"
-          @click="setTheme('dark')"
-          class="k-seg-item"
-          :aria-pressed="themeMode === 'dark' ? 'true' : 'false'"
-        >
-          Foncé
-        </button>
-        <button
-          type="button"
-          @click="setTheme('light')"
-          class="k-seg-item"
-          :aria-pressed="themeMode === 'light' ? 'true' : 'false'"
-        >
-          Clair
-        </button>
-        <button
-          type="button"
-          @click="setTheme('system')"
-          class="k-seg-item"
-          :aria-pressed="themeMode === 'system' ? 'true' : 'false'"
-        >
-          Auto
-        </button>
-      </div>
-      <p class="text-xs text-gray-500 mt-2">Auto suit le réglage de ton appareil.</p>
+        <div class="mb-8" aria-hidden="true"></div>
+      </section>
     </div>
-    <!-- Icône de l'application (native seulement : plugin KineticIcon) -->
-    <div x-data="appIconPicker" x-show="available" x-cloak>
-      <p class="text-sm font-semibold text-white mb-2">Icône de l'app</p>
-      <div class="grid grid-cols-3 gap-2" role="group" aria-label="Icône de l'app">
-        <button
-          type="button"
-          class="k-press flex flex-col items-center gap-1.5 rounded-2xl p-2.5 ring-1 ring-white/5 bg-kinetic-elevated aria-pressed:ring-2 aria-pressed:ring-kinetic-neon disabled:opacity-60"
-          @click="choose('corail')"
-          :aria-pressed="pressed('corail')"
-          :disabled="busy"
-        >
-          <svg class="w-12 h-12" viewBox="0 0 32 32" aria-hidden="true">
-            <rect width="32" height="32" rx="7" fill="#0B0E1A" />
-            <circle cx="16" cy="16" r="12" fill="#FF7A66" />
-            <circle
-              cx="16"
-              cy="16"
-              r="8.5"
-              fill="none"
-              stroke="#0B0E1A"
-              stroke-opacity=".25"
-              stroke-width="1.5"
-            />
-            <circle cx="16" cy="16" r="3.2" fill="#0B0E1A" />
-          </svg>
-          <span class="text-xs font-medium text-white">Corail</span>
-        </button>
-        <button
-          type="button"
-          class="k-press flex flex-col items-center gap-1.5 rounded-2xl p-2.5 ring-1 ring-white/5 bg-kinetic-elevated aria-pressed:ring-2 aria-pressed:ring-kinetic-neon disabled:opacity-60"
-          @click="choose('nuit')"
-          :aria-pressed="pressed('nuit')"
-          :disabled="busy"
-        >
-          <svg class="w-12 h-12" viewBox="0 0 32 32" aria-hidden="true">
-            <rect width="32" height="32" rx="7" fill="#05070F" />
-            <circle cx="16" cy="16" r="12" fill="#1A2036" />
-            <circle
-              cx="16"
-              cy="16"
-              r="8.5"
-              fill="none"
-              stroke="#FF7A66"
-              stroke-opacity=".9"
-              stroke-width="1.5"
-            />
-            <circle cx="16" cy="16" r="3.2" fill="#FF7A66" />
-          </svg>
-          <span class="text-xs font-medium text-white">Nuit</span>
-        </button>
-        <button
-          type="button"
-          class="k-press flex flex-col items-center gap-1.5 rounded-2xl p-2.5 ring-1 ring-white/5 bg-kinetic-elevated aria-pressed:ring-2 aria-pressed:ring-kinetic-neon disabled:opacity-60"
-          @click="choose('minimal')"
-          :aria-pressed="pressed('minimal')"
-          :disabled="busy"
-        >
-          <svg class="w-12 h-12" viewBox="0 0 32 32" aria-hidden="true">
-            <rect width="32" height="32" rx="7" fill="#F4F2EE" />
-            <circle cx="16" cy="16" r="11.2" fill="none" stroke="#0B0E1A" stroke-width="1.6" />
-            <circle
-              cx="16"
-              cy="16"
-              r="8.5"
-              fill="none"
-              stroke="#0B0E1A"
-              stroke-opacity=".25"
-              stroke-width="1.5"
-            />
-            <circle cx="16" cy="16" r="3.2" fill="#0B0E1A" />
-          </svg>
-          <span class="text-xs font-medium text-white">Minimaliste</span>
-        </button>
-      </div>
-      <p class="text-xs text-gray-500 mt-2" x-show="android">
-        Sur certains téléphones, Kinetic se ferme au changement d'icône : rouvre-la depuis l'écran
-        d'accueil.
-      </p>
-      <p class="text-xs text-gray-500 mt-2" x-show="!android">
-        L'iPhone confirme le changement par un message.
-      </p>
-    </div>
-    <div>
-      <p class="text-sm font-semibold text-white mb-2">Affichage</p>
-      <div class="k-seg" role="group" aria-label="Affichage">
-        <button
-          type="button"
-          @click="setDensity('simple')"
-          class="k-seg-item"
-          :aria-pressed="density === 'simple' ? 'true' : 'false'"
-        >
-          Simple
-        </button>
-        <button
-          type="button"
-          @click="setDensity('advanced')"
-          class="k-seg-item"
-          :aria-pressed="density === 'advanced' ? 'true' : 'false'"
-        >
-          Avancé
-        </button>
-      </div>
-      <p class="text-xs text-gray-500 mt-2">
-        Simple masque les détails poussés (périodisation, scores Wilks / IPF GL, équilibre
-        musculaire).
-      </p>
-    </div>
-    <div>
-      <p class="text-sm font-semibold text-white mb-2">Taille du texte</p>
-      <div class="k-seg k-seg-fit" role="group" aria-label="Taille du texte">
-        <button
-          type="button"
-          @click="setTextSize('system')"
-          class="k-seg-item"
-          :aria-pressed="textSize === 'system' ? 'true' : 'false'"
-        >
-          Système
-        </button>
-        <button
-          type="button"
-          @click="setTextSize('normal')"
-          class="k-seg-item"
-          :aria-pressed="textSize === 'normal' ? 'true' : 'false'"
-        >
-          Normal
-        </button>
-        <button
-          type="button"
-          @click="setTextSize('large')"
-          class="k-seg-item"
-          :aria-pressed="textSize === 'large' ? 'true' : 'false'"
-        >
-          Grand
-        </button>
-        <button
-          type="button"
-          @click="setTextSize('xlarge')"
-          class="k-seg-item"
-          :aria-pressed="textSize === 'xlarge' ? 'true' : 'false'"
-        >
-          Très grand
-        </button>
-      </div>
-      <p class="text-xs text-gray-500 mt-2">
-        Système suit la taille du texte réglée sur ton téléphone (Accessibilité).
-      </p>
-    </div>
-    <label class="flex items-center gap-3 cursor-pointer select-none" x-show="wakeLockAvailable">
-      <span class="flex-1 min-w-0">
-        <span class="block text-sm font-semibold text-white">Garder l'écran allumé en séance</span>
-        <span class="block text-xs text-gray-500"
-          >Pendant une séance en cours, l'écran ne se met pas en veille</span
-        >
-      </span>
-      <input
-        name="wakeLockOn"
-        type="checkbox"
-        class="peer sr-only"
-        :checked="wakeLockOn"
-        @change="toggleWakeLock()"
-      />
-      <span aria-hidden="true" class="k-switch"></span>
-    </label>
-    <label class="flex items-center gap-3 cursor-pointer select-none" x-show="nativeApp">
-      <span class="flex-1 min-w-0">
-        <span class="block text-sm font-semibold text-white">Vibrations</span>
-        <span class="block text-xs text-gray-500">Onglets, séries validées, records</span>
-      </span>
-      <input
-        name="hapticsOn"
-        type="checkbox"
-        class="peer sr-only"
-        :checked="hapticsOn"
-        @change="toggleHaptics()"
-      />
-      <span aria-hidden="true" class="k-switch"></span>
-    </label>
   </div>
 
-  <!-- Amis et partage (components/friends-sharing.ts, docs/architecture/friends.md) -->
-  <section x-data="friendsSharing" x-init="init()" aria-labelledby="friends-sharing-title">
-    <h2 id="friends-sharing-title" class="k-section mb-2.5">Amis et partage</h2>
-    <div class="k-list mb-2" data-testid="profile-friends">
-      <a href="/amis" class="k-row k-row-icon">
-        <span class="k-glyph bg-kinetic-electric" aria-hidden="true">🤝</span>
+  <div x-show="view === 'donnees'" data-profile-view="donnees">
+    <!-- Compte -->
+    <h2 class="k-section mb-2.5">Compte</h2>
+    <div class="k-list mb-8">
+      <label class="k-row">
+        <span class="text-base text-white flex-shrink-0">Nom affiché</span>
+        <input
+          name="displayNameInput"
+          type="text"
+          x-model="displayNameInput"
+          @input.debounce.800ms="saveName()"
+          placeholder="Prénom ou pseudo"
+          maxlength="40"
+          class="flex-1 min-w-0 bg-transparent text-right text-base text-white focus:outline-none"
+        />
+      </label>
+      <div class="k-row" x-show="$store.auth.isAuthenticated && !$store.auth.isGuest">
         <span class="flex-1 min-w-0">
-          <span class="block text-base text-white">Amis</span>
+          <span class="block text-base text-white">Connecté</span>
           <span
-            class="block text-xs text-gray-500"
-            x-show="status === 'ready'"
-            x-text="summary"
+            class="block text-xs text-gray-500 truncate"
+            x-text="$store.auth.user ? $store.auth.user.email : ''"
           ></span>
-          <span class="block text-xs text-gray-500" x-show="status === 'none'">
-            Inviter un ami avec un code, voir ses séances
-          </span>
-          <span class="block text-xs text-gray-500" x-show="status === 'guest'">
-            Nécessite un compte connecté
-          </span>
+        </span>
+        <button
+          @click="$store.auth.logout()"
+          class="flex-shrink-0 h-9 px-4 rounded-full bg-kinetic-elevated text-white text-sm font-medium active:bg-kinetic-raised"
+        >
+          Se déconnecter
+        </button>
+      </div>
+      <!-- Synchronisation (docs/architecture/sync.md § 4.9) -->
+      <div
+        class="k-row scroll-mt-6"
+        x-show="$store.sync.enabled"
+        data-testid="sync-status"
+        data-profile-focus="sync"
+      >
+        <span class="flex-1 min-w-0">
           <span
-            class="block text-xs text-gray-500"
-            x-show="status === 'offline'"
-            x-text="'Serveur injoignable · je partage : ' + localLabel"
+            class="block text-base"
+            :class="$store.sync.isError ? 'text-kinetic-electric' : 'text-white'"
+            x-text="$store.sync.label"
           ></span>
+          <span class="block text-xs text-gray-500" x-text="$store.sync.lastSyncLabel"></span>
+        </span>
+        <button
+          type="button"
+          @click="$store.sync.syncNow()"
+          :disabled="$store.sync.busy"
+          class="flex-shrink-0 h-9 px-4 rounded-full bg-kinetic-elevated text-white text-sm font-medium active:bg-kinetic-raised disabled:opacity-40"
+        >
+          <span x-show="!$store.sync.busy">Synchroniser</span>
+          <span x-show="$store.sync.busy">…</span>
+        </button>
+      </div>
+      <div class="k-row flex-col items-stretch" x-show="$store.sync.hasBlocked">
+        <span class="block text-sm text-white">Non synchronisé (conservé sur cet appareil)</span>
+        <template x-for="item in $store.sync.blockedItems" :key="item.key">
+          <span class="block text-xs text-gray-400">
+            <span x-text="item.label"></span>
+            <span class="text-gray-600"> · </span>
+            <span class="break-all" x-text="item.key"></span>
+          </span>
+        </template>
+        <span class="flex gap-2 mt-2">
+          <button
+            type="button"
+            @click="$store.sync.retryBlocked()"
+            :disabled="$store.sync.busy"
+            class="h-9 px-4 rounded-full bg-kinetic-elevated text-white text-sm font-medium active:bg-kinetic-raised disabled:opacity-40"
+          >
+            Réessayer
+          </button>
+          <button
+            type="button"
+            @click="exportJson()"
+            class="h-9 px-4 rounded-full bg-kinetic-elevated text-white text-sm font-medium active:bg-kinetic-raised"
+          >
+            Exporter une sauvegarde
+          </button>
+        </span>
+      </div>
+      <button
+        type="button"
+        class="k-row"
+        x-show="$store.sync.recoveryCount > 0"
+        @click="openRecovery()"
+      >
+        <span class="flex-1 min-w-0 text-left">
+          <span class="block text-base text-white">Éléments mis de côté</span>
+          <span class="block text-xs text-gray-500">
+            Copies conservées après une synchronisation : à restaurer ou supprimer
+          </span>
+        </span>
+        <span class="flex-shrink-0 text-sm text-gray-400" x-text="$store.sync.recoveryCount"></span>
+      </button>
+      <div class="k-row flex-col items-stretch" x-show="$store.sync.enabled && showGuestImport">
+        <span class="block text-base text-white">Données de cet appareil</span>
+        <span class="block text-xs text-gray-500" x-text="guestDataLabel"></span>
+        <span class="flex gap-2 mt-2">
+          <button
+            type="button"
+            @click="importGuestData()"
+            :disabled="guestBusy"
+            class="h-9 px-4 rounded-full bg-kinetic-neon text-kinetic-on-accent text-sm font-semibold disabled:opacity-40"
+          >
+            Ajouter à mon compte
+          </button>
+          <button
+            type="button"
+            x-show="guestDataDecision !== 'declined'"
+            @click="declineGuestData()"
+            class="h-9 px-4 rounded-full bg-kinetic-elevated text-white text-sm font-medium active:bg-kinetic-raised"
+          >
+            Ne pas les ajouter
+          </button>
+        </span>
+      </div>
+      <div class="k-row" x-show="!$store.auth.isAuthenticated || $store.auth.isGuest">
+        <span class="flex-1 min-w-0">
+          <span class="block text-base text-white">Mode invité</span>
+          <span class="block text-xs text-gray-500"
+            >Connecte-toi pour sauvegarder dans le cloud</span
+          >
+        </span>
+        <a
+          href="/login"
+          class="flex-shrink-0 h-9 px-4 inline-flex items-center rounded-full bg-kinetic-neon text-kinetic-on-accent text-sm font-semibold"
+        >
+          Se connecter
+        </a>
+      </div>
+      <div
+        class="k-row"
+        x-show="$store.auth.isAuthenticated && $store.auth.user && $store.auth.user.id !== 'guest'"
+      >
+        <span class="flex-1 min-w-0">
+          <span class="block text-base text-white">Restaurer depuis le cloud</span>
+          <span class="block text-xs text-gray-500">Utile sur un nouvel appareil</span>
+        </span>
+        <button
+          @click="restoreFromCloud()"
+          :disabled="restoring"
+          class="flex-shrink-0 h-9 px-4 rounded-full bg-kinetic-elevated text-white text-sm font-medium active:bg-kinetic-raised disabled:opacity-40"
+        >
+          <span x-show="!restoring">Restaurer</span>
+          <span x-show="restoring">…</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Données -->
+    <h2 class="k-section mb-2.5 scroll-mt-6" data-profile-focus="donnees">Données</h2>
+    <div class="k-list mb-3">
+      <div class="k-row">
+        <span class="flex-1 min-w-0">
+          <span class="flex items-center gap-2 text-base text-white"> Exporter </span>
+          <span class="block text-xs text-gray-500" x-text="lastBackupLabel"></span>
+        </span>
+        <button
+          @click="exportJson()"
+          :disabled="exportLoading"
+          class="flex-shrink-0 h-9 px-3.5 rounded-full bg-kinetic-elevated text-white text-sm font-medium active:bg-kinetic-raised disabled:opacity-40"
+        >
+          <span x-show="!exportLoading">JSON</span>
+          <span x-show="exportLoading">…</span>
+        </button>
+        <button
+          @click="exportCsv()"
+          :disabled="exportLoading"
+          class="flex-shrink-0 h-9 px-3.5 rounded-full bg-kinetic-elevated text-white text-sm font-medium active:bg-kinetic-raised disabled:opacity-40"
+        >
+          <span x-show="!exportLoading">CSV</span>
+          <span x-show="exportLoading">…</span>
+        </button>
+      </div>
+      <!-- Bilan PDF des progrès (module chargé à la demande) -->
+      <button type="button" class="k-row w-full text-left" @click="openPdfSheet()">
+        <span class="flex-1 min-w-0">
+          <span class="block text-base text-white">Exporter un bilan PDF</span>
+          <span class="block text-xs text-gray-500"
+            >Séances, records, poids, mensurations, objectifs</span
+          >
         </span>
         <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
           <path
@@ -1563,324 +1682,183 @@
             stroke-linejoin="round"
           />
         </svg>
-      </a>
-      <template x-for="o in options" :key="o.value">
-        <button
-          type="button"
-          role="radio"
-          class="k-row w-full text-left"
-          x-show="status === 'ready'"
-          :aria-checked="isVisibility(o.value) ? 'true' : 'false'"
-          :disabled="busy"
-          @click="setVisibility(o.value)"
-        >
-          <span
-            class="w-5 h-5 flex-shrink-0 rounded-full border-2"
-            :class="isVisibility(o.value) ? 'border-kinetic-neon bg-kinetic-neon' : 'border-gray-500'"
-            aria-hidden="true"
-          ></span>
-          <span class="flex-1 min-w-0">
-            <span class="block text-base text-white" x-text="o.title"></span>
-            <span class="block text-xs text-gray-500" x-text="o.desc"></span>
-          </span>
-        </button>
-      </template>
-      <div class="k-row" x-show="status === 'ready'">
+      </button>
+      <!-- Sauvegarde automatique (application native) -->
+      <label class="k-row cursor-pointer select-none" x-show="nativeApp">
         <span class="flex-1 min-w-0">
-          <span class="block text-base text-white">Code d’invitation</span>
-          <span class="block text-xs text-gray-500 tabular-nums" x-text="codeLabel"></span>
+          <span class="block text-base text-white">Sauvegarde automatique</span>
+          <span class="block text-xs text-gray-500" x-text="autoBackupWhere"></span>
         </span>
-        <button type="button" class="k-pill" x-show="!confirmRegen" @click="askRegen()">
-          Nouveau code
-        </button>
+        <input
+          name="autoBackupOn"
+          type="checkbox"
+          class="peer sr-only"
+          :checked="autoBackupOn"
+          @change="toggleAutoBackup()"
+        />
+        <span aria-hidden="true" class="k-switch"></span>
+      </label>
+      <button
+        type="button"
+        class="k-row w-full text-left"
+        x-show="nativeApp"
+        @click="openBackupList()"
+      >
+        <span class="flex-1 min-w-0">
+          <span class="block text-base text-white">Restaurer une sauvegarde</span>
+          <span class="block text-xs text-gray-500" x-text="autoBackupLabel"></span>
+        </span>
+        <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
+          <path
+            d="m1 1 6 6-6 6"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </button>
+      <div class="k-row" x-show="restoreUndoLabel !== ''">
+        <span class="flex-1 min-w-0">
+          <span class="block text-base text-white"
+            >Restauration du <span x-text="restoreUndoLabel"></span
+          ></span>
+          <span class="block text-xs text-gray-500">Données d’avant gardées sur cet appareil</span>
+        </span>
         <button
           type="button"
-          class="k-pill-accent"
-          x-show="confirmRegen"
-          :disabled="busy"
-          @click="regenerate()"
+          @click="undoRestore()"
+          class="flex-shrink-0 h-9 px-3.5 rounded-full bg-kinetic-elevated text-white text-sm font-medium active:bg-kinetic-raised"
         >
-          Confirmer
-        </button>
-        <button type="button" class="k-pill" x-show="confirmRegen" @click="cancelRegen()">
           Annuler
         </button>
+        <button
+          type="button"
+          @click="keepRestore()"
+          class="flex-shrink-0 h-9 px-3.5 rounded-full bg-kinetic-elevated text-white text-sm font-medium active:bg-kinetic-raised"
+        >
+          Garder
+        </button>
       </div>
-      <div class="k-row" x-show="status === 'ready'">
+      <label
+        class="k-row cursor-pointer"
+        :class="importing ? 'opacity-40 pointer-events-none' : ''"
+      >
         <span class="flex-1 min-w-0">
-          <span class="block text-base text-kinetic-electric">Quitter les amis</span>
+          <span class="block text-base text-white" x-show="!importing">Importer un fichier</span>
+          <span class="block text-base text-white" x-show="importing">Analyse en cours…</span>
           <span class="block text-xs text-gray-500"
-            >Efface ton profil d’ami, tes amis et tout ce que tu partages</span
+            >Strong, Hevy ou sauvegarde Kinetic (.json, .csv)</span
           >
         </span>
-        <button type="button" class="k-pill" x-show="!confirmLeave" @click="askLeave()">
-          Quitter
-        </button>
+        <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
+          <path
+            d="m1 1 6 6-6 6"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        <input
+          name="importFile"
+          type="file"
+          accept=".csv,.json,text/csv,application/json"
+          class="hidden"
+          @change="importFile($event)"
+        />
+      </label>
+      <div class="k-row">
+        <span class="flex-1 min-w-0">
+          <span class="flex items-baseline justify-between gap-2">
+            <span class="text-base text-white">Stockage</span>
+            <span class="text-xs text-gray-500 tabular-nums" x-text="storageLabel"></span>
+          </span>
+          <span
+            class="block h-1.5 mt-2 bg-kinetic-raised rounded-full overflow-hidden"
+            x-show="storagePercent !== null && storagePercent >= 1"
+          >
+            <span
+              class="block h-full rounded-full transition-all duration-500"
+              :style="'width: ' + (storagePercent !== null ? storagePercent : 0) + '%; background: ' + (storagePercent !== null && storagePercent > 80 ? 'rgb(var(--k-danger))' : 'rgb(var(--kinetic-neon))')"
+            ></span>
+          </span>
+        </span>
         <button
-          type="button"
-          class="k-pill-accent"
-          x-show="confirmLeave"
-          :disabled="busy"
-          @click="leave()"
+          @click="compactNow()"
+          :disabled="compacting"
+          class="flex-shrink-0 h-9 px-4 rounded-full bg-kinetic-elevated text-white text-sm font-medium active:bg-kinetic-raised disabled:opacity-40"
         >
-          Confirmer
-        </button>
-        <button type="button" class="k-pill" x-show="confirmLeave" @click="cancelLeave()">
-          Annuler
+          <span x-show="!compacting">Compacter</span>
+          <span x-show="compacting">…</span>
         </button>
       </div>
     </div>
-    <p class="text-xs text-gray-500 mb-8 px-1" x-text="neverShared"></p>
-  </section>
-
-  <!-- Données -->
-  <h2 class="k-section mb-2.5 scroll-mt-6" data-profile-focus="donnees">Données</h2>
-  <div class="k-list mb-3">
-    <div class="k-row">
-      <span class="flex-1 min-w-0">
-        <span class="flex items-center gap-2 text-base text-white"> Exporter </span>
-        <span class="block text-xs text-gray-500" x-text="lastBackupLabel"></span>
-      </span>
-      <button
-        @click="exportJson()"
-        :disabled="exportLoading"
-        class="flex-shrink-0 h-9 px-3.5 rounded-full bg-kinetic-elevated text-white text-sm font-medium active:bg-kinetic-raised disabled:opacity-40"
-      >
-        <span x-show="!exportLoading">JSON</span>
-        <span x-show="exportLoading">…</span>
-      </button>
-      <button
-        @click="exportCsv()"
-        :disabled="exportLoading"
-        class="flex-shrink-0 h-9 px-3.5 rounded-full bg-kinetic-elevated text-white text-sm font-medium active:bg-kinetic-raised disabled:opacity-40"
-      >
-        <span x-show="!exportLoading">CSV</span>
-        <span x-show="exportLoading">…</span>
-      </button>
-    </div>
-    <!-- Bilan PDF des progrès (module chargé à la demande) -->
-    <button type="button" class="k-row w-full text-left" @click="openPdfSheet()">
-      <span class="flex-1 min-w-0">
-        <span class="block text-base text-white">Exporter un bilan PDF</span>
-        <span class="block text-xs text-gray-500"
-          >Séances, records, poids, mensurations, objectifs</span
-        >
-      </span>
-      <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
-        <path
-          d="m1 1 6 6-6 6"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-      </svg>
-    </button>
-    <!-- Sauvegarde automatique (application native) -->
-    <label class="k-row cursor-pointer select-none" x-show="nativeApp">
-      <span class="flex-1 min-w-0">
-        <span class="block text-base text-white">Sauvegarde automatique</span>
-        <span class="block text-xs text-gray-500" x-text="autoBackupWhere"></span>
-      </span>
-      <input
-        name="autoBackupOn"
-        type="checkbox"
-        class="peer sr-only"
-        :checked="autoBackupOn"
-        @change="toggleAutoBackup()"
-      />
-      <span aria-hidden="true" class="k-switch"></span>
-    </label>
-    <button
-      type="button"
-      class="k-row w-full text-left"
-      x-show="nativeApp"
-      @click="openBackupList()"
-    >
-      <span class="flex-1 min-w-0">
-        <span class="block text-base text-white">Restaurer une sauvegarde</span>
-        <span class="block text-xs text-gray-500" x-text="autoBackupLabel"></span>
-      </span>
-      <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
-        <path
-          d="m1 1 6 6-6 6"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-      </svg>
-    </button>
-    <div class="k-row" x-show="restoreUndoLabel !== ''">
-      <span class="flex-1 min-w-0">
-        <span class="block text-base text-white"
-          >Restauration du <span x-text="restoreUndoLabel"></span
-        ></span>
-        <span class="block text-xs text-gray-500">Données d’avant gardées sur cet appareil</span>
-      </span>
-      <button
-        type="button"
-        @click="undoRestore()"
-        class="flex-shrink-0 h-9 px-3.5 rounded-full bg-kinetic-elevated text-white text-sm font-medium active:bg-kinetic-raised"
-      >
-        Annuler
-      </button>
-      <button
-        type="button"
-        @click="keepRestore()"
-        class="flex-shrink-0 h-9 px-3.5 rounded-full bg-kinetic-elevated text-white text-sm font-medium active:bg-kinetic-raised"
-      >
-        Garder
-      </button>
-    </div>
-    <label class="k-row cursor-pointer" :class="importing ? 'opacity-40 pointer-events-none' : ''">
-      <span class="flex-1 min-w-0">
-        <span class="block text-base text-white" x-show="!importing">Importer un fichier</span>
-        <span class="block text-base text-white" x-show="importing">Analyse en cours…</span>
-        <span class="block text-xs text-gray-500"
-          >Strong, Hevy ou sauvegarde Kinetic (.json, .csv)</span
-        >
-      </span>
-      <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
-        <path
-          d="m1 1 6 6-6 6"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-      </svg>
-      <input
-        name="importFile"
-        type="file"
-        accept=".csv,.json,text/csv,application/json"
-        class="hidden"
-        @change="importFile($event)"
-      />
-    </label>
-    <div class="k-row">
-      <span class="flex-1 min-w-0">
-        <span class="flex items-baseline justify-between gap-2">
-          <span class="text-base text-white">Stockage</span>
-          <span class="text-xs text-gray-500 tabular-nums" x-text="storageLabel"></span>
-        </span>
-        <span
-          class="block h-1.5 mt-2 bg-kinetic-raised rounded-full overflow-hidden"
-          x-show="storagePercent !== null && storagePercent >= 1"
-        >
+    <template x-if="lastImportReport">
+      <div class="k-card mb-3 text-sm text-gray-400">
+        <p class="font-semibold text-white mb-1" x-text="importSourceLabel"></p>
+        <p>
           <span
-            class="block h-full rounded-full transition-all duration-500"
-            :style="'width: ' + (storagePercent !== null ? storagePercent : 0) + '%; background: ' + (storagePercent !== null && storagePercent > 80 ? 'rgb(var(--k-danger))' : 'rgb(var(--kinetic-neon))')"
+            class="text-white font-semibold"
+            x-text="$plural(lastImportReport.importedSessions, 'séance ajoutée', 'séances ajoutées')"
+          ></span
+          >, <span x-text="$plural(lastImportReport.duplicateSessions, 'doublon')"></span>,
+          <span
+            x-text="$plural(lastImportReport.createdExercises, 'exercice créé', 'exercices créés')"
           ></span>
-        </span>
-      </span>
-      <button
-        @click="compactNow()"
-        :disabled="compacting"
-        class="flex-shrink-0 h-9 px-4 rounded-full bg-kinetic-elevated text-white text-sm font-medium active:bg-kinetic-raised disabled:opacity-40"
-      >
-        <span x-show="!compacting">Compacter</span>
-        <span x-show="compacting">…</span>
-      </button>
-    </div>
-  </div>
-  <template x-if="lastImportReport">
-    <div class="k-card mb-3 text-sm text-gray-400">
-      <p class="font-semibold text-white mb-1" x-text="importSourceLabel"></p>
-      <p>
-        <span
-          class="text-white font-semibold"
-          x-text="$plural(lastImportReport.importedSessions, 'séance ajoutée', 'séances ajoutées')"
-        ></span
-        >, <span x-text="$plural(lastImportReport.duplicateSessions, 'doublon')"></span>,
-        <span
-          x-text="$plural(lastImportReport.createdExercises, 'exercice créé', 'exercices créés')"
-        ></span>
-      </p>
-      <p
-        x-show="lastImportReport.matchedExercises > 0"
-        class="mt-1"
-        x-text="importMatchedLabel"
-      ></p>
-      <p
-        x-show="lastImportReport.skippedRows > 0"
-        class="text-gray-500 mt-1"
-        x-text="$plural(lastImportReport.skippedRows, 'ligne ignorée', 'lignes ignorées') + ' (champs manquants)'"
-      ></p>
-    </div>
-  </template>
-
-  <!-- Profil partagé -->
-  <h2 class="k-section mt-5 mb-2.5">Partage</h2>
-  <div class="k-card mb-8">
-    <h2 class="text-base font-semibold text-white">Partager mon profil</h2>
-    <p class="text-sm text-gray-500 mt-1 mb-3">
-      Un lien public avec tes records, ta série et ton niveau. Tout est encodé dans le lien, aucun
-      serveur n'est appelé.
-    </p>
-    <div class="flex gap-2">
-      <input
-        name="profilePseudo"
-        x-model="profilePseudo"
-        placeholder="Ton pseudo"
-        aria-label="Pseudo affiché sur le profil partagé"
-        maxlength="32"
-        class="flex-1 min-w-0 h-11 bg-kinetic-ink rounded-xl px-3 text-base text-white focus:outline-none focus:ring-2 focus:ring-kinetic-neon"
-      />
-      <button
-        @click="shareProfile()"
-        :disabled="sharingProfile"
-        class="h-11 px-5 rounded-xl bg-kinetic-elevated text-white active:bg-kinetic-raised text-base font-semibold disabled:opacity-40"
-      >
-        <span x-show="!sharingProfile">Partager</span>
-        <span x-show="sharingProfile">…</span>
-      </button>
-    </div>
-    <template x-if="profileShareUrl">
-      <p class="text-xs text-gray-500 mt-2 break-all">
-        <span x-text="profileShareUrl"></span>
-      </p>
+        </p>
+        <p
+          x-show="lastImportReport.matchedExercises > 0"
+          class="mt-1"
+          x-text="importMatchedLabel"
+        ></p>
+        <p
+          x-show="lastImportReport.skippedRows > 0"
+          class="text-gray-500 mt-1"
+          x-text="$plural(lastImportReport.skippedRows, 'ligne ignorée', 'lignes ignorées') + ' (champs manquants)'"
+        ></p>
+      </div>
     </template>
-  </div>
 
-  <!-- Zone sensible -->
-  <div class="k-list mb-8">
-    <button type="button" @click="openResetModal()" class="k-row">
-      <span class="flex-1 min-w-0">
-        <span class="block text-base text-kinetic-electric"
-          >Effacer les données de cet appareil</span
-        >
-        <span class="block text-xs text-gray-500" x-show="$store.sync.enabled">
-          Le cloud n’est pas touché : tes données reviendront à la prochaine synchronisation
+    <!-- Zone sensible -->
+    <div class="k-list mb-8">
+      <button type="button" @click="openResetModal()" class="k-row">
+        <span class="flex-1 min-w-0">
+          <span class="block text-base text-kinetic-electric"
+            >Effacer les données de cet appareil</span
+          >
+          <span class="block text-xs text-gray-500" x-show="$store.sync.enabled">
+            Le cloud n’est pas touché : tes données reviendront à la prochaine synchronisation
+          </span>
+          <span class="block text-xs text-gray-500" x-show="!$store.sync.enabled">
+            Supprime toute la progression enregistrée sur cet appareil
+          </span>
         </span>
-        <span class="block text-xs text-gray-500" x-show="!$store.sync.enabled">
-          Supprime toute la progression enregistrée sur cet appareil
+      </button>
+      <button type="button" x-show="$store.sync.enabled" @click="openCloudDelete()" class="k-row">
+        <span class="flex-1 min-w-0">
+          <span class="block text-base text-kinetic-electric">
+            Supprimer toutes mes données (cloud compris)
+          </span>
+          <span class="block text-xs text-gray-500">
+            Sur tous tes appareils. Le compte est conservé.
+          </span>
         </span>
-      </span>
-    </button>
-    <button type="button" x-show="$store.sync.enabled" @click="openCloudDelete()" class="k-row">
-      <span class="flex-1 min-w-0">
-        <span class="block text-base text-kinetic-electric">
-          Supprimer toutes mes données (cloud compris)
+      </button>
+      <button
+        type="button"
+        x-show="$store.auth.isAuthenticated && !$store.auth.isGuest"
+        @click="openDeleteAccount()"
+        class="k-row"
+      >
+        <span class="flex-1 min-w-0">
+          <span class="block text-base text-kinetic-electric">Supprimer mon compte</span>
+          <span class="block text-xs text-gray-500">
+            Efface définitivement le compte et ses données. Pense à exporter avant.
+          </span>
         </span>
-        <span class="block text-xs text-gray-500">
-          Sur tous tes appareils. Le compte est conservé.
-        </span>
-      </span>
-    </button>
-    <button
-      type="button"
-      x-show="$store.auth.isAuthenticated && !$store.auth.isGuest"
-      @click="openDeleteAccount()"
-      class="k-row"
-    >
-      <span class="flex-1 min-w-0">
-        <span class="block text-base text-kinetic-electric">Supprimer mon compte</span>
-        <span class="block text-xs text-gray-500">
-          Efface définitivement le compte et ses données. Pense à exporter avant.
-        </span>
-      </span>
-    </button>
+      </button>
+    </div>
   </div>
 
   <!-- Feuille : suppression du compte -->

@@ -460,7 +460,7 @@ describe('clé, jeton, chemins, fenêtre', () => {
     ]);
     // Clé refusée : dit où coller la nouvelle (le Profil réaffiche le champ).
     expect(GARMIN_ERROR_TEXT.key).toBe(
-      'Ta clé Garmin n’est plus valable : crée-en une nouvelle sur connect.garmin.com et colle-la dans Profil › Garmin Connect.',
+      'Ta clé Garmin n’est plus valable : crée-en une nouvelle sur connect.garmin.com et colle-la dans Profil › Réglages › Garmin Connect.',
     );
   });
 });
@@ -482,7 +482,7 @@ describe('expiration de la clé', () => {
     expect(garminExpiryNotice('2026-12-06', NOW)).toEqual({
       days: -1,
       expired: true,
-      text: 'Ta clé Garmin a expiré le 6 décembre : crée-en une nouvelle sur connect.garmin.com et colle-la dans Profil › Garmin Connect.',
+      text: 'Ta clé Garmin a expiré le 6 décembre : crée-en une nouvelle sur connect.garmin.com et colle-la dans Profil › Réglages › Garmin Connect.',
     });
     expect(garminExpiryNotice(null, NOW)).toBeNull();
     expect(garminExpiryNotice('2026-02-31', NOW)).toBeNull();

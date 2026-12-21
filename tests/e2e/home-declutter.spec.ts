@@ -165,7 +165,8 @@ test.describe('Accueil et Profil allégés', () => {
     await list.getByRole('button', { name: 'Replier' }).click();
     await expect(list.locator('.k-row').filter({ hasText: 'App débloquée' })).toHaveCount(0);
 
-    // Couleur d'accent sous Préférences.
+    // Vue « Réglages » : couleur d'accent sous Préférences.
+    await page.getByRole('button', { name: 'Réglages', exact: true }).click();
     const prefs = outlet.getByRole('heading', { name: 'Préférences', exact: true });
     const accent = outlet.getByText('Couleur d’accent').or(outlet.getByText("Couleur d'accent"));
     if (await accent.count()) expect(await yOf(accent.first())).toBeGreaterThan(await yOf(prefs));

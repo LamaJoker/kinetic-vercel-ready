@@ -15,7 +15,7 @@ complètent : active les deux si tu peux.
 | Body Battery, stress            |       —        |       ✅       |
 
 Dans Kinetic, les deux sont l'une sous l'autre : **Profil › Santé** (Health Connect) puis
-**Profil › Garmin Connect** (clé API).
+**Profil › Réglages › Garmin Connect** (clé API).
 
 Tout arrive aux mêmes endroits : **Récupération** (cœur, Body Battery max, stress, activités),
 **Séances** (kcal et FC de la montre), **Pesées**, et les tâches « 8 000 pas » et
@@ -46,7 +46,7 @@ Garmin donne à chacun une **clé personnelle gratuite** pour lire ses propres d
 2. Ouvre ton profil › **Paramètres** › **« Personal API Key »**. (Le libellé exact peut
    varier : cherche « API » dans les paramètres.)
 3. Crée une clé et choisis sa durée : de **30 jours à 1 an**.
-4. Copie la clé **en entier**. Dans **Kinetic › Profil › Garmin Connect**, colle-la dans
+4. Copie la clé **en entier**. Dans **Kinetic › Profil › Réglages › Garmin Connect**, colle-la dans
    « Ta clé API », indique la date d'expiration (facultatif, mais conseillé) et touche
    **Enregistrer**.
 5. Kinetic vérifie la clé tout de suite, puis lit tes 28 derniers jours. Ensuite, il

@@ -114,7 +114,7 @@ function offerGuestData(storage: SyncedStorage): void {
         if (count === 0 || decision !== null) return;
         notify(
           'info',
-          'Des données enregistrées sur cet appareil en mode invité peuvent être ajoutées à ton compte (Profil › Compte).',
+          'Des données enregistrées sur cet appareil en mode invité peuvent être ajoutées à ton compte (Profil › Données).',
         );
       })
       .catch(() => undefined);

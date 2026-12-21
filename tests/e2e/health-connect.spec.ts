@@ -148,7 +148,7 @@ test.describe('Health Connect et Garmin (données synchronisées)', () => {
     page,
   }) => {
     const errors = watchErrors(page);
-    await openWith(page, '/profile');
+    await openWith(page, '/profile?vue=reglages');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     // Bouton (le guide Garmin, masqué, cite aussi « Importer maintenant »).
     await expect(page.getByRole('button', { name: /Importer maintenant/ })).toBeHidden();

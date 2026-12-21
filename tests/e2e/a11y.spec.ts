@@ -109,7 +109,7 @@ test.describe('A11y — Smoke (axe-core)', () => {
     await page.addInitScript(() => {
       (window as Window & { __kineticTestIosShortcuts?: boolean }).__kineticTestIosShortcuts = true;
     });
-    await setupApp(page, '/profile');
+    await setupApp(page, '/profile?vue=reglages');
     await page.getByRole('button', { name: 'Installer le raccourci' }).click();
     await expect(
       page.getByRole('dialog', { name: 'Installer les raccourcis Santé' }),
@@ -139,6 +139,10 @@ test.describe('A11y — Smoke (axe-core)', () => {
   test('Profil /profile', async ({ page }) => {
     await setupApp(page, '/profile');
     await runAxe(page, 'profile');
+    for (const view of ['Réglages', 'Données']) {
+      await page.getByRole('button', { name: view, exact: true }).click();
+      await runAxe(page, `profile-${view}`);
+    }
   });
 
   test('Séances /seances', async ({ page }) => {

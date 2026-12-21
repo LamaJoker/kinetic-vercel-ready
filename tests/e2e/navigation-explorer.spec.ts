@@ -117,9 +117,9 @@ test.describe('Navigation', () => {
     await page.goto(`${BASE}/profile`);
     await waitForApp(page);
     await outlet(page)
-      .getByRole('link', { name: /^Programmes/ })
+      .getByRole('link', { name: /^Glossaire/ })
       .click();
-    await page.waitForURL(`${BASE}/programs`);
+    await page.waitForURL(`${BASE}/glossaire`);
     await waitForApp(page);
     await outlet(page).getByRole('link', { name: 'Retour' }).first().click();
     await page.waitForURL(`${BASE}/profile`);

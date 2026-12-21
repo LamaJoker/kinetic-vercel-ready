@@ -95,7 +95,7 @@ test.describe('Sauvegarde complète : export puis restauration sur un appareil n
     const sessionsBefore = sessionCount(before);
     expect(sessionsBefore).toBeGreaterThan(0);
 
-    await page.goto(`${BASE}/profile`);
+    await page.goto(`${BASE}/profile?vue=donnees`);
     await waitForApp(page);
     const exportRow = page.locator('.k-row', { hasText: 'Exporter' }).filter({
       has: page.getByRole('button', { name: 'JSON' }),
@@ -118,7 +118,7 @@ test.describe('Sauvegarde complète : export puis restauration sur un appareil n
     await other.addInitScript(() => {
       (window as Window & { __kineticSkipOnboarding?: boolean }).__kineticSkipOnboarding = true;
     });
-    await other.goto(`${BASE}/profile`);
+    await other.goto(`${BASE}/profile?vue=donnees`);
     await waitForApp(other);
     expect(sessionCount(await dumpKv(other))).toBe(0);
 

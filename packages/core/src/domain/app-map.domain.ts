@@ -266,7 +266,7 @@ export const APP_MAP: readonly AppSection[] = [
         title: 'Personnaliser l’accueil',
         hint: 'Masquer les cartes dont tu ne te sers pas (eau, muscles, défi…)',
         href: '/?personnaliser=1',
-        where: 'Bas de l’accueil, ou Profil › Préférences',
+        where: 'Bas de l’accueil, ou Profil › Réglages',
         keywords: ['accueil', 'cartes', 'masquer', 'cacher', 'tableau de bord', 'simplifier'],
       },
       {

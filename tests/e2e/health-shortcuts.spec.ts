@@ -210,7 +210,7 @@ test.describe('Apple Santé via Raccourcis', () => {
     page.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text());
     });
-    await goto(page, '/profile', true);
+    await goto(page, '/profile?vue=reglages', true);
     const section = page.locator('section', {
       has: page.getByRole('heading', { name: 'Apple Santé (via Raccourcis)' }),
     });
@@ -331,7 +331,7 @@ test.describe('Apple Santé via Raccourcis', () => {
   test('raccourci mal construit : « code n », puis essai échoué gardé dans le Profil', async ({
     page,
   }) => {
-    await goto(page, '/profile', true);
+    await goto(page, '/profile?vue=reglages', true);
     const section = page.locator('section', {
       has: page.getByRole('heading', { name: 'Apple Santé (via Raccourcis)' }),
     });
@@ -373,7 +373,7 @@ test.describe('Apple Santé via Raccourcis', () => {
     page.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text());
     });
-    await goto(page, '/profile', true);
+    await goto(page, '/profile?vue=reglages', true);
     const section = page.locator('section', {
       has: page.getByRole('heading', { name: 'Apple Santé (via Raccourcis)' }),
     });
@@ -451,7 +451,7 @@ test.describe('Apple Santé via Raccourcis', () => {
   });
 
   test('web : pas de section Raccourcis dans le Profil', async ({ page }) => {
-    await goto(page, '/profile', false);
+    await goto(page, '/profile?vue=reglages', false);
     await expect(page.getByRole('heading', { name: 'Profil' }).first()).toBeVisible();
     await expect(page.getByText('Apple Santé (via Raccourcis)')).toHaveCount(0);
   });

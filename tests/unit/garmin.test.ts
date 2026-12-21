@@ -374,7 +374,7 @@ describe('synchro', () => {
     expect(storage.batches).toHaveLength(0);
     expect(readGarminState().error).toBe('key');
     const refused =
-      'Ta clé Garmin n’est plus valable : crée-en une nouvelle sur connect.garmin.com et colle-la dans Profil › Garmin Connect.';
+      'Ta clé Garmin n’est plus valable : crée-en une nouvelle sur connect.garmin.com et colle-la dans Profil › Réglages › Garmin Connect.';
     expect(toasts()[0]).toEqual({ kind: 'error', message: refused });
     expect(garminProfileState(NOW).error).toBe(refused);
     http.request.mockClear();
@@ -408,7 +408,7 @@ describe('synchro', () => {
       {
         kind: 'info',
         message:
-          'Ta clé Garmin a expiré le 6 décembre : crée-en une nouvelle sur connect.garmin.com et colle-la dans Profil › Garmin Connect.',
+          'Ta clé Garmin a expiré le 6 décembre : crée-en une nouvelle sur connect.garmin.com et colle-la dans Profil › Réglages › Garmin Connect.',
       },
     ]);
     // Garde de 2 h : pas de rechargement des modules à chaque retour dans l'app.
@@ -512,7 +512,7 @@ describe('déclenchement automatique', () => {
   });
 });
 
-describe('Profil › Garmin Connect', () => {
+describe('Profil › Réglages › Garmin Connect', () => {
   it('clé invalide non gardée ; clé valide gardée, champ vidé, synchro lancée', async () => {
     fakeGarmin();
     const c = garminConnect();

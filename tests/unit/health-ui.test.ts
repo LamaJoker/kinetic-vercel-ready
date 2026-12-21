@@ -466,7 +466,7 @@ describe('gabarits', () => {
     expect(profileHtml).toContain('@click="copyReturnUrl()"');
     expect(profileHtml).toContain('x-show="lastFailed"');
     // La feuille couvre les deux raccourcis.
-    expect(profileHtml).toContain('>\n              Installer les raccourcis Santé\n');
+    expect(profileHtml).toMatch(/>\s+Installer les raccourcis Santé\n/);
   });
 
   it('Profil : option « Envoyer mes pesées à Santé » et étapes de « Kinetic Pesée »', () => {

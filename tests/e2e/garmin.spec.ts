@@ -147,7 +147,7 @@ test.describe('Garmin Connect (clé API Personal)', () => {
     await page.addInitScript(() => {
       (window as Window & { __kineticSkipOnboarding?: boolean }).__kineticSkipOnboarding = true;
     });
-    await page.goto(`${BASE}/profile`);
+    await page.goto(`${BASE}/profile?vue=reglages`);
     await waitForApp(page);
     const title = page.getByRole('heading', { name: 'Garmin Connect' });
     await title.scrollIntoViewIfNeeded();
@@ -165,7 +165,7 @@ test.describe('Garmin Connect (clé API Personal)', () => {
     const { errors, logs } = watch(page);
     await page.setViewportSize({ width: 320, height: 640 });
     await simulateApp(page);
-    await page.goto(`${BASE}/profile`);
+    await page.goto(`${BASE}/profile?vue=reglages`);
     await waitForApp(page);
 
     const key = page.locator('#f-garmin-key');
@@ -223,7 +223,7 @@ test.describe('Garmin Connect (clé API Personal)', () => {
     expect(await noHorizontalScroll(page)).toBe(true);
 
     // « Supprimer la clé » : les 3 clés de l'appareil vidées, données gardées.
-    await page.goto(`${BASE}/profile`);
+    await page.goto(`${BASE}/profile?vue=reglages`);
     await waitForApp(page);
     page.once('dialog', (d) => void d.accept());
     const remove = page.getByRole('button', { name: 'Supprimer la clé' });

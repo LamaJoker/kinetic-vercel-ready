@@ -111,7 +111,7 @@ export function garminHeartRatePath(day: string): string {
 
 /** Fin des messages « clé à refaire » (le Profil réaffiche alors le champ de la clé). */
 const RENEW =
-  'crée-en une nouvelle sur connect.garmin.com et colle-la dans Profil › Garmin Connect.';
+  'crée-en une nouvelle sur connect.garmin.com et colle-la dans Profil › Réglages › Garmin Connect.';
 
 /** Date d'expiration saisie (`<input type="date">`) si c'est un vrai jour, sinon null. */
 export function garminExpiryDay(text: unknown): string | null {

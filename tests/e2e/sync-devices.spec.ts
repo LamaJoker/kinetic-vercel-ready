@@ -82,7 +82,7 @@ async function open(page: Page, path: string): Promise<void> {
 
 /** Profil › « Synchroniser », comme l'utilisateur ; attend la fin. */
 async function syncNow(page: Page): Promise<void> {
-  await open(page, '/profile');
+  await open(page, '/profile?vue=donnees');
   const row = page.getByTestId('sync-status');
   await expect(row).toBeVisible({ timeout: 15_000 });
   const button = row.getByRole('button', { name: 'Synchroniser' });

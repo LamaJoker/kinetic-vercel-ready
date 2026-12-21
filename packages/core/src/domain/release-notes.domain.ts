@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.88.0',
+    date: '2026-12-21',
+    items: [
+      "Profil : trois vues en haut de la page, Moi, Réglages et Données, au lieu d'une longue page où tout se mélangeait.",
+      'Réglages : apparence, rappels, santé et Garmin. Données : compte, synchronisation, exports et suppression.',
+      "Moi : ton niveau, ton objectif, tes amis et tes récompenses. Programmes et Outils se trouvent maintenant dans l'onglet Séances.",
+    ],
+  },
+  {
     version: '9.87.0',
     date: '2026-12-21',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "Les champs de saisie portent désormais un nom : le navigateur peut mieux proposer la saisie automatique et les lecteurs d'écran s'y retrouvent.",
       "Chrome ne signale plus aucune alerte sur les pages de l'application, et un contrôle automatique sur onze pages empêche d'en réintroduire.",
       "En pause, le décompte de la routine mobilité et du minuteur se fige à la seconde près, au lieu de bouger encore d'une seconde.",
-    ],
-  },
-  {
-    version: '9.83.0',
-    date: '2026-12-21',
-    items: [
-      "Séances et Progression s'ouvrent sans à-coup : l'historique et les onglets ne préparent plus en cachette ce que tu n'as pas ouvert.",
-      "« + Mesures » amène toujours le premier champ à l'écran, même tapé dès l'arrivée sur la page.",
-      'Une page ouverte ne revient plus en haut toute seule si tu as déjà commencé à la faire défiler.',
     ],
   },
 ];

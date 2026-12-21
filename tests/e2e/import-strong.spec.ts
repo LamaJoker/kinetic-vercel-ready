@@ -48,7 +48,7 @@ test('import Strong : séance ajoutée, exercices connus rattachés, inconnu cr�
   await waitForApp(page);
   await clickDemoAndWaitForReload(page);
   await waitForApp(page);
-  await page.goto(`${BASE}/profile`);
+  await page.goto(`${BASE}/profile?vue=donnees`);
   await waitForApp(page);
 
   await page.locator('input[type="file"][accept*=".csv"]').setInputFiles({

@@ -133,6 +133,26 @@ function backupLabel(now: Date = new Date()): string {
   return `Dernière sauvegarde il y a ${days} jours`;
 }
 
+/** Vues du Profil : le sélecteur en haut de page. */
+type ProfileView = 'moi' | 'reglages' | 'donnees';
+const PROFILE_VIEWS: ReadonlyArray<{ id: ProfileView; label: string }> = [
+  { id: 'moi', label: 'Moi' },
+  { id: 'reglages', label: 'Réglages' },
+  { id: 'donnees', label: 'Données' },
+];
+
+/** Vue demandée par l'adresse (?vue=…) ; les liens ?focus=… visent tous « Données ». */
+function viewFromQuery(search: string): ProfileView {
+  const q = new URLSearchParams(search);
+  if (q.has('focus')) return 'donnees';
+  return PROFILE_VIEWS.find((v) => v.id === q.get('vue'))?.id ?? 'moi';
+}
+
+/** Garde la vue dans l'adresse, sans nouvelle étape : « Retour » y ramène. */
+function viewUrl(view: ProfileView): string {
+  return view === 'moi' ? '/profile' : `/profile?vue=${view}`;
+}
+
 /**
  * Accueil › carte « Tes données » : /profile?focus=donnees|sync amène à la section
  * (paramètre retiré de l'adresse).
@@ -141,7 +161,7 @@ function focusFromQuery(): void {
   const focus = new URLSearchParams(window.location.search).get('focus');
   if (focus !== 'donnees' && focus !== 'sync') return;
   try {
-    window.history.replaceState(window.history.state, '', window.location.pathname);
+    window.history.replaceState(window.history.state, '', viewUrl('donnees'));
   } catch {
     /* ignore */
   }
@@ -373,6 +393,8 @@ export function profile() {
     bestStreak: 0,
     tasksCompleted: 0,
     savedAt: '',
+    views: PROFILE_VIEWS,
+    view: 'moi' as ProfileView,
     showResetModal: false,
     exportLoading: false,
     showPdfSheet: false,
@@ -573,7 +595,15 @@ export function profile() {
       }
     },
 
+    setView(this: { view: ProfileView }, view: ProfileView): void {
+      if (view === this.view) return;
+      hapticTap();
+      this.view = view;
+      window.history.replaceState(window.history.state, '', viewUrl(view));
+    },
+
     async init(): Promise<void> {
+      this.view = viewFromQuery(globalThis.window?.location?.search ?? '');
       // Apple Santé via Raccourcis (iPhone) : sans attendre le reste du Profil.
       if (healthShortcutsAvailable())
         void loadLazyComponent('healthShortcuts').then(

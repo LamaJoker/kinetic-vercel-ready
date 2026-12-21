@@ -69,7 +69,7 @@ test('sans export depuis 40 jours : carte de sauvegarde, vers Profil › Donnée
   await expect(card).toContainText('Aucune sauvegarde depuis 40 jours.');
 
   await card.getByRole('link', { name: 'Sauvegarder' }).click();
-  await expect(page).toHaveURL(/\/profile$/);
+  await expect(page).toHaveURL(/\/profile\?vue=donnees$/);
   await expect(page.locator('[data-profile-focus="donnees"]')).toBeInViewport();
   expect(errors).toEqual([]);
 });
