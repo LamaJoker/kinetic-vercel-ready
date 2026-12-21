@@ -185,6 +185,35 @@ describe('initMobile', () => {
     expect(backFn).toHaveBeenCalled();
   });
 
+  it('backButton : une feuille ouverte se ferme, sans quitter la page ni l’application', async () => {
+    vi.mocked(Capacitor.isNativePlatform).mockReturnValue(true);
+    const { App } = await import('@capacitor/app');
+    vi.mocked(App.getLaunchUrl).mockResolvedValue(null as any);
+    vi.mocked(App.exitApp).mockClear();
+    let backButtonCb: ((payload: { canGoBack: boolean }) => void) | undefined;
+    vi.mocked(App.addListener).mockImplementation((event: string, listener: any) => {
+      if (event === 'backButton') backButtonCb = listener;
+      return Promise.resolve() as any;
+    });
+    const backFn = vi.fn();
+    vi.stubGlobal('window', { history: { back: backFn, length: 2 }, dispatchEvent: vi.fn() });
+    const sheet = { getClientRects: () => [{}], matches: () => true, dispatchEvent: vi.fn() };
+
+    const { initMobile } = await import('../../apps/web/src/lib/mobile.js');
+    await initMobile();
+    vi.stubGlobal('document', {
+      querySelectorAll: (s: string) => (s === '.k-backdrop' ? [sheet] : []),
+    });
+    vi.stubGlobal('MouseEvent', class {});
+
+    backButtonCb!({ canGoBack: true });
+    backButtonCb!({ canGoBack: false });
+    vi.unstubAllGlobals(); // `document` ne doit pas rester pour les tests suivants
+    expect(sheet.dispatchEvent).toHaveBeenCalledTimes(2);
+    expect(backFn).not.toHaveBeenCalled();
+    expect(App.exitApp).not.toHaveBeenCalled();
+  });
+
   it('backButton: calls App.exitApp() when canGoBack=false', async () => {
     vi.mocked(Capacitor.isNativePlatform).mockReturnValue(true);
     const { App } = await import('@capacitor/app');

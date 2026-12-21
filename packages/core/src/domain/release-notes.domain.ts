@@ -22,11 +22,20 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.86.0',
+    date: '2026-12-21',
+    items: [
+      "Le bouton retour d'Android et celui du navigateur ferment la fenêtre ouverte au lieu de quitter la page : tu ne perds plus ta saisie.",
+      "La mesure d'angle avec le téléphone (tests de mobilité) fonctionne aussi depuis le site : un réglage bloquait le capteur de mouvement.",
+      "Une nouvelle version n'est publiée qu'une fois tous les contrôles automatiques réussis.",
+    ],
+  },
+  {
     version: '9.85.0',
     date: '2026-12-21',
     items: [
       "Le bouton qui lance la recherche d'un code-barres s'annonce « Chercher ce code-barres » : un lecteur d'écran ne le confond plus avec l'onglet Chercher.",
-      'Les parcours sur iPhone (moteur de Safari) sont désormais rejoués en entier avant chaque version, et huit tests instables ont été corrigés à la source.',
+      'Huit tests instables ont été corrigés à la source, dont plusieurs parcours vérifiés avec le moteur de Safari (iPhone).',
       "La synchronisation entre deux téléphones est vérifiée aussi quand la synchro automatique récupère une séance plus tôt que prévu : rien n'est perdu.",
     ],
   },
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "Mobilité : chaque mouvement, routine et test indique s'il a été relu par un professionnel de santé, avec son nom, sa profession et la date.",
       "Si un texte change après sa relecture, il repasse en attente : Kinetic ne présente jamais comme validé un contenu qui ne l'est pas.",
       'Une fiche de relecture des 80 éléments est prête pour un kinésithérapeute : choix, consignes, dose et contre-indications de chaque mouvement.',
-    ],
-  },
-  {
-    version: '9.81.0',
-    date: '2026-12-21',
-    items: [
-      'Synchronisation vérifiée entre deux téléphones : une séance faite sur chacun en même temps, les deux sont gardées.',
-      'Scan alimentaire vérifié : produit trouvé et pré-rempli, produit inconnu, réseau coupé ou code trop court, avec un message clair.',
-      'Notifications vérifiées : accordées, refusées ou déjà bloquées, ton profil se crée toujours sans erreur.',
     ],
   },
 ];

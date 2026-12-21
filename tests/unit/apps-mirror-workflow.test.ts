@@ -25,7 +25,7 @@ describe('apps.yml : dépôt source et dépôt vitrine', () => {
       /if: github\.ref == 'refs\/heads\/main' && github\.repository == 'LamaJoker\/kinetic-vercel-ready'/,
     );
     // La publication dépend de la compilation : sautée elle aussi dans la vitrine.
-    expect(job('release')).toContain('needs: [android, ios]');
+    expect(job('release')).toContain('needs: [android, ios, ci]');
     expect(job('release')).toContain("needs.android.result == 'success'");
   });
 

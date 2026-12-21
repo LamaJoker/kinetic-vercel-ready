@@ -16,6 +16,7 @@ env:
 
 permissions:
   contents: write
+  actions: read # résultat de la CI (tâche « ci »)
 
 jobs:
   android:
@@ -314,11 +315,28 @@ jobs:
           path: kinetic-health-test.ipa
           retention-days: 30
 
+  # Une version ne sort que si la CI du même commit est verte : la v9.84.0 et la v9.85.0
+  # avaient été publiées alors que des tests échouaient.
+  ci:
+    name: Attendre la CI
+    needs: [android]
+    if: github.ref == 'refs/heads/main' && github.repository == 'LamaJoker/kinetic-vercel-ready'
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v4
+      - name: Wait for a green CI on this commit
+        run: scripts/wait-for-ci.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+
   release:
     name: Publier la version
-    needs: [android, ios]
-    # L'APK est publié même si la construction iPhone échoue.
-    if: always() && github.ref == 'refs/heads/main' && needs.android.result == 'success'
+    needs: [android, ios, ci]
+    # L'APK est publié même si la construction iPhone échoue, jamais si la CI échoue.
+    if: always() && github.ref == 'refs/heads/main' && needs.android.result == 'success' && needs.ci.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v8

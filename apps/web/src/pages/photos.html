@@ -173,6 +173,7 @@
               :class="fullscreen ? 'fixed inset-0 z-[80] flex flex-col gap-3 bg-black px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]' : ''"
               :role="fullscreen ? 'dialog' : null"
               :aria-modal="fullscreen ? 'true' : null"
+              :data-k-escape="fullscreen ? '' : null"
               aria-label="Comparaison avant / après"
               @keydown.escape.window="closeFullscreen()"
             >

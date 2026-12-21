@@ -5,6 +5,7 @@ import { STORAGE_KEYS } from '@kinetic/core';
 import { closeAllLocalDatabases, supabase } from '@kinetic/adapters-web';
 import { createDeepLinkGate, firstLaunchUrl, maskHealthLink, parseDeepLink } from './deep-link';
 import { currentHistoryIdx } from './nav-motion';
+import { closeTopOverlay } from './overlay-back';
 import { pageBackground } from './palette';
 import { notify } from './notify';
 import { whenFirstRender } from './performance';
@@ -197,6 +198,8 @@ export async function initMobile(): Promise<void> {
     }
 
     CapApp.addListener('backButton', ({ canGoBack }) => {
+      // Feuille, menu ou visite ouverts : le retour les ferme, sans quitter la page.
+      if (closeTopOverlay()) return;
       if (canGoBack && window.history.length > 1) {
         window.history.back();
       } else {

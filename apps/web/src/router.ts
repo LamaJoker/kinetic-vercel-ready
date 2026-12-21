@@ -9,6 +9,7 @@ import { getDeps } from './deps';
 import { afterFirstRender, ric } from './lib/performance';
 import { destroyPageComponents } from './lib/page-teardown';
 import { interactionClock, trackUserInteraction, userActedSince } from './lib/scroll-guard';
+import { closeTopOverlay, overlayIsOpen } from './lib/overlay-back';
 import { loadPageComponents } from './page-components';
 import {
   type NavDirection,
@@ -515,10 +516,24 @@ export function initRouter(): void {
       /* état d'historique non clonable : sens par défaut (fondu) */
     }
   }
+  // Retour du navigateur avec une feuille ouverte : on revient sur l'entrée quittée, puis
+  // on ferme la feuille (une fois l'adresse rétablie, car sa fermeture peut la lire).
+  let returningTo: number | null = null;
   window.addEventListener('popstate', (e) => {
     const to = window.location.pathname || '/';
     const fromIdx = currentHistoryIdx();
     const toIdx = readHistoryIdx(e.state);
+    const returned = returningTo !== null && toIdx === returningTo;
+    returningTo = null;
+    if (returned) {
+      closeTopOverlay();
+      return;
+    }
+    if (toIdx !== null && toIdx < fromIdx && overlayIsOpen()) {
+      returningTo = fromIdx;
+      window.history.go(fromIdx - toIdx);
+      return;
+    }
     if (toIdx !== null) {
       setHistoryIdx(toIdx);
       rememberPath(toIdx, to);
