@@ -71,6 +71,17 @@ test.describe('Navigation', () => {
       await expect(page.getByRole('heading', { level: 2, name: s })).toBeVisible();
     await expectNoSeriousAxe(page);
 
+    // Thèmes fermés, contenu annoncé ; ouvert sur place, et encore ouvert au retour.
+    const plates = outlet(page).getByRole('link', { name: /^Chargement de barre/ });
+    await expect(plates).toBeHidden();
+    await page.getByRole('heading', { level: 2, name: 'Entraînement' }).click();
+    await expectNoSeriousAxe(page);
+    await plates.click();
+    await page.waitForURL(`${BASE}/plates`);
+    await page.goBack();
+    await page.waitForURL(`${BASE}/explorer`);
+    await expect(plates).toBeVisible();
+
     const search = page.getByRole('searchbox', { name: 'Chercher une fonctionnalité' });
     await search.fill('etirement');
     await expect(page.getByText('1 fonctionnalité')).toBeVisible();

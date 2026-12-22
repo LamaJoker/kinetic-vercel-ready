@@ -149,45 +149,61 @@
     </template>
 
     <!-- Historique de la mesure active : toutes ses valeurs, de la plus récente à la plus ancienne -->
-    <h3
-      id="mens-metric-history-title"
-      class="text-sm font-semibold text-white mt-5"
-      x-text="activeHistoryTitle"
-    ></h3>
-    <p x-show="activeHistory.length > 0" class="text-xs text-gray-500 mt-0.5">
-      Écart avec la valeur précédente, puis depuis la première.
-    </p>
-    <p
-      x-show="activeHistory.length === 0"
-      class="text-sm text-gray-400 mt-1"
-      x-text="activeHistoryEmpty"
-    ></p>
-    <ol
-      x-show="activeHistory.length > 0"
-      class="mt-1"
-      aria-labelledby="mens-metric-history-title"
-      data-metric-history
-    >
-      <template x-for="row in activeHistory" :key="row.id">
-        <li class="flex items-center gap-3 py-2 border-t border-[color:var(--separator)]">
-          <span class="flex-1 min-w-0 text-sm text-gray-400" x-text="row.date"></span>
-          <span class="text-right tabular-nums">
-            <span
-              class="block text-base font-semibold text-white"
-              x-text="$num.loc(row.value)"
-            ></span>
-            <span class="block text-xs text-gray-400" x-text="$num.loc(row.change)"></span>
-          </span>
-        </li>
-      </template>
-    </ol>
-    <button
-      type="button"
-      x-show="activeHistoryHidden > 0"
-      @click="showAllMetricHistory()"
-      class="k-btn-2 mt-3"
-      x-text="activeHistoryAllLabel"
-    ></button>
+    <details class="group mt-3">
+      <summary
+        class="flex min-h-11 items-center gap-2 cursor-pointer list-none [&::-webkit-details-marker]:hidden"
+      >
+        <h3
+          id="mens-metric-history-title"
+          class="flex-1 text-sm font-semibold text-white"
+          x-text="activeHistoryTitle"
+        ></h3>
+        <svg
+          class="h-4 w-4 flex-shrink-0 text-gray-500 transition-transform group-open:rotate-180"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" />
+        </svg>
+      </summary>
+      <p x-show="activeHistory.length > 0" class="text-xs text-gray-500 mt-0.5">
+        Écart avec la valeur précédente, puis depuis la première.
+      </p>
+      <p
+        x-show="activeHistory.length === 0"
+        class="text-sm text-gray-400 mt-1"
+        x-text="activeHistoryEmpty"
+      ></p>
+      <ol
+        x-show="activeHistory.length > 0"
+        class="mt-1"
+        aria-labelledby="mens-metric-history-title"
+        data-metric-history
+      >
+        <template x-for="row in activeHistory" :key="row.id">
+          <li class="flex items-center gap-3 py-2 border-t border-[color:var(--separator)]">
+            <span class="flex-1 min-w-0 text-sm text-gray-400" x-text="row.date"></span>
+            <span class="text-right tabular-nums">
+              <span
+                class="block text-base font-semibold text-white"
+                x-text="$num.loc(row.value)"
+              ></span>
+              <span class="block text-xs text-gray-400" x-text="$num.loc(row.change)"></span>
+            </span>
+          </li>
+        </template>
+      </ol>
+      <button
+        type="button"
+        x-show="activeHistoryHidden > 0"
+        @click="showAllMetricHistory()"
+        class="k-btn-2 mt-3"
+        x-text="activeHistoryAllLabel"
+      ></button>
+    </details>
   </section>
 
   <!-- Saisie en un geste : ouvre le formulaire ici, premier champ actif, clavier ouvert -->
@@ -388,6 +404,49 @@
     </div>
   </div>
 
+  <!-- Toutes les mesures : choix de la courbe (ordre du corps, de haut en bas) -->
+  <div class="flex items-baseline justify-between mb-2.5">
+    <h2 class="k-section">Toutes les mesures</h2>
+    <span class="text-xs text-gray-500" x-text="tilesPeriodLabel"></span>
+  </div>
+  <div class="grid grid-cols-3 gap-2 mb-8 k-stagger">
+    <template x-for="m in metrics" :key="m.key">
+      <button
+        type="button"
+        @click="selectMetric(m.key)"
+        :aria-pressed="activeMetric === m.key"
+        class="k-press rounded-2xl bg-kinetic-surface px-3 py-2.5 min-h-[4.75rem] text-left"
+        :class="activeMetric === m.key ? 'ring-2 ring-kinetic-neon' : ''"
+      >
+        <span class="flex items-center gap-1.5 text-xs">
+          <span
+            class="w-1.5 h-1.5 rounded-full flex-shrink-0"
+            :style="metricDot(m.key)"
+            aria-hidden="true"
+          ></span>
+          <span
+            class="truncate"
+            :class="activeMetric === m.key ? 'text-white font-semibold' : 'text-gray-400'"
+            x-text="$num.loc(m.label)"
+          ></span>
+        </span>
+        <span
+          class="block mt-1 text-lg font-bold leading-tight tabular-nums"
+          :class="currentValue(m.key) === null ? 'text-gray-500' : 'text-white'"
+          x-text="$num.loc(formatCm(currentValue(m.key)))"
+        ></span>
+        <span
+          x-show="currentValue(m.key) !== null"
+          class="block text-[11px] text-gray-500 tabular-nums"
+          x-text="$num.loc(metricDelta(m.key) !== null ? formatDelta(m.key) + ' cm' : 'cm')"
+        ></span>
+        <span x-show="currentValue(m.key) === null" class="block text-[11px] text-gray-500">
+          Non mesuré
+        </span>
+      </button>
+    </template>
+  </div>
+
   <!-- Masse grasse estimée (méthode US Navy) — components/body-fat.ts -->
   <section
     x-data="bodyFatCard"
@@ -484,97 +543,72 @@
     </p>
   </section>
 
-  <!-- Toutes les mesures : choix de la courbe (ordre du corps, de haut en bas) -->
-  <div class="flex items-baseline justify-between mb-2.5">
-    <h2 class="k-section">Toutes les mesures</h2>
-    <span class="text-xs text-gray-500" x-text="tilesPeriodLabel"></span>
-  </div>
-  <div class="grid grid-cols-3 gap-2 mb-8 k-stagger">
-    <template x-for="m in metrics" :key="m.key">
-      <button
-        type="button"
-        @click="selectMetric(m.key)"
-        :aria-pressed="activeMetric === m.key"
-        class="k-press rounded-2xl bg-kinetic-surface px-3 py-2.5 min-h-[4.75rem] text-left"
-        :class="activeMetric === m.key ? 'ring-2 ring-kinetic-neon' : ''"
-      >
-        <span class="flex items-center gap-1.5 text-xs">
-          <span
-            class="w-1.5 h-1.5 rounded-full flex-shrink-0"
-            :style="metricDot(m.key)"
-            aria-hidden="true"
-          ></span>
-          <span
-            class="truncate"
-            :class="activeMetric === m.key ? 'text-white font-semibold' : 'text-gray-400'"
-            x-text="$num.loc(m.label)"
-          ></span>
-        </span>
-        <span
-          class="block mt-1 text-lg font-bold leading-tight tabular-nums"
-          :class="currentValue(m.key) === null ? 'text-gray-500' : 'text-white'"
-          x-text="$num.loc(formatCm(currentValue(m.key)))"
-        ></span>
-        <span
-          x-show="currentValue(m.key) !== null"
-          class="block text-[11px] text-gray-500 tabular-nums"
-          x-text="$num.loc(metricDelta(m.key) !== null ? formatDelta(m.key) + ' cm' : 'cm')"
-        ></span>
-        <span x-show="currentValue(m.key) === null" class="block text-[11px] text-gray-500">
-          Non mesuré
-        </span>
-      </button>
-    </template>
-  </div>
-
   <!-- Comparer deux dates : zone par zone, puis le poids de chaque jour -->
-  <h2 id="mens-compare-title" class="k-section mb-2.5">Comparer</h2>
-  <p x-show="compareDates.length < 2" class="k-empty mb-8">
-    Enregistre des mesures à 2 dates différentes pour les comparer.
-  </p>
-  <section x-show="compareDates.length >= 2" class="mb-8" aria-labelledby="mens-compare-title">
-    <div class="k-list">
-      <label for="f-mens-cmp-from" class="k-row cursor-pointer">
-        <span class="text-base text-white flex-1 min-w-0">Avant</span>
-        <select
-          id="f-mens-cmp-from"
-          x-model="cmpFrom"
-          class="appearance-none bg-transparent text-right text-base text-white py-1 tabular-nums focus:outline-none cursor-pointer"
-        >
-          <template x-for="d in compareDates" :key="d.v">
-            <option :value="d.v" :selected="d.v === cmpFrom" x-text="d.l"></option>
-          </template>
-        </select>
-      </label>
-      <label for="f-mens-cmp-to" class="k-row cursor-pointer">
-        <span class="text-base text-white flex-1 min-w-0">Après</span>
-        <select
-          id="f-mens-cmp-to"
-          x-model="cmpTo"
-          class="appearance-none bg-transparent text-right text-base text-white py-1 tabular-nums focus:outline-none cursor-pointer"
-        >
-          <template x-for="d in compareDates" :key="d.v">
-            <option :value="d.v" :selected="d.v === cmpTo" x-text="d.l"></option>
-          </template>
-        </select>
-      </label>
-    </div>
-    <dl x-show="compareRows.length > 0" class="grid grid-cols-2 gap-2 mt-3" data-compare>
-      <template x-for="row in compareRows" :key="row.key">
-        <div class="rounded-2xl bg-kinetic-elevated/60 px-3 py-2.5">
-          <dt class="text-xs font-medium text-gray-400" x-text="row.label"></dt>
-          <dd
-            class="text-base font-bold text-white tabular-nums mt-0.5"
-            x-text="$num.loc(row.value)"
-          ></dd>
-          <dd class="text-[11px] text-gray-400 tabular-nums" x-text="$num.loc(row.delta)"></dd>
-        </div>
-      </template>
-    </dl>
-    <p x-show="compareRows.length === 0" class="k-caption mt-2">
-      Aucune zone mesurée à ces deux dates.
+  <details class="group mb-8">
+    <summary
+      class="k-card flex min-h-11 cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden"
+    >
+      <h2 id="mens-compare-title" class="flex-1 text-base font-semibold text-white">
+        Comparer deux dates
+      </h2>
+      <svg
+        class="h-4 w-4 flex-shrink-0 text-gray-500 transition-transform group-open:rotate-180"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.2"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
+        <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" />
+      </svg>
+    </summary>
+    <p x-show="compareDates.length < 2" class="k-empty mt-3">
+      Enregistre des mesures à 2 dates différentes pour les comparer.
     </p>
-  </section>
+    <section x-show="compareDates.length >= 2" class="mt-3" aria-labelledby="mens-compare-title">
+      <div class="k-list">
+        <label for="f-mens-cmp-from" class="k-row cursor-pointer">
+          <span class="text-base text-white flex-1 min-w-0">Avant</span>
+          <select
+            id="f-mens-cmp-from"
+            x-model="cmpFrom"
+            class="appearance-none bg-transparent text-right text-base text-white py-1 tabular-nums focus:outline-none cursor-pointer"
+          >
+            <template x-for="d in compareDates" :key="d.v">
+              <option :value="d.v" :selected="d.v === cmpFrom" x-text="d.l"></option>
+            </template>
+          </select>
+        </label>
+        <label for="f-mens-cmp-to" class="k-row cursor-pointer">
+          <span class="text-base text-white flex-1 min-w-0">Après</span>
+          <select
+            id="f-mens-cmp-to"
+            x-model="cmpTo"
+            class="appearance-none bg-transparent text-right text-base text-white py-1 tabular-nums focus:outline-none cursor-pointer"
+          >
+            <template x-for="d in compareDates" :key="d.v">
+              <option :value="d.v" :selected="d.v === cmpTo" x-text="d.l"></option>
+            </template>
+          </select>
+        </label>
+      </div>
+      <dl x-show="compareRows.length > 0" class="grid grid-cols-2 gap-2 mt-3" data-compare>
+        <template x-for="row in compareRows" :key="row.key">
+          <div class="rounded-2xl bg-kinetic-elevated/60 px-3 py-2.5">
+            <dt class="text-xs font-medium text-gray-400" x-text="row.label"></dt>
+            <dd
+              class="text-base font-bold text-white tabular-nums mt-0.5"
+              x-text="$num.loc(row.value)"
+            ></dd>
+            <dd class="text-[11px] text-gray-400 tabular-nums" x-text="$num.loc(row.delta)"></dd>
+          </div>
+        </template>
+      </dl>
+      <p x-show="compareRows.length === 0" class="k-caption mt-2">
+        Aucune zone mesurée à ces deux dates.
+      </p>
+    </section>
+  </details>
 
   <!-- Historique -->
   <div class="flex items-baseline justify-between mb-2.5">

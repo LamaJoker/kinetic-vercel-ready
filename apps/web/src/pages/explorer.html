@@ -49,10 +49,36 @@
     </div>
   </template>
 
-  <template x-for="section in sections" :key="section.id">
-    <section class="mb-6" :aria-label="section.title" data-explorer-section>
-      <h2 class="k-section mb-2.5" x-text="section.title"></h2>
-      <div class="k-list">
+  <!-- Un thème par ligne, son contenu annoncé ; une recherche ouvre tout -->
+  <div class="k-list mb-6" x-show="count > 0">
+    <template x-for="section in sections" :key="section.id">
+      <details
+        class="k-item group"
+        :open="isOpen(section.id)"
+        @toggle="remember(section.id, $event.target.open)"
+        data-explorer-section
+      >
+        <summary
+          class="flex items-center gap-3 px-4 py-3 cursor-pointer list-none active:bg-kinetic-elevated [&::-webkit-details-marker]:hidden"
+        >
+          <span class="flex-1 min-w-0">
+            <h2 class="text-base font-semibold text-white" x-text="section.title"></h2>
+            <span
+              class="block text-xs text-gray-400 mt-0.5 group-open:hidden"
+              x-text="contents(section)"
+            ></span>
+          </span>
+          <svg
+            class="h-4 w-4 flex-shrink-0 text-gray-500 transition-transform group-open:rotate-180"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" />
+          </svg>
+        </summary>
         <template x-for="f in section.features" :key="f.id">
           <a :href="f.href" class="k-row">
             <span class="flex-1 min-w-0">
@@ -71,9 +97,9 @@
             </svg>
           </a>
         </template>
-      </div>
-    </section>
-  </template>
+      </details>
+    </template>
+  </div>
 
   <div x-show="!query" class="k-list">
     <button type="button" class="k-row" @click="replayTour()">

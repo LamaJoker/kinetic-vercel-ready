@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.96.0',
+    date: '2026-12-22',
+    items: [
+      "Succès : les badges les plus proches d'abord, puis tes plus beaux ; tous les autres d'une touche.",
+      'Mensurations : toutes tes mesures juste sous la courbe, comparaison et anciennes valeurs repliées.',
+      "Tout Kinetic : les six thèmes tiennent sur un écran et s'ouvrent sur place.",
+    ],
+  },
+  {
     version: '9.95.0',
     date: '2026-12-22',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "Séances s'ouvre avec moins de calcul : la page répond plus vite sur un téléphone modeste.",
       "Rangées de filtres : le choix actif se place sans animation parasite à l'ouverture de la page.",
       "Si un fichier se charge mal, l'écran en cours reste en place et la page suivante s'ouvre normalement.",
-    ],
-  },
-  {
-    version: '9.91.0',
-    date: '2026-12-22',
-    items: [
-      "Poids : « + Pesée ou objectif » ouvre la saisie juste en dessous, au lieu de t'envoyer sous la courbe.",
-      "Nutrition : le journal du jour d'abord. Protéines par repas, rappel du soir, besoins et répartition sont sous « Réglages et repères ».",
-      "iPhone : l'écran ne se recharge plus tout seul pendant que tu l'utilises, et l'historique de Séances se charge toujours en entier.",
     ],
   },
 ];

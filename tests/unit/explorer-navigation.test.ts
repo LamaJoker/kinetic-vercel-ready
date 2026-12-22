@@ -55,6 +55,22 @@ describe('page « Tout Kinetic » (/explorer)', () => {
     expect(p.query).toBe('');
   });
 
+  it('thèmes fermés au départ, gardés ouverts au retour ; la recherche ouvre tout', () => {
+    const p = explorerPage();
+    const [first, second] = p.sections;
+    expect(p.isOpen(first!.id)).toBe(false);
+    expect(p.contents(first!)).toMatch(/^Séances, Programmes/);
+    p.remember(first!.id, true);
+    p.query = 'poids';
+    expect(p.isOpen(second!.id)).toBe(true);
+    p.remember(second!.id, true); // ouvert par la recherche : pas retenu
+    p.clearQuery();
+    expect(explorerPage().isOpen(first!.id)).toBe(true);
+    expect(explorerPage().isOpen(second!.id)).toBe(false);
+    p.remember(first!.id, false);
+    expect(explorerPage().isOpen(first!.id)).toBe(false);
+  });
+
   it('« Revoir la visite guidée » : relancée sur l’accueil', () => {
     const store = new Map<string, string>();
     vi.stubGlobal('localStorage', {

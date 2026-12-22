@@ -107,7 +107,7 @@ const ISSUE_GROUP: Record<MetricKey, IssueGroup> = {
 };
 
 /** Dates de l'historique montrées avant « Tout afficher ». */
-export const HISTORY_LIMIT = 30;
+export const HISTORY_LIMIT = 6;
 
 /** Une valeur du détail d'une date, déjà formatée (« 84,6 cm », « −0,6 cm »). */
 export interface DayDetailRow {

@@ -176,6 +176,7 @@ test.describe('Accueil et Profil allégés', () => {
     // Vue « Réglages » : couleur d'accent sous Préférences.
     await page.getByRole('button', { name: 'Réglages', exact: true }).click();
     const prefs = outlet.getByRole('heading', { name: 'Préférences', exact: true });
+    await expect(prefs).toBeVisible(); // la vue s'affiche juste après le clic
     const accent = outlet.getByText('Couleur d’accent').or(outlet.getByText("Couleur d'accent"));
     if (await accent.count()) expect(await yOf(accent.first())).toBeGreaterThan(await yOf(prefs));
 

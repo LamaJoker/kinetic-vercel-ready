@@ -3,7 +3,6 @@
  * L'état vient du store `achievements` (recalculé au démarrage et après chaque
  * session). Cette page ne fait que filtrer/afficher.
  */
-import { ric } from '../lib/performance';
 import type { Achievement } from '@kinetic/core';
 import {
   achievementProgress,
@@ -27,9 +26,11 @@ interface AchievementsAlpine {
   categories: Array<{ key: CategoryFilter; label: string }>;
   $store: { achievements: AchievementsStore };
   readonly filteredCatalog: Achievement[];
-  /** Médailles affichées : un écran d'abord, le reste au premier moment calme. */
+  /** Médailles affichées : les premières, puis toutes à la demande. */
   readonly shownCatalog: Achievement[];
   allShown: boolean;
+  readonly hiddenCount: number;
+  showAll: () => void;
   readonly ringStyle: string;
   medalClass: (id: string) => string;
   showProgress: (id: string) => boolean;
@@ -42,13 +43,17 @@ interface AchievementsAlpine {
   init: () => void;
 }
 
-/** Un écran de médailles (deux colonnes, sous les défis). */
+/** Médailles montrées d'abord : 4 à portée, puis les 4 plus belles déjà gagnées. */
 const FIRST_MEDALS = 8;
+const FIRST_NEXT = 4;
+
+/** « Tout afficher » gardé pendant la visite : « Retour » retrouve la même hauteur. */
+let expanded = false;
 
 export function achievements(): AchievementsAlpine {
   return {
     filter: 'all',
-    allShown: false,
+    allShown: expanded,
     categories: [
       { key: 'all', label: 'Tout' },
       { key: 'milestone', label: 'Séances' },
@@ -64,17 +69,32 @@ export function achievements(): AchievementsAlpine {
       const catalog = this.$store.achievements.catalog;
       const list =
         this.filter === 'all' ? catalog : catalog.filter((a) => a.category === this.filter);
-      // Unlocked d'abord, puis par tier croissant
-      return [...list].sort((a, b) => {
-        const ua = this.$store.achievements.isUnlocked(a.id) ? 0 : 1;
-        const ub = this.$store.achievements.isUnlocked(b.id) ? 0 : 1;
-        if (ua !== ub) return ua - ub;
-        return a.tier - b.tier;
-      });
+      const store = this.$store.achievements;
+      const ids = store.metrics ? catalog.map((a) => a.id) : [];
+      const isUnlocked = (id: string): boolean => store.isUnlocked(id);
+      const ratio = (a: Achievement): number => this._progress(a.id)?.ratio ?? 0;
+      const next = list
+        .filter((a) => ids.length > 0 && isNextTier(a.id, ids, isUnlocked))
+        .sort((a, b) => ratio(b) - ratio(a))
+        .slice(0, FIRST_NEXT);
+      const rest = list.filter((a) => !next.includes(a));
+      return [
+        ...next,
+        ...rest.filter((a) => isUnlocked(a.id)).sort((a, b) => b.tier - a.tier),
+        ...rest.filter((a) => !isUnlocked(a.id)).sort((a, b) => a.tier - b.tier),
+      ];
     },
 
     get shownCatalog(): Achievement[] {
       return this.allShown ? this.filteredCatalog : this.filteredCatalog.slice(0, FIRST_MEDALS);
+    },
+
+    get hiddenCount(): number {
+      return this.filteredCatalog.length - this.shownCatalog.length;
+    },
+
+    showAll(): void {
+      this.allShown = expanded = true;
     },
 
     /** Variable CSS de l'anneau héros (lue par .k-ring-value). */
@@ -119,12 +139,6 @@ export function achievements(): AchievementsAlpine {
     },
 
     init(): void {
-      ric(
-        () => {
-          this.allShown = true;
-        },
-        { timeout: 1200 },
-      );
       // L'init du store est faite globalement dans main.ts ; ici, seulement les défis.
       void loadChallengesPanel().then(
         () => {

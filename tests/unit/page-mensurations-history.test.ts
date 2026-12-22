@@ -173,7 +173,7 @@ describe('Tout l’historique', () => {
     const s = await loaded(entries);
     expect(s.visibleDays).toHaveLength(HISTORY_LIMIT);
     expect(s.visibleDays[0]!.id).toBe('m34');
-    expect(s.hiddenDays).toBe(5);
+    expect(s.hiddenDays).toBe(35 - HISTORY_LIMIT);
     expect(s.showAllLabel).toBe('Tout afficher (35)');
     s.showAllHistory = true;
     expect(s.visibleDays).toHaveLength(35);
@@ -222,7 +222,7 @@ describe('Historique de la mesure active', () => {
     s.activeMetric = 'waist';
     expect(s.activeHistory).toHaveLength(HISTORY_LIMIT);
     expect(s.activeHistory[0]!.id).toBe('m44');
-    expect(s.activeHistoryHidden).toBe(15);
+    expect(s.activeHistoryHidden).toBe(45 - HISTORY_LIMIT);
     expect(s.activeHistoryAllLabel).toBe('Toutes les valeurs (45)');
     s.showAllMetricHistory();
     expect(s.activeHistory).toHaveLength(45);
@@ -231,7 +231,7 @@ describe('Historique de la mesure active', () => {
     // Autre mesure : de nouveau bornée.
     s.activeMetric = 'chest';
     expect(s.activeHistory).toHaveLength(HISTORY_LIMIT);
-    expect(s.activeHistoryHidden).toBe(15);
+    expect(s.activeHistoryHidden).toBe(45 - HISTORY_LIMIT);
   });
 
   it('état vide si la mesure n’a aucune valeur', async () => {

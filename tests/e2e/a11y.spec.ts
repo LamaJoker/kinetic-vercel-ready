@@ -175,6 +175,7 @@ test.describe('A11y — Smoke (axe-core)', () => {
     const neck = page.getByLabel('Cou en cm', { exact: true });
     await expect(neck).toHaveAccessibleDescription(/Juste sous la pomme d’Adam/);
     await expect(page.getByRole('group', { name: 'Rappel' })).toBeVisible();
+    await page.getByRole('heading', { name: 'Comparer deux dates' }).click();
     // Moins de 2 dates : un message à la place des menus de comparaison.
     await expect(page.locator('#f-mens-cmp-from')).toBeHidden();
     await expect(page.getByText('Enregistre des mesures à 2 dates différentes')).toBeVisible();

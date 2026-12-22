@@ -6,6 +6,9 @@
 import { STORAGE_KEYS, appMapCount, searchAppMap, type AppSection } from '@kinetic/core';
 import { navigate } from '../router';
 
+/** Thèmes ouverts, gardés pendant la visite : « Retour » retrouve la même hauteur. */
+const opened = new Set<string>();
+
 export function explorerPage() {
   return {
     query: '',
@@ -27,6 +30,23 @@ export function explorerPage() {
       const n = this.count;
       if (n === 0) return 'Aucun résultat';
       return n >= 2 ? `${n} fonctionnalités` : '1 fonctionnalité';
+    },
+
+    /** Une recherche ouvre tous les thèmes trouvés. */
+    isOpen(id: string): boolean {
+      return this.query.trim() !== '' || opened.has(id);
+    },
+
+    /** Thème ouvert ou refermé à la main (pas par la recherche). */
+    remember(id: string, open: boolean): void {
+      if (this.query.trim() !== '') return;
+      if (open) opened.add(id);
+      else opened.delete(id);
+    },
+
+    /** « Séances, Programmes, Records… » sous le nom du thème fermé. */
+    contents(section: AppSection): string {
+      return section.features.map((f) => f.title).join(', ');
     },
 
     clearQuery(): void {

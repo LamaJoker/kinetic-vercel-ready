@@ -73,3 +73,57 @@ describe('achievements page — prochain palier', () => {
     expect(page.progressLabel('sessions:1')).toBe('');
   });
 });
+
+describe('achievements page — les plus proches d’abord', () => {
+  const badge = (id: string, tier: number) => ({ id, tier, category: 'milestone' }) as Achievement;
+  const catalog = [
+    badge('sessions:10', 1),
+    badge('sessions:25', 2),
+    badge('sessions:50', 3),
+    badge('sessions:100', 4),
+    badge('streak:3', 1),
+    badge('streak:7', 2),
+    badge('pr:1', 1),
+    badge('pr:5', 2),
+    badge('volume:10t', 2),
+    badge('volume:50t', 3),
+    badge('strength:bench:60', 1),
+    badge('strength:bench:80', 2),
+    badge('strength:squat:80', 1),
+  ];
+  function open() {
+    const page = make(['sessions:10', 'sessions:25', 'streak:3', 'pr:1', 'strength:bench:60']);
+    page.$store.achievements.catalog = catalog;
+    page.$store.achievements.metrics = {
+      totalCompletedSessions: 40, // 80 %
+      bestStreak: 4, // 57 %
+      totalPRs: 1, // 20 %
+      totalTonnageKg: 9000, // 90 %
+      bestE1rmByLift: { bench: 76, squat: 8 }, // 95 %, 10 %
+    };
+    return page;
+  }
+
+  it('4 badges à portée, puis les plus beaux gagnés ; aucun perdu ni en double', () => {
+    const page = open();
+    expect(page.shownCatalog.map((a) => a.id)).toEqual([
+      'strength:bench:80',
+      'volume:10t',
+      'sessions:50',
+      'streak:7',
+      'sessions:25',
+      'sessions:10',
+      'streak:3',
+      'pr:1',
+    ]);
+    expect(page.hiddenCount).toBe(5);
+    page.showAll();
+    expect(page.hiddenCount).toBe(0);
+    expect(new Set(page.shownCatalog.map((a) => a.id)).size).toBe(catalog.length);
+  });
+
+  it('« Tout afficher » est gardé quand on revient sur la page', () => {
+    open().showAll();
+    expect(open().hiddenCount).toBe(0);
+  });
+});

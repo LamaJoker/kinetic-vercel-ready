@@ -152,6 +152,9 @@ test.describe('Mensurations : historique détaillé', () => {
   test('historique de la mesure active : complet, suit le choix de la mesure', async ({ page }) => {
     const errors = await openDemoMensurations(page);
     await expect(page.getByRole('heading', { name: 'Historique · Poitrine' })).toBeVisible();
+    await expect(metricHistory(page).first()).toBeHidden();
+    await page.getByRole('heading', { name: /^Historique · / }).click(); // replié sous la courbe
+    await expect(metricHistory(page).first()).toBeVisible();
     await expect(metricHistory(page)).toHaveCount(5);
     await expect(metricHistory(page).first()).toContainText('102,6 cm');
     await expect(metricHistory(page).first()).toContainText('+0,4 cm · +1,6 cm depuis le début');
@@ -181,7 +184,7 @@ test.describe('Mensurations : historique détaillé', () => {
     expect(errors).toEqual([]);
   });
 
-  test('plus de 30 dates : les 30 plus récentes, puis « Tout afficher (N) »', async ({ page }) => {
+  test('plus de 6 dates : les 6 plus récentes, puis « Tout afficher (N) »', async ({ page }) => {
     test.setTimeout(150_000);
     const errors = await openDemoMensurations(page);
     await page.getByRole('button', { name: '+ Mesures' }).click();
@@ -196,7 +199,7 @@ test.describe('Mensurations : historique détaillé', () => {
       await save.click();
       await expect(waist).toHaveValue('');
     }
-    await expect(days(page)).toHaveCount(30);
+    await expect(days(page)).toHaveCount(6);
     const more = page.getByRole('button', { name: 'Tout afficher (31)' });
     await expect(more).toBeVisible();
     await expect(page.getByText('31 entrées')).toBeVisible();
@@ -206,7 +209,8 @@ test.describe('Mensurations : historique détaillé', () => {
       .getByRole('button', { name: /^Taille/ })
       .first()
       .click();
-    await expect(metricHistory(page)).toHaveCount(30);
+    await expect(metricHistory(page)).toHaveCount(6);
+    await page.getByRole('heading', { name: /^Historique · / }).click(); // replié sous la courbe
     const allValues = page.getByRole('button', { name: 'Toutes les valeurs (31)' });
     await expect(allValues).toBeVisible();
 
@@ -221,6 +225,7 @@ test.describe('Mensurations : historique détaillé', () => {
           .getByRole('button', { name: /^Taille/ })
           .first()
           .click();
+        await page.getByRole('heading', { name: /^Historique · / }).click();
       }
       await expect(more).toBeVisible();
       await expect(allValues).toBeVisible();
@@ -346,6 +351,8 @@ test.describe('Mensurations : saisie rapide, comparaison', () => {
   test('comparer deux dates en 2 gestes : zone par zone, puis le poids', async ({ page }) => {
     const errors = await openDemoMensurations(page);
     const compare = page.locator('dl[data-compare]');
+    await expect(compare).toBeHidden();
+    await page.getByRole('heading', { name: 'Comparer deux dates' }).click();
     await compare.scrollIntoViewIfNeeded();
     const from = page.locator('#f-mens-cmp-from'); // « Avant »
     const to = page.locator('#f-mens-cmp-to'); // « Après »
