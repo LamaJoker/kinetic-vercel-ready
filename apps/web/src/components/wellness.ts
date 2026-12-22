@@ -478,27 +478,31 @@ export function waterTracker() {
     glassOptionLabel(ml: number): string {
       return `${ml} ml`;
     },
-    async _savePrefs(next: WaterPrefs): Promise<void> {
-      this.prefs = next;
+    /** Change un seul réglage : l'autre est relu, il peut ne pas être encore en mémoire. */
+    async _savePrefs(change: WaterPrefs): Promise<void> {
+      this.prefs = { ...this.prefs, ...change };
       try {
-        const deps = await getDeps();
-        await deps.storage.set(STORAGE_KEYS.WELLNESS_WATER_PREFS, next);
+        const { storage } = await getDeps();
+        const stored = await storage.get<WaterPrefs>(STORAGE_KEYS.WELLNESS_WATER_PREFS);
+        const next = { ...stored, ...change };
+        await storage.set(STORAGE_KEYS.WELLNESS_WATER_PREFS, next);
+        this.prefs = { ...next, ...this.prefs };
       } catch (err) {
         console.error('[eau] réglages non enregistrés :', err);
       }
     },
     setGlass(ml: number): void {
       hapticLight();
-      void this._savePrefs({ ...this.prefs, glassMl: ml });
+      void this._savePrefs({ glassMl: ml });
     },
     bumpGoal(delta: number): void {
       const next = Math.max(500, Math.min(6000, this.goal + delta));
       hapticLight();
-      void this._savePrefs({ ...this.prefs, goalMl: next });
+      void this._savePrefs({ goalMl: next });
     },
     useAutoGoal(): void {
       hapticLight();
-      void this._savePrefs({ ...this.prefs, goalMl: null });
+      void this._savePrefs({ goalMl: null });
     },
   };
 }

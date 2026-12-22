@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.95.0',
+    date: '2026-12-22',
+    items: [
+      "Poids : un objectif modifié dès l'ouverture de la page est bien gardé.",
+      "Calculateur de disques : la charge choisie tout de suite ne revient plus à l'ancienne.",
+      'Eau : changer la taille du verre garde toujours ton objectif du jour.',
+    ],
+  },
+  {
     version: '9.94.0',
     date: '2026-12-22',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "Poids : « + Pesée ou objectif » ouvre la saisie juste en dessous, au lieu de t'envoyer sous la courbe.",
       "Nutrition : le journal du jour d'abord. Protéines par repas, rappel du soir, besoins et répartition sont sous « Réglages et repères ».",
       "iPhone : l'écran ne se recharge plus tout seul pendant que tu l'utilises, et l'historique de Séances se charge toujours en entier.",
-    ],
-  },
-  {
-    version: '9.90.0',
-    date: '2026-12-22',
-    items: [
-      "Mensurations : la page montre d'abord tes résultats. « + Mesures » ouvre la saisie juste en dessous, et la referme.",
-      "Séances et Succès : la page s'affiche plus vite, puis le reste de la liste arrive tout seul.",
-      'Saisie de plusieurs dates : le formulaire de mensurations reste ouvert après chaque enregistrement.',
     ],
   },
 ];

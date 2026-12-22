@@ -423,7 +423,8 @@ export function bodyweight() {
           deps.storage.get(STORAGE_KEY_GOAL),
         ]);
         this.entries = Array.isArray(stored) ? sortByDate(stored as BodyweightEntry[]) : [];
-        if (typeof goal === 'number') this.goalWeight = this.goalChecked = goal;
+        // Objectif déjà retouché pendant la lecture : gardé.
+        if (typeof goal === 'number' && !this.goalDirty) this.goalWeight = this.goalChecked = goal;
         this.entriesRead = true;
         // « Peu plausible : à corriger dans Nouvelle pesée » : le champ est sous les yeux.
         if (this.goalIssue) this.entryOpen = true;

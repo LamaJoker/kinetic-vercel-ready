@@ -46,6 +46,7 @@ import { mensurations } from '../../apps/web/src/pages/mensurations.page.js';
 import { seances } from '../../apps/web/src/pages/seances.page.js';
 import { strengthGoals } from '../../apps/web/src/components/strength-goals.js';
 import { timersPage } from '../../apps/web/src/pages/timers.page.js';
+import { plates } from '../../apps/web/src/pages/plates.page.js';
 import { goalsStore } from '../../apps/web/src/stores/goals.js';
 import { programsPage } from '../../apps/web/src/pages/programs.page.js';
 import { waterTracker } from '../../apps/web/src/components/wellness.js';
@@ -238,5 +239,39 @@ describe('lecture ratée à l’ouverture : rien n’est perdu', () => {
       targetTonnageKg: 20000,
       planTarget: 4,
     });
+  });
+});
+
+describe('réglage touché pendant la lecture : gardé', () => {
+  beforeEach(() => (failReads = false));
+
+  it('Poids : objectif', async () => {
+    stored.set(STORAGE_KEYS.BODYWEIGHT_GOAL, 90);
+    const p = bodyweight();
+    const reading = p.init();
+    p.goalWeight = 78;
+    p.goalDirty = true; // frappe dans « Objectif »
+    await reading;
+    expect(p.goalWeight).toBe(78);
+  });
+
+  it('Disques : charge changée, le reste relu', async () => {
+    stored.set(STORAGE_KEYS.PLATE_PREFS, { barKg: 15, targetKg: 60, enabledPlates: [20, 10] });
+    const p = plates();
+    const reading = p.init();
+    p.targetKg = 82.5;
+    await reading;
+    expect(p.targetKg).toBe(82.5);
+    expect(p.barKg).toBe(15);
+    expect(p.enabledPlates).toEqual([20, 10]);
+  });
+
+  it('Eau : changer de verre garde l’objectif choisi', async () => {
+    stored.set(STORAGE_KEYS.WELLNESS_WATER_PREFS, { goalMl: 3000, glassMl: 250 });
+    const p = waterTracker(); // réglages pas encore lus
+    p.setGlass(500);
+    await vi.waitFor(() => expect(storage.set).toHaveBeenCalled());
+    expect(stored.get(STORAGE_KEYS.WELLNESS_WATER_PREFS)).toEqual({ goalMl: 3000, glassMl: 500 });
+    await vi.waitFor(() => expect(p.goal).toBe(3000));
   });
 });

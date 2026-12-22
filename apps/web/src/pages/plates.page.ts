@@ -198,12 +198,18 @@ export function plates() {
 
     async init(): Promise<void> {
       try {
+        const { barKg, targetKg, enabledPlates } = this;
         const deps = await getDeps();
         const saved = await deps.storage.get<PlatePrefs>(KEY_PLATE_PREFS);
         if (saved) {
-          this.barKg = saved.barKg ?? 20;
-          this.targetKg = saved.targetKg ?? 100;
-          if (Array.isArray(saved.enabledPlates) && saved.enabledPlates.length > 0) {
+          // Un réglage retouché pendant la lecture est gardé.
+          if (this.barKg === barKg) this.barKg = saved.barKg ?? 20;
+          if (this.targetKg === targetKg) this.targetKg = saved.targetKg ?? 100;
+          if (
+            this.enabledPlates === enabledPlates &&
+            Array.isArray(saved.enabledPlates) &&
+            saved.enabledPlates.length > 0
+          ) {
             this.enabledPlates = saved.enabledPlates;
           }
         }
