@@ -407,13 +407,23 @@ export function waterTracker() {
       });
     },
 
+    /** Écritures l'une après l'autre : deux touches rapides liraient le même état. */
+    _writes: Promise.resolve() as Promise<unknown>,
+    _inTurn(write: () => Promise<void>): Promise<void> {
+      const done = this._writes.then(write);
+      this._writes = done.catch(() => undefined);
+      return done;
+    },
+
     /** Relu avant d'écrire : après une lecture ratée, l'historique en mémoire est vide. */
-    async _changeLog(change: (log: WaterLog) => WaterLog): Promise<void> {
-      const { storage } = await getDeps();
-      const stored = await storage.get<WaterLog>(STORAGE_KEYS.WELLNESS_WATER);
-      const next = change(stored && typeof stored === 'object' ? stored : {});
-      await storage.set(STORAGE_KEYS.WELLNESS_WATER, next);
-      this.log = next;
+    _changeLog(change: (log: WaterLog) => WaterLog): Promise<void> {
+      return this._inTurn(async () => {
+        const { storage } = await getDeps();
+        const stored = await storage.get<WaterLog>(STORAGE_KEYS.WELLNESS_WATER);
+        const next = change(stored && typeof stored === 'object' ? stored : {});
+        await storage.set(STORAGE_KEYS.WELLNESS_WATER, next);
+        this.log = next;
+      });
     },
 
     async add(): Promise<void> {
@@ -482,11 +492,13 @@ export function waterTracker() {
     async _savePrefs(change: WaterPrefs): Promise<void> {
       this.prefs = { ...this.prefs, ...change };
       try {
-        const { storage } = await getDeps();
-        const stored = await storage.get<WaterPrefs>(STORAGE_KEYS.WELLNESS_WATER_PREFS);
-        const next = { ...stored, ...change };
-        await storage.set(STORAGE_KEYS.WELLNESS_WATER_PREFS, next);
-        this.prefs = { ...next, ...this.prefs };
+        await this._inTurn(async () => {
+          const { storage } = await getDeps();
+          const stored = await storage.get<WaterPrefs>(STORAGE_KEYS.WELLNESS_WATER_PREFS);
+          const next = { ...stored, ...change };
+          await storage.set(STORAGE_KEYS.WELLNESS_WATER_PREFS, next);
+          this.prefs = { ...next, ...this.prefs };
+        });
       } catch (err) {
         console.error('[eau] réglages non enregistrés :', err);
       }

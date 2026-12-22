@@ -274,4 +274,11 @@ describe('réglage touché pendant la lecture : gardé', () => {
     expect(stored.get(STORAGE_KEYS.WELLNESS_WATER_PREFS)).toEqual({ goalMl: 3000, glassMl: 500 });
     await vi.waitFor(() => expect(p.goal).toBe(3000));
   });
+
+  it('Eau : deux touches rapides comptent deux verres', async () => {
+    const p = waterTracker();
+    await Promise.all([p.add(), p.add()]);
+    const log = stored.get(STORAGE_KEYS.WELLNESS_WATER) as WaterLog;
+    expect(waterTotal(log, localDay(new Date()))).toBe(2 * p.glass);
+  });
 });
