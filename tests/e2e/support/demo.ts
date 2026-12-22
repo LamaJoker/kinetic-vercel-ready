@@ -15,7 +15,8 @@ const BASE = 'http://localhost:3000';
  * une navigation (catalogue d'exercices préchargé, puis rechargement de la page).
  */
 export function isIgnorablePageError(message: string): boolean {
-  return /due to access control checks/.test(message);
+  // Nos propres fichiers seulement : un vrai refus d'un service extérieur doit faire échouer.
+  return /^\S*\/localhost:\d+\/\S+ due to access control checks/.test(message);
 }
 
 /**

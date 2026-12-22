@@ -13,6 +13,7 @@
  * v9.37.0 : le fil mêle séances et records récents des amis (friend_profile, sans nouveau
  * RPC) ; carte « Fil des amis » sur l'accueil, masquée sans ami ou hors ligne.
  */
+import { isIgnorablePageError } from './support/demo';
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { existsSync } from 'node:fs';
@@ -97,7 +98,9 @@ async function openApp(
   init: { theme?: 'light' | 'dark'; pendingInvite?: string } = {},
 ): Promise<string[]> {
   const errors: string[] = [];
-  page.on('pageerror', (err) => errors.push(err.message));
+  page.on('pageerror', (err) => {
+    if (!isIgnorablePageError(err.message)) errors.push(err.message);
+  });
   page.on('console', (msg) => {
     const text = msg.text();
     if (msg.type() === 'error' && /Content Security Policy|Alpine|is not defined/i.test(text))

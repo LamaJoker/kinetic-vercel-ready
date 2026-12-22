@@ -7,12 +7,15 @@
  * (build dist-e2e-friends, faux Supabase intercepté).
  */
 import { test, expect, type Page } from '@playwright/test';
+import { isIgnorablePageError } from './support/demo';
 
 const BASE = 'http://localhost:3000';
 
 async function open(page: Page, path: string): Promise<string[]> {
   const errors: string[] = [];
-  page.on('pageerror', (err) => errors.push(err.message));
+  page.on('pageerror', (err) => {
+    if (!isIgnorablePageError(err.message)) errors.push(err.message);
+  });
   page.on('console', (msg) => {
     if (/Alpine|CSP|is not defined/i.test(msg.text()) && msg.type() !== 'log')
       errors.push(msg.text());

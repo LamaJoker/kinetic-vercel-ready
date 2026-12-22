@@ -9,6 +9,7 @@
  * Les dates sont calculées DANS la page (jour local du navigateur).
  */
 import { test, expect, type Page } from '@playwright/test';
+import { isIgnorablePageError } from './support/demo';
 
 const BASE = 'http://localhost:3000';
 /** Clé FACTICE (forme seulement). */
@@ -30,7 +31,9 @@ async function waitForApp(page: Page): Promise<void> {
 function watch(page: Page): { errors: string[]; logs: string[] } {
   const errors: string[] = [];
   const logs: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('pageerror', (e) => {
+    if (!isIgnorablePageError(e.message)) errors.push(e.message);
+  });
   page.on('console', (m) => {
     logs.push(m.text());
     if (m.type() === 'error') errors.push(m.text());

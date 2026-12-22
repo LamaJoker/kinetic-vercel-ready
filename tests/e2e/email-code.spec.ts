@@ -7,6 +7,7 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { existsSync } from 'node:fs';
 import { APP_ORIGIN, DIST_DIR, FakeFriendsBackend } from './support/fake-supabase';
+import { isIgnorablePageError } from './support/demo';
 
 test.skip(
   !existsSync(`${DIST_DIR}/index.html`),
@@ -16,7 +17,9 @@ test.use({ serviceWorkers: 'block' });
 
 async function openLogin(page: Page, be: FakeFriendsBackend): Promise<string[]> {
   const errors: string[] = [];
-  page.on('pageerror', (err) => errors.push(err.message));
+  page.on('pageerror', (err) => {
+    if (!isIgnorablePageError(err.message)) errors.push(err.message);
+  });
   page.on('console', (msg) => {
     const text = msg.text();
     if (msg.type() === 'error' && /Content Security Policy|Alpine|is not defined/i.test(text))
