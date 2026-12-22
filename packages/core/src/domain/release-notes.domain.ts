@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.94.0',
+    date: '2026-12-22',
+    items: [
+      'Eau : ajouter un verre garde toujours les jours précédents, même si le téléphone a mal lu tes données.',
+      'Programmes : saisir un 1RM garde toujours les autres.',
+      'Objectifs de la semaine : tes réglages ne reviennent plus seuls à 3 séances après une lecture ratée.',
+    ],
+  },
+  {
     version: '9.93.0',
     date: '2026-12-22',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "Mensurations : la page montre d'abord tes résultats. « + Mesures » ouvre la saisie juste en dessous, et la referme.",
       "Séances et Succès : la page s'affiche plus vite, puis le reste de la liste arrive tout seul.",
       'Saisie de plusieurs dates : le formulaire de mensurations reste ouvert après chaque enregistrement.',
-    ],
-  },
-  {
-    version: '9.89.0',
-    date: '2026-12-21',
-    items: [
-      'Accueil : quatre raccourcis au lieu de huit. Le bouton en haut de la page ouvre toujours la liste de toutes les fonctionnalités.',
-      'Séances : programmes, progression, records, outils, chargement de barre et minuteurs sont réunis au même endroit.',
-      "Séances : tes courbes par exercice passent au-dessus de l'historique, plus besoin de tout faire défiler pour les voir.",
     ],
   },
 ];

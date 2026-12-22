@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.93.0).
+> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.94.0).
 
 ## Livré de v9.28 à v9.37
 
@@ -233,6 +233,7 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
   **v9.91.0** : Poids saisi sur place (« + Pesée ou objectif »), réglages et repères de Nutrition repliés sous le journal ; suite de l'historique toujours chargée après un changement de tri ; navigation Safari jamais annulée par un rechargement.
   v9.92.0 : fluidité — formateurs de dates et nombres réutilisés, mesures des rangées de filtres groupées
   v9.93.0 : données protégées après une lecture ratée ou lente (pesées, mensurations, favoris, réglages, tâches, modèles, minuteurs)
+  v9.94.0 : eau, 1RM et objectifs de la semaine protégés après une lecture ratée
 
 ## À venir
 
