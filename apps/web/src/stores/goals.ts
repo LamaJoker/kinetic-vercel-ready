@@ -43,6 +43,8 @@ export function goalsStore() {
     weekKey: '',
     xpAwardedWeek: '',
     loading: true,
+    /** Réglages lus dans la base ouverte (voir `_ready`). */
+    _read: false,
 
     // ── Cache sessions ──────────────────────────────────────────────────────
     // Chargé une seule fois depuis IDB au init/reload.
@@ -83,6 +85,7 @@ export function goalsStore() {
       // Recharger depuis IDB quand les deps sont reconstruits (reset profil,
       // changement de compte) — évite un cache de sessions devenu fantôme.
       this._depsReadyHandler = () => {
+        this._read = false;
         void this.reload();
       };
       window.addEventListener(STORAGE_KEYS.EVENT_DEPS_READY, this._depsReadyHandler);
@@ -117,7 +120,7 @@ export function goalsStore() {
      */
     async usePlanTarget(total: number): Promise<void> {
       const next = Number.isFinite(total) && total > 0 ? Math.round(total) : 0;
-      if (next === this.planTarget) return;
+      if (!(await this._ready()) || next === this.planTarget) return;
       this.planTarget = next;
       this._applyState(this._sessionsCache);
       await this.save();
@@ -126,8 +129,21 @@ export function goalsStore() {
 
     /** Objectif modifié : enregistré puis relu (progression recalculée). */
     async commit(): Promise<void> {
+      if (!(await this._ready())) {
+        notify('error', 'Échec de la sauvegarde des objectifs. Réessaie.');
+        return;
+      }
       await this.save();
       await this.reload();
+    },
+
+    /**
+     * Réglages lus ? Sinon les relit. Les enregistrer sans les avoir lus remplacerait ceux
+     * de la personne par les valeurs par défaut.
+     */
+    async _ready(): Promise<boolean> {
+      if (!this._read) await this.reload();
+      return this._read;
     },
 
     async reload(): Promise<void> {
@@ -147,6 +163,8 @@ export function goalsStore() {
           this.xpAwardedWeek = saved.xpAwardedWeek ?? '';
           this.planTarget = Number(saved.planTarget) > 0 ? Number(saved.planTarget) : 0;
         }
+
+        this._read = true;
 
         this._sessionsCache = await loadSessions(deps.storage);
         const state = this._applyState(this._sessionsCache);

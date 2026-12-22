@@ -22,6 +22,7 @@ vi.mock('../../apps/web/src/lib/write-errors', () => ({ notifyWriteFailed: faile
 vi.mock('../../apps/web/src/deps', () => ({
   getDeps: async () => ({ storage, idGen: { newId: () => 'neuf' } }),
 }));
+vi.mock('alpinejs', () => ({ default: { store: () => undefined } }));
 vi.mock('../../apps/web/src/lib/health', () => ({ writeBodyweight: vi.fn() }));
 vi.mock('../../apps/web/src/lib/haptics', () => ({
   hapticLight: vi.fn(),
@@ -39,12 +40,15 @@ vi.mock('../../apps/web/src/lib/training/rest-alert', () => ({
   cancelRestAlert: vi.fn(async () => {}),
 }));
 
-import { STORAGE_KEYS } from '@kinetic/core';
+import { STORAGE_KEYS, addWater, localDay, waterTotal, type WaterLog } from '@kinetic/core';
 import { bodyweight } from '../../apps/web/src/pages/bodyweight.page.js';
 import { mensurations } from '../../apps/web/src/pages/mensurations.page.js';
 import { seances } from '../../apps/web/src/pages/seances.page.js';
 import { strengthGoals } from '../../apps/web/src/components/strength-goals.js';
 import { timersPage } from '../../apps/web/src/pages/timers.page.js';
+import { goalsStore } from '../../apps/web/src/stores/goals.js';
+import { programsPage } from '../../apps/web/src/pages/programs.page.js';
+import { waterTracker } from '../../apps/web/src/components/wellness.js';
 import { vitaliteStore } from '../../apps/web/src/stores/vitalite.js';
 
 const length = (key: string) => (stored.get(key) as unknown[]).length;
@@ -186,5 +190,53 @@ describe('lecture ratée à l’ouverture : rien n’est perdu', () => {
       'squat',
       'bench',
     ]);
+  });
+
+  it('Eau : les jours précédents et les verres du jour restent', async () => {
+    const KEY = STORAGE_KEYS.WELLNESS_WATER;
+    const today = localDay(new Date());
+    stored.set(KEY, addWater(addWater({}, '2026-01-05', 1500), today, 250));
+    const p = waterTracker(); // eau jamais lue
+    await p.add();
+    expect(storage.set).not.toHaveBeenCalled();
+
+    failReads = false;
+    await p.add();
+    const log = stored.get(KEY) as WaterLog;
+    expect(waterTotal(log, '2026-01-05')).toBe(1500);
+    expect(waterTotal(log, today)).toBe(250 + p.glass);
+  });
+
+  it('Programmes : saisir un 1RM garde les autres', async () => {
+    const KEY = STORAGE_KEYS.PROGRAM_ONE_RMS;
+    stored.set(KEY, { squat: 140, bench: 100 });
+    const p = programsPage(); // 1RM jamais lus
+    await p.setOneRm('deadlift', '180');
+    expect(storage.set).not.toHaveBeenCalled();
+    expect(p.oneRms).not.toHaveProperty('deadlift');
+
+    failReads = false;
+    await p.setOneRm('deadlift', '180');
+    expect(stored.get(KEY)).toEqual({ squat: 140, bench: 100, deadlift: 180 });
+    expect(p.oneRms).toMatchObject({ squat: 140, bench: 100, deadlift: 180 });
+  });
+
+  it('Objectifs de la semaine : le programme suivi ne remet pas les réglages par défaut', async () => {
+    const KEY = STORAGE_KEYS.GOALS_WEEKLY;
+    const mine = { targetSessions: 5, targetTonnageKg: 20000, xpAwardedWeek: '', planTarget: 0 };
+    stored.set(KEY, mine);
+    const s = goalsStore();
+    await s.reload();
+    await s.usePlanTarget(4); // l'accueil, sans action de la personne
+    await s.commit();
+    expect(stored.get(KEY)).toEqual(mine);
+
+    failReads = false;
+    await s.usePlanTarget(4);
+    expect(stored.get(KEY)).toMatchObject({
+      targetSessions: 5,
+      targetTonnageKg: 20000,
+      planTarget: 4,
+    });
   });
 });

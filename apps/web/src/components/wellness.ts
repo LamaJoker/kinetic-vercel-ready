@@ -407,9 +407,12 @@ export function waterTracker() {
       });
     },
 
-    async _saveLog(next: WaterLog): Promise<void> {
-      const deps = await getDeps();
-      await deps.storage.set(STORAGE_KEYS.WELLNESS_WATER, next);
+    /** Relu avant d'écrire : après une lecture ratée, l'historique en mémoire est vide. */
+    async _changeLog(change: (log: WaterLog) => WaterLog): Promise<void> {
+      const { storage } = await getDeps();
+      const stored = await storage.get<WaterLog>(STORAGE_KEYS.WELLNESS_WATER);
+      const next = change(stored && typeof stored === 'object' ? stored : {});
+      await storage.set(STORAGE_KEYS.WELLNESS_WATER, next);
       this.log = next;
     },
 
@@ -417,7 +420,7 @@ export function waterTracker() {
       this.date = localDay(new Date());
       const wasReached = this.reached;
       try {
-        await this._saveLog(addWater(this.log, this.date, this.glass));
+        await this._changeLog((log) => addWater(log, this.date, this.glass));
       } catch (err) {
         console.error('[eau] ajout impossible :', err);
         notify('error', 'Impossible d’ajouter le verre.');
@@ -442,7 +445,7 @@ export function waterTracker() {
       if (!this.canUndo) return;
       const wasReached = this.reached;
       try {
-        await this._saveLog(undoWater(this.log, this.date));
+        await this._changeLog((log) => undoWater(log, this.date));
         hapticLight();
         // Le verre annulé repasse sous l'objectif : la tâche cochée par l'eau se décoche.
         if (wasReached && !this.reached) await undoRoutineTask(WATER_TASK);

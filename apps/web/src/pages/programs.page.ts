@@ -92,10 +92,14 @@ export function programsPage() {
       const num = Number(value);
       if (!Number.isFinite(num) || num < 0) return;
       const previous = this.oneRms;
-      this.oneRms = { ...this.oneRms, [lift]: num };
+      this.oneRms = { ...previous, [lift]: num };
       try {
-        const deps = await getDeps();
-        await deps.storage.set(STORAGE_KEYS.PROGRAM_ONE_RMS, this.oneRms);
+        const { storage } = await getDeps();
+        // Relus avant d'écrire : après une lecture ratée, les autres 1RM manquent en mémoire.
+        const stored = await storage.get<typeof previous>(STORAGE_KEYS.PROGRAM_ONE_RMS);
+        const next = { ...stored, [lift]: num };
+        await storage.set(STORAGE_KEYS.PROGRAM_ONE_RMS, next);
+        this.oneRms = { ...this.oneRms, ...next };
       } catch (err) {
         // L'écran ne montre pas une valeur qui ne survivrait pas au rechargement.
         this.oneRms = previous;
