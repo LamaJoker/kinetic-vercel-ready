@@ -243,7 +243,7 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
 - [x] v9.99.2 : données mieux protégées. App installée : liste de serveurs autorisés ; copie Google limitée aux sauvegardes, chiffrées ; reprise proposée après une réinstallation ; « Effacer » emporte les sauvegardes automatiques ; chaque page ne se charge plus deux fois
 - ✅ v9.99.3 : de la place dans l'app. Pages secondaires livrées par groupes
   (`page-groups.ts`, −15 KiB gzip), copies de `index.html` propres au site retirées de l'app
-  installée (−0,5 Mo). Aucun changement à l'écran.
+  installée (−0,5 Mo avant compression). Aucun changement à l'écran.
 
 ## À venir
 

@@ -25,8 +25,8 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     version: '9.99.3',
     date: '2026-12-22',
     items: [
-      'App plus légère : un demi-mégaoctet de moins sur le téléphone.',
-      'Les pages secondaires (Outils, Progression, Corps, Récupération, Amis) se préparent plus vite en arrière-plan.',
+      'App allégée : 30 fichiers inutiles retirés de l’application installée.',
+      'Moins de données au premier chargement : les écrans de l’app pèsent 12 % de moins.',
       "Rien ne change à l'écran : cette version fait de la place pour les prochaines nouveautés.",
     ],
   },
