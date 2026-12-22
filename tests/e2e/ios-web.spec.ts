@@ -81,3 +81,26 @@ test('Profil sur iPhone (site) : encadré Rappels, sans violation axe grave', as
   expect(serious.map((v) => v.id)).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test('encart d’installation : la fin de la page défile au-dessus de lui', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await loadDemo(page, false);
+  await page.goto(`${BASE}/achievements`);
+  await waitForApp(page);
+  const banner = page.locator('[x-data="pwaInstallPrompt"]');
+  await expect(banner).toBeVisible({ timeout: 10_000 });
+  const more = page.getByRole('button', { name: /^Tout afficher \(\d+\)$/ });
+  await expect
+    .poll(async () => {
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      const [b, i] = [await more.boundingBox(), await banner.boundingBox()];
+      return b!.y + b!.height <= i!.y;
+    })
+    .toBe(true);
+  await more.click();
+  await expect.poll(() => page.locator('.k-medal-lock').count()).toBeGreaterThan(30);
+  // Encart fermé : la place est rendue.
+  await banner.getByRole('button', { name: 'Plus tard' }).click();
+  await expect(banner).toBeHidden();
+  await expect(page.locator('#app-outlet')).toHaveCSS('padding-bottom', '112px');
+});

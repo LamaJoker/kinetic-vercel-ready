@@ -492,6 +492,11 @@ body:has(.k-session-banner:not([style*='display: none'])) .k-toast-stack {
 body:has(.k-tabbar-dock[style*='display: none']) .k-toast-stack {
   bottom: calc(env(safe-area-inset-bottom) + 1rem);
 }
+/* Encart « Installer Kinetic » affiché : la fin de chaque page défile au-dessus de lui,
+   sinon son dernier bouton reste caché, même tout en bas. */
+body:has(> [x-data='pwaInstallPrompt']:not([style*='display: none'])) #app-outlet {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 17.5rem);
+}
 /* Minuteur de repos affiché (Séances, capsule : bas = zone sûre + 5rem, hauteur 7rem) :
    notifications et « Série supprimée · Annuler » passent au-dessus de lui, sinon elles
    masquent ses boutons −15 / +15 / Passer. */

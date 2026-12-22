@@ -86,11 +86,14 @@ describe('médailles sans filtre CSS', () => {
 });
 
 describe('/achievements : cartes hors écran non dessinées', () => {
-  it('la carte de médaille du catalogue porte content-visibility: auto et une taille réservée', () => {
-    const grid = achievements.slice(achievements.indexOf('ach in shownCatalog'));
-    const card = /<div\s+class="k-card[^"]*"/.exec(grid)![0];
-    expect(card).toContain('[content-visibility:auto]');
-    expect(card).toMatch(/\[contain-intrinsic-size:auto_\d+rem\]/);
+  it('dès la 9e carte du catalogue : content-visibility: auto et une taille réservée', () => {
+    const at = achievements.indexOf('ach in shownCatalog');
+    const grid = achievements.slice(achievements.lastIndexOf('<div', at), at);
+    expect(grid).toContain('[&>:nth-child(n+10)]:[content-visibility:auto]');
+    expect(grid).toMatch(/\[&>:nth-child\(n\+10\)\]:\[contain-intrinsic-size:auto_\d+rem\]/);
+    // Jamais sur les 8 premières : elles précèdent « Tout afficher », qui se décalerait.
+    const card = /<div\s+class="k-card[^"]*"/.exec(achievements.slice(at))![0];
+    expect(card).not.toContain('content-visibility');
   });
 
   it('le défilement des défis réussis se fait défiler au clavier (focusable et nommé)', () => {

@@ -244,12 +244,14 @@ test.describe('Parcours fonctionnels', () => {
         filtered: medals.filter((m) => getComputedStyle(m).filter !== 'none').length,
         lockedColor: locked ? getComputedStyle(locked).color : null,
         lockedShadow: locked ? getComputedStyle(locked).textShadow : null,
-        // Cartes hors écran non dessinées : style réellement appliqué
-        cardsNotSkippable: cards.filter(
-          (c) =>
-            (getComputedStyle(c) as CSSStyleDeclaration & { contentVisibility?: string })
-              .contentVisibility !== 'auto',
-        ).length,
+        // Dès la 9e, cartes hors écran non dessinées : style réellement appliqué
+        cardsNotSkippable: cards
+          .slice(8)
+          .filter(
+            (c) =>
+              (getComputedStyle(c) as CSSStyleDeclaration & { contentVisibility?: string })
+                .contentVisibility !== 'auto',
+          ).length,
         cards: cards.length,
       };
     });
@@ -261,6 +263,26 @@ test.describe('Parcours fonctionnels', () => {
     expect(report.lockedShadow).toMatch(/^rgba\(0, 0, 0, 0\.(32|18)\) 0px 0px 0px$/);
     expect(report.cards).toBeGreaterThan(20);
     expect(report.cardsNotSkippable).toBe(0);
+  });
+
+  test('succès : « Tout afficher » ne bouge pas sous le doigt', async ({ page }) => {
+    // Cartes non dessinées au-dessus du bouton : leur hauteur changeait à l'écran, le bouton
+    // se décalait entre l'appui et le relâchement, et le toucher était perdu (Safari).
+    await page.setViewportSize({ width: 390, height: 844 });
+    await goto(page, '/achievements');
+    const cards = page.locator('.k-stagger > .k-card');
+    await expect(page.locator('.k-medal-emoji')).toHaveCount(8);
+    const skipped = await cards.evaluateAll(
+      (els) =>
+        els.filter(
+          (e) =>
+            (getComputedStyle(e) as CSSStyleDeclaration & { contentVisibility?: string })
+              .contentVisibility === 'auto',
+        ).length,
+    );
+    expect(skipped).toBe(0);
+    await page.getByRole('button', { name: /^Tout afficher \(\d+\)$/ }).click();
+    await expect.poll(() => cards.count()).toBeGreaterThan(30);
   });
 
   test('succès : sur grand écran, la cascade reste entière (pas de 9e carte avant la 2e)', async ({

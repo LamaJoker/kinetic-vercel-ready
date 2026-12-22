@@ -266,14 +266,16 @@
   </div>
 
   <!-- Grille de médailles -->
-  <div class="grid grid-cols-2 gap-3 k-stagger" x-show="filteredCatalog.length > 0">
+  <div
+    class="grid grid-cols-2 gap-3 k-stagger [&>:nth-child(n+10)]:[content-visibility:auto] [&>:nth-child(n+10)]:[contain-intrinsic-size:auto_12rem]"
+    x-show="filteredCatalog.length > 0"
+  >
     <template x-for="ach in shownCatalog" :key="ach.id">
-      <!-- content-visibility : les cartes hors écran ne sont pas dessinées (rendu allégé,
+      <!-- content-visibility dès la 9e carte (<template> compte pour 1) : jamais au-dessus de « Tout
+           afficher », qui bougerait sous le doigt. Hors écran, pas dessinées (rendu allégé,
            toujours lues par les lecteurs d'écran et la recherche dans la page). 12rem de
            contenu + 2,25rem de marges intérieures ≈ 228 px, la hauteur médiane mesurée (202 à 262 px) -->
-      <div
-        class="k-card relative flex flex-col items-center text-center px-3 pt-5 pb-4 [content-visibility:auto] [contain-intrinsic-size:auto_12rem]"
-      >
+      <div class="k-card relative flex flex-col items-center text-center px-3 pt-5 pb-4">
         <!-- Médaillon : dégradé de catégorie, anneau de métal selon le rang, reflet ;
              verrouillé = silhouette grisée + cadenas (finitions.css § 6) -->
         <span
