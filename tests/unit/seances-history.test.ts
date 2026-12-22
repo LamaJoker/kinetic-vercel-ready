@@ -109,11 +109,10 @@ describe('historique complet', () => {
     const sections = p.historySections();
     expect(sections[0]).toMatchObject({ key: '2026-11', label: 'Novembre 2026' });
     expect(sections[0]!.meta).toMatch(/^· \d+ séances$/);
-    // 30 séances rendues d'abord, la suite en approchant du bas.
-    expect(sections.reduce((n, g) => n + g.sessions.length, 0)).toBe(30);
+    // 8 séances rendues d'abord (un écran), la suite en approchant du bas.
+    expect(sections.reduce((n, g) => n + g.sessions.length, 0)).toBe(8);
     expect(p.historyHasMore()).toBe(true);
-    p.showMoreHistory();
-    p.showMoreHistory();
+    for (let i = 0; i < 3; i++) p.showMoreHistory();
     expect(p.historySections().reduce((n, g) => n + g.sessions.length, 0)).toBe(70);
     expect(p.historyHasMore()).toBe(false);
     // Mémoïsé : même tableau tant que rien ne change.
@@ -212,15 +211,15 @@ describe('historique complet', () => {
     p.sessions = history(70);
     p.historyFilter = 'all';
     onSeen([{ isIntersecting: false }]);
-    expect(p.historyShown).toBe(30);
+    expect(p.historyShown).toBe(8);
     onSeen([{ isIntersecting: true }]);
-    expect(p.historyShown).toBe(60);
+    expect(p.historyShown).toBe(38);
     rafs.splice(0).forEach((cb) => cb()); // nouvelle mesure (toujours visible ?)
     expect(io.unobserve).toHaveBeenCalledWith(sentinel);
     expect(io.observe).toHaveBeenCalledTimes(2);
     onSeen([{ isIntersecting: true }]);
     onSeen([{ isIntersecting: true }]); // tout est rendu : rien de plus
-    expect(p.historyShown).toBe(90);
+    expect(p.historyShown).toBe(98);
     p._observeHistoryEnd(); // déjà en place : pas de second observateur
     expect(IntersectionObserver).toHaveBeenCalledTimes(1);
     p.destroy();

@@ -3,6 +3,7 @@
  * L'état vient du store `achievements` (recalculé au démarrage et après chaque
  * session). Cette page ne fait que filtrer/afficher.
  */
+import { ric } from '../lib/performance';
 import type { Achievement } from '@kinetic/core';
 import {
   achievementProgress,
@@ -26,6 +27,9 @@ interface AchievementsAlpine {
   categories: Array<{ key: CategoryFilter; label: string }>;
   $store: { achievements: AchievementsStore };
   readonly filteredCatalog: Achievement[];
+  /** Médailles affichées : un écran d'abord, le reste au premier moment calme. */
+  readonly shownCatalog: Achievement[];
+  allShown: boolean;
   readonly ringStyle: string;
   medalClass: (id: string) => string;
   showProgress: (id: string) => boolean;
@@ -38,9 +42,13 @@ interface AchievementsAlpine {
   init: () => void;
 }
 
+/** Un écran de médailles (deux colonnes, sous les défis). */
+const FIRST_MEDALS = 8;
+
 export function achievements(): AchievementsAlpine {
   return {
     filter: 'all',
+    allShown: false,
     categories: [
       { key: 'all', label: 'Tout' },
       { key: 'milestone', label: 'Séances' },
@@ -63,6 +71,10 @@ export function achievements(): AchievementsAlpine {
         if (ua !== ub) return ua - ub;
         return a.tier - b.tier;
       });
+    },
+
+    get shownCatalog(): Achievement[] {
+      return this.allShown ? this.filteredCatalog : this.filteredCatalog.slice(0, FIRST_MEDALS);
     },
 
     /** Variable CSS de l'anneau héros (lue par .k-ring-value). */
@@ -107,6 +119,12 @@ export function achievements(): AchievementsAlpine {
     },
 
     init(): void {
+      ric(
+        () => {
+          this.allShown = true;
+        },
+        { timeout: 1200 },
+      );
       // L'init du store est faite globalement dans main.ts ; ici, seulement les défis.
       void loadChallengesPanel().then(
         () => {

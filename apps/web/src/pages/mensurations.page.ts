@@ -134,6 +134,14 @@ export interface MetricHistoryView {
   change: string;
 }
 
+/**
+ * Affiche le formulaire tout de suite : sur iPhone, le clavier ne s'ouvre que si le champ est
+ * visible pendant le toucher, avant qu'Alpine n'applique `x-show`.
+ */
+function showFormNow(): void {
+  document.getElementById('mens-form-body')?.style?.removeProperty('display');
+}
+
 /** Écart signé au dixième : « +1,2 », « −0,5 », « 0,0 ». */
 function signed(d: number): string {
   const abs = Math.abs(d).toLocaleString('fr-FR', {
@@ -501,6 +509,10 @@ export function mensurations() {
     minDate: MIN_LOG_DATE,
     /** Identifiant de l'entrée en cours de modification (`null` : nouvelle saisie). */
     editingId: null as string | null,
+    /** Saisie ouverte par « + Mesures ». */
+    entryOpen: false,
+    /** Mesures relues (avant : ni formulaire vide ni bouton, rien ne saute). */
+    entriesRead: false,
     /** Date pour laquelle la fusion avec des mesures existantes attend confirmation. */
     pendingMergeDate: '',
     /** Annulation possible quelques secondes après une suppression ou une fusion. */
@@ -566,6 +578,13 @@ export function mensurations() {
       const d = this.formatDate(t.date);
       return `Des mesures existent déjà le ${d}${d.endsWith('.') ? '' : '.'} Les compléter ? Les valeurs saisies remplacent celles de ce jour-là ; les autres dates ne changent pas.`;
     },
+    /** Formulaire replié tant qu'on ne saisit rien ; sans aucune mesure, il est la page. */
+    get formShown(): boolean {
+      return (
+        this.entryOpen || this.editingId !== null || (this.entriesRead && this.entries.length === 0)
+      );
+    },
+
     get formTitle(): string {
       return this.editingId ? 'Modifier la mesure' : 'Nouvelle mesure';
     },
@@ -704,8 +723,15 @@ export function mensurations() {
       });
     },
 
+    toggleEntry(): void {
+      if (this.entryOpen) this.entryOpen = false;
+      else this.startEntry();
+    },
+
     /** « + Mesures » : amène le premier champ à l'écran et l'active (clavier ouvert). */
     startEntry(): void {
+      this.entryOpen = true;
+      showFormNow();
       const el = document.getElementById('f-mensurations-1');
       if (!el) return;
       const smooth = !prefersReducedMotion();
@@ -1017,6 +1043,7 @@ export function mensurations() {
           loadUserProfile(deps.storage).catch(() => null),
         ]);
         this.entries = Array.isArray(stored) ? sortByDate(stored as MeasurementEntry[]) : [];
+        this.entriesRead = true;
         this.weightsByDay = Array.isArray(weights)
           ? sameDayByDate(weights as Array<{ date: string }>)
           : {};
@@ -1138,6 +1165,8 @@ export function mensurations() {
         const deps = await getDeps();
         await deps.storage.set(STORAGE_KEY, next);
         this.entries = next;
+        // Première mesure : le formulaire ne disparaît pas sous le doigt (dates suivantes).
+        if (!editingId) this.entryOpen = true;
         // Fusion dans une autre date : son état déplié suit l'identifiant conservé.
         if (target && editingId && editingId !== target.id && this.isDayOpen(editingId)) {
           this.openDays = this.openDays.filter((d) => d !== editingId && d !== target.id);
@@ -1171,6 +1200,7 @@ export function mensurations() {
       this.editingId = entry.id;
       this.pendingMergeDate = '';
       hapticLight();
+      showFormNow();
       document.getElementById('mens-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     },
 

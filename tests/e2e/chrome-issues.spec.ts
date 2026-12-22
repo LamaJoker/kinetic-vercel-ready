@@ -53,6 +53,12 @@ test.describe('Alertes du navigateur', () => {
     // Détail utile au diagnostic : type d'erreur, motif et ressource concernée.
     cdp.on('Audits.issueAdded', (e: { issue: { code: string; details?: IssueDetails } }) => {
       const d = e.issue.details ?? {};
+      // Requête annulée par le changement de page (machine lente) : pas un défaut de l'app.
+      if (
+        d.stylesheetLoadingIssueDetails?.failedRequestInfo?.failureMessage === 'net::ERR_ABORTED'
+      ) {
+        return;
+      }
       const extra = [
         d.genericIssueDetails?.errorType,
         d.stylesheetLoadingIssueDetails?.styleSheetLoadingIssueReason,

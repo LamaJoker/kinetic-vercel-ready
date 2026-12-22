@@ -162,10 +162,12 @@ test.describe('Mensurations datées', () => {
     await waist.fill('84');
     await save.click();
     await expect(page.getByRole('button', { name: 'Compléter' })).toBeHidden();
+    // Enregistrées toutes les deux, puis relues après rechargement.
+    const rows = page.locator('ul.k-list li');
+    await expect(rows).toHaveCount(2);
 
     await page.reload();
     await waitForApp(page);
-    const rows = page.locator('ul.k-list li');
     await expect(rows).toHaveCount(2);
     // Historique du plus récent au plus ancien : aujourd'hui (80) puis il y a 10 jours (84).
     await expect(rows.nth(0)).toContainText('80');
@@ -173,6 +175,7 @@ test.describe('Mensurations datées', () => {
     await expect(waist).toHaveAttribute('placeholder', /80/);
 
     // Même date qu'une mesure existante : confirmation « Compléter ».
+    await page.getByRole('button', { name: '+ Mesures' }).click();
     await date.fill(await localDay(page, -10));
     await page.locator('#f-mensurations-3').fill('100'); // Poitrine
     await save.click();

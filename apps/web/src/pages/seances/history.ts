@@ -3,7 +3,7 @@
  * Tranche de `seances()` (seances.page.ts) : méthodes seulement, l’état reste dans la page.
  */
 import type { SeancesPage } from '../seances.page';
-import { HISTORY_PAGE, type HistorySection, _afterShow } from './shared';
+import { HISTORY_FIRST, HISTORY_PAGE, type HistorySection, _afterShow } from './shared';
 import { loc } from '../../lib/num';
 import {
   HISTORY_ALL,
@@ -111,14 +111,14 @@ export function historySlice(records: DerivedCache): HistorySlice {
       if (key === this.historyFilterKey()) return;
       hapticLight();
       this.historyFilter = key;
-      this.historyShown = HISTORY_PAGE;
+      this.historyShown = HISTORY_FIRST;
       this._saveHistoryPrefs();
     },
 
     /** Regroupement choisi (liste) : « Par date » ou « Par modèle ». */
     showHistoryBy(group: HistoryGrouping): void {
       this.historyGroup = group;
-      this.historyShown = HISTORY_PAGE;
+      this.historyShown = HISTORY_FIRST;
       this.setHistoryView('list');
       this._saveHistoryPrefs();
     },
@@ -281,7 +281,7 @@ export function historySlice(records: DerivedCache): HistorySlice {
     showTemplateProgress(templateId: string): void {
       this.showTemplates = false;
       this.historyFilter = `t:${templateId}`;
-      this.historyShown = HISTORY_PAGE;
+      this.historyShown = HISTORY_FIRST;
       this._saveHistoryPrefs();
       if (!this.tplShown()) {
         notify('info', 'Aucune séance faite avec ce modèle pour l’instant.');

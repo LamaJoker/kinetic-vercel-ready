@@ -265,7 +265,7 @@
 
   <!-- Grille de médailles -->
   <div class="grid grid-cols-2 gap-3 k-stagger" x-show="filteredCatalog.length > 0">
-    <template x-for="ach in filteredCatalog" :key="ach.id">
+    <template x-for="ach in shownCatalog" :key="ach.id">
       <!-- content-visibility : les cartes hors écran ne sont pas dessinées (rendu allégé,
            toujours lues par les lecteurs d'écran et la recherche dans la page). 12rem de
            contenu + 2,25rem de marges intérieures ≈ 228 px, la hauteur médiane mesurée (202 à 262 px) -->

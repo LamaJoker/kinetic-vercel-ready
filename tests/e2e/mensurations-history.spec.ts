@@ -184,6 +184,7 @@ test.describe('Mensurations : historique détaillé', () => {
   test('plus de 30 dates : les 30 plus récentes, puis « Tout afficher (N) »', async ({ page }) => {
     test.setTimeout(150_000);
     const errors = await openDemoMensurations(page);
+    await page.getByRole('button', { name: '+ Mesures' }).click();
     const date = page.getByLabel('Date des mesures');
     const waist = page.locator('#f-mensurations-6'); // Taille (formulaire itéré)
     const save = page.getByRole('button', { name: 'Enregistrer les mensurations' });
@@ -288,6 +289,8 @@ test.describe('Mensurations : saisie rapide, comparaison', () => {
     page,
   }) => {
     const errors = await openDemoMensurations(page);
+    // Replié : la page montre les résultats, pas onze champs vides.
+    await expect(page.locator('#f-mensurations-1')).toBeHidden();
     await page.getByRole('button', { name: '+ Mesures' }).click();
     const neck = page.locator('#f-mensurations-1');
     await expect(neck).toBeFocused();
@@ -375,6 +378,7 @@ test.describe('Mensurations : accessibilité de l’historique', () => {
       await expect(metricHistory(page)).toHaveCount(5);
       await expectNoSeriousAxe(page, ['section[aria-labelledby="mens-active-title"]', 'ul.k-list']);
       // Comparer (menus de dates), guide « Comment mesurer » ouvert, − / + du formulaire.
+      await page.getByRole('button', { name: '+ Mesures' }).click();
       await page.getByText('Comment mesurer').click();
       await expect(
         page.getByText('Où placer le ruban : indiqué sous chaque mesure.'),

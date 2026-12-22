@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.90.0',
+    date: '2026-12-22',
+    items: [
+      "Mensurations : la page montre d'abord tes résultats. « + Mesures » ouvre la saisie juste en dessous, et la referme.",
+      "Séances et Succès : la page s'affiche plus vite, puis le reste de la liste arrive tout seul.",
+      'Saisie de plusieurs dates : le formulaire de mensurations reste ouvert après chaque enregistrement.',
+    ],
+  },
+  {
     version: '9.89.0',
     date: '2026-12-21',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "Le bouton retour d'Android et celui du navigateur ferment la fenêtre ouverte au lieu de quitter la page : tu ne perds plus ta saisie.",
       "La mesure d'angle avec le téléphone (tests de mobilité) fonctionne aussi depuis le site : un réglage bloquait le capteur de mouvement.",
       "Une nouvelle version n'est publiée qu'une fois tous les contrôles automatiques réussis.",
-    ],
-  },
-  {
-    version: '9.85.0',
-    date: '2026-12-21',
-    items: [
-      "Le bouton qui lance la recherche d'un code-barres s'annonce « Chercher ce code-barres » : un lecteur d'écran ne le confond plus avec l'onglet Chercher.",
-      'Huit tests instables ont été corrigés à la source, dont plusieurs parcours vérifiés avec le moteur de Safari (iPhone).',
-      "La synchronisation entre deux téléphones est vérifiée aussi quand la synchro automatique récupère une séance plus tôt que prévu : rien n'est perdu.",
     ],
   },
 ];

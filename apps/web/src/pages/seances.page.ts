@@ -112,7 +112,7 @@ import {
   type CoachLib,
   type WhyRow,
   _readGymMode,
-  HISTORY_PAGE,
+  HISTORY_FIRST,
   _afterShow,
   _userMovedOn,
   _readHistoryPrefs,
@@ -1202,7 +1202,7 @@ export function seances() {
     /** Sections de la liste : par mois (« Novembre 2026 ») ou par modèle. */
     historyGroup: 'date' as HistoryGrouping,
     /** Séances rendues (rendu progressif : la suite en approchant du bas). */
-    historyShown: HISTORY_PAGE,
+    historyShown: HISTORY_FIRST,
 
     // ─── Évolution du modèle filtré : force, volume, reps, RPE ──────────────
 

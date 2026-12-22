@@ -93,8 +93,8 @@ describe('historique de 500 séances', () => {
     p.sessions = history(500);
     vi.clearAllMocks();
 
-    // Premier rendu : 30 lignes sur 500, un seul passage par séance et par calcul.
-    expect(render(p)).toBe(30);
+    // Premier rendu : 8 lignes sur 500, un seul passage par séance et par calcul.
+    expect(render(p)).toBe(8);
     expect(p.historyFacets().map((f) => f.text)).toEqual([
       'Tous · 500',
       'Haut du corps · 125', // à égalité de nombre : le plus récent d'abord
@@ -119,20 +119,20 @@ describe('historique de 500 séances', () => {
 
     // Défilement : la suite s'ajoute sans regrouper de nouveau.
     p.showMoreHistory();
-    expect(render(p)).toBe(60);
+    expect(render(p)).toBe(38);
     expect(spy(core.groupByMonth)).toHaveBeenCalledTimes(1);
 
     // Filtre « Push A » puis par modèle : un calcul chacun.
     p.setHistoryFilter('t:t0');
-    expect(render(p)).toBe(30);
+    expect(render(p)).toBe(8);
     expect(spy(core.filterByTemplate)).toHaveBeenCalledTimes(2);
     p.showHistoryBy('template');
-    expect(render(p)).toBe(30);
+    expect(render(p)).toBe(8);
     render(p);
     expect(spy(core.groupByTemplate)).toHaveBeenCalledTimes(1); // sections par modèle
   });
 
-  it('tout l’historique atteignable en défilant (17 pages au plus)', () => {
+  it('tout l’historique atteignable en défilant (18 pages au plus)', () => {
     const p = seances();
     p.templates = TEMPLATES;
     p.sessions = history(500);
@@ -141,7 +141,7 @@ describe('historique de 500 séances', () => {
       p.showMoreHistory();
       pages++;
     }
-    expect(pages).toBe(17);
+    expect(pages).toBe(18);
     expect(render(p)).toBe(500);
     // Sections par mois : ~17 mois, toutes avec leur nombre complet.
     const sections = p.historySections();

@@ -87,7 +87,7 @@ describe('médailles sans filtre CSS', () => {
 
 describe('/achievements : cartes hors écran non dessinées', () => {
   it('la carte de médaille du catalogue porte content-visibility: auto et une taille réservée', () => {
-    const grid = achievements.slice(achievements.indexOf('ach in filteredCatalog'));
+    const grid = achievements.slice(achievements.indexOf('ach in shownCatalog'));
     const card = /<div\s+class="k-card[^"]*"/.exec(grid)![0];
     expect(card).toContain('[content-visibility:auto]');
     expect(card).toMatch(/\[contain-intrinsic-size:auto_\d+rem\]/);

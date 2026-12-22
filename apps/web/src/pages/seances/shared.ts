@@ -196,6 +196,8 @@ export function _readGymMode(): boolean {
 
 /** Séances de l'historique rendues d'un coup, puis à chaque arrivée en bas de liste. */
 export const HISTORY_PAGE = 30;
+/** À l'ouverture : un écran de lignes ; la suite s'ajoute seule en approchant du bas. */
+export const HISTORY_FIRST = 8;
 
 /** Section de l'historique prête à afficher : « Novembre 2026 » puis « · 12 séances ». */
 export interface HistorySection {
