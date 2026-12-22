@@ -90,6 +90,8 @@ async function measure(page: Page): Promise<Clearance> {
           const before = doc.scrollHeight;
           window.scrollTo(0, before);
           await new Promise((r) => setTimeout(r, 250));
+          // Historique des séances : la suite s'ajoute en approchant du bas.
+          if (document.getElementById('seances-history-more')?.offsetHeight) return false;
           return doc.scrollHeight === before && window.scrollY + window.innerHeight >= before - 1;
         }),
       { timeout: 10_000 },
