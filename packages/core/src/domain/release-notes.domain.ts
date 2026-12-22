@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '10.0.0',
+    date: '2026-12-22',
+    items: [
+      'Kinetic 10 : chaque jour, le coach te dit quoi faire (séance normale, allégée ou repos) et pourquoi. L’accueil, Séances et ta séance suivent la même décision.',
+      'En fin de séance, tu vois tes progrès et la charge prévue la prochaine fois. Et ton année se revoit en histoire animée, page par page.',
+      'Rien ne change pour tes données : séances, records, réglages et même une séance en cours sont gardés.',
+    ],
+  },
+  {
     version: '9.99.7',
     date: '2026-12-22',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       'Chaque exercice du catalogue a maintenant son schéma : 132 au lieu de 65.',
       'Dans « Comment exécuter », le schéma alterne entre la position de départ et celle d’arrivée.',
       'Hack squat, soulevé sumo, développé décliné, curl au pupitre… : ils ont leur propre dessin, avec le bon matériel.',
-    ],
-  },
-  {
-    version: '9.99.3',
-    date: '2026-12-22',
-    items: [
-      'App allégée : 30 fichiers inutiles retirés de l’application installée.',
-      'Moins de données au premier chargement : les écrans de l’app pèsent 12 % de moins.',
-      "Rien ne change à l'écran : cette version fait de la place pour les prochaines nouveautés.",
     ],
   },
 ];
