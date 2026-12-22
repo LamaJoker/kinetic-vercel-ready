@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const { fullReload } = vi.hoisted(() => ({ fullReload: vi.fn(async () => {}) }));
 vi.mock('../../apps/web/src/lib/full-reload.js', () => ({ fullReload }));
 
-import { initChunkRecovery } from '../../apps/web/src/lib/chunk-recovery.js';
+import { forUser, inBackground, initChunkRecovery } from '../../apps/web/src/lib/chunk-recovery.js';
 
 let win: EventTarget;
 /** Émet l'erreur de Vite ; rend vrai si l'app l'a prise en charge. */
@@ -43,6 +43,21 @@ describe('fichier de l’app introuvable', () => {
     win.dispatchEvent(new Event(type));
     expect(chunkError()).toBe(false);
     expect(fullReload).not.toHaveBeenCalled();
+  });
+
+  it('préchargement en tâche de fond : l’écran utilisé n’est pas rechargé', async () => {
+    let fail = (): void => {};
+    const prefetch = inBackground(
+      () => new Promise<void>((_, no) => (fail = () => no(new Error()))),
+    );
+    expect(chunkError()).toBe(false);
+    expect(fullReload).not.toHaveBeenCalled();
+    // Page demandée pendant ce temps : elle, on l'attend.
+    await forUser(async () => expect(chunkError()).toBe(true));
+    fail();
+    await expect(prefetch).rejects.toThrow();
+    vi.setSystemTime(Date.now() + 31_000);
+    expect(chunkError()).toBe(true); // préchargement terminé : de nouveau active
   });
 
   it('navigation abandonnée ou page revenue du cache : de nouveau active', () => {

@@ -8,6 +8,7 @@ import { STORAGE_KEYS } from '@kinetic/core';
 import { getDeps } from './deps';
 import { afterFirstRender, ric } from './lib/performance';
 import { destroyPageComponents } from './lib/page-teardown';
+import { forUser, inBackground } from './lib/chunk-recovery';
 import { interactionClock, trackUserInteraction, userActedSince } from './lib/scroll-guard';
 import { closeTopOverlay, overlayIsOpen } from './lib/overlay-back';
 import { loadPageComponents } from './page-components';
@@ -22,6 +23,7 @@ import {
   rememberPath,
   backGoesToPrevious,
   pathAt,
+  ROOT_TABS,
   rememberScroll,
   forgetScroll,
   scrollAt,
@@ -176,10 +178,9 @@ async function resolveHtml(path: string): Promise<string> {
   if (!file || !load) return NOT_FOUND_HTML;
   try {
     // Gabarit et composants Alpine de la page en parallèle : aucun aller-retour de plus.
-    const [html] = await Promise.all([
-      load().then(readTemplate),
-      loadPageComponents(file, registerComponent),
-    ]);
+    const [html] = await forUser(() =>
+      Promise.all([load().then(readTemplate), loadPageComponents(file, registerComponent)]),
+    );
     return html;
   } catch (err) {
     console.error('[router] page template load failed:', path, err);
@@ -209,21 +210,23 @@ export function preloadRoute(path: string): void {
 
 let prefetched = false;
 
+async function prefetchInTurn(files: string[]): Promise<void> {
+  for (const file of files) {
+    const template = PAGE_LOADERS[file]?.().then(readTemplate);
+    await Promise.allSettled([template, loadPageComponents(file, registerComponent)]);
+    await new Promise<void>((next) => ric(() => next(), { timeout: 100 }));
+  }
+}
+
 /** Précharge tous les templates pendant un temps mort (cache SW → offline complet). */
 export function prefetchPages(): void {
   if (prefetched) return;
   prefetched = true;
-  ric(
-    () => {
-      for (const [file, load] of Object.entries(PAGE_LOADERS)) {
-        void load()
-          .then(readTemplate)
-          .catch(() => undefined);
-        void loadPageComponents(file, registerComponent).catch(() => undefined);
-      }
-    },
-    { timeout: 10_000 },
-  );
+  // Onglets d'abord, puis une page à la fois : tout demander d'un coup occupait le téléphone,
+  // et Safari échoue parfois à démarrer des modules importés en même temps.
+  const tabs = ROOT_TABS.map((tab) => ROUTES[tab as RouteKey]);
+  const files = new Set([...tabs, ...Object.keys(PAGE_LOADERS)]);
+  ric(() => void inBackground(() => prefetchInTurn([...files])), { timeout: 10_000 });
 }
 
 /** Incrémenté à chaque navigation : un rendu lent ne peut pas écraser un rendu plus récent. */

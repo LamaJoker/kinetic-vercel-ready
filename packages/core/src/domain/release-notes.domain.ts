@@ -27,7 +27,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     items: [
       "Poids : « + Pesée ou objectif » ouvre la saisie juste en dessous, au lieu de t'envoyer sous la courbe.",
       "Nutrition : le journal du jour d'abord. Protéines par repas, rappel du soir, besoins et répartition sont sous « Réglages et repères ».",
-      "Séances : changer de tri recharge toujours la suite de l'historique, et revenir en arrière te ramène là où tu étais.",
+      "iPhone : l'écran ne se recharge plus tout seul pendant que tu l'utilises, et l'historique de Séances se charge toujours en entier.",
     ],
   },
   {
