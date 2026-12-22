@@ -37,6 +37,9 @@ test.describe.configure({ timeout: 120_000 });
 
 const WEIGHTS = 'kinetic:bodyweight:entries';
 
+/** Pages en train d'en ouvrir une autre (`open`). */
+const leaving = new WeakSet<Page>();
+
 /** Un « téléphone » : contexte neuf (stockage vide), connecté au compte de test. */
 async function phone(
   browser: Browser,
@@ -52,9 +55,11 @@ async function phone(
   const ctx = await browser.newContext({ ...device, serviceWorkers: 'block' });
   const page = await ctx.newPage();
   const errors: string[] = [];
-  // WebKit : requête en cours (ex. liste d'amis) annulée par la navigation du parcours.
+  // WebKit présente une requête coupée par un changement de page (ex. liste d'amis) comme un
+  // refus du serveur. Écarté seulement pendant ce changement : un vrai refus fait échouer.
   page.on('pageerror', (err) => {
-    if (!isIgnorablePageError(err.message)) errors.push(err.message);
+    const cut = leaving.has(page) && / due to access control checks/.test(err.message);
+    if (!cut && !isIgnorablePageError(err.message)) errors.push(err.message);
   });
   page.on('console', (msg) => {
     if (msg.type() === 'error' && /Content Security Policy|Alpine|is not defined/i.test(msg.text()))
@@ -72,7 +77,12 @@ async function phone(
 }
 
 async function open(page: Page, path: string): Promise<void> {
-  await page.goto(`${APP_ORIGIN}${path}`);
+  leaving.add(page);
+  try {
+    await page.goto(`${APP_ORIGIN}${path}`);
+  } finally {
+    leaving.delete(page);
+  }
   await page.waitForFunction(
     () => (document.getElementById('app-outlet')?.childElementCount ?? 0) > 0,
     { timeout: 15_000 },
