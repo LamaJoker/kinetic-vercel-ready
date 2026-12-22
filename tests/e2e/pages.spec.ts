@@ -78,6 +78,13 @@ async function goto(page: Page, path: string, skipOnboarding = true): Promise<vo
 }
 
 async function checkPage(page: Page, path: string, problems: Problems): Promise<void> {
+  // Vraie page affichée : le squelette de chargement remplit déjà l'écran (machine lente).
+  // Une page en erreur (« Impossible de charger… », 404) n'a pas de titre et échoue toujours.
+  await page
+    .locator('#app-outlet :is(h1, h2):visible')
+    .first()
+    .waitFor({ timeout: 10_000 })
+    .catch(() => undefined);
   const report = await page.evaluate(() => {
     const outlet = document.getElementById('app-outlet');
     const visibleText = outlet ? outlet.innerText : '';
