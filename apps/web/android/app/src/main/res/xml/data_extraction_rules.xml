@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copies faites par Android 12 et plus (avant : backup_rules.xml).
+
+  Dans le cloud (Google) : seulement les sauvegardes automatiques de Kinetic (files/,
+  src/lib/auto-backup.ts), et seulement si la copie est chiffrée de bout en bout (écran
+  verrouillé par un code). Jamais le stockage de la WebView : clé Garmin, session de
+  connexion, photos. Au premier lancement, Kinetic propose de reprendre cette sauvegarde.
+
+  De téléphone à téléphone (câble ou Wi-Fi) : tout, rien ne passe par un serveur.
+  Vérifié dans l'émulateur par tests/android/backup.py.
+-->
+<data-extraction-rules>
+    <cloud-backup disableIfNoEncryptionCapabilities="true">
+        <include domain="file" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="root" path="." />
+        <include domain="file" path="." />
+        <include domain="database" path="." />
+        <include domain="sharedpref" path="." />
+    </device-transfer>
+</data-extraction-rules>

@@ -226,6 +226,7 @@ import {
   backupFileLabel,
   lastAutoBackupAt,
   lastAutoBackupFailureAt,
+  deleteNativeBackups,
   listNativeBackups,
   readBackupFile,
   runAutoBackup,
@@ -565,6 +566,7 @@ export function profile() {
         const synced = await getSyncedStorage();
         if (synced) await synced.destroyLocalDatabase().catch(() => undefined);
         else await (await getDeps()).storage.clear().catch(() => undefined);
+        await deleteNativeBackups();
         // Compte supprimé : l'appareil n'a plus de compte (pas de « session expirée »).
         forgetDeviceAccount();
         forgetDeviceHealth();
@@ -1492,9 +1494,14 @@ export function profile() {
         const photosWiped = await wipeLocalPhotos(deps.storage);
         await deps.storage.clear();
         forgetDeviceHealth();
-        if (photosWiped) notify('success', 'Données de cet appareil effacées ✓');
+        const backupsWiped = await deleteNativeBackups();
+        const left = photosWiped ? 'sauvegardes' : 'photos';
+        if (photosWiped && backupsWiped) notify('success', 'Données de cet appareil effacées ✓');
         else
-          notify('warning', 'Données effacées, mais certaines photos sont restées sur l’appareil.');
+          notify(
+            'warning',
+            `Données effacées, mais certaines ${left} sont restées sur l’appareil.`,
+          );
         // Reload complet pour repartir de zéro
         setTimeout(() => void fullReload(), 1200);
       } catch (err) {

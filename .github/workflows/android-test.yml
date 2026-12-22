@@ -15,13 +15,18 @@ on:
 env:
   NODE_VERSION: '22'
   PNPM_VERSION: '9.15.9'
-  API_LEVEL: '34'
 
 jobs:
   emulator:
     runs-on: ubuntu-latest
+    # Android 11 (WebView ancienne), 14 et 16 (le plus récent, celui que vise l'app) : les
+    # règles de copie, les autorisations et la WebView changent d'une version à l'autre.
+    strategy:
+      fail-fast: false
+      matrix:
+        api: ['30', '34', '36']
     concurrency:
-      group: android-emulator-${{ github.ref }}
+      group: android-emulator-${{ matrix.api }}-${{ github.ref }}
       cancel-in-progress: true
     timeout-minutes: 45
     steps:
@@ -108,13 +113,13 @@ jobs:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
-          key: avd-${{ env.API_LEVEL }}-google_apis-x86_64-pixel_6-c3r3g-720x1600
+          key: avd-${{ matrix.api }}-google_apis-x86_64-pixel_6-c3r3g-720x1600
 
       - name: Create AVD snapshot
         if: steps.avd-cache.outputs.cache-hit != 'true'
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: ${{ env.API_LEVEL }}
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           profile: pixel_6
@@ -130,7 +135,7 @@ jobs:
       - name: Drive the app
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: ${{ env.API_LEVEL }}
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           profile: pixel_6
@@ -162,7 +167,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: android-test
+          name: android-test-${{ matrix.api }}
           path: android-test
           retention-days: 14
 
@@ -175,7 +180,7 @@ jobs:
             exit 1
           fi
           {
-            echo "### Test Android (émulateur API ${{ env.API_LEVEL }})"
+            echo "### Test Android (émulateur API ${{ matrix.api }})"
             echo '```json'
             cat android-test/problems.json
             echo '```'

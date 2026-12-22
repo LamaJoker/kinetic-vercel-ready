@@ -2,6 +2,7 @@ import { defineConfig, transformWithEsbuild, type Plugin } from 'vite';
 import { basename, resolve } from 'path';
 import { readFileSync, readdirSync, writeFileSync } from 'fs';
 import { includedFiles, readPageHtml } from './page-includes';
+import { pageCspPlugin } from './csp';
 
 /**
  * Remplit les jetons de public/sw.js (copié tel quel par Vite) :
@@ -617,6 +618,7 @@ export default defineConfig({
     alpineSkipFenceGlobal(),
     injectSwVersion(),
     stylesheetFirstPlugin(),
+    pageCspPlugin(),
     bundleWhyReport(),
   ],
 

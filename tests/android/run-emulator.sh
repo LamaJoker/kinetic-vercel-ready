@@ -37,6 +37,8 @@ logcat=$!
 
 status=0
 KINETIC_REPEAT="${KINETIC_REPEAT:-3}" python3 tests/android/drive.py "" "$out" "$apk" || status=$?
+# Ce qu'Android copie de l'app (cloud, changement de téléphone) : rien de privé dans le cloud.
+python3 tests/android/backup.py "$apk" "$out" || status=$?
 
 kill "$logcat" 2>/dev/null || true
 # Journal filtré : console de la WebView, plantages Java, Capacitor.

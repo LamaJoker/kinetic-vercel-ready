@@ -1,0 +1,40 @@
+{
+  "version": 2,
+  "exportedAt": "2026-12-01T08:00:00.000Z",
+  "sessions": [
+    {
+      "id": "reprise-1",
+      "name": "Push repris",
+      "startedAt": "2026-11-30T08:00:00.000Z",
+      "endedAt": "2026-11-30T09:00:00.000Z",
+      "entries": [
+        {
+          "exerciseId": "bp",
+          "sets": [
+            {
+              "setIndex": 0,
+              "weightKg": 60,
+              "reps": 8,
+              "rpe": 8,
+              "performedAt": "2026-11-30T08:10:00.000Z"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "exercises": [],
+  "data": {
+    "kinetic:userProfile": {
+      "version": 1,
+      "createdAt": "2026-11-01T08:00:00.000Z",
+      "updatedAt": "2026-11-01T08:00:00.000Z",
+      "sex": "male",
+      "ageYears": 30,
+      "heightCm": 180,
+      "weightKg": 80,
+      "activity": "moderate",
+      "goal": "gain_muscle"
+    }
+  }
+}

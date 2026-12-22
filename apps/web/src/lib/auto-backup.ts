@@ -144,7 +144,7 @@ export async function runAutoBackup(
     write(STORAGE_KEYS.AUTO_BACKUP_LAST_AT, now.toISOString());
     write(STORAGE_KEYS.AUTO_BACKUP_FAILED_AT, null);
     // iOS : Documents survit à la désinstallation, le rappel d'export est repoussé à 30 jours.
-    // Android : le dossier interne disparaît avec l'app (et « Effacer les données ») :
+    // Android : le dossier interne disparaît avec l'app :
     // il ne remplace pas un export, le rappel reste actif.
     if (legacyBackupDirectory(Capacitor.getPlatform(), Directory) === null) recordBackup(now);
     // Rotation dans le dossier courant seulement : l'ancien emplacement n'est jamais touché.
@@ -191,6 +191,21 @@ export async function listNativeBackups(): Promise<NativeBackup[]> {
     ...current.map((name) => ({ name, legacy: false })),
     ...legacy.map((name) => ({ name, legacy: true })),
   ];
+}
+
+/**
+ * « Effacer les données de cet appareil » ou compte supprimé : les sauvegardes automatiques
+ * contiennent tout l'historique, elles partent aussi. L'ancien emplacement (Documents public
+ * d'Android 9 ou moins) reste à l'utilisateur. Faux si un fichier n'a pas pu être effacé.
+ */
+export async function deleteNativeBackups(): Promise<boolean> {
+  if (!Capacitor.isNativePlatform()) return true;
+  const directory = here();
+  for (const path of await listBackupFiles()) {
+    await Filesystem.deleteFile({ path, directory }).catch(() => undefined);
+  }
+  write(STORAGE_KEYS.AUTO_BACKUP_LAST_AT, null);
+  return (await listBackupFiles()).length === 0;
 }
 
 export async function readBackupFile(name: string, legacy = false): Promise<string> {

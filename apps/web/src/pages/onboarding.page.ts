@@ -65,6 +65,11 @@ export function onboarding() {
           this.weightKg = existing.weightKg;
           this.activity = existing.activity;
         }
+        // App réinstallée ou nouveau téléphone : une sauvegarde est peut-être déjà là.
+        else if (Capacitor.isNativePlatform())
+          void import('../lib/first-launch-restore')
+            .then((m) => m.offerFirstLaunchRestore(deps.storage))
+            .catch((err: unknown) => console.warn('[onboarding] sauvegarde illisible :', err));
       } catch (err) {
         console.warn('[onboarding] init failed:', err);
       }

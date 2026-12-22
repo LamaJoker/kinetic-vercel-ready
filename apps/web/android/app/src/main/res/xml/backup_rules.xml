@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 8 : la copie ne peut pas être réservée au chiffrement de bout en bout, donc rien
+  n'est copié (seul un dossier qui n'existe pas est inclus). Android 9 à 11 : xml-v28.
+-->
+<full-backup-content>
+    <include domain="file" path="aucune-copie/" />
+</full-backup-content>

@@ -72,9 +72,14 @@ Garmin donne à chacun une **clé personnelle gratuite** pour lire ses propres d
   n'est jamais réaffichée après l'enregistrement.
 - Elle permet seulement de **lire** tes données Garmin. Tu peux la révoquer à tout moment
   sur connect.garmin.com.
-- **Limite** : la sauvegarde automatique d'Android (ou iCloud sur iPhone) copie les données
-  des applications, donc aussi cette clé, dans **ta** sauvegarde du système. Si tu
-  restaures ton téléphone, la clé revient avec. Ne la partage avec personne.
+- **Sauvegarde Google** : elle ne contient jamais cette clé (ni ta session, ni tes photos).
+  Kinetic n'y met que ses sauvegardes automatiques, et seulement si la copie est chiffrée
+  de bout en bout (Android 9 et plus, écran verrouillé par un code). Après une
+  réinstallation, Kinetic propose de la reprendre ; la clé Garmin est à recoller.
+- **Changement de téléphone par câble ou Wi-Fi** : tout est copié, clé comprise, d'un
+  téléphone à l'autre.
+- **Limite sur iPhone** : la sauvegarde iCloud copie l'application entière, donc aussi
+  cette clé, dans **ta** sauvegarde. Ne la partage avec personne.
 - **« Supprimer la clé »** l'efface de ce téléphone. Les données déjà importées restent
   dans Kinetic. **« Effacer les données de cet appareil »** et la suppression du compte
   effacent aussi la clé.
