@@ -9,9 +9,21 @@ test('champ touché dès l’arrivée : le focus et la frappe sont gardés', asy
   await page.addInitScript(() => {
     (window as Window & { __kineticSkipOnboarding?: boolean }).__kineticSkipOnboarding = true;
     localStorage.setItem('kinetic:pwa:install-dismissed', String(Date.now()));
-    // Téléphone occupé : le moment libre n'arrive qu'après 1,5 s.
-    window.requestIdleCallback = (cb) =>
-      window.setTimeout(() => cb({ didTimeout: true, timeRemaining: () => 0 }), 1500);
+    // Téléphone occupé : le moment libre n'arrive que quand le test le décide, après le
+    // toucher (un délai fixe pouvait finir avant sur une machine chargée).
+    const waiting: IdleRequestCallback[] = [];
+    let free = false;
+    const run = (cb: IdleRequestCallback): void =>
+      void window.setTimeout(() => cb({ didTimeout: true, timeRemaining: () => 0 }), 0);
+    window.requestIdleCallback = (cb) => {
+      if (free) run(cb);
+      else waiting.push(cb);
+      return 0;
+    };
+    (window as unknown as { freeTime: () => void }).freeTime = () => {
+      free = true;
+      waiting.splice(0).forEach(run);
+    };
   });
   let settled = false;
   await page.exposeFunction('pageSettled', () => void (settled = true));
@@ -24,6 +36,7 @@ test('champ touché dès l’arrivée : le focus et la frappe sont gardés', asy
   const field = page.locator('#f-bodyweight-1');
   await field.click();
   expect(settled).toBe(false); // le champ est bien touché avant le moment libre
+  await page.evaluate(() => (window as unknown as { freeTime: () => void }).freeTime());
   await expect.poll(() => settled).toBe(true);
   await expect(field).toBeFocused();
   await page.keyboard.type('81.4');
