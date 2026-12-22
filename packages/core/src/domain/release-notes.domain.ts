@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.99.2',
+    date: '2026-12-22',
+    items: [
+      'Après une réinstallation, Kinetic retrouve ta sauvegarde sur le téléphone et propose de la reprendre.',
+      "Données mieux protégées : l'app ne parle qu'aux serveurs prévus, et Google ne copie que tes sauvegardes, chiffrées.",
+      'Pages plus légères à ouvrir : chacune se chargeait deux fois. « Effacer les données » efface aussi les sauvegardes.',
+    ],
+  },
+  {
     version: '9.99.1',
     date: '2026-12-22',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       'Bilan du mois : deux fois plus court, dans un ordre logique, et le partage dès le premier écran.',
       "Records : les 10 premiers d'abord, tous d'une touche. Récupération : la conclusion avant le détail.",
       "« Retour » te ramène au même endroit, même si l'app s'est rechargée entre-temps.",
-    ],
-  },
-  {
-    version: '9.96.0',
-    date: '2026-12-22',
-    items: [
-      "Succès : les badges les plus proches d'abord, puis tes plus beaux ; tous les autres d'une touche.",
-      'Mensurations : toutes tes mesures juste sous la courbe, comparaison et anciennes valeurs repliées.',
-      "Tout Kinetic : les six thèmes tiennent sur un écran et s'ouvrent sur place.",
     ],
   },
 ];

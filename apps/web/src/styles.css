@@ -343,6 +343,13 @@ h5,
   font-weight: 700;
   letter-spacing: -0.03em;
 }
+/* Accueil, petit écran (Android courant : 360 px) : « Bon après-midi » entier à côté des
+   deux boutons, dont la largeur est fixe. */
+@media (max-width: 380px) {
+  #app-outlet [x-data='dashboard'] h1 {
+    font-size: calc(12vw - 14px);
+  }
+}
 /* Titres de section dans les cartes : « headline » iOS (17 semi-gras) au minimum */
 #app-outlet h2:not([class*='text-']),
 #app-outlet h3:not([class*='text-']) {

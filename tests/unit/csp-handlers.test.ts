@@ -28,4 +28,9 @@ describe('directives Alpine compatibles CSP', () => {
     );
     expect(offenders).toEqual([]);
   });
+
+  it('aucune page ne se lance deux fois : Alpine appelle déjà init() tout seul', () => {
+    const files = [resolve(WEB, 'index.html'), ...htmlFiles(resolve(WEB, 'src'))];
+    expect(files.filter((f) => /x-init="init\(\)"/.test(readFileSync(f, 'utf8')))).toEqual([]);
+  });
 });

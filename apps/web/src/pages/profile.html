@@ -1,4 +1,4 @@
-<div x-data="profile" x-init="init()" class="max-w-md mx-auto px-4 pt-8 pb-8">
+<div x-data="profile" class="max-w-md mx-auto px-4 pt-8 pb-8">
   <!-- En-tête -->
   <div class="k-nav">
     <h1 data-large-title class="font-display font-bold text-white">Profil</h1>
@@ -203,7 +203,7 @@
     </section>
 
     <!-- Amis et partage (components/friends-sharing.ts, docs/architecture/friends.md) -->
-    <section x-data="friendsSharing" x-init="init()" aria-labelledby="friends-sharing-title">
+    <section x-data="friendsSharing" aria-labelledby="friends-sharing-title">
       <h2 id="friends-sharing-title" class="k-section mb-2.5">Amis et partage</h2>
       <div class="k-list mb-2" data-testid="profile-friends">
         <a href="/amis" class="k-row k-row-icon">

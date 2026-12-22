@@ -48,8 +48,8 @@ export function friendsSharing(deps: FriendsSharingDeps = defaultDeps) {
     _initRun: null as Promise<void> | null,
 
     /**
-     * Alpine appelle init() de lui-même (x-data) PUIS via x-init="init()" : les deux appels
-     * du même tour partagent un seul chargement (sinon chaque RPC partait deux fois).
+     * Alpine appelle init() de lui-même (x-data). Rappelé pendant un chargement : le même est
+     * partagé, chaque RPC ne part qu'une fois.
      */
     init(): Promise<void> {
       if (this._initRun) return this._initRun;

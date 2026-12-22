@@ -66,6 +66,10 @@ def round_trip(label, params, expected):
     time.sleep(2)
     said = sh("bmgr", "backupnow", PKG)
     install()  # Android rend la copie pendant l'installation
+    if "device_transfer" in params:
+        # À l'installation, Android applique toujours les règles « cloud » ; l'assistant de
+        # changement de téléphone, lui, demande la restauration (jeu 1 de LocalTransport).
+        print(sh("bmgr", "restore", "1", PKG), flush=True)
     time.sleep(3)
     got = (exists(BACKUP), exists(PRIVATE))
     print(f"{label} : sauvegarde {got[0]}, stockage privé {got[1]} | "
@@ -104,12 +108,14 @@ def resume_backup():
     sh("am", "start", "-W", "-n", f"{PKG}/.MainActivity")
     where = wait_text("Reprendre mes données")
     shot("reprise-1-proposee")
+    if screen().count("Reprendre mes données") > 1:
+        problems.append("réinstallation : la sauvegarde est proposée en double")
     if not where:
         problems.append("réinstallation : la sauvegarde rendue par Android n'est pas proposée")
         return
     sh("input", "tap", str(where[0]), str(where[1]))
     done = wait_text("Séances")  # barre d'onglets : l'accueil a remplacé la bienvenue
-    time.sleep(2)
+    time.sleep(8)  # accueil chargé (rendu logiciel lent)
     shot("reprise-2-faite")
     if not done or "Reprendre mes données" in screen():
         problems.append("réinstallation : la sauvegarde proposée n'a pas été reprise")
