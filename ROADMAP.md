@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.99.3).
+> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.99.4).
 
 ## Livré de v9.28 à v9.37
 
@@ -244,6 +244,8 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
 - ✅ v9.99.3 : de la place dans l'app. Pages secondaires livrées par groupes
   (`page-groups.ts`, −15 KiB gzip), copies de `index.html` propres au site retirées de l'app
   installée (−0,5 Mo avant compression). Aucun changement à l'écran.
+- ✅ v9.99.4 : schémas des exercices. Les 132 exercices du catalogue ont un schéma (65 auparavant,
+  dont plusieurs empruntés à un exercice voisin), avec la position de départ et celle d'arrivée.
 
 ## À venir
 

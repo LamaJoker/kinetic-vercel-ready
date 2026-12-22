@@ -23,7 +23,7 @@ const catalog = JSON.parse(
 ) as Array<{ id: string }>;
 const allFiles = readdirSync(DIR).filter((f) => f.endsWith('.svg'));
 // Schémas de mobilité (mob-*.svg) : servis par la page Mobilité, vérifiés plus bas et dans
-// tests/domain/mobility.domain.test.ts (deux poses, plus lourds qu'un schéma d'exercice).
+// tests/domain/mobility.domain.test.ts.
 const files = allFiles.filter((f) => !f.startsWith('mob-'));
 const mobFiles = allFiles.filter((f) => f.startsWith('mob-'));
 
@@ -80,43 +80,9 @@ function countingDoc() {
 }
 
 describe('schémas d’exercices : fichiers', () => {
-  it('au moins 30 exercices courants ont un schéma', () => {
-    expect(Object.keys(EXERCISE_ILLUSTRATIONS).length).toBeGreaterThanOrEqual(30);
-    expect(files.length).toBeGreaterThanOrEqual(30);
-  });
-
-  it('les 25 mouvements les plus courants (et leurs variantes) ont un schéma', () => {
-    const main = [
-      'sq',
-      'fsq',
-      'hacksquat',
-      'legpress',
-      'rdl',
-      'dl',
-      'sumo',
-      'hipthrust',
-      'lunges',
-      'stepup',
-      'bp',
-      'ibp',
-      'dbibp',
-      'ohp',
-      'dip',
-      'pushup',
-      'pullup',
-      'lat',
-      'row',
-      'tbrow',
-      'cableRow',
-      'curl',
-      'preachercurl',
-      'triext',
-      'latraise',
-      'shrug',
-      'back_ext',
-      'kettleswing',
-    ];
-    expect(main.filter((id) => !EXERCISE_ILLUSTRATIONS[id])).toEqual([]);
+  it('tout le catalogue a un schéma', () => {
+    expect(catalog.length).toBeGreaterThanOrEqual(132);
+    expect(catalog.map((e) => e.id).filter((id) => !hasIllustration(id))).toEqual([]);
   });
 
   it('chaque identifiant existe dans le catalogue', () => {
@@ -127,7 +93,7 @@ describe('schémas d’exercices : fichiers', () => {
 
   it('chaque schéma référencé existe, et chaque fichier sert', () => {
     const used = new Set(Object.values(EXERCISE_ILLUSTRATIONS));
-    for (const name of used) expect(files).toContain(`${name}.svg`);
+    for (const name of used) expect(allFiles).toContain(`${name}.svg`);
     for (const f of files) expect(used.has(f.replace(/\.svg$/, ''))).toBe(true);
   });
 
@@ -137,7 +103,17 @@ describe('schémas d’exercices : fichiers', () => {
     expect(text).toMatch(/<title>[^<]+<\/title>/);
     expect(text).toContain('class="m"'); // muscle principal en accent
     expect(text).not.toMatch(/<script|<style|href=|on\w+=|<foreignObject/i);
-    expect(text.length).toBeLessThan(4000);
+    // Deux poses dans un fichier (un peu plus de 1 Ko une fois compressé).
+    expect(text.length).toBeLessThan(5000);
+    // Départ et arrivée ; une position tenue n'a que la seconde.
+    const held = ['plank.svg', 'side-plank.svg', 'l-sit.svg'].includes(f);
+    expect(text.split('class="k-fa"').length - 1).toBe(held ? 0 : 1);
+    expect(text.split('class="k-fb"').length - 1).toBe(1);
+    if (!held) {
+      const [a, b] = text.split('<g class="k-fa">')[1]!.split('<g class="k-fb">');
+      expect(b!.startsWith(a!.replace(/<\/g>$/, ''))).toBe(false); // le mouvement se voit
+    }
+    expect(text).not.toMatch(/NaN|undefined|Infinity/);
 
     const tree = parse(text);
     const { doc, made } = countingDoc();
@@ -171,7 +147,7 @@ describe('schémas d’exercices : chargement', () => {
     Promise.resolve({ ok: true, headers: { get: () => type }, text: () => Promise.resolve(body) });
 
   it('identifiants sans schéma : rien', () => {
-    expect(illustrationName('bike')).toBeNull();
+    expect(illustrationName('inconnu')).toBeNull();
     expect(illustrationName(undefined)).toBeNull();
     expect(illustrationName('toString')).toBeNull();
     expect(hasIllustration('sq')).toBe(true);
@@ -208,16 +184,16 @@ describe('schémas d’exercices : chargement', () => {
     );
     const host = {
       ...exerciseIllustrations(),
-      cues: (id: string) => (id === 'bike' ? { execution: [] } : null),
+      cues: (id: string) => (id === 'perso' ? { execution: [] } : null),
     };
     expect(host.illustrationSvg('sq')).toBe('');
     await new Promise((r) => setTimeout(r, 0));
     expect(host.illustrations).toEqual({ squat: svg });
-    expect(host.illustrationSvg('box_sq')).toBe(svg); // même schéma
-    expect(host.illustrationSvg('bike')).toBe('');
-    expect(host.hasGuide('bike')).toBe(true);
+    expect(host.illustrationSvg('pause_sq')).toBe(svg); // même schéma
+    expect(host.illustrationSvg('perso')).toBe('');
+    expect(host.hasGuide('perso')).toBe(true);
     expect(host.hasGuide('plank')).toBe(true);
-    expect(host.hasGuide('tire_flip')).toBe(false);
+    expect(host.hasGuide('inconnu')).toBe(false);
     vi.unstubAllGlobals();
   });
 });
