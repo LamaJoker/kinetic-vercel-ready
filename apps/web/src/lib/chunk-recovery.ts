@@ -1,47 +1,71 @@
 /**
- * chunk-recovery.ts — fichier de l'app introuvable après un déploiement.
+ * chunk-recovery.ts — fichier de l'app qui ne se charge pas.
  *
- * Un onglet ouvert sur une ancienne version peut demander un chunk qui n'existe plus : Vite
- * émet `vite:preloadError` et on recharge UNE fois pour récupérer la nouvelle version (garde
- * anti-boucle en sessionStorage).
+ * Causes : fichier disparu depuis un déploiement (onglet ouvert sur l'ancienne version),
+ * réseau coupé, ou Safari qui échoue parfois à démarrer un module importé avec d'autres.
+ * Dans tous les cas, Safari comme Chrome gardent l'échec en mémoire jusqu'au rechargement du
+ * document : un second `import()` échoue aussitôt, sans nouvelle requête.
  *
- * Deux exceptions :
- *  - la page est en train d'être quittée : Safari annule alors les chunks en cours, ce qui
- *    ressemble à un chunk absent ; recharger annulerait la navigation demandée ;
- *  - préchargement en tâche de fond (`inBackground`) : personne n'attend ce fichier, recharger
- *    ferait disparaître l'écran utilisé. La page le redemandera à son ouverture.
+ * Recharger sur-le-champ ferait disparaître l'écran utilisé (feuille ouverte, saisie,
+ * défilement) pour un fichier que personne n'attend parfois. L'échec est donc retenu, et l'app
+ * est chargée à neuf au prochain changement de page (router.ts) ; une page demandée qui ne
+ * s'ouvre pas recharge tout de suite.
+ *
+ * Safari garde même l'échec d'un fichier préchargé pendant un rechargement : les fichiers en
+ * échec sont redemandés au réseau juste avant.
  */
 import { STORAGE_KEYS } from '@kinetic/core';
 
 /** Au-delà, la navigation a été abandonnée : la page vit toujours. */
 const LEAVING_MS = 10_000;
+/** Garde anti-boucle : au plus un rechargement par période (sessionStorage). */
 const RETRY_MS = 30_000;
 
-let background = 0;
-let awaited = 0;
+let leavingAt = Number.NEGATIVE_INFINITY;
+let failed = false;
+/** Fichiers préchargés (`modulepreload`) en échec. */
+const failedFiles = new Set<string>();
+/** Réseau lent : on recharge sans attendre davantage. */
+const REFETCH_MS = 3000;
 
-/** Chargement que personne n'attend : son échec ne recharge pas l'app. */
-export async function inBackground<T>(load: () => Promise<T>): Promise<T> {
-  background++;
-  try {
-    return await load();
-  } finally {
-    background--;
-  }
+async function refetchFailed(win: Window): Promise<void> {
+  const files = [...failedFiles].map((url) => win.fetch(url, { cache: 'reload' }));
+  const timeout = new Promise((done) => setTimeout(done, REFETCH_MS));
+  if (files.length > 0) await Promise.race([Promise.allSettled(files), timeout]);
 }
 
-/** Page demandée par la personne : un échec recharge l'app, même pendant un préchargement. */
-export async function forUser<T>(load: () => Promise<T>): Promise<T> {
-  awaited++;
+const isLeaving = (): boolean => Date.now() - leavingAt < LEAVING_MS;
+
+/** Un fichier de l'app a échoué depuis le chargement du document. */
+export const hasFailedChunk = (): boolean => failed;
+
+/**
+ * Recharge l'app à l'adresse courante ; faux (rien n'est fait) si on la quitte déjà, si elle
+ * est hors ligne ou vient d'être rechargée.
+ */
+export function reloadOnce(win: Window = window): boolean {
+  if (isLeaving() || win.navigator.onLine === false) return false;
+  const GUARD = STORAGE_KEYS.PRELOAD_RELOAD_AT;
   try {
-    return await load();
-  } finally {
-    awaited--;
+    const last = Number(win.sessionStorage.getItem(GUARD) ?? 0);
+    if (Date.now() - last < RETRY_MS) return false;
+    win.sessionStorage.setItem(GUARD, String(Date.now()));
+  } catch {
+    return false; // sans garde, un fichier vraiment absent rechargerait en boucle
   }
+  void refetchFailed(win)
+    .then(() => import('./full-reload'))
+    .then(
+      ({ fullReload }) => fullReload(),
+      () => win.location.reload(),
+    );
+  return true;
 }
 
 export function initChunkRecovery(win: Window = window): void {
-  let leavingAt = Number.NEGATIVE_INFINITY;
+  leavingAt = Number.NEGATIVE_INFINITY;
+  failed = false;
+  failedFiles.clear();
   const leave = (): void => {
     leavingAt = Date.now();
   };
@@ -51,22 +75,16 @@ export function initChunkRecovery(win: Window = window): void {
   win.addEventListener('pageshow', () => {
     leavingAt = Number.NEGATIVE_INFINITY;
   });
-
-  win.addEventListener('vite:preloadError', (event) => {
-    if (Date.now() - leavingAt < LEAVING_MS) return;
-    if (background > 0 && awaited === 0) return;
-    const GUARD = STORAGE_KEYS.PRELOAD_RELOAD_AT;
-    try {
-      const last = Number(win.sessionStorage.getItem(GUARD) ?? 0);
-      if (Date.now() - last < RETRY_MS) return;
-      win.sessionStorage.setItem(GUARD, String(Date.now()));
-    } catch {
-      /* sessionStorage indisponible : on tente quand même un rechargement */
-    }
-    event.preventDefault();
-    void import('./full-reload').then(
-      ({ fullReload }) => fullReload(),
-      () => win.location.reload(),
-    );
+  win.addEventListener('vite:preloadError', () => {
+    failed = true;
   });
+  // Erreur d'un <link> : elle ne remonte pas, on l'écoute en phase de capture.
+  win.addEventListener(
+    'error',
+    (event) => {
+      const link = event.target as Partial<HTMLLinkElement> | null;
+      if (link?.rel === 'modulepreload' && link.href) failedFiles.add(link.href);
+    },
+    true,
+  );
 }

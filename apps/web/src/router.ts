@@ -8,7 +8,7 @@ import { STORAGE_KEYS } from '@kinetic/core';
 import { getDeps } from './deps';
 import { afterFirstRender, ric } from './lib/performance';
 import { destroyPageComponents } from './lib/page-teardown';
-import { forUser, inBackground } from './lib/chunk-recovery';
+import { hasFailedChunk, reloadOnce } from './lib/chunk-recovery';
 import { interactionClock, trackUserInteraction, userActedSince } from './lib/scroll-guard';
 import { closeTopOverlay, overlayIsOpen } from './lib/overlay-back';
 import { loadPageComponents } from './page-components';
@@ -178,12 +178,15 @@ async function resolveHtml(path: string): Promise<string> {
   if (!file || !load) return NOT_FOUND_HTML;
   try {
     // Gabarit et composants Alpine de la page en parallèle : aucun aller-retour de plus.
-    const [html] = await forUser(() =>
-      Promise.all([load().then(readTemplate), loadPageComponents(file, registerComponent)]),
-    );
+    const [html] = await Promise.all([
+      load().then(readTemplate),
+      loadPageComponents(file, registerComponent),
+    ]);
     return html;
   } catch (err) {
     console.error('[router] page template load failed:', path, err);
+    // Rechargement en cours : l'écran précédent reste affiché, sans message d'erreur.
+    if (reloadOnce()) return new Promise<string>(() => {});
     return LOAD_ERROR_HTML;
   }
 }
@@ -226,7 +229,7 @@ export function prefetchPages(): void {
   // et Safari échoue parfois à démarrer des modules importés en même temps.
   const tabs = ROOT_TABS.map((tab) => ROUTES[tab as RouteKey]);
   const files = new Set([...tabs, ...Object.keys(PAGE_LOADERS)]);
-  ric(() => void inBackground(() => prefetchInTurn([...files])), { timeout: 10_000 });
+  ric(() => void prefetchInTurn([...files]), { timeout: 10_000 });
 }
 
 /** Incrémenté à chaque navigation : un rendu lent ne peut pas écraser un rendu plus récent. */
@@ -354,6 +357,10 @@ async function render(
 
   const html = await resolveHtml(normalizedPath);
   if (seq !== renderSeq) return; // une navigation plus récente a pris la main
+
+  // Un fichier a échoué sur l'écran quitté : l'app repart à neuf sur la page demandée.
+  const leavesScreen = renderedPath !== null && renderedPath !== normalizedPath;
+  if (leavesScreen && hasFailedChunk() && reloadOnce()) return;
 
   const useViewTransition = direction !== 'none' && renderedPath !== null && canViewTransition();
   const leavingPath = renderedPath;

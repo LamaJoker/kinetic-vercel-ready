@@ -27,7 +27,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     items: [
       "Séances s'ouvre avec moins de calcul : la page répond plus vite sur un téléphone modeste.",
       "Rangées de filtres : le choix actif se place sans animation parasite à l'ouverture de la page.",
-      'Dates et nombres : même affichage, préparé plus vite dans les longues listes.',
+      "Si un fichier se charge mal, l'écran en cours reste en place et la page suivante s'ouvre normalement.",
     ],
   },
   {

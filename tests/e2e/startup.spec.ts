@@ -54,12 +54,12 @@ test.describe('Démarrage', () => {
     expect(await page.evaluate(() => localStorage.getItem('kinetic:onboarded-hint'))).toBe('1');
 
     const early: string[] = [];
-    let reloading = false;
     let shown = false;
     page.on('request', (req) => {
-      // Seulement le nouveau lancement : pas les préchargements de la page quittée.
-      if (req.isNavigationRequest()) reloading = true;
-      if (reloading && !shown) early.push(req.url());
+      // Seulement le nouveau lancement : la page quittée précharge les autres pages une à
+      // une jusqu'à la réponse du document, et chaque script principal repart de zéro.
+      if (/\/static\/main-[\w-]+\.js$/.test(req.url())) early.length = 0;
+      if (!shown) early.push(req.url());
     });
     await page.reload();
     await expect(page.getByRole('button', { name: 'Commencer la séance' })).toBeVisible({

@@ -13,6 +13,10 @@ test('réglages et repères : repliés sous le journal, complets une fois ouvert
 }) => {
   await page.goto(`${BASE}/onboarding`);
   await clickDemoAndWaitForReload(page);
+  // Invitation à installer (Safari) : elle recouvre le bas de l'écran, hors sujet ici.
+  await page.evaluate(() =>
+    localStorage.setItem('kinetic:pwa:install-dismissed', String(Date.now())),
+  );
   await page.goto(`${BASE}/nutrition`);
   const fold = page.locator('#nutrition-reperes');
   const meals = fold.getByRole('group', { name: 'Repas par jour' });
