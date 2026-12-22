@@ -27,7 +27,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     items: [
       "Tes données sont mieux protégées : si le téléphone tarde à les lire, une saisie s'ajoute à ton historique sans jamais le remplacer.",
       "Nutrition : un réglage ou un favori touché dès l'ouverture de la page est bien gardé.",
-      "Minuteurs : un préréglage qui n'a pas pu être enregistré n'est plus annoncé comme enregistré.",
+      "Un champ touché dès l'ouverture d'une page garde le clavier ouvert : ce que tu tapes n'est plus perdu.",
     ],
   },
   {

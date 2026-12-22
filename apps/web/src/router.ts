@@ -468,10 +468,15 @@ async function render(
           if (scrollTop === 0 && !userActedSince(swappedAt)) {
             window.scrollTo({ top: 0, behavior: 'auto' });
           }
-          try {
-            host.focus({ preventScroll: true });
-          } catch {
-            // preventScroll not supported — silent fallback
+          // Champ déjà touché dans la nouvelle page (ou feuille ouverte) : il garde le focus.
+          // Le lui prendre fermait le clavier du téléphone et perdait la frappe.
+          const active = document.activeElement;
+          if (!host.contains(active) && !active?.closest('[role="dialog"]')) {
+            try {
+              host.focus({ preventScroll: true });
+            } catch {
+              // preventScroll not supported — silent fallback
+            }
           }
           const pageTitle = host
             .querySelector<HTMLElement>('[data-page-title]')
