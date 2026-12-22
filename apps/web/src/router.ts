@@ -303,17 +303,21 @@ function canViewTransition(): boolean {
 
 /** Temps laissé à une page rouverte pour retrouver sa hauteur (cartes chargées après). */
 const SCROLL_RESTORE_MS = 1000;
+/** Attente au plus d'une page assez haute pour retrouver la hauteur quittée. */
+const SCROLL_WAIT_MS = 6000;
 
 /**
  * Rouvre la page à la hauteur où on l'avait laissée. Ses cartes arrivent parfois après
  * l'affichage : on y revient à chaque image tant que la page grandit, et on s'arrête au
  * premier geste de la personne ou si une autre navigation a pris la main.
  */
-function holdScroll(top: number, seq: number, since: number): void {
+function holdScroll(top: number, seq: number, since: number, start = interactionClock()): void {
   if (seq !== renderSeq || userActedSince(since)) return;
   if (Math.abs(window.scrollY - top) > 1) window.scrollTo(0, top);
-  if (interactionClock() - since < SCROLL_RESTORE_MS) {
-    requestAnimationFrame(() => holdScroll(top, seq, since));
+  // Page encore trop courte (liste affichée par morceaux, téléphone lent) : on l'attend.
+  const reached = Math.abs(window.scrollY - top) <= 1;
+  if (interactionClock() - start < (reached ? SCROLL_RESTORE_MS : SCROLL_WAIT_MS)) {
+    requestAnimationFrame(() => holdScroll(top, seq, since, start));
   }
 }
 

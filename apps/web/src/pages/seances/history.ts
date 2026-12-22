@@ -32,9 +32,20 @@ import { loadTrainingCalendar } from '../../lib/lazy-component';
 import { localDayKey } from '../../lib/derived-cache';
 import { notify } from '../../lib/notify';
 import { plural } from '../../lib/plural';
-import { prefersReducedMotion } from '../../lib/nav-motion';
+import { currentHistoryIdx, prefersReducedMotion, scrollAt } from '../../lib/nav-motion';
 import { rawOf } from '../../lib/reactive-raw';
 import type { DerivedCache } from '../../lib/derived-cache';
+
+/** Nombre de séances affichées à la dernière visite (session de l'app). */
+let lastShown = HISTORY_FIRST;
+
+/**
+ * Séances à afficher d'emblée : un écran, sauf au retour sur une page laissée plus bas, qui
+ * retrouve toute sa longueur d'un coup (sinon la hauteur se rétablit par paliers visibles).
+ */
+export function initialHistoryShown(): number {
+  return scrollAt(currentHistoryIdx()) > 0 ? lastShown : HISTORY_FIRST;
+}
 
 export interface HistorySlice {
   historyFacets(this: SeancesPage): Array<{ key: string; text: string }>;
@@ -345,6 +356,7 @@ export function historySlice(records: DerivedCache): HistorySlice {
 
     showMoreHistory(): void {
       this.historyShown += HISTORY_PAGE;
+      lastShown = this.historyShown;
     },
 
     /** Modèle de la séance (« Push A », « Libre »…), pastille de chaque ligne. */

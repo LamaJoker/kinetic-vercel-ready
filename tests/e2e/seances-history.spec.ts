@@ -89,8 +89,8 @@ test.describe('Historique complet des séances', () => {
     const n = await total(page);
     expect(n).toBeGreaterThan(20);
     await expect(page.getByText(`${n} séances`, { exact: true }).first()).toBeVisible();
-    // Rendu progressif : 30 d'abord, le reste en défilant, sans bouton à toucher.
-    expect(await rows(page).count()).toBe(Math.min(n, 30));
+    // Rendu progressif : un écran (8) d'abord, le reste en défilant, sans bouton à toucher.
+    expect(await rows(page).count()).toBe(8);
     await scrollHistoryToEnd(page);
     await expect(rows(page)).toHaveCount(n);
     // Sections par mois : « Novembre 2026 » + « 12 séances », somme = total.

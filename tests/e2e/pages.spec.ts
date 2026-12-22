@@ -215,7 +215,8 @@ test.describe('Parcours fonctionnels', () => {
     // Écran de téléphone : la coupure de la cascade ne vaut que sous 768 px.
     await page.setViewportSize({ width: 390, height: 844 });
     await goto(page, '/achievements');
-    await expect(page.locator('.k-medal-emoji').first()).toBeAttached();
+    // Un écran de médailles d'abord, le catalogue entier aussitôt après.
+    await expect.poll(() => page.locator('.k-medal-emoji').count()).toBeGreaterThan(20);
     const report = await page.evaluate(() => {
       const lists = [...document.querySelectorAll('.k-stagger')];
       const medals = [...document.querySelectorAll<HTMLElement>('.k-medal-emoji')];
@@ -258,7 +259,8 @@ test.describe('Parcours fonctionnels', () => {
   }) => {
     await page.setViewportSize({ width: 1280, height: 1000 });
     await goto(page, '/achievements');
-    await expect(page.locator('.k-medal-emoji').first()).toBeAttached();
+    // Un écran de médailles d'abord, le catalogue entier aussitôt après.
+    await expect.poll(() => page.locator('.k-medal-emoji').count()).toBeGreaterThan(20);
     const grid = await page.evaluate(() => {
       const cards = [...document.querySelectorAll<HTMLElement>('.k-stagger > .k-card')];
       return {

@@ -91,7 +91,7 @@ import { contextMenuSlice } from './seances/context-menu';
 import { draftSteppersSlice } from './seances/draft-steppers';
 import { exerciseHistorySlice } from './seances/exercise-history';
 import { gymModeSlice } from './seances/gym-mode';
-import { historySlice } from './seances/history';
+import { historySlice, initialHistoryShown } from './seances/history';
 import { lastTimeSlice } from './seances/last-time';
 import { loadPlanSlice, normalizeLoadCaps } from './seances/load-plan';
 import { measureTimerSlice } from './seances/measure-timer';
@@ -112,7 +112,6 @@ import {
   type CoachLib,
   type WhyRow,
   _readGymMode,
-  HISTORY_FIRST,
   _afterShow,
   _userMovedOn,
   _readHistoryPrefs,
@@ -1202,7 +1201,7 @@ export function seances() {
     /** Sections de la liste : par mois (« Novembre 2026 ») ou par modèle. */
     historyGroup: 'date' as HistoryGrouping,
     /** Séances rendues (rendu progressif : la suite en approchant du bas). */
-    historyShown: HISTORY_FIRST,
+    historyShown: initialHistoryShown(),
 
     // ─── Évolution du modèle filtré : force, volume, reps, RPE ──────────────
 

@@ -27,6 +27,11 @@ vi.mock('../../apps/web/src/lib/training/rest-alert.js', () => ({
   cancelRestAlert: vi.fn(async () => {}),
 }));
 
+import {
+  currentHistoryIdx,
+  forgetScroll,
+  rememberScroll,
+} from '../../apps/web/src/lib/nav-motion.js';
 import { seances } from '../../apps/web/src/pages/seances.page.js';
 import type { WorkoutSession, WorkoutTemplate } from '../../apps/web/src/lib/training/types.js';
 
@@ -117,6 +122,14 @@ describe('historique complet', () => {
     expect(p.historyHasMore()).toBe(false);
     // Mémoïsé : même tableau tant que rien ne change.
     expect(p.historySections()).toBe(p.historySections());
+  });
+
+  it('retour sur la page laissée plus bas : autant de séances d’emblée ; visite neuve : un écran', () => {
+    makePage(70).showMoreHistory(); // 38 affichées
+    rememberScroll(currentHistoryIdx(), 1800);
+    expect(makePage(70).historyShown).toBe(38);
+    forgetScroll(currentHistoryIdx());
+    expect(makePage(70).historyShown).toBe(8);
   });
 
   it('filtres par modèle avec leur nombre ; filtre mémorisé, calendrier filtré', () => {

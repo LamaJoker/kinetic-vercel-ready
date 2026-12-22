@@ -18,7 +18,10 @@ const navigate = vi.fn();
 let historyIdx = 3;
 
 vi.mock('../../apps/web/src/router.js', () => ({ navigate }));
-vi.mock('../../apps/web/src/lib/nav-motion.js', () => ({ currentHistoryIdx: () => historyIdx }));
+vi.mock('../../apps/web/src/lib/nav-motion.js', () => ({
+  currentHistoryIdx: () => historyIdx,
+  scrollAt: () => 0,
+}));
 vi.mock('../../apps/web/src/lib/notify', () => ({ notify: vi.fn() }));
 vi.mock('../../apps/web/src/deps', () => ({ getDeps: async () => ({ storage: {} }) }));
 vi.mock('../../apps/web/src/lib/training/storage', () => ({

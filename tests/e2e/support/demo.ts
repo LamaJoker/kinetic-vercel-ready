@@ -56,7 +56,9 @@ export async function reloadedBy(page: Page, action: () => Promise<unknown>): Pr
   await page.waitForFunction(
     () =>
       !(window as Window & { __kineticBeforeReload?: boolean }).__kineticBeforeReload &&
-      document.readyState === 'complete',
+      document.readyState === 'complete' &&
+      // Routeur démarré (son repère d'historique est posé) : il ne réécrira plus l'URL.
+      typeof (window.history.state as { kIdx?: unknown } | null)?.kIdx === 'number',
     undefined,
     { timeout: 15_000 },
   );

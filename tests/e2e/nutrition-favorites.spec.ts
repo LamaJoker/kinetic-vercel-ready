@@ -26,6 +26,9 @@ async function openAdd(page: Page, meal: string): Promise<void> {
   await expect(page.getByRole('dialog')).toBeVisible();
 }
 
+// Deux feuilles ouvertes à la suite : ~29 s sous WebKit sans carte graphique, 4 tests en parallèle.
+test.describe.configure({ timeout: 90_000 });
+
 test.describe('Nutrition — favoris par repas', () => {
   test('huile épinglée au dîner : absente des favoris du matin', async ({ page }) => {
     const errors: string[] = [];

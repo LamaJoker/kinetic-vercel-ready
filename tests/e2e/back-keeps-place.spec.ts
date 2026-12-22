@@ -63,3 +63,37 @@ test('Séances mène à tout l’entraînement, onglet toujours allumé', async 
     await expect(page).toHaveURL(`${BASE}/seances`);
   }
 });
+
+test('bas de l’historique : retour au même endroit, la liste se recharge seule', async ({
+  page,
+}) => {
+  await page.goto(`${BASE}/onboarding`);
+  await clickDemoAndWaitForReload(page);
+  await page.goto(`${BASE}/seances`);
+  const more = page.locator('#seances-history-more');
+  await expect(more).toBeVisible();
+  // L'historique s'affiche par morceaux : descendre jusqu'à la dernière séance.
+  await expect
+    .poll(async () => {
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      return more.isVisible();
+    })
+    .toBe(false);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.waitForTimeout(500);
+  const before = await top(page);
+  expect(before).toBeGreaterThan(1200);
+
+  // Onglet (barre toujours visible) puis retour du navigateur.
+  await tabs(page).getByRole('link', { name: 'Accueil' }).click();
+  await expect(page).toHaveURL(`${BASE}/`);
+  await expect.poll(() => top(page)).toBe(0);
+  await page.goBack();
+  await expect(page).toHaveURL(`${BASE}/seances`);
+  // WebKit sans carte graphique : jusqu'à ~5 s pour réafficher la page.
+  await expect
+    .poll(async () => Math.abs((await top(page)) - before), { timeout: 15_000 })
+    .toBeLessThanOrEqual(2);
+  await page.waitForTimeout(1500);
+  expect(Math.abs((await top(page)) - before)).toBeLessThanOrEqual(2);
+});

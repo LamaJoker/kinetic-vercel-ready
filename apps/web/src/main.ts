@@ -82,6 +82,7 @@ import { syncStore } from './stores/sync';
 import { nutritionStore } from './stores/nutrition';
 import { goalsStore } from './stores/goals';
 import { achievementsStore } from './stores/achievements';
+import { initChunkRecovery } from './lib/chunk-recovery';
 import { registerSvgDirective } from './lib/svg-directive';
 import { registerCountDirective } from './lib/count-up';
 import { registerLazyDirectives } from './lib/lazy-directives';
@@ -325,25 +326,8 @@ Alpine.data('authDiagPanel', () => ({
   },
 }));
 
-// ─── Chunk introuvable après un déploiement ─────────────────
-// Un onglet ouvert sur une ancienne version peut demander un chunk qui n'existe
-// plus. Vite émet alors `vite:preloadError` : on recharge UNE fois pour récupérer
-// la nouvelle version (garde anti-boucle en sessionStorage).
-window.addEventListener('vite:preloadError', (event) => {
-  const GUARD = STORAGE_KEYS.PRELOAD_RELOAD_AT;
-  try {
-    const last = Number(sessionStorage.getItem(GUARD) ?? 0);
-    if (Date.now() - last < 30_000) return;
-    sessionStorage.setItem(GUARD, String(Date.now()));
-  } catch {
-    /* sessionStorage indisponible : on tente quand même un rechargement */
-  }
-  event.preventDefault();
-  void import('./lib/full-reload').then(
-    ({ fullReload }) => fullReload(),
-    () => window.location.reload(),
-  );
-});
+// Chunk introuvable après un déploiement : un rechargement (lib/chunk-recovery.ts).
+initChunkRecovery();
 
 // ─── Service Worker (prod) ───────────────────────────────────
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
