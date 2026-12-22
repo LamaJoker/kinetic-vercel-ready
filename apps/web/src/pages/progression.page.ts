@@ -2,6 +2,7 @@
 import {
   buildReviewActions,
   buildTrainingReview,
+  exerciseContexts,
   readCoachGoalKey,
   reviewActionDone,
   reviewRows,
@@ -17,9 +18,8 @@ import {
   WEEKLY_VOLUME_DAYS,
   buildMuscleMap,
   weeklyVolumeReport,
-  detectPlateau,
+  decideExercise,
   dismissPlateau,
-  isLowerBodyLift,
   isPlateauDismissed,
   suggestSubstitutions,
   type PlateauDismissals,
@@ -153,6 +153,8 @@ export function progression() {
     goalsReady: false,
     /** Alertes de plateau masquées (exercice → fin du masquage). */
     plateauDismissed: {} as PlateauDismissals,
+    /** Charges max disponibles (réglées en séance) : exercice → kg. */
+    _loadCaps: {} as Record<string, number>,
     _sessionSavedHandler: null as ((e: Event) => void) | null,
 
     async init(): Promise<void> {
@@ -819,6 +821,19 @@ export function progression() {
       const deps = await getDeps();
       this.plateauDismissed =
         (await deps.storage.get<PlateauDismissals>(STORAGE_KEYS.PLATEAU_DISMISSED)) ?? {};
+      this._loadCaps =
+        (await deps.storage.get<Record<string, number>>(STORAGE_KEYS.LOAD_CAPS)) ?? {};
+    },
+
+    /** Contexte de charge par exercice (mêmes règles que Séances), par historique. */
+    _loadContexts() {
+      const sessions = rawOf(this.sessions);
+      const exercises = rawOf(this.exercises);
+      const templates = rawOf(this.templates);
+      const goal = readCoachGoalKey();
+      return derived.get(`contexts:${goal}`, [sessions, exercises, templates], () =>
+        exerciseContexts(sessions, exercises, templates, goal),
+      );
     },
 
     /** Plateau en cours sur l'exercice (null si aucun ou masqué). Mis en cache par historique. */
@@ -831,17 +846,13 @@ export function progression() {
         cache.map.clear();
       }
       if (!cache.map.has(exerciseId)) {
-        const ex = this.exercises.find((e) => e.id === exerciseId);
-        const incrementKg = ex?.incrementKg;
-        cache.map.set(
-          exerciseId,
-          detectPlateau(this.sessions, exerciseId, {
-            now,
-            ...(incrementKg ? { incrementKg } : {}),
-            equipment: ex?.equipment,
-            lowerBody: isLowerBodyLift(`${exerciseId} ${ex?.name ?? ''}`),
-          }),
-        );
+        // Même décision que Séances : pas d'alerte quand le coach fait monter ou alléger.
+        const ctx = this._loadContexts().get(exerciseId);
+        const report = ctx
+          ? decideExercise({ ...ctx, now, maxKg: Number(this._loadCaps[exerciseId]) || undefined })
+              .plateau
+          : null;
+        cache.map.set(exerciseId, report && { ...report, exerciseId });
       }
       return cache.map.get(exerciseId) ?? null;
     },

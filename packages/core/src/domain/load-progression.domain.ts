@@ -168,6 +168,8 @@ export const FAILURE_HABIT_RPE = 9.5;
 const HEAD_REPS_SLACK = 3;
 /** Plage suivie : charge au moins 10 % au-dessus de la dernière séance dans la fourchette. */
 const HEAVIER_SHIFT = 1.1;
+/** Séances regardées pour savoir si une charge a déjà été faite dans la fourchette. */
+const FOLLOWED_WINDOW = 10;
 /** Séries lourdes : charge au moins 15 % au-dessus de la série de tête (ou de la dernière séance dans la fourchette). */
 const HEAVY_SHIFT = 1.15;
 /** Bas de l'hypertrophie : plage des séries lourdes (6-10 reps). */
@@ -308,21 +310,28 @@ export function trainsToFailure(rpes: ReadonlyArray<number | undefined>): boolea
 
 /**
  * Plage de reps réelle quand les 2 dernières séances sont sous la fourchette du
- * modèle avec une charge au moins 10 % plus lourde que la dernière séance dans la
- * fourchette : un passage voulu à plus lourd (20 kg × 20 → 64 kg × 10), pas un
- * échec. Même largeur, à partir des reps faites. Null : on garde la fourchette.
+ * modèle avec une charge au moins 10 % plus lourde que toutes celles réussies dans la
+ * fourchette récemment : un passage voulu à plus lourd (20 kg × 20 → 64 kg × 10), pas un
+ * échec. Pas seulement la dernière : après une séance allégée, revenir à sa charge
+ * habituelle n'est pas « passer à plus lourd ». Même largeur, à partir des reps faites. Null : on garde la fourchette.
  */
 function followedRange(refs: readonly Ref[], range: RepRange): RepRange | null {
   const last = refs.slice(-2);
   if (last.length < 2 || last.some((r) => r.head.reps >= range.min)) return null;
-  const inRange = refs.filter((r) => r.head.reps >= range.min).at(-1);
-  if (!inRange || inRange.head.weightKg <= 0) return null;
-  if (last.some((r) => r.head.weightKg < inRange.head.weightKg * HEAVIER_SHIFT)) return null;
+  const inRange = refs.slice(-FOLLOWED_WINDOW).filter((r) => r.head.reps >= range.min);
+  const heaviest = Math.max(0, ...inRange.map((r) => r.head.weightKg));
+  if (heaviest <= 0) return null;
+  if (last.some((r) => r.head.weightKg < heaviest * HEAVIER_SHIFT)) return null;
   const min = Math.max(1, Math.min(...last.map((r) => r.head.reps)));
   return { min, max: min + (range.max - range.min) };
 }
 
-const e1 = (s: ProgressionSet): number => estimatedE1rmFromRpe(s.weightKg, s.reps, rpeOf(s));
+/** Charge estimée en hausse ; effort noté sur une seule des deux séries : charge et reps seules. */
+function stronger(a: ProgressionSet, b: ProgressionSet): boolean {
+  const both = notedRpe(a) !== undefined && notedRpe(b) !== undefined;
+  const e1 = (s: ProgressionSet) => estimatedE1rmFromRpe(s.weightKg, s.reps, both ? rpeOf(s) : 8);
+  return e1(a) > e1(b);
+}
 
 function label(ref: Ref): string {
   const sets = ref.top.map((s) =>
@@ -443,7 +452,7 @@ function deloadPlan(c: RuleInput): LoadPlan | null {
   const { ref, prev, range, refKg, step, details, plan } = c;
   if (!prev || !below(ref, range) || !below(prev, range)) return null;
   const gap = Date.parse(ref.session.startedAt) - Date.parse(prev.session.startedAt);
-  if (!(gap >= 0 && gap <= DELOAD_WINDOW_DAYS * DAY_MS && e1(ref.head) <= e1(prev.head))) {
+  if (!(gap >= 0 && gap <= DELOAD_WINDOW_DAYS * DAY_MS && !stronger(ref.head, prev.head))) {
     return null;
   }
   let w = roundStep(refKg * 0.9, step);
@@ -728,7 +737,12 @@ function planUncapped(ctx: ProgressionContext): LoadPlan {
   let out = progressPlan(rule);
 
   // Poids visé plus lourd que la proposition : il sert de plancher.
-  if (planned > out.weightKg) {
+  // Après une séance difficile (`hold`), la charge ratée ne monte pas : le poids visé attend.
+  if (planned > out.weightKg && out.action === 'hold') {
+    details.push(
+      `Ton modèle vise ${kg(planned)} kg : on y revient dès que ${kg(out.weightKg)} kg passe bien.`,
+    );
+  } else if (planned > out.weightKg) {
     details.push(`Ton modèle vise ${kg(planned)} kg : on part de là.`);
     out = plan(planned, range.min, 'planned', `Poids visé de ton modèle : ${kg(planned)} kg.`);
   }

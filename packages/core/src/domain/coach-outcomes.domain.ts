@@ -35,6 +35,8 @@ export interface OutcomeSession {
   startedAt: string;
   /** Adaptation choisie (`AdaptationChoix`), absente si aucune. */
   adapted?: string | null | undefined;
+  /** Séance ou semaine allégée : jamais prise comme référence. */
+  lightened?: boolean | undefined;
   entries: ReadonlyArray<{ exerciseId: string; sets: ReadonlyArray<ProgressionSet> }>;
 }
 
@@ -44,7 +46,7 @@ export interface CoachOutcomeInput {
   history: unknown;
   /** Séances terminées. */
   sessions: ReadonlyArray<OutcomeSession>;
-  /** WELLNESS_CHECKINS brut. */
+  /** WELLNESS_CHECKINS brut (jour → check-in ; une liste est acceptée). */
   checkIns: unknown;
   /** Fenêtre lue (jours), 90 par défaut. */
   days?: number;
@@ -85,6 +87,8 @@ export const COACH_OUTCOME_RULES = {
   heldRatio: 0.98,
 } as const;
 
+/** Choix qui réduit la charge ou l'effort : la séance ne sert pas de référence. */
+const LIGHT = new Set(['rpe_moins_1', 'alleger_10']);
 const FOLLOWED = new Set(['moins_une_serie', 'rpe_moins_1', 'alleger_10']);
 const NIVEAUX: readonly CoachNiveau[] = [
   'stable',
@@ -100,6 +104,16 @@ interface Point {
   ms: number;
   day: string;
   e1: number;
+  /** Sans l'effort : sert dès qu'une RPE comparée n'est pas notée. */
+  e1Raw: number;
+  rpeKnown: boolean;
+  light: boolean;
+}
+
+/** Check-ins gardés : un objet jour → check-in dans l'app. */
+function checkInValues(raw: unknown): unknown[] {
+  if (Array.isArray(raw)) return raw;
+  return raw && typeof raw === 'object' ? Object.values(raw) : [];
 }
 
 function levels(history: unknown, from: string, to: string): Map<string, CoachNiveau> {
@@ -135,6 +149,11 @@ function pointsByExercise(sessions: ReadonlyArray<OutcomeSession>): Map<string, 
         ms,
         day: localDay(new Date(ms)),
         e1: estimatedE1rmFromRpe(head.weightKg, head.reps, head.rpe),
+        e1Raw: estimatedE1rmFromRpe(head.weightKg, head.reps, 8),
+        rpeKnown: sets.some(
+          (x) => x.weightKg === head.weightKg && x.reps === head.reps && Number(x.rpe) === head.rpe,
+        ),
+        light: s.lightened === true || LIGHT.has(String(s.adapted)),
       });
     }
   }
@@ -159,12 +178,14 @@ function heldAfter(byEx: Map<string, Point[]>, exercises: string[], day: string)
     const dayMs = pts[dayIdx]!.ms;
     const ref = pts
       .slice(0, dayIdx)
-      .filter((p) => dayMs - p.ms <= R.refMaxAgeDays * DAY_MS)
+      .filter((p) => !p.light && dayMs - p.ms <= R.refMaxAgeDays * DAY_MS)
       .slice(-R.refMax);
-    const next = pts.slice(dayIdx + 1).find((p) => p.day > day);
+    const next = pts.slice(dayIdx + 1).find((p) => p.day > day && !p.light);
     if (ref.length < R.refMin || !next || next.ms - dayMs > R.nextMaxDays * DAY_MS) continue;
     evaluated++;
-    if (next.e1 >= R.heldRatio * median(ref.map((p) => p.e1))) held++;
+    const known = [...ref, next].every((p) => p.rpeKnown);
+    const e1Of = (p: Point) => (known ? p.e1 : p.e1Raw);
+    if (e1Of(next) >= R.heldRatio * median(ref.map(e1Of))) held++;
   }
   return evaluated === 0 ? null : held * 2 >= evaluated;
 }
@@ -202,7 +223,7 @@ export function coachOutcomes(input: CoachOutcomeInput): CoachOutcomeReport {
     if (!byDay.has(d)) byDay.set(d, s);
   }
   const forms = new Map<string, number>();
-  for (const raw of Array.isArray(input.checkIns) ? input.checkIns : []) {
+  for (const raw of checkInValues(input.checkIns)) {
     const c = normalizeCheckIn(raw);
     if (c) forms.set(c.date, formScore(c));
   }

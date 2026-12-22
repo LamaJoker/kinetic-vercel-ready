@@ -23,7 +23,6 @@ import {
   type ExerciseCues,
   normalizeGoals,
   type PlateauDismissals,
-  type PlateauReport,
   type StrengthGoal,
   currentBodyweightKg,
   HISTORY_ALL,
@@ -32,7 +31,7 @@ import {
   type HistoryGrouping,
   type SessionType,
   targetFromLine,
-  type LoadPlan,
+  type ExerciseDecision,
   IN_TEMPLATES_LABEL,
   partitionByTemplates,
   templateExerciseIds,
@@ -229,8 +228,6 @@ export function seances() {
     plateauDismissed: {} as PlateauDismissals,
     /** Charge max disponible par exercice (kg, 0 = aucune) : plafond du coach. */
     loadCaps: {} as Record<string, number>,
-    _plateauCache: new Map<string, PlateauReport | null>(),
-    _plateauCacheVersion: '',
     /** Objectifs de force (célébrés à la série qui les remplit). */
     _strengthGoals: [] as StrengthGoal[],
 
@@ -369,7 +366,7 @@ export function seances() {
     // Plans de charge (_planFor) : par exercice, objectif et séance en cours ; vidés
     // quand les séances enregistrées changent (sessionsCacheVersion) ou les types de
     // séance (modèle renommé : nom dans « Dernière fois »).
-    _planCache: new Map<string, LoadPlan | null>(),
+    _planCache: new Map<string, ExerciseDecision | null>(),
     _suggestionCacheVersion: '',
     _planTypes: null as Map<string, SessionType> | null,
     _exercisesByGroupCache: null as ExerciseGroup[] | null,

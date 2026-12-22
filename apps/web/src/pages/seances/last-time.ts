@@ -10,14 +10,11 @@ import {
   type LastPerformance,
   type PlateauReport,
   STORAGE_KEYS,
-  detectPlateau,
   dismissPlateau,
   formatSetShort,
   formatSetsShort,
   goalLabel,
   historyDateLabel,
-  isLowerBodyLift,
-  isPlateauDismissed,
   lastPerformance,
   lastPerformanceIndex,
   previousSetAt,
@@ -77,29 +74,9 @@ export function lastTimeSlice(records: DerivedCache): LastTimeSlice {
       return met.map((g) => goalCelebration(goalLabel(g, this.exerciseName(exerciseId))));
     },
 
-    /** Plateau sur l'exercice (séances terminées), null si aucun, masqué ou chronométré. */
+    /** Stagnation à signaler : seulement si la décision du coach est de changer un levier. */
     plateauFor(exerciseId: string): PlateauReport | null {
-      if (!exerciseId || this.isTimed(exerciseId)) return null;
-      if (isPlateauDismissed(this.plateauDismissed, exerciseId, Date.now())) return null;
-      const version = sessionsCacheVersion(this.sessions);
-      if (this._plateauCacheVersion !== version) {
-        this._plateauCache = new Map();
-        this._plateauCacheVersion = version;
-      }
-      if (!this._plateauCache.has(exerciseId)) {
-        const ex = this.exercises.find((e) => e.id === exerciseId);
-        const incrementKg = ex?.incrementKg;
-        this._plateauCache.set(
-          exerciseId,
-          detectPlateau(this.sessions, exerciseId, {
-            now: Date.now(),
-            ...(incrementKg ? { incrementKg } : {}),
-            equipment: ex?.equipment,
-            lowerBody: isLowerBodyLift(`${exerciseId} ${ex?.name ?? ''}`),
-          }),
-        );
-      }
-      return this._plateauCache.get(exerciseId) ?? null;
+      return this._decisionFor(exerciseId)?.plateau ?? null;
     },
 
     /** « Plateau depuis 4 séances » (vide sans plateau). */

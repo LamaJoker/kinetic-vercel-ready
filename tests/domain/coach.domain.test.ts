@@ -391,6 +391,17 @@ describe('performance', () => {
     expect(r.manque[0]).toContain('5 séances');
   });
 
+  it('effort plus noté : ni baisse ni hausse de force inventée', () => {
+    const at = (kg: number, n: number): [number, number, number][] => [[kg, 5, n]];
+    const ref: [number, number, number][] = [
+      [100, 5, 9.5],
+      [100, 5, 9.5],
+    ];
+    const r = constatsPerformance(input({ sessions: squatHistory(ref, [at(100, 0), at(100, 0)]) }));
+    expect(ids(r.constats)).not.toContain('perf_baisse');
+    expect(ids(r.constats)).not.toContain('perf_hausse');
+  });
+
   it('RPE en hausse à charge égale deux fois (RPE vraiment saisie) : poids 1', () => {
     const ref: [number, number, number][] = [
       [100, 5, 7],
@@ -709,6 +720,11 @@ describe('adaptPlan (par-dessus planNextLoad, inchangé)', () => {
     expect(adaptPlan(base({ reps: 8 }), 'rpe_moins_1')).toMatchObject({ reps: 8 });
     expect(adaptPlan(base({ rpe: 6.5 }), 'rpe_moins_1').rpe).toBe(6);
     expect(adaptPlan(base({ rpe: 5 }), 'rpe_moins_1').rpe).toBe(5);
+  });
+
+  it('alleger_10 sur une charge déjà réduite : jamais deux fois −10 %', () => {
+    const light = base({ action: 'deload', weightKg: 90, referenceWeightKg: 100 });
+    expect(adaptPlan(light, 'alleger_10', { incrementKg: 2.5 }).weightKg).toBe(90);
   });
 
   it('alleger_10 : −10 % au pas ; moins_une_serie : plan inchangé', () => {

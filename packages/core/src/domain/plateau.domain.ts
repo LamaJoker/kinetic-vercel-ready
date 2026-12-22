@@ -12,11 +12,14 @@ import {
   type LoadedSet,
   type TimedFields,
 } from './workout-sets.domain.js';
+import { trainsToFailure } from './load-progression.domain.js';
 import { isStackEquipment, snapToUsedLoad, usedLoadsOf } from './used-loads.domain.js';
 
 type PlateauSet = LoadedSet & TimedFields & { rpe?: number };
 export interface PlateauSession {
   startedAt: string;
+  /** Séance ou semaine allégée : ni progrès, ni stagnation (ignorée). */
+  lightened?: boolean | undefined;
   entries: ReadonlyArray<{ exerciseId: string; sets: readonly PlateauSet[] }>;
 }
 
@@ -47,6 +50,10 @@ export interface PlateauReport {
   lastKg: number;
   /** RPE moyen des séries de travail du plateau (null si non saisi). */
   avgRpe: number | null;
+  /** Reps en recul net (2 et plus) deux séances de suite à la même charge. */
+  declining: boolean;
+  /** En recul, ou effort moyen élevé et inhabituel (pas l'échec par habitude). */
+  tired: boolean;
   suggestions: PlateauSuggestion[];
 }
 
@@ -60,6 +67,8 @@ export interface PlateauOptions {
   equipment?: string | undefined;
   /** Squat, soulevé de terre, presse : pas de technique d'intensification. */
   lowerBody?: boolean | undefined;
+  /** Charge maximale disponible : aucune piste plus lourde une fois atteinte. */
+  maxKg?: number | undefined;
 }
 
 /** Contexte de l'exercice pour les pistes (voir `PlateauOptions`). */
@@ -72,6 +81,12 @@ export interface PlateauProfile {
   usedIntensity?: boolean | undefined;
   /** Charges déjà notées sur la poulie / machine (plaques de 4-5 kg) : vide sinon. */
   loads?: readonly number[] | undefined;
+  /** Va à l'échec par habitude : un effort élevé n'est alors pas un signe de fatigue. */
+  failureHabit?: boolean | undefined;
+  /** Reps en recul deux séances de suite : fatigue, même en allant à l'échec d'habitude. */
+  declining?: boolean | undefined;
+  /** Déjà à la charge maximale disponible. */
+  atMaxKg?: boolean | undefined;
 }
 
 const DAY = 86_400_000;
@@ -83,6 +98,16 @@ const STALE_DAYS = 28;
 const MIN_SPAN_DAYS = 10;
 /** Gain d'e1RM sous lequel on parle de bruit (1 %). */
 const TOLERANCE = 0.01;
+/** Même charge et mêmes reps avec un point d'effort de moins (RPE notée) : un progrès. */
+const EASIER_RPE = 1;
+/** Arrêt de l'exercice qui remet tout à zéro : on ne compare pas à la force d'avant. */
+const PAUSE_DAYS = 21;
+/** Recul net : au moins 2 reps de moins que la meilleure, deux séances de suite. */
+const DECLINE_REPS = 2;
+/** Effort noté plus bas : la série a été écourtée exprès, ce n'est pas un recul. */
+const DECLINE_MIN_RPE = 8;
+/** RPE moyen à partir duquel l'effort est élevé. */
+const HARD_RPE = 8.5;
 
 const fmt = (n: number): string =>
   n.toLocaleString('fr-FR', { maximumFractionDigits: 2 }).replace(/[\u202f\u00a0]/g, ' ');
@@ -112,10 +137,13 @@ export function detectPlateau(
     e1: number;
     kg: number;
     reps: number;
+    /** RPE notée de la meilleure série (undefined : non notée). */
+    rpe: number | undefined;
     rpes: number[];
     count: number;
     intensity: boolean;
   }> = [];
+  let previous = 0;
   for (const s of [...sessions].sort((a, b) => a.startedAt.localeCompare(b.startedAt))) {
     const t = Date.parse(s.startedAt);
     if (!(t >= now - WINDOW_DAYS * DAY && t <= now)) continue;
@@ -125,20 +153,25 @@ export function detectPlateau(
     // Mini-séries dégressives / rest-pause : ni record, ni RPE moyen (souvent 10).
     const sets = all.filter((x) => !isIntensitySet(x));
     if (sets.length === 0) continue;
+    if (previous > 0 && t - previous >= PAUSE_DAYS * DAY) perSession.length = 0;
+    previous = t;
+    if (s.lightened === true) continue;
     notedSets.push(...sets);
     let e1 = 0,
       kg = -1,
-      reps = 0;
+      reps = 0,
+      rpe: number | undefined;
     for (const x of sets) {
       e1 = Math.max(e1, e1rm(x.weightKg, x.reps));
       if (x.weightKg > kg || (x.weightKg === kg && x.reps > reps))
-        [kg, reps] = [x.weightKg, x.reps];
+        [kg, reps, rpe] = [x.weightKg, x.reps, Number(x.rpe) > 0 ? Number(x.rpe) : undefined];
     }
     perSession.push({
       at: s.startedAt,
       e1,
       kg,
       reps,
+      rpe,
       rpes: sets.map((x) => Number(x.rpe)),
       count: sets.length,
       intensity: sets.length < all.length,
@@ -151,12 +184,19 @@ export function detectPlateau(
   let best = perSession[0]!;
   let start = 0;
   perSession.forEach((s, i) => {
+    const easier =
+      s.kg === best.kg &&
+      s.reps >= best.reps &&
+      s.rpe !== undefined &&
+      best.rpe !== undefined &&
+      s.rpe <= best.rpe - EASIER_RPE;
     const progressed =
       s.e1 > best.e1 * (1 + TOLERANCE) ||
       s.kg > best.kg ||
-      (s.kg === best.kg && s.reps > best.reps);
+      (s.kg === best.kg && s.reps > best.reps) ||
+      easier;
     if (i > 0 && progressed) {
-      const heavier = s.kg > best.kg || (s.kg === best.kg && s.reps > best.reps);
+      const heavier = s.kg > best.kg || (s.kg === best.kg && s.reps > best.reps) || easier;
       best = { ...(heavier ? s : best), e1: Math.max(s.e1, best.e1) };
       start = i;
     }
@@ -173,6 +213,15 @@ export function detectPlateau(
   const avgRpe = rpes.length
     ? Math.round((rpes.reduce((a, b) => a + b, 0) / rpes.length) * 10) / 10
     : null;
+  const failureHabit = trainsToFailure(perSession.map((s) => s.rpe));
+  const declining = flat
+    .slice(-2)
+    .every(
+      (s) =>
+        s.kg === best.kg &&
+        s.reps <= best.reps - DECLINE_REPS &&
+        (s.rpe === undefined || s.rpe >= DECLINE_MIN_RPE),
+    );
   const report: PlateauReport = {
     exerciseId,
     sessions: flat.length,
@@ -182,6 +231,8 @@ export function detectPlateau(
     topReps: best.reps,
     lastKg: last.kg,
     avgRpe,
+    declining,
+    tired: declining || ((avgRpe ?? 0) >= HARD_RPE && !failureHabit),
     suggestions: [],
   };
   const counts = flat.map((s) => s.count).sort((a, b) => a - b);
@@ -195,9 +246,30 @@ export function detectPlateau(
       workSets: counts[counts.length >> 1] ?? 0,
       usedIntensity: flat.some((s) => s.intensity),
       loads: isStackEquipment(opts.equipment) ? usedLoadsOf(notedSets) : [],
+      failureHabit,
+      declining,
+      atMaxKg: Number(opts.maxKg) > 0 && last.kg >= Number(opts.maxKg) - 1e-9,
     },
   );
   return report;
+}
+
+/** Effort de la stagnation : élevé, signe de fatigue ou non, et la phrase qui l'explique. */
+function effortOf(
+  avgRpe: number | null,
+  profile: PlateauProfile,
+): { hard: boolean; tired: boolean; fatigue: string } {
+  if (profile.declining) {
+    const fatigue =
+      'Tes reps reculent depuis deux séances : la fatigue masque sans doute ta force. ';
+    return { hard: true, tired: true, fatigue };
+  }
+  const hard = (avgRpe ?? 0) >= HARD_RPE;
+  const tired = hard && !profile.failureHabit;
+  const fatigue = tired
+    ? `RPE moyen ${fmt(avgRpe ?? 0)} : la fatigue masque sans doute ta force. `
+    : '';
+  return { hard, tired, fatigue };
 }
 
 /** Pistes concrètes et argumentées, de la plus pertinente à la moins. */
@@ -210,10 +282,7 @@ export function plateauSuggestions(
   const inc = incrementKg > 0 ? incrementKg : 2.5;
   const loaded = p.topKg > 0;
   const out: PlateauSuggestion[] = [];
-  const tired = (p.avgRpe ?? 0) >= 8.5;
-  const fatigue = tired
-    ? `RPE moyen ${fmt(p.avgRpe!)} : la fatigue masque sans doute ta force. `
-    : '';
+  const { hard, tired, fatigue } = effortOf(p.avgRpe, profile);
   // −10 % de la charge ACTUELLE (dernière séance), jamais du record : sinon un record
   // ancien à 36 kg proposerait « 32,5 kg » à qui travaille déjà à 32 kg.
   const base = p.lastKg !== undefined && p.lastKg > 0 ? p.lastKg : p.topKg;
@@ -236,26 +305,28 @@ export function plateauSuggestions(
     const heavy = usual >= 7;
     const [lo, hi] = heavy ? [4, 6] : [8, 10];
     const kgAt = roundTo(p.bestE1rm / (1 + (heavy ? 5 : 9) / 30), inc);
-    out.push({
-      id: 'reps-range',
-      title: `Passe à ${lo}–${hi} reps`,
-      detail: `Tu tournes autour de ${usual} reps. Trois ou quatre semaines en ${lo}–${hi} reps (≈ ${fmt(kgAt)} kg) changent le stimulus${heavy ? ' et font travailler la force' : ' et ajoutent du volume utile'}.`,
-    });
+    if (!(profile.atMaxKg && heavy))
+      out.push({
+        id: 'reps-range',
+        title: `Passe à ${lo}–${hi} reps`,
+        detail: `Tu tournes autour de ${usual} reps. Trois ou quatre semaines en ${lo}–${hi} reps (≈ ${fmt(kgAt)} kg) changent le stimulus${heavy ? ' et font travailler la force' : ' et ajoutent du volume utile'}.`,
+      });
     const micro = Math.max(0.5, roundTo(inc / 2, 0.25));
-    out.push(
-      isStackEquipment(profile.equipment)
-        ? {
-            id: 'micro-load',
-            title: 'Une rep de plus avant la plaque suivante',
-            detail:
-              'Sur une poulie ou une machine, les plaques sautent souvent de 4-5 kg : gagne une rep par séance jusqu’au haut de ta fourchette avant de passer à la plaque suivante (ou ajoute un petit poids aimanté si tu en as un).',
-          }
-        : {
-            id: 'micro-load',
-            title: `Micro-charges : +${fmt(micro)} kg`,
-            detail: `Plutôt que +${fmt(inc)} kg d'un coup, ajoute ${fmt(micro)} kg (micro-disques, haltères intermédiaires) ou une rep par séance : des petits pas que le corps suit.`,
-          },
-    );
+    if (!profile.atMaxKg)
+      out.push(
+        isStackEquipment(profile.equipment)
+          ? {
+              id: 'micro-load',
+              title: 'Une rep de plus avant la plaque suivante',
+              detail:
+                'Sur une poulie ou une machine, les plaques sautent souvent de 4-5 kg : gagne une rep par séance jusqu’au haut de ta fourchette avant de passer à la plaque suivante (ou ajoute un petit poids aimanté si tu en as un).',
+            }
+          : {
+              id: 'micro-load',
+              title: `Micro-charges : +${fmt(micro)} kg`,
+              detail: `Plutôt que +${fmt(inc)} kg d'un coup, ajoute ${fmt(micro)} kg (micro-disques, haltères intermédiaires) ou une rep par séance : des petits pas que le corps suit.`,
+            },
+      );
   } else {
     out.push({
       id: 'micro-load',
@@ -263,7 +334,7 @@ export function plateauSuggestions(
       detail: `Tu plafonnes à ${usual} reps au poids du corps : un lest de 2,5 à 5 kg, ou une rep de plus par séance, relance la progression.`,
     });
   }
-  if (!tired) {
+  if (!hard) {
     const volume = volumeSuggestion(profile.workSets ?? 0);
     if (volume) out.push(volume);
     const technique = intensifySuggestion(profile, loaded);

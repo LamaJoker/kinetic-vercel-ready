@@ -238,6 +238,8 @@ export interface CoachInput {
 export const COACH_RULES = {
   /** Performance : e1RM de la série de tête ≤ 95 % de la référence. */
   perfDropRatio: 0.95,
+  /** Écart habituel pris en compte au plus (exercice très irrégulier). */
+  perfNoiseMax: 0.1,
   /** Hausse nette (sert aux contradictions) : ≥ 103 % ou record. */
   perfRiseRatio: 1.03,
   perfRefMin: 3,
@@ -447,6 +449,10 @@ interface ExoPoint {
   reps: number;
   rpe: number;
   e1: number;
+  /** Même calcul sans l'effort (charge et reps) : sert dès qu'une RPE comparée manque. */
+  e1Raw: number;
+  /** RPE de la série de tête notée (sinon 8, valeur supposée). */
+  rpeKnown: boolean;
   /** RPE variée d'une série à l'autre (indice qu'elle est vraiment saisie). */
   rpeNoted: boolean;
 }
@@ -501,6 +507,10 @@ function exercisePoints(input: CoachInput): Map<string, ExoPoint[]> {
         reps: head.reps,
         rpe: head.rpe,
         e1,
+        e1Raw: estimatedE1rmFromRpe(head.weightKg, head.reps, 8),
+        rpeKnown: loadSetsOf(sets).some(
+          (x) => x.weightKg === head.weightKg && x.reps === head.reps && Number(x.rpe) === head.rpe,
+        ),
         rpeNoted: new Set(loadSetsOf(sets).map((x) => Number(x.rpe))).size >= 2,
       });
     }
@@ -514,12 +524,36 @@ function referenceFor(pool: readonly ExoPoint[], typeKey: string | undefined): E
   return same.length >= COACH_RULES.perfRefMin ? same : null;
 }
 
+/**
+ * Charges estimées comparables : l'effort ne compte que s'il est noté partout. Arrêter de
+ * le noter (ou commencer) ne doit jamais ressembler à une baisse ou à une hausse de force.
+ */
+function comparable(points: readonly ExoPoint[]): (p: ExoPoint) => number {
+  const known = points.every((p) => p.rpeKnown);
+  return (p) => (known ? p.e1 : p.e1Raw);
+}
+
+/**
+ * Baisse comptée : 5 %, ou l'écart habituel de l'exercice s'il est plus grand (un écart
+ * type des séances de référence, 10 % au plus). Ce qui est normal pour toi n'alerte pas.
+ */
+function dropRatio(ref: readonly ExoPoint[], e1Of: (p: ExoPoint) => number): number {
+  const v = ref.map(e1Of);
+  const noise = sd(v) / median(v);
+  return 1 - Math.min(COACH_RULES.perfNoiseMax, Math.max(1 - COACH_RULES.perfDropRatio, noise));
+}
+
 interface ExoEval {
   ex: string;
   r1: ExoPoint;
   r2: ExoPoint | null;
   ratio1: number;
   ratio2: number | null;
+  /** Seuils de baisse (dernière séance, avant-dernière). */
+  drop1: number;
+  drop2: number;
+  /** Charge estimée comparable (effort compté ou non). */
+  e1Of: (p: ExoPoint) => number;
   ref: ExoPoint[];
   record: boolean;
 }
@@ -541,14 +575,20 @@ export function constatsPerformance(input: CoachInput): FamilyResult {
     if (!ref) continue;
     const ref2 = r2 && referenceFor(pool, r2.typeKey);
     const before = pts.slice(0, -1);
+    const e1Of = comparable([...ref, r1]);
+    const e1Of2 = ref2 ? comparable([...ref2, r2]) : e1Of;
+    const e1All = comparable(pts);
     evals.push({
       ex,
       r1,
       r2,
-      ratio1: r1.e1 / median(ref.map((p) => p.e1)),
-      ratio2: r2 && ref2 ? r2.e1 / median(ref2.map((p) => p.e1)) : null,
+      ratio1: e1Of(r1) / median(ref.map(e1Of)),
+      ratio2: r2 && ref2 ? e1Of2(r2) / median(ref2.map(e1Of2)) : null,
+      drop1: dropRatio(ref, e1Of),
+      drop2: ref2 ? dropRatio(ref2, e1Of2) : R.perfDropRatio,
+      e1Of,
       ref,
-      record: r1.e1 > Math.max(...before.map((p) => p.e1)),
+      record: e1All(r1) > Math.max(...before.map(e1All)),
     });
     // Même charge, au moins autant de reps, RPE plus haute d'au moins 1, deux fois de suite
     // (RPE variée dans la séance : indice qu'elle est vraiment saisie).
@@ -593,7 +633,7 @@ export function constatsPerformance(input: CoachInput): FamilyResult {
   if (!evals.length) return { constats, poids: 0, evaluee: false, manque: [MANQUE.performance] };
 
   const perf = (e: ExoEval, poids: 0 | 1 | 2, texte: string, n: number): Constat => {
-    const refE1 = median(e.ref.map((p) => p.e1));
+    const refE1 = median(e.ref.map(e.e1Of));
     const pct = (e.ratio1 - 1) * 100;
     return mk({
       id: poids ? 'perf_baisse' : 'perf_hausse',
@@ -608,7 +648,12 @@ export function constatsPerformance(input: CoachInput): FamilyResult {
         moyenne: r1(refE1),
         et: null,
       },
-      ecart: { valeur: r1(pct), unite: '%', bruit: poids ? 5 : 3, auDela: poids > 0 },
+      ecart: {
+        valeur: r1(pct),
+        unite: '%',
+        bruit: poids ? r1((1 - e.drop1) * 100) : 3,
+        auDela: poids > 0,
+      },
       confiance: confianceOf(e.ref.length >= 5, 'moyenne', Math.abs(pct) >= 10),
       poids,
       exercice: e.ex,
@@ -623,17 +668,16 @@ export function constatsPerformance(input: CoachInput): FamilyResult {
         ),
         dn(
           DL.e1rmDernieres(name(e.ex)),
-          `${fmt(e.r1.e1, 1)} kg${n === 2 ? ` · ${fmt(e.r2!.e1, 1)} kg` : ''}`,
+          `${fmt(e.e1Of(e.r1), 1)} kg${n === 2 ? ` · ${fmt(e.e1Of(e.r2!), 1)} kg` : ''}`,
         ),
         dn(DL.e1rmReference(name(e.ex), e.ref.length), `${fmt(refE1, 1)} kg (${signed(pct, 1)} %)`),
       ],
     });
   };
 
-  const drop = R.perfDropRatio;
   const byRatio = (a: ExoEval, b: ExoEval) => a.ratio1 - b.ratio1;
-  const once = evals.filter((e) => e.ratio1 <= drop).sort(byRatio);
-  const twice = once.filter((e) => e.ratio2 !== null && e.ratio2 <= drop);
+  const once = evals.filter((e) => e.ratio1 <= e.drop1).sort(byRatio);
+  const twice = once.filter((e) => e.ratio2 !== null && e.ratio2 <= e.drop2);
   const lastMs = Math.max(...evals.map((e) => e.r1.ms));
   const inLast = once.filter((e) => e.r1.ms === lastMs);
   let poids = 0;
@@ -647,7 +691,7 @@ export function constatsPerformance(input: CoachInput): FamilyResult {
       c.donnees.push(
         dn(
           DL.e1rmDernieres(name(e.ex)),
-          `${fmt(e.r1.e1, 1)} kg (${signed((e.ratio1 - 1) * 100, 1)} %)`,
+          `${fmt(e.e1Of(e.r1), 1)} kg (${signed((e.ratio1 - 1) * 100, 1)} %)`,
         ),
       );
     constats.push(c);
@@ -1347,7 +1391,9 @@ export function adaptPlan(
     out.rpe = Math.min(plan.rpe, Math.max(6, plan.rpe - 1));
     out.reps = Math.max(Math.min(plan.minReps, plan.reps), plan.reps - 1);
   } else if (choix === 'alleger_10') {
-    out.weightKg = Math.min(plan.weightKg, lightenWeight(plan.weightKg, opts.incrementKg));
+    // Charge déjà réduite (décharge, reprise) : −10 % de la référence, jamais deux fois.
+    const base = ref !== null && ref > plan.weightKg ? ref : plan.weightKg;
+    out.weightKg = Math.min(plan.weightKg, lightenWeight(base, opts.incrementKg));
   }
   return out;
 }

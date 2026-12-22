@@ -467,6 +467,8 @@ export const LAZY_CORE_COMPANIONS: Record<string, string> = {
   'domain/used-loads.domain': 'domain/plateau.domain',
   // montée en charge (charge proposée, « Pourquoi ce poids ? ») — avec les objectifs (Séances)
   'domain/load-progression.domain': 'domain/exercise-target.domain',
+  // décision unique du coach par exercice (charge ou alerte) — avec l'alerte de stagnation
+  'domain/exercise-decision.domain': 'domain/plateau.domain',
   // tests d'amplitude suivis, programmes sur plusieurs semaines, minutes par muscle
   'domain/mobility-tests.domain': 'domain/mobility.domain',
   'domain/mobility-review.domain': 'domain/mobility.domain', // relectures professionnelles

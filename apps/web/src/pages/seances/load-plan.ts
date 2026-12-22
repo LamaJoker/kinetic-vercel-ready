@@ -11,14 +11,16 @@ import { notifyWriteFailed } from '../../lib/write-errors';
 import {
   HISTORY_FREE,
   STORAGE_KEYS,
+  decideExercise,
   deloadOutlook,
   targetFromLine,
   type ExerciseTarget,
+  type ExerciseDecision,
   type LoadPlan,
   isLowerBodyLift,
+  isPlateauDismissed,
   loadSetsOf,
   planForSetIndex,
-  planNextLoad,
   repRangeFor,
 } from '@kinetic/core';
 import { type WorkoutSession } from '../../lib/training/types';
@@ -27,12 +29,13 @@ import { rawOf } from '../../lib/reactive-raw';
 export interface LoadPlanSlice {
   _pastSessionsSorted(this: SeancesPage): WorkoutSession[];
   _planTypeKey(this: SeancesPage): string;
+  _decisionFor(this: SeancesPage, exerciseId: string): ExerciseDecision | null;
   _planFor(this: SeancesPage, exerciseId: string): LoadPlan | null;
-  _planWith(
+  _decideWith(
     this: SeancesPage,
     exerciseId: string,
     opts: { target: ExerciseTarget | undefined; typeKey: string; now: number | string },
-  ): LoadPlan;
+  ): ExerciseDecision;
   openPreview(this: SeancesPage, templateId: string): void;
   closePreview(this: SeancesPage): void;
   previewTitle(this: SeancesPage): string;
@@ -94,12 +97,17 @@ export function loadPlanSlice(): LoadPlanSlice {
       return key === HISTORY_FREE ? '' : key;
     },
 
+    /** Charge du jour : celle de la décision unique du coach (_decisionFor). */
+    _planFor(exerciseId: string): LoadPlan | null {
+      return this._decisionFor(exerciseId)?.plan ?? null;
+    },
+
     /**
-     * Plan de charge de l'exercice (seule source du pré-remplissage, du coach et de la
-     * « Cible ») : séances terminées, fourchette du modèle ou de l'objectif du coach,
+     * Décision du coach pour l'exercice : charge ET alerte de stagnation ensemble (seule
+     * source du pré-remplissage, du coach et de la « Cible ») : séances terminées, fourchette du modèle ou de l'objectif du coach,
      * poids visé comme point de départ. Null : exercice chronométré.
      */
-    _planFor(exerciseId: string): LoadPlan | null {
+    _decisionFor(exerciseId: string): ExerciseDecision | null {
       if (!exerciseId || this.isTimed(exerciseId)) return null;
       const version = sessionsCacheVersion(this.sessions);
       const types = this._typeMap();
@@ -111,20 +119,20 @@ export function loadPlanSlice(): LoadPlanSlice {
       const entry = this.currentEntries.find((e) => e.exerciseId === exerciseId);
       const t = entry?.target;
       const cap = this.loadCaps[exerciseId];
-      const key = `${exerciseId}|${this.currentSession?.id}|${this.coachGoal}|${t?.reps}|${t?.rpe}|${t?.weightKg}|${cap}`;
+      const key = `${exerciseId}|${this.currentSession?.id}|${this.coachGoal}|${t?.reps}|${t?.rpe}|${t?.weightKg}|${cap}|${isPlateauDismissed(this.plateauDismissed, exerciseId, Date.now())}`;
       if (this._planCache.has(key)) return this._planCache.get(key) ?? null;
-      const plan = this._planWith(exerciseId, {
+      const decision = this._decideWith(exerciseId, {
         target: t,
         typeKey: this._planTypeKey(),
         // Reprise après une pause : mesurée au début de la séance en cours (stable).
         now: this.currentSession?.startedAt ?? Date.now(),
       });
-      this._planCache.set(key, plan);
-      return plan;
+      this._planCache.set(key, decision);
+      return decision;
     },
 
-    /** Plan de charge pour un objectif, un type de séance et un instant donnés. */
-    _planWith(exerciseId, opts): LoadPlan {
+    /** Décision pour un objectif, un type de séance et un instant donnés. */
+    _decideWith(exerciseId, opts): ExerciseDecision {
       const types = this._typeMap();
       const ex = this.exercises.find((e) => e.id === exerciseId);
       const t = opts.target;
@@ -146,7 +154,7 @@ export function loadPlanSlice(): LoadPlanSlice {
           : [];
       });
       const preset = COACH_GOALS[this.coachGoal as CoachGoal];
-      return planNextLoad({
+      const ctx = {
         lastSessions,
         range: repRangeFor(t?.reps, this.coachGoal as CoachGoal),
         targetRpe: t?.rpe ?? preset.targetRpe,
@@ -158,6 +166,9 @@ export function loadPlanSlice(): LoadPlanSlice {
         typeKey: opts.typeKey,
         now: opts.now,
         maxKg: this.loadCaps[exerciseId],
+      };
+      return decideExercise(ctx, {
+        plateauMuted: isPlateauDismissed(this.plateauDismissed, exerciseId, Date.now()),
       });
     },
 
@@ -193,7 +204,7 @@ export function loadPlanSlice(): LoadPlanSlice {
         if (this.isTimed(line.exerciseId)) {
           return { id: line.exerciseId, name, target: 'Chronométré', detail: '' };
         }
-        const plan = this._planWith(line.exerciseId, {
+        const { plan } = this._decideWith(line.exerciseId, {
           target: targetFromLine(line),
           typeKey,
           now,
@@ -282,6 +293,8 @@ export function loadPlanSlice(): LoadPlanSlice {
       const now = this._planNow(exerciseId);
       if (plan && now && now.weightKg !== plan.weightKg)
         details.push(`Série précédente du jour : on garde sa charge (${loc(now.weightKg)} kg).`);
+      const until = this.adaptChoice() === 'normal' && this._decisionFor(exerciseId)?.until;
+      if (until) details.push(until);
       return details;
     },
 

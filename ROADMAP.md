@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.99.4).
+> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.99.5).
 
 ## Livré de v9.28 à v9.37
 
@@ -246,6 +246,11 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
   installée (−0,5 Mo avant compression). Aucun changement à l'écran.
 - ✅ v9.99.4 : schémas des exercices. Les 132 exercices du catalogue ont un schéma (65 auparavant,
   dont plusieurs empruntés à un exercice voisin), avec la position de départ et celle d'arrivée.
+- ✅ v9.99.5 : un coach qui ne se contredit plus. Une seule décision par exercice
+  (`exercise-decision.domain`), la même dans Séances et Progression : ordre fixe (reprise, deux échecs,
+  montée, fatigue, stagnation), séances allégées ignorées, effort non noté jamais pris pour une
+  baisse, reps en recul détectées, stagnation remise à zéro après trois semaines d'arrêt.
+  Vérifié sur huit profils simulés, 40 tirages chacun.
 
 ## À venir
 

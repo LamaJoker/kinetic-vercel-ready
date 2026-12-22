@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.99.5',
+    date: '2026-12-22',
+    items: [
+      'Le coach ne se contredit plus : charge proposée et alerte de plateau viennent d’une seule décision, la même dans Séances et Progression.',
+      'Reps en recul deux séances de suite : il propose une séance plus légère, puis le retour à ta charge.',
+      'Même charge devenue plus facile : c’est compté comme un progrès. « Pourquoi ? » dit aussi ce qui ferait changer l’avis.',
+    ],
+  },
+  {
     version: '9.99.4',
     date: '2026-12-22',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "App installée sur Android ou iPhone : l'accueil te prévient quand une nouvelle version est disponible.",
       'Un bouton mène directement au bon fichier ; « Plus tard » le repousse de 3 jours.',
       'Le numéro de ta version est affiché en bas du Profil.',
-    ],
-  },
-  {
-    version: '9.99.0',
-    date: '2026-12-22',
-    items: [
-      'Accueil : la forme du jour se note une question à la fois, dans une carte deux fois plus petite.',
-      "Accueil : ta journée d'abord (séance, forme, routine, eau), puis ta semaine.",
-      'Progression : les courbes arrivent bien plus haut, les bilans sont à la fin.',
     ],
   },
 ];

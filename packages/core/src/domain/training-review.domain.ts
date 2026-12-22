@@ -22,11 +22,8 @@
  * Pur, déterministe (`now` passé en paramètre).
  */
 import { estimatedE1rmFromRpe } from './rpe-chart.domain.js';
-import {
-  planNextLoad,
-  type ProgressionContext,
-  type ProgressionSessionInput,
-} from './load-progression.domain.js';
+import { decideExercise } from './exercise-decision.domain.js';
+import type { ProgressionContext, ProgressionSessionInput } from './load-progression.domain.js';
 import { loadSetsOf } from './exercise-measure.domain.js';
 import { regionWeights } from './muscle-map.domain.js';
 import { VOLUME_GROUPS, type VolumeZone } from './weekly-volume.domain.js';
@@ -238,7 +235,7 @@ export function replayRecommendations(ex: ReplayExercise, now: number): ReplaySt
   list.forEach((s, i) => {
     const ms = Date.parse(s.startedAt);
     if (i === 0 || !(ms >= from && ms <= now) || s.lightened === true) return;
-    const plan = planNextLoad({
+    const { plan } = decideExercise({
       ...ex.ctx,
       lastSessions: list.slice(0, i),
       now: ms,

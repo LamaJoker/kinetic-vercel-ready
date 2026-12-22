@@ -60,6 +60,37 @@ describe('coachOutcomes', () => {
     expect(r.sansSeance).toBe(0);
   });
 
+  it('check-ins comme l’app les garde (jour → check-in) : forme du lendemain lue', () => {
+    const base = {
+      now: NOW,
+      history: [{ day: '2026-12-02', niveau: 'adaptation' }],
+      sessions: [...REF, s('2026-12-02', 90, 'alleger_10'), s('2026-12-05', 100)],
+    };
+    const c = { date: '2026-12-03', sleep: 'good', energy: 4, soreness: 'none' };
+    const stored = coachOutcomes({ ...base, checkIns: { '2026-12-03': c } });
+    expect(stored.suivis.formeLendemain).not.toBeNull();
+    expect(stored.suivis.formeLendemain).toBe(
+      coachOutcomes({ ...base, checkIns: [c] }).suivis.formeLendemain,
+    );
+  });
+
+  it('une séance allégée n’est ni une référence ni la « séance suivante »', () => {
+    const r = coachOutcomes({
+      now: NOW,
+      history: [{ day: '2026-12-02', niveau: 'adaptation' }],
+      sessions: [
+        ...REF,
+        { ...s('2026-11-30', 80), lightened: true },
+        { ...s('2026-12-01', 80), lightened: true },
+        s('2026-12-02', 90, 'alleger_10'),
+        { ...s('2026-12-04', 80), lightened: true },
+        s('2026-12-06', 100),
+      ],
+      checkIns: [],
+    });
+    expect(r.suivis).toMatchObject({ evaluees: 1, tenues: 1 });
+  });
+
   it('« même charge » compte comme non suivi ; conseil sans séance compté à part', () => {
     const history = [
       { day: '2026-12-02', niveau: 'adaptation' },
