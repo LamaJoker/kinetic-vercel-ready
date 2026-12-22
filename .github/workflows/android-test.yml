@@ -77,6 +77,16 @@ jobs:
         working-directory: apps/web
         run: pnpm exec cap sync android
 
+      # Android 9 à 11 : le transport de test (LocalTransport) ne sait envoyer qu'un drapeau de
+      # chiffrement factice, distinct du vrai. L'APK de test le demande à la place, pour vérifier
+      # ce que la règle copie. Le nom du vrai drapeau est vérifié par tests/unit/page-csp.test.ts.
+      - name: Fake encryption flag (Android 9 to 11)
+        if: matrix.api < 31
+        run: |
+          f=apps/web/android/app/src/main/res/xml-v28/backup_rules.xml
+          sed -i 's/"clientSideEncryption"/"fakeClientSideEncryption"/' $f
+          grep -q '"fakeClientSideEncryption"' $f
+
       # APK de débogage (jamais de clé de signature ici) : « debuggable », donc le
       # pilote peut lire et écrire le stockage interne de l'app par « adb shell run-as ».
       - name: Build debug APK
