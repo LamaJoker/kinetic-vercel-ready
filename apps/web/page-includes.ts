@@ -63,3 +63,43 @@ function expand(
       .join('\n');
   });
 }
+
+/**
+ * Compacte au build le HTML des pages, embarqué dans les chunks JS via `?raw`
+ * (cf. router.ts) : retire les commentaires et l'indentation. Environ 10 KiB
+ * gzip de moins au total. Sûr : les espaces entre balises sont réduits par le
+ * navigateur de toute façon, et le seul <pre> des pages est rempli par x-text.
+ */
+export function compactHtml(source: string): string {
+  // Retrait répété jusqu'à stabilité : un commentaire imbriqué ou reformé par
+  // un premier passage (« <!<!---->-- ») ne peut pas survivre.
+  let html = source;
+  let previous: string;
+  do {
+    previous = html;
+    html = html.replace(/<!--[\s\S]*?-->/g, '');
+  } while (html !== previous);
+  html = html.replace(/\n[ \t]+/g, '\n').replace(/\n{2,}/g, '\n');
+  // Sauts de ligne → espaces (−3 KiB gzip sur les gabarits : gzip retrouve mieux les
+  // classes répétées sur une seule ligne). Identique pour le navigateur, SAUF dans une
+  // valeur d'attribut (une expression Alpine sur plusieurs lignes peut compter sur le
+  // saut de ligne comme fin d'instruction), <pre> et <textarea> : laissés tels quels.
+  html = html.replace(/(<(pre|textarea)\b[\s\S]*?<\/\2>)|("[^"]*")|\n/g, (m, keep, _t, attr) =>
+    keep || attr ? m : ' ',
+  );
+  return html.replace(TAG_RE, tidyTag);
+}
+
+const ATTR = String.raw`[^\s"'=<>/]+(?:="[^"]*")?`;
+const TAG_RE = new RegExp(String.raw`<([a-z][\w-]*)((?:\s+${ATTR})+)\s*(/?)>`, 'gi');
+
+/**
+ * Balise réécrite sans espace inutile, `class` en premier : le même élément pour le
+ * navigateur, mais gzip retrouve mieux les débuts de balise répétés (~1 KiB de moins).
+ */
+function tidyTag(_tag: string, name: string, attributes: string, close: string): string {
+  const list = attributes.match(new RegExp(ATTR, 'g')) ?? [];
+  const isClass = (a: string) => a.startsWith('class=');
+  const sorted = [...list.filter(isClass), ...list.filter((a) => !isClass(a))];
+  return `<${[name, ...sorted].join(' ')}${close}>`;
+}

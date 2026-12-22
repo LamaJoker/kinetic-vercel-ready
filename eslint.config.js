@@ -121,7 +121,11 @@ export default [
   {
     // page-includes.ts, csp.ts : outils de build (Node) importés par vite.config.ts ; typé via les
     // tests (tsconfig.tests.json), qui l'importent.
-    files: ['**/*.config.{js,mjs,ts}', 'scripts/**/*.{js,mjs}', 'apps/web/{page-includes,csp}.ts'],
+    files: [
+      '**/*.config.{js,mjs,ts}',
+      'scripts/**/*.{js,mjs}',
+      'apps/web/{page-includes,page-groups,csp}.ts',
+    ],
     languageOptions: {
       globals: globals.node,
       parserOptions: { project: false },

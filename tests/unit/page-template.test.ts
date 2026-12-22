@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { pageTemplate } from '../../apps/web/src/lib/page-template';
-import { compactHtml, pageTemplateModule } from '../../apps/web/vite.config';
+import { compactHtml } from '../../apps/web/page-includes';
+import { pageTemplateModule } from '../../apps/web/vite.config';
 
 function response(body: string, status = 200, type = 'text/plain; charset=utf-8'): Response {
   return new Response(body, { status, headers: { 'Content-Type': type } });
@@ -33,7 +34,7 @@ describe('page-template : gabarits de pages en fichiers statiques', () => {
       .mockResolvedValueOnce(response('introuvable', 404))
       .mockResolvedValueOnce(response('<p>ok</p>'));
     vi.stubGlobal('fetch', fetchMock);
-    const load = pageTemplate('/static/assets/x.txt');
+    const load = pageTemplate('/static/assets/http-404.txt');
     await expect(load()).rejects.toThrow(/404/);
     await expect(load()).resolves.toBe('<p>ok</p>');
   });
@@ -46,7 +47,7 @@ describe('page-template : gabarits de pages en fichiers statiques', () => {
         .mockRejectedValueOnce(new TypeError('Failed to fetch'))
         .mockResolvedValueOnce(response('<p>ok</p>'));
       vi.stubGlobal('fetch', fetchMock);
-      const done = pageTemplate('/static/assets/x.txt')();
+      const done = pageTemplate('/static/assets/reseau.txt')();
       await vi.advanceTimersByTimeAsync(300);
       await expect(done).resolves.toBe('<p>ok</p>');
       expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -66,14 +67,14 @@ describe('page-template : gabarits de pages en fichiers statiques', () => {
   it('le module généré au build exporte le chargeur du fichier émis', () => {
     const code = pageTemplateModule('import.meta.ROLLUP_FILE_URL_ref1');
     expect(code).toMatch(/import \{ pageTemplate \} from ".*page-template\.ts";/);
-    expect(code).toContain('export default pageTemplate(import.meta.ROLLUP_FILE_URL_ref1);');
+    expect(code).toContain('export default pageTemplate(import.meta.ROLLUP_FILE_URL_ref1, 0);');
   });
 });
 
 describe('compactHtml', () => {
   it('commentaires retirés, retraits supprimés, sauts de ligne en espaces', () => {
     const src = '<div\n  class="a b"\n  x-show="on"\n>\n  <!-- note -->\n  <p>Repos</p>\n</div>\n';
-    expect(compactHtml(src)).toBe('<div class="a b" x-show="on" > <p>Repos</p> </div> ');
+    expect(compactHtml(src)).toBe('<div class="a b" x-show="on"> <p>Repos</p> </div> ');
   });
 
   it('expression Alpine sur plusieurs lignes, <pre> et <textarea> : sauts de ligne gardés', () => {

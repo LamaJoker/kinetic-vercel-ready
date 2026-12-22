@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.99.3',
+    date: '2026-12-22',
+    items: [
+      'App plus légère : un demi-mégaoctet de moins sur le téléphone.',
+      'Les pages secondaires (Outils, Progression, Corps, Récupération, Amis) se préparent plus vite en arrière-plan.',
+      "Rien ne change à l'écran : cette version fait de la place pour les prochaines nouveautés.",
+    ],
+  },
+  {
     version: '9.99.2',
     date: '2026-12-22',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "Séances : l'historique passe avant les courbes, et chaque ligne se lit en entier.",
       "Mobilité et historique nutrition plus courts : l'essentiel d'abord, le reste d'une touche.",
       'Des mots plus simples : « modèles » partout, « série » au lieu de « streak ».',
-    ],
-  },
-  {
-    version: '9.97.0',
-    date: '2026-12-22',
-    items: [
-      'Bilan du mois : deux fois plus court, dans un ordre logique, et le partage dès le premier écran.',
-      "Records : les 10 premiers d'abord, tous d'une touche. Récupération : la conclusion avant le détail.",
-      "« Retour » te ramène au même endroit, même si l'app s'est rechargée entre-temps.",
     ],
   },
 ];

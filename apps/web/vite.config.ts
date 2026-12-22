@@ -1,7 +1,8 @@
 import { defineConfig, transformWithEsbuild, type Plugin } from 'vite';
-import { basename, resolve } from 'path';
+import { basename, dirname, resolve } from 'path';
 import { readFileSync, readdirSync, writeFileSync } from 'fs';
-import { includedFiles, readPageHtml } from './page-includes';
+import { joinPages, pageFile } from './page-groups';
+import { compactHtml, includedFiles, readPageHtml } from './page-includes';
 import { pageCspPlugin } from './csp';
 
 /**
@@ -54,38 +55,13 @@ function injectSwVersion(): Plugin {
   };
 }
 
-/**
- * Compacte au build le HTML des pages, embarqué dans les chunks JS via `?raw`
- * (cf. router.ts) : retire les commentaires et l'indentation. Environ 10 KiB
- * gzip de moins au total. Sûr : les espaces entre balises sont réduits par le
- * navigateur de toute façon, et le seul <pre> des pages est rempli par x-text.
- */
-export function compactHtml(source: string): string {
-  // Retrait répété jusqu'à stabilité : un commentaire imbriqué ou reformé par
-  // un premier passage (« <!<!---->-- ») ne peut pas survivre.
-  let html = source;
-  let previous: string;
-  do {
-    previous = html;
-    html = html.replace(/<!--[\s\S]*?-->/g, '');
-  } while (html !== previous);
-  html = html.replace(/\n[ \t]+/g, '\n').replace(/\n{2,}/g, '\n');
-  // Sauts de ligne → espaces (−3 KiB gzip sur les gabarits : gzip retrouve mieux les
-  // classes répétées sur une seule ligne). Identique pour le navigateur, SAUF dans une
-  // valeur d'attribut (une expression Alpine sur plusieurs lignes peut compter sur le
-  // saut de ligne comme fin d'instruction), <pre> et <textarea> : laissés tels quels.
-  return html.replace(/(<(pre|textarea)\b[\s\S]*?<\/\2>)|("[^"]*")|\n/g, (m, keep, _t, attr) =>
-    keep || attr ? m : ' ',
-  );
-}
-
 /** Module qui télécharge un gabarit émis en fichier statique (voir ci-dessous). */
 const PAGE_TEMPLATE_LOADER = resolve(__dirname, 'src/lib/page-template.ts');
 
 /**
  * Gabarits des pages (`src/pages/*.html?raw`, cf. router.ts) : au build, chacun
- * est compacté puis émis en fichier statique `static/assets/<page>-<hash>.txt`
- * au lieu d'une chaîne dans un chunk JS. Le module JS ne contient plus que
+ * est compacté puis émis en fichier statique `static/assets/<page>-<hash>.txt` (pages
+ * secondaires : un fichier par groupe, page-groups.ts) au lieu d'une chaîne dans un chunk JS. Le module JS ne contient plus que
  * l'URL ; le texte est téléchargé à l'affichage (lib/page-template.ts) et mis en
  * cache par le service worker comme les autres fichiers de /static/.
  * Extension .txt (text/plain) et non .html : le service worker refuse de mettre
@@ -93,10 +69,10 @@ const PAGE_TEMPLATE_LOADER = resolve(__dirname, 'src/lib/page-template.ts');
  * (cleanUrls) redirigerait un .html.
  * Gain : ~70 KiB gzip de HTML sortis du JS (plus à analyser comme du code).
  */
-export function pageTemplateModule(fileUrlExpression: string): string {
+export function pageTemplateModule(fileUrlExpression: string, index = 0): string {
   return (
     `import { pageTemplate } from ${JSON.stringify(PAGE_TEMPLATE_LOADER)};\n` +
-    `export default pageTemplate(${fileUrlExpression});\n`
+    `export default pageTemplate(${fileUrlExpression}, ${index});\n`
   );
 }
 
@@ -110,13 +86,16 @@ function compactPageHtml(): Plugin {
       if (query !== 'raw' || !file || !/[\\/]src[\\/]pages[\\/][^\\/]+\.html$/.test(file)) {
         return null;
       }
-      for (const part of includedFiles(file)) this.addWatchFile(part);
+      const group = pageFile(basename(file, '.html'));
+      const files = group.pages.map((page) => resolve(dirname(file), `${page}.html`));
+      for (const f of files) for (const part of [f, ...includedFiles(f)]) this.addWatchFile(part);
+      // Chaque page d'un groupe émet le même contenu : Rollup n'écrit qu'un fichier.
       const ref = this.emitFile({
         type: 'asset',
-        name: basename(file).replace(/\.html$/, '.txt'),
-        source: compactHtml(readPageHtml(file)),
+        name: `${group.name}.txt`,
+        source: joinPages(files.map((f) => compactHtml(readPageHtml(f)))),
       });
-      return pageTemplateModule(`import.meta.ROLLUP_FILE_URL_${ref}`);
+      return pageTemplateModule(`import.meta.ROLLUP_FILE_URL_${ref}`, group.index);
     },
   };
 }

@@ -54,8 +54,9 @@ synchro, core) est mesurée, elle.
 ## Budget des bundles (`scripts/check-bundle-size.mjs`)
 
 Seuils (gzip) : JS initial ≤ 130 KiB (ce que paie chaque ouverture de l'app), total JS
-≤ 420 KiB (écrans chargés à la demande compris, plus `sw.js`), gabarits de pages
-(`.txt`) ≤ 120 KiB, CSS ≤ 30 KiB, tout `dist` ≤ 3 MiB. Le script affiche aussi les
+≤ 512 KiB (écrans chargés à la demande compris, plus `sw.js`), gabarits de pages
+(`.txt`) ≤ 127 KiB, CSS ≤ 30 KiB, tout `dist` ≤ 3 MiB (sans les copies de `index.html`,
+propres au site). Le script affiche aussi les
 10 plus gros fichiers JS : c'est par eux qu'il faut commencer quand un seuil approche.
 
 `pnpm size:why` va plus loin : il classe les **fichiers sources** par poids gzip estimé
@@ -186,3 +187,13 @@ d'écriture de `SyncedStorage` (synchro : à découper avec les scénarios de
 `hcToPayload`, `stallAdvice`, `constatsPerformance`, `recentRecords`,
 `templateProgress`, `parseOpenFoodFactsProduct`, `drawShareCard` et `week-plan.ts`
 (composant). Liste à jour : `npx eslint . --rule '{"complexity":["error",25]}'`.
+
+## Gabarits : pages groupées (v9.99.3)
+
+Les gabarits étaient pleins (126,7 / 127 KiB). Les pages secondaires sont émises par groupes
+(`apps/web/page-groups.ts`), un fichier par groupe : 111,6 KiB. Une nouvelle page secondaire se
+range dans un groupe (16 KiB au plus) ; les pages du démarrage restent seules.
+`tests/e2e/page-build.spec.ts` vérifie que chaque page livrée est la même que sa source.
+
+Examiné et écarté : dictionnaire commun de fragments (−3 KiB pour un téléchargement de plus au
+premier écran), retrait des classes CSS sans usage (−0,2 KiB, dont des règles du thème clair).

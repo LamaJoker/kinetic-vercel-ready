@@ -33,14 +33,15 @@
 
 import { readdirSync, statSync, readFileSync } from 'node:fs';
 import { gzipSync, brotliCompressSync } from 'node:zlib';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { entryCopies } from './native-prune.mjs';
 
 const DIST = join(process.cwd(), 'apps', 'web', 'dist');
 
 // Budgets en octets (raw / gzip / brotli)
 export const BUDGETS = {
-  // Tout dist (police, schémas SVG, gabarits…) : l'app est installée sur le téléphone,
+  // Tout dist (police, schémas SVG, gabarits…), sauf les copies de index.html propres au site : l'app est installée sur le téléphone,
   // relevé de 2 à 3 MiB ; la vitesse d'ouverture reste tenue par initialJsGzip.
   totalDist: 3 * 1024 * 1024,
   singleJsRaw: 350 * 1024, // 350 KiB par fichier JS
@@ -377,6 +378,8 @@ function main() {
   const files = walk(DIST);
   const initial = new Set(initialJsFiles(readFileSync(join(DIST, 'index.html'), 'utf8')));
   let totalSize = 0;
+  // Copies de index.html pour Vercel : absentes de l'app installée (native-prune.mjs).
+  const siteOnly = new Set(entryCopies(DIST));
   let totalJsGzip = 0;
   let contentJsGzip = 0;
   let initialJsGzip = 0;
@@ -390,7 +393,7 @@ function main() {
 
   for (const f of files) {
     const st = statSync(f);
-    totalSize += st.size;
+    if (!siteOnly.has(relative(DIST, f))) totalSize += st.size;
     const rel = f
       .replace(DIST + '\\', '')
       .replace(DIST + '/', '')
