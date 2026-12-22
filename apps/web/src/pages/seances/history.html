@@ -430,12 +430,14 @@
         </div>
       </section>
     </template>
-    <!-- Rendu progressif : approché, ce bouton affiche la suite (IntersectionObserver) -->
+    <!-- Rendu progressif : approché, ce bouton affiche la suite (IntersectionObserver).
+         :class et non x-show : Alpine affiche en différé mais masque aussitôt ; montré puis
+         masqué dans la même image, le bouton restait à l'écran sous une liste complète. -->
     <button
       id="seances-history-more"
       type="button"
-      class="k-link mx-auto flex"
-      x-show="historyHasMore()"
+      class="k-link mx-auto"
+      :class="historyHasMore() ? 'flex' : 'hidden'"
       @click="showMoreHistory()"
     >
       Séances plus anciennes
