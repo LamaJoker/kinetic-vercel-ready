@@ -14,7 +14,7 @@
  * RPC) ; carte « Fil des amis » sur l'accueil, masquée sans ami ou hors ligne.
  */
 import { isIgnorablePageError } from './support/demo';
-import { cutByVisit, visit } from './support/visit';
+import { cutByVisit, reload, visit } from './support/visit';
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { existsSync } from 'node:fs';
@@ -368,7 +368,7 @@ test.describe('Amis (connecté)', () => {
 
     // Bob passe à « Mes stats » (sur son appareil) : le serveur efface ses séances.
     be.setVisibility(BOB, 'stats');
-    await page.reload();
+    await reload(page);
     await expect(page.getByTestId('friends-ready')).toBeVisible();
     await expect(page.getByTestId('friends-feed').getByText('Push A')).toHaveCount(0);
     // Ses stats restent partagées (v9.37.0) : son record reste dans le fil, seul.
@@ -381,7 +381,7 @@ test.describe('Amis (connecté)', () => {
     ).toContainText('Partage ses stats');
     // Puis plus rien du tout : le fil est vide.
     be.setVisibility(BOB, 'none');
-    await page.reload();
+    await reload(page);
     await expect(page.getByTestId('friends-ready')).toBeVisible();
     await expect(page.getByText('Rien pour l’instant', { exact: true })).toBeVisible();
     await expect(page.locator('[data-feed-record]')).toHaveCount(0);
@@ -526,7 +526,7 @@ test.describe('Amis (connecté)', () => {
     await expect(items.nth(0).getByRole('button')).toHaveCount(0);
     await expect(items.nth(1).getByRole('button', { name: 'Envoyer un 💪' })).toBeVisible();
     // Recharger ne duplique rien.
-    await page.reload();
+    await reload(page);
     await expect(feed.getByText('Push A')).toBeVisible();
     await expect(items).toHaveCount(3);
     expect(errors).toEqual([]);
@@ -564,7 +564,7 @@ test.describe('Amis (connecté)', () => {
     await expect(page.locator('#ff-title')).toBeHidden();
     // Hors ligne (le serveur ne répond plus) : rien d'affiché, aucune erreur sur l'accueil.
     be.offline = true;
-    await page.reload();
+    await reload(page);
     await page.waitForTimeout(1_500);
     await expect(page.locator('[data-friends-card]')).toBeHidden();
     await expect(page.getByRole('alert')).toHaveCount(0);

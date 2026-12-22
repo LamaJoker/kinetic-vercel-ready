@@ -17,6 +17,16 @@ export async function visit(page: Page, url: string): Promise<void> {
   }
 }
 
+/** Rechargement demandé par un parcours : même coupure possible (synchro en vol). */
+export async function reload(page: Page): Promise<void> {
+  leaving.add(page);
+  try {
+    await page.reload();
+  } finally {
+    leaving.delete(page);
+  }
+}
+
 export function cutByVisit(page: Page, message: string): boolean {
   return leaving.has(page) && / due to access control checks/.test(message);
 }
