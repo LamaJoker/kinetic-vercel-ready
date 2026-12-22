@@ -129,6 +129,7 @@ export * from './domain/progress-report.domain.js';
 export * from './domain/challenges.domain.js';
 export * from './domain/recap.domain.js';
 export * from './domain/recap-story.domain.js';
+export * from './domain/session-wrap.domain.js';
 export * from './domain/interval-timer.domain.js';
 export * from './domain/gym-mode.domain.js';
 export * from './domain/text-size.domain.js';

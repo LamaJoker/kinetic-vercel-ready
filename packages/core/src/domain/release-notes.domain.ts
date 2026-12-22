@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.99.7',
+    date: '2026-12-22',
+    items: [
+      'Séance terminée : tu vois ce qui a progressé, exercice par exercice, et la charge que le coach prévoit la prochaine fois.',
+      'Séances s’ouvre sur ta séance du jour, avec le même conseil que l’accueil. Les autres façons de commencer sont juste en dessous.',
+      'iPhone : ajoute une fois la source Kinetic dans AltStore, et les nouvelles versions s’y proposent toutes seules. Bilan est aussi plus court, sans rien perdre.',
+    ],
+  },
+  {
     version: '9.99.6',
     date: '2026-12-22',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       'App allégée : 30 fichiers inutiles retirés de l’application installée.',
       'Moins de données au premier chargement : les écrans de l’app pèsent 12 % de moins.',
       "Rien ne change à l'écran : cette version fait de la place pour les prochaines nouveautés.",
-    ],
-  },
-  {
-    version: '9.99.2',
-    date: '2026-12-22',
-    items: [
-      'Après une réinstallation, Kinetic retrouve ta sauvegarde sur le téléphone et propose de la reprendre.',
-      "Données mieux protégées : l'app ne parle qu'aux serveurs prévus, et Google ne copie que tes sauvegardes, chiffrées.",
-      'Pages plus légères à ouvrir : chacune se chargeait deux fois. « Effacer les données » efface aussi les sauvegardes.',
     ],
   },
 ];

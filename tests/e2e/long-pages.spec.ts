@@ -138,8 +138,14 @@ test('Bilan et Records : longueur bornée, partage dès le premier écran', asyn
   await page.goto('/bilan');
   await expect(page.getByRole('button', { name: 'Partager en image' })).toBeInViewport();
   const slides = page.locator('.k-recap-slide:visible');
-  await expect.poll(() => slides.count()).toBeGreaterThan(8);
-  expect(await screens(page)).toBeLessThan(5.5); // 10,6 avant
+  await expect.poll(() => slides.count()).toBeGreaterThan(5);
+  // v9.99.7 : chiffres, régularité, favori et muscle regroupés ; rien de retiré.
+  const figures = page.getByRole('region', { name: 'En chiffres' });
+  for (const label of ['Séances', 'Durée', 'Tonnage', 'Plus longue série'])
+    await expect(figures.getByText(label, { exact: true })).toHaveCount(1);
+  await expect(page.getByText('Muscle le plus travaillé')).toHaveCount(1);
+  await expect(page.getByText(/Jour préféré/)).toHaveCount(1);
+  expect(await screens(page)).toBeLessThan(4.2); // 10,6 puis 5,5 avant
   // Chaque carte se révèle au défilement, jusqu'à la dernière.
   await slides.last().scrollIntoViewIfNeeded();
   await expect(slides.last()).toHaveClass(/is-in/);

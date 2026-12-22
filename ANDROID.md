@@ -74,7 +74,7 @@ adb install apps/web/android/app/build/outputs/apk/debug/app-debug.apk
    ```
 
 The version shown in the store comes from `apps/web/package.json` (`version`):
-`9.99.6` becomes `versionName 9.99.6` / `versionCode 99906`. Bump it before every
+`9.99.7` becomes `versionName 9.99.7` / `versionCode 99907`. Bump it before every
 upload — Play refuses a `versionCode` it has already seen. Each new version also needs its
 entry at the top of `RELEASE_NOTES` (`packages/core/src/domain/release-notes.domain.ts`):
 the app shows it once after the update, and a test fails without it.

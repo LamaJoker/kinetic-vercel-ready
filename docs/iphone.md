@@ -62,6 +62,18 @@ Avant chaque mise à jour, fais une sauvegarde : **Profil → Données → JSON*
 le fichier dans Fichiers ou iCloud Drive. Puis installe le nouveau `.ipa` de la même
 façon : il remplace l'ancien et garde tes données.
 
+### Recevoir les nouvelles versions dans AltStore
+
+À faire une seule fois : **AltStore → Sources → +**, colle cette adresse, puis **Add** :
+
+```
+https://github.com/LamaJoker/kinetic-vercel-ready/releases/latest/download/altstore.json
+```
+
+Les versions suivantes apparaissent ensuite dans **My Apps**, avec un bouton **Update** :
+plus besoin de télécharger le fichier `.ipa` à la main. Garde l'habitude de la sauvegarde
+avant de mettre à jour. C'est gratuit, et rien d'autre n'est transmis.
+
 Pour renouveler la signature avant les 7 jours : ouvre AltStore → **My Apps** →
 **Refresh All**, avec l'ordinateur allumé (AltServer ouvert) sur le même Wi-Fi.
 

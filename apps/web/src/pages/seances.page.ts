@@ -31,7 +31,9 @@ import {
   type HistoryGrouping,
   type SessionType,
   targetFromLine,
+  type DayDecision,
   type ExerciseDecision,
+  type SessionWrap,
   IN_TEMPLATES_LABEL,
   partitionByTemplates,
   templateExerciseIds,
@@ -99,6 +101,7 @@ import { measureTimerSlice } from './seances/measure-timer';
 import { pastSessionsSlice } from './seances/past-sessions';
 import { progressSlice } from './seances/progress';
 import { targetsSlice } from './seances/targets';
+import { todaySlice } from './seances/today';
 import { warmupSlice } from './seances/warmup';
 
 import {
@@ -175,6 +178,7 @@ export function seances() {
     ...pastSessionsSlice(),
     ...progressSlice(records),
     ...targetsSlice(),
+    ...todaySlice(),
     ...warmupSlice(),
     loading: false,
     exercises: [] as Exercise[],
@@ -612,6 +616,7 @@ export function seances() {
       }
       this._watchActiveSession();
       this._observeHistoryEnd();
+      void this._loadToday();
     },
 
     /**
@@ -644,6 +649,10 @@ export function seances() {
       this.$watch?.('activeExerciseId', persist);
       const sync = (): void => this._syncDraft();
       this.$watch?.('currentSession', sync);
+      // Séance abandonnée : la « Séance du jour » n'avait pas encore été lue.
+      this.$watch?.('currentSession', () => {
+        if (!this.currentSession && !this.todayRead) void this._loadToday();
+      });
       this.$watch?.('activeExerciseId', sync);
       // Coach transversal : lu quand une séance commence (puis à chaque séance enregistrée).
       const coach = (): void => void this._loadCoach();
@@ -1332,6 +1341,15 @@ export function seances() {
 
     // ─── Save ────────────────────────────────────────────────
 
+    // « Séance du jour » et résumé de fin de séance (méthodes : ./seances/today.ts)
+    todayId: '',
+    todayDay: null as DayDecision | null,
+    /** Lecture finie (ou en échec) : la place réservée au conseil peut se refermer. */
+    todayRead: false,
+    _todayRun: 0,
+    wrap: null as SessionWrap | null,
+    wrapAll: false,
+
     /** « Terminer » en cours d'enregistrement : un second appui est ignoré (QA-09). */
     savingSession: false,
 
@@ -1389,7 +1407,8 @@ export function seances() {
         this.stopRest();
         this.stopwatch = null; // le chronomètre s'arrête avec la séance
         this._persistActive(); // séance sauvegardée : plus rien à reprendre
-        this.justSavedSessionId = finalized.id; // carte « Séance terminée » (partage)
+        this.justSavedSessionId = finalized.id; // carte « Séance terminée » (résumé, partage)
+        void this._loadWrap(finalized);
         hapticSuccess(); // séance sauvegardée
 
         notify(

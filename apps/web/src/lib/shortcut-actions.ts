@@ -20,10 +20,8 @@ import { getDeps } from '../deps';
 import type { ShortcutAction } from './deep-link';
 import { waterShortcutMessage } from './shortcut-list';
 import { hapticLight, hapticSuccess } from './haptics';
-import { loadSessions, loadTemplates } from './training/storage';
-import { buildTrainingSnapshot } from './training/next-session';
 import { loadActiveSession } from './training/active-session';
-import { loadProgramWeek, templateForToday } from './program-week';
+import { todayTemplateId } from './today-session';
 import { notify } from './notify';
 
 type OpenRoute = (route: string) => void;
@@ -59,30 +57,11 @@ function revealWhenReady(selector: string, timeoutMs = 4000): void {
   );
 }
 
-/** Modèle de la séance du jour : programme suivi, sinon la séance proposée à l'accueil. */
-async function todayTemplateId(): Promise<string | null> {
-  const deps = await getDeps();
-  const [sessions, templates] = await Promise.all([
-    loadSessions(deps.storage),
-    loadTemplates(deps.storage),
-  ]);
-  try {
-    const week = await loadProgramWeek(deps.storage);
-    if (week?.plan.today) {
-      const t = templateForToday(week, templates);
-      if (t) return t.id;
-    }
-  } catch {
-    /* programme illisible : séance proposée par l'accueil */
-  }
-  return buildTrainingSnapshot(sessions, templates).next?.templateId ?? null;
-}
-
 async function startToday(open: OpenRoute): Promise<void> {
   const deps = await getDeps();
   // Une séance est déjà en cours : on la reprend, sans en démarrer une autre.
   if (!(await loadActiveSession(deps.storage))) {
-    const id = await todayTemplateId();
+    const id = await todayTemplateId(deps.storage);
     if (id) {
       try {
         sessionStorage.setItem(STORAGE_KEYS.PROGRAM_AUTO_TEMPLATE, id);

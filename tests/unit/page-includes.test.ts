@@ -50,7 +50,7 @@ describe('seances.html découpé', () => {
   const pages = readdirSync(PAGES_DIR).filter((f) => f.endsWith('.html'));
   const parts = readdirSync(resolve(PAGES_DIR, 'seances')).filter((f) => f.endsWith('.html'));
 
-  it('six blocs, chacun inclus une seule fois, aucun orphelin', () => {
+  it('sept blocs, chacun inclus une seule fois, aucun orphelin', () => {
     expect(parts.sort()).toEqual(
       [
         'exercises.html',
@@ -58,6 +58,7 @@ describe('seances.html découpé', () => {
         'history.html',
         'modals.html',
         'progress.html',
+        'today.html', // séance du jour (v9.99.7)
         'training-links.html',
       ].sort(),
     );

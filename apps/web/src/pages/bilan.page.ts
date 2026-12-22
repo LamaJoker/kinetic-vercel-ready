@@ -301,9 +301,6 @@ export function bilan() {
     get tonnageUnit(): string {
       return recapTonnageParts(this.recap?.tonnageKg ?? 0).unit;
     },
-    get tonnageEmoji(): string {
-      return this.recap?.tonnageCompare?.emoji ?? '🏋️';
-    },
     get tonnageCompareText(): string {
       const c = this.recap?.tonnageCompare;
       return c ? `Soit ${c.text}.` : 'Charges soulevées sur toutes tes séries de travail.';

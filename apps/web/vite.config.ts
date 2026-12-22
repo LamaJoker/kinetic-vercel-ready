@@ -473,6 +473,8 @@ export const LAZY_CORE_COMPANIONS: Record<string, string> = {
   'domain/load-progression.domain': 'domain/exercise-target.domain',
   // décision unique du coach par exercice (charge ou alerte) — avec l'alerte de stagnation
   'domain/exercise-decision.domain': 'domain/plateau.domain',
+  // résumé de fin de séance (Séances) — avec la décision par exercice
+  'domain/session-wrap.domain': 'domain/plateau.domain',
   // tests d'amplitude suivis, programmes sur plusieurs semaines, minutes par muscle
   'domain/mobility-tests.domain': 'domain/mobility.domain',
   'domain/mobility-review.domain': 'domain/mobility.domain', // relectures professionnelles

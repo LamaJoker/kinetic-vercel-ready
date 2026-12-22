@@ -236,11 +236,17 @@ jobs:
           fi
           zip -qry kinetic-v${{ steps.version.outputs.version }}.ipa Payload
           ls -la kinetic-v${{ steps.version.outputs.version }}.ipa
+          # Source AltStore : décrit exactement cette IPA (autorisations lues dans l'app).
+          plutil -convert json -o Info.json "$app/Info.plist"
+          node scripts/altstore-source.mjs Info.json \
+            kinetic-v${{ steps.version.outputs.version }}.ipa altstore.json
 
       - uses: actions/upload-artifact@v7
         with:
           name: ios
-          path: kinetic-v${{ steps.version.outputs.version }}.ipa
+          path: |
+            kinetic-v${{ steps.version.outputs.version }}.ipa
+            altstore.json
           retention-days: 30
 
       # IPA d'ESSAI Apple Santé « kinetic-health-test.ipa », construite EN PLUS : plugin
@@ -370,7 +376,9 @@ jobs:
             Avant de mettre à jour, fais une sauvegarde JSON depuis le Profil.
 
             **iPhone :** installe `kinetic-v${{ needs.android.outputs.version }}.ipa` avec SideStore ou
-            AltStore et ton compte Apple (gratuit). Mode d'emploi : `docs/iphone.md` dans le dépôt.
+            AltStore et ton compte Apple (gratuit). Dans AltStore, ajoute une fois la source
+            `https://github.com/LamaJoker/kinetic-vercel-ready/releases/latest/download/altstore.json` :
+            les versions suivantes s'y proposent toutes seules. Mode d'emploi : `docs/iphone.md` dans le dépôt.
 
             **Apple Santé (iPhone) :** passe par l'app Raccourcis (raccourcis « Kinetic Santé » et
             « Kinetic Pesée »), avec l'IPA normale et un compte Apple gratuit. Guide : `docs/iphone.md`.
