@@ -223,6 +223,9 @@ export function screenKey(search: string): string {
 let lastScreen: { key: string; idx: number } | null = null;
 /** « Lancer » touché : le lecteur démarre seul à l'ouverture (son débloqué par ce toucher). */
 let autoStart = false;
+/** Tests d'amplitude montrés d'abord ; le reste sur demande, gardé au retour d'un test. */
+const FIRST_ROM_TESTS = 3;
+let romExpanded = false;
 /** Écran (page) qui détient le contexte audio : lui seul le ferme en partant. */
 let audioOwner: number | null = null;
 let instances = 0;
@@ -428,6 +431,7 @@ export function mobilityPage() {
     warmup: null as Record<MobilityVersion, WarmupSuggestion> | null,
     hasActiveSession: false,
     romEntries: [] as RomTestEntry[],
+    romAll: romExpanded,
     test: null as RomTest | null,
     form: { date: '', left: '', right: '', value: '', note: '' } as RomForm,
     formError: '',
@@ -1056,10 +1060,31 @@ export function mobilityPage() {
           name: t.name,
           href: `/mobilite?test=${t.id}`,
           meta: last ? `${romEntryText(last, t)} · ${shortDate(last.date)}` : 'Pas encore fait',
+          done: last !== undefined,
           due: due.due,
           work: work === true,
         };
       });
+    },
+
+    /** Ce qui demande une action d'abord, puis les tests déjà mesurés, puis les autres. */
+    romShown() {
+      const rank = (r: { work: boolean; due: boolean; done: boolean }): number =>
+        r.done ? (r.work || r.due ? 0 : 1) : 2;
+      const rows = this.romRows().sort((a, b) => rank(a) - rank(b));
+      return this.romAll ? rows : rows.slice(0, FIRST_ROM_TESTS);
+    },
+
+    romHidden(): number {
+      return this.romAll ? 0 : ROM_TESTS.length - FIRST_ROM_TESTS;
+    },
+
+    romMoreLabel(): string {
+      return `Voir les ${ROM_TESTS.length} tests`;
+    },
+
+    showAllRom(): void {
+      romExpanded = this.romAll = true;
     },
 
     romNote(): string {

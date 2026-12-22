@@ -984,6 +984,16 @@ describe('page Mobilité : séance, tests d’amplitude, programmes', () => {
     expect(list.romRows()).toHaveLength(8);
     expect(list.romRows().find((r) => r.id === 'toe-touch')!.meta).toBe('Pas encore fait');
 
+    // Trois d'abord, ce qui demande une action en tête ; tous à la demande, gardé au retour.
+    expect(list.romShown()).toHaveLength(3);
+    expect(list.romShown()[0]!.id).toBe('knee-to-wall');
+    expect(list.romHidden()).toBe(5);
+    expect(list.romMoreLabel()).toBe('Voir les 8 tests');
+    list.showAllRom();
+    expect(list.romShown()).toHaveLength(8);
+    expect(list.romHidden()).toBe(0);
+    expect((await page('')).romShown()).toHaveLength(8);
+
     const p = await page('?test=knee-to-wall');
     expect(screenKey('?test=knee-to-wall')).toBe('test:knee-to-wall');
     expect(p.view).toBe('test');

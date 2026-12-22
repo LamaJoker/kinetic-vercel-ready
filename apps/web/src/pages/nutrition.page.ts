@@ -510,7 +510,7 @@ export function nutrition() {
 
     /** Sous l'anneau : « consommé », ou « prévu » pour un jour à venir. */
     get consumedLabel(): string {
-      return this.isPlanned ? 'prévu' : 'consommé';
+      return this.isPlanned ? 'Prévu' : 'Consommé';
     },
 
     /** « Copier le repas d'hier » (aujourd'hui), sinon « de la veille » du jour affiché. */

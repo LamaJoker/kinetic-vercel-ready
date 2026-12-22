@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.98.0',
+    date: '2026-12-22',
+    items: [
+      "Séances : l'historique passe avant les courbes, et chaque ligne se lit en entier.",
+      "Mobilité et historique nutrition plus courts : l'essentiel d'abord, le reste d'une touche.",
+      'Des mots plus simples : « modèles » partout, « série » au lieu de « streak ».',
+    ],
+  },
+  {
     version: '9.97.0',
     date: '2026-12-22',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       'Eau : ajouter un verre garde toujours les jours précédents, même si le téléphone a mal lu tes données.',
       'Programmes : saisir un 1RM garde toujours les autres.',
       'Objectifs de la semaine : tes réglages ne reviennent plus seuls à 3 séances après une lecture ratée.',
-    ],
-  },
-  {
-    version: '9.93.0',
-    date: '2026-12-22',
-    items: [
-      "Tes données sont mieux protégées : si le téléphone tarde à les lire, une saisie s'ajoute à ton historique sans jamais le remplacer.",
-      "Nutrition : un réglage ou un favori touché dès l'ouverture de la page est bien gardé.",
-      "Un champ touché dès l'ouverture d'une page garde le clavier ouvert : ce que tu tapes n'est plus perdu.",
     ],
   },
 ];

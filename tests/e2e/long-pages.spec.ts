@@ -55,6 +55,29 @@ test('Récupération et Mobilité : la date est alignée sur le titre', async ({
   }
 });
 
+test('Séances : l’historique avant les courbes, sans répéter le nom du modèle', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/onboarding');
+  await clickDemoAndWaitForReload(page);
+  await page.goto('/seances');
+  const y = async (name: string | RegExp) =>
+    (await page.getByRole('heading', { name, level: 2 }).boundingBox())!.y;
+  const row = page.locator('[id^="history-"]').first();
+  await expect(row).toBeVisible();
+  expect(await y('Historique')).toBeLessThan(await y(/^Progression/));
+  expect(await y(/^Progression/)).toBeLessThan(await y('Objectif'));
+  // Nom et modèle identiques : une seule fois, la durée se lit en entier.
+  const name = (await row.locator('p').first().innerText()).trim();
+  await expect(row.getByText(name, { exact: true }).filter({ visible: true })).toHaveCount(1);
+  const cut = await row
+    .locator('p')
+    .nth(1)
+    .evaluate((el) => el.scrollWidth > el.clientWidth);
+  expect(cut).toBe(false);
+});
+
 test('Bilan et Records : longueur bornée, partage dès le premier écran', async ({ page }) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 390, height: 844 });

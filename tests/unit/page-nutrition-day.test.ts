@@ -157,7 +157,7 @@ describe('navigation entre les jours', () => {
     expect(p.isPlanned).toBe(true);
     expect(p.dayTitle).toBe('Demain');
     expect(p.journalTitle).toBe('Repas prévus');
-    expect(p.consumedLabel).toBe('prévu');
+    expect(p.consumedLabel).toBe('Prévu');
     expect(p.dayAnnounce).toBe('Demain, repas prévus');
     expect(p.dayBannerTitle).toBe('Repas prévus de demain');
   });
@@ -166,7 +166,7 @@ describe('navigation entre les jours', () => {
     const p = await openPage(`?date=${BEFORE}`);
     expect(p.shownDay).toBe(BEFORE);
     expect(p.journalTitle).toBe('Journal du lun. 30 nov.');
-    expect(p.consumedLabel).toBe('consommé');
+    expect(p.consumedLabel).toBe('Consommé');
   });
 
   it('lien ?date= : ouvert tel quel, ramené dans les bornes, invalide → aujourd’hui', async () => {

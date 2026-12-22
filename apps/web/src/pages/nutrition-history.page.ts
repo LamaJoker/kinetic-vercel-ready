@@ -47,7 +47,7 @@ import { smoothPath } from '../lib/smooth-path';
 import type { ScrubData } from '../lib/chart-scrub';
 
 /** Jours affichés avant « Tout afficher ». */
-export const HISTORY_DAYS_LIMIT = 14;
+export const HISTORY_DAYS_LIMIT = 7;
 
 const LOG_PREFIX = STORAGE_KEYS.NUTRITION_LOG('');
 

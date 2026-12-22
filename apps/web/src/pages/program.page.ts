@@ -1,4 +1,5 @@
-﻿import { STORAGE_KEYS, PRESET_SPLITS, splitRankForGoal } from '@kinetic/core';
+﻿import { plural } from '../lib/plural';
+import { STORAGE_KEYS, PRESET_SPLITS, splitRankForGoal } from '@kinetic/core';
 import { getDeps } from '../deps';
 import { navigate } from '../router';
 import { loadWeekPlan } from '../lib/lazy-component';
@@ -331,9 +332,9 @@ export function program() {
           await deps.storage.set(STORAGE_KEYS.TRAINING_TEMPLATES, merged);
           this.generatedCount = newTemplates.length;
           await deps.storage.set(STORAGE_KEYS.PROGRAM_GENERATED_COUNT, this.generatedCount);
-          notify('success', newTemplates.length + ' templates créés ✓');
+          notify('success', plural(newTemplates.length, 'modèle créé', 'modèles créés') + ' ✓');
         } else {
-          notify('info', 'Templates déjà existants pour ce programme');
+          notify('info', 'Les modèles de ce programme existent déjà');
         }
       } catch (err) {
         console.error('[program] generateTemplates failed:', err);

@@ -298,19 +298,19 @@
     </button>
   </div>
 
-  <!-- Génération auto de templates -->
+  <!-- Modèles créés depuis le programme -->
   <div x-show="activeProgram" class="k-card mb-8">
     <div class="flex items-start justify-between gap-3">
       <div class="min-w-0">
-        <h2 class="k-card-title">Templates auto</h2>
+        <h2 class="k-card-title">Modèles du programme</h2>
         <p class="text-xs text-gray-500 mt-1">
-          Crée un template de séance pour chaque jour d'entraînement.
+          Un modèle de séance pour chaque jour d'entraînement, à retrouver dans Séances.
         </p>
       </div>
       <span
         x-show="generatedCount > 0"
         class="k-badge text-kinetic-teal flex-shrink-0"
-        x-text="generatedCount + ' générés'"
+        x-text="$plural(generatedCount, 'créé')"
       ></span>
     </div>
     <button type="button" @click="generateTemplates()" :disabled="generating" class="k-btn-2 mt-4">
@@ -326,8 +326,8 @@
       >
         <path d="M12 3a9 9 0 1 0 9 9" />
       </svg>
-      <span x-show="!generating">Générer les templates</span>
-      <span x-show="generating">Génération en cours…</span>
+      <span x-show="!generating">Créer les modèles</span>
+      <span x-show="generating">Création en cours…</span>
     </button>
   </div>
 

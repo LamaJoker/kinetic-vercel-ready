@@ -148,16 +148,26 @@
                   </span>
                   <div class="min-w-0 flex-1">
                     <p class="text-base font-semibold text-white truncate" x-text="s.name"></p>
-                    <p class="mt-0.5 truncate text-xs text-gray-500">
+                    <p class="mt-0.5 text-xs text-gray-500">
+                      <!-- Le modèle, seulement s'il apprend autre chose que le nom -->
                       <span
+                        x-show="sessionTypeLabel(s) !== s.name"
                         class="mr-1 rounded-full bg-kinetic-neon/15 px-1.5 py-px font-semibold text-kinetic-neon"
                         x-text="sessionTypeLabel(s)"
                       ></span>
                       <span x-text="$plural(s.entries.length, 'exercice')"></span>
-                      <span x-show="s.durationMin" class="mx-1">·</span>
-                      <span x-show="s.durationMin" x-text="$num.loc(s.durationMin + ' min')"></span>
-                      <span x-show="sessionKcal(s)" class="mx-1">·</span>
-                      <span x-show="sessionKcal(s)" x-text="sessionKcal(s)"></span>
+                      <span x-show="s.durationMin">·</span>
+                      <span
+                        x-show="s.durationMin"
+                        class="whitespace-nowrap"
+                        x-text="$num.loc(s.durationMin + ' min')"
+                      ></span>
+                      <span x-show="sessionKcal(s)">·</span>
+                      <span
+                        x-show="sessionKcal(s)"
+                        class="whitespace-nowrap"
+                        x-text="sessionKcal(s)"
+                      ></span>
                     </p>
                   </div>
                   <!-- Tonnage en grand chiffre -->

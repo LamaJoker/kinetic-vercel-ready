@@ -239,7 +239,7 @@ describe('jours', () => {
     for (let i = 0; i < 20; i++) logDay(shiftDay(TODAY, -i), 2000 + i);
     const s = await loaded();
     expect(s.dayRows).toHaveLength(HISTORY_DAYS_LIMIT);
-    expect(s.hiddenDays).toBe(6);
+    expect(s.hiddenDays).toBe(20 - HISTORY_DAYS_LIMIT);
     expect(s.showAllLabel).toBe('Tout afficher (20)');
     s.showAll = true;
     expect(s.dayRows).toHaveLength(20);

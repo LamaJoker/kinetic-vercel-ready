@@ -183,7 +183,7 @@
     <!-- Tests d'amplitude : dernière valeur, écart, date, « à refaire » au-delà de 28 j -->
     <h2 class="k-section mb-2.5">Mes tests d’amplitude</h2>
     <div class="k-list mb-2">
-      <template x-for="t in romRows()" :key="t.id">
+      <template x-for="t in romShown()" :key="t.id">
         <a :href="t.href" class="k-row">
           <span class="min-w-0 flex-1">
             <span class="block text-base text-white" x-text="t.name"></span>
@@ -194,6 +194,13 @@
         </a>
       </template>
     </div>
+    <button
+      type="button"
+      x-show="romHidden() > 0"
+      class="k-btn-2 mb-2"
+      @click="showAllRom()"
+      x-text="romMoreLabel()"
+    ></button>
     <p class="mb-6 px-1 text-xs text-gray-500 leading-snug" x-text="romNote()"></p>
 
     <h2 x-show="hasHistory()" class="k-section mb-2.5">Dernières routines</h2>
