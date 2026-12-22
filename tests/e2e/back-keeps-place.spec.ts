@@ -53,6 +53,8 @@ test('Séances mène à tout l’entraînement, onglet toujours allumé', async 
     ['Progression', '/progression'],
     ['Records', '/records'],
     ['Outils de calcul', '/outils'],
+    ['Chargement de barre', '/plates'],
+    ['Minuteurs HIIT', '/minuteurs'],
   ] as const) {
     await links.getByRole('link', { name }).click();
     await expect(page).toHaveURL(`${BASE}${path}`);

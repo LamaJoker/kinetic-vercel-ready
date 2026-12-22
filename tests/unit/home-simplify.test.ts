@@ -177,21 +177,25 @@ describe('gabarit de l’accueil', () => {
     expect(html).toMatch(/x-show="!weekPlanReady"[\s\S]{0,120}Jours entraînés cette semaine/);
   });
 
-  it('raccourcis : une seule carte de 8 pastilles, aucune fonctionnalité retirée', () => {
+  it('raccourcis : 4 pastilles sur l’accueil, le reste de l’entraînement dans Séances', () => {
     const nav = html.slice(html.indexOf('data-home-shortcuts'), html.indexOf('</nav>'));
     const hrefs = [...nav.matchAll(/<a href="([^"]+)" class="k-tile k-tile-mini/g)].map(
       (m) => m[1],
     );
-    expect(hrefs).toEqual([
+    expect(hrefs).toEqual(['/progression', '/records', '/mobilite', '/achievements']);
+    const training = read('apps/web/src/pages/seances/training-links.html');
+    for (const href of [
+      '/programs',
       '/progression',
       '/records',
-      '/mobilite',
-      '/plates',
       '/outils',
-      '/achievements',
+      '/plates',
       '/minuteurs',
-      '/explorer',
-    ]);
+    ]) {
+      expect(training).toContain(`<a href="${href}" class="k-tile k-tile-mini`);
+    }
+    // « Tout Kinetic » : bouton en haut de l'accueil.
+    expect(html).toContain('href="/explorer"');
     expect(html).not.toContain('class="k-card k-tile');
     expect(read('apps/web/src/styles/finitions.css')).toContain('.k-tile-mini');
   });

@@ -80,13 +80,13 @@ test.describe('Accueil et Profil allégés', () => {
     await week.getByRole('button', { name: 'Fermer' }).click();
     await expect(page.locator('#f-dashboard-1')).toBeHidden();
 
-    // Raccourcis : une carte, 8 pastilles, chacune mène à sa page.
+    // Raccourcis : une carte, 4 pastilles, chacune mène à sa page.
     const shortcuts = page.getByRole('navigation', { name: 'Raccourcis' });
-    await expect(shortcuts.locator('a')).toHaveCount(8);
+    await expect(shortcuts.locator('a')).toHaveCount(4);
     await expectNoSeriousAxe(page, '[data-home-week]');
     await expectNoSeriousAxe(page, '[data-home-shortcuts]');
-    await shortcuts.getByRole('link', { name: 'Minuteurs HIIT' }).click();
-    await expect(page).toHaveURL(/\/minuteurs$/);
+    await shortcuts.getByRole('link', { name: 'Records' }).click();
+    await expect(page).toHaveURL(/\/records$/);
     expect(errors).toEqual([]);
   });
 

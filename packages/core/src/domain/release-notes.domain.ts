@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.89.0',
+    date: '2026-12-21',
+    items: [
+      'Accueil : quatre raccourcis au lieu de huit. Le bouton en haut de la page ouvre toujours la liste de toutes les fonctionnalités.',
+      'Séances : programmes, progression, records, outils, chargement de barre et minuteurs sont réunis au même endroit.',
+      "Séances : tes courbes par exercice passent au-dessus de l'historique, plus besoin de tout faire défiler pour les voir.",
+    ],
+  },
+  {
     version: '9.88.0',
     date: '2026-12-21',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "Le bouton qui lance la recherche d'un code-barres s'annonce « Chercher ce code-barres » : un lecteur d'écran ne le confond plus avec l'onglet Chercher.",
       'Huit tests instables ont été corrigés à la source, dont plusieurs parcours vérifiés avec le moteur de Safari (iPhone).',
       "La synchronisation entre deux téléphones est vérifiée aussi quand la synchro automatique récupère une séance plus tôt que prévu : rien n'est perdu.",
-    ],
-  },
-  {
-    version: '9.84.0',
-    date: '2026-12-21',
-    items: [
-      "Les champs de saisie portent désormais un nom : le navigateur peut mieux proposer la saisie automatique et les lecteurs d'écran s'y retrouvent.",
-      "Chrome ne signale plus aucune alerte sur les pages de l'application, et un contrôle automatique sur onze pages empêche d'en réintroduire.",
-      "En pause, le décompte de la routine mobilité et du minuteur se fige à la seconde près, au lieu de bouger encore d'une seconde.",
     ],
   },
 ];

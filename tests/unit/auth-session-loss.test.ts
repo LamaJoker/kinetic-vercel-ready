@@ -86,14 +86,20 @@ async function fakeFetch(url: string | URL | Request): Promise<Response> {
   return json({}, 404);
 }
 
+let clientEpoch = 0;
+
 async function newClient() {
   const { createClient } = await import('@supabase/supabase-js');
+  // Un client d'un test précédent peut réessayer en retard (délai croissant d'auth-js) : il
+  // ne doit ni écrire dans la session du test en cours, ni compter dans ses requêtes.
+  const mine = ++clientEpoch;
+  const live = (): boolean => mine === clientEpoch;
   return createClient('https://kinetic-test.supabase.co', 'eyJ' + 'x'.repeat(40), {
     auth: {
       storage: {
-        getItem: (k: string) => h.mem.get(k) ?? null,
-        setItem: (k: string, v: string) => void h.mem.set(k, v),
-        removeItem: (k: string) => void h.mem.delete(k),
+        getItem: (k: string) => (live() ? (h.mem.get(k) ?? null) : null),
+        setItem: (k: string, v: string) => void (live() && h.mem.set(k, v)),
+        removeItem: (k: string) => void (live() && h.mem.delete(k)),
       },
       storageKey: h.KEY,
       persistSession: true,
@@ -101,7 +107,10 @@ async function newClient() {
       detectSessionInUrl: false,
       flowType: 'pkce',
     },
-    global: { fetch: fakeFetch as typeof fetch },
+    global: {
+      fetch: ((url: string) =>
+        live() ? fakeFetch(url) : new Promise<Response>(() => undefined)) as typeof fetch,
+    },
   });
 }
 
@@ -173,6 +182,7 @@ const deviceStore = {
 };
 
 beforeEach(async () => {
+  clientEpoch++;
   h.mem.clear();
   device.clear();
   h.calls.refresh = 0;

@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.88.0).
+> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.89.0).
 
 ## Livré de v9.28 à v9.37
 
@@ -228,6 +228,7 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
 - ✅ **v9.86.0 — Retour, capteur et publication** : le retour (Android, navigateur) ferme la feuille, le menu ou la visite ouverts au lieu de quitter la page ; mesure d'angle rétablie sur le site (Permissions-Policy) ; une version n'est publiée que si la CI du commit est verte.
   **v9.87.0** : navigation remise en ordre, sans changer le style : « Retour » rouvre la page à la hauteur où on l'avait laissée, chaque page appartient à un onglet qui reste allumé, et Séances mène à Programmes, Progression, Records et Outils.
   **v9.88.0** : Profil rangé en trois vues, Moi, Réglages et Données, au lieu d'une page de près de cinq écrans.
+  **v9.89.0** : accueil sans doublons (quatre raccourcis) et onglet Séances complet : programmes, progression, records, outils, chargement et minuteurs au même endroit, courbes au-dessus de l'historique.
 
 ## À venir
 

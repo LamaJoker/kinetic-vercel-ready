@@ -91,7 +91,7 @@ export const APP_MAP: readonly AppSection[] = [
         title: 'Minuteurs',
         hint: 'EMOM, AMRAP, Tabata, intervalles',
         href: '/minuteurs',
-        where: 'Accueil',
+        where: 'Séances › Minuteurs',
         keywords: ['minuteur', 'chrono', 'hiit', 'tabata', 'emom', 'amrap', 'cardio', 'timer'],
       },
       {
@@ -99,7 +99,7 @@ export const APP_MAP: readonly AppSection[] = [
         title: 'Chargement de barre',
         hint: 'Quels disques mettre de chaque côté',
         href: '/plates',
-        where: 'Accueil',
+        where: 'Séances › Chargement',
         keywords: ['disque', 'barre', 'charge', 'plaque'],
       },
       {
