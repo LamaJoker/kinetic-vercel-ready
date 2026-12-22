@@ -39,6 +39,11 @@ import { notify } from '../lib/notify';
 
 const RECENT_DAYS = 7;
 
+/** Records e1RM affichés d'abord ; tous à la demande. */
+const FIRST_RECORDS = 10;
+/** « Voir les N records » : gardé le temps de la visite (« Retour » retrouve sa place). */
+let expanded = false;
+
 const byExerciseId = (r: { exerciseId: string }): string => r.exerciseId;
 
 /** Filtre « Mes modèles / Tous » mémorisé sur l'appareil (localStorage, non synchronisé). */
@@ -189,7 +194,33 @@ export function records() {
 
     /** « Tous les records » : exercices de mes modèles en tête (ou seuls), dans l'ordre du tri. */
     get recordSections(): ExerciseSection<DisplayRecord>[] {
+      let left = this._limited ? FIRST_RECORDS : Infinity;
+      return this._allSections
+        .map((sec) => {
+          const items = sec.items.slice(0, left);
+          left -= items.length;
+          return { ...sec, items };
+        })
+        .filter((sec) => sec.items.length > 0);
+    },
+
+    get _allSections(): ExerciseSection<DisplayRecord>[] {
       return templateSections(this.sortedRecords, this.templateIds, byExerciseId, this.scope);
+    },
+
+    /** « Tous » choisi face à « Mes modèles » : tout est montré, « Autres exercices » compris. */
+    get _limited(): boolean {
+      return !this.showingAll && !(this.scopeAvailable && this.scope === 'all');
+    },
+    showingAll: expanded,
+    showAll(): void {
+      expanded = true;
+      this.showingAll = true;
+    },
+    /** « Voir les 20 records » ; vide : tout est déjà affiché. */
+    get showAllLabel(): string {
+      const total = this._allSections.reduce((n, sec) => n + sec.items.length, 0);
+      return this._limited && total > FIRST_RECORDS ? `Voir les ${total} records` : '';
     },
 
     /** « Durée et distance » : même filtre, mêmes groupes. */

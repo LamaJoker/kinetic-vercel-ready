@@ -101,7 +101,7 @@ function observeSlides(root: HTMLElement): IntersectionObserver | null {
         io.unobserve(e.target);
       }
     },
-    { threshold: 0.25 },
+    { threshold: 0.1 },
   );
   root.querySelectorAll('.k-recap-slide:not(.is-in)').forEach((el) => io.observe(el));
   return io;
@@ -449,8 +449,8 @@ export function bilan() {
     get formDetail(): string {
       const f = this.recap?.form;
       if (!f) return '';
-      const level = f.level === 'good' ? 'en forme' : f.level === 'ok' ? 'correcte' : 'basse';
-      return `Forme moyenne ${level}, sur ${f.count} ${plural(f.count, 'check-in', 'check-ins')} du matin.`;
+      const level = f.level === 'good' ? 'bonne' : f.level === 'ok' ? 'correcte' : 'basse';
+      return `Forme ${level} en moyenne, sur ${f.count} ${plural(f.count, 'check-in', 'check-ins')} du matin.`;
     },
 
     // Objectifs

@@ -183,7 +183,7 @@ describe('accueil : ligne du coach sous « Forme du jour »', () => {
 });
 
 describe('Récupération : carte « Lecture croisée »', () => {
-  it('une ligne par famille (état, nature, source, fiabilité), puis la synthèse', () => {
+  it('une ligne par famille (état, nature, source, fiabilité), repliées sous la synthèse', () => {
     const c = coachCard();
     c.s = buildCoach(lea());
     const rows = c.familles;
@@ -193,9 +193,8 @@ describe('Récupération : carte « Lecture croisée »', () => {
       'Sommeil',
       'Ressenti',
       'Contexte',
-      'Interprétation de Kinetic',
     ]);
-    const [perf, montre, sommeil, ressenti, contexte, synthese] = rows;
+    const [perf, montre, sommeil, ressenti, contexte] = rows;
     expect(perf!.etat).toContain('Ta charge estimée sur Squat');
     expect(perf!.tags).toBe('Déclaré · tes séances · fiabilité moyenne');
     // Montre : mesure, mais estimation (VFC, sommeil).
@@ -208,12 +207,14 @@ describe('Récupération : carte « Lecture croisée »', () => {
     expect(ressenti!.tags).toBe('Déclaré · ton check-in');
     expect(contexte!.etat).toBe('Rien à noter.');
     expect(contexte!.tags).toContain('non compté');
-    expect(synthese).toEqual({
-      key: 'synthese',
-      titre: 'Interprétation de Kinetic',
-      etat: 'Plusieurs signaux vont dans le même sens',
-      tags: 'Ta séance pourra te proposer de l’adapter.',
-    });
+    // La conclusion d'abord, toujours visible ; ce qui l'explique est replié dessous.
+    expect(c.titre).toBe('Plusieurs signaux vont dans le même sens');
+    expect(c.court).toBe('Ta séance pourra te proposer de l’adapter.');
+    const card = page('vitalite.html').split('aria-label="Lecture croisée"')[1]!;
+    const at = (t: string) => card.indexOf(t);
+    expect(at('Interprétation de Kinetic')).toBeGreaterThan(-1);
+    expect(at('x-text="titre"')).toBeLessThan(at('<details'));
+    expect(at('<details')).toBeLessThan(at('f in familles'));
   });
 
   it('famille évaluée sans signal : « Dans ta zone habituelle »', () => {

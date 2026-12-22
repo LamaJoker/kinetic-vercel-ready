@@ -2,7 +2,7 @@
  * Chaque page appartient à un onglet : il reste allumé sur ses sous-pages, et « Retour »
  * d'une page ouverte directement mène dans ce même onglet.
  */
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
@@ -70,5 +70,46 @@ describe('hauteur de chaque écran', () => {
     rememberScroll(3, 50);
     forgetScroll(3);
     expect(scrollAt(3)).toBe(0);
+  });
+});
+
+describe('app rechargée en cours de visite', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+  const load = async () => {
+    vi.resetModules();
+    return import('../../apps/web/src/lib/nav-motion.js');
+  };
+  const stubStorage = (initial?: string) => {
+    const kept = new Map<string, string>(initial ? [['kinetic:nav-memory', initial]] : []);
+    vi.stubGlobal('sessionStorage', {
+      getItem: (k: string) => kept.get(k) ?? null,
+      setItem: (k: string, v: string) => void kept.set(k, v),
+    });
+  };
+
+  it('écrans et hauteurs repris : « Retour » mène au même endroit', async () => {
+    stubStorage();
+    const before = await load();
+    before.rememberPath(0, '/profile');
+    before.rememberScroll(0, 1388);
+    before.rememberPath(1, '/glossaire');
+
+    const after = await load();
+    expect(after.pathAt(0)).toBeUndefined();
+    after.restoreNavMemory();
+    expect(after.pathAt(0)).toBe('/profile');
+    expect(after.scrollAt(0)).toBe(1388);
+  });
+
+  it('mémoire illisible ou d’une autre forme : ignorée', async () => {
+    for (const raw of ['pas du JSON', '{"paths":3}', '{"tops":[["a",1],[2,"b"]]}', 'null']) {
+      stubStorage(raw);
+      const nav = await load();
+      expect(() => nav.restoreNavMemory()).not.toThrow();
+      expect(nav.scrollAt(2)).toBe(0);
+    }
   });
 });

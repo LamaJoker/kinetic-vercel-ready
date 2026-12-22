@@ -69,6 +69,8 @@ export const STORAGE_KEYS = {
   TRAINING_CATALOG_VERSION: 'kinetic:training:catalog-version' as const,
   /** Exercices créés par l'utilisateur (custom: true) : à part du catalogue, qui peut être remplacé. */
   TRAINING_CUSTOM_EXERCISES: 'kinetic:training:custom-exercises' as const,
+  /** Écrans visités et leurs hauteurs (sessionStorage : « Retour » survit au rechargement). */
+  NAV_MEMORY: 'kinetic:nav-memory' as const,
   /** Modèle ouvert dans l'éditeur (sessionStorage, survit au rechargement). */
   TEMPLATE_EDITOR_ID: 'kinetic:template-editor:id' as const,
   /** Séance en cours (brouillon + repos), locale à l'appareil : survit au changement d'onglet,

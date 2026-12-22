@@ -25,6 +25,7 @@ import {
   pathAt,
   ROOT_TABS,
   rememberScroll,
+  restoreNavMemory,
   forgetScroll,
   scrollAt,
   snapshotsEnabled,
@@ -553,6 +554,7 @@ export function initRouter(): void {
   // hash OAuth), sinon le retour vers elle serait un simple fondu au lieu d'un « back ».
   const initialIdx = readHistoryIdx(window.history.state);
   setHistoryIdx(initialIdx ?? 0);
+  if (initialIdx !== null) restoreNavMemory();
   // Le routeur gère lui-même la hauteur (holdScroll) : celle du navigateur s'appliquerait
   // à la page quittée, avant que la bonne soit affichée.
   if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';

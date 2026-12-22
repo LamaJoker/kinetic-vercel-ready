@@ -109,10 +109,13 @@ test.describe('Coach : accueil et Récupération', () => {
     await waitForApp(page);
     const card = page.getByRole('region', { name: 'Lecture croisée' });
     await expect(card).toBeVisible({ timeout: 10_000 });
+    // La conclusion d'abord ; ce qui l'explique, à la demande.
+    await expect(card.getByText('Interprétation de Kinetic')).toBeVisible();
+    await expect(card.getByText('Quelques signaux à garder en tête')).toBeVisible();
+    await expect(card.getByText('Charges', { exact: true })).toBeHidden();
+    await card.getByRole('heading', { name: 'Ce que Kinetic a lu' }).click();
     for (const t of ['Charges', 'Mesures de la montre', 'Sommeil', 'Ressenti', 'Contexte'])
-      await expect(card).toContainText(t);
-    await expect(card).toContainText('Interprétation de Kinetic');
-    await expect(card).toContainText('Quelques signaux à garder en tête');
+      await expect(card.getByText(t, { exact: true })).toBeVisible();
     await expect(card).toContainText('Déclaré · ton check-in');
     await expect(card).toContainText('non compté');
     expect(await card.innerText()).not.toMatch(FORBIDDEN);

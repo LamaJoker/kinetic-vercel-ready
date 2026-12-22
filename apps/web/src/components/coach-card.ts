@@ -85,16 +85,11 @@ export function coachCard() {
       return `h-2 w-2 flex-shrink-0 rounded-full ${this.s ? LEVEL_DOT[this.s.niveau] : ''}`;
     },
     /**
-     * Carte « Lecture croisée » : performance, montre, sommeil, ressenti, contexte, puis la
-     * synthèse (interprétation de Kinetic, jamais une mesure).
+     * Carte « Lecture croisée », partie repliée : performance, montre, sommeil, ressenti,
+     * contexte. La synthèse (interprétation, jamais une mesure) est au-dessus, toujours visible.
      */
-    get familles(): Array<Omit<CoachFamilleLigne, 'key'> & { key: string }> {
-      const s = this.s;
-      if (!s) return [];
-      return [
-        ...coachFamilles(s),
-        { key: 'synthese', titre: 'Interprétation de Kinetic', etat: s.titre, tags: coachCourt(s) },
-      ];
+    get familles(): CoachFamilleLigne[] {
+      return this.s ? coachFamilles(this.s) : [];
     },
 
     openWhy(): void {

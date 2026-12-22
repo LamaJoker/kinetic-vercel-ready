@@ -200,9 +200,8 @@
                     class="text-base font-semibold text-white truncate"
                     x-text="r.exerciseName"
                   ></p>
-                  <p class="text-xs text-gray-500 mt-0.5 tabular-nums">
+                  <p class="flex flex-wrap gap-x-2 text-xs text-gray-500 mt-0.5 tabular-nums">
                     <span x-text="$num.loc(r.weightLabel + ' × ' + r.reps)"></span>
-                    <span class="mx-1" aria-hidden="true">·</span>
                     <span x-text="$num.loc(r.dateLabel)"></span>
                   </p>
                 </div>
@@ -221,6 +220,13 @@
         </div>
       </div>
     </template>
+    <button
+      type="button"
+      x-show="showAllLabel"
+      class="k-btn-2"
+      @click="showAll()"
+      x-text="showAllLabel"
+    ></button>
     <button
       type="button"
       x-show="hiddenHint"

@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.96.0).
+> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.97.0).
 
 ## Livré de v9.28 à v9.37
 
@@ -236,6 +236,7 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
   v9.94.0 : eau, 1RM et objectifs de la semaine protégés après une lecture ratée
   v9.95.0 : réglages touchés dès l'ouverture gardés (objectif de poids, disques, eau)
   v9.96.0 : Succès, Mensurations et Tout Kinetic raccourcis, l'essentiel d'abord
+  v9.97.0 : Bilan, Records et Récupération raccourcis, la conclusion d'abord
 
 ## À venir
 

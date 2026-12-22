@@ -39,3 +39,33 @@ test('Succès, Mensurations et Tout Kinetic : longueur bornée, détail à la de
   await expect(page.getByText(/^\d+ fonctionnalités$/)).toBeVisible();
   expect(await screens(page)).toBeLessThan(1.5);
 });
+
+test('Bilan et Records : longueur bornée, partage dès le premier écran', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/onboarding');
+  await clickDemoAndWaitForReload(page);
+
+  await page.goto('/bilan');
+  await expect(page.getByRole('button', { name: 'Partager en image' })).toBeInViewport();
+  const slides = page.locator('.k-recap-slide:visible');
+  await expect.poll(() => slides.count()).toBeGreaterThan(8);
+  expect(await screens(page)).toBeLessThan(5.5); // 10,6 avant
+  // Chaque carte se révèle au défilement, jusqu'à la dernière.
+  await slides.last().scrollIntoViewIfNeeded();
+  await expect(slides.last()).toHaveClass(/is-in/);
+
+  await page.goto('/records');
+  const rows = page.locator('a.k-card[href^="/seances?seance="]');
+  await expect(rows).toHaveCount(10);
+  const all = page.getByRole('button', { name: /^Voir les \d+ records$/ });
+  const total = Number((await all.innerText()).replace(/\D/g, ''));
+  await all.click();
+  await expect(rows).toHaveCount(total);
+  await expect(all).toBeHidden();
+  // « Retour » depuis une séance : la liste entière est toujours là.
+  await rows.last().click();
+  await page.waitForURL(/\/seances/);
+  await page.goBack();
+  await expect(rows).toHaveCount(total);
+});

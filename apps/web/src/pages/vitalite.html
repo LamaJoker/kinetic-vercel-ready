@@ -2,7 +2,7 @@
   <!-- Header -->
   <div class="k-nav">
     <h1 data-large-title class="font-display font-bold text-white">Récupération</h1>
-    <span class="ml-auto text-xs text-gray-500" x-text="$today"> </span>
+    <span class="mr-auto text-xs text-gray-500" x-text="$today"> </span>
     <button
       type="button"
       @click="$store.vitalite.editing = !$store.vitalite.editing"
@@ -737,15 +737,35 @@
       <div x-data="coachCard" data-outcomes>
         <section x-show="s" class="k-card mb-4" aria-label="Lecture croisée">
           <h2 class="k-card-title">Lecture croisée</h2>
-          <ul class="mt-1 divide-y divide-white/10">
-            <template x-for="f in familles" :key="f.key">
-              <li class="py-2">
-                <p class="text-xs font-semibold text-gray-400" x-text="f.titre"></p>
-                <p class="text-sm text-white" x-text="f.etat"></p>
-                <p class="text-xs text-gray-500" x-text="f.tags"></p>
-              </li>
-            </template>
-          </ul>
+          <p class="mt-2 text-xs font-semibold text-gray-400">Interprétation de Kinetic</p>
+          <p class="text-base font-semibold text-white" x-text="titre"></p>
+          <p class="text-sm text-gray-400" x-text="court"></p>
+          <details class="group mt-1">
+            <summary
+              class="flex min-h-11 items-center gap-2 cursor-pointer list-none [&::-webkit-details-marker]:hidden"
+            >
+              <h3 class="flex-1 text-sm font-semibold text-white">Ce que Kinetic a lu</h3>
+              <svg
+                class="h-4 w-4 flex-shrink-0 text-gray-500 transition-transform group-open:rotate-180"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" />
+              </svg>
+            </summary>
+            <ul class="divide-y divide-white/10">
+              <template x-for="f in familles" :key="f.key">
+                <li class="py-2">
+                  <p class="text-xs font-semibold text-gray-400" x-text="f.titre"></p>
+                  <p class="text-sm text-white" x-text="f.etat"></p>
+                  <p class="text-xs text-gray-500" x-text="f.tags"></p>
+                </li>
+              </template>
+            </ul>
+          </details>
           <template x-if="bilan.length">
             <div class="mt-2 rounded-xl bg-kinetic-elevated px-3.5 py-3" data-coach-bilan>
               <p class="text-xs font-semibold text-kinetic-gold">Bilan des conseils · 90 jours</p>

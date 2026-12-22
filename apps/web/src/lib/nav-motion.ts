@@ -15,6 +15,8 @@
  * history.state (kIdx), incrémenté à chaque pushState du routeur.
  */
 
+import { STORAGE_KEYS } from '@kinetic/core';
+
 export type NavDirection = 'forward' | 'back' | 'tab' | 'swipe' | 'none';
 export type NavKind = 'push' | 'replace' | 'pop' | 'initial';
 
@@ -192,6 +194,7 @@ let snapshotsOn = false;
 /** Mémorise le chemin d'une entrée d'historique. */
 export function rememberPath(idx: number, path: string): void {
   pathsByIdx.set(idx, normalize(path));
+  saveNavMemory();
 }
 
 /**
@@ -213,6 +216,7 @@ const scrollByIdx = new Map<number, number>();
 
 export function rememberScroll(idx: number, top: number): void {
   scrollByIdx.set(idx, Math.max(0, Math.round(top)));
+  saveNavMemory();
 }
 
 /** Entrée neuve (ou remplacée) : elle commence en haut. */
@@ -222,6 +226,37 @@ export function forgetScroll(idx: number): void {
 
 export function scrollAt(idx: number): number {
   return scrollByIdx.get(idx) ?? 0;
+}
+
+/**
+ * Copie dans sessionStorage : l'app peut se recharger en cours de visite (fichier non
+ * chargé, onglet déchargé par iOS) alors que l'historique du navigateur, lui, reste.
+ */
+function saveNavMemory(): void {
+  try {
+    const memory = { paths: [...pathsByIdx], tops: [...scrollByIdx] };
+    sessionStorage.setItem(STORAGE_KEYS.NAV_MEMORY, JSON.stringify(memory));
+  } catch {
+    /* stockage indisponible : mémoire de la page seulement */
+  }
+}
+
+/** Au démarrage, si l'entrée d'historique est déjà connue (rechargement) : tout reprendre. */
+export function restoreNavMemory(): void {
+  try {
+    const raw = JSON.parse(sessionStorage.getItem(STORAGE_KEYS.NAV_MEMORY) ?? '{}') as {
+      paths?: unknown;
+      tops?: unknown;
+    };
+    for (const [idx, path] of (raw.paths ?? []) as Array<[unknown, unknown]>) {
+      if (typeof idx === 'number' && typeof path === 'string') pathsByIdx.set(idx, path);
+    }
+    for (const [idx, top] of (raw.tops ?? []) as Array<[unknown, unknown]>) {
+      if (typeof idx === 'number' && typeof top === 'number') scrollByIdx.set(idx, top);
+    }
+  } catch {
+    /* absente ou illisible : « Retour » suit le lien habituel, en haut de page */
+  }
 }
 
 /** Chemin connu d'une entrée d'historique (undefined si inconnu). */

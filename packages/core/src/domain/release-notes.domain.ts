@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.97.0',
+    date: '2026-12-22',
+    items: [
+      'Bilan du mois : deux fois plus court, dans un ordre logique, et le partage dès le premier écran.',
+      "Records : les 10 premiers d'abord, tous d'une touche. Récupération : la conclusion avant le détail.",
+      "« Retour » te ramène au même endroit, même si l'app s'est rechargée entre-temps.",
+    ],
+  },
+  {
     version: '9.96.0',
     date: '2026-12-22',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "Tes données sont mieux protégées : si le téléphone tarde à les lire, une saisie s'ajoute à ton historique sans jamais le remplacer.",
       "Nutrition : un réglage ou un favori touché dès l'ouverture de la page est bien gardé.",
       "Un champ touché dès l'ouverture d'une page garde le clavier ouvert : ce que tu tapes n'est plus perdu.",
-    ],
-  },
-  {
-    version: '9.92.0',
-    date: '2026-12-22',
-    items: [
-      "Séances s'ouvre avec moins de calcul : la page répond plus vite sur un téléphone modeste.",
-      "Rangées de filtres : le choix actif se place sans animation parasite à l'ouverture de la page.",
-      "Si un fichier se charge mal, l'écran en cours reste en place et la page suivante s'ouvre normalement.",
     ],
   },
 ];

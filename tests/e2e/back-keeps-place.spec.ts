@@ -43,6 +43,29 @@ test('retour : la page rouvre à la même hauteur, une page neuve commence en ha
   await expect.poll(() => top(page)).toBe(0);
 });
 
+test('app rechargée entre-temps : « Retour » mène quand même au même endroit', async ({ page }) => {
+  // Safari recharge un onglet resté en arrière-plan, et l'app se recharge si un de ses
+  // fichiers n'a pas pu être chargé.
+  await page.goto(`${BASE}/onboarding`);
+  await clickDemoAndWaitForReload(page);
+  await page.goto(`${BASE}/profile`);
+  const link = page.locator('#app-outlet a[href="/glossaire"]').first();
+  await expect(link).toBeVisible();
+  await page.waitForTimeout(800);
+  await link.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  const before = await top(page);
+  await link.click();
+  await expect(page.getByRole('heading', { name: 'Glossaire', level: 1 })).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Glossaire', level: 1 })).toBeVisible();
+  await page.locator('#app-outlet a.k-back').first().click();
+  await expect(page).toHaveURL(`${BASE}/profile`);
+  await expect(link).toBeInViewport();
+  await page.waitForTimeout(1200);
+  expect(Math.abs((await top(page)) - before)).toBeLessThanOrEqual(2);
+});
+
 test('Séances mène à tout l’entraînement, onglet toujours allumé', async ({ page }) => {
   await page.goto(`${BASE}/onboarding`);
   await clickDemoAndWaitForReload(page);

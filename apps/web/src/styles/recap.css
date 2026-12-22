@@ -1,5 +1,5 @@
-/* Page « Bilan » (pages/bilan.html) : grandes cartes plein écran, façon
-   « Wrapped ». Couleurs lues dans la palette (sombre et clair). Apparition au
+/* Page « Bilan » (pages/bilan.html) : cartes à la hauteur de leur contenu,
+   façon « Wrapped ». Couleurs lues dans la palette (sombre et clair). Apparition au
    défilement (.is-in posé par bilan.page.ts) : transform et opacity seulement,
    coupée sous prefers-reduced-motion. */
 
@@ -9,10 +9,8 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  min-height: min(calc(100svh - 11rem), 40rem);
-  margin-bottom: 1rem;
-  padding: 1.75rem 1.5rem;
+  margin-bottom: 0.75rem;
+  padding: 1.25rem 1.25rem 1.375rem;
   border-radius: 28px;
   background-color: rgb(var(--surface));
   background-image:
@@ -67,7 +65,7 @@
 .k-recap-big {
   font-family: theme('fontFamily.display');
   font-weight: 800;
-  font-size: clamp(4.5rem, 24vw, 7.5rem);
+  font-size: clamp(3.25rem, 17vw, 4.75rem);
   line-height: 0.95;
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
@@ -76,15 +74,11 @@
 .k-recap-name {
   font-family: theme('fontFamily.display');
   font-weight: 800;
-  font-size: clamp(2.25rem, 11vw, 3.25rem);
+  font-size: clamp(1.75rem, 8vw, 2.25rem);
   line-height: 1.05;
   letter-spacing: -0.03em;
   color: rgb(var(--tx-rgb));
   text-wrap: balance;
-}
-.k-recap-emoji {
-  font-size: 4.5rem;
-  line-height: 1;
 }
 
 /* Apparition : chaque bloc enfant monte en cascade. */

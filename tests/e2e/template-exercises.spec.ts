@@ -102,6 +102,8 @@ test.describe('Exercices de mes modèles en tête de l’historique', () => {
     const all = scopeGroup(page).getByRole('button', { name: 'Tous' });
     await expect(mine).toHaveAttribute('aria-pressed', 'true');
     await expect(all).toHaveAttribute('aria-pressed', 'false');
+    // 10 records d'abord ; ici on veut la liste entière.
+    await page.getByRole('button', { name: /^Voir les \d+ records$/ }).click();
     // « Mes modèles » : pas de squat / soulevé de terre, pas d'intertitre.
     const onlyMine = await recordNames(page);
     expect(onlyMine.length).toBeGreaterThan(3);
