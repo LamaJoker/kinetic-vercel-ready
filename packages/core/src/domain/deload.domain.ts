@@ -8,15 +8,32 @@
  * « allégée » comme le choix « Alléger » du coach (charges −10 %, une série de moins
  * par exercice), marquée `lightened` et jamais prise comme référence pour la suite.
  *
+ * Quand la proposer : avec l'état des charges (`signs`, `fatigueSigns`),
+ * dès 4 semaines si la moitié des exercices reculent ensemble ; sans aucun signe, seulement
+ * après 10 semaines d'affilée. Une semaine allégée sans fatigue n'apporte rien de mesuré
+ * (Coleman et al. 2024). Sans état des charges : l'ancien repère, 6 semaines.
+ *
  * Pur — aucune dépendance d'E/S.
  */
 import { toIsoWeek } from './analytics.domain.js';
+import { loadSetsOf } from './exercise-measure.domain.js';
+import { estimatedE1rmFromRpe } from './rpe-chart.domain.js';
+import { isIntensitySet } from './workout-sets.domain.js';
+import type { ProgressionSet } from './load-progression.domain.js';
 
 export const DELOAD_RULES = {
   /** Durée de la semaine allégée. */
   days: 7,
   /** Semaines d'entraînement d'affilée avant de la proposer. */
   afterWeeks: 6,
+  /** Avec des signes de fatigue sur l'ensemble des charges. */
+  withSignsWeeks: 4,
+  /** Charges en progrès ou stables : simple précaution. */
+  withoutSignsWeeks: 10,
+  /** Signes : exercices suivis, part en recul, recul médian. */
+  minExercises: 4,
+  downShare: 0.5,
+  drift: -0.025,
   /** Séances (non allégées) pour qu'une semaine compte comme « d'entraînement ». */
   minSessionsPerWeek: 2,
   /** « Plus tard » : proposition masquée ce nombre de jours. */
@@ -37,6 +54,16 @@ export interface DeloadSession {
   lightened?: boolean;
 }
 
+/** Recul des charges sur l'ensemble des exercices suivis (`fatigueSigns`). */
+export interface FatigueSigns {
+  /** Exercices comparables. */
+  total: number;
+  /** Exercices en recul. */
+  down: number;
+  /** Recul (négatif) ou progrès médian, en fraction. */
+  drift: number;
+}
+
 export interface DeloadState {
   /** Semaine allégée en cours. */
   active: boolean;
@@ -46,7 +73,96 @@ export interface DeloadState {
   offer: boolean;
   /** Semaines d'entraînement d'affilée (semaine ISO en cours exclue). */
   weeks: number;
+  /** Semaines d'entraînement qui restent avant la proposition (0 : atteint). */
+  left: number;
+  /** Exercices en recul sur les exercices suivis, quand c'est la raison de la proposition. */
+  fatigue: { down: number; total: number } | null;
 }
+
+// ─── Fatigue lue sur l'ensemble des charges ──────────────────────────────────
+
+/** Lecture du recul des charges (`fatigueSigns`). */
+const SIGN_RULES = {
+  /** Fenêtre de lecture des charges. */
+  windowDays: 42,
+  /** Exercice encore pratiqué : dernière séance de moins de 14 jours. */
+  recentDays: 14,
+  /** Dernières séances comparées, et séances d'avant qui servent de référence. */
+  last: 2,
+  minReference: 2,
+  maxReference: 5,
+  /** RPE supposée quand elle n'est pas notée. */
+  defaultRpe: 8,
+  /** Séance nettement plus légère sans RPE : on ne peut rien en conclure. */
+  lightRatio: 0.95,
+  /** Recul à partir duquel un exercice compte. */
+  drift: -0.015,
+} as const;
+
+export interface StrengthSession {
+  startedAt: string;
+  lightened?: boolean | undefined;
+  sets: ReadonlyArray<ProgressionSet>;
+}
+
+const median = (l: readonly number[]): number => {
+  const s = [...l].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
+};
+
+/** Force estimée d'une séance (série la plus lourde), null si rien d'exploitable. */
+function strengthOf(s: StrengthSession): { e1: number; kg: number; rated: boolean } | null {
+  let head: ProgressionSet | null = null;
+  for (const x of loadSetsOf(s.sets)) {
+    if (!(x.weightKg > 0) || !(x.reps >= 1) || isIntensitySet(x)) continue;
+    if (!head || x.weightKg > head.weightKg || (x.weightKg === head.weightKg && x.reps > head.reps))
+      head = x;
+  }
+  if (!head) return null;
+  const rated = Number(head.rpe) > 0;
+  const rpe = rated ? Number(head.rpe) : SIGN_RULES.defaultRpe;
+  return { e1: estimatedE1rmFromRpe(head.weightKg, head.reps, rpe), kg: head.weightKg, rated };
+}
+
+/** Écart (fraction) des 2 dernières séances d'un exercice avec les 2 à 5 d'avant. */
+function exerciseDrift(sessions: readonly StrengthSession[], now: number): number | null {
+  const R = SIGN_RULES;
+  const all: Array<{ t: number; e1: number; kg: number; rated: boolean }> = [];
+  for (const s of sessions) {
+    const t = Date.parse(s.startedAt);
+    if (s.lightened || !(t <= now && t >= now - R.windowDays * DAY_MS)) continue;
+    const f = strengthOf(s);
+    if (f) all.push({ t, ...f });
+  }
+  all.sort((a, b) => a.t - b.t);
+  if (all.length < R.last + R.minReference) return null;
+  const last = all.slice(-R.last);
+  if (last.at(-1)!.t < now - R.recentDays * DAY_MS) return null;
+  const before = all.slice(-R.last - R.maxReference, -R.last);
+  const refKg = median(before.map((x) => x.kg));
+  if (last.some((x) => !x.rated && x.kg < refKg * R.lightRatio)) return null;
+  const ref = median(before.map((x) => x.e1));
+  return ref > 0 ? last.reduce((n, x) => n + x.e1, 0) / last.length / ref - 1 : null;
+}
+
+/**
+ * Recul d'ensemble : un exercice en baisse peut avoir mille raisons, la moitié d'entre eux
+ * en même temps n'en a qu'une. `exercises` : les séances de chaque exercice.
+ */
+export function fatigueSigns(
+  exercises: ReadonlyArray<readonly StrengthSession[]>,
+  now: number,
+): FatigueSigns {
+  const drifts = exercises.flatMap((s) => exerciseDrift(s, now) ?? []);
+  return {
+    total: drifts.length,
+    down: drifts.filter((d) => d <= SIGN_RULES.drift).length,
+    drift: drifts.length ? median(drifts) : 0,
+  };
+}
+
+// ─── Semaine allégée ─────────────────────────────────────────────────────────
 
 function time(iso: string | undefined): number {
   const t = iso ? Date.parse(iso) : NaN;
@@ -88,10 +204,25 @@ export function trainingWeeksInARow(sessions: readonly DeloadSession[], now: num
   return weeks;
 }
 
+/** La moitié des exercices (4 au moins) reculent ensemble. */
+export function isTiredOverall(s: FatigueSigns | undefined): boolean {
+  const R = DELOAD_RULES;
+  return !!s && s.total >= R.minExercises && s.down >= s.total * R.downShare && s.drift <= R.drift;
+}
+
+/** Semaines d'affilée avant la proposition, selon ce que disent les charges. */
+function weeksNeeded(signs: FatigueSigns | undefined): number {
+  const R = DELOAD_RULES;
+  if (isTiredOverall(signs)) return R.withSignsWeeks;
+  // Trop peu d'exercices comparables : on ne sait pas, l'ancien repère reste.
+  return signs && signs.total >= R.minExercises ? R.withoutSignsWeeks : R.afterWeeks;
+}
+
 export function deloadState(input: {
   sessions: readonly DeloadSession[];
   stored: DeloadStored;
   now: number;
+  signs?: FatigueSigns | undefined;
 }): DeloadState {
   const { now, stored } = input;
   const start = time(stored.startedAt);
@@ -101,13 +232,27 @@ export function deloadState(input: {
   const snoozed = now - time(stored.snoozedAt) < DELOAD_RULES.snoozeDays * DAY_MS;
   // Après une semaine allégée récente, rien avant `afterWeeks` semaines (compté par
   // trainingWeeksInARow, qui s'arrête à la semaine des séances allégées).
-  const recent = Number.isFinite(start) && now - start < DELOAD_RULES.afterWeeks * 7 * DAY_MS;
+  const needed = weeksNeeded(input.signs);
+  const recent = Number.isFinite(start) && now - start < needed * 7 * DAY_MS;
+  const offer = !active && !snoozed && !recent && weeks >= needed;
   return {
     active,
     daysLeft: active ? Math.max(1, Math.ceil((end - now) / DAY_MS)) : 0,
-    offer: !active && !snoozed && !recent && weeks >= DELOAD_RULES.afterWeeks,
+    offer,
     weeks,
+    left: Math.max(0, needed - weeks),
+    fatigue:
+      offer && input.signs && isTiredOverall(input.signs)
+        ? { down: input.signs.down, total: input.signs.total }
+        : null,
   };
+}
+
+/** Pourquoi la semaine allégée est proposée (sans point final). */
+export function deloadReason(state: DeloadState): string {
+  return state.fatigue
+    ? `${state.fatigue.down} exercices sur ${state.fatigue.total} reculent en même temps`
+    : `${state.weeks} semaines d'entraînement d'affilée`;
 }
 
 /**
@@ -121,9 +266,9 @@ export function deloadOutlook(state: DeloadState): string {
       : 'Semaine allégée en cours : dernier jour, charges −10 % et une série de moins.';
   }
   if (state.offer) {
-    return `Semaine allégée conseillée maintenant : ${state.weeks} semaines d'entraînement d'affilée.`;
+    return `Semaine allégée conseillée maintenant : ${deloadReason(state)}.`;
   }
-  const left = DELOAD_RULES.afterWeeks - state.weeks;
+  const { left } = state;
   if (left <= 0) return 'Semaine allégée à prévoir prochainement.';
   return left === 1
     ? "Prochaine semaine allégée : après encore 1 semaine d'entraînement."

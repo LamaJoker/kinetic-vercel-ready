@@ -57,8 +57,26 @@ describe('deloadState', () => {
       daysLeft: 0,
       offer: true,
       weeks: DELOAD_RULES.afterWeeks,
+      left: 0,
+      fatigue: null,
     });
     expect(deloadState({ sessions: history(5), stored: {}, now: NOW }).offer).toBe(false);
+  });
+
+  it('avec l’état des charges : dès 4 semaines si la moitié recule, sinon 10', () => {
+    const tired = { total: 8, down: 5, drift: -0.04 };
+    const fine = { total: 8, down: 1, drift: 0.01 };
+    const at = (weeks: number, signs: typeof tired) =>
+      deloadState({ sessions: history(weeks), stored: {}, now: NOW, signs });
+    expect(at(3, tired).offer).toBe(false);
+    expect(at(4, tired)).toMatchObject({ offer: true, fatigue: { down: 5, total: 8 } });
+    expect(deloadOutlook(at(4, tired))).toBe(
+      'Semaine allégée conseillée maintenant : 5 exercices sur 8 reculent en même temps.',
+    );
+    expect(at(8, fine)).toMatchObject({ offer: false, left: 2 });
+    expect(at(10, fine)).toMatchObject({ offer: true, fatigue: null });
+    // Trop peu d'exercices pour conclure : l'ancien repère de 6 semaines.
+    expect(at(6, { total: 2, down: 2, drift: -0.1 })).toMatchObject({ offer: true, fatigue: null });
   });
 
   it('« Plus tard » : masquée 7 jours', () => {
@@ -92,7 +110,7 @@ describe('deloadState', () => {
 });
 
 describe('deloadOutlook (aperçu d’un modèle)', () => {
-  const base = { active: false, daysLeft: 0, offer: false, weeks: 0 };
+  const base = { active: false, daysLeft: 0, offer: false, weeks: 0, left: 6, fatigue: null };
   it('en cours : jours restants, ou dernier jour', () => {
     expect(deloadOutlook({ ...base, active: true, daysLeft: 4 })).toBe(
       'Semaine allégée en cours : encore 4 jours, charges −10 % et une série de moins.',
@@ -105,13 +123,15 @@ describe('deloadOutlook (aperçu d’un modèle)', () => {
     );
   });
   it('à venir : semaines restantes avant la proposition', () => {
-    expect(deloadOutlook({ ...base, weeks: 2 })).toBe(
+    expect(deloadOutlook({ ...base, weeks: 2, left: 4 })).toBe(
       "Prochaine semaine allégée : après encore 4 semaines d'entraînement.",
     );
-    expect(deloadOutlook({ ...base, weeks: 5 })).toBe(
+    expect(deloadOutlook({ ...base, weeks: 5, left: 1 })).toBe(
       "Prochaine semaine allégée : après encore 1 semaine d'entraînement.",
     );
     // Proposition repoussée (« Plus tard ») ou semaine allégée récente.
-    expect(deloadOutlook({ ...base, weeks: 6 })).toBe('Semaine allégée à prévoir prochainement.');
+    expect(deloadOutlook({ ...base, weeks: 6, left: 0 })).toBe(
+      'Semaine allégée à prévoir prochainement.',
+    );
   });
 });

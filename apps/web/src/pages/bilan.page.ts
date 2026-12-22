@@ -37,6 +37,7 @@ import { muscleMapSvg } from '../components/muscle-map-svg';
 import '../components/visual-views.css';
 import '../styles/recap.css';
 import { notify } from '../lib/notify';
+import { storySlice } from './bilan/story';
 
 const fmt = (n: number, digits = 0): string =>
   n.toLocaleString('fr-FR', { maximumFractionDigits: digits }).replace(/[\u202f\u00a0]/g, ' ');
@@ -112,6 +113,7 @@ export function bilan() {
   /** Racine de la page (dans un gestionnaire, `$el` est l'élément touché). */
   let root: HTMLElement | null = null;
   return {
+    ...storySlice(),
     loading: true,
     period: { kind: 'month', key: '' } as RecapPeriod,
     recap: null as RecapSummary | null,
@@ -155,6 +157,11 @@ export function bilan() {
       }
       this._compute();
       this.loading = false;
+      // Lien « Ton année en mouvement » (accueil) : l'histoire s'ouvre toute seule.
+      if (new URLSearchParams(window.location?.search ?? '').get('histoire') === '1') {
+        this._syncUrl();
+        this.openStory();
+      }
     },
 
     destroy(): void {
@@ -187,14 +194,18 @@ export function bilan() {
     _go(p: RecapPeriod): void {
       if (isFutureRecap(p, new Date())) return;
       this.period = p;
-      try {
-        window.history.replaceState(window.history.state, '', `/bilan?periode=${p.key}`);
-      } catch {
-        /* historique indisponible : la page reste juste */
-      }
+      this._syncUrl();
       hapticLight();
       this._compute();
       window.scrollTo({ top: 0, behavior: 'auto' });
+    },
+
+    _syncUrl(): void {
+      try {
+        window.history.replaceState(window.history.state, '', `/bilan?periode=${this.period.key}`);
+      } catch {
+        /* historique indisponible : la page reste juste */
+      }
     },
 
     prev(): void {

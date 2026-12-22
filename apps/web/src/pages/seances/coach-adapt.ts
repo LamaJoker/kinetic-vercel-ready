@@ -8,8 +8,12 @@ import {
   type AdaptationChoix,
   type CoachSession,
   type DeloadState,
+  type FatigueSigns,
+  type StrengthSession,
   STORAGE_KEYS,
+  deloadReason,
   deloadState,
+  fatigueSigns,
 } from '@kinetic/core';
 import { type SessionExerciseEntry } from '../../lib/training/types';
 import { getDeps } from '../../deps';
@@ -24,11 +28,14 @@ export interface CoachAdaptSlice {
   adaptChoice(this: SeancesPage): AdaptationChoix;
   isLightened(this: SeancesPage): boolean;
   chooseAdapt(this: SeancesPage, choice: AdaptationChoix): void;
+  applyDayChoice(this: SeancesPage, choice: string): void;
   openWhy(this: SeancesPage): void;
   closeWhy(this: SeancesPage): void;
   plannedSets(this: SeancesPage, exerciseId: string): number | null;
   adaptedSetsLabel(this: SeancesPage, entry: SessionExerciseEntry): string;
   deload(this: SeancesPage): DeloadState;
+  _fatigueSigns(this: SeancesPage): FatigueSigns;
+  deloadText(this: SeancesPage): string;
   startDeload(this: SeancesPage): void;
   snoozeDeload(this: SeancesPage): void;
   stopDeload(this: SeancesPage): void;
@@ -122,6 +129,12 @@ export function coachAdaptSlice(): CoachAdaptSlice {
       if (choice !== 'normal') notify('success', 'Séance adaptée pour aujourd’hui.');
     },
 
+    /** Choix fait sur l'accueil (coach du jour) : la question n'est pas reposée en séance. */
+    applyDayChoice(choice: string): void {
+      if (choice === 'semaine') this.startDeload();
+      else if (ADAPT_CHOICES.includes(choice)) this.chooseAdapt(choice as AdaptationChoix);
+    },
+
     openWhy(): void {
       this.whyOpen = true;
     },
@@ -166,9 +179,28 @@ export function coachAdaptSlice(): CoachAdaptSlice {
         sessions: this._pastSessionsSorted(),
         stored: this._deloadStored,
         now: Date.now(),
+        signs: this._fatigueSigns(),
       });
       this._deloadCache = { key, state };
       return state;
+    },
+
+    /** Recul des charges sur l'ensemble des exercices : la raison d'une semaine allégée. */
+    _fatigueSigns(): FatigueSigns {
+      const lists = new Map<string, StrengthSession[]>();
+      for (const s of this._pastSessionsSorted())
+        for (const e of s.entries) {
+          const list = lists.get(e.exerciseId) ?? [];
+          list.push({ startedAt: s.startedAt, lightened: s.lightened, sets: e.sets });
+          lists.set(e.exerciseId, list);
+        }
+      return fatigueSigns([...lists.values()], Date.now());
+    },
+
+    /** « 8 exercices sur 14 reculent en même temps : … » */
+    deloadText(): string {
+      const why = deloadReason(this.deload());
+      return `${why} : 7 jours à −10 % et une série de moins par exercice laissent passer la fatigue.`;
     },
 
     startDeload(): void {

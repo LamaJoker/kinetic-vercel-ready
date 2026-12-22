@@ -574,8 +574,11 @@ export function seances() {
         // ── Auto-démarrer depuis le programme du jour ─────────────────────
         // sessionStorage peut throw en mode privé / WebView restreint
         let autoTemplateId: string | null = null;
+        let dayChoice: string | null = null;
         try {
           autoTemplateId = sessionStorage.getItem(STORAGE_KEYS.PROGRAM_AUTO_TEMPLATE);
+          dayChoice = sessionStorage.getItem(STORAGE_KEYS.DAY_CHOICE);
+          if (dayChoice) sessionStorage.removeItem(STORAGE_KEYS.DAY_CHOICE);
           if (autoTemplateId) sessionStorage.removeItem(STORAGE_KEYS.PROGRAM_AUTO_TEMPLATE);
         } catch {
           /* sessionStorage indisponible — on saute silencieusement */
@@ -589,6 +592,7 @@ export function seances() {
           if (t) {
             this.startFromTemplate(t.id);
             notify('info', `Séance « ${t.name} » prête`);
+            if (dayChoice) this.applyDayChoice(dayChoice);
           }
         }
         this._openLinkedSession();

@@ -10,7 +10,7 @@ import {
   muscleBalance,
   workSetsOf,
 } from '@kinetic/core';
-import type { BalanceReport, HomeCardId, StreakState } from '@kinetic/core';
+import type { BalanceReport, DayDecision, HomeCardId, StreakState } from '@kinetic/core';
 import { getHiddenHomeCards, toggleHomeCard } from '../lib/home-cards';
 import { getDeps } from '../deps';
 import type { WorkoutSession, Exercise } from '../lib/training/types';
@@ -117,13 +117,15 @@ export function dashboard() {
     activeSessionName: '',
     /** Forme du jour et eau (components/wellness.ts, à la demande). */
     wellnessReady: false,
-    /** Ligne du coach sous « Forme du jour » (components/coach-card.ts, à la demande). */
+    /** Coach du jour, dans la carte de la séance (components/coach-card.ts, à la demande). */
     coachReady: false,
+    /** Décision du coach du jour (components/coach-card.ts), null tant qu'elle n'est pas lue. */
+    day: null as DayDecision | null,
     /** Défi le plus proche (components/challenges.ts, à la demande). */
     challengeReady: false,
     /** Fil des amis (lib/friends/feed-card.ts, à la demande, compte connecté). */
     friendsReady: false,
-    /** « Ton bilan de novembre est prêt » : les 3 premiers jours du mois. */
+    /** « Ton bilan de novembre est prêt » (début de mois), « Ton année 2026 » (fin d'année). */
     recapTeaser: null as { title: string; href: string } | null,
     /** Feuille « Personnaliser l'accueil » et cartes masquées (lib/home-cards.ts). */
     customizeOpen: false,
@@ -147,7 +149,20 @@ export function dashboard() {
     },
 
     startLabel(): string {
-      return this.hasActiveSession ? 'Reprendre la séance' : 'Commencer la séance';
+      if (this.hasActiveSession) return 'Reprendre la séance';
+      return this.lighterAdvised ? 'Commencer la séance allégée' : 'Commencer la séance';
+    },
+
+    /** Place du coach du jour dans la carte : dès la 2e séance, pas pendant une séance. */
+    get coachWanted(): boolean {
+      return !this.hasActiveSession && (this.training?.totalSessions ?? 0) > 0;
+    },
+    /** Le coach conseille une séance allégée : c'est ce que fait le bouton principal. */
+    get lighterAdvised(): boolean {
+      return this.coachWanted && this.day?.conseil === true && this.day.verdict === 'allegee';
+    },
+    onCoachDay(e: CustomEvent<DayDecision | null>): void {
+      this.day = e.detail;
     },
 
     /** Titre de la carte du jour : la séance en cours, sinon la séance proposée. */
@@ -256,6 +271,24 @@ export function dashboard() {
     },
 
     /** Démarre la séance proposée (même mécanisme que « Programme du jour »). */
+    startToday(): void {
+      const d = this.day;
+      this._start(this.lighterAdvised && d ? (d.semaine ? 'semaine' : d.choix) : null);
+    },
+    /** « Garder la séance normale » : le coach ne repose pas la question en séance. */
+    startNormal(): void {
+      this._start('normal');
+    },
+    _start(choice: string | null): void {
+      try {
+        if (choice && !this.hasActiveSession)
+          sessionStorage.setItem(STORAGE_KEYS.DAY_CHOICE, choice);
+        else sessionStorage.removeItem(STORAGE_KEYS.DAY_CHOICE);
+      } catch {
+        /* sessionStorage indisponible : Séances repose la question */
+      }
+      this.startNextSession();
+    },
     startNextSession(): void {
       const next = this.training?.next;
       if (!next || this.hasActiveSession) {
@@ -305,7 +338,7 @@ export function dashboard() {
       void loadWellness().then(
         () => {
           this.wellnessReady = true;
-          // Puis la ligne du coach, sous la carte (moteur chargé à la demande).
+          // Puis le coach du jour (moteur chargé à la demande).
           void loadCoachCard().then(
             () => {
               this.coachReady = true;
@@ -420,7 +453,9 @@ export function dashboard() {
           (err: unknown) => console.warn('[dashboard] défis indisponibles :', err),
         );
       }
-      if (new Date().getDate() > 3) return;
+      // Premiers jours du mois, et fin d'année (20 décembre - 10 janvier).
+      const [month, day] = [new Date().getMonth(), new Date().getDate()];
+      if (day > 3 && !(month === 11 && day >= 20) && !(month === 0 && day <= 10)) return;
       void import('../lib/recap-teaser')
         .then((m) => {
           this.recapTeaser = m.recapTeaser(new Date(), this._allSessions);

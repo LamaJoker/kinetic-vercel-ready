@@ -51,6 +51,8 @@ export interface ExerciseDecision {
 export interface DecisionOptions {
   /** Alerte de stagnation masquée pour cet exercice. */
   plateauMuted?: boolean | undefined;
+  /** Séries par semaine du muscle principal (`weeklySetsOf`) : pistes de volume. */
+  weeklySets?: number | undefined;
 }
 
 export const DECISION_RULES = {
@@ -108,6 +110,7 @@ const stepOf = (ctx: ProgressionContext, w: number): number =>
 function plateauOf(
   ctx: ProgressionContext,
   sessions: readonly ProgressionSessionInput[],
+  weeklySets?: number,
 ): PlateauReport | null {
   const now = nowMs(ctx);
   if (!Number.isFinite(now)) return null;
@@ -130,6 +133,7 @@ function plateauOf(
       equipment: ctx.equipment,
       lowerBody: ctx.lowerBody,
       maxKg: ctx.maxKg,
+      weeklySets,
     },
   );
 }
@@ -141,13 +145,14 @@ function plateauOf(
 function currentPlateau(
   ctx: ProgressionContext,
   sessions: readonly ProgressionSessionInput[],
+  weeklySets?: number,
 ): PlateauReport | null {
-  const p = plateauOf(ctx, sessions);
+  const p = plateauOf(ctx, sessions, weeklySets);
   if (!p || !(p.topKg > 0)) return p;
   let from = sessions.length;
   while (from > 0 && headOf(sessions[from - 1]!)!.kg <= p.topKg * DECISION_RULES.lightRatio) from--;
   const block = sessions.slice(from);
-  return block.length >= 2 ? plateauOf(ctx, block) : p;
+  return block.length >= 2 ? plateauOf(ctx, block, weeklySets) : p;
 }
 
 /** Séance plus légère proposée pour sortir d'une stagnation fatiguée, ou null. */
@@ -214,7 +219,7 @@ function decide(
   if (back) return as('monter', back);
   if (a === 'add_load' || a === 'jump_load' || a === 'planned') return as('monter');
 
-  const plateau = opts.plateauMuted ? null : currentPlateau(ctx, sessions);
+  const plateau = opts.plateauMuted ? null : currentPlateau(ctx, sessions, opts.weeklySets);
   if (plateau) {
     const light = lightenPlan(ctx, plan, plateau, sessions);
     return light ? as('alleger', light) : as('changer', plan, plateau);

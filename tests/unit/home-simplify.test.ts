@@ -203,8 +203,9 @@ describe('gabarit de l’accueil', () => {
   it('la journée d’abord (séance, forme, routine, eau), puis la semaine, puis le reste', () => {
     const order = [
       'Séance du jour',
+      // Depuis la 9.99.6, l'avis du coach est dans la carte de la séance, avant la forme.
+      'Coach du jour',
       'Forme du jour',
-      'Coach transversal',
       'Routine récupération',
       'Eau',
       'Programme suivi',

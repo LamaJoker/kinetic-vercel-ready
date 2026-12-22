@@ -31,6 +31,8 @@ export interface RecapPeriod {
 }
 
 export interface RecapSession {
+  /** Nom de la séance (modèle) : « séance préférée ». */
+  name?: string;
   startedAt: string;
   endedAt?: string;
   durationMin?: number;
@@ -85,6 +87,20 @@ export interface RecapSummary {
   tonnageCompare: TonnageCompare | null;
   records: RecapRecord[];
   favorite: { exerciseId: string; sessions: number; sets: number } | null;
+  /** Les plus pratiqués, le favori en tête (3 au plus). */
+  topExercises: Array<{ exerciseId: string; sessions: number }>;
+  /** Séance (modèle) la plus faite, au moins deux fois. */
+  favoriteSession: { name: string; count: number } | null;
+  /** Série la plus lourde de la période. */
+  heaviest: { exerciseId: string; weightKg: number; reps: number; day: string } | null;
+  /** Séance au plus gros tonnage. */
+  biggestSession: { name: string; day: string; tonnageKg: number } | null;
+  /** Répétitions des séries de travail. */
+  reps: number;
+  /** Heure de début habituelle (médiane, 0-23), null sans séance. */
+  usualHour: number | null;
+  /** Séances par mois (année seulement ; index 0 = janvier). */
+  months: number[];
   longestDayStreak: number;
   weekday: { index: number; label: string; count: number } | null;
   muscles: {
@@ -195,14 +211,35 @@ export function recapOf(p: RecapPeriod): string {
   return /^[aeiouéè]/.test(name) ? `d'${name}` : `de ${name}`;
 }
 
+/** Fin d'année : l'histoire animée est proposée du 20 décembre au 10 janvier. */
+export function yearStoryPeriod(now: Date): RecapPeriod | null {
+  const [m, d] = [now.getMonth(), now.getDate()];
+  if (m === 11 && d >= 20) return { kind: 'year', key: String(now.getFullYear()) };
+  if (m === 0 && d <= 10) return { kind: 'year', key: String(now.getFullYear() - 1) };
+  return null;
+}
+
 /**
- * Carte d'accueil « Ton bilan de novembre est prêt » : les 3 premiers jours
- * du mois, s'il y a eu au moins une séance le mois précédent.
+ * Carte d'accueil : « Ton année 2026 en mouvement » en fin d'année (3 séances au moins),
+ * sinon « Ton bilan de novembre est prêt » les 3 premiers jours du mois, s'il y a eu au
+ * moins une séance le mois précédent. `seenYear` : année dont l'histoire a déjà été vue.
  */
 export function recapTeaser(
   now: Date,
   sessions: ReadonlyArray<{ startedAt: string }>,
+  seenYear?: string | null,
 ): { period: RecapPeriod; title: string; href: string } | null {
+  const year = yearStoryPeriod(now);
+  if (
+    year &&
+    year.key !== seenYear &&
+    sessions.filter((s) => isoDayOf(s.startedAt).startsWith(year.key)).length >= 3
+  )
+    return {
+      period: year,
+      title: `Ton année ${year.key} en mouvement`,
+      href: `/bilan?periode=${year.key}&histoire=1`,
+    };
   if (now.getDate() > 3) return null;
   const period = defaultRecapPeriod(now);
   const { start, end } = recapRange(period);
@@ -328,13 +365,62 @@ function muscleSummary(
 }
 
 /** Exercice favori : le plus de séances, puis le plus de séries de travail. */
+function rankExercises(exercises: ReadonlyMap<string, { sessions: number; sets: number }>) {
+  return [...exercises.entries()].sort(
+    (a, b) => b[1].sessions - a[1].sessions || b[1].sets - a[1].sets || a[0].localeCompare(b[0]),
+  );
+}
+
 function favoriteOf(
   exercises: ReadonlyMap<string, { sessions: number; sets: number }>,
 ): RecapSummary['favorite'] {
-  const entry = [...exercises.entries()].sort(
-    (a, b) => b[1].sessions - a[1].sessions || b[1].sets - a[1].sets || a[0].localeCompare(b[0]),
-  )[0];
+  const entry = rankExercises(exercises)[0];
   return entry ? { exerciseId: entry[0], ...entry[1] } : null;
+}
+
+/** Ce que les séances racontent en plus des totaux : noms, heures, mois, séries fortes. */
+function highlightsOf(
+  inside: ReadonlyArray<{ s: RecapSession; day: string }>,
+  year: boolean,
+): Pick<
+  RecapSummary,
+  'favoriteSession' | 'heaviest' | 'biggestSession' | 'reps' | 'usualHour' | 'months'
+> {
+  const names = new Map<string, number>();
+  const hours: number[] = [];
+  const months = year ? new Array<number>(12).fill(0) : [];
+  let heaviest: RecapSummary['heaviest'] = null;
+  let biggest: RecapSummary['biggestSession'] = null;
+  let reps = 0;
+  for (const { s, day } of inside) {
+    const name = s.name?.trim() ?? '';
+    if (name) names.set(name, (names.get(name) ?? 0) + 1);
+    hours.push(new Date(s.startedAt).getHours());
+    if (year) months[Number(day.slice(5, 7)) - 1]! += 1;
+    let tonnage = 0;
+    for (const e of s.entries)
+      for (const set of e.sets) {
+        if (isWarmupSet(set)) continue;
+        const r = Number(set.reps) || 0;
+        const w = Number(set.weightKg) || 0;
+        reps += r;
+        tonnage += r * w;
+        const best: number = heaviest?.weightKg ?? 0;
+        if (r >= 1 && w > 0 && (w > best || (w === best && r > (heaviest?.reps ?? 0))))
+          heaviest = { exerciseId: e.exerciseId, weightKg: w, reps: Math.floor(r), day };
+      }
+    if (tonnage > (biggest?.tonnageKg ?? 0)) biggest = { name, day, tonnageKg: tonnage };
+  }
+  const top = [...names].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
+  hours.sort((a, b) => a - b);
+  return {
+    favoriteSession: top && top[1] >= 2 ? { name: top[0], count: top[1] } : null,
+    heaviest,
+    biggestSession: biggest && { ...biggest, tonnageKg: Math.round(biggest.tonnageKg) },
+    reps,
+    usualHour: hours[hours.length >> 1] ?? null,
+    months,
+  };
 }
 
 /**
@@ -525,6 +611,13 @@ export function buildRecap(input: RecapInput, period: RecapPeriod, now: Date): R
       (a, b) => b.gainKg - a.gainKg || a.exerciseId.localeCompare(b.exerciseId),
     ),
     favorite,
+    topExercises: rankExercises(exercises)
+      .slice(0, 3)
+      .map(([exerciseId, x]) => ({ exerciseId, sessions: x.sessions })),
+    ...highlightsOf(
+      ordered.filter((x) => x.day >= start),
+      period.kind === 'year',
+    ),
     longestDayStreak: longestDayRun(days),
     weekday: favoriteWeekday(weekdayCounts),
     muscles,

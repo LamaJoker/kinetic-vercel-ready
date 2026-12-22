@@ -1,7 +1,6 @@
 /**
  * Coach transversal, lot 3 (v9.36.0) : accueil et Récupération.
- *  - ligne de l'accueil sous « Forme du jour » (titre, phrase courte, pastille, « Pourquoi ? »),
- *    niveau par niveau, jamais alarmiste ;
+ *  - accueil : coach du jour dans la carte de la séance (v9.99.6), jamais alarmiste ;
  *  - carte « Lecture croisée » de Récupération (familles : état, nature, source, fiabilité ;
  *    synthèse étiquetée « Interprétation de Kinetic ») ;
  *  - références sur 4 semaines des cartes santé (même source pour la VFC) ;
@@ -51,6 +50,7 @@ import {
 import { LEVEL_DOT, readCoach, readCoachToday, whyRows } from '../../apps/web/src/lib/coach.js';
 import { coachCard } from '../../apps/web/src/components/coach-card.js';
 import { healthVitals, refLabel } from '../../apps/web/src/components/health-vitals.js';
+import { loadTemplates } from '../../apps/web/src/lib/training/storage.js';
 import { buildDemoData, loadDemoData } from '../../apps/web/src/lib/demo.js';
 
 const WEB = resolve(__dirname, '../../apps/web/src');
@@ -111,7 +111,7 @@ function shownTexts(s: Synthese): string[] {
   ];
 }
 
-describe('accueil : ligne du coach sous « Forme du jour »', () => {
+describe('accueil : coach du jour', () => {
   it.each(BY_LEVEL)('%s : titre, phrase courte, pastille discrète', (niveau, s) => {
     expect(s.niveau).toBe(niveau);
     const c = coachCard();
@@ -122,8 +122,8 @@ describe('accueil : ligne du coach sous « Forme du jour »', () => {
     // Jamais de rouge : rien d'alarmiste, quel que soit le niveau.
     expect(c.dot).toContain(LEVEL_DOT[niveau]);
     expect(c.dot).not.toMatch(/coral|red/);
-    // Accueil (v9.52.0) : la ligne n'apparaît que si elle change quelque chose.
-    expect(c.onHome).toBe(niveau === 'adaptation' || niveau === 'contradiction');
+    // Séance normale : des signaux contradictoires sont dits aussi, le reste non.
+    expect(!!c.dayNote).toBe(niveau === 'adaptation' || niveau === 'contradiction');
   });
 
   it('stable : phrase courte rassurante ; insuffisant : ce qui manque', () => {
@@ -170,15 +170,34 @@ describe('accueil : ligne du coach sous « Forme du jour »', () => {
     expect(listeners.get(STORAGE_KEYS.EVENT_HEALTH_IMPORTED)?.size ?? 0).toBe(0);
   });
 
-  it('gabarit : sous la carte « Forme du jour », composant à la demande, feuille commune', () => {
+  it('gabarit : dans la carte de la séance, avant le bouton ; feuille hors de la carte', () => {
     const html = page('dashboard.html');
-    const form = html.indexOf('x-data="formCheckin"');
     const coach = html.indexOf('<template x-if="coachReady">');
-    expect(form).toBeGreaterThan(0);
-    expect(coach).toBeGreaterThan(form);
-    expect(html.slice(coach, coach + 80)).toContain('x-data="coachCard"');
-    expect(html).toContain('<template x-for="r in why" :key="r.k">');
-    expect(html).toContain('aria-label="Pourquoi ?"');
+    expect(coach).toBeGreaterThan(html.indexOf('aria-label="Séance du jour"'));
+    expect(coach).toBeLessThan(html.indexOf('@click="startToday()"'));
+    expect(coach).toBeLessThan(html.indexOf('x-data="formCheckin"'));
+    expect(html.slice(coach, coach + 90)).toContain('x-data="coachCard"');
+    expect(html).toMatch(/x-teleport="body"[\s\S]{0,900}aria-label="Pourquoi \?"/);
+  });
+
+  it('décision du jour : normale, puis allégée après une forme basse déclarée', async () => {
+    await loadDemoData(h.storage);
+    const today = localDay(new Date());
+    await h.storage.set(STORAGE_KEYS.WELLNESS_CHECKINS, {});
+    const c = coachCard();
+    c.setTemplate('inconnu');
+    await c.init();
+    expect(c.day).toBeNull(); // séance inconnue : rien à conseiller
+    const next = (await loadTemplates(h.storage))[0]!;
+    c.setTemplate(next.id);
+    await vi.waitFor(() => expect(c.day).not.toBeNull());
+    expect(c.day!.choix).toBe('normal');
+    await h.storage.set(STORAGE_KEYS.WELLNESS_CHECKINS, {
+      [today]: { date: today, sleep: 'bad', energy: 1, soreness: 'heavy' },
+    });
+    await c.load();
+    expect(['allegee', 'repos', 'faite']).toContain(c.day!.verdict);
+    expect(forbiddenIn(`${c.dayTitle} ${c.dayText}`)).toEqual([]);
   });
 });
 

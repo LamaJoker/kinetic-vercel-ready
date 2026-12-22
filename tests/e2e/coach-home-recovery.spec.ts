@@ -1,10 +1,10 @@
 /**
- * tests/e2e/coach-home-recovery.spec.ts — coach transversal, lot 3 : ligne du coach sur
- * l'accueil (sous « Forme du jour ») et carte « Lecture croisée » de /vitalite.
+ * tests/e2e/coach-home-recovery.spec.ts — coach transversal, lot 3 : coach du jour sur
+ * l'accueil (carte de la séance) et carte « Lecture croisée » de /vitalite.
  *
- *   1. accueil : démo chargée (cas « piste ») → pas de ligne du coach (v9.52.0 : seulement
- *      quand elle change quelque chose) ; check-in du jour bas → « Estimation Kinetic » sous
- *      le score et ligne « Tu as indiqué… » ; « Pourquoi ? » ouvre la feuille partagée
+ *   1. accueil : démo chargée (cas « piste ») → « Séance normale » et ce que feront les
+ *      exercices (v9.99.6, coach du jour) ; check-in du jour bas → « Estimation Kinetic » sous
+ *      le score, « Séance allégée conseillée », et la séance démarre déjà adaptée ; « Pourquoi ? » ouvre la feuille partagée
  *      (constats, limites, pied), sans mot interdit, et se ferme ;
  *   2. Récupération : carte « Lecture croisée » (une ligne par famille + interprétation de
  *      Kinetic, nature et source), « Pourquoi ? » ;
@@ -68,18 +68,16 @@ async function checkWhy(page: Page): Promise<void> {
 }
 
 test.describe('Coach : accueil et Récupération', () => {
-  test('accueil : ligne du coach seulement quand elle change quelque chose, « Pourquoi ? »', async ({
-    page,
-  }) => {
+  test('accueil : une décision du jour, suivie par la séance, « Pourquoi ? »', async ({ page }) => {
     const errors = await loadDemo(page);
-    const line = page.getByRole('region', { name: 'Lecture du coach' });
-    // Cas « piste » de la démo : rien à changer à la séance → pas de ligne sur l'accueil
-    // (v9.52.0, moins d'alertes) ; la lecture complète reste dans Récupération.
+    const line = page.getByRole('region', { name: 'Avis du coach' });
+    // Cas « piste » de la démo : rien à changer à la séance, le coach dit ce qu'elle contient.
     await expect(page.locator('section[aria-labelledby="form-title"]')).toBeVisible({
       timeout: 10_000,
     });
-    await page.waitForTimeout(800);
-    await expect(line).toBeHidden();
+    await expect(line).toContainText('Séance normale', { timeout: 10_000 });
+    await expect(line).toContainText(/Au programme : \d+/);
+    await expect(page.getByRole('button', { name: 'Garder la séance normale' })).toBeHidden();
 
     // Forme basse déclarée : le coach propose d'adapter → la ligne apparaît.
     await page
@@ -100,6 +98,15 @@ test.describe('Coach : accueil et Récupération', () => {
     expect(await line.innerText()).not.toMatch(FORBIDDEN);
     await line.getByRole('button', { name: 'Pourquoi ?' }).click();
     await checkWhy(page);
+
+    // Suivre le conseil : la séance est déjà adaptée, la question n'est pas reposée.
+    await expect(page.getByRole('button', { name: 'Garder la séance normale' })).toBeVisible();
+    await page.getByRole('button', { name: 'Commencer la séance allégée' }).click();
+    // Dite deux fois : bandeau des notifications et mode salle ouvert derrière.
+    await expect(
+      page.getByLabel('Notifications').getByText('Séance adaptée pour aujourd’hui.'),
+    ).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Adapter la séance ?' })).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 

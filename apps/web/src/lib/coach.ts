@@ -9,11 +9,18 @@ import {
   STORAGE_KEYS,
   buildCoach,
   coachDayLevel,
+  decideDay,
+  decideExercise,
+  deloadState,
+  fatigueSigns,
+  isPlateauDismissed,
+  parseDeloadStored,
   coachOutcomes,
   dayIntake,
   unloggableDates,
   withUnloggable,
   estimateMaintenance,
+  exerciseMeasure,
   localDay,
   nutritionRange,
   recordCoachDay,
@@ -24,9 +31,13 @@ import {
   type CoachOutcomeReport,
   type CoachSession,
   type CoachWhy,
+  type DayDecision,
+  type PlateauDismissals,
   type StoragePort,
   type Synthese,
 } from '@kinetic/core';
+import { exerciseContexts, readCoachGoalKey, templateContexts } from './exercise-contexts';
+import { buildTrainingSnapshot } from './training/next-session';
 import { loadExercises, loadSessions, loadTemplates } from './training/storage';
 
 export {
@@ -157,6 +168,68 @@ export async function readCoachToday(storage: StoragePort, now: Date): Promise<S
     })),
     names,
   );
+}
+
+/**
+ * Coach du jour (day-decision.domain) : séance normale, allégée ou repos, et ce que feront
+ * les exercices de la prochaine séance. Mêmes décisions par exercice que Séances. Null sans
+ * séance prévue ou sans historique (première séance : rien à conseiller). `templateId` : la
+ * séance affichée par l'accueil (programme suivi) ; sinon la prochaine de la rotation.
+ */
+export async function readDay(
+  storage: StoragePort,
+  now: Date,
+  coach: Synthese,
+  templateId?: string,
+): Promise<DayDecision | null> {
+  const [sessions, templates, exercises, rawCaps, dismissed] = await Promise.all([
+    loadSessions(storage),
+    loadTemplates(storage),
+    loadExercises(storage),
+    storage.get<Record<string, number>>(STORAGE_KEYS.LOAD_CAPS),
+    storage.get<PlateauDismissals>(STORAGE_KEYS.PLATEAU_DISMISSED),
+  ]);
+  const past = sessions
+    .filter((s) => !!s.endedAt)
+    .sort((a, b) => a.startedAt.localeCompare(b.startedAt));
+  const id = templateId || buildTrainingSnapshot(past, templates, now).next?.templateId;
+  const template = templates.find((t) => t.id === id);
+  if (!template || past.length === 0) return null;
+  const goal = readCoachGoalKey();
+  const ms = now.getTime();
+  const contexts = exerciseContexts(past, exercises, templates, goal);
+  const byId = new Map(exercises.map((e) => [e.id, e]));
+  return decideDay({
+    now,
+    sessions: past,
+    deload: deloadState({
+      sessions: past,
+      stored: readStoredDeload(),
+      now: ms,
+      signs: fatigueSigns(
+        [...contexts.values()].map((c) => c.lastSessions),
+        ms,
+      ),
+    }),
+    coach,
+    exercises: templateContexts(template, past, exercises, templates, goal)
+      .filter((x) => exerciseMeasure(byId.get(x.exerciseId) ?? { id: x.exerciseId }) === 'reps')
+      .map(
+        ({ exerciseId, ctx }) =>
+          decideExercise(
+            { ...ctx, now: ms, maxKg: Number(rawCaps?.[exerciseId]) || undefined },
+            { plateauMuted: isPlateauDismissed(dismissed ?? {}, exerciseId, ms) },
+          ).verdict,
+      ),
+  });
+}
+
+function readStoredDeload() {
+  try {
+    return parseDeloadStored(JSON.parse(localStorage.getItem(STORAGE_KEYS.DELOAD_WEEK) ?? 'null'));
+  } catch {
+    return {};
+  }
 }
 
 /**

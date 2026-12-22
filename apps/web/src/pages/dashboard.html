@@ -90,10 +90,62 @@
         ></h2>
         <p class="text-[0.9375rem] text-gray-400 mt-1" x-text="$num.loc(nextDetail)"></p>
 
+        <!-- Coach du jour (components/coach-card.ts, à la demande) : place réservée, rien ne saute -->
+        <div x-show="coachWanted" class="mt-4 min-h-[5.25rem]" @coach-day="onCoachDay($event)">
+          <template x-if="coachReady">
+            <div x-data="coachCard" x-effect="setTemplate(training.next.templateId)">
+              <section
+                x-show="day"
+                class="rounded-2xl bg-kinetic-elevated/70 px-4 pb-3 pt-1"
+                aria-label="Avis du coach"
+              >
+                <div class="flex min-h-[44px] items-center justify-between gap-3">
+                  <p class="flex min-w-0 items-center gap-2 text-sm font-semibold text-white">
+                    <span :class="dayDot" aria-hidden="true"></span><span x-text="dayTitle"></span>
+                  </p>
+                  <button
+                    type="button"
+                    class="k-link min-h-[44px] flex-shrink-0 text-sm"
+                    @click="openWhy()"
+                  >
+                    Pourquoi ?
+                  </button>
+                </div>
+                <p class="text-sm leading-snug text-gray-400" x-text="dayText"></p>
+                <p
+                  x-show="dayNote"
+                  class="mt-1 text-sm leading-snug text-gray-400"
+                  x-text="dayNote"
+                ></p>
+              </section>
+              <template x-teleport="body">
+                <div>
+                  <template x-if="why">
+                    <div
+                      class="k-backdrop"
+                      @click.self="closeWhy()"
+                      @keydown.escape.window="closeWhy()"
+                    >
+                      <div class="k-sheet" role="dialog" aria-modal="true" aria-label="Pourquoi ?">
+                        <template x-for="r in why" :key="r.k"
+                          ><p :class="r.c" x-text="r.t"></p
+                        ></template>
+                        <button type="button" class="k-btn-primary mt-5" @click="closeWhy()">
+                          Fermer
+                        </button>
+                      </div>
+                    </div>
+                  </template>
+                </div>
+              </template>
+            </div>
+          </template>
+        </div>
+
         <button
           type="button"
-          @click="startNextSession()"
-          class="k-btn-primary mt-6 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kinetic-neon"
+          @click="startToday()"
+          class="k-btn-primary mt-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kinetic-neon"
         >
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path
@@ -101,6 +153,14 @@
             />
           </svg>
           <span x-text="startLabel()">Commencer la séance</span>
+        </button>
+        <button
+          type="button"
+          x-show="lighterAdvised"
+          class="mt-1.5 block w-full py-2.5 text-center text-sm font-semibold text-kinetic-neon active:opacity-60"
+          @click="startNormal()"
+        >
+          Garder la séance normale
         </button>
         <a
           href="/seances"
@@ -133,7 +193,7 @@
     <a
       :href="recapTeaser.href"
       class="k-hero k-press mb-3 flex items-center gap-4"
-      aria-label="Ouvrir le bilan du mois"
+      :aria-label="recapTeaser.title"
     >
       <span class="text-4xl leading-none" aria-hidden="true">🎉</span>
       <span class="min-w-0 flex-1">
@@ -375,30 +435,6 @@
         </button>
       </div>
     </section>
-  </template>
-
-  <!-- Coach transversal : synthèse du jour sous « Forme du jour » (components/coach-card.ts) -->
-  <template x-if="coachReady">
-    <div x-data="coachCard">
-      <!-- Seulement quand elle change quelque chose (coachOnHome) : le reste est dans Récup. -->
-      <section x-show="onHome" class="k-card mb-3" aria-label="Lecture du coach">
-        <p class="flex items-center gap-2 text-sm font-semibold text-white">
-          <span :class="dot" aria-hidden="true"></span><span x-text="titre"></span>
-        </p>
-        <p class="mt-1 text-sm text-gray-400" x-text="court"></p>
-        <button type="button" class="k-link min-h-[44px] text-sm" @click="openWhy()">
-          Pourquoi ?
-        </button>
-      </section>
-      <template x-if="why">
-        <div class="k-backdrop" @click.self="closeWhy()" @keydown.escape.window="closeWhy()">
-          <div class="k-sheet" role="dialog" aria-modal="true" aria-label="Pourquoi ?">
-            <template x-for="r in why" :key="r.k"><p :class="r.c" x-text="r.t"></p></template>
-            <button type="button" class="k-btn-primary mt-5" @click="closeWhy()">Fermer</button>
-          </div>
-        </div>
-      </template>
-    </div>
   </template>
 
   <!-- Routine récupération -->

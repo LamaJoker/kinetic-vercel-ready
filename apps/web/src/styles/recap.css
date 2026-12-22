@@ -109,3 +109,97 @@
     transition: none;
   }
 }
+
+/* ─── Histoire (« Voir en histoire ») : plein écran, page par page ──────────
+   L'avance automatique est l'animation de la barre : sous mouvement réduit,
+   pas d'animation, donc pas d'avance. */
+:where(.k-story) {
+  --k-recap-a: var(--kinetic-neon);
+}
+.k-story {
+  --k-info: 168 149 255;
+  --k-warning: 255 196 92;
+  overflow: hidden;
+  background-image: radial-gradient(
+    120% 70% at 50% 0%,
+    rgb(var(--k-recap-a) / 0.5),
+    transparent 70%
+  );
+}
+.k-story-bar {
+  flex: 1;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: rgb(255 255 255 / 0.25);
+}
+.k-story-bar i {
+  display: block;
+  height: 100%;
+  background: #fff;
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+}
+.k-story-bar.is-on i,
+.k-story-bar.is-done i {
+  transform: none;
+}
+.k-story-big {
+  font-size: clamp(4.5rem, 24vw, 7rem);
+  color: rgb(var(--k-recap-a));
+}
+.k-story-title {
+  font-size: clamp(2.25rem, 11vw, 3.25rem);
+}
+.k-story-month {
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.28);
+  transform-origin: 50% 100%;
+}
+.k-story-month.is-top {
+  background: rgb(var(--k-recap-a));
+}
+.k-story-tap {
+  position: absolute;
+  top: 6rem;
+  bottom: 0;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .k-story-bar.is-on i {
+    animation: k-story-bar 6s linear;
+  }
+  .k-story.is-paused .k-story-bar i {
+    animation-play-state: paused;
+  }
+  .k-story-page > * {
+    animation: k-story-in 620ms var(--k-ease) 160ms backwards;
+  }
+  .k-story-page > :nth-child(n + 3) {
+    animation-delay: 300ms;
+  }
+  .k-story-page > :nth-child(n + 5) {
+    animation-delay: 620ms;
+  }
+  .k-story-page > .k-story-month {
+    animation: k-story-grow 900ms var(--k-ease) 700ms backwards;
+  }
+}
+@keyframes k-story-bar {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes k-story-in {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+@keyframes k-story-grow {
+  from {
+    transform: scaleY(0);
+  }
+}

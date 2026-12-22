@@ -114,6 +114,12 @@ export function regionWeights(muscles: readonly string[]): Map<MuscleRegion, num
   return out;
 }
 
+/** Séries par semaine du muscle principal d'un exercice (0 : inconnu ou pas travaillé). */
+export function weeklySetsOf(map: MuscleMap, muscles: readonly string[]): number {
+  const main = [...regionWeights(muscles.slice(0, 1)).keys()];
+  return Math.max(0, ...main.map((r) => map.regions[r].setsPerWeek));
+}
+
 export type MuscleLevel = 0 | 1 | 2 | 3 | 4;
 
 /**

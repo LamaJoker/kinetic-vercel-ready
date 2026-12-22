@@ -29,6 +29,7 @@ export type PlateauSuggestionId =
   | 'micro-load'
   | 'volume'
   | 'intensify'
+  | 'reserve'
   | 'variant';
 
 export interface PlateauSuggestion {
@@ -67,6 +68,8 @@ export interface PlateauOptions {
   equipment?: string | undefined;
   /** Squat, soulevé de terre, presse : pas de technique d'intensification. */
   lowerBody?: boolean | undefined;
+  /** Séries par semaine du muscle principal (14 jours, muscle-map.domain). */
+  weeklySets?: number | undefined;
   /** Charge maximale disponible : aucune piste plus lourde une fois atteinte. */
   maxKg?: number | undefined;
 }
@@ -77,6 +80,8 @@ export interface PlateauProfile {
   lowerBody?: boolean | undefined;
   /** Séries de travail par séance pendant le plateau (médiane), 0 si inconnu. */
   workSets?: number | undefined;
+  /** Séries par semaine du muscle principal, tous exercices : ajouter ou non du volume. */
+  weeklySets?: number | undefined;
   /** Dégressives ou rest-pause déjà notées pendant le plateau. */
   usedIntensity?: boolean | undefined;
   /** Charges déjà notées sur la poulie / machine (plaques de 4-5 kg) : vide sinon. */
@@ -244,6 +249,7 @@ export function detectPlateau(
       equipment: opts.equipment,
       lowerBody: opts.lowerBody,
       workSets: counts[counts.length >> 1] ?? 0,
+      weeklySets: opts.weeklySets,
       usedIntensity: flat.some((s) => s.intensity),
       loads: isStackEquipment(opts.equipment) ? usedLoadsOf(notedSets) : [],
       failureHabit,
@@ -272,6 +278,12 @@ function effortOf(
   return { hard, tired, fatigue };
 }
 
+/** Muscle peu travaillé : le volume passe devant, c'est là que le gain est le plus grand. */
+function volumeOf(hard: boolean, p: PlateauProfile) {
+  const volume = hard ? null : volumeSuggestion(p.workSets ?? 0, p.weeklySets);
+  return { volume, volumeFirst: (p.weeklySets ?? Infinity) < LOW_WEEKLY_SETS };
+}
+
 /** Pistes concrètes et argumentées, de la plus pertinente à la moins. */
 export function plateauSuggestions(
   p: Pick<PlateauReport, 'bestE1rm' | 'topKg' | 'sessions' | 'avgRpe'> & { lastKg?: number },
@@ -298,6 +310,9 @@ export function plateauSuggestions(
         : `${fatigue}Une semaine avec un tiers de séries en moins, puis reprends : on repart souvent plus haut.`,
   };
   if (tired) out.push(deload);
+  if (hard && !tired && profile.failureHabit) out.push(RESERVE);
+  const { volume, volumeFirst } = volumeOf(hard, profile);
+  if (volume && volumeFirst) out.push(volume);
 
   const sorted = [...topReps].sort((a, b) => a - b);
   const usual = sorted.length ? sorted[sorted.length >> 1]! : 8;
@@ -335,8 +350,7 @@ export function plateauSuggestions(
     });
   }
   if (!hard) {
-    const volume = volumeSuggestion(profile.workSets ?? 0);
-    if (volume) out.push(volume);
+    if (volume && !volumeFirst) out.push(volume);
     const technique = intensifySuggestion(profile, loaded);
     if (technique) out.push(technique);
   }
@@ -350,14 +364,36 @@ export function plateauSuggestions(
   return out;
 }
 
+/** Séries par semaine et par muscle : peu en dessous de 10, assez à partir de 20. */
+const LOW_WEEKLY_SETS = 10;
+const HIGH_WEEKLY_SETS = 20;
+
 /**
- * +1 série par séance : le volume est le premier levier de l'hypertrophie
- * (Schoenfeld, Ogborn & Krieger 2017, relation dose-réponse). Seulement sans
- * fatigue notée et jusqu'à 5 séries (au-delà, le gain par série devient faible).
+ * Tout à l'échec, tout le temps : aller à l'échec ne fait pas mieux que s'arrêter juste
+ * avant (Refalo et al. 2022 ; Robinson et al. 2024 : l'important est d'en être proche) et
+ * coûte des reps sur les séries suivantes.
  */
-function volumeSuggestion(workSets: number): PlateauSuggestion | null {
+const RESERVE: PlateauSuggestion = {
+  id: 'reserve',
+  title: 'Garde 1 à 2 reps en réserve',
+  detail:
+    'Tu vas à l’échec à presque chaque série. Arrête-toi 1 à 2 reps avant sur les premières et garde l’échec pour la dernière : autant de muscle, moins de fatigue, et des reps gagnées sur les séries suivantes.',
+};
+
+/**
+ * +1 série par séance : la prise de muscle monte avec les séries de la semaine, de moins en
+ * moins vite (Schoenfeld, Ogborn & Krieger 2017 ; Pelland et al. 2024). Seulement sans
+ * fatigue notée, jusqu'à 5 séries, et jamais quand le muscle a déjà 20 séries par semaine.
+ */
+function volumeSuggestion(workSets: number, weeklySets?: number): PlateauSuggestion | null {
   const n = Math.round(workSets);
-  if (!(n >= 1 && n <= 5)) return null;
+  if (!(n >= 1 && n <= 5) || (weeklySets ?? 0) >= HIGH_WEEKLY_SETS) return null;
+  if (weeklySets !== undefined && weeklySets > 0 && weeklySets < LOW_WEEKLY_SETS)
+    return {
+      id: 'volume',
+      title: `Passe à ${n + 1} séries`,
+      detail: `Ce muscle reçoit environ ${fmt(Math.round(weeklySets))} séries par semaine, sous les 10 conseillées : une série de plus à chaque séance est ce qui peut rapporter le plus.`,
+    };
   return {
     id: 'volume',
     title: `Passe à ${n + 1} séries`,

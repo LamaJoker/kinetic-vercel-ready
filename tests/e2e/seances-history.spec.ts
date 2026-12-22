@@ -346,10 +346,46 @@ test.describe('Historique : accessibilité', () => {
 });
 
 test.describe('Semaine allégée (v9.61.0)', () => {
-  test('8 semaines de démo : proposée, lancée, séance allégée, arrêtée', async ({ page }) => {
+  test('14 semaines sans fatigue : proposée par précaution, lancée, arrêtée', async ({ page }) => {
     const errors = await openDemoSeances(page);
     const offer = page.locator('[data-deload-offer]');
-    await expect(offer).toContainText(/\d+ semaines d’affilée/);
+    // 8 semaines de démo en progrès : rien à faire passer, pas de proposition (v9.99.6).
+    await expect(page.locator('#seances-bilan')).toBeVisible();
+    await expect(offer).toHaveCount(0);
+    // Les mêmes semaines, copiées 7 semaines plus tôt : 14 complètes d'affilée (la semaine
+    // en cours, incomplète, retombe sur la première de la démo).
+    await page.evaluate(
+      () =>
+        new Promise<void>((done, fail) => {
+          const req = indexedDB.open('kinetic-guest');
+          req.onerror = () => fail(req.error);
+          req.onsuccess = () => {
+            const tx = req.result.transaction('kv', 'readwrite');
+            const kv = tx.objectStore('kv');
+            // Une clé par séance (lib/training/storage.ts).
+            const PREFIX = 'kinetic:training:session:';
+            const get = kv.getAll(IDBKeyRange.bound(PREFIX, `${PREFIX}\uffff`));
+            get.onsuccess = () => {
+              const back = (iso: string) =>
+                new Date(Date.parse(iso) - 49 * 86_400_000).toISOString();
+              for (const s of get.result as Array<Record<string, string>>) {
+                const id = `${s.id}-avant`;
+                const older = {
+                  ...s,
+                  id,
+                  startedAt: back(s.startedAt!),
+                  endedAt: back(s.endedAt!),
+                };
+                kv.put(older, `${PREFIX}${id}`);
+              }
+            };
+            tx.oncomplete = () => done();
+            tx.onerror = () => fail(tx.error);
+          };
+        }),
+    );
+    await page.reload();
+    await expect(offer).toContainText(/\d+ semaines d'entraînement d'affilée/);
     await offer.getByRole('button', { name: 'Lancer' }).click();
     await expect(offer).toHaveCount(0);
     const active = page.locator('[data-deload-active]');

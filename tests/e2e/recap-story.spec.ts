@@ -1,0 +1,106 @@
+/**
+ * Récapitulatif animé (v9.99.6) : carte de fin d'année sur l'accueil, histoire plein écran
+ * (toucher, clavier, pause, avance automatique, fermeture), mouvement réduit.
+ */
+import { expect, test, type Page } from '@playwright/test';
+import { clickDemoAndWaitForReload, isIgnorablePageError } from './support/demo';
+
+async function openYear(page: Page, extra = ''): Promise<string[]> {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => {
+    if (!isIgnorablePageError(e.message)) errors.push(e.message);
+  });
+  page.on('console', (m) => {
+    if (/Alpine|CSP|is not defined/i.test(m.text()) && m.type() !== 'log') errors.push(m.text());
+  });
+  await page.goto('/onboarding');
+  await clickDemoAndWaitForReload(page);
+  const year = await page.evaluate(() => new Date().getFullYear());
+  await page.goto(`/bilan?periode=${year}${extra}`);
+  return errors;
+}
+
+test('histoire : pages au toucher et au clavier, partage à la fin, fermeture', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const errors = await openYear(page);
+  const open = page.getByRole('button', { name: 'Voir en histoire' });
+  await open.click();
+  const story = page.getByRole('dialog', { name: 'Ton bilan en histoire' });
+  await expect(story).toBeVisible();
+  await expect(story).toContainText('Ton année en mouvement');
+  const total = Number(/sur (\d+)/.exec(await story.innerText())![1]);
+  expect(total).toBeGreaterThan(6);
+
+  await story.getByRole('button', { name: 'Page suivante' }).click();
+  await expect(story).toContainText(`Page 2 sur ${total}`);
+  await expect(story).toContainText('Tu as fait');
+  await story.getByRole('button', { name: 'Page précédente' }).click();
+  await expect(story).toContainText(`Page 1 sur ${total}`);
+
+  // Chaque page tient dans l'écran, sans rien couper.
+  for (let i = 2; i <= total; i++) {
+    await page.keyboard.press('ArrowRight');
+    await expect(story).toContainText(`Page ${i} sur ${total}`);
+    const cut = await page.evaluate(() => {
+      const el = document.querySelector('.k-story-page')!;
+      const all = [...el.children].map((c) => c.getBoundingClientRect()).filter((r) => r.height);
+      return {
+        bottom: Math.max(...all.map((r) => r.bottom)) - innerHeight,
+        top: Math.min(...all.map((r) => r.top)),
+        wide: el.scrollWidth - el.clientWidth,
+      };
+    });
+    expect(cut.bottom, `page ${i}`).toBeLessThanOrEqual(0);
+    expect(cut.top, `page ${i}`).toBeGreaterThan(40);
+    expect(cut.wide, `page ${i}`).toBeLessThanOrEqual(1);
+  }
+  await expect(story.getByRole('button', { name: 'Partager en image' })).toBeVisible();
+  await story.getByRole('button', { name: 'Revoir depuis le début' }).click();
+  await expect(story).toContainText(`Page 1 sur ${total}`);
+  await page.keyboard.press('Escape');
+  await expect(story).toHaveCount(0);
+  await expect(open).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test('lien de l’accueil : l’histoire s’ouvre, avance seule, se met en pause', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const errors = await openYear(page, '&histoire=1');
+  const story = page.getByRole('dialog', { name: 'Ton bilan en histoire' });
+  await expect(story).toContainText('Page 1 sur');
+  await expect(story).toContainText('Page 2 sur', { timeout: 9_000 });
+  await story.getByRole('button', { name: 'Mettre en pause' }).click();
+  await expect(story.getByRole('button', { name: 'Reprendre' })).toBeVisible();
+  await page.waitForTimeout(6_500);
+  await expect(story).toContainText('Page 2 sur');
+  // Le lien ne rouvre pas l'histoire au rechargement.
+  expect(page.url()).not.toContain('histoire');
+  await story.getByRole('button', { name: 'Fermer' }).click();
+  await expect(story).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('thème clair : les textes de l’histoire restent clairs sur le fond noir', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('kinetic:theme-mode', 'light'));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openYear(page, '&histoire=1');
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'light');
+  const story = page.getByRole('dialog', { name: 'Ton bilan en histoire' });
+  const total = Number(/sur (\d+)/.exec(await story.innerText())![1]);
+  for (let i = 1; i <= total; i++) {
+    await expect(story).toContainText(`Page ${i} sur ${total}`);
+    const dark = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>('.k-story-page p, .k-story-page span')]
+        .filter((el) => el.offsetHeight > 0 && el.childElementCount === 0 && el.textContent)
+        .filter((el) => {
+          const [r = 0, g = 0, b = 0, a = 1] = getComputedStyle(el)
+            .color.match(/[\d.]+/g)!
+            .map(Number);
+          return (0.2126 * r + 0.7152 * g + 0.0722 * b) * a < 120;
+        })
+        .map((el) => el.textContent),
+    );
+    expect(dark, `page ${i}`).toEqual([]);
+    await page.keyboard.press('ArrowRight');
+  }
+});

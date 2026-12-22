@@ -18,6 +18,7 @@ import {
   WEEKLY_VOLUME_DAYS,
   buildMuscleMap,
   weeklyVolumeReport,
+  weeklySetsOf,
   decideExercise,
   dismissPlateau,
   isPlateauDismissed,
@@ -265,15 +266,9 @@ export function progression() {
 
     /** Séries par muscle et par semaine (14 jours) face à la plage visée de l'objectif. */
     get volumeReport(): WeeklyVolumeReport {
-      return this._derive(`volume:${this.userGoal ?? ''}`, (sessions, exercises) => {
-        const muscles = new Map(exercises.map((e) => [e.id, e.muscles ?? []]));
-        const map = buildMuscleMap({
-          sessions,
-          musclesOf: (id) => muscles.get(id) ?? [],
-          days: WEEKLY_VOLUME_DAYS,
-        });
-        return weeklyVolumeReport(map, this.userGoal);
-      });
+      return this._derive(`volume:${this.userGoal ?? ''}`, () =>
+        weeklyVolumeReport(this._muscleMap().map, this.userGoal),
+      );
     },
 
     /**
@@ -836,6 +831,23 @@ export function progression() {
       );
     },
 
+    /** Séries par semaine (14 jours) du muscle principal de l'exercice : pistes de volume. */
+    _weeklySets(exerciseId: string): number | undefined {
+      const { map, muscles } = this._muscleMap();
+      return weeklySetsOf(map, muscles.get(exerciseId) ?? []) || undefined;
+    },
+    _muscleMap() {
+      return this._derive('muscle-map', (sessions, exercises) => {
+        const muscles = new Map(exercises.map((e) => [e.id, e.muscles ?? []]));
+        const map = buildMuscleMap({
+          sessions,
+          musclesOf: (id) => muscles.get(id) ?? [],
+          days: WEEKLY_VOLUME_DAYS,
+        });
+        return { map, muscles };
+      });
+    },
+
     /** Plateau en cours sur l'exercice (null si aucun ou masqué). Mis en cache par historique. */
     plateau(exerciseId: string): PlateauReport | null {
       const now = Date.now();
@@ -849,8 +861,10 @@ export function progression() {
         // Même décision que Séances : pas d'alerte quand le coach fait monter ou alléger.
         const ctx = this._loadContexts().get(exerciseId);
         const report = ctx
-          ? decideExercise({ ...ctx, now, maxKg: Number(this._loadCaps[exerciseId]) || undefined })
-              .plateau
+          ? decideExercise(
+              { ...ctx, now, maxKg: Number(this._loadCaps[exerciseId]) || undefined },
+              { weeklySets: this._weeklySets(exerciseId) },
+            ).plateau
           : null;
         cache.map.set(exerciseId, report && { ...report, exerciseId });
       }

@@ -97,6 +97,9 @@ export const STORAGE_KEYS = {
   /** localStorage : filtre par séance de l'historique / des courbes de chaque exercice ({ [exerciseId]: clé }). */
   EXERCISE_SESSION_FILTER: 'kinetic:exercises:session-filter' as const,
 
+  /** localStorage : dernière année dont l'histoire (Bilan) a été ouverte, « 2026 ». */
+  YEAR_STORY_SEEN: 'kinetic:recap:year-seen' as const,
+
   // ─── Programme ────────────────────────────────────────────────
   PROGRAM: 'kinetic:program' as const,
   PROGRAM_ACTIVE: 'kinetic:program:active' as const,
@@ -105,6 +108,11 @@ export const STORAGE_KEYS = {
   PROGRAM_TODO_STATUS: (dayKey: string) => `kinetic:program:todoStatus:${dayKey}` as const,
   // Clé sessionStorage : template pré-sélectionné depuis la page Programme
   PROGRAM_AUTO_TEMPLATE: 'kinetic:program:auto-template' as const,
+  /**
+   * Clé sessionStorage : choix fait sur l'accueil (coach du jour) pour la séance qui démarre :
+   * un AdaptationChoix, ou 'semaine' (lance la semaine allégée).
+   */
+  DAY_CHOICE: 'kinetic:coach:day-choice' as const,
   // Clé sessionStorage : dernier lien de lancement traité (raccourcis, lib/deep-link.ts)
   DEEP_LINK_LAUNCH: 'kinetic:deep-link:launch' as const,
   /** Semaine qui s'adapte : { week, programId, moves, skipped, unavailable } (semaine en cours). */

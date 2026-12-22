@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.99.6',
+    date: '2026-12-22',
+    items: [
+      'Coach du jour : sur l’accueil, une décision claire (séance normale, allégée ou repos) avec le pourquoi. La séance la suit toute seule, et tu peux toujours garder la version normale.',
+      'Ton année en mouvement : ton récapitulatif animé, page par page. Charge la plus lourde, séance préférée, muscle le plus travaillé, records… Ouvre-le depuis l’accueil ou Bilan.',
+      'Conseils plus fins : la semaine allégée arrive quand tes charges montrent de la fatigue, et les pistes en cas de blocage tiennent compte de ton nombre de séries par semaine.',
+    ],
+  },
+  {
     version: '9.99.5',
     date: '2026-12-22',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       'Après une réinstallation, Kinetic retrouve ta sauvegarde sur le téléphone et propose de la reprendre.',
       "Données mieux protégées : l'app ne parle qu'aux serveurs prévus, et Google ne copie que tes sauvegardes, chiffrées.",
       'Pages plus légères à ouvrir : chacune se chargeait deux fois. « Effacer les données » efface aussi les sauvegardes.',
-    ],
-  },
-  {
-    version: '9.99.1',
-    date: '2026-12-22',
-    items: [
-      "App installée sur Android ou iPhone : l'accueil te prévient quand une nouvelle version est disponible.",
-      'Un bouton mène directement au bon fichier ; « Plus tard » le repousse de 3 jours.',
-      'Le numéro de ta version est affiché en bas du Profil.',
     ],
   },
 ];

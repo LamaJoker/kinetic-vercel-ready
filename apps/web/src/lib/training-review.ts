@@ -9,111 +9,29 @@
  * Force / Hypertrophie / Endurance) et la référence du même type de séance.
  */
 import {
-  STORAGE_KEYS,
   TRAINING_AGE_LABELS,
   TRAINING_REVIEW_RULES,
   calibrageText,
-  isLowerBodyLift,
   proposalsSummary,
-  repRangeFor,
   reviewActions,
   suggestSubstitutions,
-  targetFromLine,
   replayRecommendations,
-  sessionTypeMap,
   trainingReview,
   trendLabel,
   workSetsOf,
   type CoachGoalKey,
-  type ExerciseTarget,
-  type ProgressionContext,
-  type ProgressionSessionInput,
   type ReplayStats,
   type ReviewAction,
   type TrainingReview,
   type VolumeZone,
 } from '@kinetic/core';
+import { exerciseContexts } from './exercise-contexts';
 import type { Exercise, WorkoutSession, WorkoutTemplate } from './training/types';
 
-/** RPE visée par défaut du réglage du coach de Séances (mêmes valeurs que COACH_GOALS). */
-const GOAL_RPE: Readonly<Record<CoachGoalKey, number>> = {
-  force: 8.5,
-  hypertrophie: 8,
-  endurance: 7,
-};
-
-export function readCoachGoalKey(): CoachGoalKey {
-  try {
-    const v = localStorage.getItem(STORAGE_KEYS.COACH_GOAL);
-    return v === 'force' || v === 'endurance' ? v : 'hypertrophie';
-  } catch {
-    return 'hypertrophie';
-  }
-}
+export { exerciseContexts, readCoachGoalKey } from './exercise-contexts';
 
 /** Exercices rejoués : ceux qui ont assez de séances, les plus fréquents (au plus 12). */
 const MAX_REPLAYED = 12;
-
-type ExerciseContext = Omit<ProgressionContext, 'now'> & { typeKey: string | undefined };
-
-/**
- * Contexte de charge de chaque exercice fait, comme Séances : ses séances dans l'ordre, la
- * consigne du modèle de sa dernière séance (sinon la dernière connue, sinon l'objectif
- * réglé), le type de sa dernière séance.
- */
-export function exerciseContexts(
-  sessions: readonly WorkoutSession[],
-  exercises: readonly Exercise[],
-  templates: readonly WorkoutTemplate[],
-  goal: CoachGoalKey,
-): Map<string, ExerciseContext> {
-  const types = sessionTypeMap([...sessions], [...templates]);
-  const byId = new Map(exercises.map((e) => [e.id, e]));
-  const tplById = new Map(templates.map((t) => [t.id, t]));
-  const targets = new Map<string, ExerciseTarget>();
-  const lists = new Map<string, ProgressionSessionInput[]>();
-  for (const s of [...sessions].sort((a, b) => a.startedAt.localeCompare(b.startedAt))) {
-    const type = types.get(s.id);
-    for (const e of s.entries) {
-      const sets = workSetsOf(e.sets).filter((x) => x.reps > 0);
-      if (!sets.length) continue;
-      const list = lists.get(e.exerciseId) ?? [];
-      lists.set(e.exerciseId, list);
-      list.push({
-        sessionId: s.id,
-        startedAt: s.startedAt,
-        typeKey: type?.key,
-        lightened: s.lightened,
-        sets,
-      });
-      const line = s.templateId
-        ? tplById.get(s.templateId)?.exercises.find((x) => x.exerciseId === e.exerciseId)
-        : undefined;
-      const target = (line && targetFromLine(line)) ?? e.target;
-      if (target) targets.set(e.exerciseId, target);
-    }
-  }
-  return new Map(
-    [...lists].map(([id, lastSessions]) => {
-      const ex = byId.get(id);
-      const t = targets.get(id);
-      return [
-        id,
-        {
-          lastSessions,
-          typeKey: lastSessions.at(-1)?.typeKey,
-          range: repRangeFor(t?.reps, goal),
-          targetRpe: t?.rpe ?? GOAL_RPE[goal],
-          plannedWeightKg: t?.weightKg,
-          equipment: ex?.equipment,
-          incrementKg: ex?.incrementKg,
-          bodyweight: ex?.equipment === 'bodyweight',
-          lowerBody: isLowerBodyLift(`${id} ${ex?.name ?? ''}`),
-        },
-      ];
-    }),
-  );
-}
 
 function replays(
   done: readonly WorkoutSession[],

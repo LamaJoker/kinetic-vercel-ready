@@ -1,10 +1,10 @@
 /**
  * Coach transversal hors de Séances — composant Alpine chargé à la demande (LAZY_COMPONENTS) :
- *  - accueil : une ligne sous « Forme du jour » (titre de la synthèse, phrase courte,
- *    pastille discrète du niveau, « Pourquoi ? ») ;
+ *  - accueil : le coach du jour, dans la carte de la séance (v9.99.6 : une décision, séance
+ *    normale, allégée ou repos ; ce que feront les exercices ; « Pourquoi ? ») ;
  *  - Récupération : carte « Lecture croisée » (une ligne par famille : état, nature, source,
  *    fiabilité ; synthèse ; « Pourquoi ? »).
- * Accueil : la ligne n'apparaît que si elle change quelque chose (`coachOnHome`, v9.52.0).
+ * L'accueil reçoit la décision par l'événement `coach-day` (texte du bouton « Commencer »).
  * Récupération (`data-outcomes`) : « Bilan des conseils » (coach-outcomes, 90 jours).
  * Même lecture que Séances (lib/coach, lot « core-coach ») et même feuille « Pourquoi ? »
  * (whyRows). Relue après un check-in ou un import de la montre. Textes fermés (x-text).
@@ -13,6 +13,7 @@ import {
   STORAGE_KEYS,
   type CoachFamilleLigne,
   type CoachOutcomeReport,
+  type DayDecision,
   type Synthese,
 } from '@kinetic/core';
 import { getDeps } from '../deps';
@@ -26,6 +27,7 @@ import {
   coachWhy,
   readCoachOutcomes,
   readCoachToday,
+  readDay,
   whyRows,
   type WhyRow,
 } from '../lib/coach';
@@ -37,6 +39,10 @@ export function coachCard() {
     s: null as Synthese | null,
     outcomes: null as CoachOutcomeReport | null,
     whyOpen: false,
+    /** Accueil : décision du jour, pour la séance affichée (`setTemplate`). */
+    day: null as DayDecision | null,
+    _templateId: '',
+    _run: 0,
     _onChange: null as (() => void) | null,
 
     async init(): Promise<void> {
@@ -54,7 +60,13 @@ export function coachCard() {
       try {
         const deps = await getDeps();
         const now = new Date();
-        this.s = await readCoachToday(deps.storage, now);
+        const run = ++this._run;
+        const s = await readCoachToday(deps.storage, now);
+        const day = this._templateId ? await readDay(deps.storage, now, s, this._templateId) : null;
+        // Séance affichée ou check-in changés entre-temps : une lecture plus récente suit.
+        if (run !== this._run) return;
+        this.s = s;
+        if (this._templateId) this._setDay(day);
         const el = (this as unknown as { $el?: HTMLElement }).$el;
         if (el?.hasAttribute?.('data-outcomes'))
           this.outcomes = await readCoachOutcomes(deps.storage, now);
@@ -63,9 +75,33 @@ export function coachCard() {
       }
     },
 
-    /** Accueil : la ligne n'apparaît que si elle change quelque chose. */
-    get onHome(): boolean {
-      return this.s !== null && coachOnHome(this.s);
+    /** Accueil : la séance de la carte change (rotation, programme suivi). */
+    setTemplate(id: string): void {
+      if (!id || id === this._templateId) return;
+      const first = this._templateId === '';
+      this._templateId = id;
+      // Première fois : la lecture lancée par init() la prend en compte.
+      if (!first || this.s) void this.load();
+    },
+    _setDay(day: DayDecision | null): void {
+      this.day = day;
+      const el = (this as unknown as { $el?: HTMLElement }).$el;
+      el?.dispatchEvent?.(new CustomEvent('coach-day', { detail: day, bubbles: true }));
+    },
+    get dayTitle(): string {
+      return this.day?.titre ?? '';
+    },
+    get dayText(): string {
+      return this.day?.texte ?? '';
+    },
+    get dayDot(): string {
+      const calm = this.day?.verdict === 'normale' || this.day?.verdict === 'faite';
+      return `h-2 w-2 flex-shrink-0 rounded-full ${calm ? 'bg-kinetic-teal' : 'bg-kinetic-gold'}`;
+    },
+    /** Séance normale malgré des signaux contradictoires ou qui durent : on le dit aussi. */
+    get dayNote(): string {
+      if (!this.s || !coachOnHome(this.s) || this.day?.conseil) return '';
+      return this.s.professionnel ?? this.s.titre;
     },
     /** Bilan des conseils (Récupération) : vide tant qu'aucun jour n'est gardé. */
     get bilan(): string[] {

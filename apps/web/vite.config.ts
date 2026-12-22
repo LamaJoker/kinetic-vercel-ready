@@ -443,6 +443,10 @@ export const LAZY_CORE_COMPANIONS: Record<string, string> = {
   'domain/weekly-volume.domain': 'domain/muscle-map.domain',
   // bilan 16 semaines : stagnation durable, charges proposées rejouées, volume × progrès
   'domain/training-review.domain': 'domain/muscle-map.domain',
+  // récapitulatif animé (Bilan) — avec le bilan
+  'domain/recap-story.domain': 'domain/recap.domain',
+  // coach du jour : une décision (normale, allégée, repos) — avec le coach transversal
+  'domain/day-decision.domain': 'domain/coach.domain',
   // textes, étiquettes et lexique interdit du coach — avec son moteur
   'domain/coach-text.domain': 'domain/coach.domain',
   // bilan des conseils du coach (suivis ou non, séance suivante, forme du lendemain)

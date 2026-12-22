@@ -562,10 +562,7 @@
   <template x-if="deload().offer && !currentSession">
     <section class="k-card mb-4" data-deload-offer aria-labelledby="deload-title">
       <h2 id="deload-title" class="k-card-title">Une semaine allégée ?</h2>
-      <p
-        class="mt-1 text-sm text-gray-300"
-        x-text="deload().weeks + ' semaines d’affilée : 7 jours à −10 % et une série de moins par exercice laissent passer la fatigue.'"
-      ></p>
+      <p class="mt-1 text-sm text-gray-300" x-text="deloadText()"></p>
       <div class="mt-3 flex gap-3">
         <button type="button" class="k-pill" @click="startDeload()">Lancer</button>
         <button type="button" class="k-link" @click="snoozeDeload()">Plus tard</button>
