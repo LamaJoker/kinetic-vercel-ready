@@ -101,6 +101,6 @@ describe('runShortcutAction', () => {
     vi.stubGlobal('document', { querySelector: () => null });
     await runShortcutAction('log-weight', open);
     await runShortcutAction('checkin', open);
-    expect(open.mock.calls).toEqual([['/bodyweight'], ['/']]);
+    expect(open.mock.calls).toEqual([['/bodyweight?saisie=1'], ['/']]);
   });
 });

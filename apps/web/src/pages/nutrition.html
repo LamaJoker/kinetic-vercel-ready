@@ -412,216 +412,254 @@
     </template>
   </div>
 
-  <!-- ── Protéines réparties : objectif par repas + rappel du soir ────────── -->
-  <div x-show="$store.nutrition.plan" class="mb-8">
-    <h2 class="k-section mb-2.5">Protéines réparties</h2>
-    <div class="k-list">
-      <div class="k-row flex-wrap">
-        <span class="flex-1 min-w-0 text-base text-white">Repas par jour</span>
-        <div class="k-seg w-48" role="group" aria-label="Repas par jour">
-          <template x-for="n in mealCounts" :key="n">
-            <button
-              type="button"
-              class="k-seg-item"
-              @click="setMealsPerDay(n)"
-              :aria-pressed="prefs.mealsPerDay === n ? 'true' : 'false'"
-              x-text="n"
-            ></button>
-          </template>
-        </div>
-      </div>
-      <label for="f-protein-meal" class="k-row cursor-text">
-        <span class="flex-1 min-w-0">
-          <span class="block text-base text-white">Objectif par repas</span>
-          <span
-            class="block text-xs text-gray-500"
-            x-text="'Auto : ' + autoPerMealG + ' g (' + dailyProteinG + ' g ÷ ' + prefs.mealsPerDay + ' repas)'"
-          ></span>
-        </span>
-        <input
-          id="f-protein-meal"
-          x-model="perMealInput"
-          @change="savePrefs()"
-          type="number"
-          min="1"
-          max="200"
-          inputmode="numeric"
-          :placeholder="autoPerMealG"
-          class="w-16 bg-transparent text-right text-base font-semibold text-kinetic-protein tabular-nums placeholder:text-gray-500"
-        />
-        <span class="w-4 text-sm text-gray-500">g</span>
-      </label>
-      <label class="k-row cursor-pointer select-none">
-        <span class="flex-1 min-w-0">
-          <span class="block text-base text-white">Rappel du soir</span>
-          <span class="block text-xs text-gray-500"
-            >« Il te manque 35 g de protéines aujourd'hui »</span
-          >
-        </span>
-        <input
-          name="rappel-du-soir-si-des-proteines-manquent"
-          type="checkbox"
-          :checked="prefs.proteinReminder"
-          @change="toggleProteinReminder()"
-          class="peer sr-only"
-          aria-label="Rappel du soir si des protéines manquent"
-        />
-        <span aria-hidden="true" class="k-switch"></span>
-      </label>
-      <template x-if="prefs.proteinReminder">
-        <div>
-          <label for="f-protein-time" class="k-row cursor-pointer">
-            <span class="flex-1 text-base text-white">Heure</span>
+  <!-- ── Réglages et repères : repliés, le journal reste la page ───────────── -->
+  <details x-show="$store.nutrition.plan" class="group mb-8" id="nutrition-reperes">
+    <summary
+      class="k-card flex min-h-11 cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden"
+    >
+      <span class="flex-1 min-w-0">
+        <span class="block text-base font-semibold text-white">Réglages et repères</span>
+        <span class="block text-xs text-gray-400 mt-0.5"
+          >Protéines par repas, rappel du soir, besoins, répartition</span
+        >
+      </span>
+      <svg
+        class="h-4 w-4 flex-shrink-0 text-gray-500 transition-transform group-open:rotate-180"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.2"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
+        <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" />
+      </svg>
+    </summary>
+    <div class="pt-6">
+      <!-- ── Protéines réparties : objectif par repas + rappel du soir ────────── -->
+      <div x-show="$store.nutrition.plan" class="mb-8">
+        <h2 class="k-section mb-2.5">Protéines réparties</h2>
+        <div class="k-list">
+          <div class="k-row flex-wrap">
+            <span class="flex-1 min-w-0 text-base text-white">Repas par jour</span>
+            <div class="k-seg w-48" role="group" aria-label="Repas par jour">
+              <template x-for="n in mealCounts" :key="n">
+                <button
+                  type="button"
+                  class="k-seg-item"
+                  @click="setMealsPerDay(n)"
+                  :aria-pressed="prefs.mealsPerDay === n ? 'true' : 'false'"
+                  x-text="n"
+                ></button>
+              </template>
+            </div>
+          </div>
+          <label for="f-protein-meal" class="k-row cursor-text">
+            <span class="flex-1 min-w-0">
+              <span class="block text-base text-white">Objectif par repas</span>
+              <span
+                class="block text-xs text-gray-500"
+                x-text="'Auto : ' + autoPerMealG + ' g (' + dailyProteinG + ' g ÷ ' + prefs.mealsPerDay + ' repas)'"
+              ></span>
+            </span>
             <input
-              id="f-protein-time"
-              type="time"
-              x-model="prefs.proteinReminderTime"
+              id="f-protein-meal"
+              x-model="perMealInput"
               @change="savePrefs()"
-              class="bg-transparent text-right text-base text-gray-300 tabular-nums"
-            />
-          </label>
-          <label for="f-protein-min" class="k-row cursor-text">
-            <span class="flex-1 text-base text-white">S'il manque plus de</span>
-            <input
-              id="f-protein-min"
               type="number"
-              min="0"
+              min="1"
               max="200"
-              step="5"
               inputmode="numeric"
-              x-model.number="prefs.proteinReminderMinG"
-              @change="savePrefs()"
-              class="w-16 bg-transparent text-right text-base text-white tabular-nums"
+              :placeholder="autoPerMealG"
+              class="w-16 bg-transparent text-right text-base font-semibold text-kinetic-protein tabular-nums placeholder:text-gray-500"
             />
             <span class="w-4 text-sm text-gray-500">g</span>
           </label>
+          <label class="k-row cursor-pointer select-none">
+            <span class="flex-1 min-w-0">
+              <span class="block text-base text-white">Rappel du soir</span>
+              <span class="block text-xs text-gray-500"
+                >« Il te manque 35 g de protéines aujourd'hui »</span
+              >
+            </span>
+            <input
+              name="rappel-du-soir-si-des-proteines-manquent"
+              type="checkbox"
+              :checked="prefs.proteinReminder"
+              @change="toggleProteinReminder()"
+              class="peer sr-only"
+              aria-label="Rappel du soir si des protéines manquent"
+            />
+            <span aria-hidden="true" class="k-switch"></span>
+          </label>
+          <template x-if="prefs.proteinReminder">
+            <div>
+              <label for="f-protein-time" class="k-row cursor-pointer">
+                <span class="flex-1 text-base text-white">Heure</span>
+                <input
+                  id="f-protein-time"
+                  type="time"
+                  x-model="prefs.proteinReminderTime"
+                  @change="savePrefs()"
+                  class="bg-transparent text-right text-base text-gray-300 tabular-nums"
+                />
+              </label>
+              <label for="f-protein-min" class="k-row cursor-text">
+                <span class="flex-1 text-base text-white">S'il manque plus de</span>
+                <input
+                  id="f-protein-min"
+                  type="number"
+                  min="0"
+                  max="200"
+                  step="5"
+                  inputmode="numeric"
+                  x-model.number="prefs.proteinReminderMinG"
+                  @change="savePrefs()"
+                  class="w-16 bg-transparent text-right text-base text-white tabular-nums"
+                />
+                <span class="w-4 text-sm text-gray-500">g</span>
+              </label>
+            </div>
+          </template>
         </div>
-      </template>
-    </div>
-    <p class="mt-2 px-4 text-xs text-gray-500" x-show="!remindersNative">
-      Le rappel fonctionne dans l'application installée sur ton téléphone.
-    </p>
-  </div>
+        <p class="mt-2 px-4 text-xs text-gray-500" x-show="!remindersNative">
+          Le rappel fonctionne dans l'application installée sur ton téléphone.
+        </p>
+      </div>
 
-  <!-- ── Objectifs scientifiques ─────────────────────────────────────────── -->
-  <div x-show="$store.nutrition.plan" class="mb-8">
-    <h2 class="k-section mb-2.5">Objectifs scientifiques</h2>
-    <div class="k-card grid grid-cols-2 gap-x-4 gap-y-5">
-      <div>
-        <p class="text-xs font-medium text-gray-400">Métabolisme de base</p>
-        <p class="mt-1 flex items-baseline gap-1">
-          <span
-            class="k-stat text-[1.625rem]"
-            x-text="$store.nutrition.plan ? $store.nutrition.plan.bmrKcal : 0"
-            x-count
-          ></span>
-          <span class="k-unit">kcal</span>
-        </p>
-      </div>
-      <div>
-        <p class="text-xs font-medium text-gray-400">Dépense totale (TDEE)</p>
-        <p class="mt-1 flex items-baseline gap-1">
-          <span
-            class="k-stat text-[1.625rem]"
-            x-text="$store.nutrition.plan ? $store.nutrition.plan.tdeeKcal : 0"
-            x-count
-          ></span>
-          <span class="k-unit">kcal</span>
-        </p>
-      </div>
-      <div>
-        <p class="text-xs font-medium text-gray-400">Eau par jour</p>
-        <p class="mt-1 flex items-baseline gap-1">
-          <span
-            class="k-stat text-[1.625rem]"
-            x-text="$num.loc((($store.nutrition.plan ? $store.nutrition.plan.macros.waterMl : 0) / 1000).toFixed(1))"
-          ></span>
-          <span class="k-unit">L</span>
-        </p>
-      </div>
-      <div>
-        <p class="text-xs font-medium text-gray-400">Fibres</p>
-        <p class="mt-1 flex items-baseline gap-1">
-          <span
-            class="k-stat text-[1.625rem]"
-            x-text="$store.nutrition.plan ? $store.nutrition.plan.macros.fiberG : 0"
-          ></span>
-          <span class="k-unit">g</span>
-        </p>
-      </div>
-      <template x-if="$store.nutrition.plan && $store.nutrition.plan.weeklyFatLossG">
-        <div class="col-span-2">
-          <p class="text-xs font-medium text-gray-400">Perte de masse grasse théorique</p>
-          <p class="mt-1 flex items-baseline gap-1">
-            <span
-              class="k-stat text-[1.625rem]"
-              x-text="$num.loc('~' + ($store.nutrition.plan ? ($store.nutrition.plan.weeklyFatLossG / 1000).toFixed(2) : '0,00'))"
-            ></span>
-            <span class="k-unit">kg / semaine</span>
-          </p>
-        </div>
-      </template>
-    </div>
-    <p x-show="calibrated()" class="mt-3 px-4 text-xs text-gray-400">
-      <span x-text="calibratedText()"></span>
-      <button type="button" class="k-link text-xs" @click="resetCalibration()">
-        Revenir au calcul standard
-      </button>
-    </p>
-    <ul class="mt-3 px-4 space-y-1.5">
-      <template x-for="note in ($store.nutrition.plan ? $store.nutrition.plan.notes : [])">
-        <li class="flex gap-2 text-xs text-gray-500">
-          <span
-            class="mt-[7px] w-1 h-1 rounded-full bg-gray-500 flex-shrink-0"
-            aria-hidden="true"
-          ></span>
-          <span x-text="note"></span>
-        </li>
-      </template>
-    </ul>
-  </div>
-
-  <!-- ── Répartition recommandée ─────────────────────────────────────────── -->
-  <div x-show="$store.nutrition.plan">
-    <h2 class="k-section mb-2.5">Répartition recommandée</h2>
-    <div class="k-list mb-3">
-      <label class="k-row cursor-pointer select-none">
-        <span class="flex-1 min-w-0 text-base text-white">Jour d'entraînement</span>
-        <input name="trainingToday" type="checkbox" x-model="trainingToday" class="peer sr-only" />
-        <span aria-hidden="true" class="k-switch"></span>
-      </label>
-    </div>
-    <div class="k-list">
-      <template x-for="meal in mealTimings">
-        <div class="k-row items-start">
-          <div class="flex-1 min-w-0">
-            <div class="flex items-baseline justify-between gap-3">
-              <p class="text-base font-semibold text-white" x-text="meal.mealName"></p>
+      <!-- ── Objectifs scientifiques ─────────────────────────────────────────── -->
+      <div x-show="$store.nutrition.plan" class="mb-8">
+        <h2 class="k-section mb-2.5">Objectifs scientifiques</h2>
+        <div class="k-card grid grid-cols-2 gap-x-4 gap-y-5">
+          <div>
+            <p class="text-xs font-medium text-gray-400">Métabolisme de base</p>
+            <p class="mt-1 flex items-baseline gap-1">
               <span
-                class="text-sm font-semibold text-white tabular-nums flex-shrink-0"
-                x-text="meal.kcal + ' kcal'"
+                class="k-stat text-[1.625rem]"
+                x-text="$store.nutrition.plan ? $store.nutrition.plan.bmrKcal : 0"
+                x-count
               ></span>
-            </div>
-            <div class="mt-1 flex flex-wrap gap-x-3.5 gap-y-1 text-xs text-gray-400 tabular-nums">
-              <span class="inline-flex items-center gap-1.5">
-                <span class="w-1.5 h-1.5 rounded-full bg-kinetic-protein" aria-hidden="true"></span>
-                <span x-text="'P ' + meal.proteinG + ' g'"></span>
-              </span>
-              <span class="inline-flex items-center gap-1.5">
-                <span class="w-1.5 h-1.5 rounded-full bg-kinetic-carbs" aria-hidden="true"></span>
-                <span x-text="'G ' + meal.carbsG + ' g'"></span>
-              </span>
-              <span class="inline-flex items-center gap-1.5">
-                <span class="w-1.5 h-1.5 rounded-full bg-kinetic-fat" aria-hidden="true"></span>
-                <span x-text="'L ' + meal.fatG + ' g'"></span>
-              </span>
-            </div>
-            <p class="mt-1 text-xs text-gray-500" x-text="meal.notes"></p>
+              <span class="k-unit">kcal</span>
+            </p>
           </div>
+          <div>
+            <p class="text-xs font-medium text-gray-400">Dépense totale (TDEE)</p>
+            <p class="mt-1 flex items-baseline gap-1">
+              <span
+                class="k-stat text-[1.625rem]"
+                x-text="$store.nutrition.plan ? $store.nutrition.plan.tdeeKcal : 0"
+                x-count
+              ></span>
+              <span class="k-unit">kcal</span>
+            </p>
+          </div>
+          <div>
+            <p class="text-xs font-medium text-gray-400">Eau par jour</p>
+            <p class="mt-1 flex items-baseline gap-1">
+              <span
+                class="k-stat text-[1.625rem]"
+                x-text="$num.loc((($store.nutrition.plan ? $store.nutrition.plan.macros.waterMl : 0) / 1000).toFixed(1))"
+              ></span>
+              <span class="k-unit">L</span>
+            </p>
+          </div>
+          <div>
+            <p class="text-xs font-medium text-gray-400">Fibres</p>
+            <p class="mt-1 flex items-baseline gap-1">
+              <span
+                class="k-stat text-[1.625rem]"
+                x-text="$store.nutrition.plan ? $store.nutrition.plan.macros.fiberG : 0"
+              ></span>
+              <span class="k-unit">g</span>
+            </p>
+          </div>
+          <template x-if="$store.nutrition.plan && $store.nutrition.plan.weeklyFatLossG">
+            <div class="col-span-2">
+              <p class="text-xs font-medium text-gray-400">Perte de masse grasse théorique</p>
+              <p class="mt-1 flex items-baseline gap-1">
+                <span
+                  class="k-stat text-[1.625rem]"
+                  x-text="$num.loc('~' + ($store.nutrition.plan ? ($store.nutrition.plan.weeklyFatLossG / 1000).toFixed(2) : '0,00'))"
+                ></span>
+                <span class="k-unit">kg / semaine</span>
+              </p>
+            </div>
+          </template>
         </div>
-      </template>
+        <p x-show="calibrated()" class="mt-3 px-4 text-xs text-gray-400">
+          <span x-text="calibratedText()"></span>
+          <button type="button" class="k-link text-xs" @click="resetCalibration()">
+            Revenir au calcul standard
+          </button>
+        </p>
+        <ul class="mt-3 px-4 space-y-1.5">
+          <template x-for="note in ($store.nutrition.plan ? $store.nutrition.plan.notes : [])">
+            <li class="flex gap-2 text-xs text-gray-500">
+              <span
+                class="mt-[7px] w-1 h-1 rounded-full bg-gray-500 flex-shrink-0"
+                aria-hidden="true"
+              ></span>
+              <span x-text="note"></span>
+            </li>
+          </template>
+        </ul>
+      </div>
+
+      <!-- ── Répartition recommandée ─────────────────────────────────────────── -->
+      <div x-show="$store.nutrition.plan">
+        <h2 class="k-section mb-2.5">Répartition recommandée</h2>
+        <div class="k-list mb-3">
+          <label class="k-row cursor-pointer select-none">
+            <span class="flex-1 min-w-0 text-base text-white">Jour d'entraînement</span>
+            <input
+              name="trainingToday"
+              type="checkbox"
+              x-model="trainingToday"
+              class="peer sr-only"
+            />
+            <span aria-hidden="true" class="k-switch"></span>
+          </label>
+        </div>
+        <div class="k-list">
+          <template x-for="meal in mealTimings">
+            <div class="k-row items-start">
+              <div class="flex-1 min-w-0">
+                <div class="flex items-baseline justify-between gap-3">
+                  <p class="text-base font-semibold text-white" x-text="meal.mealName"></p>
+                  <span
+                    class="text-sm font-semibold text-white tabular-nums flex-shrink-0"
+                    x-text="meal.kcal + ' kcal'"
+                  ></span>
+                </div>
+                <div
+                  class="mt-1 flex flex-wrap gap-x-3.5 gap-y-1 text-xs text-gray-400 tabular-nums"
+                >
+                  <span class="inline-flex items-center gap-1.5">
+                    <span
+                      class="w-1.5 h-1.5 rounded-full bg-kinetic-protein"
+                      aria-hidden="true"
+                    ></span>
+                    <span x-text="'P ' + meal.proteinG + ' g'"></span>
+                  </span>
+                  <span class="inline-flex items-center gap-1.5">
+                    <span
+                      class="w-1.5 h-1.5 rounded-full bg-kinetic-carbs"
+                      aria-hidden="true"
+                    ></span>
+                    <span x-text="'G ' + meal.carbsG + ' g'"></span>
+                  </span>
+                  <span class="inline-flex items-center gap-1.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-kinetic-fat" aria-hidden="true"></span>
+                    <span x-text="'L ' + meal.fatG + ' g'"></span>
+                  </span>
+                </div>
+                <p class="mt-1 text-xs text-gray-500" x-text="meal.notes"></p>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
     </div>
-  </div>
+  </details>
 
   <!-- Ajout rapide / copie : annulation possible quelques secondes -->
   <div

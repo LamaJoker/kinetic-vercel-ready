@@ -168,7 +168,7 @@ export async function runShortcutAction(
       return;
     case 'log-weight':
       revealWhenReady('#f-bodyweight-1');
-      open('/bodyweight');
+      open('/bodyweight?saisie=1');
       return;
     case 'checkin':
       revealWhenReady('[aria-labelledby="form-title"]');

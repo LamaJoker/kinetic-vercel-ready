@@ -51,6 +51,11 @@ const SOURCE_LABELS = { sante: 'Santé', hc: 'Health Connect', garmin: 'Garmin' 
 /** Tracé lissé (lib/smooth-path.ts), partagé avec l'historique nutrition. */
 export { smoothPath };
 
+/** Affiche le formulaire tout de suite : l'iPhone n'ouvre le clavier que sur un champ visible. */
+function showFormNow(): void {
+  document.getElementById('bw-form-body')?.style?.removeProperty('display');
+}
+
 /** Géométrie de la courbe de poids (viewBox 320 × 168), partagée par le tracé et le parcours au doigt. */
 export function bodyweightChartGeometry(
   pts: ReadonlyArray<{ date: string; weight: number }>,
@@ -134,6 +139,10 @@ export function bodyweight() {
     minDate: MIN_LOG_DATE,
     /** Date d'origine de la pesée en cours de modification (`null` : nouvelle pesée). */
     editingDate: null as string | null,
+    /** Saisie ouverte par « + Pesée » ou par le raccourci « Pesée » (?saisie=1). */
+    entryOpen: typeof window !== 'undefined' && /[?&]saisie=1/.test(window.location?.search ?? ''),
+    /** Pesées relues (avant : ni formulaire vide ni bouton, rien ne saute). */
+    entriesRead: false,
     /** Date pour laquelle le remplacement d'une pesée existante attend confirmation. */
     pendingReplaceDate: '',
     /** Annulation possible quelques secondes après une suppression ou un remplacement. */
@@ -236,8 +245,20 @@ export function bodyweight() {
       this.newWeight = stepBodyweight(this.newWeight, dir, this.latest?.weight ?? null);
       hapticLight();
     },
+    /** Formulaire replié tant qu'on ne saisit rien ; sans aucune pesée, il est la page. */
+    get formShown(): boolean {
+      return (
+        this.entryOpen || !!this.editingDate || (this.entriesRead && this.entries.length === 0)
+      );
+    },
+    toggleEntry(): void {
+      if (this.entryOpen) this.entryOpen = false;
+      else this.startEntry();
+    },
     /** « + Pesée » : amène le champ Poids à l'écran et l'active (clavier ouvert dans le même geste). */
     startEntry(): void {
+      this.entryOpen = true;
+      showFormNow();
       const el = document.getElementById('f-bodyweight-1');
       if (!el) return;
       const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -402,6 +423,9 @@ export function bodyweight() {
         ]);
         this.entries = Array.isArray(stored) ? sortByDate(stored as BodyweightEntry[]) : [];
         if (typeof goal === 'number') this.goalWeight = this.goalChecked = goal;
+        this.entriesRead = true;
+        // « Peu plausible : à corriger dans Nouvelle pesée » : le champ est sous les yeux.
+        if (this.goalIssue) this.entryOpen = true;
       } catch (err) {
         console.error('[bodyweight] init failed:', err);
       }
@@ -468,6 +492,8 @@ export function bodyweight() {
           await deps.storage.set(STORAGE_KEY_GOAL, goal);
         }
         this.entries = next;
+        // Le formulaire ne disparaît pas sous le doigt : plusieurs dates à la suite possibles.
+        if (!editing) this.entryOpen = true;
         window.dispatchEvent(new Event(BODY_CHANGED_EVENT));
         // Santé : datée du jour de la pesée (une pesée passée n'y devient pas le poids actuel).
         void writeBodyweight(entry.weight, entry.bodyFatPct, date);
@@ -506,6 +532,7 @@ export function bodyweight() {
       this.newNote = entry.note ?? '';
       this.pendingReplaceDate = '';
       hapticLight();
+      showFormNow();
       document.getElementById('bw-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     },
 
