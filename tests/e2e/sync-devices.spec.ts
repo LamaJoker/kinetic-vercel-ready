@@ -27,6 +27,7 @@ import {
   fakeSession,
 } from './support/fake-supabase';
 import { isIgnorablePageError } from './support/demo';
+import { cutByVisit, visit } from './support/visit';
 
 test.skip(
   !existsSync(`${DIST_DIR}/index.html`),
@@ -36,9 +37,6 @@ test.use({ serviceWorkers: 'block' });
 test.describe.configure({ timeout: 120_000 });
 
 const WEIGHTS = 'kinetic:bodyweight:entries';
-
-/** Pages en train d'en ouvrir une autre (`open`). */
-const leaving = new WeakSet<Page>();
 
 /** Un « téléphone » : contexte neuf (stockage vide), connecté au compte de test. */
 async function phone(
@@ -55,11 +53,9 @@ async function phone(
   const ctx = await browser.newContext({ ...device, serviceWorkers: 'block' });
   const page = await ctx.newPage();
   const errors: string[] = [];
-  // WebKit présente une requête coupée par un changement de page (ex. liste d'amis) comme un
-  // refus du serveur. Écarté seulement pendant ce changement : un vrai refus fait échouer.
   page.on('pageerror', (err) => {
-    const cut = leaving.has(page) && / due to access control checks/.test(err.message);
-    if (!cut && !isIgnorablePageError(err.message)) errors.push(err.message);
+    if (!cutByVisit(page, err.message) && !isIgnorablePageError(err.message))
+      errors.push(err.message);
   });
   page.on('console', (msg) => {
     if (msg.type() === 'error' && /Content Security Policy|Alpine|is not defined/i.test(msg.text()))
@@ -77,12 +73,7 @@ async function phone(
 }
 
 async function open(page: Page, path: string): Promise<void> {
-  leaving.add(page);
-  try {
-    await page.goto(`${APP_ORIGIN}${path}`);
-  } finally {
-    leaving.delete(page);
-  }
+  await visit(page, `${APP_ORIGIN}${path}`);
   await page.waitForFunction(
     () => (document.getElementById('app-outlet')?.childElementCount ?? 0) > 0,
     { timeout: 15_000 },

@@ -14,6 +14,7 @@
  * RPC) ; carte « Fil des amis » sur l'accueil, masquée sans ami ou hors ligne.
  */
 import { isIgnorablePageError } from './support/demo';
+import { cutByVisit, visit } from './support/visit';
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { existsSync } from 'node:fs';
@@ -99,7 +100,8 @@ async function openApp(
 ): Promise<string[]> {
   const errors: string[] = [];
   page.on('pageerror', (err) => {
-    if (!isIgnorablePageError(err.message)) errors.push(err.message);
+    if (!cutByVisit(page, err.message) && !isIgnorablePageError(err.message))
+      errors.push(err.message);
   });
   page.on('console', (msg) => {
     const text = msg.text();
@@ -124,7 +126,7 @@ async function openApp(
     },
     { session: fakeSession(), theme: init.theme ?? null, invite: init.pendingInvite ?? null },
   );
-  await page.goto(`${APP_ORIGIN}${path}`);
+  await visit(page, `${APP_ORIGIN}${path}`);
   return errors;
 }
 
@@ -325,7 +327,7 @@ test.describe('Amis (connecté)', () => {
     expect(be.reactions.get(be.sessions[0]!.id)?.has(ME)).toBe(false);
 
     // Après le retrait, le profil n'est plus lisible.
-    await page.goto(`${APP_ORIGIN}/ami?id=${BOB}`);
+    await visit(page, `${APP_ORIGIN}/ami?id=${BOB}`);
     await expect(page.getByTestId('friend-forbidden')).toBeVisible();
     expect(errors).toEqual([]);
   });
@@ -441,7 +443,7 @@ test.describe('Amis (connecté)', () => {
     await expect(page.getByTestId('friends-ready')).toBeVisible();
 
     // Profil : résumé, réglage modifiable, nouveau code avec confirmation.
-    await page.goto(`${APP_ORIGIN}/profile`);
+    await visit(page, `${APP_ORIGIN}/profile`);
     const section = page.getByTestId('profile-friends');
     await expect(section.getByText('Alice · je partage : Rien')).toBeVisible();
     await section.getByRole('radio', { name: /^Mes stats$|^Mes stats Série/ }).click();
@@ -482,7 +484,7 @@ test.describe('Amis (connecté)', () => {
     );
     expect(count(be, 'publish_shared_session')).toBe(0);
 
-    await page.goto(`${APP_ORIGIN}/profile`);
+    await visit(page, `${APP_ORIGIN}/profile`);
     const section = page.getByTestId('profile-friends');
     await expect(section.getByText('Alice · je partage : Mes stats')).toBeVisible();
     await section.getByRole('button', { name: 'Quitter', exact: true }).click();
@@ -582,11 +584,11 @@ test.describe('Amis (connecté)', () => {
       await page.getByTestId('friends-invite').click();
       await expect(page.getByRole('dialog', { name: 'Inviter un ami' })).toBeVisible();
       await expectNoSeriousA11y(page, `invitation-${theme}`);
-      await page.goto(`${APP_ORIGIN}/ami?id=${BOB}`);
+      await visit(page, `${APP_ORIGIN}/ami?id=${BOB}`);
       await expect(page.getByTestId('friend-ready')).toBeVisible();
       await expectNoSeriousA11y(page, `ami-${theme}`);
       // Accueil : carte « Fil des amis ».
-      await page.goto(`${APP_ORIGIN}/`);
+      await visit(page, `${APP_ORIGIN}/`);
       await expect(page.locator('[data-friends-card]')).toBeVisible({ timeout: 15_000 });
       await expectNoSeriousA11y(page, `accueil-fil-${theme}`);
       expect(errors).toEqual([]);
