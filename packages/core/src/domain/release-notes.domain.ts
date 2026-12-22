@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.92.0',
+    date: '2026-12-22',
+    items: [
+      "Séances s'ouvre avec moins de calcul : la page répond plus vite sur un téléphone modeste.",
+      "Rangées de filtres : le choix actif se place sans animation parasite à l'ouverture de la page.",
+      'Dates et nombres : même affichage, préparé plus vite dans les longues listes.',
+    ],
+  },
+  {
     version: '9.91.0',
     date: '2026-12-22',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "Profil : trois vues en haut de la page, Moi, Réglages et Données, au lieu d'une longue page où tout se mélangeait.",
       'Réglages : apparence, rappels, santé et Garmin. Données : compte, synchronisation, exports et suppression.',
       "Moi : ton niveau, ton objectif, tes amis et tes récompenses. Programmes et Outils se trouvent maintenant dans l'onglet Séances.",
-    ],
-  },
-  {
-    version: '9.87.0',
-    date: '2026-12-21',
-    items: [
-      "Retour : la page se rouvre là où tu l'avais laissée, au lieu de repartir tout en haut.",
-      "Barre du bas : l'onglet reste allumé sur toutes ses pages. Records ou Programmes sont dans Séances, Amis ou Succès dans Profil.",
-      "Séances : Programmes, Progression, Records et Outils s'ouvrent directement depuis l'onglet.",
     ],
   },
 ];

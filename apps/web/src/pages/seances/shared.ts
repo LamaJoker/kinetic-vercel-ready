@@ -3,6 +3,8 @@
  * tranches (./*.ts).
  */
 import {
+  frDate,
+  frNumber,
   type AdaptationChoix,
   type MuscleCategory,
   STORAGE_KEYS,
@@ -306,7 +308,7 @@ export function sessionsCacheVersion(sessions: readonly WorkoutSession[]): strin
 }
 
 export function defaultSessionName(d: Date = new Date()): string {
-  const label = d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+  const label = frDate(d, { weekday: 'short', day: 'numeric', month: 'short' });
   return `Séance libre (${label})`;
 }
 
@@ -323,9 +325,9 @@ export function ringPct(part: number, total: number): number {
 export function volumeParts(kg: number, tonnesFrom = 10000): { value: string; unit: 'kg' | 't' } {
   const v = Number.isFinite(kg) ? Math.max(0, kg) : 0;
   if (v >= tonnesFrom) {
-    return { value: (v / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 }), unit: 't' };
+    return { value: frNumber(v / 1000, { maximumFractionDigits: 1 }), unit: 't' };
   }
-  return { value: Math.round(v).toLocaleString('fr-FR'), unit: 'kg' };
+  return { value: frNumber(Math.round(v)), unit: 'kg' };
 }
 
 /** Tonnage (Σ charge × reps) d'une liste d'exercices. */

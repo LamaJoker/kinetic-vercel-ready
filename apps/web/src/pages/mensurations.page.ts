@@ -1,6 +1,8 @@
 ﻿import { revealAfterScroll } from '../lib/scroll-guard';
 import { ROLE_COLORS } from '../lib/palette';
 import {
+  frDate,
+  frNumber,
   MEASUREMENT_BOUNDS_CM,
   MIN_LOG_DATE,
   STORAGE_KEYS,
@@ -144,7 +146,7 @@ function showFormNow(): void {
 
 /** Écart signé au dixième : « +1,2 », « −0,5 », « 0,0 ». */
 function signed(d: number): string {
-  const abs = Math.abs(d).toLocaleString('fr-FR', {
+  const abs = frNumber(Math.abs(d), {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
   });
@@ -152,7 +154,7 @@ function signed(d: number): string {
   return (d > 0 ? '+' : '\u2212') + abs;
 }
 
-const fr1 = (v: number): string => v.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
+const fr1 = (v: number): string => frNumber(v, { maximumFractionDigits: 1 });
 
 // Couleurs des séries : rôles de la palette (lib/palette.ts), suivent le mode clair.
 // Ordre du corps, de haut en bas (tuiles, formulaire et détail d'une date).
@@ -688,7 +690,7 @@ export function mensurations() {
     /** 37.099999 → « 37,1 » ; null → « — » */
     formatCm(value: number | null): string {
       if (value === null || !Number.isFinite(value)) return '—';
-      return value.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
+      return frNumber(value, { maximumFractionDigits: 1 });
     },
 
     /** Évolution signée sur la période : « +1,2 », « −0,5 », « 0,0 » ; '' sans données. */
@@ -1119,7 +1121,7 @@ export function mensurations() {
 
     formatPhotoDate(iso: string): string {
       try {
-        return (localDayDate(iso) ?? new Date(iso)).toLocaleDateString('fr-FR', {
+        return frDate(localDayDate(iso) ?? new Date(iso), {
           weekday: 'short',
           day: 'numeric',
           month: 'short',
@@ -1272,7 +1274,7 @@ export function mensurations() {
 
     formatDate(iso: string): string {
       try {
-        return (localDayDate(iso) ?? new Date(iso)).toLocaleDateString('fr-FR', {
+        return frDate(localDayDate(iso) ?? new Date(iso), {
           day: 'numeric',
           month: 'short',
           ...yearOption(iso),
@@ -1313,7 +1315,7 @@ export function mensurations() {
         points: pts.map((p) => ({
           x: g.sx(p.x),
           y: g.sy(p.y),
-          label: (localDayDate(utcDay(p.x)) ?? new Date(p.x)).toLocaleDateString('fr-FR', {
+          label: frDate(localDayDate(utcDay(p.x)) ?? new Date(p.x), {
             day: 'numeric',
             month: 'short',
             year: 'numeric',
@@ -1347,8 +1349,7 @@ export function mensurations() {
         ` L ${sx(lastP.x).toFixed(1)} ${chartH.toFixed(1)}` +
         ` L ${padL} ${chartH.toFixed(1)} Z`;
 
-      const fmtCm = (v: number) =>
-        v.toLocaleString('fr-FR', { maximumFractionDigits: step < 1 ? 1 : 0 });
+      const fmtCm = (v: number) => frNumber(v, { maximumFractionDigits: step < 1 ? 1 : 0 });
 
       // 3 lignes de repère (haut, milieu, bas) avec leur valeur à droite
       const gridLines = [0, 0.5, 1]

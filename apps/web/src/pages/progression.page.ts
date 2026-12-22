@@ -11,6 +11,8 @@ import {
 import { createDerivedCache, localDayKey } from '../lib/derived-cache';
 import { rawOf } from '../lib/reactive-raw';
 import {
+  frDate,
+  frNumber,
   STORAGE_KEYS,
   WEEKLY_VOLUME_DAYS,
   buildMuscleMap,
@@ -393,7 +395,7 @@ export function progression() {
 
     formatDate(iso: string): string {
       try {
-        return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+        return frDate(new Date(iso), { day: 'numeric', month: 'short' });
       } catch {
         return iso;
       }
@@ -406,7 +408,7 @@ export function progression() {
     },
 
     formatNumber(n: number, digits = 0): string {
-      return n.toLocaleString('fr-FR', { maximumFractionDigits: digits });
+      return frNumber(n, { maximumFractionDigits: digits });
     },
 
     /** Tonnage compact : en tonnes à partir de 100 000 kg (« 190,9 »), sinon en kg. */
@@ -1024,7 +1026,7 @@ export function progression() {
             count: isFuture ? -1 : count,
             label: isFuture
               ? ''
-              : cell.toLocaleDateString('fr-FR', {
+              : frDate(cell, {
                   weekday: 'short',
                   day: 'numeric',
                   month: 'short',

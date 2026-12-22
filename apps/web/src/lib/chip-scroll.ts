@@ -54,24 +54,47 @@ export function chipFades(
 
 const ACTIVE_SELECTOR = ":scope > :is(.on, [aria-pressed='true'], [aria-selected='true'])";
 
+type Write = () => void;
+
+/** Rangées à mettre à jour à la prochaine image : mesure de chacune, qui rend ses écritures. */
+const pending = new Map<HTMLElement, () => Write>();
+let scheduled = false;
+
+/**
+ * Toutes les mesures d'abord, toutes les écritures ensuite : mêlées, chaque rangée obligeait
+ * le navigateur à recalculer la mise en page entière (Séances et Mobilité en ont plusieurs).
+ */
+function queue(el: HTMLElement, measure: () => Write): void {
+  pending.set(el, measure);
+  if (scheduled) return;
+  scheduled = true;
+  requestAnimationFrame(() => {
+    scheduled = false;
+    const measures = [...pending.values()];
+    pending.clear();
+    for (const write of measures.map((m) => m())) write();
+  });
+}
+
 /** Branche la rangée ; renvoie la fonction de nettoyage. */
 export function bindChipScroll(el: HTMLElement): () => void {
-  const updateFades = (): void => {
-    const f = chipFades(el.clientWidth, el.scrollWidth, el.scrollLeft);
-    el.toggleAttribute('data-fade-start', f.start);
-    el.toggleAttribute('data-fade-end', f.end);
+  const measureFades = (left = el.scrollLeft): Write => {
+    const f = chipFades(el.clientWidth, el.scrollWidth, left);
+    return () => {
+      el.toggleAttribute('data-fade-start', f.start);
+      el.toggleAttribute('data-fade-end', f.end);
+    };
   };
 
   // Choix actif déjà ramené à l'écran une fois. Tant que non : la rangée était
   // cachée (x-show, largeur nulle) et sera révélée dès qu'elle prend une taille.
   let revealed = false;
-  const reveal = (smooth: boolean): void => {
+  const measureReveal = (smooth: boolean): Write => {
     const active = el.querySelector<HTMLElement>(ACTIVE_SELECTOR);
-    if (!active || el.clientWidth === 0) {
-      updateFades();
-      return;
-    }
+    if (!active || el.clientWidth === 0) return measureFades();
     revealed = true;
+    // offsetLeft des pastilles relatif au conteneur : il doit être positionné.
+    if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
     const target = chipScrollTarget(
       el.clientWidth,
       el.scrollWidth,
@@ -79,25 +102,19 @@ export function bindChipScroll(el: HTMLElement): () => void {
       active.offsetLeft, // repère : le conteneur (positionné), indépendant du défilement
       active.offsetWidth,
     );
-    if (target !== Math.round(el.scrollLeft)) {
-      const behavior: ScrollBehavior = smooth && !prefersReducedMotion() ? 'smooth' : 'auto';
+    if (target === Math.round(el.scrollLeft)) return measureFades();
+    const behavior: ScrollBehavior = smooth && !prefersReducedMotion() ? 'smooth' : 'auto';
+    // Glissement doux : les fondus suivent l'événement `scroll`.
+    const fades = measureFades(behavior === 'auto' ? target : el.scrollLeft);
+    return () => {
       if (typeof el.scrollTo === 'function') el.scrollTo({ left: target, behavior });
       else el.scrollLeft = target;
-    }
-    updateFades();
+      fades();
+    };
   };
 
-  let raf = 0;
-  const schedule = (smooth: boolean): void => {
-    cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(() => reveal(smooth));
-  };
-
-  // offsetLeft des pastilles relatif au conteneur : il doit être positionné.
-  if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
-
-  schedule(false);
-  const mo = new MutationObserver(() => schedule(true));
+  queue(el, () => measureReveal(false));
+  const mo = new MutationObserver(() => queue(el, () => measureReveal(revealed)));
   mo.observe(el, {
     subtree: true,
     childList: true,
@@ -107,18 +124,18 @@ export function bindChipScroll(el: HTMLElement): () => void {
   // Rangée affichée après coup (ex. /progression?tab=compare : onglets cachés tant
   // que les séances ne sont pas chargées) : l'onglet actif est amené à l'écran.
   const onResize = (): void => {
-    if (revealed) updateFades();
-    else reveal(false);
+    if (!pending.has(el)) queue(el, () => (revealed ? measureFades() : measureReveal(false)));
   };
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(onResize) : null;
   ro?.observe(el);
-  el.addEventListener('scroll', updateFades, { passive: true });
+  const onScroll = (): void => measureFades()();
+  el.addEventListener('scroll', onScroll, { passive: true });
 
   return () => {
-    cancelAnimationFrame(raf);
+    pending.delete(el);
     mo.disconnect();
     ro?.disconnect();
-    el.removeEventListener('scroll', updateFades);
+    el.removeEventListener('scroll', onScroll);
   };
 }
 

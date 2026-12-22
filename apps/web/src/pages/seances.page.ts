@@ -1,5 +1,7 @@
 import { plural } from '../lib/plural';
 import {
+  frDate,
+  frNumber,
   STORAGE_KEYS,
   MUSCLE_CATEGORIES,
   muscleCategory,
@@ -870,7 +872,7 @@ export function seances() {
             : '';
       }
       const v = this.pr(exerciseId);
-      return v ? v.toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' kg' : '';
+      return v ? frNumber(v, { maximumFractionDigits: 1 }) + ' kg' : '';
     },
 
     pr(exerciseId: string): number | null {
@@ -920,7 +922,7 @@ export function seances() {
 
     formatDate(iso: string): string {
       try {
-        return new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
+        return frDate(new Date(iso), { day: '2-digit', month: 'short' });
       } catch {
         return iso;
       }

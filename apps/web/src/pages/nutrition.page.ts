@@ -10,6 +10,7 @@ import { hapticLight, hapticSuccess } from '../lib/haptics';
 import type { ContextMenuRequest } from '../lib/context-menu';
 import { getDeps } from '../deps';
 import {
+  frNumber,
   appendToMeal,
   clampServingCount,
   copyableMeals,
@@ -192,8 +193,7 @@ export function macroViews(bars: readonly MacroBarLike[]): MacroView[] {
 }
 
 /** Nombre entier lisible (« 1 850 »), 0 pour une valeur absente ou négative. */
-const int = (n: number): string =>
-  Math.max(0, Math.round(Number.isFinite(n) ? n : 0)).toLocaleString('fr-FR');
+const int = (n: number): string => frNumber(Math.max(0, Math.round(Number.isFinite(n) ? n : 0)));
 
 /**
  * Texte des anneaux du jour pour les lecteurs d'écran (role="img") : chaque anneau avec

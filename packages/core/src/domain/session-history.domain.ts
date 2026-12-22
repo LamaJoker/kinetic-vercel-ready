@@ -14,6 +14,8 @@
  * Les listes rendues vont de la plus récente à la plus ancienne (`startedAt`).
  */
 
+import { frDate } from './fr-format.domain.js';
+
 export interface HistorySessionLike {
   id: string;
   name: string;
@@ -366,7 +368,7 @@ export function sessionRefLabel(
   const d = new Date(startedAt);
   const date = Number.isNaN(d.getTime())
     ? ''
-    : d.toLocaleDateString('fr-FR', {
+    : frDate(d, {
         day: 'numeric',
         month: 'short',
         ...(d.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }),

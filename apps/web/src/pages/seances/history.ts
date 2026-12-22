@@ -6,6 +6,8 @@ import type { SeancesPage } from '../seances.page';
 import { HISTORY_FIRST, HISTORY_PAGE, type HistorySection, _afterShow } from './shared';
 import { loc } from '../../lib/num';
 import {
+  frDate,
+  frNumber,
   HISTORY_ALL,
   type HistoryGrouping,
   STORAGE_KEYS,
@@ -267,7 +269,7 @@ export function historySlice(records: DerivedCache): HistorySlice {
         s.weightKg > 0 ? `${loc(String(s.weightKg))} × ${s.reps}` : `${s.reps} reps`;
       const signed = (v: number): string =>
         `${v > 0 ? '+' : v < 0 ? '−' : ''}${loc(String(Math.abs(v)))}`;
-      const num = (v: number): string => v.toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g, ' ');
+      const num = (v: number): string => frNumber(v).replace(/[\u202f\u00a0]/g, ' ');
       return this._tplData().exercises.flatMap((e) => {
         const tr = exerciseMetricTrend(e, metric);
         if (!tr) return [];
@@ -491,13 +493,13 @@ export function historySlice(records: DerivedCache): HistorySlice {
     /** Mois abrégé (« nov. ») pour la pastille de date de l'historique. */
     dateMonth(iso: string): string {
       const d = new Date(iso);
-      return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('fr-FR', { month: 'short' });
+      return Number.isNaN(d.getTime()) ? '' : frDate(d, { month: 'short' });
     },
 
     /** Date au format long pour l'entête de détail. */
     formatDateLong(iso: string): string {
       try {
-        return new Date(iso).toLocaleDateString('fr-FR', {
+        return frDate(new Date(iso), {
           weekday: 'long',
           day: 'numeric',
           month: 'long',

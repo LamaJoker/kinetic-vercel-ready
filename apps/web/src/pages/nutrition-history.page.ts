@@ -7,6 +7,7 @@
  * de la bibliothèque Nutrition, cf. LAZY_CORE_COMPANIONS dans vite.config.ts).
  */
 import {
+  frDate,
   STORAGE_KEYS,
   NUTRITION_PERIODS,
   buildNutritionPlan,
@@ -103,15 +104,13 @@ function fr1(n: number): string {
 /** « lun. 3 mars » */
 export function dayLabel(iso: string): string {
   const d = localDayDate(iso);
-  return d
-    ? d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })
-    : iso;
+  return d ? frDate(d, { weekday: 'short', day: 'numeric', month: 'short' }) : iso;
 }
 
 /** « 3 mars » */
 export function shortDate(iso: string): string {
   const d = localDayDate(iso);
-  return d ? d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : iso;
+  return d ? frDate(d, { day: 'numeric', month: 'short' }) : iso;
 }
 
 const STATUS_CLASS = {

@@ -5,6 +5,7 @@
  */
 import { loc } from '../lib/num';
 import {
+  frDate,
   STORAGE_KEYS,
   detectPRs,
   wilks2020,
@@ -104,7 +105,7 @@ function formatDateLabel(iso: string, now: number): string {
   if (days === 1) return 'hier';
   if (days < 7) return `il y a ${days} j`;
   try {
-    return new Date(t).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
+    return frDate(new Date(t), { day: '2-digit', month: 'short' });
   } catch {
     return iso.slice(0, 10);
   }

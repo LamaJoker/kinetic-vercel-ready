@@ -5,6 +5,7 @@
 import type { SeancesPage } from '../seances.page';
 import { type ExSession, type HistoryView } from './shared';
 import {
+  frNumber,
   type ExerciseHistory,
   HISTORY_ALL,
   type LastPerformance,
@@ -198,8 +199,7 @@ export function exerciseHistorySlice(records: DerivedCache): ExerciseHistorySlic
 
     _exHistoryView(id: string): HistoryView {
       const h = this._exHistory(id);
-      const kg = (v: number): string =>
-        `${v.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} kg`;
+      const kg = (v: number): string => `${frNumber(v, { maximumFractionDigits: 1 })} kg`;
       // « Push A · 12 nov. » : séance du record (« · allégée » en Forme basse).
       const ref = (r: { startedAt: string; sessionId?: string; typeLabel?: string }): string =>
         sessionRefLabel(
@@ -359,10 +359,7 @@ export function exerciseHistorySlice(records: DerivedCache): ExerciseHistorySlic
   };
 }
 
-const num = (v: number): string =>
-  Math.round(v)
-    .toLocaleString('fr-FR')
-    .replace(/[\u202f\u00a0]/g, ' ');
+const num = (v: number): string => frNumber(Math.round(v)).replace(/[\u202f\u00a0]/g, ' ');
 
 /** « Volume 960 kg » (charge), « 48 reps au total » (poids du corps), vide sinon. */
 export function workLabel(work: number, unit: 'kg' | 'reps' | null): string {

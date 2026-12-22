@@ -13,6 +13,7 @@ import {
 } from './shared';
 import { loc } from '../../lib/num';
 import {
+  frNumber,
   HISTORY_ALL,
   STORAGE_KEYS,
   type SupersetBlock,
@@ -303,7 +304,7 @@ export function progressSlice(records: DerivedCache): ProgressSlice {
     setSideValue(set: SetEntry): string {
       if (isTimedSet(set)) {
         const kg = Number(set.weightKg) || 0;
-        return kg > 0 ? kg.toLocaleString('fr-FR', { maximumFractionDigits: 2 }) : '—';
+        return kg > 0 ? frNumber(kg, { maximumFractionDigits: 2 }) : '—';
       }
       return estimateE1rmKg(set.weightKg, set.reps).toFixed(0);
     },
@@ -374,7 +375,7 @@ export function progressSlice(records: DerivedCache): ProgressSlice {
           ? formatDistance(v)
           : timedProgress
             ? formatDuration(v)
-            : v.toLocaleString('fr-FR', { maximumFractionDigits: 0 });
+            : frNumber(v, { maximumFractionDigits: 0 });
       const gridValues = maxY - minY < 0.5 ? [maxY] : [maxY, (maxY + minY) / 2, minY];
       const grid = gridValues
         .map((v) => {

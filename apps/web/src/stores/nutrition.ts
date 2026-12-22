@@ -8,7 +8,13 @@
  * écriture vise un jour explicite (par défaut le jour affiché), jamais « aujourd'hui »
  * en douce.
  */
-import { buildNutritionPlan, macroProgress, STORAGE_KEYS, toUserMeasurements } from '@kinetic/core';
+import {
+  frNumber,
+  buildNutritionPlan,
+  macroProgress,
+  STORAGE_KEYS,
+  toUserMeasurements,
+} from '@kinetic/core';
 import type { NutritionPlan } from '@kinetic/core';
 import { getDeps } from '../deps';
 import { fetchFoodByBarcode, normalizeBarcode } from '../lib/openfoodfacts';
@@ -53,7 +59,7 @@ const MACRO_DEFS: Array<{ key: MacroBar['key']; label: string; color: string }> 
 ];
 
 function fmt(n: number): string {
-  return Math.round(n).toLocaleString('fr-FR');
+  return frNumber(Math.round(n));
 }
 
 export function buildMacroBars(

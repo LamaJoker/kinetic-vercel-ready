@@ -10,6 +10,8 @@
  * barre ; les suivants restent en silhouette.
  */
 
+import { frNumber } from '@kinetic/core';
+
 export interface AchievementMetrics {
   totalCompletedSessions: number;
   bestStreak: number;
@@ -28,7 +30,7 @@ export interface AchievementProgress {
 }
 
 const fmt = (n: number, digits = 0): string =>
-  n.toLocaleString('fr-FR', { maximumFractionDigits: digits }).replace(/[\u202f\u00a0]/g, '\u202f');
+  frNumber(n, { maximumFractionDigits: digits }).replace(/[\u202f\u00a0]/g, '\u202f');
 
 /** Série d'un succès : « sessions », « streak », « pr », « volume », « strength:bench »… */
 export function achievementSeries(id: string): string {

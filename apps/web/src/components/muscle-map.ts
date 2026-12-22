@@ -15,6 +15,7 @@
  * Calculs : packages/core muscle-map.domain et muscle-fatigue.domain.
  */
 import {
+  frNumber,
   MUSCLE_LEVELS,
   STORAGE_KEYS,
   buildFatigueMap,
@@ -43,7 +44,7 @@ export type MuscleMapDays = 7 | 30;
 
 /** « 3 » ; « 2,5 » (séries pondérées : les muscles secondaires comptent ½). */
 export function formatSets(n: number): string {
-  return (Math.round(n * 10) / 10).toLocaleString('fr-FR');
+  return frNumber(Math.round(n * 10) / 10);
 }
 
 export interface RegionDetail {

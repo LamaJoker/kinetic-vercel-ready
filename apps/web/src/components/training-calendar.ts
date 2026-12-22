@@ -8,6 +8,7 @@
  * jour affiche ses séances. Calculs : packages/core training-calendar.domain.
  */
 import {
+  frDate,
   SESSION_KIND_LABELS,
   SESSION_KIND_ORDER,
   buildMonthCalendar,
@@ -45,7 +46,7 @@ export function dayClasses(day: CalendarDay, selected: string | null): string {
 /** « mardi 3 novembre, 1 séance (Push) » : nom accessible d'une case. */
 export function dayAriaLabel(day: CalendarDay): string {
   const [y, m, d] = day.date.split('-').map(Number) as [number, number, number];
-  const date = new Date(y, m - 1, d).toLocaleDateString('fr-FR', {
+  const date = frDate(new Date(y, m - 1, d), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -235,7 +236,7 @@ export function trainingCalendar() {
     get selectedLabel(): string {
       if (!this.selectedDate) return '';
       const [y, m, d] = this.selectedDate.split('-').map(Number) as [number, number, number];
-      const label = new Date(y, m - 1, d).toLocaleDateString('fr-FR', {
+      const label = frDate(new Date(y, m - 1, d), {
         weekday: 'long',
         day: 'numeric',
         month: 'long',

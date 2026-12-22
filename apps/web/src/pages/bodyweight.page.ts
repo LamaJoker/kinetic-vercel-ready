@@ -3,6 +3,7 @@ import { healthShortcutsAvailable } from '../lib/health-shortcut-gate';
 import { localIsoDate } from '../lib/widget';
 import { loc } from '../lib/num';
 import {
+  frDate,
   BODYWEIGHT_MIN_KG,
   MIN_LOG_DATE,
   STORAGE_KEYS,
@@ -600,7 +601,7 @@ export function bodyweight() {
     formatDate(iso: string): string {
       try {
         const d = localDayDate(iso.slice(0, 10)) ?? new Date(iso);
-        return d.toLocaleDateString('fr-FR', {
+        return frDate(d, {
           day: 'numeric',
           month: 'short',
           ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' as const } : {}),

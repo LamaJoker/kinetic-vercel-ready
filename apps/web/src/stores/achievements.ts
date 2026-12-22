@@ -39,10 +39,6 @@ export function achievementsStore() {
     _depsReadyHandler: null as (() => void) | null,
     _evaluating: false,
 
-    get unlockedSet(): Set<string> {
-      return new Set(this.unlockedIds);
-    },
-
     get unlockedCount(): number {
       return this.unlockedIds.length;
     },
@@ -57,7 +53,7 @@ export function achievementsStore() {
     },
 
     isUnlocked(id: string): boolean {
-      return this.unlockedSet.has(id);
+      return this.unlockedIds.includes(id);
     },
 
     async init(): Promise<void> {

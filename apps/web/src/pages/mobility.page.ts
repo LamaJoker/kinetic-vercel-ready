@@ -25,6 +25,7 @@
  * séance » reprend le mécanisme de l'accueil (PROGRAM_AUTO_TEMPLATE).
  */
 import {
+  frDate,
   STORAGE_KEYS,
   MOBILITY_AFTER_SESSION_HINT,
   MOBILITY_APPROACH_HINT,
@@ -267,7 +268,7 @@ export function historyDay(iso: string, now: Date): string {
   const rel = relativeDay(iso, now);
   const d = new Date(iso);
   if (d.getFullYear() === now.getFullYear() || /^(Aujourd|Hier|Il y a)/.test(rel)) return rel;
-  return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+  return frDate(d, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 /**
@@ -310,7 +311,7 @@ export function relativeDay(iso: string, now: Date): string {
   if (days <= 0) return 'Aujourd’hui';
   if (days === 1) return 'Hier';
   if (days < 7) return `Il y a ${days} jours`;
-  return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  return frDate(d, { day: 'numeric', month: 'short' });
 }
 
 /** « Vélo ou rameur ou marche » : majuscule au premier élément seulement. */
@@ -344,7 +345,7 @@ const dec = (n: number): string => String(n).replace('.', ',');
 /** « 12 nov. » depuis AAAA-MM-JJ. */
 function shortDate(day: string): string {
   const [y, m, d] = day.split('-').map(Number);
-  return new Date(y!, m! - 1, d!).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  return frDate(new Date(y!, m! - 1, d!), { day: 'numeric', month: 'short' });
 }
 
 /** Valeur lisible d'une mesure : « 8,5 cm », ou le libellé de la note choisie. */
