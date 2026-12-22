@@ -394,8 +394,9 @@ h5,
   line-height: 1.25rem;
   margin-top: 0.125rem;
 }
-/* Pages racines (onglets) : pas de retour, la date passe au-dessus du titre */
-.k-nav:not(:has(.k-back)) > span {
+/* Pages racines (onglets) : pas de retour, la date passe au-dessus du titre
+   (:not(h1) : même poids que la règle « à droite » ci-dessus, sinon elle l'emporte) */
+.k-nav:not(:has(.k-back)) > span:not(h1) {
   margin-left: 0;
   font-size: 0.8125rem;
   font-weight: 600;

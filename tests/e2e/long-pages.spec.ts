@@ -40,6 +40,21 @@ test('Succès, Mensurations et Tout Kinetic : longueur bornée, détail à la de
   expect(await screens(page)).toBeLessThan(1.5);
 });
 
+test('Récupération et Mobilité : la date est alignée sur le titre', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/onboarding');
+  await clickDemoAndWaitForReload(page);
+  for (const path of ['/vitalite', '/mobilite']) {
+    await page.goto(path);
+    const title = page.locator('#app-outlet .k-nav h1');
+    const date = page.locator('#app-outlet .k-nav > span').first();
+    await expect(date).toBeVisible();
+    const [t, d] = [await title.boundingBox(), await date.boundingBox()];
+    expect(Math.abs(t!.x - d!.x), path).toBeLessThanOrEqual(1);
+    expect(d!.y, path).toBeLessThan(t!.y);
+  }
+});
+
 test('Bilan et Records : longueur bornée, partage dès le premier écran', async ({ page }) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 390, height: 844 });
