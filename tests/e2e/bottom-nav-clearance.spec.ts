@@ -130,6 +130,8 @@ async function measure(page: Page): Promise<Clearance> {
       if (el.children.length > 0 && !LEAVES.has(el.tagName.toUpperCase())) continue;
       const cs = getComputedStyle(el);
       if (cs.visibility === 'hidden' || Number(cs.opacity) === 0) continue;
+      // Contenu d'un bloc replié (<details> fermé) : il a une géométrie, mais n'est pas affiché.
+      if (el.closest('details:not([open])') && !el.closest('summary')) continue;
       if (el.getClientRects().length === 0 || el.closest('[aria-hidden="true"]')) continue;
       const r = clipped(el);
       if (!r || r.width < 2 || r.height < 2) continue;

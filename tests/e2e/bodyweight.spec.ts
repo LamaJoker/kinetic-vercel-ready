@@ -102,6 +102,7 @@ test.describe('Page Poids', () => {
     await openWithWeights(page, 5);
     const weight = page.locator('#f-bodyweight-1');
     const save = page.getByRole('button', { name: 'Enregistrer', exact: true });
+    await page.getByRole('button', { name: '+ Pesée' }).click();
     await weight.fill('776');
     const alert = page.locator('#bw-weight-error');
     await expect(alert).toBeVisible();
@@ -125,9 +126,14 @@ test.describe('Page Poids', () => {
     const weight = page.locator('#f-bodyweight-1');
     // Dernière pesée : 79,6 kg (placeholder au format local).
     await expect(weight).toHaveAttribute('placeholder', '79,6');
+    await expect(weight).toBeHidden(); // repliée : la page montre d'abord la courbe
     await page.getByRole('button', { name: '+ Pesée' }).click();
     await expect(weight).toBeFocused();
     await expect(weight).toBeInViewport();
+    // « Fermer la saisie » la replie, « + Pesée » la rouvre.
+    await page.getByRole('button', { name: 'Fermer la saisie' }).click();
+    await expect(weight).toBeHidden();
+    await page.getByRole('button', { name: '+ Pesée' }).click();
     await page.getByRole('button', { name: 'Ajouter 0,1 kg' }).click();
     await expect(weight).toHaveValue('79.7');
     await page.getByRole('button', { name: 'Retirer 0,1 kg' }).click();

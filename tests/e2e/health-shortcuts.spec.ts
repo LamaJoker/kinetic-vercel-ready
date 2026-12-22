@@ -147,6 +147,7 @@ test.describe('Apple Santé via Raccourcis', () => {
     // Pesée seule : pas de « 1 jour » en doublon.
     await expect(toast(page, 'Santé importée : 1 pesée')).toBeVisible();
     await expect(page.locator('li.k-row', { hasText: '80,2 kg' })).toBeVisible();
+    await page.getByRole('button', { name: '+ Pesée' }).click();
     await page.locator('input[x-model\\.number="newWeight"]').fill('79.8');
     await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
     await expect(page.locator('li.k-row', { hasText: '79,8 kg' })).toBeVisible();
@@ -396,7 +397,7 @@ test.describe('Apple Santé via Raccourcis', () => {
     await expect(guide.getByRole('button', { name: /lien iCloud/ })).toBeHidden();
     await guide.getByRole('button', { name: 'OK' }).click();
 
-    await page.goto(`${BASE}/bodyweight`);
+    await page.goto(`${BASE}/bodyweight?saisie=1`);
     await waitForApp(page);
     await page.locator('input[x-model\\.number="newWeight"]').fill('72.4');
     await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
@@ -430,7 +431,7 @@ test.describe('Apple Santé via Raccourcis', () => {
     );
     await page.waitForTimeout(800);
     await expect(toast(page, /pas envoyée à Santé/)).toHaveCount(0);
-    await expect(page).toHaveURL(`${BASE}/bodyweight`);
+    await expect(page).toHaveURL(`${BASE}/bodyweight?saisie=1`);
     await expect(page.locator('li.k-row', { hasText: '72,4 kg' })).toBeVisible();
     expect(errors.filter((e) => /Content Security Policy|Alpine|is not defined/i.test(e))).toEqual(
       [],

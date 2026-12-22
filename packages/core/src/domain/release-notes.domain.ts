@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.91.0',
+    date: '2026-12-22',
+    items: [
+      "Poids : « + Pesée ou objectif » ouvre la saisie juste en dessous, au lieu de t'envoyer sous la courbe.",
+      "Nutrition : le journal du jour d'abord. Protéines par repas, rappel du soir, besoins et répartition sont sous « Réglages et repères ».",
+      "Séances : changer de tri recharge toujours la suite de l'historique, et revenir en arrière te ramène là où tu étais.",
+    ],
+  },
+  {
     version: '9.90.0',
     date: '2026-12-22',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "Retour : la page se rouvre là où tu l'avais laissée, au lieu de repartir tout en haut.",
       "Barre du bas : l'onglet reste allumé sur toutes ses pages. Records ou Programmes sont dans Séances, Amis ou Succès dans Profil.",
       "Séances : Programmes, Progression, Records et Outils s'ouvrent directement depuis l'onglet.",
-    ],
-  },
-  {
-    version: '9.86.0',
-    date: '2026-12-21',
-    items: [
-      "Le bouton retour d'Android et celui du navigateur ferment la fenêtre ouverte au lieu de quitter la page : tu ne perds plus ta saisie.",
-      "La mesure d'angle avec le téléphone (tests de mobilité) fonctionne aussi depuis le site : un réglage bloquait le capteur de mouvement.",
-      "Une nouvelle version n'est publiée qu'une fois tous les contrôles automatiques réussis.",
     ],
   },
 ];

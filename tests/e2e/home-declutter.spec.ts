@@ -37,6 +37,14 @@ async function openDemo(page: Page): Promise<string[]> {
     if (/Alpine|CSP|is not defined/i.test(m.text()) && m.type() !== 'log') errors.push(m.text());
   });
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  // Bannière « Installer Kinetic » (Safari iOS) écartée : elle recouvre le bas de l'écran.
+  await page.addInitScript(() => {
+    try {
+      localStorage.setItem('kinetic:pwa:install-dismissed', String(Date.now()));
+    } catch {
+      /* noop */
+    }
+  });
   await page.goto(`${BASE}/onboarding`);
   await waitForApp(page);
   await clickDemoAndWaitForReload(page);

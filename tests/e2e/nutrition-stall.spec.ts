@@ -114,11 +114,15 @@ test('poids stable sous l’objectif : nouvel objectif proposé, appliqué, annu
   await apply.click();
   await expect(card).toBeHidden();
   const calibrated = page.getByText(/^Objectif calculé sur ta maintenance mesurée/);
+  // Détail du calcul : dans « Réglages et repères », replié sous le journal.
+  const reperes = page.locator('#nutrition-reperes > summary');
+  await reperes.click();
   await expect(calibrated).toBeVisible();
 
   // Gardé après rechargement, et pas de nouvelle carte (3 semaines d'attente).
   await page.reload();
   await waitForApp(page);
+  await reperes.click();
   await expect(calibrated).toBeVisible();
   await expect(page.getByRole('region', { name: 'Ton poids ne baisse pas' })).toHaveCount(0);
 

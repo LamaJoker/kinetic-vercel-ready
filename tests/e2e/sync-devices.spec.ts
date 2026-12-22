@@ -92,7 +92,7 @@ async function syncNow(page: Page): Promise<void> {
 }
 
 async function addWeight(page: Page, kg: string, date?: string): Promise<void> {
-  await open(page, '/bodyweight');
+  await open(page, '/bodyweight?saisie=1'); // saisie ouverte d'emblée (raccourci « Pesée »)
   if (date) await page.locator('input[x-model="newDate"]').fill(date);
   await page.locator('input[x-model\\.number="newWeight"]').fill(kg);
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
@@ -110,7 +110,8 @@ async function saveSession(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Commencer la séance' }).click();
   await page.waitForURL('**/seances');
   const addSet = page.getByRole('button', { name: '+ Série' }).first();
-  await expect(addSet).toBeVisible();
+  // Séance chargée puis démarrée : plus de 5 s sous WebKit quand la machine est occupée.
+  await expect(addSet).toBeVisible({ timeout: 15_000 });
   const skip = page.getByRole('button', { name: 'Passer' });
   for (let i = 0; i < 3; i++) {
     await addSet.click();

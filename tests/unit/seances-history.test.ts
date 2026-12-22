@@ -227,12 +227,22 @@ describe('historique complet', () => {
     expect(p.historyShown).toBe(8);
     onSeen([{ isIntersecting: true }]);
     expect(p.historyShown).toBe(38);
-    rafs.splice(0).forEach((cb) => cb()); // nouvelle mesure (toujours visible ?)
+    const twoFrames = (): void => {
+      for (let i = 0; i < 2; i++) rafs.splice(0).forEach((cb) => cb());
+    };
+    twoFrames(); // nouvelle mesure (toujours visible ?)
     expect(io.unobserve).toHaveBeenCalledWith(sentinel);
     expect(io.observe).toHaveBeenCalledTimes(2);
     onSeen([{ isIntersecting: true }]);
     onSeen([{ isIntersecting: true }]); // tout est rendu : rien de plus
     expect(p.historyShown).toBe(98);
+    // Autre tri : la liste raccourcit, son bas déjà à l'écran est mesuré de nouveau.
+    twoFrames();
+    io.observe.mockClear();
+    p.showHistoryBy('date');
+    expect(p.historyShown).toBe(8);
+    twoFrames();
+    expect(io.observe).toHaveBeenCalledTimes(1);
     p._observeHistoryEnd(); // déjà en place : pas de second observateur
     expect(IntersectionObserver).toHaveBeenCalledTimes(1);
     p.destroy();

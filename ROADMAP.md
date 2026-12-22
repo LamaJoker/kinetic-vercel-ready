@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.90.0).
+> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.91.0).
 
 ## Livré de v9.28 à v9.37
 
@@ -230,6 +230,7 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
   **v9.88.0** : Profil rangé en trois vues, Moi, Réglages et Données, au lieu d'une page de près de cinq écrans.
   **v9.89.0** : accueil sans doublons (quatre raccourcis) et onglet Séances complet : programmes, progression, records, outils, chargement et minuteurs au même endroit, courbes au-dessus de l'historique.
   **v9.90.0** : Mensurations allégées (saisie repliée, ouverte sur place par « + Mesures ») ; Séances et Succès affichent d'abord un écran, le reste suit.
+  **v9.91.0** : Poids saisi sur place (« + Pesée ou objectif »), réglages et repères de Nutrition repliés sous le journal ; suite de l'historique toujours chargée après un changement de tri ; navigation Safari jamais annulée par un rechargement.
 
 ## À venir
 

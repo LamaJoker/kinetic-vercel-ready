@@ -52,6 +52,7 @@ export interface HistorySlice {
   historyFilterKey(this: SeancesPage): string;
   historyFilterPressed(this: SeancesPage, key: string): string;
   setHistoryFilter(this: SeancesPage, key: string): void;
+  _restartHistory(this: SeancesPage): void;
   showHistoryBy(this: SeancesPage, group: HistoryGrouping): void;
   historyByPressed(this: SeancesPage, group: HistoryGrouping): string;
   _saveHistoryPrefs(this: SeancesPage): void;
@@ -122,14 +123,14 @@ export function historySlice(records: DerivedCache): HistorySlice {
       if (key === this.historyFilterKey()) return;
       hapticLight();
       this.historyFilter = key;
-      this.historyShown = HISTORY_FIRST;
+      this._restartHistory();
       this._saveHistoryPrefs();
     },
 
     /** Regroupement choisi (liste) : « Par date » ou « Par modèle ». */
     showHistoryBy(group: HistoryGrouping): void {
       this.historyGroup = group;
-      this.historyShown = HISTORY_FIRST;
+      this._restartHistory();
       this.setHistoryView('list');
       this._saveHistoryPrefs();
     },
@@ -292,7 +293,7 @@ export function historySlice(records: DerivedCache): HistorySlice {
     showTemplateProgress(templateId: string): void {
       this.showTemplates = false;
       this.historyFilter = `t:${templateId}`;
-      this.historyShown = HISTORY_FIRST;
+      this._restartHistory();
       this._saveHistoryPrefs();
       if (!this.tplShown()) {
         notify('info', 'Aucune séance faite avec ce modèle pour l’instant.');
@@ -352,6 +353,12 @@ export function historySlice(records: DerivedCache): HistorySlice {
 
     historyHasMore(): boolean {
       return this.historyFiltered().length > this.historyShown;
+    },
+
+    /** Autre tri ou filtre : la liste repart d'un écran, son bas est de nouveau surveillé. */
+    _restartHistory(): void {
+      this.historyShown = HISTORY_FIRST;
+      this._recheckHistoryEnd();
     },
 
     showMoreHistory(): void {

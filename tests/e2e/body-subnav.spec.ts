@@ -180,6 +180,7 @@ test.describe('Onglet Corps : Poids | Mensurations', () => {
   test('objectif de 15 kg refusé avec un message clair', async ({ page }) => {
     const errors = await openDemoBody(page);
     const goal = page.locator('#f-bodyweight-3');
+    await page.getByRole('button', { name: '+ Pesée' }).click();
     await page.locator('#f-bodyweight-1').fill('72.4');
     const alert = page.locator('#bw-goal-error');
     // Pendant la frappe (« 7 » avant « 72 »), pas d'erreur ni de bouton qui clignote
