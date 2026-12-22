@@ -109,6 +109,18 @@ export function checkInSummary(c: CheckIn): string {
 
 // ─── Check-in du matin (accueil) ──────────────────────────────────────────────
 
+/**
+ * Le bouton touché disparaît : le focus va à la question suivante. Alpine l'affiche un peu
+ * plus tard, et un élément caché ne prend pas le focus : on attend qu'elle soit visible.
+ */
+function focusStep(step: number, tries = 30): void {
+  globalThis.requestAnimationFrame?.(() => {
+    const group = document.querySelector<HTMLElement>(`[data-form-step="${step}"] [role="group"]`);
+    if (group?.offsetHeight) group.focus({ preventScroll: true });
+    else if (group && tries > 0) focusStep(step, tries - 1);
+  });
+}
+
 export function formCheckin() {
   return {
     ready: false,
@@ -116,6 +128,8 @@ export function formCheckin() {
     current: null as CheckIn | null,
     editing: false,
     showHours: false,
+    /** Question posée : 0 sommeil, 1 énergie, 2 courbatures. */
+    step: 0,
     saving: false,
     /** Une touche est arrivée pendant l'enregistrement : on réenregistre ensuite. */
     _again: false,
@@ -155,6 +169,7 @@ export function formCheckin() {
           this.watchHours = this.hours;
           this.sleep = sleepQualityFromHours(this.hours);
           this.showHours = true;
+          this.step = 1;
         }
       }
       this.ready = true;
@@ -198,7 +213,27 @@ export function formCheckin() {
     get stepsLeft(): string {
       const n = [this.sleep, this.energy || null, this.soreness].filter((v) => v === null).length;
       if (n === 0) return 'Enregistré';
-      return n === 3 ? '3 touches, enregistré tout seul' : `Encore ${n} touche${n > 1 ? 's' : ''}`;
+      if (n === 3) return '3 touches, enregistré tout seul';
+      // Les réponses déjà données ne sont plus à l'écran : le sommeil reste écrit.
+      const slept = this.sleep ? `Sommeil ${SLEEP_LABELS[this.sleep].toLowerCase()} · ` : '';
+      const text = `${slept}encore ${n} touche${n > 1 ? 's' : ''}`;
+      return text.charAt(0).toUpperCase() + text.slice(1);
+    },
+
+    /** Une question à la fois ; toutes pendant « Modifier ». */
+    asks(n: number): boolean {
+      return this.editing || this.step === n;
+    },
+    _go(step: number): void {
+      if (this.editing || step < 0 || step > 2) return;
+      this.step = step;
+      focusStep(step);
+    },
+    next(): void {
+      this._go(this.step + 1);
+    },
+    previous(): void {
+      this._go(this.step - 1);
     },
 
     sleepPressed(v: SleepQuality): string {
@@ -211,22 +246,28 @@ export function formCheckin() {
       return this.soreness === v ? 'true' : 'false';
     },
 
-    pickSleep(v: SleepQuality): void {
+    pickSleep(v: SleepQuality, taps = 1): void {
+      // 2e touche d'un double-tap : elle visait la question précédente.
+      if (taps > 1 && !this.editing) return;
       this.sleep = v;
       // Qualité choisie à la main : les heures précises (si incohérentes) s'effacent.
       if (this.hours !== null && sleepQualityFromHours(this.hours) !== v) {
         this.hours = null;
         this.watchHours = null;
       }
+      this._go(1);
       hapticLight();
       void this._maybeSave();
     },
-    pickEnergy(n: number): void {
+    pickEnergy(n: number, taps = 1): void {
+      if (taps > 1 && !this.editing) return;
       this.energy = n;
+      this._go(2);
       hapticLight();
       void this._maybeSave();
     },
-    pickSoreness(v: Soreness): void {
+    pickSoreness(v: Soreness, taps = 1): void {
+      if (taps > 1 && !this.editing) return;
       this.soreness = v;
       hapticLight();
       void this._maybeSave();

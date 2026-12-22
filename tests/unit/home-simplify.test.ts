@@ -200,11 +200,13 @@ describe('gabarit de l’accueil', () => {
     expect(read('apps/web/src/styles/finitions.css')).toContain('.k-tile-mini');
   });
 
-  it('fil des amis après les raccourcis : le haut de l’accueil parle de la journée', () => {
+  it('la journée d’abord (séance, forme, routine, eau), puis la semaine, puis le reste', () => {
     const order = [
       'Séance du jour',
       'Forme du jour',
       'Coach transversal',
+      'Routine récupération',
+      'Eau',
       'Programme suivi',
       'Cette semaine',
       'Raccourcis',

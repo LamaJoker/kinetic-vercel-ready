@@ -50,6 +50,7 @@
     <div class="flex items-center justify-between gap-3">
       <h2 id="prog-week-title" class="k-card-title">Ta semaine</h2>
       <span
+        x-show="weeklyReview.sessions > 0"
         class="inline-flex min-w-0 items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold tabular-nums"
         :class="weeklyReview.trend === 'up' ? 'text-kinetic-teal' : 'text-gray-400'"
       >
@@ -112,88 +113,6 @@
     </dl>
   </section>
 
-  <!-- Stats globales : anneau de régularité + grands chiffres -->
-  <section x-show="totalSessions > 0" class="mb-6" aria-labelledby="prog-all-title">
-    <h2 id="prog-all-title" class="k-section mb-2.5">Depuis le début</h2>
-    <div class="k-card">
-      <div class="flex items-center gap-5">
-        <dl class="flex flex-col-reverse items-center gap-2 flex-shrink-0">
-          <dt class="text-xs text-gray-500">Régularité</dt>
-          <dd class="k-ring-box w-[6.5rem] h-[6.5rem] text-kinetic-neon">
-            <svg class="k-ring" viewBox="0 0 36 36" aria-hidden="true" style="--k-ring-w: 3.6">
-              <circle class="k-ring-track" cx="18" cy="18" r="15.5" pathLength="100" />
-              <circle
-                class="k-ring-value"
-                cx="18"
-                cy="18"
-                r="15.5"
-                pathLength="100"
-                :style="consistencyRingStyle"
-              />
-            </svg>
-            <span class="k-stat text-[1.625rem]"
-              ><span x-text="consistency"></span><span class="k-unit">%</span></span
-            >
-          </dd>
-        </dl>
-        <dl class="flex-1 min-w-0 space-y-4">
-          <div>
-            <dt class="text-xs text-gray-500">Tonnage</dt>
-            <dd class="k-stat text-[2.125rem] mt-1 truncate">
-              <span x-text="$num.loc(formatTonnage(totalTonnage))"></span
-              ><span class="k-unit" x-text="$num.loc(totalTonnage >= 100000 ? 't' : 'kg')"></span>
-            </dd>
-          </div>
-          <div>
-            <dt class="text-xs text-gray-500">Séances</dt>
-            <dd class="k-stat text-[1.625rem] mt-1" x-text="$num.loc(totalSessions)"></dd>
-          </div>
-        </dl>
-      </div>
-      <dl class="grid grid-cols-3 gap-3 mt-5 pt-4 border-t border-white/10">
-        <div>
-          <dt class="text-xs text-gray-500">Meilleure série</dt>
-          <dd class="k-stat text-[1.375rem] mt-1">
-            <span x-text="longestStreak"></span><span class="k-unit">j</span>
-          </dd>
-        </div>
-        <div>
-          <dt class="text-xs text-gray-500">Séances/sem.</dt>
-          <dd class="k-stat text-[1.375rem] mt-1" x-text="$num.loc(avgSessionsPerWeek)"></dd>
-        </div>
-        <div>
-          <dt class="text-xs text-gray-500">Durée moy.</dt>
-          <dd class="k-stat text-[1.375rem] mt-1">
-            <span x-text="$num.loc(avgDurationMin)"></span><span class="k-unit">min</span>
-          </dd>
-        </div>
-      </dl>
-    </div>
-  </section>
-
-  <!-- Bilan du mois et de l'année (page /bilan) -->
-  <section x-show="totalSessions > 0" class="mb-6" aria-labelledby="prog-recap-title">
-    <h2 id="prog-recap-title" class="k-section mb-2.5">Bilans</h2>
-    <div class="grid grid-cols-2 gap-3">
-      <a :href="recapMonthHref" class="k-hero k-press block !p-4">
-        <span class="block text-2xl leading-none" aria-hidden="true">🎉</span>
-        <span
-          class="mt-2 block font-semibold text-white leading-snug"
-          x-text="recapMonthTitle"
-        ></span>
-        <span class="mt-0.5 block text-xs text-gray-400">Le mois en grand</span>
-      </a>
-      <a :href="recapYearHref" class="k-card k-press block !p-4">
-        <span class="block text-2xl leading-none" aria-hidden="true">🏆</span>
-        <span
-          class="mt-2 block font-semibold text-white leading-snug"
-          x-text="recapYearTitle"
-        ></span>
-        <span class="mt-0.5 block text-xs text-gray-400">Ton année jusqu'ici</span>
-      </a>
-    </div>
-  </section>
-
   <!-- Mes objectifs de force (components/strength-goals.ts, chargé à la demande) -->
   <template x-if="goalsReady && totalSessions > 0">
     <section
@@ -206,9 +125,10 @@
         <h2 id="prog-goals-title" class="k-section">Mes objectifs</h2>
         <button type="button" class="k-link" @click="openNew()">Ajouter</button>
       </div>
+      <div x-show="!ready" class="k-skeleton h-72 rounded-2xl" aria-hidden="true"></div>
       <button
         type="button"
-        x-show="statuses.length === 0"
+        x-show="ready && statuses.length === 0"
         class="k-card k-press block w-full text-left"
         @click="openNew()"
       >
@@ -219,7 +139,7 @@
         >
       </button>
       <div x-show="statuses.length > 0" class="k-list">
-        <template x-for="st in statuses" :key="st.goal.id">
+        <template x-for="st in shownGoals" :key="st.goal.id">
           <button
             type="button"
             class="k-row w-full text-left"
@@ -274,6 +194,13 @@
           </button>
         </template>
       </div>
+      <button
+        type="button"
+        x-show="shownGoals.length < statuses.length"
+        class="k-btn-2 mt-2"
+        @click="allGoals = true"
+        x-text="'Voir les ' + statuses.length + ' objectifs'"
+      ></button>
       <p x-show="statuses.length > 0" class="mt-2 px-1 text-xs text-gray-500 leading-snug">
         Tendance robuste sur tes 6 à 12 dernières semaines (séries de travail). Appui long pour
         modifier ou supprimer.
@@ -572,6 +499,10 @@
         </template>
       </div>
 
+      <button type="button" class="k-btn-2 mt-3" @click="newGoalForSelected()">
+        Fixer un objectif sur cet exercice
+      </button>
+
       <!-- Plateau sur l'exercice affiché : pistes concrètes, masquable -->
       <template x-for="p in selectedPlateaus" :key="p.exerciseId">
         <section class="k-card mt-3" aria-label="Alerte de plateau">
@@ -616,7 +547,7 @@
 
       <!-- Autres exercices en plateau -->
       <template x-if="otherPlateaus.length > 0">
-        <section class="mt-3" aria-labelledby="prog-plateaus-title">
+        <section class="mt-6" aria-labelledby="prog-plateaus-title">
           <h2 id="prog-plateaus-title" class="k-section mb-2.5">Plateaux détectés</h2>
           <div class="k-list">
             <template x-for="p in otherPlateaus" :key="p.exerciseId">
@@ -646,10 +577,6 @@
           </div>
         </section>
       </template>
-
-      <button type="button" class="k-btn-2 mt-3" @click="newGoalForSelected()">
-        Fixer un objectif sur cet exercice
-      </button>
     </div>
   </template>
 
@@ -1417,4 +1344,86 @@
       </template>
     </div>
   </template>
+
+  <!-- Stats globales : anneau de régularité + grands chiffres -->
+  <section x-show="totalSessions > 0" class="mb-6 mt-8" aria-labelledby="prog-all-title">
+    <h2 id="prog-all-title" class="k-section mb-2.5">Depuis le début</h2>
+    <div class="k-card">
+      <div class="flex items-center gap-5">
+        <dl class="flex flex-col-reverse items-center gap-2 flex-shrink-0">
+          <dt class="text-xs text-gray-500">Régularité</dt>
+          <dd class="k-ring-box w-[6.5rem] h-[6.5rem] text-kinetic-neon">
+            <svg class="k-ring" viewBox="0 0 36 36" aria-hidden="true" style="--k-ring-w: 3.6">
+              <circle class="k-ring-track" cx="18" cy="18" r="15.5" pathLength="100" />
+              <circle
+                class="k-ring-value"
+                cx="18"
+                cy="18"
+                r="15.5"
+                pathLength="100"
+                :style="consistencyRingStyle"
+              />
+            </svg>
+            <span class="k-stat text-[1.625rem]"
+              ><span x-text="consistency"></span><span class="k-unit">%</span></span
+            >
+          </dd>
+        </dl>
+        <dl class="flex-1 min-w-0 space-y-4">
+          <div>
+            <dt class="text-xs text-gray-500">Tonnage</dt>
+            <dd class="k-stat text-[2.125rem] mt-1 truncate">
+              <span x-text="$num.loc(formatTonnage(totalTonnage))"></span
+              ><span class="k-unit" x-text="$num.loc(totalTonnage >= 100000 ? 't' : 'kg')"></span>
+            </dd>
+          </div>
+          <div>
+            <dt class="text-xs text-gray-500">Séances</dt>
+            <dd class="k-stat text-[1.625rem] mt-1" x-text="$num.loc(totalSessions)"></dd>
+          </div>
+        </dl>
+      </div>
+      <dl class="grid grid-cols-3 gap-3 mt-5 pt-4 border-t border-white/10">
+        <div>
+          <dt class="text-xs text-gray-500">Meilleure série</dt>
+          <dd class="k-stat text-[1.375rem] mt-1">
+            <span x-text="longestStreak"></span><span class="k-unit">j</span>
+          </dd>
+        </div>
+        <div>
+          <dt class="text-xs text-gray-500">Séances/sem.</dt>
+          <dd class="k-stat text-[1.375rem] mt-1" x-text="$num.loc(avgSessionsPerWeek)"></dd>
+        </div>
+        <div>
+          <dt class="text-xs text-gray-500">Durée moy.</dt>
+          <dd class="k-stat text-[1.375rem] mt-1">
+            <span x-text="$num.loc(avgDurationMin)"></span><span class="k-unit">min</span>
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- Bilan du mois et de l'année (page /bilan) -->
+  <section x-show="totalSessions > 0" class="mb-6" aria-labelledby="prog-recap-title">
+    <h2 id="prog-recap-title" class="k-section mb-2.5">Bilans</h2>
+    <div class="grid grid-cols-2 gap-3">
+      <a :href="recapMonthHref" class="k-hero k-press block !p-4">
+        <span class="block text-2xl leading-none" aria-hidden="true">🎉</span>
+        <span
+          class="mt-2 block font-semibold text-white leading-snug"
+          x-text="recapMonthTitle"
+        ></span>
+        <span class="mt-0.5 block text-xs text-gray-400">Le mois en grand</span>
+      </a>
+      <a :href="recapYearHref" class="k-card k-press block !p-4">
+        <span class="block text-2xl leading-none" aria-hidden="true">🏆</span>
+        <span
+          class="mt-2 block font-semibold text-white leading-snug"
+          x-text="recapYearTitle"
+        ></span>
+        <span class="mt-0.5 block text-xs text-gray-400">Ton année jusqu'ici</span>
+      </a>
+    </div>
+  </section>
 </div>

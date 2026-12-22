@@ -633,7 +633,7 @@ export function progression() {
       const types = this._typeMap();
       return this._derive(`recent:${id}:${key}`, (sessions) =>
         exerciseHistory(filterByTemplate(sessions, rawOf(this.templates), key), id, {
-          limit: 5,
+          limit: 3,
           typeOf: (s) => types.get(s.id)!,
         }).recent.map((r) => ({
           id: r.sessionId,

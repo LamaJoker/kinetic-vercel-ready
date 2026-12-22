@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.98.0).
+> livrées et dépassées). Dernière vérification : **2026-12-17** (v9.99.0).
 
 ## Livré de v9.28 à v9.37
 
@@ -238,6 +238,7 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
   v9.96.0 : Succès, Mensurations et Tout Kinetic raccourcis, l'essentiel d'abord
   v9.97.0 : Bilan, Records et Récupération raccourcis, la conclusion d'abord
 - [x] v9.98.0 : Séances (historique avant les courbes), Mobilité et historique nutrition raccourcis, vocabulaire unifié (« modèle », « série »)
+- [x] v9.99.0 : Accueil (forme en une question à la fois, journée avant semaine) et Progression (courbes avant les bilans, 2 objectifs d'abord)
 
 ## À venir
 

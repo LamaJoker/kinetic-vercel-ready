@@ -78,6 +78,57 @@ test('Séances : l’historique avant les courbes, sans répéter le nom du mod�
   expect(cut).toBe(false);
 });
 
+test('Accueil : la journée d’abord, la forme en trois questions l’une après l’autre', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/onboarding');
+  await clickDemoAndWaitForReload(page);
+  await page.goto('/');
+  const form = page.locator('section[aria-labelledby="form-title"]');
+  const sleep = form.getByRole('group', { name: 'Qualité du sommeil' });
+  const energy = form.getByRole('group', { name: /^Énergie/ });
+  await expect(sleep).toBeVisible();
+  await expect(energy).toBeHidden();
+  const height = (await form.boundingBox())!.height;
+  expect(height).toBeLessThan(230);
+
+  await sleep.getByRole('button', { name: 'Bon' }).click();
+  await expect(energy).toBeVisible();
+  await expect(sleep).toBeHidden();
+  await expect(energy).toBeFocused();
+  // La carte garde sa hauteur : rien ne bouge sous le doigt.
+  expect(Math.abs((await form.boundingBox())!.height - height)).toBeLessThanOrEqual(4);
+  await energy.getByRole('button', { name: '4' }).click();
+  await form.getByRole('button', { name: 'Précédent' }).click();
+  await expect(energy.getByRole('button', { name: '4' })).toHaveAttribute('aria-pressed', 'true');
+  await energy.getByRole('button', { name: '4' }).click();
+  await form.getByRole('button', { name: 'Aucune' }).click();
+  await expect(form.getByRole('button', { name: 'Modifier le check-in du jour' })).toBeVisible();
+
+  const y = async (sel: string) => (await page.locator(sel).first().boundingBox())!.y;
+  expect(await y('[data-home-card="water"]')).toBeLessThan(await y('[data-home-week]'));
+});
+
+test('Progression : les courbes au premier écran et demi, les bilans à la fin', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/onboarding');
+  await clickDemoAndWaitForReload(page);
+  await page.goto('/progression');
+  const goals = page.getByRole('region', { name: 'Mes objectifs' });
+  await expect(goals.locator('.k-row').nth(1)).toBeVisible();
+  await expect(goals.locator('.k-row')).toHaveCount(2);
+  const y = async (name: string) =>
+    (await page.getByRole('heading', { name, exact: true }).boundingBox())!.y;
+  expect(await y('Courbe e1RM')).toBeLessThan(844 * 1.5);
+  expect(await y('Courbe e1RM')).toBeLessThan(await y('Depuis le début'));
+  expect(await y('Depuis le début')).toBeLessThan(await y('Bilans'));
+  await goals.getByRole('button', { name: 'Voir les 4 objectifs' }).click();
+  await expect(goals.locator('.k-row')).toHaveCount(4);
+});
+
 test('Bilan et Records : longueur bornée, partage dès le premier écran', async ({ page }) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 390, height: 844 });

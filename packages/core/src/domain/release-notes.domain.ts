@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.99.0',
+    date: '2026-12-22',
+    items: [
+      'Accueil : la forme du jour se note une question à la fois, dans une carte deux fois plus petite.',
+      "Accueil : ta journée d'abord (séance, forme, routine, eau), puis ta semaine.",
+      'Progression : les courbes arrivent bien plus haut, les bilans sont à la fin.',
+    ],
+  },
+  {
     version: '9.98.0',
     date: '2026-12-22',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "Poids : un objectif modifié dès l'ouverture de la page est bien gardé.",
       "Calculateur de disques : la charge choisie tout de suite ne revient plus à l'ancienne.",
       'Eau : changer la taille du verre garde toujours ton objectif du jour.',
-    ],
-  },
-  {
-    version: '9.94.0',
-    date: '2026-12-22',
-    items: [
-      'Eau : ajouter un verre garde toujours les jours précédents, même si le téléphone a mal lu tes données.',
-      'Programmes : saisir un 1RM garde toujours les autres.',
-      'Objectifs de la semaine : tes réglages ne reviennent plus seuls à 3 séances après une lecture ratée.',
     ],
   },
 ];

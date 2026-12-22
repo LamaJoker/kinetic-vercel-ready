@@ -46,6 +46,8 @@ export function celebrateGoal(goal: StrengthGoal, exerciseName: string): void {
 
 const optionId = (o: { id: string }): string => o.id;
 
+const FIRST_GOALS = 2;
+
 export function strengthGoals() {
   return {
     compact: false,
@@ -64,12 +66,16 @@ export function strengthGoals() {
       targetReps: '8',
     },
     formError: '',
+    allGoals: false,
+    /** Objectifs lus : avant, « Fixe-toi un objectif » serait faux et ferait sauter la page. */
+    ready: false,
     $el: null as unknown as HTMLElement,
 
     async init(): Promise<void> {
       this.compact = this.$el.hasAttribute('data-compact');
       const deps = await getDeps();
       this.goals = normalizeGoals(await deps.storage.get(STORAGE_KEYS.STRENGTH_GOALS));
+      if (this.goals.length === 0) this.ready = true;
       if (this.compact && this.goals.length === 0) return;
       const [sessions, exercises, templates] = await Promise.all([
         loadSessions(deps.storage),
@@ -87,6 +93,7 @@ export function strengthGoals() {
         for (const g of sync.newly) celebrateGoal(g, this.name(g.exerciseId));
       }
       this._refresh();
+      this.ready = true;
       const wanted = new URLSearchParams(window.location?.search ?? '').get('goal');
       if (!this.compact && wanted) this.openNew(wanted === 'new' ? '' : wanted);
     },
@@ -107,6 +114,12 @@ export function strengthGoals() {
     },
 
     // ─── Affichage ───────────────────────────────────────────
+
+    /** Les plus proches d'abord ; tous à la demande (ou s'il n'en resterait qu'un de caché). */
+    get shownGoals(): GoalStatus[] {
+      const all = this.allGoals || this.statuses.length <= FIRST_GOALS + 1;
+      return all ? this.statuses : this.statuses.slice(0, FIRST_GOALS);
+    },
 
     get closest(): GoalStatus | null {
       return closestGoal(this.statuses);
@@ -248,6 +261,8 @@ export function strengthGoals() {
         : [...goals, sync.goals[0]!];
       await this._save();
       this._refresh();
+      // Un nouvel objectif se voit tout de suite, même loin d'être atteint.
+      if (!old) this.allGoals = true;
       this.sheet = false;
       hapticSuccess();
       notify(

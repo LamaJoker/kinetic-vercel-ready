@@ -248,79 +248,111 @@
         </div>
       </div>
 
-      <!-- Questions : chaque touche compte, enregistré dès la 3e -->
+      <!-- Une question à la fois, enregistré dès la 3e ; « Modifier » les montre toutes -->
       <div x-show="!done" class="mt-1">
         <p class="text-sm text-gray-400" x-text="stepsLeft"></p>
-        <p class="k-label mt-3">Sommeil</p>
-        <div class="k-seg mt-1.5" role="group" aria-label="Qualité du sommeil">
-          <template x-for="o in sleepOptions" :key="o.value">
-            <button
-              type="button"
-              class="k-seg-item !min-h-[2.75rem]"
-              :aria-pressed="sleepPressed(o.value)"
-              @click="pickSleep(o.value)"
-              x-text="o.label"
-            ></button>
-          </template>
-        </div>
-        <button type="button" class="k-link mt-1 min-h-[44px] text-sm" @click="toggleHours()">
-          <span x-text="showHours ? 'Masquer les heures' : 'Préciser les heures'"></span>
-        </button>
-        <div x-show="showHours" class="flex items-center justify-between gap-3">
-          <span class="text-sm text-gray-400">Heures dormies</span>
-          <div class="flex items-center gap-2">
-            <button
-              type="button"
-              class="k-pill h-11 w-11 justify-center"
-              @click="bumpHours(-0.5)"
-              aria-label="Une demi-heure de moins"
-            >
-              −
-            </button>
-            <span
-              class="k-stat w-20 text-center text-xl text-white"
-              x-text="$num.loc(hoursLabel)"
-              aria-live="polite"
-            ></span>
-            <button
-              type="button"
-              class="k-pill h-11 w-11 justify-center"
-              @click="bumpHours(0.5)"
-              aria-label="Une demi-heure de plus"
-            >
-              +
-            </button>
+        <div x-show="asks(0)" data-form-step="0">
+          <p class="k-label mt-3">Sommeil</p>
+          <div
+            class="k-seg mt-1.5 outline-none"
+            role="group"
+            tabindex="-1"
+            aria-label="Qualité du sommeil"
+          >
+            <template x-for="o in sleepOptions" :key="o.value">
+              <button
+                type="button"
+                class="k-seg-item !min-h-[2.75rem]"
+                :aria-pressed="sleepPressed(o.value)"
+                @click="pickSleep(o.value, $event.detail)"
+                x-text="o.label"
+              ></button>
+            </template>
+          </div>
+          <button type="button" class="k-link mt-1 min-h-[44px] text-sm" @click="toggleHours()">
+            <span x-text="showHours ? 'Masquer les heures' : 'Préciser les heures'"></span>
+          </button>
+          <button
+            type="button"
+            x-show="showHours && !editing"
+            class="k-link float-right mt-1 min-h-[44px] text-sm"
+            @click="next()"
+          >
+            Suivant
+          </button>
+          <div x-show="showHours" class="flex items-center justify-between gap-3">
+            <span class="text-sm text-gray-400">Heures dormies</span>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                class="k-pill h-11 w-11 justify-center"
+                @click="bumpHours(-0.5)"
+                aria-label="Une demi-heure de moins"
+              >
+                −
+              </button>
+              <span
+                class="k-stat w-20 text-center text-xl text-white"
+                x-text="$num.loc(hoursLabel)"
+                aria-live="polite"
+              ></span>
+              <button
+                type="button"
+                class="k-pill h-11 w-11 justify-center"
+                @click="bumpHours(0.5)"
+                aria-label="Une demi-heure de plus"
+              >
+                +
+              </button>
+            </div>
           </div>
         </div>
-
-        <p class="k-label mt-3">Énergie</p>
-        <div class="k-seg mt-1.5" role="group" aria-label="Énergie, de 1 (vidé) à 5 (au top)">
-          <template x-for="n in energyOptions" :key="n">
-            <button
-              type="button"
-              class="k-seg-item !min-h-[2.75rem] tabular-nums"
-              :aria-pressed="energyPressed(n)"
-              @click="pickEnergy(n)"
-              x-text="n"
-            ></button>
-          </template>
+        <div x-show="asks(1)" data-form-step="1">
+          <p class="k-label mt-3">Énergie (1 : vidé, 5 : au top)</p>
+          <div
+            class="k-seg mt-1.5 outline-none"
+            role="group"
+            tabindex="-1"
+            aria-label="Énergie, de 1 (vidé) à 5 (au top)"
+          >
+            <template x-for="n in energyOptions" :key="n">
+              <button
+                type="button"
+                class="k-seg-item !min-h-[2.75rem] tabular-nums"
+                :aria-pressed="energyPressed(n)"
+                @click="pickEnergy(n, $event.detail)"
+                x-text="n"
+              ></button>
+            </template>
+          </div>
         </div>
-        <p class="mt-1 flex justify-between text-xs text-gray-500" aria-hidden="true">
-          <span>Vidé</span><span>Au top</span>
-        </p>
-
-        <p class="k-label mt-3">Courbatures</p>
-        <div class="k-seg mt-1.5" role="group" aria-label="Courbatures">
-          <template x-for="o in sorenessOptions" :key="o.value">
-            <button
-              type="button"
-              class="k-seg-item !min-h-[2.75rem]"
-              :aria-pressed="sorenessPressed(o.value)"
-              @click="pickSoreness(o.value)"
-              x-text="o.label"
-            ></button>
-          </template>
+        <div x-show="asks(2)" data-form-step="2">
+          <p class="k-label mt-3">Courbatures</p>
+          <div
+            class="k-seg mt-1.5 outline-none"
+            role="group"
+            tabindex="-1"
+            aria-label="Courbatures"
+          >
+            <template x-for="o in sorenessOptions" :key="o.value">
+              <button
+                type="button"
+                class="k-seg-item !min-h-[2.75rem]"
+                :aria-pressed="sorenessPressed(o.value)"
+                @click="pickSoreness(o.value, $event.detail)"
+                x-text="o.label"
+              ></button>
+            </template>
+          </div>
         </div>
+        <button
+          type="button"
+          x-show="step > 0 && !editing"
+          class="k-link mt-1 min-h-[44px] text-sm"
+          @click="previous()"
+        >
+          Précédent
+        </button>
       </div>
     </section>
   </template>
@@ -347,6 +379,202 @@
         </div>
       </template>
     </div>
+  </template>
+
+  <!-- Routine récupération -->
+  <a href="/vitalite" data-home-card="recovery" class="k-card k-press block mb-3">
+    <div class="flex items-center justify-between gap-3 mb-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span
+          class="w-8 h-8 rounded-[10px] bg-kinetic-teal/15 text-kinetic-teal flex items-center justify-center flex-shrink-0"
+          aria-hidden="true"
+        >
+          <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="currentColor">
+            <path
+              d="M12 20.6c-.2 0-.4-.07-.56-.2C6.2 16.1 3 13.3 3 9.4 3 6.9 4.9 5 7.3 5c1.9 0 3.2 1 4.7 2.7C13.5 6 14.8 5 16.7 5 19.1 5 21 6.9 21 9.4c0 3.9-3.2 6.7-8.44 11a.9.9 0 0 1-.56.2Z"
+            />
+          </svg>
+        </span>
+        <h2 class="k-card-title">Récupération</h2>
+      </div>
+      <span class="flex items-center gap-2 text-sm font-semibold text-gray-400 tabular-nums">
+        <span
+          x-text="$num.loc($store.vitalite.doneCount + '/' + $store.vitalite.totalCount)"
+        ></span>
+        <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
+          <path
+            d="m1 1 6 6-6 6"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </span>
+    </div>
+    <div class="h-2 bg-kinetic-teal/15 rounded-full overflow-hidden">
+      <div
+        class="h-full bg-kinetic-teal rounded-full transition-all duration-500"
+        :style="'width: ' + $store.vitalite.progress + '%'"
+      ></div>
+    </div>
+    <p
+      x-show="$store.vitalite.allDone"
+      x-transition
+      class="mt-3 text-sm font-medium text-kinetic-teal"
+    >
+      Routine complète — excellent travail !
+    </p>
+  </a>
+
+  <!-- Eau : un geste par verre (components/wellness.ts, à la demande) -->
+  <template x-if="wellnessReady">
+    <section
+      data-home-card="water"
+      x-data="waterTracker"
+      class="k-card mb-3"
+      aria-labelledby="water-title"
+    >
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex min-w-0 items-center gap-2.5">
+          <span
+            class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-[10px] bg-kinetic-purple/15 text-kinetic-purple"
+            aria-hidden="true"
+          >
+            <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="currentColor">
+              <path
+                d="M12 2.7c.3 0 .6.14.8.38 2.9 3.5 6.2 8 6.2 11.42A7 7 0 0 1 12 21.5a7 7 0 0 1-7-7c0-3.42 3.3-7.92 6.2-11.42.2-.24.5-.38.8-.38Z"
+              />
+            </svg>
+          </span>
+          <h2 id="water-title" class="k-card-title">Eau</h2>
+        </div>
+        <button
+          type="button"
+          class="k-link -my-2 min-h-[44px]"
+          @click="openSettings()"
+          aria-label="Régler l'objectif d'eau et la taille du verre"
+        >
+          Régler
+        </button>
+      </div>
+
+      <div class="mt-3 flex items-end justify-between gap-3">
+        <p class="k-stat text-[2rem] text-kinetic-purple">
+          <span x-text="$num.loc(totalLabel)" x-count></span
+          ><span class="k-unit" x-text="$num.loc(goalLabel)"></span>
+        </p>
+        <p class="pb-1 text-sm text-gray-400 tabular-nums" x-text="glassesLabel"></p>
+      </div>
+      <div
+        class="mt-2 h-2.5 overflow-hidden rounded-full bg-kinetic-purple/15"
+        role="progressbar"
+        aria-label="Eau bue aujourd'hui"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        :aria-valuenow="percent"
+      >
+        <div
+          class="h-full rounded-full bg-kinetic-purple transition-all duration-500"
+          :style="barStyle"
+        ></div>
+      </div>
+
+      <div class="mt-4 flex items-center gap-2">
+        <button
+          type="button"
+          class="k-btn-primary flex-1"
+          @click="add()"
+          x-text="addLabel"
+        ></button>
+        <button
+          type="button"
+          class="k-pill h-12 px-4"
+          @click="undo()"
+          :disabled="!canUndo"
+          aria-label="Annuler le dernier verre"
+        >
+          Annuler
+        </button>
+      </div>
+
+      <!-- 7 derniers jours -->
+      <ol class="mt-4 grid grid-cols-7 gap-2" aria-label="Eau bue ces 7 derniers jours">
+        <template x-for="d in history" :key="d.date">
+          <li class="flex flex-col items-center gap-1" :aria-label="$num.loc(d.aria)">
+            <span class="flex h-10 w-3 items-end overflow-hidden rounded-full bg-white/5">
+              <span class="block w-full rounded-full" :class="d.cls" :style="d.style"></span>
+            </span>
+            <span class="text-[11px] text-gray-500" aria-hidden="true" x-text="d.initial"></span>
+          </li>
+        </template>
+      </ol>
+
+      <!-- Réglages (feuille) -->
+      <div
+        x-show="showSettings"
+        class="k-backdrop fixed"
+        style="display: none"
+        @click.self="closeSettings()"
+        @keydown.escape.window="closeSettings()"
+      >
+        <div class="k-sheet" role="dialog" aria-modal="true" aria-labelledby="water-sheet-title">
+          <h3 id="water-sheet-title" class="text-center font-display text-xl font-bold text-white">
+            Eau
+          </h3>
+          <p class="k-label mt-4">Objectif du jour</p>
+          <div class="mt-1.5 flex items-center justify-between gap-3">
+            <button
+              type="button"
+              class="k-pill h-11 w-11 justify-center"
+              @click="bumpGoal(-250)"
+              aria-label="Objectif : 250 ml de moins"
+            >
+              −
+            </button>
+            <span
+              class="k-stat text-3xl text-white"
+              x-text="$num.loc(settingsGoalLabel)"
+              aria-live="polite"
+            ></span>
+            <button
+              type="button"
+              class="k-pill h-11 w-11 justify-center"
+              @click="bumpGoal(250)"
+              aria-label="Objectif : 250 ml de plus"
+            >
+              +
+            </button>
+          </div>
+          <p class="mt-2 text-center text-sm text-gray-400" x-text="$num.loc(autoGoalLabel)"></p>
+          <button
+            type="button"
+            x-show="!goalAuto"
+            class="k-link mx-auto mt-1 flex min-h-[44px]"
+            @click="useAutoGoal()"
+          >
+            Utiliser l'objectif conseillé
+          </button>
+
+          <p class="k-label mt-4">Taille d'un verre</p>
+          <div class="k-seg mt-1.5" role="group" aria-label="Taille d'un verre">
+            <template x-for="ml in glassOptions" :key="ml">
+              <button
+                type="button"
+                class="k-seg-item !min-h-[2.75rem] tabular-nums"
+                :aria-pressed="glassPressed(ml)"
+                @click="setGlass(ml)"
+                x-text="glassOptionLabel(ml)"
+              ></button>
+            </template>
+          </div>
+          <p class="mt-3 text-sm text-gray-500">
+            L'objectif atteint coche « Boire 2 L d'eau » dans ta routine de récupération.
+          </p>
+          <button type="button" class="k-btn-2 mt-5" @click="closeSettings()">OK</button>
+        </div>
+      </div>
+    </section>
   </template>
 
   <!-- Programme suivi : planning de la semaine qui s'adapte (components/week-plan.ts, à la demande) -->
@@ -759,203 +987,6 @@
           </span>
         </a>
       </template>
-    </section>
-  </template>
-
-  <!-- Routine récupération -->
-  <a href="/vitalite" data-home-card="recovery" class="k-card k-press block mb-3">
-    <div class="flex items-center justify-between gap-3 mb-3">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <span
-          class="w-8 h-8 rounded-[10px] bg-kinetic-teal/15 text-kinetic-teal flex items-center justify-center flex-shrink-0"
-          aria-hidden="true"
-        >
-          <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="currentColor">
-            <path
-              d="M12 20.6c-.2 0-.4-.07-.56-.2C6.2 16.1 3 13.3 3 9.4 3 6.9 4.9 5 7.3 5c1.9 0 3.2 1 4.7 2.7C13.5 6 14.8 5 16.7 5 19.1 5 21 6.9 21 9.4c0 3.9-3.2 6.7-8.44 11a.9.9 0 0 1-.56.2Z"
-            />
-          </svg>
-        </span>
-        <h2 class="k-card-title">Récupération</h2>
-      </div>
-      <span class="flex items-center gap-2 text-sm font-semibold text-gray-400 tabular-nums">
-        <span
-          x-text="$num.loc($store.vitalite.doneCount + '/' + $store.vitalite.totalCount)"
-        ></span>
-        <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
-          <path
-            d="m1 1 6 6-6 6"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-        </svg>
-      </span>
-    </div>
-    <div class="h-2 bg-kinetic-teal/15 rounded-full overflow-hidden">
-      <div
-        class="h-full bg-kinetic-teal rounded-full transition-all duration-500"
-        :style="'width: ' + $store.vitalite.progress + '%'"
-      ></div>
-    </div>
-    <p
-      x-show="$store.vitalite.allDone"
-      x-transition
-      class="mt-3 text-sm font-medium text-kinetic-teal"
-    >
-      Routine complète — excellent travail !
-    </p>
-    <p x-show="!$store.vitalite.allDone" class="mt-3 text-sm text-gray-500">Continuer la routine</p>
-  </a>
-
-  <!-- Eau : un geste par verre (components/wellness.ts, à la demande) -->
-  <template x-if="wellnessReady">
-    <section
-      data-home-card="water"
-      x-data="waterTracker"
-      class="k-card mb-3"
-      aria-labelledby="water-title"
-    >
-      <div class="flex items-center justify-between gap-3">
-        <div class="flex min-w-0 items-center gap-2.5">
-          <span
-            class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-[10px] bg-kinetic-purple/15 text-kinetic-purple"
-            aria-hidden="true"
-          >
-            <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="currentColor">
-              <path
-                d="M12 2.7c.3 0 .6.14.8.38 2.9 3.5 6.2 8 6.2 11.42A7 7 0 0 1 12 21.5a7 7 0 0 1-7-7c0-3.42 3.3-7.92 6.2-11.42.2-.24.5-.38.8-.38Z"
-              />
-            </svg>
-          </span>
-          <h2 id="water-title" class="k-card-title">Eau</h2>
-        </div>
-        <button
-          type="button"
-          class="k-link -my-2 min-h-[44px]"
-          @click="openSettings()"
-          aria-label="Régler l'objectif d'eau et la taille du verre"
-        >
-          Régler
-        </button>
-      </div>
-
-      <div class="mt-3 flex items-end justify-between gap-3">
-        <p class="k-stat text-[2rem] text-kinetic-purple">
-          <span x-text="$num.loc(totalLabel)" x-count></span
-          ><span class="k-unit" x-text="$num.loc(goalLabel)"></span>
-        </p>
-        <p class="pb-1 text-sm text-gray-400 tabular-nums" x-text="glassesLabel"></p>
-      </div>
-      <div
-        class="mt-2 h-2.5 overflow-hidden rounded-full bg-kinetic-purple/15"
-        role="progressbar"
-        aria-label="Eau bue aujourd'hui"
-        aria-valuemin="0"
-        aria-valuemax="100"
-        :aria-valuenow="percent"
-      >
-        <div
-          class="h-full rounded-full bg-kinetic-purple transition-all duration-500"
-          :style="barStyle"
-        ></div>
-      </div>
-
-      <div class="mt-4 flex items-center gap-2">
-        <button
-          type="button"
-          class="k-btn-primary flex-1"
-          @click="add()"
-          x-text="addLabel"
-        ></button>
-        <button
-          type="button"
-          class="k-pill h-12 px-4"
-          @click="undo()"
-          :disabled="!canUndo"
-          aria-label="Annuler le dernier verre"
-        >
-          Annuler
-        </button>
-      </div>
-
-      <!-- 7 derniers jours -->
-      <ol class="mt-4 grid grid-cols-7 gap-2" aria-label="Eau bue ces 7 derniers jours">
-        <template x-for="d in history" :key="d.date">
-          <li class="flex flex-col items-center gap-1" :aria-label="$num.loc(d.aria)">
-            <span class="flex h-10 w-3 items-end overflow-hidden rounded-full bg-white/5">
-              <span class="block w-full rounded-full" :class="d.cls" :style="d.style"></span>
-            </span>
-            <span class="text-[11px] text-gray-500" aria-hidden="true" x-text="d.initial"></span>
-          </li>
-        </template>
-      </ol>
-
-      <!-- Réglages (feuille) -->
-      <div
-        x-show="showSettings"
-        class="k-backdrop fixed"
-        style="display: none"
-        @click.self="closeSettings()"
-        @keydown.escape.window="closeSettings()"
-      >
-        <div class="k-sheet" role="dialog" aria-modal="true" aria-labelledby="water-sheet-title">
-          <h3 id="water-sheet-title" class="text-center font-display text-xl font-bold text-white">
-            Eau
-          </h3>
-          <p class="k-label mt-4">Objectif du jour</p>
-          <div class="mt-1.5 flex items-center justify-between gap-3">
-            <button
-              type="button"
-              class="k-pill h-11 w-11 justify-center"
-              @click="bumpGoal(-250)"
-              aria-label="Objectif : 250 ml de moins"
-            >
-              −
-            </button>
-            <span
-              class="k-stat text-3xl text-white"
-              x-text="$num.loc(settingsGoalLabel)"
-              aria-live="polite"
-            ></span>
-            <button
-              type="button"
-              class="k-pill h-11 w-11 justify-center"
-              @click="bumpGoal(250)"
-              aria-label="Objectif : 250 ml de plus"
-            >
-              +
-            </button>
-          </div>
-          <p class="mt-2 text-center text-sm text-gray-400" x-text="$num.loc(autoGoalLabel)"></p>
-          <button
-            type="button"
-            x-show="!goalAuto"
-            class="k-link mx-auto mt-1 flex min-h-[44px]"
-            @click="useAutoGoal()"
-          >
-            Utiliser l'objectif conseillé
-          </button>
-
-          <p class="k-label mt-4">Taille d'un verre</p>
-          <div class="k-seg mt-1.5" role="group" aria-label="Taille d'un verre">
-            <template x-for="ml in glassOptions" :key="ml">
-              <button
-                type="button"
-                class="k-seg-item !min-h-[2.75rem] tabular-nums"
-                :aria-pressed="glassPressed(ml)"
-                @click="setGlass(ml)"
-                x-text="glassOptionLabel(ml)"
-              ></button>
-            </template>
-          </div>
-          <p class="mt-3 text-sm text-gray-500">
-            L'objectif atteint coche « Boire 2 L d'eau » dans ta routine de récupération.
-          </p>
-          <button type="button" class="k-btn-2 mt-5" @click="closeSettings()">OK</button>
-        </div>
-      </div>
     </section>
   </template>
 

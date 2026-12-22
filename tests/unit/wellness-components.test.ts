@@ -95,6 +95,43 @@ describe('check-in du matin', () => {
     expect(events.some((e) => e.type === STORAGE_KEYS.EVENT_CHECKIN_SAVED)).toBe(true);
   });
 
+  it('une question à la fois : avance, revient, ignore la 2e touche d’un double-tap', async () => {
+    const f = formCheckin();
+    await f.init();
+    const asked = () => [0, 1, 2].filter((n) => f.asks(n));
+    expect(asked()).toEqual([0]);
+    f.pickSleep('good');
+    expect(asked()).toEqual([1]);
+    expect(f.stepsLeft).toBe('Sommeil bon · encore 2 touches');
+    f.pickEnergy(5, 2);
+    expect(f.energy).toBe(0);
+    expect(asked()).toEqual([1]);
+
+    // Erreur de touche : « Précédent », on corrige, puis on repart.
+    f.previous();
+    f.pickSleep('bad');
+    f.pickEnergy(2);
+    expect(asked()).toEqual([2]);
+    f.pickSoreness('light');
+    await vi.waitFor(() => expect(f.done).toBe(true));
+    expect(f.current).toMatchObject({ sleep: 'bad', energy: 2, soreness: 'light' });
+    f.edit();
+    expect(asked()).toEqual([0, 1, 2]);
+  });
+
+  it('préciser les heures ne change pas de question ; « Suivant » oui', async () => {
+    const f = formCheckin();
+    await f.init();
+    f.toggleHours();
+    f.bumpHours(0.5);
+    f.bumpHours(0.5);
+    expect(f.asks(0)).toBe(true);
+    expect(f.hours).toBe(8);
+    f.next();
+    expect(f.asks(1)).toBe(true);
+    expect(f.sleep).toBe('good');
+  });
+
   it('modifiable dans la journée ; sommeil court : pas de tâche sommeil', async () => {
     const f = formCheckin();
     await f.init();
