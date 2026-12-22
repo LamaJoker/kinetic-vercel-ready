@@ -86,7 +86,9 @@ describe('Minuteurs : préréglages', () => {
   it('enregistrement refusé : notification (plus seulement console.warn)', async () => {
     const page = timersPage();
     failWrites = true;
-    await page._savePresets();
+    await page.savePreset();
+    expect(page.presets).toEqual([]);
+    // Un seul message : plus de « Préréglage enregistré. » après un échec.
     expect(notices).toEqual([
       { kind: 'error', message: writeFailedMessage('tes préréglages de minuteur') },
     ]);

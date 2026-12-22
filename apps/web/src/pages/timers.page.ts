@@ -195,19 +195,24 @@ export function timersPage() {
 
     // ─── Préréglages ───────────────────────────────────────────
 
-    async _savePresets(): Promise<void> {
+    /** Relus avant d'écrire : la liste en mémoire peut ne pas être chargée. */
+    async _changePresets(change: (list: TimerPreset[]) => TimerPreset[]): Promise<boolean> {
       try {
-        const deps = await getDeps();
-        await deps.storage.set(STORAGE_KEYS.TIMER_PRESETS, plain(this.presets));
+        const { storage } = await getDeps();
+        const next = change(normalizeTimerPresets(await storage.get(STORAGE_KEYS.TIMER_PRESETS)));
+        await storage.set(STORAGE_KEYS.TIMER_PRESETS, plain(next));
+        this.presets = next;
+        return true;
       } catch (err) {
         notifyWriteFailed('tes préréglages de minuteur', err);
+        return false;
       }
     },
 
     async savePreset(): Promise<void> {
       const { idGen } = await getDeps();
-      this.presets = addTimerPreset(this.presets, idGen.newId(), this.cfg);
-      await this._savePresets();
+      const cfg = plain(this.cfg);
+      if (!(await this._changePresets((list) => addTimerPreset(list, idGen.newId(), cfg)))) return;
       hapticSuccess();
       notify('success', 'Préréglage enregistré.');
     },
@@ -218,8 +223,7 @@ export function timersPage() {
     },
 
     async deletePreset(id: string): Promise<void> {
-      this.presets = removeTimerPreset(this.presets, id);
-      await this._savePresets();
+      await this._changePresets((list) => removeTimerPreset(list, id));
     },
 
     presetTotal(p: TimerPreset): string {

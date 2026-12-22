@@ -24,6 +24,7 @@ import {
   type StrengthGoalKind,
 } from '@kinetic/core';
 import { getDeps } from '../deps';
+import { notifyWriteFailed } from '../lib/write-errors';
 import { loadExercises, loadSessions, loadTemplates } from '../lib/training/storage';
 import type { Exercise, WorkoutSession } from '../lib/training/types';
 import { celebrate } from '../lib/celebration';
@@ -212,6 +213,16 @@ export function strengthGoals() {
       this.sheet = false;
     },
 
+    async _storedGoals(): Promise<StrengthGoal[] | null> {
+      try {
+        const { storage } = await getDeps();
+        return normalizeGoals(await storage.get(STORAGE_KEYS.STRENGTH_GOALS));
+      } catch (err) {
+        notifyWriteFailed('ton objectif', err);
+        return null;
+      }
+    },
+
     async save(): Promise<void> {
       const input = {
         exerciseId: this.form.exerciseId,
@@ -222,7 +233,10 @@ export function strengthGoals() {
       const error = validateGoalInput(input);
       this.formError = error ?? '';
       if (error) return;
-      const old = this.goals.find((g) => g.id === this.form.id);
+      // Relus avant d'écrire : la liste en mémoire est vide si la première lecture a échoué.
+      const goals = await this._storedGoals();
+      if (!goals) return;
+      const old = goals.find((g) => g.id === this.form.id);
       const goal: StrengthGoal = {
         ...input,
         id: old?.id ?? `sg-${Date.now().toString(36)}`,
@@ -230,8 +244,8 @@ export function strengthGoals() {
       };
       const sync = syncAchievedGoals([goal], this.sessions);
       this.goals = old
-        ? this.goals.map((g) => (g === old ? sync.goals[0]! : g))
-        : [...this.goals, sync.goals[0]!];
+        ? goals.map((g) => (g === old ? sync.goals[0]! : g))
+        : [...goals, sync.goals[0]!];
       await this._save();
       this._refresh();
       this.sheet = false;

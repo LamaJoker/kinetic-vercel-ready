@@ -182,6 +182,25 @@ function buildTasks(
   );
 }
 
+type Storage = Awaited<ReturnType<typeof getDeps>>['storage'];
+
+/*
+ * Listes relues juste avant d'être modifiées. Celles du store restent vides quand la lecture
+ * de départ échoue ou dépasse 3 s (voir init) : les réécrire effacerait les tâches de la
+ * personne. Une lecture impossible ici rejette, et rien n'est écrit.
+ */
+async function storedSpecs(storage: Storage): Promise<CustomTaskSpec[]> {
+  const list = await storage.get<CustomTaskSpec[]>(KEY_CUSTOM_TASKS);
+  // Titres d'avant v9.37.1 encodés en entités HTML (« &amp; ») : décodés à la lecture.
+  return (list ?? []).map((spec) => ({ ...spec, title: decodeLegacyEntities(spec.title) }));
+}
+async function storedHidden(storage: Storage): Promise<string[]> {
+  return (await storage.get<string[]>(KEY_HIDDEN_TASKS)) ?? [];
+}
+async function storedEdits(storage: Storage): Promise<ReturnType<typeof sanitizeRoutineTaskEdits>> {
+  return sanitizeRoutineTaskEdits(await storage.get<unknown>(KEY_TASK_EDITS));
+}
+
 export function vitaliteStore() {
   return {
     tasks: [] as Task[],
@@ -271,19 +290,15 @@ export function vitaliteStore() {
         const deps = await getDeps();
         const today = todayIso();
         // Quatre lectures en parallèle (l'anneau « Récupération » de l'accueil en dépend).
-        const [customSpecs, doneIdsRaw, hiddenIds, intervalLastDone, edits] = await Promise.all([
-          withTimeout(deps.storage.get<CustomTaskSpec[]>(KEY_CUSTOM_TASKS)),
+        const [specs, doneIdsRaw, hiddenIds, intervalLastDone, edits] = await Promise.all([
+          withTimeout(storedSpecs(deps.storage)),
           withTimeout(deps.storage.get<string[]>(STORAGE_KEYS.VITALITE_DONE(today))),
           withTimeout(deps.storage.get<string[]>(KEY_HIDDEN_TASKS)),
           withTimeout(deps.storage.get<Record<string, string>>(KEY_INTERVAL_LAST_DONE)),
           withTimeout(deps.storage.get<unknown>(KEY_TASK_EDITS)),
         ]);
         this.taskEdits = sanitizeRoutineTaskEdits(edits);
-        // Titres d'avant v9.37.1 encodés en entités HTML (« &amp; ») : décodés à la lecture.
-        this.customSpecs = (customSpecs ?? []).map((spec) => ({
-          ...spec,
-          title: decodeLegacyEntities(spec.title),
-        }));
+        this.customSpecs = specs ?? [];
         const doneIds = doneIdsRaw ?? [];
         this.hiddenIds = hiddenIds ?? [];
         this._intervalLastDone = intervalLastDone ?? {};
@@ -355,7 +370,8 @@ export function vitaliteStore() {
 
         const defaultSpec = DEFAULT_TASKS_SPEC.find((s) => s.id === taskId);
         if (defaultSpec?.intervalDays) {
-          const updated = { ...this._intervalLastDone, [taskId]: today };
+          const saved = await deps.storage.get<Record<string, string>>(KEY_INTERVAL_LAST_DONE);
+          const updated = { ...saved, [taskId]: today };
           await deps.storage.set(KEY_INTERVAL_LAST_DONE, updated);
           this._intervalLastDone = updated;
         }
@@ -489,7 +505,7 @@ export function vitaliteStore() {
 
       try {
         const deps = await getDeps();
-        const updatedSpecs = [...this.customSpecs, spec];
+        const updatedSpecs = [...(await storedSpecs(deps.storage)), spec];
         await deps.storage.set(KEY_CUSTOM_TASKS, updatedSpecs);
         // Mutate in-memory only after storage succeeds to keep state consistent
         this.customSpecs = updatedSpecs;
@@ -523,7 +539,7 @@ export function vitaliteStore() {
       this._pendingIds = [...this._pendingIds, id];
       try {
         const deps = await getDeps();
-        const updatedSpecs = this.customSpecs.filter((entry) => entry.id !== id);
+        const updatedSpecs = (await storedSpecs(deps.storage)).filter((entry) => entry.id !== id);
         await deps.storage.set(KEY_CUSTOM_TASKS, updatedSpecs);
         // Mutate in-memory only after storage succeeds
         this.customSpecs = updatedSpecs;
@@ -635,7 +651,7 @@ export function vitaliteStore() {
       try {
         const deps = await getDeps();
         if (this.isCustom(id)) {
-          const updatedSpecs = this.customSpecs.map((spec) =>
+          const updatedSpecs = (await storedSpecs(deps.storage)).map((spec) =>
             spec.id === id ? { ...spec, title, icon, xp, priority, updatedAt: now } : spec,
           );
           await deps.storage.set(KEY_CUSTOM_TASKS, updatedSpecs);
@@ -645,7 +661,7 @@ export function vitaliteStore() {
           const base = DEFAULT_TASKS_SPEC.find((spec) => spec.id === id);
           if (!base) return;
           const edit = routineTaskEdit(base, { title, icon, xp, priority }, now, locked);
-          const updated = { ...this.taskEdits, [id]: edit };
+          const updated = { ...(await storedEdits(deps.storage)), [id]: edit };
           await deps.storage.set(KEY_TASK_EDITS, updated);
           this.taskEdits = updated;
           const fields = editedSpec(base, updated);
@@ -667,7 +683,10 @@ export function vitaliteStore() {
       if (!id || !base) return;
       try {
         const deps = await getDeps();
-        const updated = { ...this.taskEdits, [id]: { at: new Date().toISOString() } };
+        const updated = {
+          ...(await storedEdits(deps.storage)),
+          [id]: { at: new Date().toISOString() },
+        };
         await deps.storage.set(KEY_TASK_EDITS, updated);
         this.taskEdits = updated;
         this._replaceTask(id, editedSpec(base, updated));
@@ -749,7 +768,7 @@ export function vitaliteStore() {
       if (this.hiddenIds.includes(id)) return;
       try {
         const deps = await getDeps();
-        const updatedHiddenIds = [...this.hiddenIds, id];
+        const updatedHiddenIds = [...(await storedHidden(deps.storage)), id];
         await deps.storage.set(KEY_HIDDEN_TASKS, updatedHiddenIds);
         // Mutate in-memory only after storage succeeds
         this.hiddenIds = updatedHiddenIds;
@@ -772,7 +791,7 @@ export function vitaliteStore() {
       if (!this.hiddenIds.includes(id)) return;
       try {
         const deps = await getDeps();
-        const updatedHiddenIds = this.hiddenIds.filter((entry) => entry !== id);
+        const updatedHiddenIds = (await storedHidden(deps.storage)).filter((entry) => entry !== id);
         await deps.storage.set(KEY_HIDDEN_TASKS, updatedHiddenIds);
         // Mutate in-memory only after storage succeeds
         this.hiddenIds = updatedHiddenIds;

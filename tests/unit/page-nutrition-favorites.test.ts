@@ -48,6 +48,7 @@ const skyr = { name: 'Skyr', kcalPer100: 60, proteinPer100: 11, carbsPer100: 4, 
 
 function page(meal: string) {
   const p = nutrition();
+  p._libraryRead = true; // page chargée
   p.favorites = [{ ...oil, meals: ['Dîner'] }, { ...skyr }];
   p.newMeal.mealName = meal;
   p.showAddForm = true;
@@ -95,6 +96,7 @@ describe('favoris par repas', () => {
 
   it('étoile d’un favori de ce repas : retiré de ce repas seulement', async () => {
     const p = page('Dîner');
+    p._libraryRead = true; // page chargée
     p.favorites = [{ ...oil, meals: ['Dîner', 'Déjeuner'] }];
     expect(p.currentIsFavorite).toBe(false);
     p.starFavorite(0);

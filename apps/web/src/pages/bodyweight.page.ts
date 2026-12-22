@@ -438,6 +438,16 @@ export function bodyweight() {
       window.addEventListener(STORAGE_KEYS.EVENT_HEALTH_IMPORTED, this._onHealth);
     },
 
+    /**
+     * À attendre avant d'écrire la liste : après une lecture ratée ou pas encore finie, la
+     * liste en mémoire est vide et l'enregistrer effacerait tout l'historique.
+     */
+    async _entriesReady(): Promise<boolean> {
+      if (!this.entriesRead) await this.reloadEntries();
+      if (!this.entriesRead) notifyWriteFailed('ta pesée', new Error('pesées illisibles'));
+      return this.entriesRead;
+    },
+
     /** Pesées relues du stockage ; l'annulation en attente (liste périmée) est abandonnée. */
     async reloadEntries(): Promise<void> {
       try {
@@ -445,6 +455,7 @@ export function bodyweight() {
         const stored = await deps.storage.get(STORAGE_KEY_ENTRIES);
         this.entries = Array.isArray(stored) ? sortByDate(stored as BodyweightEntry[]) : [];
         this.undoEntries = null;
+        this.entriesRead = true;
       } catch (err) {
         console.warn('[bodyweight] pesées non relues :', err);
       }
@@ -463,6 +474,7 @@ export function bodyweight() {
       // Défense : bornes revérifiées même si le bouton a été activé autrement.
       if (!this.canSave || !this.newWeight) return;
       if (bodyweightIssue(+this.newWeight) || bodyFatPctIssue(this.newBf)) return;
+      if (!(await this._entriesReady())) return;
       const date = this.newDate;
       // Une pesée existe déjà ce jour-là : confirmation avant de la remplacer.
       if (this.replaceTarget && this.pendingReplaceDate !== date) {

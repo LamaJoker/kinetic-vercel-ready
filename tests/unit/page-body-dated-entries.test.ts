@@ -76,6 +76,7 @@ describe('pesée à une date choisie', () => {
 
   it('une pesée passée s’insère à sa place sans toucher au poids actuel', async () => {
     const s = bodyweight();
+    s.entriesRead = true;
     s.entries = [bw(daysAgo(30), 84), bw(daysAgo(1), 80)];
     s.newDate = daysAgo(10);
     s.newWeight = 82;
@@ -91,6 +92,7 @@ describe('pesée à une date choisie', () => {
 
   it('demande confirmation avant de remplacer la pesée du même jour', async () => {
     const s = bodyweight();
+    s.entriesRead = true;
     s.entries = [bw(daysAgo(5), 81), bw(daysAgo(1), 80)];
     s.newDate = daysAgo(5);
     s.newWeight = 81.6;
@@ -108,6 +110,7 @@ describe('pesée à une date choisie', () => {
 
   it('modifie une pesée et sa date depuis l’historique', async () => {
     const s = bodyweight();
+    s.entriesRead = true;
     s.entries = [bw(daysAgo(20), 85), bw(daysAgo(10), 83), bw(daysAgo(1), 80)];
     s.startEdit(s.entries[1]!);
     expect(s.formTitle).toBe('Modifier la pesée');
@@ -127,6 +130,7 @@ describe('pesée à une date choisie', () => {
   it('supprime une pesée avec annulation possible', async () => {
     const s = bodyweight();
     const before = [bw(daysAgo(3), 81), bw(daysAgo(1), 80)];
+    s.entriesRead = true;
     s.entries = before;
     await s.removeEntry(daysAgo(1));
     expect(s.entries).toHaveLength(1);
@@ -138,6 +142,7 @@ describe('pesée à une date choisie', () => {
 
   it('poids actuel = pesée la plus récente même si le tableau est désordonné', () => {
     const s = bodyweight();
+    s.entriesRead = true;
     s.entries = [bw(daysAgo(1), 80), bw(daysAgo(40), 90)];
     expect(s.latest?.weight).toBe(80);
   });
@@ -146,6 +151,7 @@ describe('pesée à une date choisie', () => {
 describe('mensurations à une date choisie', () => {
   it('enregistre à la date choisie (locale) sans toucher aux autres dates', async () => {
     const s = mensurations();
+    s.entriesRead = true;
     s.entries = [{ id: 'a', date: daysAgo(1), waist: 80 }];
     expect(s.fDate).toBe(localIsoDate());
     s.fDate = daysAgo(20);
@@ -169,6 +175,7 @@ describe('mensurations à une date choisie', () => {
 
   it('fusion avec les mesures du même jour seulement après confirmation', async () => {
     const s = mensurations();
+    s.entriesRead = true;
     s.entries = [
       { id: 'a', date: daysAgo(10), waist: 82, neck: 38 },
       { id: 'b', date: daysAgo(1), waist: 80 },
@@ -186,6 +193,7 @@ describe('mensurations à une date choisie', () => {
 
   it('modifie une entrée (valeurs et date) et supprime avec annulation', async () => {
     const s = mensurations();
+    s.entriesRead = true;
     s.entries = [
       { id: 'a', date: daysAgo(10), waist: 82, chest: 100 },
       { id: 'b', date: daysAgo(1), waist: 80 },
@@ -210,6 +218,7 @@ describe('mensurations à une date choisie', () => {
 describe('« Annuler » ne fait jamais perdre une saisie faite après', () => {
   it('pesées : un remplacement puis une nouvelle pesée — le bandeau d’annulation disparaît', async () => {
     const s = bodyweight();
+    s.entriesRead = true;
     s.entries = [bw(daysAgo(5), 80), bw(daysAgo(1), 79)];
     s.newDate = daysAgo(5);
     s.newWeight = 81;
@@ -226,6 +235,7 @@ describe('« Annuler » ne fait jamais perdre une saisie faite après', () => {
 
   it('mensurations : une suppression puis une nouvelle mesure — l’annulation ne l’efface pas', async () => {
     const s = mensurations();
+    s.entriesRead = true;
     s.entries = [
       { id: 'a', date: daysAgo(10), waist: 82 },
       { id: 'b', date: daysAgo(1), waist: 80 },
@@ -330,6 +340,7 @@ describe('objectif de poids peu plausible (garde-fou)', () => {
 describe('pesées et Apple Santé (raccourci iPhone)', () => {
   it('supprimer une pesée écarte ce jour des prochains imports Santé', async () => {
     const s = bodyweight();
+    s.entriesRead = true;
     s.entries = [bw(daysAgo(3), 81), bw(daysAgo(1), 80)];
     stored.set(STORAGE_KEYS.HEALTH_DISMISSED_WEIGHTS, [daysAgo(20)]);
     await s.removeEntry(daysAgo(1));
@@ -345,6 +356,7 @@ describe('pesées et Apple Santé (raccourci iPhone)', () => {
 
   it('jours écartés : seuls les 35 derniers sont gardés (Santé ne renvoie rien d’avant)', async () => {
     const s = bodyweight();
+    s.entriesRead = true;
     s.entries = [bw(daysAgo(1), 80)];
     stored.set(STORAGE_KEYS.HEALTH_DISMISSED_WEIGHTS, ['2020-01-01', daysAgo(36), daysAgo(35)]);
     await s.removeEntry(daysAgo(1));
@@ -354,6 +366,7 @@ describe('pesées et Apple Santé (raccourci iPhone)', () => {
   it('déplacer une pesée à une autre date écarte l’ancien jour (pas de doublon recréé par Santé)', async () => {
     const s = bodyweight();
     const sante = { ...bw(daysAgo(3), 79.4), source: 'sante', healthAt: `${daysAgo(3)}T07:30` };
+    s.entriesRead = true;
     s.entries = [sante];
     s.startEdit(sante);
     s.newDate = daysAgo(2);
@@ -394,6 +407,7 @@ describe('pesées et Apple Santé (raccourci iPhone)', () => {
 
   it('masse grasse : « saisie » ou « (Santé) » selon l’origine de la pesée', () => {
     const s = bodyweight();
+    s.entriesRead = true;
     s.entries = [{ ...bw(daysAgo(1), 80), bodyFatPct: 18 }];
     expect(s.bodyFatLabel).toBe('18,0 % de masse grasse saisie');
     s.entries = [{ ...bw(daysAgo(1), 80), bodyFatPct: 15.2, source: 'sante' }];
@@ -403,6 +417,7 @@ describe('pesées et Apple Santé (raccourci iPhone)', () => {
     s.entries = [{ ...bw(daysAgo(1), 80), bodyFatPct: 15.2, source: 'hc' }];
     expect(s.bodyFatLabel).toBe('15,2 % de masse grasse (Health Connect)');
     // Source inconnue (donnée synchronisée altérée) : comme une saisie, jamais de texte libre.
+    s.entriesRead = true;
     s.entries = [{ ...bw(daysAgo(1), 80), bodyFatPct: 15.2, source: '<b>x</b>' }];
     expect(s.bodyFatLabel).toBe('15,2 % de masse grasse saisie');
     expect(s.sourceBadge({ ...bw(daysAgo(1), 80), source: 'toString' })).toBe('');
@@ -415,6 +430,7 @@ describe('pesées et Apple Santé (raccourci iPhone)', () => {
       source: 'sante',
       healthAt: `${daysAgo(2)}T07:30`,
     };
+    s.entriesRead = true;
     s.entries = [sante];
     s.startEdit(sante);
     s.newWeight = 79.6;

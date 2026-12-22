@@ -1132,9 +1132,27 @@ export function mensurations() {
       }
     },
 
+    /**
+     * À attendre avant d'écrire la liste : après une lecture ratée ou pas encore finie, la
+     * liste en mémoire est vide et l'enregistrer effacerait tout l'historique.
+     */
+    async _entriesReady(): Promise<boolean> {
+      try {
+        if (!this.entriesRead) {
+          const stored = await (await getDeps()).storage.get(STORAGE_KEY);
+          this.entries = Array.isArray(stored) ? sortByDate(stored as MeasurementEntry[]) : [];
+          this.entriesRead = true;
+        }
+      } catch (err) {
+        notifyWriteFailed('tes mesures', err);
+      }
+      return this.entriesRead;
+    },
+
     async addEntry(): Promise<void> {
       // canSave inclut les bornes de chaque tour (défense : revérifiées avant d'écrire).
       if (!this.canSave || this.measureIssue) return;
+      if (!(await this._entriesReady())) return;
       const date = this.fDate;
       // Des mesures existent déjà ce jour-là : confirmation avant de les compléter.
       if (this.mergeTarget && this.pendingMergeDate !== date) {

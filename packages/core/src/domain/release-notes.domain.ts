@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.93.0',
+    date: '2026-12-22',
+    items: [
+      "Tes données sont mieux protégées : si le téléphone tarde à les lire, une saisie s'ajoute à ton historique sans jamais le remplacer.",
+      "Nutrition : un réglage ou un favori touché dès l'ouverture de la page est bien gardé.",
+      "Minuteurs : un préréglage qui n'a pas pu être enregistré n'est plus annoncé comme enregistré.",
+    ],
+  },
+  {
     version: '9.92.0',
     date: '2026-12-22',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       'Accueil : quatre raccourcis au lieu de huit. Le bouton en haut de la page ouvre toujours la liste de toutes les fonctionnalités.',
       'Séances : programmes, progression, records, outils, chargement de barre et minuteurs sont réunis au même endroit.',
       "Séances : tes courbes par exercice passent au-dessus de l'historique, plus besoin de tout faire défiler pour les voir.",
-    ],
-  },
-  {
-    version: '9.88.0',
-    date: '2026-12-21',
-    items: [
-      "Profil : trois vues en haut de la page, Moi, Réglages et Données, au lieu d'une longue page où tout se mélangeait.",
-      'Réglages : apparence, rappels, santé et Garmin. Données : compte, synchronisation, exports et suppression.',
-      "Moi : ton niveau, ton objectif, tes amis et tes récompenses. Programmes et Outils se trouvent maintenant dans l'onglet Séances.",
     ],
   },
 ];

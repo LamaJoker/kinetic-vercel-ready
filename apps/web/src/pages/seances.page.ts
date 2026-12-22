@@ -550,8 +550,10 @@ export function seances() {
               createdAt: nowIso(),
               exercises: workout.exercises,
             };
-            const updated = [...this.templates, newTemplate];
+            let updated: WorkoutTemplate[];
             try {
+              // Relus avant d'écrire : la liste en mémoire peut ne pas être chargée.
+              updated = [...(await loadTemplates(deps.storage)), newTemplate];
               await saveTemplates(deps.storage, updated);
             } catch (err) {
               notifyWriteFailed('le modèle partagé', err);
@@ -1466,7 +1468,7 @@ export function seances() {
             ...(e.group ? { group: e.group } : {}),
           })),
         };
-        const next = [...this.templates, template];
+        const next = [...(await loadTemplates(deps.storage)), template];
         await saveTemplates(deps.storage, next);
         this.templates = next;
         this.templateName = '';

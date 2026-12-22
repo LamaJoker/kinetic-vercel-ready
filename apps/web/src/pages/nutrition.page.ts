@@ -195,6 +195,12 @@ export function macroViews(bars: readonly MacroBarLike[]): MacroView[] {
 /** Nombre entier lisible (« 1 850 »), 0 pour une valeur absente ou négative. */
 const int = (n: number): string => frNumber(Math.max(0, Math.round(Number.isFinite(n) ? n : 0)));
 
+/** Réglages modifiés entre deux états. */
+function changedPrefs(from: NutritionPrefs, to: NutritionPrefs): Partial<NutritionPrefs> {
+  const old = new Map<string, unknown>(Object.entries(from));
+  return Object.fromEntries(Object.entries(to).filter(([key, value]) => old.get(key) !== value));
+}
+
 /**
  * Texte des anneaux du jour pour les lecteurs d'écran (role="img") : chaque anneau avec
  * sa valeur, son objectif et sa part, ex. « Calories : 1 200 sur 2 000 kcal (60 %). ».
@@ -397,6 +403,9 @@ export function nutrition() {
     showAllFavs: false,
     recipes: [] as Recipe[],
     prefs: { ...DEFAULT_NUTRITION_PREFS } as NutritionPrefs,
+    /** Aliments, recettes et réglages enregistrés lus : avant, listes vides et valeurs par défaut. */
+    _libraryRead: false,
+    _libraryLoad: null as Promise<void> | null,
     /** Stagnation du poids face à l'objectif (perte ou prise), null = rien à proposer. */
     stall: null as Exclude<StallAdvice, { kind: 'none' }> | null,
     /** Champ « objectif par repas » : '' = automatique. */
@@ -859,7 +868,24 @@ export function nutrition() {
       });
     },
 
-    async loadLibrary(): Promise<void> {
+    loadLibrary(): Promise<void> {
+      this._libraryLoad ??= this._readLibrary().finally(() => {
+        this._libraryLoad = null;
+      });
+      return this._libraryLoad;
+    },
+
+    /**
+     * À attendre avant toute écriture : sur un téléphone lent, un geste fait avant la fin de
+     * la lecture enregistrait une liste vide (ou les réglages par défaut) par-dessus.
+     */
+    async _libraryReady(): Promise<void> {
+      if (!this._libraryRead) await this.loadLibrary();
+      if (!this._libraryRead) throw new Error('données Nutrition illisibles');
+    },
+
+    async _readLibrary(): Promise<void> {
+      const before = this._libraryRead ? plain(this.prefs) : DEFAULT_NUTRITION_PREFS;
       try {
         const { storage } = await getDeps();
         const [recents, favorites, recipes, prefs] = await Promise.all([
@@ -871,8 +897,14 @@ export function nutrition() {
         this.recents = normalizeRecents(recents);
         this.favorites = normalizeFavorites(favorites);
         this.recipes = normalizeRecipes(recipes);
-        this.prefs = normalizeNutritionPrefs(prefs);
-        this.perMealInput = this.prefs.proteinPerMealG ?? '';
+        // Réglage touché pendant la lecture (téléphone lent) : il l'emporte sur l'ancien.
+        const typing = String(this.perMealInput) !== String(before.proteinPerMealG ?? '');
+        this.prefs = normalizeNutritionPrefs({
+          ...normalizeNutritionPrefs(prefs),
+          ...changedPrefs(before, plain(this.prefs)),
+        });
+        this._libraryRead = true;
+        if (!typing) this.perMealInput = this.prefs.proteinPerMealG ?? '';
       } catch (err) {
         console.error('[nutrition] library load failed:', err);
       }
@@ -983,8 +1015,9 @@ export function nutrition() {
     },
 
     async _remember(portion: FoodPortion): Promise<void> {
-      this.recents = pushRecent(plain(this.recents), plain(portion), new Date().toISOString());
       try {
+        await this._libraryReady();
+        this.recents = pushRecent(plain(this.recents), plain(portion), new Date().toISOString());
         const { storage } = await getDeps();
         await storage.set(STORAGE_KEYS.NUTRITION_RECENTS, plain(this.recents));
       } catch (err) {
@@ -1062,6 +1095,12 @@ export function nutrition() {
     // ── Favoris ───────────────────────────────────────────────────────────────
     /** Étoile : épingle ou retire l'aliment des favoris de ce repas (`mealName`). */
     async toggleFav(food: FoodPer100, mealName: string): Promise<void> {
+      try {
+        await this._libraryReady();
+      } catch (err) {
+        notifyWriteFailed('tes favoris', err);
+        return;
+      }
       const wasFav = isFavorite(this.favorites, food, mealName);
       const previous = this.favorites;
       this.favorites = toggleFavorite(plain(this.favorites), plain(food), mealName);
@@ -1315,6 +1354,7 @@ export function nutrition() {
         return;
       }
       try {
+        await this._libraryReady();
         this.recipes = upsertRecipe(plain(this.recipes), recipe);
         await this._saveRecipes();
         hapticSuccess();
@@ -1473,8 +1513,9 @@ export function nutrition() {
       const raw = String(this.perMealInput ?? '').trim();
       const perMeal = raw === '' ? null : Number(raw);
       this.prefs = normalizeNutritionPrefs({ ...plain(this.prefs), proteinPerMealG: perMeal });
-      this.perMealInput = this.prefs.proteinPerMealG ?? '';
       try {
+        await this._libraryReady();
+        this.perMealInput = this.prefs.proteinPerMealG ?? '';
         const { storage } = await getDeps();
         await storage.set(STORAGE_KEYS.NUTRITION_PREFS, plain(this.prefs));
       } catch (err) {
