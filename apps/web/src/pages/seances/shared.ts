@@ -226,7 +226,8 @@ export function _userMovedOn(
 ): boolean {
   if (sheetOpen) return true;
   if (!now || now === before) return false;
-  return now.tagName !== 'BODY';
+  // Le routeur focalise lui-même la page affichée (#app-outlet) : ce n'est pas l'utilisateur.
+  return now.tagName !== 'BODY' && now.id !== 'app-outlet';
 }
 
 export function _afterShow(cb: () => void): void {

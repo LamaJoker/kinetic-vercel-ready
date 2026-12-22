@@ -217,9 +217,19 @@ export function plates() {
         console.warn('[plates] init failed:', err);
       }
 
+      // Page quittée pendant la lecture : pas de $watch sur un composant détruit
+      // (« Undefined variable: targetKg »).
+      if (this._destroyed) return;
+
       // Persister sur changement avec un petit debounce manuel
       this.$watch?.('targetKg', () => void this._persistDebounced());
       this.$watch?.('barKg', () => void this._persistDebounced());
+    },
+
+    _destroyed: false,
+    /** Appelé par Alpine quand le routeur remplace la page. */
+    destroy(): void {
+      this._destroyed = true;
     },
 
     _persistTimer: null as ReturnType<typeof setTimeout> | null,

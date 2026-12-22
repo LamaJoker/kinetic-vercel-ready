@@ -9,6 +9,9 @@ describe('_userMovedOn (séance démarrée : ne pas voler le focus)', () => {
     expect(_userMovedOn(start, start, false)).toBe(false);
     expect(_userMovedOn(start, el('BODY'), false)).toBe(false);
     expect(_userMovedOn(start, null, false)).toBe(false);
+    // Focus posé par le routeur sur la page affichée (accueil → « Commencer la séance »).
+    const outlet = { tagName: 'MAIN', id: 'app-outlet' } as unknown as Element;
+    expect(_userMovedOn(el('BODY'), outlet, false)).toBe(false);
   });
   it('l’utilisateur a touché autre chose entre-temps : on ne touche à rien', () => {
     expect(_userMovedOn(start, el('BUTTON'), false)).toBe(true);

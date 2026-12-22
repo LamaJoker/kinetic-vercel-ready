@@ -77,9 +77,15 @@ async function expectCurrentSessionOnScreen(page: Page): Promise<void> {
   await expect(title).toBeFocused();
   // En haut de l'écran (sous l'en-tête), premier exercice déjà dans la fenêtre.
   await expect
-    .poll(async () => (await title.boundingBox())?.y ?? -1, { timeout: 3000 })
-    .toBeLessThan(160);
-  expect((await title.boundingBox())!.y).toBeGreaterThanOrEqual(0);
+    .poll(
+      async () => {
+        // Défilement doux : seule la position d'arrivée compte, pas un passage au-dessus de l'écran.
+        const y = (await title.boundingBox())?.y ?? -1;
+        return y >= 0 && y < 160;
+      },
+      { timeout: 3000 },
+    )
+    .toBe(true);
   await expect(page.locator('#app-outlet article .k-ex-name').first()).toBeInViewport();
 }
 
