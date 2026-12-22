@@ -34,9 +34,16 @@ vi.mock('@capacitor/core', () => ({
 }));
 vi.mock('@capacitor/camera', () => ({ Camera: {}, CameraResultType: {}, CameraSource: {} }));
 
+vi.mock('../../apps/web/src/lib/training/rest-alert', () => ({
+  scheduleRestAlert: vi.fn(async () => {}),
+  cancelRestAlert: vi.fn(async () => {}),
+}));
+
 import { STORAGE_KEYS } from '@kinetic/core';
 import { bodyweight } from '../../apps/web/src/pages/bodyweight.page.js';
 import { mensurations } from '../../apps/web/src/pages/mensurations.page.js';
+import { seances } from '../../apps/web/src/pages/seances.page.js';
+import { strengthGoals } from '../../apps/web/src/components/strength-goals.js';
 import { timersPage } from '../../apps/web/src/pages/timers.page.js';
 import { vitaliteStore } from '../../apps/web/src/stores/vitalite.js';
 
@@ -135,6 +142,49 @@ describe('lecture ratée à l’ouverture : rien n’est perdu', () => {
     expect(stored.get(STORAGE_KEYS.VITALITE_HIDDEN_TASKS)).toEqual([
       'protein-target',
       'morning-stretch',
+    ]);
+  });
+
+  it('Séances : modèle créé depuis la séance en cours', async () => {
+    const KEY = STORAGE_KEYS.TRAINING_TEMPLATES;
+    const at = '2026-01-01T00:00:00Z';
+    stored.set(KEY, [{ id: 'mien', name: 'Mon modèle', createdAt: at, exercises: [] }]);
+    const p = seances(); // modèles jamais lus
+    p.currentSession = { id: 's', name: 'Séance', startedAt: at, entries: [] };
+    p.templateName = 'Nouveau';
+    await p.saveTemplateFromCurrent();
+    expect(storage.set).not.toHaveBeenCalled();
+
+    failReads = false;
+    p.templateName = 'Nouveau';
+    await p.saveTemplateFromCurrent();
+    expect((stored.get(KEY) as { name: string }[]).map((t) => t.name)).toEqual([
+      'Mon modèle',
+      'Nouveau',
+    ]);
+  });
+
+  it('Objectifs de force', async () => {
+    const KEY = STORAGE_KEYS.STRENGTH_GOALS;
+    const goal = (exerciseId: string) => ({
+      id: exerciseId,
+      exerciseId,
+      kind: 'weight',
+      targetKg: 120,
+      createdAt: '2026-01-01T00:00:00Z',
+    });
+    stored.set(KEY, [goal('squat')]);
+    const p = strengthGoals(); // objectifs jamais lus
+    p.form = { id: '', exerciseId: 'bench', kind: 'weight', targetKg: '100', targetReps: '8' };
+    await p.save();
+    expect(storage.set).not.toHaveBeenCalled();
+    expect(failed).toHaveBeenCalledWith('ton objectif', expect.any(Error));
+
+    failReads = false;
+    await p.save();
+    expect((stored.get(KEY) as { exerciseId: string }[]).map((g) => g.exerciseId)).toEqual([
+      'squat',
+      'bench',
     ]);
   });
 });
