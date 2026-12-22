@@ -34,9 +34,15 @@ describe('CSP de la page (app installée)', () => {
     expect(csp.get('object-src')).toEqual(["'none'"]);
   });
 
-  it('sans projet Supabase valide : aucun hôte Supabase', () => {
-    for (const url of [undefined, '', 'pas une adresse', 'http://abcd.supabase.co'])
+  it('sans projet Supabase : aucun hôte Supabase', () => {
+    for (const url of [undefined, '', ' '])
       expect(pageCsp(siteCsp(), url)).not.toContain('supabase');
+  });
+
+  it('adresse Supabase mal saisie : le build s’arrête', () => {
+    for (const url of ['abcd.supabase.co', 'http://abcd.supabase.co'])
+      expect(() => pageCsp(siteCsp(), url)).toThrow();
+    expect(pageCsp(siteCsp(), 'http://localhost:54321')).toContain('ws://localhost:54321');
   });
 
   it('retire ce qu’une balise ne sait pas faire', () => {

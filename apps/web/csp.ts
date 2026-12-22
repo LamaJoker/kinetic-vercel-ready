@@ -27,13 +27,16 @@ export function siteCsp(): string {
   return found.value;
 }
 
+/**
+ * Origine du projet ; null sans projet configuré. Adresse mal saisie : le build s'arrête,
+ * plutôt que de livrer une app coupée de son cloud sans le dire.
+ */
 function originOf(url: string | undefined): string | null {
-  try {
-    const { protocol, origin } = new URL(url ?? '');
-    return protocol === 'https:' ? origin : null;
-  } catch {
-    return null;
-  }
+  if (!url?.trim()) return null;
+  const { protocol, origin, hostname } = new URL(url);
+  if (protocol !== 'https:' && hostname !== 'localhost' && hostname !== '127.0.0.1')
+    throw new Error('[csp] VITE_SUPABASE_URL doit être en https');
+  return origin;
 }
 
 /** CSP de la page à partir de celle du site ; sans projet Supabase, aucun hôte Supabase. */
@@ -41,7 +44,7 @@ export function pageCsp(site: string, supabaseUrl: string | undefined): string {
   const project = originOf(supabaseUrl);
   const source = (s: string): string[] => {
     const scheme = SUPABASE.exec(s)?.[1];
-    if (scheme) return project ? [project.replace('https', scheme)] : [];
+    if (scheme) return project ? [scheme === 'wss' ? project.replace(/^http/, 'ws') : project] : [];
     return s === "'self'" ? [s, IOS_ORIGIN] : [s];
   };
   return site
