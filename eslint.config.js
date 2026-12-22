@@ -131,6 +131,17 @@ export default [
     },
   },
 
+  // ─── Lu par de vieux systèmes : syntaxe ES5 exigée ────────────
+  {
+    files: ['apps/web/public/compat.js'],
+    languageOptions: {
+      ecmaVersion: 5,
+      sourceType: 'script',
+      globals: globals.browser,
+      parserOptions: { project: false },
+    },
+  },
+
   // ─── Tests ───────────────────────────────────────────────────
   {
     files: ['tests/**/*.ts'],

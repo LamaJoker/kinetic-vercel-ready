@@ -304,8 +304,34 @@ def run_once(it):
         return "system-kill"
 
 
+def old_webview():
+    """Version de la WebView si elle est trop ancienne pour l'app (moins de 92), sinon None."""
+    m = re.search(r"Current WebView package.*?, (\d+)\.", adb("shell", "dumpsys", "webviewupdate"))
+    return int(m.group(1)) if m and int(m.group(1)) < 92 else None
+
+
+def check_old_system(version):
+    """WebView trop ancienne (apps/web/public/compat.js) : l'app dit quoi mettre à jour."""
+    print(f"WebView {version}, trop ancienne : le message d'aide est attendu", flush=True)
+    install_fresh()
+    adb("shell", "am", "start", "-W", "-n", ACTIVITY, check=True)
+    end = time.time() + 60
+    while time.time() < end:
+        time.sleep(3)
+        adb("shell", "uiautomator", "dump", "/data/local/tmp/ecran.xml", quiet=True)
+        if "Android System WebView" in adb("shell", "cat", "/data/local/tmp/ecran.xml", quiet=True):
+            shot("systeme-ancien")
+            return
+    shot("systeme-ancien")
+    problems.append(f"WebView {version} : aucun message n'explique quoi mettre à jour")
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
+    version = old_webview()
+    if APK and version:
+        check_old_system(version)
+        return
     repeat = int(os.environ.get("KINETIC_REPEAT", "1")) if APK else 1
     for it in range(repeat):
         if _lost[0]:

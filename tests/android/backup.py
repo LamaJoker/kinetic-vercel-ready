@@ -79,6 +79,12 @@ def round_trip(label, params, expected):
                         f"attendu {expected}")
 
 
+def webview_recent():
+    """L'app démarre-t-elle ici ? (WebView 92 au moins, voir apps/web/public/compat.js)"""
+    m = re.search(r"Current WebView package.*?, (\d+)\.", sh("dumpsys", "webviewupdate"))
+    return bool(m) and int(m.group(1)) >= 92
+
+
 def screen():
     sh("uiautomator", "dump", "/data/local/tmp/ecran.xml")
     return sh("cat", "/data/local/tmp/ecran.xml")
@@ -124,10 +130,13 @@ def resume_backup():
 try:
     sh("bmgr", "enable", "true")
     print(sh("bmgr", "transport", TRANSPORT), flush=True)
-    round_trip("cloud chiffré", "is_encrypted=true", (True, False))
-    resume_backup()
-    round_trip("cloud non chiffré", "is_encrypted=false", (False, False))
-    round_trip("téléphone à téléphone", "is_device_transfer=true", (True, True))
+    round_trip("cloud chiffré", "is_encrypted=true,fake_encryption_flag=true", (True, False))
+    if webview_recent():
+        resume_backup()
+    round_trip("cloud non chiffré", "is_encrypted=false,fake_encryption_flag=false", (False, False))
+    # Android 9 à 11 : le transport de test ne sait pas simuler un changement de téléphone.
+    if int(sh("getprop", "ro.build.version.sdk")) >= 31:
+        round_trip("téléphone à téléphone", "is_device_transfer=true", (True, True))
 except Exception as err:  # pilote planté : c'est aussi un problème
     problems.append(f"copie Android non vérifiée : {str(err)[:300]}")
 
