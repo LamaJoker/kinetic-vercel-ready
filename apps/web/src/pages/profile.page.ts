@@ -410,6 +410,8 @@ export function profile() {
     profileShareUrl: '',
     sharingProfile: false,
     nativeApp: false,
+    /** Pied de page : utile pour savoir si l'app installée est à jour. */
+    appVersion: `Kinetic ${import.meta.env.VITE_APP_VERSION ?? ''}`.trim(),
     /** iPhone / iPad dans le navigateur : pas de rappel possible app fermée. */
     iosWeb: false,
     androidApp: false,

@@ -14,3 +14,11 @@ export function isNativeShell(): boolean {
     return false;
   }
 }
+
+export type InstalledOn = 'android' | 'ios';
+
+/** Téléphone de l'app installée (à n'appeler qu'après `isNativeShell()`). */
+export function installedPlatform(): InstalledOn {
+  const cap = (window as unknown as { Capacitor?: { getPlatform?: () => string } }).Capacitor;
+  return cap?.getPlatform?.() === 'ios' ? 'ios' : 'android';
+}

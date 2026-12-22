@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '9.99.1',
+    date: '2026-12-22',
+    items: [
+      "App installée sur Android ou iPhone : l'accueil te prévient quand une nouvelle version est disponible.",
+      'Un bouton mène directement au bon fichier ; « Plus tard » le repousse de 3 jours.',
+      'Le numéro de ta version est affiché en bas du Profil.',
+    ],
+  },
+  {
     version: '9.99.0',
     date: '2026-12-22',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "Succès : les badges les plus proches d'abord, puis tes plus beaux ; tous les autres d'une touche.",
       'Mensurations : toutes tes mesures juste sous la courbe, comparaison et anciennes valeurs repliées.',
       "Tout Kinetic : les six thèmes tiennent sur un écran et s'ouvrent sur place.",
-    ],
-  },
-  {
-    version: '9.95.0',
-    date: '2026-12-22',
-    items: [
-      "Poids : un objectif modifié dès l'ouverture de la page est bien gardé.",
-      "Calculateur de disques : la charge choisie tout de suite ne revient plus à l'ancienne.",
-      'Eau : changer la taille du verre garde toujours ton objectif du jour.',
     ],
   },
 ];

@@ -242,6 +242,7 @@ export const STORAGE_KEYS = {
   FIRST_SEEN_AT: 'kinetic:firstSeenAt' as const, // localStorage, premier lancement
   REST_ALERT_ASKED: 'kinetic:restAlert:asked' as const, // localStorage, permission d'alerte de repos déjà demandée
   BACKUP_REMINDED_AT: 'kinetic:backup:remindedAt' as const, // localStorage, dernier rappel de sauvegarde programmé
+  APP_UPDATE: 'kinetic:app-update' as const, // localStorage, dernière version publiée connue (app installée)
   BACKUP_NUDGE_SNOOZED_UNTIL: 'kinetic:backup:nudgeSnoozedUntil' as const, // localStorage, carte « Sauvegarde » de l'accueil repoussée jusqu'à (ms)
   HEALTH_ENABLED: 'kinetic:health:enabled' as const, // localStorage, Health Connect activé
   // ─── Apple Santé via Raccourcis (health-import.domain) ───────

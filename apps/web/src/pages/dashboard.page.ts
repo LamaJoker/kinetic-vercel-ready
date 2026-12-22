@@ -25,6 +25,8 @@ import { navigate } from '../router';
 import { loadActiveSession } from '../lib/training/active-session';
 import { hapticLight } from '../lib/haptics';
 import { ric } from '../lib/performance';
+import { isNativeShell } from '../lib/platform';
+import type { UpdateNotice } from '../lib/app-update';
 import {
   loadChallengeCard,
   loadCoachCard,
@@ -92,6 +94,8 @@ export function friendsCardWanted(
 
 export function dashboard() {
   return {
+    /** App installée par fichier : version plus récente publiée (lib/app-update.ts). */
+    update: null as UpdateNotice | null,
     greeting: '',
     todayLabel: '',
     streak: 0,
@@ -369,12 +373,27 @@ export function dashboard() {
           .then((m) => m.startFirstRunTourIfQueued())
           .catch((err: unknown) => console.warn('[dashboard] visite indisponible :', err));
       }
+      // App installée (APK, IPA) : une version plus récente est-elle publiée ?
+      if (isNativeShell()) {
+        void import('../lib/app-update')
+          .then((m) => m.checkAppUpdate())
+          .then((notice) => {
+            this.update = notice;
+          })
+          .catch((err: unknown) => console.warn('[dashboard] mise à jour inconnue :', err));
+      }
       // Nouveautés après une mise à jour (module chargé seulement si la version a changé).
       if (whatsNewPending()) {
         void import('../lib/whats-new')
           .then((m) => m.showWhatsNewIfNeeded())
           .catch((err: unknown) => console.warn('[dashboard] nouveautés indisponibles :', err));
       }
+    },
+
+    /** « Plus tard » sur la carte de mise à jour : revient dans 3 jours. */
+    async snoozeUpdate(): Promise<void> {
+      this.update = null;
+      (await import('../lib/app-update')).snoozeAppUpdate();
     },
 
     /**

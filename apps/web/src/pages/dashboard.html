@@ -160,6 +160,26 @@
     </a>
   </template>
 
+  <!-- App installée par fichier : version plus récente publiée (lib/app-update.ts) -->
+  <template x-if="update">
+    <section class="k-card mb-3" role="status" aria-label="Mise à jour" data-testid="app-update">
+      <p class="text-sm font-semibold text-white" x-text="update.title"></p>
+      <p class="mt-1 text-sm text-gray-400" x-text="update.detail"></p>
+      <div class="mt-1 flex items-center gap-4">
+        <a
+          :href="update.href"
+          target="_blank"
+          rel="noopener"
+          class="k-link min-h-11 text-sm inline-flex items-center"
+          >Télécharger</a
+        >
+        <button type="button" class="k-link min-h-11 text-sm text-gray-400" @click="snoozeUpdate()">
+          Plus tard
+        </button>
+      </div>
+    </section>
+  </template>
+
   <!-- Tes données : synchro à reprendre ou sauvegarde oubliée (lib/data-safety.ts) ; rien si tout va bien -->
   <template x-if="$store.sync.notice">
     <section class="k-card mb-3" role="status" aria-label="Tes données" data-testid="data-safety">
