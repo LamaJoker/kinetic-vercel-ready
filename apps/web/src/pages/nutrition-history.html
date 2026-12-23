@@ -174,7 +174,7 @@
             <span class="flex-1 min-w-0">
               <span class="block text-base text-white" x-text="day.label"></span>
               <span
-                class="block text-xs text-gray-500 mt-0.5 tabular-nums truncate"
+                class="block text-xs text-gray-500 mt-0.5 tabular-nums line-clamp-2"
                 x-text="day.macrosText"
               ></span>
             </span>
@@ -223,7 +223,10 @@
                 <ul class="mt-1 space-y-1">
                   <template x-for="item in meal.items" :key="item.key">
                     <li class="flex items-baseline justify-between gap-3 text-sm">
-                      <span class="flex-1 min-w-0 truncate text-white" x-text="item.name"></span>
+                      <span
+                        class="flex-1 min-w-0 line-clamp-2 text-white"
+                        x-text="item.name"
+                      ></span>
                       <span class="text-gray-400 tabular-nums" x-text="item.detail"></span>
                     </li>
                   </template>

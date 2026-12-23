@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '10.7.0',
+    date: '2026-12-23',
+    items: [
+      "Nutrition : écris ton repas en une phrase, « 2 œufs, 150 g de riz, une banane ». Kinetic propose les aliments et les poids, tu corriges, puis tu ajoutes tout d'un coup.",
+      "Les 244 exercices ont leur fiche : placement, geste, erreurs à éviter. Tu peux la lire avant de choisir l'exercice.",
+      "Remplacer un exercice propose d'abord le même geste, et garde tes séries déjà faites. La séance générée est mieux équilibrée.",
+    ],
+  },
+  {
     version: '10.6.0',
     date: '2026-12-23',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "Séance : la série que tu viens de faire est reproposée, une rep de moins si tu étais à l'échec. Souvent, un seul appui suffit.",
       'Exercice terminé ? « Suivant : … » ouvre le prochain, et « + Série » reste toujours au même endroit, au-dessus du minuteur.',
       "Sur le site, la proposition d'installer Kinetic ne recouvre plus la séance en cours.",
-    ],
-  },
-  {
-    version: '10.2.0',
-    date: '2026-12-23',
-    items: [
-      'Nutrition fait le point chaque semaine : calories, protéines et poids, avec une seule correction à la fois.',
-      'Ton poids a changé ? Kinetic te propose de recalculer ton objectif de calories, qui restait calé sur le poids de départ.',
-      "Ton poids monte ou baisse trop vite ? Après 3 semaines de pesées, un objectif plus juste t'est proposé.",
     ],
   },
 ];

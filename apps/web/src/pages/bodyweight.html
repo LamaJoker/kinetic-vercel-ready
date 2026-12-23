@@ -479,7 +479,7 @@
               <span x-show="sourceBadge(entry)" class="k-badge" x-text="sourceBadge(entry)"></span>
             </p>
             <p
-              class="text-xs text-gray-500 truncate"
+              class="text-xs text-gray-500 line-clamp-2"
               x-show="entry.note || entry.bodyFatPct"
               x-text="$num.loc(entry.note ? entry.note : (entry.bodyFatPct ? entry.bodyFatPct.toFixed(1) + ' % MG' : ''))"
             ></p>

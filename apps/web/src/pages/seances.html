@@ -888,20 +888,20 @@
   <!-- Bilan des 7 derniers jours : quand aucune séance n'est en cours -->
   <section x-show="!currentSession" class="k-card mb-6" aria-labelledby="seances-bilan">
     <h2 id="seances-bilan" class="text-sm font-semibold text-white">7 derniers jours</h2>
-    <dl class="mt-3 grid grid-cols-3 gap-3">
-      <div class="min-w-0">
+    <dl class="mt-3 flex flex-wrap justify-between gap-3">
+      <div class="flex-1">
         <dt class="text-xs text-gray-400">Séances</dt>
         <dd class="k-stat mt-1 text-2xl" x-text="recentStats().count"></dd>
       </div>
-      <div class="min-w-0">
+      <div class="flex-1">
         <dt class="text-xs text-gray-400">Durée</dt>
-        <dd class="k-stat mt-1 truncate text-2xl">
+        <dd class="k-stat mt-1 whitespace-nowrap text-2xl">
           <span x-text="recentStats().minutes"></span><span class="k-unit">min</span>
         </dd>
       </div>
-      <div class="min-w-0">
+      <div class="flex-1">
         <dt class="text-xs text-gray-400">Tonnage</dt>
-        <dd class="k-stat mt-1 truncate text-2xl">
+        <dd class="k-stat mt-1 whitespace-nowrap text-2xl">
           <span x-text="recentStats().volume.value"></span
           ><span class="k-unit" x-text="recentStats().volume.unit"></span>
         </dd>

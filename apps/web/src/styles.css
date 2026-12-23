@@ -502,6 +502,10 @@ h5,
     color 200ms ease,
     transform 260ms var(--k-spring);
 }
+.k-tab span {
+  /* Grand texte : six onglets côte à côte, le mot entier plutôt que « Nutri… ». */
+  font-size: min(0.6875rem, 3.1vw) !important;
+}
 .k-tab:active {
   transform: scale(0.92);
 }

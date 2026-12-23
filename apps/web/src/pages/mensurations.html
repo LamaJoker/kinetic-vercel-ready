@@ -120,15 +120,15 @@
 
     <!-- Repères de la période -->
     <template x-if="chartPoints().length >= 2">
-      <dl class="grid grid-cols-3 gap-2 mt-4">
-        <div class="rounded-2xl bg-kinetic-elevated/60 px-3 py-2.5">
+      <dl class="flex flex-wrap gap-2 mt-4">
+        <div class="flex-1 min-w-min rounded-2xl bg-kinetic-elevated/60 px-3 py-2.5">
           <dt class="text-xs font-medium text-gray-400">Départ</dt>
           <dd
             class="text-base font-bold text-white tabular-nums whitespace-nowrap mt-0.5"
             x-text="chartStats.start"
           ></dd>
         </div>
-        <div class="rounded-2xl bg-kinetic-elevated/60 px-3 py-2.5">
+        <div class="flex-1 min-w-min rounded-2xl bg-kinetic-elevated/60 px-3 py-2.5">
           <dt
             class="text-xs font-medium text-gray-400"
             x-text="$num.loc(metricDelta(activeMetric) >= 0 ? 'Plus haut' : 'Plus bas')"
@@ -138,7 +138,7 @@
             x-text="$num.loc(metricDelta(activeMetric) >= 0 ? chartStats.max : chartStats.min)"
           ></dd>
         </div>
-        <div class="rounded-2xl bg-kinetic-elevated/60 px-3 py-2.5">
+        <div class="flex-1 min-w-min rounded-2xl bg-kinetic-elevated/60 px-3 py-2.5">
           <dt class="text-xs font-medium text-gray-400">Mesures</dt>
           <dd
             class="text-base font-bold text-white tabular-nums mt-0.5"
@@ -409,13 +409,13 @@
     <h2 class="k-section">Toutes les mesures</h2>
     <span class="text-xs text-gray-500" x-text="tilesPeriodLabel"></span>
   </div>
-  <div class="grid grid-cols-3 gap-2 mb-8 k-stagger">
+  <div class="grid grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))] gap-2 mb-8 k-stagger">
     <template x-for="m in metrics" :key="m.key">
       <button
         type="button"
         @click="selectMetric(m.key)"
         :aria-pressed="activeMetric === m.key"
-        class="k-press rounded-2xl bg-kinetic-surface px-3 py-2.5 min-h-[4.75rem] text-left"
+        class="k-press rounded-2xl bg-kinetic-surface px-2.5 py-2.5 min-h-[4.75rem] text-left"
         :class="activeMetric === m.key ? 'ring-2 ring-kinetic-neon' : ''"
       >
         <span class="flex items-center gap-1.5 text-xs">

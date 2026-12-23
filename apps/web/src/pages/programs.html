@@ -25,7 +25,7 @@
             <span class="flex-1 min-w-0">
               <span class="flex items-baseline justify-between gap-3">
                 <span
-                  class="font-display text-lg font-bold text-white truncate"
+                  class="font-display text-lg font-bold text-white line-clamp-2"
                   x-text="p.name"
                 ></span>
                 <span
@@ -38,7 +38,7 @@
                 x-text="$num.loc(p.description)"
               ></span>
               <span
-                class="block text-xs text-gray-500 mt-1.5 truncate tabular-nums"
+                class="block text-xs text-gray-500 mt-1.5 line-clamp-2 tabular-nums"
                 x-text="$num.loc(goalLabel(p.goal) + ' · ' + p.daysPerWeek + ' j/sem · ' + p.durationWeeks + ' sem')"
               ></span>
               <template x-if="fitsGoal(p)">

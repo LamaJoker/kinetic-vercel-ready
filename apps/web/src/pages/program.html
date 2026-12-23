@@ -17,7 +17,7 @@
   <div x-show="activeProgram" class="k-hero k-enter mb-8">
     <div class="flex items-center justify-between gap-3">
       <h2
-        class="font-display text-xl font-bold text-white truncate"
+        class="font-display text-xl font-bold text-white line-clamp-2"
         x-text="activeProgram ? activeProgram.name : ''"
       ></h2>
       <span
@@ -97,7 +97,7 @@
             x-text="$num.loc(summary)"
           ></span>
         </div>
-        <p class="mt-0.5 text-xs text-gray-500 truncate" x-text="title + ' · ' + subtitle"></p>
+        <p class="mt-0.5 text-xs text-gray-500 line-clamp-2" x-text="title + ' · ' + subtitle"></p>
         <ol class="mt-3 grid grid-cols-7 gap-1" aria-label="Jours de la semaine">
           <template x-for="c in cells" :key="c.day">
             <li class="min-w-0">
@@ -114,7 +114,7 @@
                   x-text="c.mark"
                 ></span>
                 <span
-                  class="w-full truncate text-center text-[0.625rem] leading-tight text-gray-500"
+                  class="w-full truncate text-center text-[min(0.625rem,2.8vw)] leading-tight text-gray-500"
                   x-text="c.name"
                 ></span>
               </button>
@@ -256,7 +256,7 @@
           </button>
           <div class="flex-1 min-w-0">
             <p
-              class="text-base font-semibold truncate transition-colors"
+              class="text-base font-semibold line-clamp-2 transition-colors"
               :class="ex.done ? 'line-through text-gray-500' : 'text-white'"
               x-text="ex.name"
             ></p>
@@ -351,14 +351,14 @@
         >
           <span class="flex-1 min-w-0">
             <span
-              class="block text-base text-white font-semibold truncate"
+              class="block text-base text-white font-semibold line-clamp-2"
               x-text="split.name"
             ></span>
             <template x-if="splitBadge(split.type)">
               <span class="k-goal-badge mt-1" x-text="splitBadge(split.type)"></span>
             </template>
             <span
-              class="block text-xs text-gray-500 mt-0.5 truncate"
+              class="block text-xs text-gray-500 mt-0.5 line-clamp-2"
               x-text="$num.loc(split.description.replace(', ' + split.daysPerWeek + 'j/sem', ''))"
             ></span>
           </span>

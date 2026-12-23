@@ -80,7 +80,7 @@
         >
           <path d="M7 7l10 10M17 9v8H9" />
         </svg>
-        <span class="truncate" x-text="$num.loc(weeklyTrendLabel())"></span>
+        <span class="line-clamp-2" x-text="$num.loc(weeklyTrendLabel())"></span>
       </span>
     </div>
 
@@ -93,7 +93,7 @@
       <span class="k-unit">kg soulevés</span>
     </p>
 
-    <dl class="grid grid-cols-4 gap-2 mt-5 pt-4 border-t border-white/10">
+    <dl class="flex justify-between gap-2 mt-5 pt-4 border-t border-white/10">
       <div>
         <dt class="text-xs text-gray-400">Séances</dt>
         <dd class="k-stat text-[1.625rem] mt-1" x-text="weeklyReview.sessions"></dd>
@@ -485,7 +485,7 @@
                   <span class="min-w-0 flex-1">
                     <span class="flex gap-2 text-xs text-gray-500">
                       <span
-                        class="min-w-0 flex-1 truncate font-semibold text-white"
+                        class="min-w-0 flex-1 line-clamp-2 font-semibold text-white"
                         x-text="r.type"
                       ></span>
                       <span x-text="r.date"></span>
@@ -558,7 +558,7 @@
               >
                 <span class="min-w-0 flex-1">
                   <span
-                    class="block truncate text-base text-white"
+                    class="block line-clamp-2 text-base text-white"
                     x-text="exerciseName(p.exerciseId)"
                   ></span>
                   <span class="block text-xs text-kinetic-gold" x-text="plateauTitle(p)"></span>
@@ -886,7 +886,7 @@
               <ul class="mt-3 space-y-1.5" x-show="detail.exercises.length > 0">
                 <template x-for="e in detail.exercises" :key="e.id">
                   <li class="flex items-center justify-between gap-3 text-sm">
-                    <span class="truncate text-gray-300" x-text="e.name"></span>
+                    <span class="line-clamp-2 text-gray-300" x-text="e.name"></span>
                     <span class="flex-shrink-0 text-gray-500 tabular-nums" x-text="e.sets"></span>
                   </li>
                 </template>
@@ -1080,7 +1080,7 @@
               </span>
               <div class="flex-1 min-w-0">
                 <p
-                  class="text-base font-semibold text-white truncate"
+                  class="text-base font-semibold text-white line-clamp-2"
                   x-text="exerciseName(pr.exerciseId)"
                 ></p>
                 <p
@@ -1237,7 +1237,7 @@
             <template x-for="r in comparison.topExercises" :key="r.id">
               <li class="k-row gap-3">
                 <span
-                  class="flex-1 min-w-0 truncate text-base text-white"
+                  class="flex-1 min-w-0 line-clamp-2 text-base text-white"
                   x-text="exerciseName(r.id)"
                 ></span>
                 <span class="text-right">
@@ -1294,7 +1294,7 @@
             <template x-for="r in comparison.muscles" :key="r.id">
               <li class="k-row gap-3">
                 <span
-                  class="flex-1 min-w-0 truncate text-base text-white"
+                  class="flex-1 min-w-0 line-clamp-2 text-base text-white"
                   x-text="muscleLabel(r.id)"
                 ></span>
                 <span class="text-right tabular-nums">

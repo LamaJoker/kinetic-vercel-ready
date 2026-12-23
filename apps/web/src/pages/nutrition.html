@@ -102,7 +102,7 @@
 
   <!-- ── Résumé du jour : anneaux concentriques (calories + macros) ──────── -->
   <section x-show="$store.nutrition.plan" class="k-hero k-enter mb-8">
-    <div class="flex items-center gap-5">
+    <div class="flex flex-wrap items-center gap-5">
       <!-- Anneaux : calories (accent) puis protéines, glucides, lipides -->
       <div
         class="k-ring-box w-[8.25rem] h-[8.25rem]"
@@ -158,9 +158,9 @@
         </svg>
       </div>
 
-      <div class="flex-1 min-w-0">
+      <div class="flex-1 min-w-min">
         <p class="text-sm font-medium text-gray-400">Restant</p>
-        <p class="k-stat text-[2.75rem] text-kinetic-neon mt-1">
+        <p class="k-stat text-[2.75rem] text-kinetic-neon mt-1 whitespace-nowrap">
           <span
             x-text="$store.nutrition.remaining ? $store.nutrition.remaining.kcal : 0"
             x-count
@@ -178,7 +178,7 @@
           <div class="flex items-baseline justify-between gap-2">
             <dt class="text-gray-400">Objectif</dt>
             <dd
-              class="font-semibold text-white tabular-nums"
+              class="font-semibold text-white tabular-nums whitespace-nowrap"
               x-text="($store.nutrition.plan ? $store.nutrition.plan.macros.kcal : 0) + ' kcal'"
             ></dd>
           </div>
@@ -295,8 +295,8 @@
     <div class="space-y-5 k-stagger">
       <template x-for="meal in sections" :key="meal.mealName">
         <section :aria-label="meal.mealName">
-          <div class="flex items-center gap-2.5 mb-1.5 px-1">
-            <h3 class="k-caption flex-1 min-w-0 truncate" x-text="meal.mealName"></h3>
+          <div class="flex flex-wrap items-center gap-x-2.5 mb-1.5 px-1">
+            <h3 class="k-caption flex-1" x-text="meal.mealName"></h3>
             <span
               class="text-xs text-gray-500 tabular-nums"
               x-show="meal.kcal > 0"
@@ -338,7 +338,7 @@
                 @k-menu="itemMenu($event.detail, meal.mealName, item.idx)"
               >
                 <div class="flex-1 min-w-0">
-                  <p class="text-base text-white truncate" x-text="item.food.name"></p>
+                  <p class="text-base text-white line-clamp-2" x-text="item.food.name"></p>
                   <p class="text-xs text-gray-500 tabular-nums" x-text="$num.loc(item.detail)"></p>
                 </div>
                 <span
@@ -759,7 +759,7 @@
         <div class="k-seg mb-4" role="group" aria-label="Source">
           <button
             type="button"
-            class="k-seg-item !px-1"
+            class="k-seg-item"
             @click="setTab('search')"
             :aria-pressed="addTab === 'search' ? 'true' : 'false'"
           >
@@ -767,7 +767,7 @@
           </button>
           <button
             type="button"
-            class="k-seg-item !px-1"
+            class="k-seg-item"
             @click="setTab('recents')"
             :aria-pressed="addTab === 'recents' ? 'true' : 'false'"
           >
@@ -775,7 +775,7 @@
           </button>
           <button
             type="button"
-            class="k-seg-item !px-1"
+            class="k-seg-item"
             @click="setTab('favorites')"
             :aria-pressed="addTab === 'favorites' ? 'true' : 'false'"
           >
@@ -783,7 +783,7 @@
           </button>
           <button
             type="button"
-            class="k-seg-item !px-1"
+            class="k-seg-item"
             @click="setTab('recipes')"
             :aria-pressed="addTab === 'recipes' ? 'true' : 'false'"
           >

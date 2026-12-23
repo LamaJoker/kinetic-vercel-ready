@@ -197,7 +197,7 @@
                 </span>
                 <div class="flex-1 min-w-0">
                   <p
-                    class="text-base font-semibold text-white truncate"
+                    class="text-base font-semibold text-white line-clamp-2"
                     x-text="r.exerciseName"
                   ></p>
                   <p class="flex flex-wrap gap-x-2 text-xs text-gray-500 mt-0.5 tabular-nums">
@@ -269,7 +269,10 @@
           <template x-for="t in sec.items" :key="t.exerciseId">
             <a :href="t.href" class="k-row">
               <div class="min-w-0 flex-1">
-                <p class="truncate text-base font-semibold text-white" x-text="t.exerciseName"></p>
+                <p
+                  class="line-clamp-2 text-base font-semibold text-white"
+                  x-text="t.exerciseName"
+                ></p>
                 <p
                   class="mt-0.5 text-xs text-gray-500 tabular-nums"
                   x-text="$num.loc(t.detail)"
