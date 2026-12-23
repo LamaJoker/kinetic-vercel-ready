@@ -472,6 +472,8 @@ export const LAZY_CORE_COMPANIONS: Record<string, string> = {
   'domain/coach-outcomes.domain': 'domain/coach.domain',
   // exercices de mes modèles en tête (Records, Progression, Séances) — avec l'historique
   'domain/template-exercises.domain': 'domain/session-history.domain',
+  // repas écrit en une phrase (Nutrition) — avec la bibliothèque
+  'domain/meal-text.domain': 'domain/nutrition-library.domain',
   // portions usuelles des aliments (« 1 tranche · 35 g ») — avec la bibliothèque Nutrition
   'domain/food-portions.domain': 'domain/nutrition-library.domain',
   // historique des journaux, croisement avec le poids, maintenance estimée — avec la bibliothèque
@@ -528,6 +530,7 @@ export const CONTENT_CORE_CHUNKS: Record<string, string> = {
 /** Même règle pour les listes de l'app web : noms français et schémas des exercices. */
 export const CONTENT_WEB_CHUNKS: Record<string, string> = {
   'apps/web/src/lib/training/exercise-names-fr': 'data-exercise-names',
+  'apps/web/src/lib/training/import-names': 'data-import-names', // noms Strong et Hevy
   'apps/web/src/lib/exercise-drawings': 'data-exercise-drawings',
 };
 

@@ -29,7 +29,8 @@
         "g": 90
       }
     ],
-    "source": "CIQUAL 36018"
+    "source": "CIQUAL 36018",
+    "usual": ["poulet"]
   },
   {
     "id": "poulet_cuisse",
@@ -79,7 +80,8 @@
         "g": 100
       }
     ],
-    "aliases": ["Bœuf haché 5%"]
+    "aliases": ["Bœuf haché 5%"],
+    "keywords": ["steak haché 5%"]
   },
   {
     "id": "boeuf_haché_cuit",
@@ -95,7 +97,9 @@
         "g": 75
       }
     ],
-    "source": "CIQUAL 6251"
+    "source": "CIQUAL 6251",
+    "keywords": ["steak haché 5%"],
+    "usual": ["steak hache"]
   },
   {
     "id": "boeuf_steak",
@@ -127,7 +131,8 @@
         "g": 110
       }
     ],
-    "source": "Calculé depuis le cru (rendement de cuisson 73 %)"
+    "source": "Calculé depuis le cru (rendement de cuisson 73 %)",
+    "usual": ["steak", "boeuf"]
   },
   {
     "id": "dinde",
@@ -159,7 +164,8 @@
         "g": 90
       }
     ],
-    "source": "CIQUAL 36306"
+    "source": "CIQUAL 36306",
+    "usual": ["dinde"]
   },
   {
     "id": "porc_filet",
@@ -191,7 +197,8 @@
         "g": 90
       }
     ],
-    "source": "CIQUAL 28203"
+    "source": "CIQUAL 28203",
+    "usual": ["porc"]
   },
   {
     "id": "saumon",
@@ -223,7 +230,8 @@
         "g": 100
       }
     ],
-    "source": "CIQUAL 26230"
+    "source": "CIQUAL 26230",
+    "usual": ["saumon"]
   },
   {
     "id": "thon_boite",
@@ -239,7 +247,8 @@
         "g": 104,
         "plural": "petites boîtes (égouttées)"
       }
-    ]
+    ],
+    "usual": ["thon"]
   },
   {
     "id": "cabillaud",
@@ -286,7 +295,8 @@
         "label": "crevette",
         "g": 7
       }
-    ]
+    ],
+    "usual": ["crevette"]
   },
   {
     "id": "oeufs",
@@ -305,7 +315,8 @@
         "label": "gros œuf",
         "g": 60
       }
-    ]
+    ],
+    "usual": ["oeuf"]
   },
   {
     "id": "blancs_oeuf",
@@ -365,7 +376,8 @@
         "label": "pot",
         "g": 150
       }
-    ]
+    ],
+    "usual": ["skyr"]
   },
   {
     "id": "yaourt_grec",
@@ -433,7 +445,8 @@
         "label": "dose",
         "g": 30
       }
-    ]
+    ],
+    "usual": ["whey"]
   },
   {
     "id": "caséine",
@@ -463,7 +476,8 @@
         "label": "portion",
         "g": 150
       }
-    ]
+    ],
+    "usual": ["riz"]
   },
   {
     "id": "riz_complet",
@@ -493,7 +507,8 @@
         "label": "portion",
         "g": 200
       }
-    ]
+    ],
+    "usual": ["pate"]
   },
   {
     "id": "pates_completes",
@@ -524,7 +539,8 @@
         "g": 120,
         "plural": "pommes de terre moyennes"
       }
-    ]
+    ],
+    "usual": ["pomme de terre"]
   },
   {
     "id": "patate_douce",
@@ -539,7 +555,8 @@
         "label": "patate douce moyenne",
         "g": 150
       }
-    ]
+    ],
+    "usual": ["patate douce"]
   },
   {
     "id": "pain_complet",
@@ -592,7 +609,8 @@
         "label": "c. à soupe",
         "g": 10
       }
-    ]
+    ],
+    "usual": ["avoine"]
   },
   {
     "id": "quinoa",
@@ -851,7 +869,8 @@
         "label": "tomate moyenne",
         "g": 120
       }
-    ]
+    ],
+    "usual": ["tomate"]
   },
   {
     "id": "carottes",
@@ -994,7 +1013,8 @@
         "label": "c. à café",
         "g": 4.5
       }
-    ]
+    ],
+    "usual": ["huile"]
   },
   {
     "id": "graines_chia",
@@ -1073,7 +1093,8 @@
         "label": "tranche",
         "g": 40
       }
-    ]
+    ],
+    "usual": ["jambon"]
   },
   {
     "id": "saucisse_dinde",
@@ -1186,7 +1207,8 @@
         "label": "carré",
         "g": 5
       }
-    ]
+    ],
+    "usual": ["chocolat"]
   },
   {
     "id": "granola",
@@ -1360,7 +1382,8 @@
         "label": "expresso",
         "g": 40
       }
-    ]
+    ],
+    "usual": ["cafe"]
   },
   {
     "id": "jus_orange",
@@ -2404,7 +2427,8 @@
         "g": 400
       }
     ],
-    "keywords": ["pizzeria"]
+    "keywords": ["pizzeria"],
+    "usual": ["pizza"]
   },
   {
     "id": "pizza_reine",
@@ -3873,7 +3897,8 @@
         "label": "pot",
         "g": 100
       }
-    ]
+    ],
+    "usual": ["compote"]
   },
   {
     "id": "yaourt_fruits",
@@ -3905,7 +3930,8 @@
         "g": 125
       }
     ],
-    "keywords": ["laitage"]
+    "keywords": ["laitage"],
+    "usual": ["yaourt"]
   },
   {
     "id": "chantilly",
@@ -4627,7 +4653,8 @@
         "g": 250
       }
     ],
-    "keywords": ["infusion"]
+    "keywords": ["infusion"],
+    "usual": ["the"]
   },
   {
     "id": "boisson_energisante",
@@ -4803,7 +4830,8 @@
       }
     ],
     "source": "CIQUAL 19041",
-    "keywords": ["lait"]
+    "keywords": ["lait"],
+    "usual": ["lait"]
   },
   {
     "id": "cq_18899",
@@ -6484,7 +6512,8 @@
       }
     ],
     "source": "CIQUAL 9683",
-    "keywords": ["couscous"]
+    "keywords": ["couscous"],
+    "usual": ["semoule"]
   },
   {
     "id": "cq_9691",
@@ -6721,7 +6750,8 @@
       }
     ],
     "source": "CIQUAL 7001",
-    "keywords": ["pain blanc"]
+    "keywords": ["pain blanc"],
+    "usual": ["pain"]
   },
   {
     "id": "cq_7007",
@@ -7059,7 +7089,8 @@
       }
     ],
     "source": "CIQUAL 20031",
-    "keywords": ["salade verte"]
+    "keywords": ["salade verte"],
+    "usual": ["salade"]
   },
   {
     "id": "cq_20099",
@@ -7260,7 +7291,8 @@
         "g": 50
       }
     ],
-    "source": "CIQUAL 20035"
+    "source": "CIQUAL 20035",
+    "usual": ["oignon"]
   },
   {
     "id": "cq_20097",
@@ -8148,7 +8180,8 @@
       }
     ],
     "source": "CIQUAL 31016",
-    "keywords": ["en poudre"]
+    "keywords": ["en poudre"],
+    "usual": ["sucre"]
   },
   {
     "id": "cq_31034",

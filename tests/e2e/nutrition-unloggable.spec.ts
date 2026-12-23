@@ -135,7 +135,7 @@ test.describe('Nutrition : repas pris dehors', () => {
     await expect(sheet).toBeVisible();
     await sheet.getByRole('button', { name: 'Chercher', exact: true }).click();
     const search = sheet.getByRole('textbox', { name: 'Rechercher un aliment' });
-    await expect(search).toHaveAttribute('placeholder', 'Aliment ou plat : pizza, croissant…');
+    await expect(search).toHaveAttribute('placeholder', 'Pizza, ou 2 œufs, 80 g riz…');
 
     await search.fill('chocolatine');
     await expect(sheet.getByRole('button', { name: /^Pain au chocolat/ })).toBeVisible();

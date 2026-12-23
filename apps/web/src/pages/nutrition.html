@@ -759,7 +759,7 @@
         <div class="k-seg mb-4" role="group" aria-label="Source">
           <button
             type="button"
-            class="k-seg-item"
+            class="k-seg-item !px-1"
             @click="setTab('search')"
             :aria-pressed="addTab === 'search' ? 'true' : 'false'"
           >
@@ -767,7 +767,7 @@
           </button>
           <button
             type="button"
-            class="k-seg-item"
+            class="k-seg-item !px-1"
             @click="setTab('recents')"
             :aria-pressed="addTab === 'recents' ? 'true' : 'false'"
           >
@@ -775,7 +775,7 @@
           </button>
           <button
             type="button"
-            class="k-seg-item"
+            class="k-seg-item !px-1"
             @click="setTab('favorites')"
             :aria-pressed="addTab === 'favorites' ? 'true' : 'false'"
           >
@@ -783,7 +783,7 @@
           </button>
           <button
             type="button"
-            class="k-seg-item"
+            class="k-seg-item !px-1"
             @click="setTab('recipes')"
             :aria-pressed="addTab === 'recipes' ? 'true' : 'false'"
           >
@@ -1005,7 +1005,7 @@
               x-model="foodQuery"
               @input.debounce.200ms="typedFood()"
               @focus="searchFood()"
-              placeholder="Aliment ou plat : pizza, croissant…"
+              placeholder="Pizza, ou 2 œufs, 80 g riz…"
               aria-label="Rechercher un aliment"
               autocomplete="off"
               class="k-field pl-10 pr-11"
@@ -1058,6 +1058,77 @@
                 <p class="text-sm font-medium text-white truncate" x-text="selectedFood.name"></p>
                 <p class="text-xs text-gray-500 tabular-nums" x-text="foodMacros(selectedFood)"></p>
               </div>
+            </div>
+          </template>
+
+          <!-- Repas en une phrase : ce qui a été compris, à corriger puis à ajouter -->
+          <template x-if="hasMealLines">
+            <div class="mt-3" data-testid="meal-lines">
+              <div class="overflow-hidden rounded-xl bg-kinetic-ink">
+                <template x-for="(line, i) in mealLines" :key="i + line.text">
+                  <div class="k-item flex items-center gap-2 py-2 pl-3.5 pr-1">
+                    <div class="min-w-0 flex-1">
+                      <select
+                        :name="'mealFood-' + i"
+                        x-show="line.choices.length > 0"
+                        class="w-full truncate bg-transparent bg-[position:right_0_center] !pr-5 py-1 text-base text-white"
+                        :aria-label="'Aliment pour ' + line.text"
+                        @change="mealRowPicked(i, $event.target.value)"
+                      >
+                        <template x-for="(food, n) in line.choices" :key="food.id">
+                          <option :value="n" x-text="food.name"></option>
+                        </template>
+                      </select>
+                      <p
+                        x-show="line.choices.length === 0"
+                        class="text-base text-white"
+                        x-text="line.text"
+                      ></p>
+                      <p class="text-xs text-gray-500 tabular-nums" x-text="mealRowHint(line)"></p>
+                    </div>
+                    <label
+                      x-show="line.choices.length > 0"
+                      class="flex flex-shrink-0 items-center gap-1 text-sm text-gray-500"
+                    >
+                      <input
+                        type="number"
+                        :name="'mealGrams-' + i"
+                        inputmode="decimal"
+                        min="1"
+                        x-model.number="line.grams"
+                        :aria-label="'Grammes : ' + line.text"
+                        class="k-field w-16 px-2 text-right tabular-nums"
+                      />
+                      g
+                    </label>
+                    <button
+                      type="button"
+                      class="k-icon-btn flex-shrink-0 bg-transparent"
+                      :aria-label="'Retirer ' + line.text"
+                      @click="removeMealRow(i)"
+                    >
+                      <svg
+                        class="h-3.5 w-3.5"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.6"
+                        stroke-linecap="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M6 6l12 12M18 6 6 18" />
+                      </svg>
+                    </button>
+                  </div>
+                </template>
+              </div>
+              <button
+                type="button"
+                class="k-btn mt-3 w-full"
+                :disabled="mealAdding || mealReady.length === 0"
+                @click="addMealLines()"
+                x-text="mealLinesLabel"
+              ></button>
             </div>
           </template>
 
@@ -1151,7 +1222,7 @@
           </div>
 
           <!-- Saisie manuelle (si aucun aliment choisi dans la base) -->
-          <template x-if="!selectedFood">
+          <template x-if="manualShown">
             <div class="mt-5">
               <p class="k-caption mb-1.5">Saisie manuelle</p>
               <div class="k-seg mb-2" role="group" aria-label="Valeurs saisies">
@@ -1295,7 +1366,7 @@
           </template>
 
           <!-- Quantité en grammes -->
-          <template x-if="!portionMode">
+          <template x-if="gramsShown">
             <div class="mt-5 bg-kinetic-ink rounded-xl overflow-hidden">
               <label for="f-nutrition-5" class="k-row cursor-text">
                 <span class="flex-1 text-base text-white">Quantité</span>
@@ -1322,7 +1393,11 @@
           </template>
 
           <!-- Aperçu dynamique -->
-          <div class="mt-4 grid grid-cols-4 gap-2 text-center" :aria-live="previewLive">
+          <div
+            x-show="!hasMealLines"
+            class="mt-4 grid grid-cols-4 gap-2 text-center"
+            :aria-live="previewLive"
+          >
             <div>
               <p
                 class="font-display text-xl font-bold text-white tabular-nums leading-tight"
@@ -1361,7 +1436,7 @@
               </p>
             </div>
           </div>
-          <div class="mt-5 flex items-center gap-2">
+          <div x-show="!hasMealLines" class="mt-5 flex items-center gap-2">
             <button
               type="button"
               @click="toggleCurrentFav()"
