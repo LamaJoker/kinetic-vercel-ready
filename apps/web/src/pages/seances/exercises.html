@@ -22,7 +22,7 @@
           <h3 class="flex-1 min-w-0">
             <button
               type="button"
-              @click="setActiveEntry(entry.exerciseId)"
+              @click="openEntry(entry.exerciseId)"
               :aria-expanded="isActiveEntry(entry.exerciseId) ? 'true' : 'false'"
               class="flex w-full min-h-11 items-center gap-2 text-left transition active:opacity-60"
             >
@@ -1314,13 +1314,25 @@
             <!-- Libellé texte « + Série » (pas d'icône SVG + aria-label) : les
              tests E2E le cherchent par nom accessible, et la variante
              icône + aria-label n'était pas retrouvée sous WebKit. -->
-            <button
-              type="button"
-              @click="addSet(entry.exerciseId)"
-              class="k-btn-primary h-14 text-lg font-bold"
-            >
-              + Série
-            </button>
+            <div>
+              <button
+                id="seances-add-set"
+                type="button"
+                @click="addSet(entry.exerciseId)"
+                class="k-btn-primary h-14 text-lg font-bold"
+              >
+                + Série
+              </button>
+              <!-- Séries prévues faites : l'exercice suivant sans le chercher dans la liste -->
+              <button
+                type="button"
+                x-show="nextEntryLabel(entry)"
+                @click="openNextEntry(entry)"
+                class="mt-2 h-12 w-full rounded-xl bg-kinetic-raised px-4 text-base font-bold text-white transition active:opacity-80"
+              >
+                <span class="truncate" x-text="nextEntryLabel(entry)"></span>
+              </button>
+            </div>
           </div>
         </template>
       </article>

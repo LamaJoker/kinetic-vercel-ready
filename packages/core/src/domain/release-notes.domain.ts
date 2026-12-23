@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '10.3.0',
+    date: '2026-12-23',
+    items: [
+      "Séance : la série que tu viens de faire est reproposée, une rep de moins si tu étais à l'échec. Souvent, un seul appui suffit.",
+      'Exercice terminé ? « Suivant : … » ouvre le prochain, et « + Série » reste toujours au même endroit, au-dessus du minuteur.',
+      "Sur le site, la proposition d'installer Kinetic ne recouvre plus la séance en cours.",
+    ],
+  },
+  {
     version: '10.2.0',
     date: '2026-12-23',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       'Séance terminée : tu vois ce qui a progressé, exercice par exercice, et la charge que le coach prévoit la prochaine fois.',
       'Séances s’ouvre sur ta séance du jour, avec le même conseil que l’accueil. Les autres façons de commencer sont juste en dessous.',
       'iPhone : ajoute une fois la source Kinetic dans AltStore, et les nouvelles versions s’y proposent toutes seules. Bilan est aussi plus court, sans rien perdre.',
-    ],
-  },
-  {
-    version: '9.99.6',
-    date: '2026-12-22',
-    items: [
-      'Coach du jour : sur l’accueil, une décision claire (séance normale, allégée ou repos) avec le pourquoi. La séance la suit toute seule, et tu peux toujours garder la version normale.',
-      'Ton année en mouvement : ton récapitulatif animé, page par page. Charge la plus lourde, séance préférée, muscle le plus travaillé, records… Ouvre-le depuis l’accueil ou Bilan.',
-      'Conseils plus fins : la semaine allégée arrive quand tes charges montrent de la fatigue, et les pistes en cas de blocage tiennent compte de ton nombre de séries par semaine.',
     ],
   },
 ];

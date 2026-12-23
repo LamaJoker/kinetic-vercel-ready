@@ -873,3 +873,30 @@ export function planForSetIndex(
   }
   return { weightKg: plan.weightKg, reps: plan.reps };
 }
+
+/** Effort à partir duquel une série est à l'échec : la suivante perd en général une rep. */
+const FAILURE_RPE = 9.5;
+
+/**
+ * Ce que la saisie propose pour la prochaine série : refaire la série droite précédente
+ * du jour (une rep de moins si elle était à l'échec), pour valider en un appui. L'objectif
+ * du jour (`planForSetIndex`) reste affiché à côté et guide la première série. Une charge
+ * baissée après avoir atteint celle du plan est gardée ; une série plus légère AVANT
+ * (montée non marquée) ramène au plan. Mini-séries (dégressive, rest-pause) ignorées.
+ * Null : ni plan ni série du jour.
+ */
+export function nextSetDraft(
+  plan: Pick<LoadPlan, 'weightKg' | 'reps' | 'minReps'> | null,
+  todaySets: ReadonlyArray<ProgressionSet>,
+): { weightKg: number; reps: number } | null {
+  const today = todaySets.filter((s) => !s.kind);
+  const prev = today[today.length - 1];
+  if (!prev) return plan && { weightKg: plan.weightKg, reps: plan.reps };
+  const repeat = {
+    weightKg: prev.weightKg,
+    reps: Math.max(1, prev.reps - (Number(prev.rpe) >= FAILURE_RPE ? 1 : 0)),
+  };
+  if (!plan || today.some((s) => s.weightKg >= plan.weightKg)) return repeat;
+  const next = planForSetIndex(plan, today, today.length);
+  return next.weightKg === prev.weightKg ? repeat : next;
+}

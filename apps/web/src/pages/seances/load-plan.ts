@@ -22,6 +22,7 @@ import {
   isLowerBodyLift,
   isPlateauDismissed,
   loadSetsOf,
+  nextSetDraft,
   planForSetIndex,
   repRangeFor,
 } from '@kinetic/core';
@@ -49,6 +50,7 @@ export interface LoadPlanSlice {
     this: SeancesPage,
     exerciseId: string,
   ): { weightKg: number; reps: number; rpe: number } | null;
+  _draftNow(this: SeancesPage, exerciseId: string): { weightKg: number; reps: number } | null;
   hasPlan(this: SeancesPage, exerciseId: string): boolean;
   planLabel(this: SeancesPage, exerciseId: string): string;
   planReserve(this: SeancesPage, exerciseId: string): string;
@@ -269,6 +271,13 @@ export function loadPlanSlice(): LoadPlanSlice {
       // Adapté AVANT de reprendre la charge d'une série du jour : jamais deux fois −10 %.
       const next = planForSetIndex(plan, today, today.length);
       return { weightKg: next.weightKg, reps: next.reps, rpe: plan.rpe };
+    },
+
+    /** Pré-remplissage de la prochaine série : la série précédente du jour, sinon le plan. */
+    _draftNow(exerciseId: string): { weightKg: number; reps: number } | null {
+      const plan = this._adaptedPlan(exerciseId);
+      const entry = this.currentEntries.find((e) => e.exerciseId === exerciseId);
+      return nextSetDraft(plan?.action === 'first' ? null : plan, loadSetsOf(entry?.sets ?? []));
     },
 
     /** Ligne « Proposé : … · Pourquoi ? » : exercice en charge avec référence ou poids visé. */

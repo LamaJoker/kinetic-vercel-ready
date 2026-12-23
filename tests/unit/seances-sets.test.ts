@@ -91,14 +91,16 @@ describe('séance : la dernière fois', () => {
     expect([page.draft.weightKg, page.draft.reps]).toEqual([42.5, 9]);
   });
 
-  it('série du jour ratée : la suivante garde sa charge (pas de baisse automatique)', () => {
+  it('série du jour ratée : la suivante la reprend (charge gardée, pas de baisse automatique)', () => {
     const page = pageWith([set(40, 10), set(40, 10)]);
     page._syncDraft();
     page.draft.weightKg = 45;
     page.draft.reps = 5;
     page.addSet('bench');
     page._syncDraft();
-    expect([page.draft.weightKg, page.draft.reps]).toEqual([45, 11]);
+    // Avant la 10.3, l'objectif du départ (11) revenait : 5 reps à retaper à chaque série.
+    expect([page.draft.weightKg, page.draft.reps]).toEqual([45, 5]);
+    expect(page.planLabel('bench')).toBe('45 kg × 11'); // l'objectif reste affiché
   });
 
   it('séance en cours exclue : ses séries ne changent pas la proposition', () => {

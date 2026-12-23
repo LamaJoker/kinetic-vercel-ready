@@ -88,14 +88,22 @@ export function pwaInstallPrompt() {
     isIos: false,
     /** iOS hors Safari : le menu Partager peut manquer, on propose aussi Safari. */
     iosOther: false,
+    /** Séance en cours : l'encart recouvrirait « + Série » et le minuteur de repos. */
+    _busy: false,
 
     init(): void {
+      window.addEventListener(STORAGE_KEYS.EVENT_ACTIVE_SESSION_CHANGED, (e: Event) => {
+        const wasBusy = this._busy;
+        this._busy = !!(e as CustomEvent<unknown>).detail;
+        if (this._busy) this.visible = false;
+        else if (wasBusy) this._evaluate();
+      });
       // Délai léger pour laisser le user atterir avant le pop-up
       setTimeout(() => this._evaluate(), 4000);
     },
 
     _evaluate(): void {
-      if (isStandaloneInstalled()) return;
+      if (this._busy || isStandaloneInstalled()) return;
       if (dismissedRecently()) return;
       const kind = currentIosKind();
       this.isIos = kind !== null;

@@ -272,9 +272,6 @@ export function bilan() {
     get sessionsText(): string {
       return fmt(this.recap?.sessions ?? 0);
     },
-    get sessionsUnit(): string {
-      return plural(this.recap?.sessions ?? 0, 'séance', 'séances');
-    },
     get sessionsTrend(): string {
       return this.recap ? recapTrendLabel(this.recap.vsPrevious.sessionsPct, this.period) : '';
     },

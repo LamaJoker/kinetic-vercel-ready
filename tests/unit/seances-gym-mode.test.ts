@@ -69,6 +69,34 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe('exercice suivant sous « + Série »', () => {
+  const work = (p: ReturnType<typeof page>, n: number) => {
+    p.draft.weightKg = 40;
+    p.draft.reps = 10;
+    for (let i = 0; i < n; i++) p.addSet('bench');
+    return p.currentEntries[0]!;
+  };
+
+  it('proposé une fois les séries prévues faites, et ouvre le premier exercice vide', () => {
+    const p = page(['bench', 'row', 'plank']);
+    expect(p.nextEntryLabel(work(p, 2))).toBe('');
+    const done = work(p, 1);
+    expect(p.nextEntryLabel(done)).toBe('Suivant : Rowing barre');
+    p.openNextEntry(done);
+    expect(p.isActiveEntry('row')).toBe(true);
+  });
+
+  it('le nombre de séries du modèle fait foi ; rien à proposer sur le dernier exercice', () => {
+    const p = page(['bench', 'row']);
+    p.plannedSets = () => 1;
+    expect(p.nextEntryLabel(work(p, 1))).toBe('Suivant : Rowing barre');
+    const alone = page(['bench']);
+    expect(alone.nextEntryLabel(work(alone, 3))).toBe('');
+    alone.openNextEntry(alone.currentEntries[0]!);
+    expect(alone.isActiveEntry('bench')).toBe(true);
+  });
+});
+
 describe('mode salle', () => {
   it('bascule mémorisée, visible seulement pendant une séance', () => {
     const p = page(['bench']);

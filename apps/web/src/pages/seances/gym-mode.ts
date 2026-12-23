@@ -21,6 +21,8 @@ import {
 } from '@kinetic/core';
 import { type SessionExerciseEntry } from '../../lib/training/types';
 import { hapticLight, hapticMedium } from '../../lib/haptics';
+import { prefersReducedMotion } from '../../lib/nav-motion';
+import { _afterShow } from './shared';
 
 export interface GymModeSlice {
   entryBlocks(this: SeancesPage): SupersetBlock<SessionExerciseEntry>[];
@@ -47,6 +49,11 @@ export interface GymModeSlice {
   gymValidate(this: SeancesPage): void;
   gymHasNext(this: SeancesPage): boolean;
   gymNext(this: SeancesPage): void;
+  openEntry(this: SeancesPage, exerciseId: string): void;
+  _revealAddSet(this: SeancesPage): void;
+  nextEntryId(this: SeancesPage, entry: SessionExerciseEntry): string;
+  nextEntryLabel(this: SeancesPage, entry: SessionExerciseEntry): string;
+  openNextEntry(this: SeancesPage, entry: SessionExerciseEntry): void;
   _entryIndex(this: SeancesPage, exerciseId: string): number;
   canLinkNext(this: SeancesPage, exerciseId: string): boolean;
   canLinkPrev(this: SeancesPage, exerciseId: string): boolean;
@@ -193,6 +200,47 @@ export function gymModeSlice(): GymModeSlice {
       const next = nextGymExercise(this.currentEntries, this.gymExerciseId() || null);
       if (!next) return;
       this.setActiveEntry(next);
+      hapticLight();
+    },
+
+    /** Ouvre la saisie sur un exercice, « + Série » amené à l'écran : rien à faire défiler. */
+    openEntry(exerciseId: string): void {
+      if (this.isActiveEntry(exerciseId)) return;
+      this.setActiveEntry(exerciseId);
+      this._revealAddSet();
+    },
+
+    /**
+     * « + Série » (et « Suivant » dessous) au-dessus de la barre d'onglets, et du minuteur s'il
+     * tourne : même endroit après chaque série, alors que la liste s'allonge au-dessus.
+     */
+    _revealAddSet(): void {
+      if (this.gymOn()) return;
+      _afterShow(() => {
+        const box = document.getElementById('seances-add-set')?.parentElement;
+        if (!box) return;
+        box.style.scrollMarginBottom = this.restRemainingSec() > 0 ? '13.5rem' : '7rem';
+        box.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'end' });
+      });
+    },
+
+    /** Séries prévues faites (3 sans repère) : prochain exercice encore vide, sinon ''. */
+    nextEntryId(entry: SessionExerciseEntry): string {
+      if (this.workSetCount(entry) < (this._setGoal(entry.exerciseId) ?? 3)) return '';
+      const id = nextGymExercise(this.currentEntries, entry.exerciseId);
+      const next = this.currentEntries.find((e) => e.exerciseId === id);
+      return next && this.workSetCount(next) === 0 ? next.exerciseId : '';
+    },
+
+    nextEntryLabel(entry: SessionExerciseEntry): string {
+      const id = this.nextEntryId(entry);
+      return id ? `Suivant : ${this.exerciseName(id)}` : '';
+    },
+
+    openNextEntry(entry: SessionExerciseEntry): void {
+      const id = this.nextEntryId(entry);
+      if (!id) return;
+      this.openEntry(id);
       hapticLight();
     },
 

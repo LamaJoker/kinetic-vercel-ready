@@ -337,8 +337,8 @@ export function exerciseHistorySlice(records: DerivedCache): ExerciseHistorySlic
         else this._fillTimedDraft(entry.exerciseId, null);
         return;
       }
-      // Plan de charge (historique, fourchette, poids visé comme point de départ).
-      const target = this._planNow(entry.exerciseId);
+      // Série précédente du jour, sinon plan de charge (historique, fourchette, poids visé).
+      const target = this._draftNow(entry.exerciseId);
       if (target) {
         this.draft.weightKg = target.weightKg;
         this.draft.reps = target.reps;

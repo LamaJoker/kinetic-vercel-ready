@@ -128,6 +128,28 @@ describe('pwa-install', () => {
     expect(inst.visible).toBe(true);
   });
 
+  it('jamais pendant une séance (recouvrait « + Série » et le repos) ; de retour après', async () => {
+    installNavigator({
+      ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Safari',
+    });
+    const { pwaInstallPrompt } = await import('../../apps/web/src/lib/pwa-install.js');
+    const { STORAGE_KEYS } = await import('@kinetic/core');
+    const session = (detail: unknown) =>
+      windowListeners
+        .get(STORAGE_KEYS.EVENT_ACTIVE_SESSION_CHANGED)
+        ?.forEach((cb) => cb({ detail } as unknown as Event));
+    const inst = pwaInstallPrompt();
+    vi.useFakeTimers();
+    inst.init();
+    session({ name: 'Push A' });
+    vi.advanceTimersByTime(5000);
+    expect(inst.visible).toBe(false);
+    session(null);
+    expect(inst.visible).toBe(true);
+    session({ name: 'Push A' });
+    expect(inst.visible).toBe(false);
+  });
+
   it('Chrome sur iPhone : bannière iOS avec le conseil Safari', async () => {
     installNavigator({
       ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 CriOS/120.0 Mobile/15E148 Safari/604.1',

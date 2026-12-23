@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   planNextLoad,
+  nextSetDraft,
   planForSetIndex,
   repRangeFor,
   defaultIncrementKg,
@@ -81,6 +82,39 @@ describe('planNextLoad : régression utilisateur (26 kg × 17 → 10 kg × 12)',
     const small = planNextLoad(ctx([session([s(100, 15, 10)])], { incrementKg: 2.5 }));
     expect(small.action).toBe('jump_load');
     expect(small.weightKg).toBeGreaterThanOrEqual(102.5);
+  });
+});
+
+describe('nextSetDraft : valider la série suivante en un appui', () => {
+  const plan = { weightKg: 60, reps: 12, minReps: 8 };
+
+  it('première série : le plan ; ensuite la série qu’on vient de faire', () => {
+    expect(nextSetDraft(plan, [])).toEqual({ weightKg: 60, reps: 12 });
+    expect(nextSetDraft(plan, [s(60, 10, 8)])).toEqual({ weightKg: 60, reps: 10 });
+    expect(nextSetDraft(plan, [s(60, 14, 8)])).toEqual({ weightKg: 60, reps: 14 });
+  });
+
+  it('série à l’échec : une rep de moins, jamais sous 1', () => {
+    expect(nextSetDraft(plan, [s(60, 9, 10)])).toEqual({ weightKg: 60, reps: 8 });
+    expect(nextSetDraft(plan, [s(60, 1, 10)])).toEqual({ weightKg: 60, reps: 1 });
+  });
+
+  it('charge baissée après celle du plan : gardée ; montée plus légère : retour au plan', () => {
+    expect(nextSetDraft(plan, [s(60, 9, 8), s(55, 10, 8)])).toEqual({ weightKg: 55, reps: 10 });
+    expect(nextSetDraft(plan, [s(30, 12, 6)])).toEqual({ weightKg: 60, reps: 12 });
+  });
+
+  it('charge ratée d’emblée plus bas : gardée ; mini-séries ignorées', () => {
+    expect(nextSetDraft(plan, [s(55, 6, 8)])).toEqual({ weightKg: 55, reps: 6 });
+    expect(nextSetDraft(plan, [s(60, 10, 8), s(40, 8, 9, 'drop')])).toEqual({
+      weightKg: 60,
+      reps: 10,
+    });
+  });
+
+  it('exercice jamais fait : rien, puis sa propre série (pas celle d’un autre exercice)', () => {
+    expect(nextSetDraft(null, [])).toBeNull();
+    expect(nextSetDraft(null, [s(20, 12, 7)])).toEqual({ weightKg: 20, reps: 12 });
   });
 });
 

@@ -116,13 +116,9 @@ import { currentHistoryIdx } from '../lib/nav-motion';
 import { navigate } from '../router';
 import { hapticLight, hapticSuccess } from '../lib/haptics';
 import { requestMotionPermission, watchGravity } from '../lib/motion-sensor';
-import { closeAudio, playCue, resumeAudio, unlockAudio } from '../lib/timer-audio';
-import {
-  createSessionWakeLock,
-  wakeLockEnabled,
-  wakeLockSupported,
-  type SessionWakeLock,
-} from '../lib/wake-lock';
+import { closeAudio, playCue, unlockAudio } from '../lib/timer-audio';
+import { startTicking, stopTicking } from '../lib/timer-ticking';
+import { type SessionWakeLock } from '../lib/wake-lock';
 import { loadExercises } from '../lib/training/storage';
 import { loadActiveSession } from '../lib/training/active-session';
 import { buildTrainingSnapshot, localIsoDate } from '../lib/training/next-session';
@@ -1870,31 +1866,11 @@ export function mobilityPage() {
     },
 
     _startTicking(): void {
-      this._stopTicking();
-      this._tick = setInterval(() => this.tick(), 200);
-      if (wakeLockSupported() && wakeLockEnabled()) {
-        this._lock = createSessionWakeLock({
-          request: () => navigator.wakeLock.request('screen'),
-          isVisible: () => document.visibilityState === 'visible',
-        });
-        void this._lock.setSessionActive(true);
-      }
-      this._onVisible = () => {
-        void this._lock?.refresh();
-        if (document.visibilityState !== 'visible') return;
-        resumeAudio();
-        this.tick();
-      };
-      document.addEventListener('visibilitychange', this._onVisible);
+      startTicking(this);
     },
 
     _stopTicking(): void {
-      if (this._tick) clearInterval(this._tick);
-      this._tick = null;
-      if (this._lock) void this._lock.setSessionActive(false);
-      this._lock = null;
-      if (this._onVisible) document.removeEventListener('visibilitychange', this._onVisible);
-      this._onVisible = null;
+      stopTicking(this);
     },
 
     tick(): void {

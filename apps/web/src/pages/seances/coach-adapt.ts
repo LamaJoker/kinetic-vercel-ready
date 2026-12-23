@@ -34,6 +34,7 @@ export interface CoachAdaptSlice {
   openWhy(this: SeancesPage): void;
   closeWhy(this: SeancesPage): void;
   plannedSets(this: SeancesPage, exerciseId: string): number | null;
+  _setGoal(this: SeancesPage, exerciseId: string): number | null;
   adaptedSetsLabel(this: SeancesPage, entry: SessionExerciseEntry): string;
   deload(this: SeancesPage): DeloadState;
   _fatigueSigns(this: SeancesPage): FatigueSigns;
@@ -174,14 +175,20 @@ export function coachAdaptSlice(): CoachAdaptSlice {
       return last > 0 ? last : null;
     },
 
+    /** Séries prévues aujourd'hui, adaptation du jour comprise (null : pas de repère). */
+    _setGoal(exerciseId: string): number | null {
+      const planned = this.plannedSets(exerciseId);
+      const choice = this.adaptChoice();
+      if (planned === null || choice === 'normal') return planned;
+      return this._coachLib?.adaptSetCount(planned, choice) ?? planned;
+    },
+
     /** « 1/2 séries · −10 % » sous le nom de l'exercice (séance adaptée), sinon vide. */
     adaptedSetsLabel(entry: SessionExerciseEntry): string {
       const choice = this.adaptChoice();
       if (choice === 'normal') return '';
       const done = this.workSetCount(entry);
-      const planned = this.plannedSets(entry.exerciseId);
-      const n =
-        planned === null ? null : (this._coachLib?.adaptSetCount(planned, choice) ?? planned);
+      const n = this._setGoal(entry.exerciseId);
       return `${n === null ? done : `${done}/${n}`} série${(n ?? done) > 1 ? 's' : ''} · ${ADAPT_TAGS[choice]}`;
     },
 
