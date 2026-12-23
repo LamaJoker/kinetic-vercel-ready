@@ -62,10 +62,12 @@ import {
   unloggableDates,
   withUnloggable,
   formatKcal,
-  stallAdvice,
+  nutritionWeek,
   toUserMeasurements,
   weightPoints,
-  type StallAdvice,
+  type NutritionWeek,
+  type WeekAdvice,
+  type WeekRow,
   toggleFavorite,
   type FavoriteFood,
   upsertRecipe,
@@ -407,7 +409,7 @@ export function nutrition() {
     _libraryRead: false,
     _libraryLoad: null as Promise<void> | null,
     /** Stagnation du poids face à l'objectif (perte ou prise), null = rien à proposer. */
-    stall: null as Exclude<StallAdvice, { kind: 'none' }> | null,
+    week: null as NutritionWeek | null,
     /** Champ « objectif par repas » : '' = automatique. */
     perMealInput: '' as string | number,
     yesterdayLog: [] as MealLog[],
@@ -1388,8 +1390,13 @@ export function nutrition() {
       this.backToAdd();
     },
 
-    // ── Stagnation du poids : objectif recalculé sur les données réelles ──────
-    /** Lit 28 jours de repas, les pesées et le profil, puis cherche une stagnation. */
+    // ── Point de la semaine : calories, protéines, poids et une correction ────
+    /** Correction du moment (objectif, vitesse, apports…), une seule à la fois. */
+    get stall(): WeekAdvice | null {
+      return this.week?.advice ?? null;
+    },
+
+    /** Lit 28 jours de repas, les pesées et le profil, puis fait le point. */
     async loadStall(): Promise<void> {
       try {
         const { storage } = await getDeps();
@@ -1413,7 +1420,8 @@ export function nutrition() {
           this.favorites = inferred;
           void this._saveFavorites(null);
         }
-        const advice = stallAdvice({
+        const p = profile as { weightAt?: string; createdAt?: string } | null;
+        this.week = nutritionWeek({
           measures: toUserMeasurements(profile),
           intakes,
           weights: weightPoints(rawWeights),
@@ -1421,30 +1429,43 @@ export function nutrition() {
           today,
           calibratedAt: this.prefs.calibratedAt,
           dismissedAt: this.prefs.stallDismissedAt,
+          calibratedKcal: this.prefs.calibratedKcal,
+          weightSince: (p?.weightAt ?? p?.createdAt)?.slice(0, 10),
         });
-        this.stall = advice.kind === 'none' ? null : advice;
       } catch (err) {
-        console.warn('[nutrition] stagnation non vérifiée :', err);
-        this.stall = null;
+        console.warn('[nutrition] point de la semaine indisponible :', err);
+        this.week = null;
       }
     },
 
     stallTitle(): string {
-      return this.stall?.title ?? '';
+      return this.stall?.title ?? 'Ta semaine';
     },
 
     stallText(): string {
-      return this.stall?.text ?? '';
+      return this.stall?.text ?? this.week?.calm ?? '';
+    },
+
+    weekRows(): WeekRow[] {
+      return this.week?.rows ?? [];
     },
 
     stallCanApply(): boolean {
-      return this.stall?.kind === 'adjust';
+      return this._stallTarget() !== null;
+    },
+
+    _stallTarget(): number | null {
+      const s = this.stall;
+      return s && 'newTargetKcal' in s ? s.newTargetKcal : null;
     },
 
     stallApplyLabel(): string {
-      return this.stall?.kind === 'adjust'
-        ? `Passer à ${formatKcal(this.stall.newTargetKcal)} kcal`
-        : '';
+      const kcal = this._stallTarget();
+      return kcal === null ? '' : `Passer à ${formatKcal(kcal)} kcal`;
+    },
+
+    stallCloseLabel(): string {
+      return this.stall ? 'Plus tard' : 'Vu';
     },
 
     /** Le plan part de la maintenance mesurée (et non de la formule). */
@@ -1472,17 +1493,44 @@ export function nutrition() {
       }
     },
 
-    /** « Passer à … kcal » : la maintenance mesurée devient la base du plan. */
+    /** Poids du profil remis à jour d'après les pesées. */
+    async _saveProfileWeight(weightKg: number): Promise<boolean> {
+      try {
+        const { storage } = await getDeps();
+        const profile = await storage.get<Record<string, unknown>>(STORAGE_KEYS.USER_PROFILE);
+        if (!profile) return false;
+        const updatedAt = new Date().toISOString();
+        await storage.set(STORAGE_KEYS.USER_PROFILE, {
+          ...profile,
+          weightKg,
+          weightAt: this.today,
+          updatedAt,
+        });
+        return true;
+      } catch (err) {
+        notifyWriteFailed('ton nouvel objectif', err);
+        return false;
+      }
+    },
+
+    /** « Passer à … kcal » : poids du profil corrigé, ou maintenance mesurée retenue. */
     async applyStall(): Promise<void> {
       const s = this.stall;
-      if (s?.kind !== 'adjust') return;
-      const ok = await this._saveCalibration(
-        { calibratedKcal: s.maintenanceKcal, calibratedAt: this.today, stallDismissedAt: null },
-        'ton nouvel objectif',
-      );
+      if (!s || !('newTargetKcal' in s)) return;
+      const ok =
+        s.kind === 'weight'
+          ? await this._saveProfileWeight(s.weightKg)
+          : await this._saveCalibration(
+              {
+                calibratedKcal: s.maintenanceKcal,
+                calibratedAt: this.today,
+                stallDismissedAt: null,
+              },
+              'ton nouvel objectif',
+            );
       if (!ok) return;
       await (Alpine.store('nutrition') as NutritionStoreShape).recalculatePlan();
-      this.stall = null;
+      await this.loadStall();
       hapticSuccess();
       const kcal = (Alpine.store('nutrition') as NutritionStoreShape).plan?.macros?.kcal;
       notify(
@@ -1494,7 +1542,7 @@ export function nutrition() {
     /** « Plus tard » : la carte revient dans 7 jours si rien ne change. */
     async dismissStall(): Promise<void> {
       if (await this._saveCalibration({ stallDismissedAt: this.today }, 'ton choix'))
-        this.stall = null;
+        this.week = null;
     },
 
     /** Revient à l'objectif calculé par formule (profil). */

@@ -100,28 +100,6 @@
     </div>
   </div>
 
-  <!-- ── Stagnation du poids : nouvel objectif calculé sur les données réelles ── -->
-  <section
-    x-show="isToday && stall"
-    class="k-card mb-4"
-    aria-labelledby="nutrition-stall-title"
-    data-nutrition-stall
-    style="display: none"
-  >
-    <h2 id="nutrition-stall-title" class="k-card-title" x-text="stallTitle()"></h2>
-    <p class="mt-1 text-sm text-white leading-snug text-pretty" x-text="stallText()"></p>
-    <div class="mt-3 grid gap-2" :class="stallCanApply() ? 'grid-cols-2' : 'grid-cols-1'">
-      <button
-        x-show="stallCanApply()"
-        type="button"
-        class="k-btn-primary px-2 text-sm"
-        @click="applyStall()"
-        x-text="stallApplyLabel()"
-      ></button>
-      <button type="button" class="k-btn-2 px-2 text-sm" @click="dismissStall()">Plus tard</button>
-    </div>
-  </section>
-
   <!-- ── Résumé du jour : anneaux concentriques (calories + macros) ──────── -->
   <section x-show="$store.nutrition.plan" class="k-hero k-enter mb-8">
     <div class="flex items-center gap-5">
@@ -247,6 +225,45 @@
     <button type="button" @click="openAdd('')" class="k-btn-primary mt-5" data-nutrition-quick-add>
       + Ajouter un repas
     </button>
+  </section>
+
+  <!-- ── Point de la semaine : résumé des 7 derniers jours et une correction ── -->
+  <section
+    x-show="isToday && week"
+    class="k-card mb-8"
+    aria-labelledby="nutrition-stall-title"
+    data-nutrition-stall
+    style="display: none"
+  >
+    <h2 id="nutrition-stall-title" class="k-card-title" x-text="stallTitle()"></h2>
+    <p class="mt-1 text-sm text-white leading-snug text-pretty" x-text="stallText()"></p>
+    <dl x-show="weekRows().length > 0" class="mt-4 space-y-2" data-nutrition-week>
+      <template x-for="r in weekRows()" :key="r.label">
+        <div class="flex items-baseline justify-between gap-3">
+          <dt class="text-sm text-gray-400" x-text="r.label"></dt>
+          <dd class="text-right">
+            <p class="text-sm font-semibold text-white tabular-nums" x-text="r.value"></p>
+            <p class="text-xs text-gray-500 tabular-nums" x-text="r.note"></p>
+            <a x-show="r.weigh" href="/bodyweight" class="k-link text-sm">Me peser</a>
+          </dd>
+        </div>
+      </template>
+    </dl>
+    <div class="mt-3 grid gap-2" :class="stallCanApply() ? 'grid-cols-2' : 'grid-cols-1'">
+      <button
+        x-show="stallCanApply()"
+        type="button"
+        class="k-btn-primary px-2 text-sm"
+        @click="applyStall()"
+        x-text="stallApplyLabel()"
+      ></button>
+      <button
+        type="button"
+        class="k-btn-2 px-2 text-sm"
+        @click="dismissStall()"
+        x-text="stallCloseLabel()"
+      ></button>
+    </div>
   </section>
 
   <!-- ── Journal du jour : un bloc par repas (protéines du repas en violet) ── -->

@@ -191,9 +191,9 @@ export function buildNutritionPlan(
   target = Math.max(target, proteinG * 4 + carbsG * 4 + fatG * 9);
 
   if (m.goal === 'lose_fat')
-    notes.push('Cible : −0.5 à 1 % du poids / semaine (préserver la masse).');
+    notes.push('Cible : −0,5 à 1 % du poids / semaine (préserver la masse).');
   if (m.goal === 'gain_muscle')
-    notes.push('Cible : +0.25–0.5 kg / semaine novice, +0.1 kg intermédiaire.');
+    notes.push('Cible : +0,25 à 0,5 % du poids / semaine (au-delà, surtout du gras).');
   if (proteinG / m.weightKg >= 2) notes.push('Protéines élevées : 4–5 prises de 30–40 g / repas.');
 
   const delta = target - tdee;

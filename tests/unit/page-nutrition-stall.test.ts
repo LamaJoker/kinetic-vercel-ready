@@ -196,8 +196,56 @@ describe('jours « impossibles à noter »', () => {
     );
     const again = nutrition();
     await again.init();
-    expect(again.stall?.avgKcal).toBe(before);
+    expect(again.stall).toMatchObject({ avgKcal: before });
     const fixed = again.stall!.kind === 'adjust' ? again.stall!.maintenanceKcal : 0;
     expect(Math.abs(fixed - before)).toBeLessThanOrEqual(50);
+  });
+});
+
+describe('point de la semaine (v10.2.0)', () => {
+  it('poids du profil dépassé : « Passer à … » corrige le profil et le plan, une seule fois', async () => {
+    seed(1700, -0.6);
+    stored.set(STORAGE_KEYS.USER_PROFILE, { ...PROFILE, weightKg: 92, createdAt: '2026-05-01' });
+    const p = nutrition();
+    await p.init();
+    expect(store.plan!.macros.kcal).toBe(
+      buildNutritionPlan(toUserMeasurements({ ...PROFILE, weightKg: 92 })!).targetKcal,
+    );
+    expect(p.stallTitle()).toBe('Ton poids a changé');
+    const announced = p.stallApplyLabel().replace(/\D/g, '');
+    await p.applyStall();
+    const profile = stored.get(STORAGE_KEYS.USER_PROFILE) as Record<string, unknown>;
+    expect(profile.weightKg).toBeCloseTo(70.4, 0);
+    expect(profile).toMatchObject({ weightAt: TODAY, goal: 'lose_fat', createdAt: '2026-05-01' });
+    expect(String(store.plan!.macros.kcal)).toBe(announced);
+    expect(p.stall?.kind).not.toBe('weight');
+  });
+
+  it('résumé sans correction : trois lignes, « Vu » le range 7 jours', async () => {
+    seed(formulaTarget(), -0.5);
+    const p = nutrition();
+    await p.init();
+    expect(p.stallTitle()).toBe('Ta semaine');
+    expect(p.weekRows().map((r) => r.label)).toEqual(['Calories', 'Protéines', 'Poids']);
+    expect(p.stallCanApply()).toBe(false);
+    expect(p.stallCloseLabel()).toBe('Vu');
+    await p.dismissStall();
+    expect(p.week).toBeNull();
+    const again = nutrition();
+    await again.init();
+    expect(again.week).toBeNull();
+  });
+
+  it('écriture du profil impossible : objectif inchangé et message', async () => {
+    seed(1700, -0.6);
+    stored.set(STORAGE_KEYS.USER_PROFILE, { ...PROFILE, weightKg: 92 });
+    const p = nutrition();
+    await p.init();
+    const before = store.plan!.macros.kcal;
+    storage.set.mockRejectedValueOnce(new Error('plein'));
+    await p.applyStall();
+    expect(store.plan!.macros.kcal).toBe(before);
+    expect(p.stall?.kind).toBe('weight');
+    expect(notifySpy).toHaveBeenCalled();
   });
 });

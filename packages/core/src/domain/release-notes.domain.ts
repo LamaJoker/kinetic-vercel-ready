@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '10.2.0',
+    date: '2026-12-23',
+    items: [
+      'Nutrition fait le point chaque semaine : calories, protéines et poids, avec une seule correction à la fois.',
+      'Ton poids a changé ? Kinetic te propose de recalculer ton objectif de calories, qui restait calé sur le poids de départ.',
+      "Ton poids monte ou baisse trop vite ? Après 3 semaines de pesées, un objectif plus juste t'est proposé.",
+    ],
+  },
+  {
     version: '10.1.0',
     date: '2026-12-23',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       'Coach du jour : sur l’accueil, une décision claire (séance normale, allégée ou repos) avec le pourquoi. La séance la suit toute seule, et tu peux toujours garder la version normale.',
       'Ton année en mouvement : ton récapitulatif animé, page par page. Charge la plus lourde, séance préférée, muscle le plus travaillé, records… Ouvre-le depuis l’accueil ou Bilan.',
       'Conseils plus fins : la semaine allégée arrive quand tes charges montrent de la fatigue, et les pistes en cas de blocage tiennent compte de ton nombre de séries par semaine.',
-    ],
-  },
-  {
-    version: '9.99.5',
-    date: '2026-12-22',
-    items: [
-      'Le coach ne se contredit plus : charge proposée et alerte de plateau viennent d’une seule décision, la même dans Séances et Progression.',
-      'Reps en recul deux séances de suite : il propose une séance plus légère, puis le retour à ta charge.',
-      'Même charge devenue plus facile : c’est compté comme un progrès. « Pourquoi ? » dit aussi ce qui ferait changer l’avis.',
     ],
   },
 ];

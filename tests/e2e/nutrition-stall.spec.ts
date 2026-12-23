@@ -7,6 +7,7 @@
  * l'objectif tient après rechargement, « Revenir au calcul standard » le rend.
  */
 import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { clickDemoAndWaitForReload, isIgnorablePageError } from './support/demo';
 
 const BASE = 'http://localhost:3000';
@@ -24,9 +25,8 @@ async function waitForApp(page: Page): Promise<void> {
   await page.waitForTimeout(700);
 }
 
-test('poids stable sous l’objectif : nouvel objectif proposé, appliqué, annulable', async ({
-  page,
-}) => {
+/** Démo chargée, puis profil « perte » à `profileKg`, 28 jours à 1 750 kcal, pesées à 72,7 kg. */
+async function openSeeded(page: Page, profileKg: number): Promise<string[]> {
   const errors: string[] = [];
   page.on('pageerror', (e) => {
     if (!isIgnorablePageError(e.message)) errors.push(e.message);
@@ -45,7 +45,7 @@ test('poids stable sous l’objectif : nouvel objectif proposé, appliqué, annu
   await waitForApp(page);
   await clickDemoAndWaitForReload(page);
   await page.evaluate(
-    () =>
+    (kg) =>
       new Promise<void>((done, fail) => {
         const p = (n: number) => String(n).padStart(2, '0');
         const day = (offset: number) => {
@@ -67,7 +67,9 @@ test('poids stable sous l’objectif : nouvel objectif proposé, appliqué, annu
                 sex: 'male',
                 ageYears: 28,
                 heightCm: 178,
-                weightKg: 72.7,
+                weightKg: kg,
+                // Poids saisi avant les pesées (sinon elles ne le corrigent pas).
+                createdAt: '2026-01-01T08:00:00.000Z',
                 bodyFatPct: null,
                 activity: 'moderate',
                 goal: 'lose_fat',
@@ -102,9 +104,17 @@ test('poids stable sous l’objectif : nouvel objectif proposé, appliqué, annu
           tx.onerror = () => fail(tx.error);
         };
       }),
+    profileKg,
   );
   await page.goto(`${BASE}/nutrition`);
   await waitForApp(page);
+  return errors;
+}
+
+test('poids stable sous l’objectif : nouvel objectif proposé, appliqué, annulable', async ({
+  page,
+}) => {
+  const errors = await openSeeded(page, 72.7);
 
   const card = page.getByRole('region', { name: 'Ton poids ne baisse pas' });
   await expect(card).toBeVisible();
@@ -128,5 +138,31 @@ test('poids stable sous l’objectif : nouvel objectif proposé, appliqué, annu
 
   await page.getByRole('button', { name: 'Revenir au calcul standard' }).click();
   await expect(calibrated).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('poids du profil dépassé : objectif recalculé sur les pesées, gardé (v10.2.0)', async ({
+  page,
+}) => {
+  const errors = await openSeeded(page, 92);
+  const card = page.getByRole('region', { name: 'Ton poids a changé' });
+  await expect(card).toContainText('calculé pour 92 kg, mais tu pèses 72,7 kg');
+  // Résumé de la semaine dans la même carte.
+  const week = card.locator('[data-nutrition-week]');
+  await expect(week.getByText('Calories')).toBeVisible();
+  await expect(week.getByText('Protéines')).toBeVisible();
+  await expect(week.getByText('Poids', { exact: true })).toBeVisible();
+  const axe = await new AxeBuilder({ page })
+    .include('[data-nutrition-stall]')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+
+  await card.getByRole('button', { name: /^Passer à .+ kcal$/ }).click();
+  await expect(card).toBeHidden();
+  await page.reload();
+  await waitForApp(page);
+  await expect(page.locator('[data-nutrition-stall]')).toBeVisible();
+  await expect(card).toBeHidden();
   expect(errors).toEqual([]);
 });

@@ -11,6 +11,8 @@ export interface UserProfile {
   ageYears: number;
   heightCm: number;
   weightKg: number;
+  /** Jour où ce poids a été saisi ou corrigé : une pesée plus ancienne ne le remplace pas. */
+  weightAt?: string;
 
   activity: ActivityLevel;
   goal: UserGoal;

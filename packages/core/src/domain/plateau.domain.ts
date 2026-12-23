@@ -443,6 +443,9 @@ export interface PlateauFacts {
   sleepHours?: number | null | undefined;
   /** Variation du poids de corps (% par semaine). */
   weightPctPerWeek?: number | null | undefined;
+  /** Apports notés sur 14 jours : part de l'objectif calorique, protéines en g/kg. */
+  kcalShare?: number | null | undefined;
+  proteinPerKg?: number | null | undefined;
   /** Muscle principal : séries par semaine, séances par semaine. */
   weeklySets?: number | undefined;
   perWeek?: number | undefined;
@@ -476,6 +479,18 @@ function basicChecks(avgRpe: number | null, f: PlateauFacts): PlateauSuggestion[
       id: 'food',
       title: 'Tu perds du poids : c’est normal de plafonner',
       detail: `Environ −${fmt(Math.round(-w * 10) / 10)} % par semaine. Garder tes charges est déjà une réussite ; assure au moins 1,6 g de protéines par kg de poids.`,
+    });
+  else if ((f.kcalShare ?? 1) < 0.85)
+    out.push({
+      id: 'food',
+      title: 'Mange plus près de ton objectif',
+      detail: `Tu notes environ ${Math.round((f.kcalShare ?? 1) * 100)} % de tes calories prévues. Sans assez d’énergie, les charges plafonnent : vois Nutrition avant de changer l’exercice.`,
+    });
+  else if ((f.proteinPerKg ?? 2) < 1.5)
+    out.push({
+      id: 'food',
+      title: 'Monte tes protéines',
+      detail: `Environ ${fmt(Math.round((f.proteinPerKg ?? 0) * 10) / 10)} g par kg de poids et par jour. Vise au moins 1,6 g avant de changer l’exercice.`,
     });
   if (avgRpe !== null && avgRpe <= 7)
     out.push({

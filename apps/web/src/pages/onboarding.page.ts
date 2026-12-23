@@ -1,6 +1,6 @@
 ﻿import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
-import { STORAGE_KEYS, parseTourState, tourStateAfterOnboarding } from '@kinetic/core';
+import { STORAGE_KEYS, localDay, parseTourState, tourStateAfterOnboarding } from '@kinetic/core';
 import { getDeps } from '../deps';
 import type { ActivityLevel, UserGoal, UserProfile } from '../lib/user/types';
 import { saveUserProfile, loadUserProfile } from '../lib/user/storage';
@@ -169,7 +169,12 @@ export function onboarding() {
         const existing = await loadUserProfile(deps.storage);
         const now = nowIso();
         const next: UserProfile = existing
-          ? { ...draft, createdAt: existing.createdAt, updatedAt: now }
+          ? {
+              ...draft,
+              createdAt: existing.createdAt,
+              updatedAt: now,
+              weightAt: localDay(new Date()),
+            }
           : { ...draft, createdAt: now, updatedAt: now };
         await saveUserProfile(deps.storage, next);
         queueFirstRunTour();

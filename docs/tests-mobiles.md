@@ -60,6 +60,7 @@ Le simulateur n'existe que sur Mac, et GitHub n'en a pas toujours un de libre. R
   ```
 
   `apps/web/package.json` change à chaque version : ne compte que si une dépendance bouge.
+  Une page listée (`src/pages/…`) ne compte que si ses appels natifs changent.
 
 - **Sinon, on publie** après les tests unitaires, les parcours navigateur (Chromium et
   WebKit) et les émulateurs Android. Le test iPhone tourne quand même : lire son résultat
