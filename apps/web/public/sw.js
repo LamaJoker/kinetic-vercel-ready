@@ -29,6 +29,8 @@ const PRECACHE_URLS = [
   '/index.html',
   '/offline.html',
   '/manifest.json',
+  // Consignes d'exécution : la fiche d'un exercice s'ouvre hors ligne, même la première fois.
+  '/exercise-cues.fr.json',
 ];
 
 // ─── Install ────────────────────────────────────────────────

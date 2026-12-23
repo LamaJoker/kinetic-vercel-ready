@@ -22,6 +22,7 @@ import {
   type ExerciseEquipment,
 } from '@kinetic/core';
 import { getDeps } from '../deps';
+import { hasIllustration } from '../lib/exercise-drawings';
 import { notify } from '../lib/notify';
 import { loadCustomExercises, saveCustomExercises } from '../lib/training/storage';
 import type { Exercise, WorkoutSession } from '../lib/training/types';
@@ -47,6 +48,8 @@ export function exercisePicker() {
     /** Éditeur de modèles : la liste reste ouverte pour enchaîner les ajouts. */
     keepOpen: false,
     shown: PAGE,
+    /** Fiche dépliée sous une ligne : voir le geste avant d'ajouter. */
+    guideFor: '',
     groups: [{ key: '', label: 'Tous' }, ...PICK_GROUPS.map(({ key, label }) => ({ key, label }))],
     muscles: MUSCLE_OPTIONS,
     equipments: EQUIPMENT_OPTIONS,
@@ -82,10 +85,13 @@ export function exercisePicker() {
         recent: this._recent,
       });
     },
-    get rows(): Array<{ id: string; name: string; meta: string }> {
-      return this.matches
-        .slice(0, this.shown)
-        .map((e) => ({ id: e.id, name: e.name, meta: exerciseMeta(e) }));
+    get rows(): Array<{ id: string; name: string; meta: string; guide: boolean }> {
+      return this.matches.slice(0, this.shown).map((e) => ({
+        id: e.id,
+        name: e.name,
+        meta: exerciseMeta(e),
+        guide: hasIllustration(e.id),
+      }));
     },
     get hasMore(): boolean {
       return this.matches.length > this.shown;
@@ -112,13 +118,21 @@ export function exercisePicker() {
       this.query = '';
       this.group = '';
       this.shown = PAGE;
+      this.guideFor = '';
       this.error = '';
       this.open = this.keepOpen;
     },
     typed(): void {
       this.open = true;
       this.creating = false;
+      this.guideFor = '';
       this.shown = PAGE;
+    },
+    isGuide(id: string): boolean {
+      return this.guideFor === id;
+    },
+    toggleGuide(id: string): void {
+      this.guideFor = this.guideFor === id ? '' : id;
     },
     more(): void {
       this.shown += PAGE;

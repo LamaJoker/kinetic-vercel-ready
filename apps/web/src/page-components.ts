@@ -23,9 +23,11 @@ const helpTip = (): Promise<ComponentMap> =>
 const bodyFatCard = (): Promise<ComponentMap> =>
   import('./components/body-fat').then((m) => ({ bodyFatCard: m.bodyFatCard }));
 
-/** Choix d'un exercice (Séances, éditeur de modèles). */
+/** Choix d'un exercice et sa fiche (Séances, éditeur de modèles). */
 const exercisePicker = (): Promise<ComponentMap> =>
-  import('./components/exercise-picker').then((m) => ({ exercisePicker: m.exercisePicker }));
+  Promise.all([import('./components/exercise-picker'), import('./components/exercise-guide')]).then(
+    ([p, g]) => ({ exercisePicker: p.exercisePicker, exerciseGuide: g.exerciseGuide }),
+  );
 
 export const PAGE_COMPONENTS: Record<string, () => Promise<ComponentMap>> = {
   './pages/dashboard.html': () =>

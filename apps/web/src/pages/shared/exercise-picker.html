@@ -23,22 +23,62 @@
       ></button>
     </template>
   </div>
-  <div class="-mx-1 mt-2 max-h-80 overflow-y-auto px-1" data-testid="exercise-results">
+  <div
+    class="-mx-1 mt-2 max-h-80 overflow-y-auto px-1"
+    :style="guideFor ? 'max-height:28rem' : ''"
+    data-exercise-results
+    data-testid="exercise-results"
+  >
     <template x-for="ex in rows" :key="ex.id">
-      <button
-        type="button"
-        class="flex w-full items-center justify-between gap-3 rounded-xl px-2 py-2.5 text-left active:bg-kinetic-raised"
-        :data-exercise="ex.id"
-        data-k-menu
-        @k-menu="menu($event.detail, ex.id)"
-        @click="pick(ex.id)"
-      >
-        <span class="min-w-0">
-          <span class="block text-white" x-text="ex.name"></span>
-          <span class="block text-xs text-gray-500" x-text="ex.meta"></span>
-        </span>
-        <span class="text-xl leading-none text-kinetic-neon" aria-hidden="true">+</span>
-      </button>
+      <div>
+        <div class="flex items-center gap-1">
+          <button
+            type="button"
+            class="flex min-w-0 flex-1 items-center justify-between gap-3 rounded-xl px-2 py-2.5 text-left active:bg-kinetic-raised"
+            :data-exercise="ex.id"
+            data-k-menu
+            @k-menu="menu($event.detail, ex.id)"
+            @click="pick(ex.id)"
+          >
+            <span class="min-w-0">
+              <span class="block text-white" x-text="ex.name"></span>
+              <span class="block text-xs text-gray-500" x-text="ex.meta"></span>
+            </span>
+            <span class="text-xl leading-none text-kinetic-neon" aria-hidden="true">+</span>
+          </button>
+          <button
+            type="button"
+            x-show="ex.guide"
+            class="k-icon-btn flex-shrink-0"
+            :class="isGuide(ex.id) ? 'k-on' : ''"
+            :aria-expanded="isGuide(ex.id) ? 'true' : 'false'"
+            :aria-label="'Voir le geste : ' + ex.name"
+            @click="toggleGuide(ex.id)"
+          >
+            <svg
+              class="h-[18px] w-[18px]"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 11v5M12 8v.01" />
+            </svg>
+          </button>
+        </div>
+        <template x-if="isGuide(ex.id)">
+          <div
+            class="mb-2 mt-1 rounded-xl bg-kinetic-elevated p-4"
+            x-data="exerciseGuide"
+            x-effect="show(ex.id, ex.name)"
+          >
+            <!-- @include exercise-guide.html -->
+          </div>
+        </template>
+      </div>
     </template>
     <button type="button" class="k-link min-h-[44px]" x-show="hasMore" @click="more()">
       Voir plus

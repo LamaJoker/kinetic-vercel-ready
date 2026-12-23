@@ -1,3 +1,5 @@
+import { bothSidesId } from '@kinetic/core';
+
 /**
  * Identifiant d'exercice du catalogue → nom du schéma. Tout le catalogue est couvert. Deux
  * exercices ne partagent un schéma que si la silhouette est la même (prise, tempo, pause).
@@ -257,3 +259,16 @@ export const EXERCISE_ILLUSTRATIONS: Readonly<Record<string, string>> = {
   clean_jerk: 'push-press',
   wallball: 'wall-ball',
 };
+
+/** Nom du schéma d'un exercice, ou null s'il n'en a pas. */
+export function illustrationName(exerciseId: string | null | undefined): string | null {
+  if (!exerciseId) return null;
+  const id = bothSidesId(exerciseId);
+  return Object.prototype.hasOwnProperty.call(EXERCISE_ILLUSTRATIONS, id)
+    ? EXERCISE_ILLUSTRATIONS[id]!
+    : null;
+}
+
+export function hasIllustration(exerciseId: string | null | undefined): boolean {
+  return illustrationName(exerciseId) !== null;
+}

@@ -9,8 +9,9 @@ import {
   generateWorkout,
   encodeWorkout,
   buildShareUrl,
+  recentExerciseIds,
+  replaceExercise,
   suggestSubstitutions,
-  getExerciseCues,
   workSetsOf,
   isOneSided,
   otherSidesId,
@@ -22,7 +23,6 @@ import {
   type LastPerformance,
   type WorkoutFocus,
   type SubstitutionResult,
-  type ExerciseCues,
   normalizeGoals,
   type PlateauDismissals,
   type StrengthGoal,
@@ -77,7 +77,7 @@ import { cancelRestAlert } from '../lib/training/rest-alert';
 import { hapticMedium, hapticSuccess } from '../lib/haptics';
 import { prefersReducedMotion } from '../lib/nav-motion';
 import { sessionShareSheet } from '../lib/session-share-sheet';
-import { exerciseIllustrations } from '../lib/exercise-illustrations';
+import { hasIllustration } from '../lib/exercise-drawings';
 import {
   type ActiveSessionSnapshot,
   type ActiveSessionWriter,
@@ -168,8 +168,6 @@ export function seances() {
   return {
     // « Partager en image » (fin de séance, historique) : lib/session-share-sheet.ts
     ...sessionShareSheet(),
-    // Schémas d'exercices (consignes, choix d'exercice) : lib/exercise-illustrations.ts
-    ...exerciseIllustrations(),
     // Méthodes par thème (./seances/*.ts) ; l'état reste ci-dessous.
     ...coachAdaptSlice(),
     ...contextMenuSlice(),
@@ -318,9 +316,9 @@ export function seances() {
       this.cuesFor = this.cuesFor === exerciseId ? null : exerciseId;
     },
 
-    /** Consignes de forme d'un exercice (null si non documenté). */
-    cues(exerciseId: string): ExerciseCues | null {
-      return getExerciseCues(exerciseId);
+    /** Fiche « Comment exécuter » (components/exercise-guide) : tout le catalogue en a une. */
+    hasGuide(exerciseId: string): boolean {
+      return hasIllustration(exerciseId);
     },
 
     // ─── Substitution ────────────────────────────────────────
@@ -335,26 +333,16 @@ export function seances() {
       }
       const target = this.exercises.find((e) => e.id === exerciseId);
       if (!target) return;
-      const candidates = this.exercises.map((ex) => ({
-        id: ex.id,
-        name: ex.name,
-        muscles: ex.muscles,
-        equipment: ex.equipment ? [ex.equipment] : [],
-      }));
       this.substitutionResults = suggestSubstitutions({
-        target: {
-          id: target.id,
-          name: target.name,
-          muscles: target.muscles,
-          equipment: target.equipment ? [target.equipment] : [],
-        },
-        candidates,
-        limit: 3,
+        target,
+        candidates: this.exercises,
+        exclude: this.currentEntries.map((e) => e.exerciseId),
+        done: recentExerciseIds(this.sessions),
       });
       this.substitutionFor = exerciseId;
     },
 
-    /** Remplace un exo dans la séance courante en gardant les sets déjà faits. */
+    /** Remplace un exercice ; ses séries déjà faites restent sur lui (replaceExercise). */
     applySubstitution(oldExerciseId: string, newExerciseId: string): void {
       if (!this.currentSession) return;
       const replacement = this.exercises.find((e) => e.id === newExerciseId);
@@ -367,11 +355,9 @@ export function seances() {
       }
       this.currentSession = {
         ...this.currentSession,
-        entries: this.currentSession.entries.map((e) =>
-          e.exerciseId === oldExerciseId ? { ...e, exerciseId: newExerciseId } : e,
-        ),
+        entries: replaceExercise(this.currentSession.entries, oldExerciseId, newExerciseId),
       };
-      if (this.activeExerciseId === oldExerciseId) this.setActiveEntry(newExerciseId);
+      this.setActiveEntry(newExerciseId);
       this.substitutionFor = null;
       this.substitutionResults = [];
       notify('success', `Remplacé par "${replacement.name}".`);

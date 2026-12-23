@@ -936,10 +936,9 @@ export function progression() {
       if (sg.id !== 'variant') return sg.detail;
       const target = this.exercises.find((e) => e.id === p.exerciseId);
       if (!target) return sg.detail;
-      const toLike = (e: Exercise) => ({ ...e, equipment: [e.equipment] });
       const alts = suggestSubstitutions({
-        target: toLike(target),
-        candidates: this.exercises.filter((e) => !e.hidden).map(toLike),
+        target,
+        candidates: this.exercises,
         limit: 2,
       });
       return alts.length

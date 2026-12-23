@@ -1,0 +1,2236 @@
+{
+  "sq": {
+    "execution": [
+      "Barre sur le haut du dos (trapèzes), pieds largeur épaules, pointes légèrement ouvertes.",
+      "Inspire, gaine, descends en poussant les hanches en arrière et les genoux vers l’extérieur.",
+      "Descends au moins jusqu’à la parallèle (hanches sous les genoux si mobilité).",
+      "Remonte en poussant le sol, sans avancer les genoux avant les hanches."
+    ],
+    "mistakes": [
+      "Talons qui décollent",
+      "Dos qui s’arrondit en bas",
+      "Genoux qui rentrent vers l’intérieur"
+    ],
+    "tips": ["Garde tout le pied au sol", "Regard neutre, pas vers le plafond"]
+  },
+  "fsq": {
+    "execution": [
+      "Barre sur l’avant des épaules, coudes hauts, prise clavicule.",
+      "Buste le plus vertical possible, descends entre les jambes.",
+      "Remonte en gardant les coudes hauts pour ne pas basculer en avant."
+    ],
+    "mistakes": ["Coudes qui tombent", "Buste qui penche en avant"],
+    "tips": ["Mobilité poignets/épaules requise — sinon prise croisée"]
+  },
+  "box_sq": {
+    "execution": [
+      "Place une box ou un banc derrière toi, à hauteur de parallèle ou juste au-dessus.",
+      "Recule les hanches et assieds-toi doucement, sans relâcher le gainage.",
+      "Marque un court arrêt, puis pousse dans le sol pour te relever."
+    ],
+    "mistakes": [
+      "Se laisser tomber sur la box",
+      "Basculer le buste d’avant en arrière pour repartir"
+    ],
+    "tips": ["Tibias proches de la verticale : c’est ce qui charge les fessiers"]
+  },
+  "pause_sq": {
+    "execution": [
+      "Descends comme pour un squat normal, en contrôlant.",
+      "Reste immobile 2 à 3 secondes en bas, gainé, sans te reposer.",
+      "Remonte franchement, sans prendre d’élan."
+    ],
+    "mistakes": [
+      "Relâcher le dos ou le ventre pendant la pause",
+      "Raccourcir la pause quand la série devient dure"
+    ],
+    "tips": ["Prends 10 à 20 % de moins que sur ton squat habituel"]
+  },
+  "zercher": {
+    "execution": [
+      "Cale la barre dans le pli des coudes, poings fermés et proches du menton.",
+      "Garde le buste haut et descends entre les jambes.",
+      "Remonte en serrant la barre contre toi."
+    ],
+    "mistakes": ["Laisser la barre s’éloigner du corps", "Arrondir le haut du dos"],
+    "tips": ["Une serviette ou un manchon sur la barre soulage les coudes"]
+  },
+  "bp": {
+    "execution": [
+      "Allongé, omoplates serrées et basses, léger arch lombaire, pieds ancrés au sol.",
+      "Descends la barre vers le bas des pectoraux, coudes ~45-75° du buste.",
+      "Touche la poitrine sans rebond, puis pousse en ligne légèrement diagonale."
+    ],
+    "mistakes": ["Coudes trop écartés (90°)", "Fesses qui décollent", "Rebond sur la poitrine"],
+    "tips": ["Garde les omoplates serrées tout le set", "Poignets droits au-dessus des coudes"]
+  },
+  "ibp": {
+    "execution": [
+      "Banc incliné 30-45°, mêmes réglages que le développé plat.",
+      "Descends vers le haut des pectoraux / clavicule.",
+      "Pousse sans laisser les coudes filer trop bas."
+    ],
+    "mistakes": [
+      "Inclinaison trop forte (devient un OHP)",
+      "Barre qui descend trop bas sur le cou"
+    ],
+    "tips": ["30-45° cible le haut des pectoraux"]
+  },
+  "declinebp": {
+    "execution": [
+      "Cale les pieds sous les boudins, omoplates serrées sur le banc.",
+      "Descends la barre vers le bas des pectoraux.",
+      "Pousse à la verticale jusqu’à tendre les bras."
+    ],
+    "mistakes": [
+      "Descendre la barre vers le cou",
+      "Sortir la barre du support sans aide quand elle est lourde"
+    ],
+    "tips": ["Une légère pente suffit : 15 à 30°"]
+  },
+  "floor_press": {
+    "execution": [
+      "Allongé au sol, jambes pliées ou tendues, barre au-dessus de la poitrine.",
+      "Descends jusqu’à ce que l’arrière des bras touche doucement le sol.",
+      "Marque un court arrêt, puis pousse."
+    ],
+    "mistakes": ["Laisser les coudes heurter le sol", "Écarter les coudes à 90°"],
+    "tips": [
+      "Pratique pour travailler la fin de la poussée quand le bas du mouvement gêne l’épaule"
+    ]
+  },
+  "cgbp": {
+    "execution": [
+      "Prise largeur épaules (pas plus serré), coudes près du corps.",
+      "Descends vers le bas du sternum, avant-bras verticaux.",
+      "Pousse en gardant les coudes rentrés (focus triceps)."
+    ],
+    "mistakes": ["Prise trop serrée (stress poignets)", "Coudes qui s’écartent"],
+    "tips": ["Excellent accessoire pour le verrouillage du développé couché"]
+  },
+  "jm_press": {
+    "execution": [
+      "Allongé, prise largeur d’épaules, barre au-dessus du haut de la poitrine.",
+      "Plie les coudes en laissant la barre descendre vers le menton, coudes vers l’avant.",
+      "Arrête-toi quand les avant-bras touchent les biceps, puis tends les bras."
+    ],
+    "mistakes": [
+      "En faire un développé couché classique",
+      "Charger lourd avant de maîtriser le trajet"
+    ],
+    "tips": ["Commence léger : c’est un mouvement de triceps, pas de pectoraux"]
+  },
+  "skull": {
+    "execution": [
+      "Allongé, barre/haltères au-dessus du front, coudes pointés vers le haut.",
+      "Fléchis les coudes pour descendre vers le front sans bouger les épaules.",
+      "Étends les coudes en gardant les bras fixes."
+    ],
+    "mistakes": ["Coudes qui s’écartent", "Bouger les épaules (devient un pull-over)"],
+    "tips": ["Garde les coudes pointés vers le plafond"]
+  },
+  "dl": {
+    "execution": [
+      "Barre au-dessus du milieu du pied, tibias proches de la barre.",
+      "Hanches plus hautes que les genoux, dos plat, gaine fort.",
+      "Pousse le sol et tire la barre le long des jambes, hanches et épaules montent ensemble.",
+      "Verrouille hanches et genoux en haut sans hyperextension lombaire."
+    ],
+    "mistakes": ["Dos rond", "Barre qui s’éloigne des jambes", "Hanches qui montent trop vite"],
+    "tips": ["Engage les dorsaux (« protéger les aisselles »)", "La barre reste collée aux jambes"]
+  },
+  "rdl": {
+    "execution": [
+      "Départ debout, légère flexion des genoux fixe.",
+      "Pousse les hanches loin en arrière, barre glissant sur les cuisses.",
+      "Descends jusqu’à l’étirement des ischios (dos plat), puis reviens par les hanches."
+    ],
+    "mistakes": [
+      "Plier les genoux comme un squat",
+      "Dos qui s’arrondit",
+      "Descendre trop bas en perdant le dos"
+    ],
+    "tips": ["Sens l’étirement des ischios, pas du bas du dos"]
+  },
+  "sumo": {
+    "execution": [
+      "Pieds larges, pointes ouvertes, mains à l’intérieur des jambes.",
+      "Hanches basses, buste plus vertical que le conventionnel.",
+      "Pousse le sol en écartant les genoux, barre collée aux jambes."
+    ],
+    "mistakes": ["Hanches qui montent avant la barre", "Genoux qui rentrent"],
+    "tips": ["Ouvre activement les genoux vers les pointes de pieds"]
+  },
+  "rack_pull": {
+    "execution": [
+      "Pose la barre sur des supports, juste sous ou au-dessus des genoux.",
+      "Dos plat, bras tendus, gaine puis pousse dans le sol.",
+      "Termine debout, fessiers serrés, puis repose la barre en contrôlant."
+    ],
+    "mistakes": ["Se pencher en arrière en haut", "Laisser rebondir la barre sur les supports"],
+    "tips": ["Garde la barre collée aux cuisses"]
+  },
+  "goodmorning": {
+    "execution": [
+      "Barre sur le haut du dos comme au squat, genoux à peine pliés.",
+      "Recule les hanches et penche le buste, dos plat.",
+      "Quand l’arrière des cuisses tire, ramène les hanches vers l’avant."
+    ],
+    "mistakes": ["Arrondir le dos", "Plier les genoux au lieu de reculer les hanches"],
+    "tips": ["Commence avec la barre seule"]
+  },
+  "ohp": {
+    "execution": [
+      "Barre sur le haut des pectoraux, prise un peu plus large que les épaules, gaine + fessiers serrés.",
+      "Pousse à la verticale en reculant légèrement la tête pour laisser passer la barre.",
+      "Verrouille en haut, barre au-dessus du milieu du pied, tête « à travers » la fenêtre des bras."
+    ],
+    "mistakes": ["Cambrure lombaire excessive", "Pousser la barre vers l’avant"],
+    "tips": ["Serre fessiers et abdos pour protéger le bas du dos"]
+  },
+  "pushpress": {
+    "execution": [
+      "Comme l’OHP mais avec une légère flexion des jambes (dip) puis extension explosive.",
+      "Utilise l’élan des jambes pour lancer la barre, finis bras tendus."
+    ],
+    "mistakes": ["Dip trop profond (devient un squat)", "Buste qui penche en avant pendant le dip"],
+    "tips": ["Le dip est court et vertical"]
+  },
+  "snatch": {
+    "execution": [
+      "Prise large, dos plat, épaules au-dessus de la barre.",
+      "Pousse avec les jambes, puis étends hanches et genoux d’un coup sec.",
+      "Passe sous la barre et reçois-la bras tendus au-dessus de la tête."
+    ],
+    "mistakes": ["Tirer avec les bras trop tôt", "Laisser la barre s’éloigner du corps"],
+    "tips": ["Apprends-le par étapes, avec une barre légère et si possible un coach"]
+  },
+  "powerclean": {
+    "execution": [
+      "Prise largeur d’épaules, dos plat, barre contre les tibias.",
+      "Accélère quand la barre passe les genoux et étends les hanches.",
+      "Reçois la barre sur les épaules, coudes hauts, genoux légèrement pliés."
+    ],
+    "mistakes": ["Arracher la barre du sol", "Garder les coudes bas à la réception"],
+    "tips": ["La vitesse compte plus que la charge"]
+  },
+  "row": {
+    "execution": [
+      "Buste penché ~45°, dos plat, barre pendue bras tendus.",
+      "Tire la barre vers le bas-ventre / nombril en serrant les omoplates.",
+      "Contrôle la descente sans relâcher le gainage."
+    ],
+    "mistakes": [
+      "Buste qui se relève à chaque rep (triche)",
+      "Tirer vers la poitrine",
+      "Dos arrondi"
+    ],
+    "tips": ["Mène le mouvement avec les coudes, pas les mains"]
+  },
+  "pendlay": {
+    "execution": [
+      "Buste quasi parallèle au sol, barre repose au sol entre chaque rep.",
+      "Tire explosif vers le bas des pectoraux, repose en contrôle."
+    ],
+    "mistakes": ["Buste qui se relève", "Enchaîner sans poser la barre"],
+    "tips": ["Chaque rep repart du sol, dos plat"]
+  },
+  "tbrow": {
+    "execution": [
+      "Buste penché, dos plat, poignée tenue bras tendus.",
+      "Tire vers le ventre en serrant les omoplates.",
+      "Redescends en laissant le dos s’étirer, sans arrondir."
+    ],
+    "mistakes": ["Se redresser à chaque répétition", "Tirer avec les bras seulement"],
+    "tips": ["Des disques plus petits donnent plus d’amplitude"]
+  },
+  "hipthrust": {
+    "execution": [
+      "Haut du dos calé sur un banc, barre sur le pli des hanches (avec coussin).",
+      "Pieds à plat, tibias verticaux en haut du mouvement.",
+      "Pousse les hanches vers le plafond, verrouille fessiers, menton rentré."
+    ],
+    "mistakes": [
+      "Hyperextension lombaire en haut",
+      "Talons qui décollent",
+      "Amplitude trop courte"
+    ],
+    "tips": ["Cherche la contraction des fessiers, pas du bas du dos"]
+  },
+  "dbbp": {
+    "execution": [
+      "Un haltère dans chaque main, omoplates serrées, pieds ancrés.",
+      "Descends jusqu’à l’étirement des pectoraux, coudes ~45°.",
+      "Pousse en rapprochant légèrement les haltères en haut."
+    ],
+    "mistakes": ["Descente non contrôlée", "Coudes trop écartés"],
+    "tips": ["Amplitude supérieure à la barre — profites-en"]
+  },
+  "dbibp": {
+    "execution": [
+      "Banc à 30°, haltères au-dessus du haut de la poitrine.",
+      "Descends les haltères de chaque côté, coudes sous les poignets.",
+      "Pousse en les rapprochant légèrement, sans les cogner."
+    ],
+    "mistakes": ["Banc trop incliné : l’épaule prend le dessus", "Décoller les fesses"],
+    "tips": ["Garde les omoplates serrées contre le banc"]
+  },
+  "db_fly": {
+    "execution": [
+      "Allongé, bras au-dessus de la poitrine, coudes un peu fléchis.",
+      "Ouvre les bras en arc de cercle jusqu’à sentir l’étirement.",
+      "Referme en serrant les pectoraux, sans changer l’angle des coudes."
+    ],
+    "mistakes": ["Tendre les bras en bas", "Descendre trop bas ou trop vite"],
+    "tips": ["Prends nettement plus léger qu’au développé"]
+  },
+  "db_ohp": {
+    "execution": [
+      "Assis ou debout, haltères au niveau des épaules, paumes vers l’avant.",
+      "Pousse à la verticale sans verrouiller brutalement.",
+      "Descends en contrôle au niveau des oreilles."
+    ],
+    "mistakes": ["Cambrer le bas du dos", "Cogner les haltères en haut"],
+    "tips": ["Assis avec dossier pour isoler les épaules"]
+  },
+  "arnold": {
+    "execution": [
+      "Départ paumes vers soi devant le visage.",
+      "Pousse en tournant les paumes vers l’avant jusqu’en haut.",
+      "Inverse la rotation à la descente."
+    ],
+    "mistakes": ["Rotation trop rapide", "Charge trop lourde qui casse la technique"],
+    "tips": ["La rotation recrute davantage le deltoïde antérieur"]
+  },
+  "latraise": {
+    "execution": [
+      "Haltères le long du corps, légère flexion des coudes fixe.",
+      "Lève sur les côtés jusqu’à hauteur d’épaules, petits doigts légèrement plus hauts.",
+      "Descends en contrôle."
+    ],
+    "mistakes": ["Charge trop lourde + élan", "Monter au-dessus des épaules (trapèzes)"],
+    "tips": ["Léger, propre, sans à-coups — c’est un isolation"]
+  },
+  "rearraise": {
+    "execution": [
+      "Buste penché en avant, haltères pendus.",
+      "Écarte les bras sur les côtés en serrant les omoplates.",
+      "Contrôle la descente."
+    ],
+    "mistakes": ["Tirer vers le haut (devient un rowing)", "Buste qui se relève"],
+    "tips": ["Cible le deltoïde postérieur — reste léger"]
+  },
+  "frontraise": {
+    "execution": [
+      "Debout, haltères devant les cuisses, ventre gainé.",
+      "Lève les bras devant toi jusqu’à hauteur d’épaules.",
+      "Redescends lentement."
+    ],
+    "mistakes": ["Balancer le buste", "Monter au-dessus des épaules avec les trapèzes"],
+    "tips": ["Les développés travaillent déjà l’avant de l’épaule : peu de séries suffisent"]
+  },
+  "db_ext_rot": {
+    "execution": [
+      "Coude plié à 90°, bras soutenu ou collé au corps.",
+      "Tourne l’avant-bras vers l’extérieur sans bouger le coude.",
+      "Reviens lentement."
+    ],
+    "mistakes": ["Charger lourd", "Décoller le coude ou tourner le buste"],
+    "tips": ["Travaille léger, en séries longues et propres"]
+  },
+  "curl": {
+    "execution": [
+      "Debout, coudes près du corps, haltères en supination.",
+      "Fléchis les coudes sans balancer le buste.",
+      "Contrôle la descente jusqu’à l’extension complète."
+    ],
+    "mistakes": ["Balancer le dos pour tricher", "Coudes qui partent en avant"],
+    "tips": ["Garde les coudes fixes — seul l’avant-bras bouge"]
+  },
+  "hammercurl": {
+    "execution": [
+      "Prise neutre (paumes face à face), coudes près du corps.",
+      "Fléchis sans rotation, contrôle la descente."
+    ],
+    "mistakes": ["Balancer", "Amplitude partielle"],
+    "tips": ["Cible le brachial et l’avant-bras"]
+  },
+  "inclinecurl": {
+    "execution": [
+      "Banc à 45-60°, bras qui pendent derrière le buste.",
+      "Monte les haltères sans avancer les coudes.",
+      "Redescends jusqu’à l’extension complète."
+    ],
+    "mistakes": ["Avancer les coudes", "Décoller les épaules du banc"],
+    "tips": ["L’étirement du départ impose de prendre plus léger"]
+  },
+  "conccurl": {
+    "execution": [
+      "Assis, l’arrière du bras calé contre l’intérieur de la cuisse.",
+      "Monte l’haltère en serrant le biceps.",
+      "Redescends jusqu’au bras presque tendu."
+    ],
+    "mistakes": ["Tirer avec l’épaule", "Se servir de la jambe comme levier"],
+    "tips": ["Contrôle la descente : 2 à 3 secondes"]
+  },
+  "zottman": {
+    "execution": [
+      "Monte les haltères paumes vers le haut.",
+      "En haut, tourne les poignets paumes vers le bas.",
+      "Redescends lentement dans cette position, puis retourne les poignets."
+    ],
+    "mistakes": ["Tourner les poignets en cours de montée", "Laisser tomber la descente"],
+    "tips": ["La descente travaille les avant-bras : choisis la charge pour elle"]
+  },
+  "rev_curl": {
+    "execution": [
+      "Prise paumes vers le bas, coudes près du corps.",
+      "Monte sans casser les poignets.",
+      "Redescends en freinant."
+    ],
+    "mistakes": ["Plier les poignets vers l’arrière", "Écarter les coudes"],
+    "tips": ["Prends plus léger qu’au curl classique"]
+  },
+  "ohtriext": {
+    "execution": [
+      "Haltère tenu au-dessus de la tête, bras près des oreilles.",
+      "Plie les coudes pour descendre la charge derrière la tête.",
+      "Tends les bras sans bouger les coudes."
+    ],
+    "mistakes": ["Écarter les coudes", "Cambrer le bas du dos"],
+    "tips": ["Assis avec dossier, c’est plus facile de rester stable"]
+  },
+  "kickback": {
+    "execution": [
+      "Buste penché, bras le long du corps, coude plié à 90°.",
+      "Tends le bras vers l’arrière.",
+      "Marque un arrêt bras tendu, puis reviens."
+    ],
+    "mistakes": ["Laisser tomber le coude", "Prendre de l’élan"],
+    "tips": ["Une charge légère et un arrêt en haut suffisent"]
+  },
+  "shrug": {
+    "execution": [
+      "Haltères le long du corps, bras tendus.",
+      "Monte les épaules vers les oreilles.",
+      "Marque un arrêt, puis redescends complètement."
+    ],
+    "mistakes": ["Rouler les épaules", "Plier les coudes"],
+    "tips": ["Une seconde en haut vaut mieux que quelques kilos de plus"]
+  },
+  "sarow": {
+    "execution": [
+      "Une main et un genou sur le banc, dos plat.",
+      "Tire l’haltère vers la hanche, coude près du corps.",
+      "Redescends en laissant l’omoplate s’avancer."
+    ],
+    "mistakes": ["Tourner le buste pour aider", "Tirer vers l’épaule"],
+    "tips": ["Pense à tirer avec le coude, pas avec la main"]
+  },
+  "pullover": {
+    "execution": [
+      "Allongé, haltère tenu à deux mains au-dessus de la poitrine.",
+      "Descends-le derrière la tête, coudes légèrement pliés.",
+      "Ramène-le au-dessus de la poitrine en gardant les côtes basses."
+    ],
+    "mistakes": ["Cambrer le dos en bas", "Plier les coudes au point d’en faire un triceps"],
+    "tips": ["Arrête la descente dès que les côtes se soulèvent"]
+  },
+  "lunges": {
+    "execution": [
+      "Grand pas en avant, descends le genou arrière vers le sol.",
+      "Genou avant aligné au-dessus de la cheville, buste droit.",
+      "Pousse sur le talon avant pour avancer / remonter."
+    ],
+    "mistakes": ["Genou avant qui dépasse loin la pointe de pied", "Buste qui penche"],
+    "tips": ["Pas assez long = stress du genou"]
+  },
+  "rev_lunge": {
+    "execution": [
+      "Debout, fais un grand pas en arrière.",
+      "Descends jusqu’à ce que le genou arrière frôle le sol.",
+      "Pousse sur le talon avant pour revenir."
+    ],
+    "mistakes": ["Pousser surtout avec la jambe arrière", "Laisser le genou avant rentrer"],
+    "tips": ["Plus stable que la fente avant : idéal pour débuter"]
+  },
+  "bss": {
+    "execution": [
+      "Pied arrière surélevé sur un banc, pied avant assez loin devant.",
+      "Descends vertical sur la jambe avant jusqu’à cuisse parallèle.",
+      "Pousse sur le talon avant pour remonter."
+    ],
+    "mistakes": ["Pied avant trop proche (stress genou)", "Pencher exagérément en avant"],
+    "tips": ["Léger penché du buste = plus de fessiers"]
+  },
+  "gobsquat": {
+    "execution": [
+      "Haltère/kettlebell tenu contre la poitrine, coudes pointés vers le bas.",
+      "Squat profond entre les jambes, buste droit.",
+      "Remonte en poussant le sol."
+    ],
+    "mistakes": ["Buste qui s’effondre", "Talons qui décollent"],
+    "tips": ["Idéal pour apprendre le mouvement du squat"]
+  },
+  "stepup": {
+    "execution": [
+      "Pose tout le pied sur le banc.",
+      "Monte en poussant sur cette jambe, sans élan de l’autre.",
+      "Redescends lentement par la même jambe."
+    ],
+    "mistakes": ["Sauter avec la jambe au sol", "Choisir un banc trop haut"],
+    "tips": ["Le genou à 90° au départ est une bonne hauteur"]
+  },
+  "slrdl": {
+    "execution": [
+      "Debout sur une jambe, genou à peine plié.",
+      "Penche le buste pendant que l’autre jambe part en arrière.",
+      "Reviens en serrant le fessier."
+    ],
+    "mistakes": ["Ouvrir le bassin sur le côté", "Arrondir le dos"],
+    "tips": ["Garde une main sur un appui le temps de trouver l’équilibre"]
+  },
+  "farmerswalk": {
+    "execution": [
+      "Prends les charges en pliant les jambes, dos plat.",
+      "Marche à petits pas, épaules basses, buste droit.",
+      "Repose les charges en contrôlant."
+    ],
+    "mistakes": ["Se pencher d’un côté", "Faire de trop grands pas"],
+    "tips": ["Note la distance ou la durée : c’est elle qu’on fait progresser"]
+  },
+  "db_snatch": {
+    "execution": [
+      "Haltère entre les pieds, dos plat.",
+      "Étends les jambes et les hanches d’un coup en gardant l’haltère près du corps.",
+      "Reçois-le bras tendu au-dessus de la tête."
+    ],
+    "mistakes": ["Tirer avec le bras", "Arrondir le dos au départ"],
+    "tips": ["Fais le même nombre de répétitions de chaque côté"]
+  },
+  "lat": {
+    "execution": [
+      "Prise un peu plus large que les épaules, buste légèrement incliné en arrière.",
+      "Tire la barre vers le haut des pectoraux en abaissant les omoplates.",
+      "Contrôle la remontée jusqu’à l’étirement complet des dorsaux."
+    ],
+    "mistakes": ["Tirer derrière la nuque", "Se balancer en arrière pour tricher"],
+    "tips": ["Initie le mouvement en abaissant les épaules"]
+  },
+  "cableRow": {
+    "execution": [
+      "Buste droit, légère flexion des genoux, dos plat.",
+      "Tire la poignée vers le nombril en serrant les omoplates.",
+      "Reviens en contrôle sans arrondir le dos."
+    ],
+    "mistakes": ["Balancer le buste d’avant en arrière", "Arrondir le dos à l’étirement"],
+    "tips": ["Poitrine sortie, épaules basses"]
+  },
+  "strpulldown": {
+    "execution": [
+      "Face à la poulie haute, bras presque tendus, buste un peu penché.",
+      "Amène la barre vers les cuisses sans plier les coudes.",
+      "Remonte en contrôlant jusqu’à sentir l’étirement."
+    ],
+    "mistakes": ["Plier les coudes : ce sont les triceps qui travaillent", "Se balancer"],
+    "tips": ["Pense à écraser la barre vers le bas avec les coudes"]
+  },
+  "facepull": {
+    "execution": [
+      "Corde réglée à hauteur du visage, prise neutre.",
+      "Tire vers le front en écartant les mains, coudes hauts.",
+      "Serre les omoplates et les deltoïdes postérieurs."
+    ],
+    "mistakes": ["Charge trop lourde", "Coudes qui tombent"],
+    "tips": ["Excellent pour la santé des épaules — léger et propre"]
+  },
+  "upright": {
+    "execution": [
+      "Prise un peu plus large que les épaules.",
+      "Tire vers le haut du torse, coudes qui mènent.",
+      "Arrête-toi quand les coudes sont à hauteur d’épaules."
+    ],
+    "mistakes": ["Prise trop serrée", "Monter les coudes au-dessus des épaules"],
+    "tips": ["Si l’épaule pince, préfère les élévations latérales"]
+  },
+  "cableleraise": {
+    "execution": [
+      "De profil à la poulie basse, poignée dans la main opposée.",
+      "Lève le bras sur le côté jusqu’à hauteur d’épaule.",
+      "Redescends lentement."
+    ],
+    "mistakes": ["Hausser l’épaule", "Se pencher pour tricher"],
+    "tips": ["La poulie garde la tension en bas, là où l’haltère ne pèse rien"]
+  },
+  "cablebicurl": {
+    "execution": [
+      "Face à la poulie basse, coudes près du corps.",
+      "Monte la barre sans avancer les coudes.",
+      "Redescends jusqu’aux bras presque tendus."
+    ],
+    "mistakes": ["Se pencher en arrière", "Laisser les coudes partir"],
+    "tips": ["Recule d’un pas pour garder le câble tendu"]
+  },
+  "triext": {
+    "execution": [
+      "Face à la poulie haute, coudes collés au buste.",
+      "Tends les bras vers le bas.",
+      "Remonte jusqu’à ce que les avant-bras dépassent l’horizontale."
+    ],
+    "mistakes": ["Écarter ou avancer les coudes", "Pousser avec le poids du corps"],
+    "tips": ["Seuls les avant-bras bougent"]
+  },
+  "fly": {
+    "execution": [
+      "Entre les deux poulies à hauteur d’épaules, un pied devant.",
+      "Referme les bras devant toi, coudes légèrement pliés.",
+      "Ouvre lentement jusqu’à l’étirement."
+    ],
+    "mistakes": ["Plier les coudes et pousser", "Laisser les bras partir trop loin derrière"],
+    "tips": ["Serre une seconde quand les mains se rejoignent"]
+  },
+  "lowfly": {
+    "execution": [
+      "Poulies en bas, bras ouverts le long du corps.",
+      "Monte les mains vers le haut de la poitrine en arc de cercle.",
+      "Redescends en contrôlant."
+    ],
+    "mistakes": ["Hausser les épaules", "En faire un curl"],
+    "tips": ["Cible le haut des pectoraux"]
+  },
+  "highfly": {
+    "execution": [
+      "Poulies en haut, buste légèrement penché.",
+      "Amène les mains vers le bas, devant les hanches.",
+      "Remonte lentement."
+    ],
+    "mistakes": ["Pousser avec les triceps", "Se redresser à chaque répétition"],
+    "tips": ["Cible le bas des pectoraux"]
+  },
+  "crunch": {
+    "execution": [
+      "À genoux face à la poulie haute, corde près de la tête.",
+      "Enroule le buste, côtes vers le bassin.",
+      "Déroule lentement sans lâcher la tension."
+    ],
+    "mistakes": ["Tirer avec les bras", "Plier les hanches au lieu d’enrouler le dos"],
+    "tips": ["Le bassin ne bouge pas : c’est le dos qui s’arrondit"]
+  },
+  "woodchop": {
+    "execution": [
+      "De profil à la poulie haute, bras tendus.",
+      "Tire en diagonale vers la hanche opposée en tournant le buste.",
+      "Reviens lentement."
+    ],
+    "mistakes": ["Tirer avec les bras", "Garder le bassin et les pieds figés"],
+    "tips": ["Laisse le pied arrière pivoter avec le buste"]
+  },
+  "pallof": {
+    "execution": [
+      "De profil à la poulie, poignée contre la poitrine.",
+      "Tends les bras devant toi sans laisser le buste tourner.",
+      "Tiens une à deux secondes, puis ramène."
+    ],
+    "mistakes": ["Se laisser tirer vers la poulie", "Cambrer"],
+    "tips": ["Plus tu t’éloignes de la poulie, plus c’est dur"]
+  },
+  "pull_through": {
+    "execution": [
+      "Dos à la poulie basse, corde entre les jambes.",
+      "Recule les hanches, dos plat, genoux à peine pliés.",
+      "Pousse les hanches vers l’avant et serre les fessiers."
+    ],
+    "mistakes": ["Tirer avec les bras", "S’accroupir au lieu de reculer les hanches"],
+    "tips": ["Très bon pour apprendre le geste du soulevé roumain"]
+  },
+  "cable_glute": {
+    "execution": [
+      "Sangle à la cheville, face à la poulie, mains en appui.",
+      "Pousse la jambe vers l’arrière.",
+      "Reviens lentement sans poser le pied."
+    ],
+    "mistakes": ["Cambrer le bas du dos pour monter plus haut", "Prendre de l’élan"],
+    "tips": ["L’amplitude est courte : c’est normal"]
+  },
+  "cable_ext": {
+    "execution": [
+      "De profil à la poulie, coude plié à 90° contre le corps.",
+      "Tourne l’avant-bras vers l’extérieur.",
+      "Reviens lentement."
+    ],
+    "mistakes": ["Décoller le coude", "Charger lourd"],
+    "tips": ["Une serviette coincée sous le bras aide à garder le coude en place"]
+  },
+  "legpress": {
+    "execution": [
+      "Pieds largeur épaules sur la plateforme, dos et fesses plaqués.",
+      "Descends jusqu’à ~90° aux genoux en contrôle.",
+      "Pousse sans verrouiller brutalement les genoux."
+    ],
+    "mistakes": ["Fesses qui décollent en bas (dos rond)", "Verrouiller sec les genoux"],
+    "tips": ["Ne descends pas plus bas que le contrôle du bas du dos"]
+  },
+  "hacksquat": {
+    "execution": [
+      "Dos plaqué, pieds au milieu du plateau, largeur d’épaules.",
+      "Descends jusqu’à la parallèle ou plus bas si le dos reste collé.",
+      "Pousse sans verrouiller sèchement les genoux."
+    ],
+    "mistakes": ["Décoller les fesses en bas", "Laisser les genoux rentrer"],
+    "tips": ["Pieds plus bas : plus de quadriceps. Plus hauts : plus de fessiers"]
+  },
+  "legcurl": {
+    "execution": [
+      "Réglage cheville sous le coussin, hanches plaquées.",
+      "Fléchis les genoux en contractant les ischios.",
+      "Contrôle la descente complète."
+    ],
+    "mistakes": ["Décoller les hanches", "Mouvement saccadé"],
+    "tips": ["Contraction marquée en fin de flexion"]
+  },
+  "legext": {
+    "execution": [
+      "Dos calé, cheville derrière le coussin.",
+      "Étends les genoux jusqu’à la contraction des quadriceps.",
+      "Descends en contrôle."
+    ],
+    "mistakes": ["À-coups", "Charge qui claque en bas"],
+    "tips": ["Pause courte en haut pour la contraction"]
+  },
+  "calfraise": {
+    "execution": [
+      "Avant-pieds sur un support, talons libres.",
+      "Monte sur la pointe en contractant les mollets.",
+      "Descends en étirement complet sous le niveau du support."
+    ],
+    "mistakes": ["Amplitude partielle", "Rebondir"],
+    "tips": ["Marque une pause en haut ET en bas"]
+  },
+  "seatedcalf": {
+    "execution": [
+      "Boudin sur les cuisses, avant-pieds sur l’appui.",
+      "Descends les talons jusqu’à l’étirement.",
+      "Monte le plus haut possible et marque un arrêt."
+    ],
+    "mistakes": ["Rebondir en bas", "Faire de petites répétitions"],
+    "tips": ["Genoux pliés, c’est surtout le muscle profond du mollet qui travaille"]
+  },
+  "abductor": {
+    "execution": [
+      "Assis, dos calé, boudins contre l’extérieur des genoux.",
+      "Ouvre les jambes.",
+      "Reviens en freinant, sans laisser claquer la charge."
+    ],
+    "mistakes": ["Prendre de l’élan", "Se laisser refermer"],
+    "tips": ["Pencher le buste vers l’avant sollicite davantage les fessiers"]
+  },
+  "adductor": {
+    "execution": [
+      "Assis, boudins contre l’intérieur des genoux.",
+      "Serre les jambes.",
+      "Ouvre lentement jusqu’à un étirement confortable."
+    ],
+    "mistakes": ["Régler une ouverture trop grande", "Relâcher d’un coup"],
+    "tips": ["Augmente l’ouverture petit à petit, au fil des semaines"]
+  },
+  "glute_kick": {
+    "execution": [
+      "Appuis réglés, buste stable, pied contre la plateforme.",
+      "Pousse la jambe vers l’arrière.",
+      "Reviens sans poser la charge."
+    ],
+    "mistakes": ["Cambrer le dos", "Tourner le bassin"],
+    "tips": ["Serre le fessier une seconde en fin de poussée"]
+  },
+  "back_ext": {
+    "execution": [
+      "Hanches juste au-dessus du bord de l’appui, chevilles calées.",
+      "Penche le buste, dos plat.",
+      "Remonte jusqu’à l’alignement du corps."
+    ],
+    "mistakes": ["Monter plus haut que l’alignement", "Aller trop vite"],
+    "tips": ["Bras croisés d’abord, puis un disque contre la poitrine"]
+  },
+  "hyper_ext": {
+    "execution": [
+      "Appui réglé sous le pli des hanches.",
+      "Descends en pliant aux hanches.",
+      "Remonte en serrant les fessiers, corps aligné."
+    ],
+    "mistakes": ["Se cambrer en haut", "Appui trop haut : les hanches ne plient plus"],
+    "tips": ["Menton légèrement rentré tout le long"]
+  },
+  "chest_mach": {
+    "execution": [
+      "Règle le siège : poignées à hauteur du milieu de la poitrine.",
+      "Omoplates serrées contre le dossier, pousse.",
+      "Reviens jusqu’à l’étirement sans poser la charge."
+    ],
+    "mistakes": ["Siège trop bas : les épaules montent", "Décoller le dos"],
+    "tips": ["Idéale pour finir une séance près de l’échec en sécurité"]
+  },
+  "pecdeck": {
+    "execution": [
+      "Siège réglé : coudes à hauteur d’épaules.",
+      "Referme les bras en serrant les pectoraux.",
+      "Ouvre lentement."
+    ],
+    "mistakes": ["Ouvrir trop loin derrière", "Avancer les épaules"],
+    "tips": ["Marque une seconde bras refermés"]
+  },
+  "chestRow": {
+    "execution": [
+      "Poitrine contre l’appui, bras tendus.",
+      "Tire les coudes vers l’arrière et serre les omoplates.",
+      "Redescends jusqu’à l’étirement."
+    ],
+    "mistakes": ["Décoller la poitrine", "Hausser les épaules"],
+    "tips": ["Le bas du dos se repose : bon choix après le soulevé de terre"]
+  },
+  "machohp": {
+    "execution": [
+      "Siège réglé : poignées à hauteur du menton.",
+      "Pousse vers le haut sans hausser les épaules.",
+      "Redescends jusqu’au niveau des oreilles."
+    ],
+    "mistakes": ["Cambrer pour finir", "Descendre à moitié"],
+    "tips": ["Garde le dos contre le dossier"]
+  },
+  "ghd": {
+    "execution": [
+      "Pieds calés, hanches au bord de l’appui.",
+      "Descends le buste en contrôlant, sans dépasser ton confort.",
+      "Remonte en tendant les jambes et en contractant les abdos."
+    ],
+    "mistakes": ["Aller tout de suite à l’amplitude maximale", "Se jeter vers l’arrière"],
+    "tips": ["Commence avec peu de répétitions : les courbatures peuvent être fortes"]
+  },
+  "nordicham": {
+    "execution": [
+      "À genoux, chevilles bloquées, corps droit des genoux à la tête.",
+      "Laisse-toi descendre vers l’avant le plus lentement possible.",
+      "Rattrape-toi avec les mains et repousse pour remonter."
+    ],
+    "mistakes": ["Plier les hanches", "Tomber d’un coup"],
+    "tips": ["La descente fait tout le travail : 3 à 5 répétitions suffisent au début"]
+  },
+  "preachercurl": {
+    "execution": [
+      "Aisselles calées en haut du pupitre, bras posés.",
+      "Monte la charge sans décoller les bras.",
+      "Redescends lentement jusqu’à presque tendre."
+    ],
+    "mistakes": ["Relâcher brusquement en bas", "Décoller les coudes"],
+    "tips": ["Garde une légère flexion en bas pour protéger le coude"]
+  },
+  "bike": {
+    "execution": [
+      "Règle la selle : genou légèrement plié en bas du pédalage.",
+      "Commence par 5 minutes faciles.",
+      "Garde un rythme régulier, puis ralentis pour finir."
+    ],
+    "mistakes": ["Selle trop basse", "Se crisper sur le guidon"],
+    "tips": ["Si tu peux parler par phrases, tu es en endurance"]
+  },
+  "rower": {
+    "execution": [
+      "Pousse d’abord avec les jambes.",
+      "Ouvre ensuite le buste, puis tire la poignée vers le bas des côtes.",
+      "Reviens dans l’ordre inverse : bras, buste, jambes."
+    ],
+    "mistakes": ["Tirer avec les bras en premier", "Arrondir le dos à l’avant"],
+    "tips": ["La force vient des jambes : cherche des coups longs plutôt que rapides"]
+  },
+  "treadmill": {
+    "execution": [
+      "Démarre doucement et augmente petit à petit.",
+      "Buste droit, regard devant, foulée courte.",
+      "Finis par 3 à 5 minutes de marche."
+    ],
+    "mistakes": ["Se tenir aux barres", "Faire de trop grands pas"],
+    "tips": ["Une pente de 1 % se rapproche de la course dehors"]
+  },
+  "elliptical": {
+    "execution": [
+      "Pieds à plat, buste droit.",
+      "Pousse et tire avec les bras en même temps que les jambes.",
+      "Garde un rythme régulier."
+    ],
+    "mistakes": ["S’appuyer de tout son poids sur les poignées", "Rester sans résistance"],
+    "tips": ["Augmente la résistance avant la vitesse"]
+  },
+  "pullup": {
+    "execution": [
+      "Prise un peu plus large que les épaules, paumes vers l’avant.",
+      "Descends les épaules, puis tire la poitrine vers la barre.",
+      "Redescends jusqu’aux bras tendus."
+    ],
+    "mistakes": ["Se balancer", "Faire des demi-répétitions"],
+    "tips": ["Pas encore une complète ? Utilise un élastique ou freine la descente"]
+  },
+  "ctb": {
+    "execution": [
+      "Prise largeur d’épaules ou plus, corps gainé.",
+      "Tire fort jusqu’à toucher la barre avec la poitrine.",
+      "Redescends en contrôlant."
+    ],
+    "mistakes": ["Avancer le menton au lieu de la poitrine", "Relâcher les épaules en bas"],
+    "tips": ["Maîtrise d’abord 8 à 10 tractions propres"]
+  },
+  "muscleup": {
+    "execution": [
+      "Suspendu, prends un léger élan contrôlé, corps gainé.",
+      "Tire haut et fort, barre vers le bas de la poitrine.",
+      "Passe les coudes au-dessus de la barre, puis tends les bras."
+    ],
+    "mistakes": [
+      "Passer un coude après l’autre",
+      "Tenter le geste sans une base solide de tractions et de dips"
+    ],
+    "tips": ["Travaille la transition avec un élastique"]
+  },
+  "invrow": {
+    "execution": [
+      "Barre à hauteur de taille, corps droit, talons au sol.",
+      "Tire la poitrine vers la barre.",
+      "Redescends bras tendus sans casser l’alignement."
+    ],
+    "mistakes": ["Laisser tomber les hanches", "Tirer le menton en avant"],
+    "tips": ["Plus le corps est à l’horizontale, plus c’est dur"]
+  },
+  "ring_row": {
+    "execution": [
+      "Anneaux en mains, corps incliné et droit.",
+      "Tire les anneaux vers les côtes.",
+      "Redescends en contrôlant."
+    ],
+    "mistakes": ["Plier le bassin", "Hausser les épaules"],
+    "tips": ["Avance les pieds pour durcir, recule-les pour faciliter"]
+  },
+  "dip": {
+    "execution": [
+      "En appui bras tendus, épaules basses.",
+      "Descends jusqu’à ce que les bras soient parallèles au sol.",
+      "Remonte en poussant fort."
+    ],
+    "mistakes": [
+      "Descendre trop bas si l’épaule tire",
+      "Laisser les épaules monter vers les oreilles"
+    ],
+    "tips": ["Buste penché : plus de pectoraux. Buste droit : plus de triceps"]
+  },
+  "ring_dip": {
+    "execution": [
+      "Stabilise-toi bras tendus, anneaux contre le corps.",
+      "Descends lentement, coudes vers l’arrière.",
+      "Remonte et tourne légèrement les mains vers l’extérieur."
+    ],
+    "mistakes": ["Laisser les anneaux s’écarter", "Descendre sans contrôle"],
+    "tips": ["Tiens d’abord 20 à 30 secondes en appui avant de faire des répétitions"]
+  },
+  "pushup": {
+    "execution": [
+      "Mains un peu plus larges que les épaules, corps droit.",
+      "Descends la poitrine près du sol, coudes à environ 45°.",
+      "Pousse en gardant le ventre gainé."
+    ],
+    "mistakes": ["Laisser tomber les hanches", "Écarter les coudes à 90°"],
+    "tips": ["Trop dur ? Mains surélevées plutôt que genoux au sol"]
+  },
+  "hspu": {
+    "execution": [
+      "En appui sur les mains, pieds contre le mur, corps gainé.",
+      "Descends la tête vers un tapis, doucement.",
+      "Pousse jusqu’aux bras tendus."
+    ],
+    "mistakes": ["Se laisser tomber sur la tête", "Cambrer fortement"],
+    "tips": ["Commence par des pompes piquées, pieds surélevés"]
+  },
+  "pistol": {
+    "execution": [
+      "Debout sur une jambe, l’autre tendue devant.",
+      "Descends lentement, bras devant pour l’équilibre.",
+      "Remonte en poussant sur tout le pied."
+    ],
+    "mistakes": ["Décoller le talon", "Laisser le genou rentrer"],
+    "tips": ["Descends d’abord sur un banc, ou tiens un appui"]
+  },
+  "box_jump": {
+    "execution": [
+      "Pieds largeur de hanches, à un pas de la box.",
+      "Plie, balance les bras et saute.",
+      "Reçois-toi en douceur, genoux pliés, puis redescends en marchant."
+    ],
+    "mistakes": ["Choisir une box trop haute", "Redescendre en sautant"],
+    "tips": ["La qualité prime : arrête-toi quand les sauts deviennent lourds"]
+  },
+  "jump_squat": {
+    "execution": [
+      "Descends en demi-squat, dos plat.",
+      "Saute le plus haut possible.",
+      "Reçois-toi souplement et enchaîne ou replace-toi."
+    ],
+    "mistakes": ["Atterrir jambes tendues", "Laisser les genoux rentrer"],
+    "tips": ["Sans charge ou très léger : on cherche la vitesse"]
+  },
+  "burpee": {
+    "execution": [
+      "Pose les mains au sol et envoie les pieds en arrière.",
+      "Fais une pompe ou touche le sol, puis ramène les pieds.",
+      "Saute bras en l’air."
+    ],
+    "mistakes": ["Laisser le bas du dos se creuser", "Partir trop vite"],
+    "tips": ["Trouve un rythme que tu peux tenir jusqu’au bout"]
+  },
+  "sprint": {
+    "execution": [
+      "Échauffe-toi au moins 10 minutes, avec quelques accélérations.",
+      "Pousse fort dans le sol, bras actifs.",
+      "Ralentis progressivement, puis récupère complètement."
+    ],
+    "mistakes": ["Sprinter à froid", "Couper trop court la récupération"],
+    "tips": ["Peu de répétitions, bien reposées"]
+  },
+  "jumprope": {
+    "execution": [
+      "Coudes près du corps, mains à hauteur de hanches.",
+      "Fais tourner la corde avec les poignets.",
+      "Saute bas, sur l’avant des pieds."
+    ],
+    "mistakes": ["Sauter trop haut", "Tourner la corde avec les bras"],
+    "tips": ["Debout sur la corde, les poignées doivent arriver aux aisselles"]
+  },
+  "plank": {
+    "execution": [
+      "Avant-bras au sol, coudes sous les épaules.",
+      "Corps droit, fessiers et ventre serrés.",
+      "Respire normalement pendant toute la durée."
+    ],
+    "mistakes": ["Laisser tomber les hanches", "Monter les fesses"],
+    "tips": ["Mieux vaut 30 secondes parfaites que 2 minutes relâchées"]
+  },
+  "sideplan": {
+    "execution": [
+      "Sur un avant-bras, coude sous l’épaule, pieds superposés.",
+      "Soulève les hanches pour aligner le corps.",
+      "Tiens sans tourner le buste."
+    ],
+    "mistakes": ["Laisser descendre la hanche", "Avancer l’épaule"],
+    "tips": ["Genoux au sol pour commencer"]
+  },
+  "hangingLeg": {
+    "execution": [
+      "Suspendu à la barre, épaules actives.",
+      "Monte les jambes en enroulant le bassin.",
+      "Redescends lentement, sans balancer."
+    ],
+    "mistakes": ["Prendre de l’élan", "Ne plier que les hanches"],
+    "tips": ["Genoux pliés d’abord, jambes tendues ensuite"]
+  },
+  "ttb": {
+    "execution": [
+      "Suspendu, corps gainé.",
+      "Monte les pieds jusqu’à toucher la barre.",
+      "Redescends en contrôlant."
+    ],
+    "mistakes": ["Se balancer sans contrôle", "Plier les bras"],
+    "tips": ["Maîtrise d’abord les relevés de jambes"]
+  },
+  "dragon_flag": {
+    "execution": [
+      "Allongé sur un banc, mains accrochées derrière la tête.",
+      "Monte le corps droit, en appui sur le haut du dos.",
+      "Descends lentement sans plier les hanches."
+    ],
+    "mistakes": ["Casser l’alignement", "Appuyer sur la nuque"],
+    "tips": ["Genoux pliés ou une jambe tendue pour progresser"]
+  },
+  "abwheel": {
+    "execution": [
+      "À genoux, roue sous les épaules, bassin rentré.",
+      "Avance en gardant le dos légèrement arrondi.",
+      "Reviens avant que le bas du dos ne se creuse."
+    ],
+    "mistakes": ["Laisser le dos se creuser", "Tirer avec les bras pour revenir"],
+    "tips": ["Roule vers un mur pour limiter la distance au début"]
+  },
+  "deadbug": {
+    "execution": [
+      "Allongé sur le dos, bras tendus, genoux au-dessus des hanches.",
+      "Descends un bras et la jambe opposée.",
+      "Reviens et change de côté."
+    ],
+    "mistakes": ["Laisser le bas du dos décoller du sol", "Aller trop vite"],
+    "tips": ["Expire à fond en descendant la jambe"]
+  },
+  "rustwist": {
+    "execution": [
+      "Assis, buste incliné, dos droit, pieds au sol ou levés.",
+      "Tourne les épaules d’un côté puis de l’autre.",
+      "Garde le bassin stable."
+    ],
+    "mistakes": ["Ne bouger que les bras", "Arrondir le dos"],
+    "tips": ["Des tours lents travaillent plus que des tours rapides"]
+  },
+  "l_sit": {
+    "execution": [
+      "En appui sur des barres ou des poignées, bras tendus.",
+      "Lève les jambes tendues à l’horizontale.",
+      "Tiens en poussant les épaules vers le bas."
+    ],
+    "mistakes": ["Plier les bras", "Hausser les épaules"],
+    "tips": ["Commence genoux pliés, ou une jambe à la fois"]
+  },
+  "trap_dl": {
+    "execution": [
+      "Au centre de la barre, pieds largeur de hanches.",
+      "Dos plat, attrape les poignées et gaine.",
+      "Pousse dans le sol et termine debout."
+    ],
+    "mistakes": ["Arrondir le dos", "Tirer d’un coup sec"],
+    "tips": ["Souvent plus confortable pour le dos que la barre droite"]
+  },
+  "landmine_p": {
+    "execution": [
+      "Un bout de barre dans la main, à hauteur d’épaule.",
+      "Pousse vers le haut et l’avant.",
+      "Reviens en contrôlant."
+    ],
+    "mistakes": ["Cambrer le dos", "Tourner le buste"],
+    "tips": ["Une bonne option quand pousser au-dessus de la tête gêne l’épaule"]
+  },
+  "landmine_r": {
+    "execution": [
+      "Buste penché, dos plat, barre tenue près des disques.",
+      "Tire vers le ventre en serrant les omoplates.",
+      "Redescends bras tendus."
+    ],
+    "mistakes": ["Se redresser", "Arrondir le dos"],
+    "tips": ["Des petits disques laissent plus d’amplitude"]
+  },
+  "kettleswing": {
+    "execution": [
+      "Kettlebell devant toi, envoie-la entre les jambes en reculant les hanches.",
+      "Tends les hanches d’un coup sec.",
+      "Laisse-la monter à hauteur de poitrine, puis accompagne le retour."
+    ],
+    "mistakes": ["S’accroupir", "Monter la charge avec les bras"],
+    "tips": ["C’est la hanche qui lance, les bras ne font que tenir"]
+  },
+  "kb_press": {
+    "execution": [
+      "Kettlebell calée sur l’avant-bras, coude près du corps.",
+      "Gaine et pousse au-dessus de la tête.",
+      "Redescends en contrôlant jusqu’à l’épaule."
+    ],
+    "mistakes": ["Casser le poignet", "Se pencher sur le côté"],
+    "tips": ["Serre le fessier pour rester droit"]
+  },
+  "kb_snatch": {
+    "execution": [
+      "Lance la kettlebell comme un swing.",
+      "Garde-la près du corps en montant.",
+      "Passe la main dessous et bloque bras tendu."
+    ],
+    "mistakes": ["Laisser la charge cogner l’avant-bras", "Tirer avec le bras"],
+    "tips": ["Maîtrise le swing d’abord"]
+  },
+  "kb_thruster": {
+    "execution": [
+      "Kettlebells aux épaules, descends en squat.",
+      "Remonte vite.",
+      "Profite de l’élan pour pousser au-dessus de la tête."
+    ],
+    "mistakes": ["Pousser avant d’avoir fini la remontée", "Décoller les talons"],
+    "tips": ["Un seul mouvement fluide, sans arrêt"]
+  },
+  "tgu": {
+    "execution": [
+      "Allongé, kettlebell bras tendu, genou du même côté plié.",
+      "Monte sur le coude, puis la main, passe la jambe dessous et relève-toi.",
+      "Refais le chemin inverse, étape par étape."
+    ],
+    "mistakes": ["Quitter la charge des yeux trop tôt", "Plier le bras"],
+    "tips": ["Apprends-le sans charge, une chaussure posée sur le poing"]
+  },
+  "med_slam": {
+    "execution": [
+      "Ballon au-dessus de la tête, corps étiré.",
+      "Jette-le au sol de toutes tes forces.",
+      "Ramasse-le en pliant les jambes."
+    ],
+    "mistakes": ["Arrondir le dos pour ramasser", "Se servir d’un ballon qui rebondit"],
+    "tips": ["Expire fort au moment du lancer"]
+  },
+  "tire_flip": {
+    "execution": [
+      "Près du pneu, dos plat, prise dessous.",
+      "Pousse avec les jambes en avançant.",
+      "Passe les mains dessus et pousse pour le renverser."
+    ],
+    "mistakes": ["Tirer avec le dos ou les biceps", "Partir bras pliés"],
+    "tips": ["Choisis un pneu que tu peux soulever proprement"]
+  },
+  "yoke_walk": {
+    "execution": [
+      "Cadre calé sur le haut du dos, corps gainé.",
+      "Lève-toi et stabilise avant d’avancer.",
+      "Marche à petits pas rapides."
+    ],
+    "mistakes": ["Partir avant que la charge soit stable", "Faire de grands pas"],
+    "tips": ["Regarde un point fixe devant toi"]
+  },
+  "sandbag": {
+    "execution": [
+      "Ramasse le sac jambes pliées, dos aussi plat que possible.",
+      "Serre-le contre la poitrine.",
+      "Marche en restant grand et gainé."
+    ],
+    "mistakes": ["Se cambrer en arrière", "Retenir sa respiration trop longtemps"],
+    "tips": ["Progresse d’abord en distance, puis en poids"]
+  },
+  "log_press": {
+    "execution": [
+      "Amène le rondin à la poitrine en t’aidant des cuisses.",
+      "Coudes hauts, prends appui et pousse.",
+      "Verrouille au-dessus de la tête, puis redescends."
+    ],
+    "mistakes": ["Trop se pencher en arrière", "Perdre le gainage à la poussée"],
+    "tips": ["Une petite flexion des jambes aide à lancer la charge"]
+  },
+  "assault_bike": {
+    "execution": [
+      "Selle réglée : genou à peine plié en bas.",
+      "Pousse et tire avec les bras autant que les jambes.",
+      "Garde un rythme tenable, puis récupère."
+    ],
+    "mistakes": ["Partir à fond", "N’utiliser que les jambes"],
+    "tips": ["Sur les intervalles, vise la même puissance à chaque répétition"]
+  },
+  "battlerope": {
+    "execution": [
+      "Genoux pliés, dos droit, une corde dans chaque main.",
+      "Fais des vagues rapides et régulières.",
+      "Garde les pieds ancrés."
+    ],
+    "mistakes": ["Se tenir debout jambes tendues", "Bouger seulement les poignets"],
+    "tips": ["Recule moins ou avance d’un pas pour changer la difficulté"]
+  },
+  "sled": {
+    "execution": [
+      "Bras tendus ou pliés, corps incliné et gainé.",
+      "Pousse par petits pas puissants.",
+      "Garde le dos plat jusqu’au bout."
+    ],
+    "mistakes": ["Se relever", "Faire de trop grands pas"],
+    "tips": ["Peu de courbatures : pratique en fin de séance"]
+  },
+  "smith_sq": {
+    "execution": [
+      "Pieds légèrement devant la barre, dos droit.",
+      "Décroche et descends jusqu’à la parallèle.",
+      "Pousse, puis raccroche en tournant les poignets."
+    ],
+    "mistakes": ["Placer les pieds trop en avant", "Oublier les butées de sécurité"],
+    "tips": ["Teste la position des pieds barre vide"]
+  },
+  "smith_bp": {
+    "execution": [
+      "Banc placé pour que la barre arrive au milieu de la poitrine.",
+      "Omoplates serrées, descends en contrôlant.",
+      "Pousse, puis raccroche."
+    ],
+    "mistakes": ["Banc mal placé : la barre vise le cou", "Oublier les butées"],
+    "tips": ["Fais une répétition à vide pour vérifier le trajet"]
+  },
+  "smith_ibp": {
+    "execution": [
+      "Banc à 30°, barre alignée sur le haut de la poitrine.",
+      "Descends en contrôlant.",
+      "Pousse sans décoller les fesses."
+    ],
+    "mistakes": ["Banc trop incliné", "Banc trop avancé"],
+    "tips": ["Règle les butées juste sous ta position basse"]
+  },
+  "smith_ohp": {
+    "execution": [
+      "Assis, barre juste devant le visage.",
+      "Descends jusqu’au menton.",
+      "Pousse sans cambrer."
+    ],
+    "mistakes": ["Descendre la barre derrière la nuque", "Décoller le dos"],
+    "tips": ["Avance un peu le banc pour dégager le visage"]
+  },
+  "beltsq": {
+    "execution": [
+      "Ceinture autour des hanches, pieds largeur d’épaules.",
+      "Descends profondément, buste droit.",
+      "Pousse sur tout le pied."
+    ],
+    "mistakes": ["Tirer sur les poignées", "Laisser les genoux rentrer"],
+    "tips": ["Permet de charger les jambes en ménageant le dos"]
+  },
+  "pendulum": {
+    "execution": [
+      "Dos et épaules calés, pieds au milieu du plateau.",
+      "Descends en suivant l’arc de la machine.",
+      "Pousse sans verrouiller sèchement."
+    ],
+    "mistakes": ["Décoller les talons", "Couper l’amplitude"],
+    "tips": ["Très exigeant : commence bien plus léger qu’au hack squat"]
+  },
+  "legpress_h": {
+    "execution": [
+      "Dos calé, pieds à plat au milieu du plateau.",
+      "Plie jusqu’à environ 90° ou plus si le bassin reste collé.",
+      "Pousse sans verrouiller les genoux d’un coup."
+    ],
+    "mistakes": ["Bassin qui décolle", "Pousser sur la pointe des pieds"],
+    "tips": ["Règle le siège pour partir jambes bien pliées"]
+  },
+  "legpress_1": {
+    "execution": [
+      "Un seul pied au milieu du plateau, l’autre au sol.",
+      "Descends en gardant le bassin droit.",
+      "Pousse avec tout le pied."
+    ],
+    "mistakes": ["Tourner le bassin", "Laisser le genou rentrer"],
+    "tips": ["Commence par la jambe la plus faible"]
+  },
+  "sissy": {
+    "execution": [
+      "Tiens un appui, monte sur la pointe des pieds.",
+      "Avance les genoux et laisse le buste partir en arrière, corps droit.",
+      "Remonte avec les quadriceps."
+    ],
+    "mistakes": ["Plier les hanches", "Descendre trop bas trop vite"],
+    "tips": ["Si le genou tire, réduis l’amplitude"]
+  },
+  "wallsit": {
+    "execution": [
+      "Dos contre le mur, pieds devant toi.",
+      "Descends jusqu’à avoir les cuisses à l’horizontale.",
+      "Tiens en respirant."
+    ],
+    "mistakes": ["Poser les mains sur les cuisses", "Remonter petit à petit"],
+    "tips": ["Note ta durée : c’est elle qui progresse"]
+  },
+  "db_sq": {
+    "execution": [
+      "Haltères le long du corps ou aux épaules.",
+      "Descends, dos plat, genoux dans l’axe des pieds.",
+      "Pousse sur tout le pied."
+    ],
+    "mistakes": ["Se pencher vers l’avant", "Décoller les talons"],
+    "tips": ["Quand la prise lâche avant les jambes, passe au goblet ou à la barre"]
+  },
+  "front_lunge": {
+    "execution": [
+      "Fais un grand pas en avant.",
+      "Descends jusqu’à ce que le genou arrière frôle le sol.",
+      "Repousse avec la jambe avant pour revenir."
+    ],
+    "mistakes": ["Faire un pas trop court", "Pencher le buste"],
+    "tips": ["Si l’avant du genou gêne, préfère la fente arrière"]
+  },
+  "side_lunge": {
+    "execution": [
+      "Fais un grand pas sur le côté.",
+      "Plie cette jambe en reculant les hanches, l’autre reste tendue.",
+      "Pousse pour revenir au centre."
+    ],
+    "mistakes": ["Décoller le talon", "Laisser le genou rentrer"],
+    "tips": ["Va chercher la profondeur petit à petit"]
+  },
+  "bb_lunge": {
+    "execution": [
+      "Barre sur le haut du dos, comme au squat.",
+      "Fais un pas et descends à la verticale.",
+      "Pousse sur le talon avant."
+    ],
+    "mistakes": ["Pieds sur la même ligne : on perd l’équilibre", "Se pencher"],
+    "tips": ["Garde les pieds écartés de la largeur des hanches"]
+  },
+  "smith_lunge": {
+    "execution": [
+      "Un pied devant, un derrière, sous la barre.",
+      "Descends à la verticale.",
+      "Pousse sur la jambe avant."
+    ],
+    "mistakes": ["Pied avant trop près", "Pousser avec la jambe arrière"],
+    "tips": ["Finis toutes les répétitions d’un côté avant de changer"]
+  },
+  "legcurl_seat": {
+    "execution": [
+      "Dossier réglé : genou aligné avec l’axe de la machine.",
+      "Plie les genoux en poussant le boudin vers le bas.",
+      "Remonte lentement jambes presque tendues."
+    ],
+    "mistakes": ["Décoller les cuisses", "Relâcher d’un coup"],
+    "tips": ["Penche légèrement le buste vers l’avant pour étirer davantage les ischios"]
+  },
+  "legcurl_lie": {
+    "execution": [
+      "À plat ventre, boudin juste au-dessus des talons.",
+      "Ramène les talons vers les fesses.",
+      "Redescends en 2 à 3 secondes."
+    ],
+    "mistakes": ["Lever les hanches", "Prendre de l’élan"],
+    "tips": ["Garde le bassin appuyé contre le banc"]
+  },
+  "legcurl_stand": {
+    "execution": [
+      "Debout, buste calé, une jambe derrière le boudin.",
+      "Ramène le talon vers la fesse.",
+      "Redescends lentement."
+    ],
+    "mistakes": ["Avancer la cuisse", "Tourner le bassin"],
+    "tips": ["Fais le même nombre de répétitions de chaque côté"]
+  },
+  "db_rdl": {
+    "execution": [
+      "Haltères devant les cuisses, genoux à peine pliés.",
+      "Recule les hanches, haltères le long des jambes.",
+      "Remonte en serrant les fessiers."
+    ],
+    "mistakes": ["Arrondir le dos", "S’accroupir"],
+    "tips": ["Arrête la descente quand les hanches ne reculent plus"]
+  },
+  "sldl": {
+    "execution": [
+      "Jambes presque tendues, dos plat.",
+      "Descends la barre le long des jambes en pliant aux hanches.",
+      "Remonte en gardant la barre contre toi."
+    ],
+    "mistakes": ["Arrondir le dos pour aller plus bas", "Bloquer les genoux en arrière"],
+    "tips": ["Choisis une charge plus légère que ton soulevé classique"]
+  },
+  "def_dl": {
+    "execution": [
+      "Debout sur un disque ou une petite plateforme.",
+      "Descends chercher la barre, dos plat.",
+      "Pousse dans le sol comme pour un soulevé normal."
+    ],
+    "mistakes": ["Plateforme trop haute", "Perdre la position du dos au départ"],
+    "tips": ["2 à 5 cm suffisent"]
+  },
+  "hipthrust_m": {
+    "execution": [
+      "Dos calé, boudin sur le pli des hanches.",
+      "Pousse les hanches vers le haut.",
+      "Marque un arrêt, puis redescends."
+    ],
+    "mistakes": ["Cambrer au lieu de serrer les fessiers", "Pieds trop près ou trop loin"],
+    "tips": ["En haut, les tibias doivent être verticaux"]
+  },
+  "hipthrust_db": {
+    "execution": [
+      "Haut du dos sur un banc, haltère sur le bassin.",
+      "Pousse les hanches jusqu’à l’alignement épaules-genoux.",
+      "Redescends sans poser."
+    ],
+    "mistakes": ["Cambrer en haut", "Pousser sur la pointe des pieds"],
+    "tips": ["Menton rentré, regard devant toi"]
+  },
+  "glute_bridge": {
+    "execution": [
+      "Allongé sur le dos, genoux pliés, pieds à plat.",
+      "Monte les hanches en serrant les fessiers.",
+      "Tiens une à deux secondes et redescends."
+    ],
+    "mistakes": ["Cambrer le bas du dos", "Pousser sur la pointe des pieds"],
+    "tips": ["Trop facile ? Passe sur une jambe"]
+  },
+  "hip_abd_cable": {
+    "execution": [
+      "Sangle à la cheville la plus loin de la poulie, main en appui.",
+      "Écarte la jambe sur le côté.",
+      "Reviens lentement."
+    ],
+    "mistakes": ["Pencher le buste", "Tourner le pied vers l’extérieur"],
+    "tips": ["Une petite amplitude contrôlée suffit"]
+  },
+  "calf_press": {
+    "execution": [
+      "Avant-pieds en bas du plateau, jambes presque tendues.",
+      "Laisse les talons reculer pour étirer.",
+      "Pousse sur la pointe et marque un arrêt."
+    ],
+    "mistakes": ["Plier les genoux", "Retirer les sécurités de la presse"],
+    "tips": ["Cherche l’étirement complet à chaque répétition"]
+  },
+  "calf_smith": {
+    "execution": [
+      "Avant-pieds sur une marche, barre sur le haut du dos.",
+      "Descends les talons.",
+      "Monte le plus haut possible."
+    ],
+    "mistakes": ["Rebondir", "Marche instable"],
+    "tips": ["Une seconde en bas et une en haut"]
+  },
+  "calf_db": {
+    "execution": [
+      "Avant-pied sur une marche, haltère dans une main.",
+      "Descends le talon.",
+      "Monte et marque un arrêt."
+    ],
+    "mistakes": ["Aller trop vite", "S’aider de la main en appui"],
+    "tips": ["Une jambe à la fois quand la charge manque"]
+  },
+  "tibialis": {
+    "execution": [
+      "Dos au mur, pieds avancés, jambes tendues.",
+      "Lève la pointe des pieds vers toi.",
+      "Redescends lentement."
+    ],
+    "mistakes": ["Plier les genoux", "Aller trop vite"],
+    "tips": ["Plus les pieds sont loin du mur, plus c’est dur"]
+  },
+  "ibp_mach": {
+    "execution": [
+      "Siège réglé : poignées à hauteur du haut de la poitrine.",
+      "Pousse vers le haut et l’avant.",
+      "Reviens jusqu’à l’étirement."
+    ],
+    "mistakes": ["Hausser les épaules", "Décoller le dos"],
+    "tips": ["Garde les omoplates serrées contre le dossier"]
+  },
+  "dbp_mach": {
+    "execution": [
+      "Siège réglé : poignées à hauteur du bas de la poitrine.",
+      "Pousse vers le bas et l’avant.",
+      "Reviens en contrôlant."
+    ],
+    "mistakes": ["Avancer les épaules", "Poser la charge entre les répétitions"],
+    "tips": ["Serre les pectoraux une seconde bras tendus"]
+  },
+  "db_dbp": {
+    "execution": [
+      "Pieds calés, haltères au-dessus de la poitrine.",
+      "Descends vers le bas des pectoraux.",
+      "Pousse à la verticale."
+    ],
+    "mistakes": ["S’installer seul avec des haltères trop lourds", "Écarter les coudes à 90°"],
+    "tips": ["Pose les haltères sur les cuisses pour t’allonger"]
+  },
+  "idb_fly": {
+    "execution": [
+      "Banc à 30°, bras au-dessus de la poitrine, coudes un peu pliés.",
+      "Ouvre les bras en arc de cercle.",
+      "Referme en serrant le haut des pectoraux."
+    ],
+    "mistakes": ["Tendre les coudes", "Descendre trop bas"],
+    "tips": ["Charge légère, descente lente"]
+  },
+  "dip_mach": {
+    "execution": [
+      "Siège réglé, poignées près du corps.",
+      "Pousse vers le bas jusqu’aux bras tendus.",
+      "Remonte en freinant."
+    ],
+    "mistakes": ["Hausser les épaules", "Se pencher pour pousser avec le poids du corps"],
+    "tips": ["Coudes vers l’arrière pour viser les triceps"]
+  },
+  "dip_assist": {
+    "execution": [
+      "Genoux ou pieds sur le support, bras tendus.",
+      "Descends jusqu’à avoir les bras parallèles au sol.",
+      "Remonte en poussant."
+    ],
+    "mistakes": ["Trop d’assistance", "Descendre sans contrôle"],
+    "tips": ["Ici, plus le poids affiché est élevé, plus la machine t’aide"]
+  },
+  "dip_bench": {
+    "execution": [
+      "Mains sur un banc, pieds au sol ou sur un autre banc.",
+      "Descends en gardant le dos près du banc.",
+      "Pousse jusqu’aux bras tendus."
+    ],
+    "mistakes": ["Éloigner les fesses du banc", "Descendre trop bas"],
+    "tips": ["Si l’avant de l’épaule tire, préfère la poulie"]
+  },
+  "pushup_dia": {
+    "execution": [
+      "Mains rapprochées sous la poitrine.",
+      "Descends coudes près du corps.",
+      "Pousse en restant gainé."
+    ],
+    "mistakes": ["Écarter les coudes", "Creuser le dos"],
+    "tips": ["Si les poignets gênent, écarte un peu les mains"]
+  },
+  "pushup_inc": {
+    "execution": [
+      "Mains sur un banc ou un mur, corps droit.",
+      "Descends la poitrine vers l’appui.",
+      "Pousse jusqu’aux bras tendus."
+    ],
+    "mistakes": ["Plier le bassin", "Appui instable"],
+    "tips": ["Baisse l’appui au fil des semaines"]
+  },
+  "pushup_dec": {
+    "execution": [
+      "Pieds surélevés, mains au sol.",
+      "Descends en gardant le corps droit.",
+      "Pousse fort."
+    ],
+    "mistakes": ["Creuser le dos", "Avancer la tête"],
+    "tips": ["Une surélévation de 30 à 40 cm suffit"]
+  },
+  "pushup_wide": {
+    "execution": [
+      "Mains nettement plus larges que les épaules.",
+      "Descends en contrôlant.",
+      "Pousse sans verrouiller."
+    ],
+    "mistakes": ["Coudes trop hauts", "Amplitude réduite"],
+    "tips": ["Reviens à une prise normale si l’épaule gêne"]
+  },
+  "lat_close": {
+    "execution": [
+      "Poignée serrée, buste légèrement incliné.",
+      "Tire vers le haut de la poitrine.",
+      "Remonte jusqu’à l’étirement."
+    ],
+    "mistakes": ["Se balancer", "Tirer avec les bras seulement"],
+    "tips": ["Commence par descendre les épaules"]
+  },
+  "lat_neutral": {
+    "execution": [
+      "Paumes face à face, buste droit.",
+      "Tire les coudes vers les hanches.",
+      "Remonte en contrôlant."
+    ],
+    "mistakes": ["Se pencher trop en arrière", "Arrondir les épaules en bas"],
+    "tips": ["Souvent la prise la plus confortable pour les épaules"]
+  },
+  "lat_sup": {
+    "execution": [
+      "Paumes vers toi, prise largeur d’épaules.",
+      "Tire vers le haut de la poitrine, coudes devant.",
+      "Remonte bras presque tendus."
+    ],
+    "mistakes": ["Se balancer", "Casser les poignets"],
+    "tips": ["Les biceps aident davantage : tu peux charger un peu plus"]
+  },
+  "lat_mach": {
+    "execution": [
+      "Siège et boudins réglés, poignées en main.",
+      "Tire les coudes vers le bas.",
+      "Remonte jusqu’à l’étirement."
+    ],
+    "mistakes": ["Hausser les épaules", "Raccourcir la remontée"],
+    "tips": ["Tu peux souvent travailler un bras à la fois"]
+  },
+  "chinup": {
+    "execution": [
+      "Paumes vers toi, prise largeur d’épaules.",
+      "Tire la poitrine vers la barre.",
+      "Redescends jusqu’aux bras tendus."
+    ],
+    "mistakes": ["Se balancer", "S’arrêter à mi-descente"],
+    "tips": ["Souvent un peu plus facile que les tractions paumes vers l’avant"]
+  },
+  "pullup_neutral": {
+    "execution": [
+      "Paumes face à face.",
+      "Tire en descendant d’abord les épaules.",
+      "Redescends en contrôlant."
+    ],
+    "mistakes": ["Se balancer", "Avancer le menton"],
+    "tips": ["Un bon choix quand la prise large gêne les épaules"]
+  },
+  "pullup_assist": {
+    "execution": [
+      "Genoux ou pieds sur le support, prise au choix.",
+      "Tire la poitrine vers la barre.",
+      "Redescends jusqu’aux bras tendus."
+    ],
+    "mistakes": ["Trop d’assistance", "Rebondir sur le support"],
+    "tips": ["Ici, baisser le poids affiché, c’est progresser"]
+  },
+  "row_mach": {
+    "execution": [
+      "Poitrine calée ou dos droit, bras tendus.",
+      "Tire les coudes vers l’arrière.",
+      "Reviens jusqu’à l’étirement."
+    ],
+    "mistakes": ["Décoller la poitrine", "Tirer par à-coups"],
+    "tips": ["Règle le siège : poignées à hauteur du bas des côtes"]
+  },
+  "row_db": {
+    "execution": [
+      "Buste penché, dos plat, haltères sous les épaules.",
+      "Tire les coudes vers les hanches.",
+      "Redescends bras tendus."
+    ],
+    "mistakes": ["Se redresser", "Arrondir le dos"],
+    "tips": ["Gaine fort : le bas du dos tient toute la série"]
+  },
+  "row_inc": {
+    "execution": [
+      "Poitrine sur un banc à 30-45°, bras pendants.",
+      "Tire les coudes vers l’arrière et serre les omoplates.",
+      "Redescends lentement."
+    ],
+    "mistakes": ["Décoller la poitrine", "Hausser les épaules"],
+    "tips": ["Aucune triche possible : prends plus léger qu’au rowing debout"]
+  },
+  "row_yates": {
+    "execution": [
+      "Buste penché à environ 45°, paumes vers l’avant.",
+      "Tire la barre vers le nombril.",
+      "Redescends en contrôlant."
+    ],
+    "mistakes": ["Se redresser à chaque répétition", "Casser les poignets"],
+    "tips": ["Les biceps travaillent davantage : reste progressif"]
+  },
+  "row_smith": {
+    "execution": [
+      "Buste penché, dos plat, barre devant les tibias.",
+      "Tire vers le ventre.",
+      "Redescends bras tendus."
+    ],
+    "mistakes": ["Être trop loin de la barre", "Arrondir le dos"],
+    "tips": ["Le trajet est fixe : place tes pieds pour que la barre arrive au nombril"]
+  },
+  "row_cable_1": {
+    "execution": [
+      "Assis, une poignée en main, buste droit.",
+      "Tire le coude vers la hanche.",
+      "Laisse l’épaule s’avancer au retour."
+    ],
+    "mistakes": ["Tourner le buste pour aider", "Se pencher en arrière"],
+    "tips": ["Commence par le côté le plus faible"]
+  },
+  "pullover_mach": {
+    "execution": [
+      "Siège réglé : épaules alignées avec l’axe.",
+      "Pousse les coudes vers le bas.",
+      "Remonte jusqu’à l’étirement."
+    ],
+    "mistakes": ["Tirer avec les mains", "Décoller le dos"],
+    "tips": ["L’un des rares gestes où les biceps ne limitent pas le dos"]
+  },
+  "shrug_bb": {
+    "execution": [
+      "Barre devant les cuisses, bras tendus.",
+      "Monte les épaules vers les oreilles.",
+      "Redescends complètement."
+    ],
+    "mistakes": ["Rouler les épaules", "Donner un coup de genoux"],
+    "tips": ["Des sangles aident si la prise lâche avant les trapèzes"]
+  },
+  "shrug_mach": {
+    "execution": [
+      "Poignées en main, bras tendus.",
+      "Monte les épaules le plus haut possible.",
+      "Redescends lentement."
+    ],
+    "mistakes": ["Plier les coudes", "Amplitude trop courte"],
+    "tips": ["Garde la nuque relâchée"]
+  },
+  "latraise_m": {
+    "execution": [
+      "Siège réglé : épaules alignées avec l’axe.",
+      "Lève les coudes jusqu’à hauteur d’épaules.",
+      "Redescends lentement."
+    ],
+    "mistakes": ["Hausser les épaules", "Pousser avec les mains"],
+    "tips": ["Pousse avec les coudes, mains relâchées"]
+  },
+  "latraise_cab1": {
+    "execution": [
+      "De profil à la poulie basse, poignée dans la main opposée.",
+      "Lève le bras sur le côté.",
+      "Redescends en freinant."
+    ],
+    "mistakes": ["Se pencher", "Dépasser l’épaule"],
+    "tips": ["Même nombre de répétitions de chaque côté"]
+  },
+  "frontraise_c": {
+    "execution": [
+      "Dos à la poulie basse, câble entre les jambes ou sur le côté.",
+      "Lève le bras devant toi jusqu’à l’épaule.",
+      "Redescends lentement."
+    ],
+    "mistakes": ["Cambrer", "Monter trop haut"],
+    "tips": ["Garde le coude légèrement plié"]
+  },
+  "frontraise_d": {
+    "execution": [
+      "Tiens un disque à deux mains devant toi.",
+      "Monte-le jusqu’à hauteur d’épaules.",
+      "Redescends en contrôlant."
+    ],
+    "mistakes": ["Balancer le buste", "Hausser les épaules"],
+    "tips": ["Serre le disque sur les côtés"]
+  },
+  "uprow_bb": {
+    "execution": [
+      "Prise un peu plus large que les épaules.",
+      "Tire la barre le long du corps, coudes qui mènent.",
+      "Arrête à hauteur d’épaules."
+    ],
+    "mistakes": ["Prise trop serrée", "Monter les coudes trop haut"],
+    "tips": ["Si l’épaule pince, élargis la prise ou change d’exercice"]
+  },
+  "db_ohp_1": {
+    "execution": [
+      "Un haltère à l’épaule, corps gainé.",
+      "Pousse au-dessus de la tête.",
+      "Redescends jusqu’à l’épaule."
+    ],
+    "mistakes": ["Se pencher de l’autre côté", "Cambrer"],
+    "tips": ["Tiens un appui avec la main libre pour rester droit"]
+  },
+  "ohp_seat": {
+    "execution": [
+      "Dossier presque droit, barre devant le menton.",
+      "Pousse à la verticale.",
+      "Redescends jusqu’au haut de la poitrine."
+    ],
+    "mistakes": ["Cambrer fortement", "Pousser vers l’avant"],
+    "tips": ["Pieds bien ancrés : ils stabilisent tout le mouvement"]
+  },
+  "rear_mach": {
+    "execution": [
+      "Face au dossier, bras tendus devant toi.",
+      "Ouvre les bras vers l’arrière.",
+      "Reviens lentement."
+    ],
+    "mistakes": ["Plier les coudes", "Serrer surtout les omoplates"],
+    "tips": ["Pousse vers l’extérieur plutôt que vers l’arrière"]
+  },
+  "rear_cable": {
+    "execution": [
+      "Câbles croisés à hauteur d’épaules.",
+      "Ouvre les bras, coudes légèrement pliés.",
+      "Reviens en contrôlant."
+    ],
+    "mistakes": ["Se pencher en arrière", "Charger trop lourd"],
+    "tips": ["Lâche les poignées et tiens directement les câbles si besoin"]
+  },
+  "curl_bb": {
+    "execution": [
+      "Prise largeur d’épaules, coudes près du corps.",
+      "Monte la barre sans bouger les coudes.",
+      "Redescends jusqu’aux bras presque tendus."
+    ],
+    "mistakes": ["Balancer le buste", "Avancer les coudes"],
+    "tips": ["Dos au mur pour vérifier que tu ne triches pas"]
+  },
+  "curl_ez": {
+    "execution": [
+      "Mains sur les parties inclinées de la barre.",
+      "Monte sans bouger les coudes.",
+      "Redescends en contrôlant."
+    ],
+    "mistakes": ["Prendre de l’élan", "Couper le bas du mouvement"],
+    "tips": ["Plus douce pour les poignets que la barre droite"]
+  },
+  "curl_ez_pre": {
+    "execution": [
+      "Bras posés sur le pupitre, aisselles calées.",
+      "Monte la barre.",
+      "Redescends lentement, presque tendu."
+    ],
+    "mistakes": ["Relâcher en bas", "Décoller les coudes"],
+    "tips": ["Garde une petite flexion en bas"]
+  },
+  "curl_db_pre": {
+    "execution": [
+      "Un bras posé sur le pupitre.",
+      "Monte l’haltère en serrant le biceps.",
+      "Redescends lentement."
+    ],
+    "mistakes": ["Tourner l’épaule", "Tendre le bras d’un coup"],
+    "tips": ["Commence par le bras le plus faible"]
+  },
+  "curl_spider": {
+    "execution": [
+      "Poitrine contre un banc incliné, bras à la verticale.",
+      "Monte les haltères sans bouger les bras.",
+      "Redescends complètement."
+    ],
+    "mistakes": ["Avancer ou reculer les coudes", "Prendre de l’élan"],
+    "tips": ["Serre fort en haut : c’est là que l’exercice est le plus dur"]
+  },
+  "curl_bayes": {
+    "execution": [
+      "Dos à la poulie basse, bras légèrement derrière toi.",
+      "Plie le coude sans avancer le bras.",
+      "Redescends jusqu’à l’étirement."
+    ],
+    "mistakes": ["Laisser le coude partir devant", "Se pencher"],
+    "tips": ["Avance d’un pas pour étirer davantage le biceps"]
+  },
+  "curl_rope": {
+    "execution": [
+      "Corde à la poulie basse, paumes face à face.",
+      "Monte sans bouger les coudes.",
+      "Redescends en contrôlant."
+    ],
+    "mistakes": ["Se balancer", "Casser les poignets"],
+    "tips": ["Écarte un peu la corde en haut"]
+  },
+  "curl_mach": {
+    "execution": [
+      "Coudes alignés avec l’axe de la machine.",
+      "Monte jusqu’à la contraction.",
+      "Redescends presque tendu."
+    ],
+    "mistakes": ["Décoller les bras", "Laisser claquer la charge"],
+    "tips": ["Règle bien le siège : tout le confort du coude en dépend"]
+  },
+  "curl_alt": {
+    "execution": [
+      "Haltères le long du corps, paumes face à face.",
+      "Monte en tournant la paume vers toi.",
+      "Redescends en faisant le geste inverse."
+    ],
+    "mistakes": ["Balancer le buste", "Tourner le poignet trop tard"],
+    "tips": ["Un bras après l’autre ou les deux ensemble"]
+  },
+  "curl_wrist": {
+    "execution": [
+      "Avant-bras posés sur les cuisses ou un banc, paumes en l’air.",
+      "Laisse la barre descendre vers les doigts.",
+      "Remonte en pliant les poignets."
+    ],
+    "mistakes": ["Bouger les avant-bras", "Charger trop lourd"],
+    "tips": ["15 à 20 répétitions lentes conviennent bien"]
+  },
+  "ext_wrist": {
+    "execution": [
+      "Avant-bras posés, paumes vers le bas.",
+      "Laisse les mains descendre.",
+      "Relève les mains le plus haut possible."
+    ],
+    "mistakes": ["Décoller les avant-bras", "Aller trop vite"],
+    "tips": ["Prends bien plus léger que pour la flexion"]
+  },
+  "curl_rev_bb": {
+    "execution": [
+      "Paumes vers le bas, largeur d’épaules.",
+      "Monte la barre, poignets droits.",
+      "Redescends lentement."
+    ],
+    "mistakes": ["Plier les poignets", "Écarter les coudes"],
+    "tips": ["La barre EZ soulage les poignets"]
+  },
+  "tri_rope": {
+    "execution": [
+      "Coudes collés au corps, corde en main.",
+      "Tends les bras et écarte la corde en bas.",
+      "Remonte jusqu’au-dessus de l’horizontale."
+    ],
+    "mistakes": ["Avancer les coudes", "Pousser avec le buste"],
+    "tips": ["Marque une seconde bras tendus"]
+  },
+  "tri_bar": {
+    "execution": [
+      "Coudes collés au corps, paumes vers le bas.",
+      "Pousse la barre vers le bas.",
+      "Remonte en contrôlant."
+    ],
+    "mistakes": ["Écarter les coudes", "Se pencher sur la barre"],
+    "tips": ["Garde les poignets droits"]
+  },
+  "tri_oh_cable": {
+    "execution": [
+      "Dos à la poulie, corde derrière la tête.",
+      "Tends les bras vers l’avant et le haut.",
+      "Reviens jusqu’à l’étirement."
+    ],
+    "mistakes": ["Écarter les coudes", "Cambrer"],
+    "tips": ["Un pied devant l’autre pour rester stable"]
+  },
+  "tri_1": {
+    "execution": [
+      "Une poignée en main, coude contre le corps.",
+      "Tends le bras vers le bas.",
+      "Remonte lentement."
+    ],
+    "mistakes": ["Bouger l’épaule", "Tourner le buste"],
+    "tips": ["Même nombre de répétitions de chaque côté"]
+  },
+  "tri_mach": {
+    "execution": [
+      "Bras posés, coudes alignés avec l’axe.",
+      "Tends les bras.",
+      "Reviens jusqu’à l’étirement."
+    ],
+    "mistakes": ["Décoller les coudes", "Laisser claquer la charge"],
+    "tips": ["Règle le siège avant de charger"]
+  },
+  "skull_ez": {
+    "execution": [
+      "Allongé, barre EZ au-dessus du front.",
+      "Plie les coudes vers le front ou juste derrière la tête.",
+      "Tends les bras."
+    ],
+    "mistakes": ["Écarter les coudes", "Bouger les épaules"],
+    "tips": ["Descendre derrière la tête soulage souvent les coudes"]
+  },
+  "skull_db": {
+    "execution": [
+      "Allongé, haltères bras tendus, paumes face à face.",
+      "Plie les coudes de chaque côté de la tête.",
+      "Tends les bras."
+    ],
+    "mistakes": ["Écarter les coudes", "Descendre trop vite"],
+    "tips": ["Les poignets restent libres : plus confortable que la barre"]
+  },
+  "crunch_bw": {
+    "execution": [
+      "Allongé, genoux pliés, mains près des tempes.",
+      "Enroule le haut du dos en expirant.",
+      "Redescends lentement."
+    ],
+    "mistakes": ["Tirer sur la nuque", "Relever tout le dos"],
+    "tips": ["Rapproche les côtes du bassin"]
+  },
+  "crunch_mach": {
+    "execution": [
+      "Siège réglé, appuis sur les épaules ou poignées en main.",
+      "Enroule le buste vers l’avant.",
+      "Reviens lentement."
+    ],
+    "mistakes": ["Tirer avec les bras", "Plier les hanches"],
+    "tips": ["Choisis une charge qui permet d’arrondir vraiment le dos"]
+  },
+  "crunch_rev": {
+    "execution": [
+      "Allongé, genoux au-dessus des hanches.",
+      "Enroule le bassin vers la poitrine.",
+      "Redescends sans poser les pieds."
+    ],
+    "mistakes": ["Balancer les jambes", "Aller trop vite"],
+    "tips": ["Le bassin doit décoller du sol"]
+  },
+  "crunch_dec": {
+    "execution": [
+      "Pieds calés, buste incliné vers le bas.",
+      "Enroule le buste en expirant.",
+      "Redescends en contrôlant."
+    ],
+    "mistakes": ["Tirer sur la nuque", "Se laisser tomber"],
+    "tips": ["Un disque contre la poitrine quand c’est trop facile"]
+  },
+  "crunch_bike": {
+    "execution": [
+      "Allongé, mains aux tempes, jambes levées.",
+      "Rapproche un coude du genou opposé en tournant le buste.",
+      "Alterne lentement."
+    ],
+    "mistakes": ["Bouger seulement les coudes", "Pédaler trop vite"],
+    "tips": ["C’est l’épaule qui va vers le genou, pas le coude"]
+  },
+  "situp": {
+    "execution": [
+      "Allongé, genoux pliés, pieds au sol.",
+      "Relève le buste jusqu’à la position assise.",
+      "Redescends en déroulant le dos."
+    ],
+    "mistakes": ["Tirer sur la nuque", "Lancer les bras"],
+    "tips": ["Si le bas du dos gêne, préfère le crunch"]
+  },
+  "legraise": {
+    "execution": [
+      "Allongé, jambes tendues, mains sous les fesses si besoin.",
+      "Lève les jambes à la verticale.",
+      "Redescends lentement."
+    ],
+    "mistakes": ["Laisser le dos se creuser", "Descendre trop bas"],
+    "tips": ["Plie un peu les genoux pour faciliter"]
+  },
+  "kneeraise": {
+    "execution": [
+      "Avant-bras sur les appuis, dos calé.",
+      "Monte les genoux en enroulant le bassin.",
+      "Redescends sans balancer."
+    ],
+    "mistakes": ["Prendre de l’élan", "Laisser les épaules monter"],
+    "tips": ["Jambes tendues pour durcir"]
+  },
+  "hollow": {
+    "execution": [
+      "Allongé, bas du dos plaqué au sol.",
+      "Lève les épaules et les jambes tendues.",
+      "Tiens en respirant."
+    ],
+    "mistakes": ["Bas du dos qui décolle", "Retenir sa respiration"],
+    "tips": ["Genoux pliés ou bras le long du corps pour commencer"]
+  },
+  "mountain": {
+    "execution": [
+      "En position de pompe, corps gainé.",
+      "Ramène un genou vers la poitrine.",
+      "Alterne en gardant les hanches basses."
+    ],
+    "mistakes": ["Lever les fesses", "Rebondir"],
+    "tips": ["Lent pour les abdos, rapide pour le cardio"]
+  },
+  "twist_mach": {
+    "execution": [
+      "Assis, buste droit, appuis réglés.",
+      "Tourne le buste jusqu’à une amplitude confortable.",
+      "Reviens lentement."
+    ],
+    "mistakes": ["Forcer en fin d’amplitude", "Prendre de l’élan"],
+    "tips": ["Charge légère et mouvement lent"]
+  },
+  "side_bend": {
+    "execution": [
+      "Un haltère d’un côté, debout et droit.",
+      "Penche-toi du côté de l’haltère.",
+      "Remonte avec les muscles de l’autre côté."
+    ],
+    "mistakes": ["Tenir un haltère dans chaque main", "Se pencher vers l’avant"],
+    "tips": ["Un haltère de chaque côté s’annule : un seul suffit"]
+  },
+  "superman": {
+    "execution": [
+      "À plat ventre, bras tendus devant.",
+      "Lève bras et jambes en même temps.",
+      "Tiens une à deux secondes et redescends."
+    ],
+    "mistakes": ["Lever la tête", "Aller trop haut"],
+    "tips": ["Regarde le sol pour garder la nuque longue"]
+  },
+  "birddog": {
+    "execution": [
+      "À quatre pattes, mains sous les épaules.",
+      "Tends un bras et la jambe opposée.",
+      "Tiens deux secondes et change de côté."
+    ],
+    "mistakes": ["Creuser le dos", "Tourner le bassin"],
+    "tips": ["Imagine un verre d’eau posé sur ton dos"]
+  },
+  "walk": {
+    "execution": [
+      "Marche d’un pas soutenu, buste droit.",
+      "Laisse les bras se balancer.",
+      "Garde un rythme où tu peux encore parler."
+    ],
+    "mistakes": ["Se fixer trop de distance d’un coup", "Marcher avec des chaussures usées"],
+    "tips": ["Le plus simple à ajouter au quotidien, même les jours de repos"]
+  },
+  "run_out": {
+    "execution": [
+      "Commence par 5 à 10 minutes très faciles.",
+      "Foulée courte, pas légers, épaules relâchées.",
+      "Finis par quelques minutes de marche."
+    ],
+    "mistakes": ["Partir trop vite", "Augmenter la distance trop brusquement"],
+    "tips": ["Tu dois pouvoir parler sur la plupart de tes sorties"]
+  },
+  "bike_out": {
+    "execution": [
+      "Règle la selle : jambe presque tendue en bas.",
+      "Pédale souple, en changeant de vitesse avant la côte.",
+      "Garde un effort régulier."
+    ],
+    "mistakes": ["Pousser un trop gros braquet", "Oublier de boire"],
+    "tips": ["Casque et éclairage, même pour une petite sortie"]
+  },
+  "swim": {
+    "execution": [
+      "Échauffe-toi sur quelques longueurs faciles.",
+      "Corps allongé, souffle dans l’eau.",
+      "Alterne longueurs et récupérations."
+    ],
+    "mistakes": ["Relever la tête pour respirer", "Retenir son souffle"],
+    "tips": ["Fractionne : 25 ou 50 m, puis une courte pause"]
+  },
+  "stairs": {
+    "execution": [
+      "Buste droit, pied entier sur la marche.",
+      "Pousse sur le talon pour monter.",
+      "Garde un rythme régulier."
+    ],
+    "mistakes": ["S’appuyer sur les rampes", "Faire de minuscules pas"],
+    "tips": ["Ralentis plutôt que de t’accrocher"]
+  },
+  "jacks": {
+    "execution": [
+      "Debout, bras le long du corps.",
+      "Saute en écartant les jambes et en levant les bras.",
+      "Reviens en sautant."
+    ],
+    "mistakes": ["Atterrir lourdement", "Bloquer les genoux"],
+    "tips": ["Version douce : un pas sur le côté au lieu du saut"]
+  },
+  "highknees": {
+    "execution": [
+      "Cours sur place, buste droit.",
+      "Monte les genoux à hauteur de hanches.",
+      "Bras actifs, pas légers."
+    ],
+    "mistakes": ["Se pencher en arrière", "Frapper le sol"],
+    "tips": ["Par séries de 20 à 30 secondes"]
+  },
+  "kettle_sq": {
+    "execution": [
+      "Kettlebell contre la poitrine, coudes bas.",
+      "Descends entre les jambes, buste droit.",
+      "Pousse sur tout le pied."
+    ],
+    "mistakes": ["Laisser la charge s’éloigner", "Décoller les talons"],
+    "tips": ["Les coudes passent à l’intérieur des genoux"]
+  },
+  "kettle_dl": {
+    "execution": [
+      "Kettlebell entre les pieds, dos plat.",
+      "Pousse dans le sol et tends les hanches.",
+      "Repose-la en reculant les hanches."
+    ],
+    "mistakes": ["S’accroupir complètement", "Arrondir le dos"],
+    "tips": ["Parfait pour apprendre le geste avant la barre"]
+  },
+  "kettle_row": {
+    "execution": [
+      "Une main en appui, dos plat.",
+      "Tire la kettlebell vers la hanche.",
+      "Redescends bras tendu."
+    ],
+    "mistakes": ["Tourner le buste", "Hausser l’épaule"],
+    "tips": ["Garde le poignet droit"]
+  },
+  "thruster_bb": {
+    "execution": [
+      "Barre sur les épaules, coudes hauts, descends en squat.",
+      "Remonte vite.",
+      "Pousse la barre au-dessus de la tête dans l’élan."
+    ],
+    "mistakes": ["Laisser tomber les coudes", "Couper le mouvement en deux"],
+    "tips": ["Prends une charge que ton développé militaire supporte facilement"]
+  },
+  "clean_jerk": {
+    "execution": [
+      "Épaulé : amène la barre du sol aux épaules d’un geste explosif.",
+      "Stabilise-toi debout.",
+      "Jeté : petite flexion, pousse et passe sous la barre, bras tendus."
+    ],
+    "mistakes": ["Tirer avec les bras", "Se précipiter entre les deux temps"],
+    "tips": ["Apprends chaque partie séparément, si possible avec un coach"]
+  },
+  "wallball": {
+    "execution": [
+      "Ballon contre la poitrine, face au mur.",
+      "Descends en squat, puis remonte vite.",
+      "Lance le ballon vers la cible et rattrape-le en redescendant."
+    ],
+    "mistakes": ["Lancer seulement avec les bras", "Se tenir trop près du mur"],
+    "tips": ["Reste à une longueur de bras du mur"]
+  },
+  "band_pull": {
+    "execution": [
+      "Élastique tendu devant toi, bras à hauteur d’épaules.",
+      "Écarte les bras jusqu’à la poitrine.",
+      "Reviens lentement."
+    ],
+    "mistakes": ["Hausser les épaules", "Plier les coudes"],
+    "tips": ["Très bien en échauffement avant un développé"]
+  }
+}

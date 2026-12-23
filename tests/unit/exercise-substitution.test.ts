@@ -1,93 +1,136 @@
+/** Remplacer un exercice : propositions justes sur tout le catalogue réel, séries jamais déplacées. */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import {
+  EXERCISE_MOVES,
+  exerciseMoves,
+  otherSidesId,
+  replaceExercise,
   suggestSubstitutions,
   type ExerciseLike,
-} from '../../packages/core/src/domain/exercise-substitution.domain.js';
+} from '@kinetic/core';
 
-const TARGET: ExerciseLike = {
-  id: 'bench-press',
-  name: 'Bench Press',
-  muscles: ['chest', 'triceps', 'shoulders'],
-  equipment: ['barbell', 'bench'],
-  pattern: 'push',
-};
+const CATALOG = JSON.parse(
+  readFileSync(resolve(__dirname, '../../apps/web/public/exercises.v1.json'), 'utf8'),
+) as Array<ExerciseLike & { equipment: string }>;
+const byId = (id: string) => CATALOG.find((e) => e.id === id)!;
+const ask = (id: string, extra: Partial<Parameters<typeof suggestSubstitutions>[0]> = {}) =>
+  suggestSubstitutions({ target: byId(id), candidates: CATALOG, ...extra });
+const ids = (id: string, extra = {}) => ask(id, extra).map((r) => r.exercise.id);
 
-const CATALOG: ExerciseLike[] = [
-  TARGET,
-  {
-    id: 'dumbbell-bench-press',
-    name: 'Dumbbell Bench Press',
-    muscles: ['chest', 'triceps', 'shoulders'],
-    equipment: ['dumbbell', 'bench'],
-    pattern: 'push',
-  },
-  {
-    id: 'push-up',
-    name: 'Push-Up',
-    muscles: ['chest', 'triceps', 'shoulders', 'core'],
-    pattern: 'push',
-  },
-  {
-    id: 'pull-up',
-    name: 'Pull-Up',
-    muscles: ['back', 'biceps'],
-    pattern: 'pull',
-  },
-  {
-    id: 'leg-press',
-    name: 'Leg Press',
-    muscles: ['quads', 'glutes'],
-    pattern: 'squat',
-  },
-];
+describe('gestes du catalogue', () => {
+  it('chaque exercice du catalogue a son geste, sans identifiant inconnu', () => {
+    const known = new Set(CATALOG.map((e) => e.id));
+    expect(CATALOG.map((e) => e.id).filter((id) => exerciseMoves(id).length === 0)).toEqual([]);
+    const listed = Object.values(EXERCISE_MOVES).flatMap((l) => l.split(' '));
+    expect(listed.filter((id) => !known.has(id))).toEqual([]);
+  });
+
+  it('le même exercice d’un côté garde son geste ; un exercice perso n’en a pas', () => {
+    expect(exerciseMoves(otherSidesId('lat'))).toEqual(['vertical_pull']);
+    expect(exerciseMoves('custom:mon-exo')).toEqual([]);
+  });
+});
 
 describe('suggestSubstitutions', () => {
-  it('exclut toujours la cible elle-même', () => {
-    const result = suggestSubstitutions({ target: TARGET, candidates: CATALOG });
-    expect(result.find((r) => r.exercise.id === 'bench-press')).toBeUndefined();
-  });
-
-  it('priorise les exercices avec même pattern moteur', () => {
-    const result = suggestSubstitutions({ target: TARGET, candidates: CATALOG, limit: 5 });
-    expect(result[0]!.exercise.pattern).toBe('push');
-  });
-
-  it('filtre par équipement disponible quand fourni', () => {
-    const result = suggestSubstitutions({
-      target: TARGET,
-      candidates: CATALOG,
-      availableEquipment: ['bodyweight'], // ni barbell ni dumbbell
-    });
-    // Seul push-up (sans equipement requis) reste
-    const ids = result.map((r) => r.exercise.id);
-    expect(ids).not.toContain('dumbbell-bench-press');
-    expect(ids).toContain('push-up');
-  });
-
-  it('exclut les exercices qui sollicitent un muscle à éviter', () => {
-    const result = suggestSubstitutions({
-      target: TARGET,
-      candidates: CATALOG,
-      avoidMuscles: ['shoulders'],
-    });
-    // Tous les push candidates sollicitent shoulders → ils sont exclus
-    expect(result.find((r) => r.exercise.pattern === 'push')).toBeUndefined();
-  });
-
-  it('exclut les exercices sans recouvrement musculaire', () => {
-    const result = suggestSubstitutions({ target: TARGET, candidates: CATALOG });
-    expect(result.find((r) => r.exercise.id === 'leg-press')).toBeUndefined();
-  });
-
-  it('respecte le limit (défaut 3)', () => {
-    const result = suggestSubstitutions({ target: TARGET, candidates: CATALOG });
-    expect(result.length).toBeLessThanOrEqual(3);
-  });
-
-  it('score décroissant', () => {
-    const result = suggestSubstitutions({ target: TARGET, candidates: CATALOG, limit: 5 });
-    for (let i = 1; i < result.length; i++) {
-      expect(result[i]!.score).toBeLessThanOrEqual(result[i - 1]!.score);
+  it('tout le catalogue a une proposition (sauf la chaise, seule tenue des cuisses), jamais lui-même', () => {
+    for (const e of CATALOG) {
+      const r = ask(e.id);
+      expect(r.length, e.id).toBeGreaterThanOrEqual(e.id === 'wallsit' ? 0 : 1);
+      expect(r.length).toBeLessThanOrEqual(5);
+      expect(r.map((x) => x.exercise.id)).not.toContain(e.id);
+      expect(new Set(r.map((x) => x.exercise.id)).size).toBe(r.length);
     }
+  });
+
+  it('même geste d’abord : un développé n’est pas remplacé par un écarté', () => {
+    for (const id of ids('bp')) expect(exerciseMoves(id), id).toContain('bench');
+    for (const id of ids('lat')) expect(exerciseMoves(id), id).toContain('vertical_pull');
+    for (const id of ids('curl')) expect(exerciseMoves(id), id).toContain('curl');
+    for (const id of ids('legext')) expect(byId(id).muscles[0], id).toBe('quads');
+  });
+
+  it('les plus proches en tête', () => {
+    expect(ids('bp')[0]).toBe('smith_bp');
+    expect(ids('bp')).toContain('dbbp');
+    expect(ids('row_db')[0]).toMatch(/^(row_inc|sarow|kettle_row)$/);
+    expect(ids('front_lunge')).toContain('rev_lunge');
+  });
+
+  it('matériel varié : si la barre est prise, il reste autre chose', () => {
+    const equipment = new Set(ask('bp').map((r) => r.exercise.equipment));
+    expect(equipment.size).toBeGreaterThanOrEqual(3);
+  });
+
+  it('déjà fait : devant à égalité, et annoncé', () => {
+    const r = ask('curl_bb', { done: ['curl_mach'] });
+    expect(r[0]!.exercise.id).toBe('curl_mach');
+    expect(r[0]!.rationale).toBe('Même geste · Machine · déjà fait');
+  });
+
+  it('écarte ceux de la séance, les masqués et l’autre façon de faire le même exercice', () => {
+    expect(ids('bp', { exclude: ['dbbp'] })).not.toContain('dbbp');
+    const candidates = [
+      { ...byId('dbbp'), hidden: true },
+      { ...byId('bp'), id: otherSidesId('bp') },
+      byId('smith_bp'),
+    ];
+    expect(ids('bp', { candidates })).toEqual(['smith_bp']);
+  });
+
+  it('jamais une durée ou une distance à la place de répétitions, ni l’inverse', () => {
+    expect(ids('legext')).not.toContain('wallsit');
+    expect(ids('run_out')).toContain('walk');
+  });
+
+  it('exercice perso : par ses muscles, le principal devant être le même', () => {
+    const target = { id: 'custom:x', name: 'Mon exo', muscles: ['biceps'], equipment: 'cable' };
+    const r = suggestSubstitutions({ target, candidates: CATALOG });
+    expect(r.length).toBe(5);
+    for (const x of r) {
+      expect(x.exercise.muscles[0]).toBe('biceps');
+      expect(x.rationale).toMatch(/^Mêmes muscles/);
+    }
+  });
+});
+
+describe('replaceExercise', () => {
+  const set = (kind?: 'warmup') => ({ weightKg: 80, reps: 8, ...(kind ? { kind } : {}) });
+  const target = { sets: 4, reps: 8, rpe: 8, weightKg: 80 };
+
+  it('rien de fait : simple échange, sans le poids visé de l’autre exercice', () => {
+    const entries = [
+      { exerciseId: 'bp', sets: [], target, group: 'g1' },
+      { exerciseId: 'row', sets: [], group: 'g1' },
+    ];
+    expect(replaceExercise(entries, 'bp', 'dbbp')).toEqual([
+      { exerciseId: 'dbbp', sets: [], target: { sets: 4, reps: 8, rpe: 8 }, group: 'g1' },
+      { exerciseId: 'row', sets: [], group: 'g1' },
+    ]);
+    expect(entries[0]!.target).toEqual(target); // l'original n'est pas modifié
+  });
+
+  it('séries déjà faites : elles restent sur l’exercice fait, le reste passe au nouveau', () => {
+    const sets = [set('warmup'), set(), set()];
+    expect(
+      replaceExercise([{ exerciseId: 'bp', sets, target, group: 'g1' }], 'bp', 'dbbp'),
+    ).toEqual([
+      { exerciseId: 'bp', sets, target: { ...target, sets: 2 } },
+      { exerciseId: 'dbbp', sets: [], target: { sets: 2, reps: 8, rpe: 8 }, group: 'g1' },
+    ]);
+  });
+
+  it('toutes les séries faites : il en reste au moins une ; échauffement seul : il suit', () => {
+    const full = [set(), set(), set(), set()];
+    expect(replaceExercise([{ exerciseId: 'bp', sets: full, target }], 'bp', 'dbbp')[1]).toEqual({
+      exerciseId: 'dbbp',
+      sets: [],
+      target: { sets: 1, reps: 8, rpe: 8 },
+    });
+    const warm = [set('warmup')];
+    expect(replaceExercise([{ exerciseId: 'bp', sets: warm }], 'bp', 'dbbp')).toEqual([
+      { exerciseId: 'dbbp', sets: warm },
+    ]);
   });
 });

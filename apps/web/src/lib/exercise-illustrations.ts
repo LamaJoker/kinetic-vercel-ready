@@ -2,30 +2,13 @@
  * Schémas d'exercices : fichiers statiques `public/exercises/<nom>.svg`
  * (générés par scripts/generate-exercise-illustrations.mjs), téléchargés au
  * premier affichage puis gardés en mémoire. Rien dans le JS initial : ce
- * module n'est importé que par la page Séances.
+ * module n'est importé que par la fiche d'un exercice et la Mobilité.
  *
  * Le SVG est inséré dans la page (directive x-svg, liste fermée d'éléments)
  * pour que exercise-illustrations.css (.k-ill) lui applique les couleurs du thème. Pas
  * d'illustration → chaîne vide, rien n'est affiché.
  */
-import { bothSidesId } from '@kinetic/core';
 import './exercise-illustrations.css';
-import { EXERCISE_ILLUSTRATIONS } from './exercise-drawings';
-
-export { EXERCISE_ILLUSTRATIONS };
-
-/** Nom du schéma d'un exercice, ou null s'il n'en a pas. */
-export function illustrationName(exerciseId: string | null | undefined): string | null {
-  if (!exerciseId) return null;
-  const id = bothSidesId(exerciseId);
-  return Object.prototype.hasOwnProperty.call(EXERCISE_ILLUSTRATIONS, id)
-    ? EXERCISE_ILLUSTRATIONS[id]!
-    : null;
-}
-
-export function hasIllustration(exerciseId: string | null | undefined): boolean {
-  return illustrationName(exerciseId) !== null;
-}
 
 /** URL publique du schéma (servi tel quel, hors bundle). */
 export function illustrationUrl(name: string): string {
@@ -64,53 +47,4 @@ export function loadIllustration(
 /** Vide la mémoire (tests). */
 export function clearIllustrationCache(): void {
   cache.clear();
-  loaded.clear();
-}
-
-export interface IllustrationHost {
-  illustrations: Record<string, string>;
-  cues(exerciseId: string): unknown;
-}
-
-/** Schémas déjà arrivés (partagés entre les ouvertures successives de la page). */
-const loaded = new Map<string, string>();
-
-/**
- * État + méthodes mélangés au composant `seances` (`...exerciseIllustrations()`).
- * `illustrationSvg(id)` renvoie '' tant que le schéma n'est pas arrivé, puis
- * le texte SVG (la mise à jour de `illustrations` réaffiche le gabarit).
- */
-export function exerciseIllustrations() {
-  return {
-    /** Schémas téléchargés pendant que la page est ouverte : nom → texte SVG. */
-    illustrations: {} as Record<string, string>,
-
-    hasIllustration(exerciseId: string): boolean {
-      return hasIllustration(exerciseId);
-    },
-
-    /** Consignes ou schéma : le bouton « Comment exécuter ? » s'affiche. */
-    hasGuide(this: IllustrationHost, exerciseId: string): boolean {
-      return !!this.cues(exerciseId) || hasIllustration(exerciseId);
-    },
-
-    illustrationSvg(this: IllustrationHost, exerciseId: string | null | undefined): string {
-      const name = illustrationName(exerciseId);
-      if (!name) return '';
-      const svg = this.illustrations[name] ?? loaded.get(name);
-      if (svg) return svg;
-      // Promesse mémorisée : plusieurs appels ne font qu'un téléchargement. Un
-      // échec (hors-ligne) ne change rien à l'état : nouvel essai au prochain affichage.
-      loadIllustration(name).then(
-        (text) => {
-          loaded.set(name, text);
-          if (this.illustrations[name] !== text) {
-            this.illustrations = { ...this.illustrations, [name]: text };
-          }
-        },
-        () => undefined,
-      );
-      return '';
-    },
-  };
 }

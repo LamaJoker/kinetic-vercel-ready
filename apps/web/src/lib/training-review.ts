@@ -140,7 +140,7 @@ export interface ReviewActionRow {
 /**
  * Actions du bilan (training-review.domain `reviewActions`) : modèles triés du plus
  * utilisé au moins utilisé (16 dernières semaines), variante = meilleure substitution
- * du catalogue (exercices visibles, même équipement de préférence).
+ * du catalogue (exercices visibles, même geste d'abord).
  */
 export function buildReviewActions(input: {
   review: TrainingReview;
@@ -156,8 +156,6 @@ export function buildReviewActions(input: {
     (a, b) => (uses.get(b.id) ?? 0) - (uses.get(a.id) ?? 0),
   );
   const byId = new Map(input.exercises.map((e) => [e.id, e]));
-  const toLike = (e: Exercise) => ({ ...e, equipment: [e.equipment] });
-  const candidates = input.exercises.filter((e) => !e.hidden).map(toLike);
   const actions = reviewActions({
     review: input.review,
     templates,
@@ -167,7 +165,7 @@ export function buildReviewActions(input: {
       const target = byId.get(id);
       if (!target) return null;
       return (
-        suggestSubstitutions({ target: toLike(target), candidates, limit: 1 })[0]?.exercise.id ??
+        suggestSubstitutions({ target, candidates: input.exercises, limit: 1 })[0]?.exercise.id ??
         null
       );
     },

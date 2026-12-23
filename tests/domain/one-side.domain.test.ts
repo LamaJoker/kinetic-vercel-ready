@@ -9,7 +9,6 @@ import {
   buildRecap,
   buildWeeklyReview,
   exerciseHistory,
-  getExerciseCues,
   isOneSided,
   otherSidesId,
   perExerciseStats,
@@ -89,9 +88,5 @@ describe('un côté à la fois', () => {
     expect(perExerciseStats(flat(one))[0]!.bestE1rmKg).toBe(
       perExerciseStats(flat('lat'))[0]!.bestE1rmKg,
     );
-  });
-  it('mêmes consignes que l’exercice de départ', () => {
-    expect(getExerciseCues('bp')).not.toBeNull();
-    expect(getExerciseCues(otherSidesId('bp'))).toBe(getExerciseCues('bp'));
   });
 });

@@ -1,0 +1,73 @@
+<!-- Fiche d'un exercice (components/exercise-guide.ts), incluse dans un x-data="exerciseGuide" -->
+<div class="space-y-4">
+  <figure x-show="hasDrawing" x-cloak class="k-ill-frame">
+    <div class="k-ill k-ill-anim" role="img" :aria-label="drawingLabel" x-svg="svg"></div>
+    <figcaption class="mt-1 text-center text-[11px] text-gray-500">
+      Muscle principal en couleur
+    </figcaption>
+  </figure>
+  <template x-if="cues">
+    <div class="space-y-4">
+      <div>
+        <p class="mb-1.5 text-xs font-semibold text-gray-500">Exécution</p>
+        <ol class="space-y-1.5">
+          <template x-for="(step, i) in cues.execution" :key="i">
+            <li class="flex gap-2.5 text-sm text-gray-300 leading-snug">
+              <span
+                class="mt-px flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-kinetic-raised text-[11px] font-semibold tabular-nums text-white"
+                x-text="i + 1"
+              ></span>
+              <span x-text="step"></span>
+            </li>
+          </template>
+        </ol>
+      </div>
+      <div>
+        <p class="mb-1.5 text-xs font-semibold text-gray-500">Erreurs courantes</p>
+        <ul class="space-y-1.5">
+          <template x-for="(m, i) in cues.mistakes" :key="i">
+            <li class="flex gap-2.5 text-sm text-gray-300 leading-snug">
+              <svg
+                class="mt-0.5 h-4 w-4 flex-shrink-0 text-kinetic-electric"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <path d="M7 7l10 10M17 7 7 17" />
+              </svg>
+              <span x-text="m"></span>
+            </li>
+          </template>
+        </ul>
+      </div>
+      <div>
+        <p class="mb-1.5 text-xs font-semibold text-gray-500">Conseils</p>
+        <ul class="space-y-1.5">
+          <template x-for="(t, i) in cues.tips" :key="i">
+            <li class="flex gap-2.5 text-sm text-gray-300 leading-snug">
+              <svg
+                class="mt-0.5 h-4 w-4 flex-shrink-0 text-kinetic-teal"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m5 12.5 4.5 4.5L19 7.5" />
+              </svg>
+              <span x-text="t"></span>
+            </li>
+          </template>
+        </ul>
+      </div>
+    </div>
+  </template>
+  <p x-show="failed" x-cloak class="text-sm text-gray-500" role="status">
+    Consignes indisponibles hors ligne. Réessaie avec du réseau.
+  </p>
+</div>

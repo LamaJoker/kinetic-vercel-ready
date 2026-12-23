@@ -355,7 +355,7 @@
         <template x-if="substitutionFor === entry.exerciseId">
           <div class="mt-3 rounded-xl bg-kinetic-elevated overflow-hidden">
             <div class="flex items-center justify-between gap-2 pl-4 pr-2 pt-2">
-              <p class="text-sm font-semibold text-white">Alternatives suggérées</p>
+              <p class="text-sm font-semibold text-white">Remplacer par</p>
               <button
                 type="button"
                 @click="substitutionFor = null"
@@ -389,13 +389,9 @@
                     <span class="block text-base text-white" x-text="alt.exercise.name"></span>
                     <span
                       class="mt-0.5 block text-xs text-gray-500 leading-snug"
-                      x-text="$num.loc(alt.rationale)"
+                      x-text="alt.rationale"
                     ></span>
                   </span>
-                  <span
-                    class="flex-shrink-0 text-sm font-semibold tabular-nums text-kinetic-teal"
-                    x-text="$num.loc($num.round(alt.score * 100) + ' %')"
-                  ></span>
                   <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
                     <path
                       d="m1 1 6 6-6 6"
@@ -435,78 +431,12 @@
                 </svg>
               </button>
             </div>
-            <figure x-show="hasIllustration(entry.exerciseId)" class="k-ill-frame">
-              <div
-                class="k-ill k-ill-anim"
-                role="img"
-                :aria-label="'Schéma : ' + exerciseName(entry.exerciseId)"
-                x-svg="illustrationSvg(entry.exerciseId)"
-              ></div>
-              <figcaption class="mt-1 text-center text-[11px] text-gray-500">
-                Muscle principal en couleur
-              </figcaption>
-            </figure>
-            <template x-if="cues(entry.exerciseId)">
-              <div class="space-y-4">
-                <div>
-                  <p class="mb-1.5 text-xs font-semibold text-gray-500">Exécution</p>
-                  <ol class="space-y-1.5">
-                    <template x-for="(step, i) in cues(entry.exerciseId).execution" :key="i">
-                      <li class="flex gap-2.5 text-sm text-gray-300 leading-snug">
-                        <span
-                          class="mt-px flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-kinetic-raised text-[11px] font-semibold tabular-nums text-white"
-                          x-text="i + 1"
-                        ></span>
-                        <span x-text="step"></span>
-                      </li>
-                    </template>
-                  </ol>
-                </div>
-                <div>
-                  <p class="mb-1.5 text-xs font-semibold text-gray-500">Erreurs courantes</p>
-                  <ul class="space-y-1.5">
-                    <template x-for="(m, i) in cues(entry.exerciseId).mistakes" :key="i">
-                      <li class="flex gap-2.5 text-sm text-gray-300 leading-snug">
-                        <svg
-                          class="mt-0.5 h-4 w-4 flex-shrink-0 text-kinetic-electric"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2.4"
-                          stroke-linecap="round"
-                          aria-hidden="true"
-                        >
-                          <path d="M7 7l10 10M17 7 7 17" />
-                        </svg>
-                        <span x-text="m"></span>
-                      </li>
-                    </template>
-                  </ul>
-                </div>
-                <div>
-                  <p class="mb-1.5 text-xs font-semibold text-gray-500">Conseils</p>
-                  <ul class="space-y-1.5">
-                    <template x-for="(t, i) in cues(entry.exerciseId).tips" :key="i">
-                      <li class="flex gap-2.5 text-sm text-gray-300 leading-snug">
-                        <svg
-                          class="mt-0.5 h-4 w-4 flex-shrink-0 text-kinetic-teal"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2.4"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          aria-hidden="true"
-                        >
-                          <path d="m5 12.5 4.5 4.5L19 7.5" />
-                        </svg>
-                        <span x-text="t"></span>
-                      </li>
-                    </template>
-                  </ul>
-                </div>
-              </div>
-            </template>
+            <div
+              x-data="exerciseGuide"
+              x-effect="show(entry.exerciseId, exerciseName(entry.exerciseId))"
+            >
+              <!-- @include ../shared/exercise-guide.html -->
+            </div>
           </div>
         </template>
 

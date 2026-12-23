@@ -21,7 +21,7 @@ export function injectSwTokens(src: string, version: string, exerciseNames: stri
 
 /** Catalogues (aliments, exercices) : lisibles dans le dépôt, sans espaces dans l'app. */
 function compactJsonData(outDir: string): void {
-  for (const name of ['foods.fr.json', 'exercises.v1.json']) {
+  for (const name of ['foods.fr.json', 'exercises.v1.json', 'exercise-cues.fr.json']) {
     const file = resolve(outDir, name);
     if (existsSync(file))
       writeFileSync(file, JSON.stringify(JSON.parse(readFileSync(file, 'utf8'))));
@@ -401,7 +401,7 @@ export const LAZY_CORE_MODULES = [
   'domain/glossary.domain', // glossaire (page Glossaire, bulles ⓘ)
   'domain/app-map.domain', // plan de l'app (page Tout Kinetic, /explorer)
   'domain/goal-guide.domain', // objectif principal : repères (Profil, Programme, Programmes)
-  'domain/exercise-cues.domain', // consignes d'exécution (Séances)
+  'domain/exercise-moves.domain', // geste de chaque exercice (Séances, « Remplacer »)
   // programmes 5/3/1, etc. (page Programmes). Ses appels au niveau du module sont
   // annotés @__PURE__ : sinon Rollup le croit à effets de bord et l'importe partout.
   'domain/programs-catalog.domain',
@@ -446,6 +446,8 @@ export const LAZY_CORE_MODULES = [
 export const LAZY_CORE_COMPANIONS: Record<string, string> = {
   // choix d'un exercice : filtres par muscle, création rapide — avec la recherche
   'domain/exercise-search.domain': 'domain/text-search.domain',
+  // remplacer un exercice (Séances, Progression) — avec l'alerte de stagnation, mêmes pages
+  'domain/exercise-substitution.domain': 'domain/plateau.domain',
   // visite de première utilisation (accueil) — avec les nouveautés, même page, à la demande
   'domain/first-run-tour.domain': 'domain/release-notes.domain',
   // évolution d'un modèle (Séances › Historique) — avec les séances passées, même page
@@ -518,7 +520,7 @@ export const CONTENT_CORE_CHUNKS: Record<string, string> = {
   // mouvements, routines, tests d'amplitude, sources (Récup › Mobilité)
   'domain/mobility-library.domain': 'data-mobility',
   'domain/glossary.domain': 'data-glossary', // termes du glossaire et des bulles ⓘ
-  'domain/exercise-cues.domain': 'data-exercise-cues', // consignes d'exécution (Séances)
+  'domain/exercise-moves.domain': 'data-exercise-moves', // geste de chaque exercice (Séances)
 };
 
 /** Même règle pour les listes de l'app web : noms français et schémas des exercices. */

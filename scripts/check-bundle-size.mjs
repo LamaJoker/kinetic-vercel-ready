@@ -43,7 +43,9 @@ const DIST = join(process.cwd(), 'apps', 'web', 'dist');
 export const BUDGETS = {
   // Tout dist (police, schémas SVG, gabarits…), sauf les copies de index.html propres au site : l'app est installée sur le téléphone,
   // relevé de 2 à 3 MiB ; la vitesse d'ouverture reste tenue par initialJsGzip.
-  totalDist: 3 * 1024 * 1024,
+  // 3,1 Mio (3,0 avant la 10.7) : consignes d'exécution de tout le catalogue, un fichier de
+  // données de 71 Kio téléchargé à la première fiche ; aucun effet sur le démarrage.
+  totalDist: 3.1 * 1024 * 1024,
   singleJsRaw: 350 * 1024, // 350 KiB par fichier JS
   singleJsGzip: 110 * 1024, // 110 KiB gzip par fichier JS
   initialJsGzip: 130 * 1024, // 130 KiB gzip chargés avant le premier écran

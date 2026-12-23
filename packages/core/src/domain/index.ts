@@ -8,5 +8,4 @@ export * from './rpe-chart.domain.js';
 export * from './openfoodfacts.domain.js';
 export * from './analytics.domain.js';
 export * from './weekly-review.domain.js';
-export * from './exercise-cues.domain.js';
 export * from './goals.domain.js';

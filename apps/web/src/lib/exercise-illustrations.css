@@ -55,6 +55,10 @@
   width: 100%;
   max-width: 17rem;
 }
+/* Dans la liste de choix : le schéma ET la première étape visibles d'un coup. */
+[data-exercise-results] .k-ill-frame {
+  max-width: 9rem;
+}
 .k-ill-frame .k-ill {
   aspect-ratio: 1;
   padding: 0.5rem;

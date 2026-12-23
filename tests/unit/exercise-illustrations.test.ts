@@ -2,14 +2,15 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
-  EXERCISE_ILLUSTRATIONS,
   clearIllustrationCache,
-  exerciseIllustrations,
-  hasIllustration,
-  illustrationName,
   illustrationUrl,
   loadIllustration,
 } from '../../apps/web/src/lib/exercise-illustrations';
+import {
+  EXERCISE_ILLUSTRATIONS,
+  hasIllustration,
+  illustrationName,
+} from '../../apps/web/src/lib/exercise-drawings';
 import {
   rebuildSafeSvg,
   type SourceNode,
@@ -181,25 +182,5 @@ describe('schémas d’exercices : chargement', () => {
     await expect(loadIllustration('dips', () => ok('bonjour', 'text/plain'))).rejects.toThrow(
       /invalide/,
     );
-  });
-
-  it('composant : vide puis SVG à l’arrivée, guide si consignes ou schéma', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() => ok(svg)),
-    );
-    const host = {
-      ...exerciseIllustrations(),
-      cues: (id: string) => (id === 'perso' ? { execution: [] } : null),
-    };
-    expect(host.illustrationSvg('sq')).toBe('');
-    await new Promise((r) => setTimeout(r, 0));
-    expect(host.illustrations).toEqual({ squat: svg });
-    expect(host.illustrationSvg('pause_sq')).toBe(svg); // même schéma
-    expect(host.illustrationSvg('perso')).toBe('');
-    expect(host.hasGuide('perso')).toBe(true);
-    expect(host.hasGuide('plank')).toBe(true);
-    expect(host.hasGuide('inconnu')).toBe(false);
-    vi.unstubAllGlobals();
   });
 });

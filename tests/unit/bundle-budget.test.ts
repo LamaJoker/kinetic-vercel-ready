@@ -256,7 +256,7 @@ describe('contenu rédigé : lots `data-…` mesurés à part du code (v9.77.0)'
 
   it('reconnaît un lot de contenu à son nom, pas un lot de code', () => {
     expect(isContentChunk('static/chunks/data-mobility-Cu_h6Ouf.js')).toBe(true);
-    expect(isContentChunk('static/chunks/data-exercise-cues-o5vfL--O.js')).toBe(true);
+    expect(isContentChunk('static/chunks/data-exercise-moves-o5vfL--O.js')).toBe(true);
     expect(isContentChunk('static/chunks/core-mobility-BPTm8Tjp.js')).toBe(false);
     expect(isContentChunk('static/chunks/lib-data-safety-AbCdEf12.js')).toBe(false);
     expect(isContentChunk('static/chunks/data-mobility-Cu_h6Ouf.css')).toBe(false);
