@@ -240,44 +240,24 @@
     <button type="button" class="k-link mb-3" x-show="!picking" @click="togglePicker()">
       + Ajouter un exercice
     </button>
-    <div x-show="picking" class="k-card mb-4">
-      <label for="tpl-search" class="k-label">Ajouter un exercice</label>
-      <input
-        id="tpl-search"
-        type="search"
-        class="k-field mb-3"
-        placeholder="Rechercher…"
-        autocomplete="off"
-        x-model="query"
-      />
-      <button
-        type="button"
-        class="k-btn-primary mb-3 w-full"
-        x-show="canCreateFromQuery"
-        @click="newExercise()"
-      >
-        Créer l’exercice « <span x-text="query"></span> »
-      </button>
-      <div class="max-h-72 overflow-y-auto -mx-1 px-1">
-        <template x-for="ex in results" :key="ex.id">
-          <button
-            type="button"
-            class="flex w-full items-center justify-between gap-2 rounded-xl px-2 py-3 text-left active:bg-kinetic-raised"
-            data-k-menu
-            @k-menu="pickerMenu($event.detail, ex.id)"
-            @click="addLine(ex.id)"
-          >
-            <span class="text-white" x-text="ex.name"></span>
-            <span class="text-kinetic-neon text-xl leading-none" aria-hidden="true">+</span>
-          </button>
-        </template>
-        <p x-show="results.length === 0" class="py-2 text-sm text-gray-500">Aucun résultat.</p>
+    <template x-if="pickerShown">
+      <div class="k-card mb-4">
+        <p class="k-label">Ajouter un exercice</p>
+        <div
+          x-data="exercisePicker"
+          data-keep-open="true"
+          x-effect="sync(exercises, sessions, lineIds)"
+          @exercise-picked="addPicked($event.detail)"
+          @exercise-menu="pickerMenu($event.detail.menu, $event.detail.id)"
+        >
+          <!-- @include shared/exercise-picker.html -->
+        </div>
+        <div class="mt-2 flex justify-between">
+          <button type="button" class="k-link" @click="newExercise()">Nouvel exercice</button>
+          <button type="button" class="k-link" @click="togglePicker()">Fermer</button>
+        </div>
       </div>
-      <div class="mt-2 flex justify-between">
-        <button type="button" class="k-link" @click="newExercise()">Nouvel exercice</button>
-        <button type="button" class="k-link" @click="togglePicker()">Fermer</button>
-      </div>
-    </div>
+    </template>
 
     <p x-show="error" class="mb-3 text-sm text-kinetic-coral" role="alert" x-text="error"></p>
     <button type="button" class="k-btn-primary w-full" :disabled="saving" @click="saveTemplate()">
@@ -328,7 +308,14 @@
   <!-- ─── Formulaire exercice ─────────────────────────────── -->
   <section x-show="isExerciseView" x-cloak>
     <label for="ex-name" class="k-label">Nom</label>
-    <input id="ex-name" type="text" class="k-field mb-5" maxlength="60" x-model="form.name" />
+    <input
+      id="ex-name"
+      type="text"
+      class="k-field mb-5"
+      maxlength="60"
+      x-model="form.name"
+      @input="nameTyped()"
+    />
 
     <p class="k-label">Muscle principal</p>
     <div class="mb-5 flex flex-wrap gap-2" role="group" aria-label="Muscle principal">

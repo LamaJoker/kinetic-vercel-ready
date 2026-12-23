@@ -10,6 +10,7 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import { clickDemoAndWaitForReload, isIgnorablePageError } from './support/demo';
+import { pickExercise } from './support/pick-exercise';
 
 const BASE = 'http://localhost:3000';
 const NAME = 'Press leg horizontal';
@@ -36,10 +37,9 @@ async function open(page: Page, path: string): Promise<void> {
 async function freeSessionWithPress(page: Page): Promise<void> {
   await open(page, '/seances');
   await page.getByRole('button', { name: /^Séance libre Commencer/ }).click();
-  await page.getByLabel('Ajouter un exercice').selectOption({ label: NAME });
-  const add = page.getByRole('button', { name: 'Ajouter', exact: true }).filter({ visible: true });
-  if (await add.isVisible()) await add.click();
-  await expect(page.getByRole('button', { name: `Objectif de ${NAME}` })).toBeVisible();
+  const goal = page.getByRole('button', { name: `Objectif de ${NAME}` });
+  if (!(await goal.isVisible())) await pickExercise(page, NAME);
+  await expect(goal).toBeVisible();
 }
 
 test('modifier un exercice perso depuis le modèle et la séance, historique gardé', async ({
@@ -85,11 +85,9 @@ test('modifier un exercice perso depuis le modèle et la séance, historique gar
   await page.waitForURL('**/modele');
   await waitForApp(page);
   await page.locator('#tpl-name').fill('Jambes Paul');
-  await page.locator('#tpl-search').fill('Press leg');
-  await page.getByRole('button', { name: NAME }).click();
+  await pickExercise(page, NAME);
   // Exercice du catalogue : pas de « Modifier l'exercice ».
-  await page.locator('#tpl-search').fill('Squat');
-  await page.locator('#tpl-search ~ div button').first().click();
+  await pickExercise(page, 'Squat barre', 'sq');
   const edit = page.getByRole('button', { name: 'Modifier l’exercice' });
   await expect(edit).toHaveCount(1);
   await edit.click();

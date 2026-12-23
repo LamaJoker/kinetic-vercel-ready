@@ -8,11 +8,11 @@ import {
   mergeExerciseLists,
   moveItem,
   muscleOptionLabel,
-  searchExercises,
   upsertById,
   validateCustomExercise,
   validateTemplateDraft,
 } from '../../packages/core/src/domain/template-editor.domain.js';
+import { pickExercises } from '../../packages/core/src/domain/exercise-search.domain.js';
 // Déplacée avec les muscles principal / secondaires (lot à la demande de la carte).
 import { normalizeCustomExercise } from '../../packages/core/src/domain/exercise-muscles.domain.js';
 
@@ -147,12 +147,12 @@ describe('exercices personnalisés', () => {
 
   it('recherche sans accents, ignore masqués et déjà choisis', () => {
     const list = [
-      { id: 'a', name: 'Développé couché' },
-      { id: 'b', name: 'Développé militaire', hidden: true },
-      { id: 'c', name: 'Développé incliné' },
+      { id: 'a', name: 'Développé couché', muscles: ['chest'] },
+      { id: 'b', name: 'Développé militaire', muscles: ['shoulders'], hidden: true },
+      { id: 'c', name: 'Développé incliné', muscles: ['chest'] },
     ];
-    expect(searchExercises(list, 'developpe', ['c']).map((e) => e.id)).toEqual(['a']);
-    expect(searchExercises(list, '', [], 1)).toHaveLength(1);
+    expect(pickExercises(list, 'developpe', { exclude: ['c'] }).map((e) => e.id)).toEqual(['a']);
+    expect(pickExercises(list, '').map((e) => e.id)).toEqual(['a', 'c']);
   });
 });
 

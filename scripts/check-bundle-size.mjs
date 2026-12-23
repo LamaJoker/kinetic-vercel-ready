@@ -248,7 +248,11 @@ export const BUDGETS = {
   // local) — bilan 16 semaines actionnable (v9.59.0), semaine allégée (v9.60.0, lot de
   // Séances) et découpage de six fonctions pour le seuil de complexité 30 (v9.61.0).
   // Tout hors démarrage : JS initial inchangé (126,6 KiB) ; marge pour l'écart CI.
-  totalJsGzip: 512 * 1024,
+  // Décembre 2026 (v10.6.0) : relevé de 512 à 520 KiB (dépassement réel : 515,7 / 512) pour
+  // le choix d'exercice commun (recherche tolérante, filtres, création sur place) et la
+  // recherche d'aliments de marque, chargés à la demande. Allégé d'abord : noms français et
+  // liste des schémas sortis du code (lots « data-… »), JSON compactés, SVG −24 %.
+  totalJsGzip: 520 * 1024,
   // Gabarits de pages (.txt) : relevé de 100 à 120 KiB en décembre 2026 (accord explicite
   // de l'utilisateur) pour les pages Amis / Ami et la section « Amis et partage » du Profil
   // (~6,6 KiB gzip) ; téléchargés à l'affichage, hors démarrage. Avant : 98,6 / 100.

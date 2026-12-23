@@ -312,30 +312,13 @@
                       </div>
                     </template>
                     <template x-if="isEditingSession(s.id)">
-                      <div class="flex gap-2">
-                        <select
-                          name="pastExerciseId"
-                          x-model="pastExerciseId"
-                          aria-label="Exercice à ajouter"
-                          class="k-field flex-1 bg-kinetic-elevated"
-                        >
-                          <option value="">Ajouter un exercice…</option>
-                          <template x-for="group in exercisesByGroup" :key="group.category">
-                            <optgroup :label="group.category">
-                              <template x-for="ex in group.exercises" :key="ex.id">
-                                <option :value="ex.id" x-text="ex.name"></option>
-                              </template>
-                            </optgroup>
-                          </template>
-                        </select>
-                        <button
-                          type="button"
-                          @click="addPastExercise()"
-                          :disabled="!pastExerciseId"
-                          class="k-pill h-11"
-                        >
-                          Ajouter
-                        </button>
+                      <div
+                        x-data="exercisePicker"
+                        x-effect="sync(exercises, sessions, editingExerciseIds())"
+                        @exercise-picked="addPastPicked($event.detail)"
+                      >
+                        <p class="k-label">Ajouter un exercice</p>
+                        <!-- @include ../shared/exercise-picker.html -->
                       </div>
                     </template>
                   </div>

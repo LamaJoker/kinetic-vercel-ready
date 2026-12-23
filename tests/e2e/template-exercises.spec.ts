@@ -186,8 +186,6 @@ test.describe('Exercices de mes modèles en tête de l’historique', () => {
     expect(mine).not.toContain('Presse à cuisses');
     // Groupe « Dans mes modèles » trié A–Z.
     expect(mine).toEqual([...mine].sort((a, b) => a.localeCompare(b, 'fr')));
-    // Le choix d'exercice à ajouter en séance garde ses groupes musculaires.
-    await expect(page.locator('#f-seances-add optgroup[label="Dans mes modèles"]')).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 

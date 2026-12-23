@@ -59,6 +59,7 @@ import {
   STORAGE_KEYS,
   dayIntake,
   searchFoodDb,
+  SHOWN_RECENT_FOODS,
   unloggableDates,
   withUnloggable,
   formatKcal,
@@ -85,6 +86,7 @@ import {
   type Recipe,
 } from '@kinetic/core';
 import { notifyWriteFailed } from '../lib/write-errors';
+import { searchFoodsOnline } from '../lib/openfoodfacts';
 import { plain } from '../lib/plain';
 import { notify } from '../lib/notify';
 
@@ -130,6 +132,8 @@ interface LocalFood {
   aliases?: unknown;
   /** Mots-clés de recherche (« chocolatine », « mcdo », « resto ») : jamais affichés. */
   keywords?: unknown;
+  /** Portion d'une de mes recettes : le journal garde le lien. */
+  recipeId?: string;
   /** Éditeur de recette : « + 1 tranche » (ou « + 100 g ») à côté du résultat. */
   addHint?: string;
 }
@@ -254,7 +258,29 @@ function localToFood(f: LocalFood): FoodPer100 {
   };
   const servings = sanitizeServings(f.servings);
   if (servings.length > 0) food.servings = servings;
+  if (f.recipeId) food.recipeId = f.recipeId;
   return food;
+}
+
+/** Aliment à moi (récent, favori, recette, produit de marque) sous la forme d'un résultat. */
+function foodToLocal(food: FoodPer100): LocalFood {
+  const f: LocalFood = {
+    id: `own-${foodKey(food)}`,
+    name: food.name,
+    kcal: food.kcalPer100,
+    protein: food.proteinPer100,
+    carbs: food.carbsPer100,
+    fat: food.fatPer100,
+    category: 'own',
+    servings: food.servings,
+  };
+  if (food.recipeId) f.recipeId = food.recipeId;
+  return f;
+}
+
+/** Champ numérique : vide = 0 (on n'oblige pas à écrire « 0 g de lipides »). */
+function amount(v: unknown): number {
+  return v === '' || v === null || v === undefined ? 0 : Number(v);
 }
 
 /** Résultat de l'éditeur de recette : « + 1 tranche », « + 100 g » sans portion. */
@@ -355,6 +381,9 @@ function focusAfterRender(id: string): void {
 type AddTab = 'search' | 'recents' | 'favorites' | 'recipes';
 type SheetMode = 'add' | 'recipe' | 'copy';
 
+/** Résultats de recherche montrés d'abord. */
+const FOOD_PAGE = 8;
+
 function emptyMeal(mealName: string) {
   return { mealName, name: '', grams: 100, kcal: 0, protein: 0, carbs: 0, fat: 0 };
 }
@@ -378,6 +407,16 @@ export function nutrition() {
     // ── Recherche d'aliments ──────────────────────────────────────────────────
     foodQuery: '',
     foodResults: [] as LocalFood[],
+    /** Résultats montrés (« Voir plus » les augmente). */
+    foodLimit: FOOD_PAGE,
+    foodHasMore: false,
+    /** Une recherche a répondu : « Aucun aliment trouvé » peut s'afficher. */
+    foodSearched: false,
+    /** Produits de marque (Open Food Facts), à la demande. */
+    brandMode: false,
+    brandLoading: false,
+    /** Saisie manuelle : valeurs pour la quantité mangée, au lieu de pour 100 g. */
+    manualTotal: false,
     selectedFood: null as LocalFood | null,
     foodDbReady: false,
 
@@ -672,7 +711,7 @@ export function nutrition() {
     // ── Listes de la feuille d'ajout ──────────────────────────────────────────
     get recentViews() {
       void this.foodDbReady; // portions de la base, une fois chargée
-      return this.recents.map((r, i) => ({
+      return this.recents.slice(0, SHOWN_RECENT_FOODS).map((r, i) => ({
         i,
         key: foodKey(r.food),
         name: r.food.name,
@@ -796,13 +835,47 @@ export function nutrition() {
       return s ? `En portions (${s.label})` : '';
     },
 
+    /**
+     * Valeurs du formulaire ramenées à 100 g. Calories laissées vides : calculées d'après
+     * les protéines, glucides et lipides (4, 4 et 9 kcal par gramme).
+     */
+    get mealPer100() {
+      const m = this.newMeal;
+      const k = this.manualTotal && m.grams > 0 ? 100 / m.grams : 1;
+      const per = (v: unknown): number => Math.round(amount(v) * k * 100) / 100;
+      const [p, c, f] = [per(m.protein), per(m.carbs), per(m.fat)];
+      return {
+        kcalPer100: per(m.kcal) || Math.round(4 * p + 4 * c + 9 * f),
+        proteinPer100: p,
+        carbsPer100: c,
+        fatPer100: f,
+      };
+    },
+
+    /** Aperçu : ce que la quantité choisie apporte. */
+    get preview() {
+      const v = this.mealPer100;
+      const k = Number(this.newMeal.grams) / 100 || 0;
+      return {
+        kcal: Math.round(v.kcalPer100 * k),
+        protein: Math.round(v.proteinPer100 * k),
+        carbs: Math.round(v.carbsPer100 * k),
+        fat: Math.round(v.fatPer100 * k),
+      };
+    },
+
+    setManualTotal(on: boolean): void {
+      this.manualTotal = on;
+    },
+    /** Champ touché : son contenu est sélectionné, on tape par-dessus le « 0 ». */
+    selectField(e: Event): void {
+      (e.target as HTMLInputElement).select();
+    },
+
     get currentFood(): FoodPer100 | null {
       return sanitizeFood({
         name: this.newMeal.name,
-        kcalPer100: this.newMeal.kcal,
-        proteinPer100: this.newMeal.protein,
-        carbsPer100: this.newMeal.carbs,
-        fatPer100: this.newMeal.fat,
+        ...this.mealPer100,
         servings: plain(preferServing(this.activeServings, this.servingIdx)),
       });
     },
@@ -1079,7 +1152,7 @@ export function nutrition() {
         fat: food.fatPer100,
       };
       this.foodQuery = food.name;
-      this.foodResults = [];
+      this._closeResults();
       this.addTab = 'search';
       this._setServings(sanitizeServings(withDbServings(food).servings), grams, true);
     },
@@ -1326,7 +1399,11 @@ export function nutrition() {
         return;
       }
       const db = await loadFoodDb();
-      this.recipeResults = searchFoodDb(db, q, 6).map((f) => ({
+      this.recipeResults = searchFoodDb(
+        this._searchable(db).filter((f) => !f.recipeId),
+        q,
+        6,
+      ).map((f) => ({
         ...f,
         addHint: ingredientAddHint(f),
       }));
@@ -1598,6 +1675,7 @@ export function nutrition() {
      * `keepGrams`, une quantité qui ne tombe pas juste reste en grammes.
      */
     _setServings(servings: FoodServing[], lastGrams: number | null, keepGrams = false): void {
+      this.manualTotal = false; // aliment choisi ou effacé : valeurs pour 100 g
       this.servings = servings;
       this.servingsFor = this.newMeal.name;
       const exact = lastGrams === null ? null : matchServing(servings, lastGrams);
@@ -1653,15 +1731,114 @@ export function nutrition() {
     },
 
     // ── Recherche (formulaire d'ajout) ────────────────────────────────────────
-    /** Recherche dans la base locale — max 8 résultats. */
+    /** Mes aliments (récents, favoris, recettes) puis la base, sans doublon. */
+    _searchable(db: LocalFood[]): LocalFood[] {
+      const mine = [
+        ...this.recents.map((r) => r.food),
+        ...this.favorites,
+        ...this.recipes.flatMap((r) => {
+          const portion = recipeServingPortion(plain(r));
+          return portion
+            ? [{ ...portion.food, servings: [{ label: 'portion', g: portion.grams }] }]
+            : [];
+        }),
+      ];
+      const known = new Map<string, LocalFood>();
+      const base = new Set(db.map((f) => foodKey(f)));
+      for (const f of mine) {
+        const key = foodKey(f);
+        // Aliment de la base déjà utilisé : la fiche de la base suffit (mêmes valeurs, portions).
+        if (!known.has(key) && !base.has(key)) known.set(key, foodToLocal(withDbServings(f)));
+      }
+      return [...known.values(), ...db];
+    },
+
     async searchFood(): Promise<void> {
-      const q = this.foodQuery.trim().toLowerCase();
+      this.brandMode = false;
+      const q = this.foodQuery.trim();
       if (q.length < 2) {
-        this.foodResults = [];
+        this._closeResults();
         return;
       }
       const db = await loadFoodDb();
-      this.foodResults = searchFoodDb(db, q, 8);
+      if (q !== this.foodQuery.trim()) return; // tapé entre-temps
+      const found = searchFoodDb(this._searchable(db), q, 60);
+      this.foodResults = found.slice(0, this.foodLimit);
+      this.foodHasMore = found.length > this.foodLimit;
+      this.foodSearched = true;
+    },
+    /** Nouvelle frappe : on repart des premiers résultats. */
+    typedFood(): Promise<void> {
+      this.foodLimit = FOOD_PAGE;
+      return this.searchFood();
+    },
+    moreFoods(): Promise<void> {
+      this.foodLimit += 16;
+      return this.searchFood();
+    },
+    _closeResults(): void {
+      this.foodResults = [];
+      this.foodHasMore = false;
+      this.foodSearched = false;
+      this.brandMode = false;
+      this.foodLimit = FOOD_PAGE;
+    },
+    get noFood(): boolean {
+      return this.foodSearched && this.foodResults.length === 0 && !this.brandLoading;
+    },
+    get canSearchBrands(): boolean {
+      return this.foodSearched && !this.brandMode && this.foodQuery.trim().length > 2;
+    },
+    get brandLabel(): string {
+      return this.brandLoading ? 'Recherche…' : 'Chercher dans les marques';
+    },
+    get createFoodLabel(): string {
+      return `Créer « ${this.foodQuery.trim()} »`;
+    },
+
+    /** Produits de marque : le nom tapé part chez Open Food Facts, seulement sur ce bouton. */
+    async searchBrands(): Promise<void> {
+      if (this.brandLoading) return;
+      const q = this.foodQuery.trim();
+      this.brandLoading = true;
+      try {
+        const foods = await searchFoodsOnline(q);
+        if (q !== this.foodQuery.trim() || !this.foodSearched) return;
+        if (!foods) {
+          notify('warning', 'Open Food Facts ne répond pas. Réessaie avec du réseau.');
+          return;
+        }
+        this.brandMode = true;
+        this.foodHasMore = false;
+        this.foodResults = foods.map((f) => ({
+          ...foodToLocal({
+            ...f,
+            name: f.brand ? `${f.name} (${f.brand})` : f.name,
+            servings: scannedServings(f.servingSizeG),
+          }),
+          id: `off-${f.barcode}`,
+        }));
+      } finally {
+        this.brandLoading = false;
+      }
+    },
+
+    /** Absent de la base : le nom tapé passe dans la saisie manuelle. */
+    createFood(): void {
+      const name = this.foodQuery.trim();
+      this.selectedFood = null;
+      this.newMeal = { ...emptyMeal(this.newMeal.mealName) };
+      this.newMeal.name = name.charAt(0).toLocaleUpperCase('fr-FR') + name.slice(1);
+      this._setServings([], null);
+      this._closeResults();
+      focusAfterRender('f-nutrition-1');
+    },
+
+    /** « 52 kcal · P 8,9 · G 4,1 · L 0 g / 100 g » */
+    foodMacros(f: LocalFood | null): string {
+      if (!f) return '';
+      const n = (v: number): string => String(Math.round(v * 10) / 10).replace('.', ',');
+      return `${Math.round(f.kcal)} kcal · P ${n(f.protein)} · G ${n(f.carbs)} · L ${n(f.fat)} g / 100 g`;
     },
 
     /** Sous un résultat : « 1 part · 168 kcal » (ou pour 100 g). */
@@ -1694,7 +1871,7 @@ export function nutrition() {
         sanitizeServings(recent?.food.servings).length > 0,
       );
       this.foodQuery = food.name;
-      this.foodResults = [];
+      this._closeResults();
     },
 
     /** Cherche un produit par code-barres (OpenFoodFacts) et pré-remplit le formulaire. */
@@ -1742,7 +1919,7 @@ export function nutrition() {
           sanitizeServings(recent?.food.servings).length > 0,
         );
         this.foodQuery = food.name;
-        this.foodResults = [];
+        this._closeResults();
         notify('success', `${food.name} trouvé — vérifie la quantité ✓`);
       } finally {
         this.scanning = false;
@@ -1761,19 +1938,15 @@ export function nutrition() {
 
     async logFood(): Promise<void> {
       const { name, grams, kcal, protein, carbs, fat, mealName } = this.newMeal;
-      if (!name || grams <= 0) return;
-      const macros = [kcal, protein, carbs, fat];
+      if (!name || !(grams > 0)) return;
+      const macros = [kcal, protein, carbs, fat].map(amount);
       if (macros.some((v) => !Number.isFinite(v) || v < 0)) {
         notify('warning', 'Valeurs invalides (doivent être ≥ 0).');
         return;
       }
-      const food: FoodPer100 = {
-        name,
-        kcalPer100: kcal,
-        proteinPer100: protein,
-        carbsPer100: carbs,
-        fatPer100: fat,
-      };
+      const food: FoodPer100 = { name, ...this.mealPer100 };
+      if (this.selectedFood?.recipeId && this.selectedFood.name === name)
+        food.recipeId = this.selectedFood.recipeId;
       // Portions gardées avec l'aliment (copie brute pour IndexedDB), la choisie en tête :
       // le journal affiche « 2 tranches · 70 g », les récents la reproposent.
       if (this.hasServings)
@@ -1789,7 +1962,7 @@ export function nutrition() {
       this.newMeal = emptyMeal(mealName);
       this.foodQuery = '';
       this.selectedFood = null;
-      this.foodResults = [];
+      this._closeResults();
       this.barcode = '';
       this._setServings([], null);
       this.showAddForm = false;

@@ -13,7 +13,7 @@
  * Version du catalogue livré avec l'app. À incrémenter à chaque modification
  * de apps/web/public/exercises.v1.json (ajout, renommage, correction).
  */
-export const EXERCISE_CATALOG_VERSION = 2;
+export const EXERCISE_CATALOG_VERSION = 3;
 
 /** Vrai si le catalogue stocké (version `stored`, absente = ancien format) doit être mis à jour. */
 export function needsCatalogUpdate(stored: unknown): boolean {

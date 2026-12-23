@@ -1,5 +1,16 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { fetchFoodByBarcode, normalizeBarcode } from '../../apps/web/src/lib/openfoodfacts.js';
+
+const native = vi.hoisted(() => ({ platform: 'web', get: vi.fn() }));
+vi.mock('@capacitor/core', () => ({
+  Capacitor: { getPlatform: () => native.platform },
+  registerPlugin: () => ({ get: native.get }),
+}));
+
+import {
+  fetchFoodByBarcode,
+  normalizeBarcode,
+  searchFoodsOnline,
+} from '../../apps/web/src/lib/openfoodfacts.js';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -58,5 +69,65 @@ describe('fetchFoodByBarcode', () => {
   it('retourne null en cas d erreur réseau (catch)', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('network down')));
     expect(await fetchFoodByBarcode('3017620422003')).toBeNull();
+  });
+});
+
+describe('searchFoodsOnline', () => {
+  const hit = (name: string, kcal: number, more: object = {}) => ({
+    code: '3033490001100',
+    product_name: name,
+    brands: ['fr:Marque'],
+    nutriments: {
+      'energy-kcal_100g': kcal,
+      proteins_100g: 10,
+      carbohydrates_100g: 4,
+      fat_100g: 1,
+    },
+    ...more,
+  });
+  const payload = {
+    hits: [
+      hit('Skyr', 57),
+      hit('skyr', 57), // doublon
+      hit('Eau', 0, { nutriments: { 'energy-kcal_100g': 0 } }),
+      hit('Impossible', 5000),
+      hit('', 50),
+      null,
+      hit('Greek', 90, { product_name_fr: 'Yaourt grec' }),
+    ],
+  };
+
+  it('nom français, marque, sans doublon ni fiche aberrante ; recherche seule envoyée', async () => {
+    const get = vi.fn(async (_url: string) => ({ ok: true, json: async () => payload }));
+    vi.stubGlobal('fetch', get);
+    const foods = await searchFoodsOnline('  skyr nature ');
+    expect(foods!.map((f) => [f.name, f.brand])).toEqual([
+      ['Skyr', 'Marque'],
+      ['Yaourt grec', 'Marque'],
+    ]);
+    const url = new URL(get.mock.calls[0]![0]);
+    expect(url.searchParams.get('q')).toBe('skyr nature');
+    expect([...url.searchParams.keys()].sort()).toEqual(['fields', 'langs', 'page_size', 'q']);
+  });
+
+  it('service injoignable : null ; rien trouvé : tableau vide', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+    expect(await searchFoodsOnline('skyr')).toBeNull();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 503 }));
+    expect(await searchFoodsOnline('skyr')).toBeNull();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) }));
+    expect(await searchFoodsOnline('skyr')).toEqual([]);
+  });
+
+  it('iPhone : passe par le client HTTP de l’app, texte ou objet', async () => {
+    native.platform = 'ios';
+    const web = vi.fn();
+    vi.stubGlobal('fetch', web);
+    native.get.mockResolvedValueOnce({ status: 200, data: JSON.stringify(payload) });
+    expect(await searchFoodsOnline('skyr')).toHaveLength(2);
+    native.get.mockResolvedValueOnce({ status: 500, data: '' });
+    expect(await searchFoodsOnline('skyr')).toBeNull();
+    expect(web).not.toHaveBeenCalled();
+    native.platform = 'web';
   });
 });

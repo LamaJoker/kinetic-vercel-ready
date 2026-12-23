@@ -28,6 +28,7 @@ import {
   sceneFrames,
   wall,
 } from './kit.mjs';
+import { defineMore } from './strength-more.mjs';
 
 export const EX = {};
 
@@ -124,8 +125,7 @@ const highBar = (y, x1 = 40, x2 = 128) =>
 const ring = (h) =>
   `${line([h[0], 4], [h[0], h[1] - 6], 1.6, 'g')}<circle class="gr" cx="${r2(h[0])}" cy="${r2(h[1])}" r="5.5" fill="none" stroke="${COLORS.g}" stroke-width="2.4"/>`;
 /** Courbe (corde) : trait fin sans remplissage. */
-const rope = (d) =>
-  `<path class="g" d="${d}" stroke="${COLORS.g}" stroke-width="2.4" stroke-linecap="round" fill="none"/>`;
+const rope = (d) => `<path class="g" d="${d}" stroke="${COLORS.g}" stroke-width="2.4"/>`;
 
 // ─── Squats et jambes ───────────────────────────────────────────────────────
 const SQ = { hip: [62, 100], torso: 150, head: 166, ua: -70, fa: 40, th: 78, sh: -20 };
@@ -1466,3 +1466,13 @@ def(
       `${cable([130, 100], j.arm.H)}${line(add(j.arm.H, 0, -5), add(j.arm.H, 0, 5), 4, 'g')}`,
   },
 );
+
+// ─── Catalogue v3 ───────────────────────────────────────────────────────────
+const pose = (p, hi) => frame({ pose: p, hi });
+defineMore({
+  ...{ EX, def, front, pose, stand, up, feetOf, pulley, cable, box, kettle, ball, walk, kneel },
+  ...{ SQ, SQ_UP, LUN, RDL, HANG, DEC, ROW, DOWN, SIT, RACK, OVER, LIE, FLEX, THRU, TRAP },
+  ...{ chair, flat, SEATED, seatBack, pads, CSR, PLANK_UP, pressLegs },
+  ...{ LEGS, HAMS, BACK, PRESS, CHEST, TRI, BI, ABS, LOWABS, CALF, PUSHUP, RUNM, TALL },
+  ...{ inHand, barOnBack, first, strideA, strideB },
+});

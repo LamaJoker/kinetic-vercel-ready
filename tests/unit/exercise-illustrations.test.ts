@@ -81,7 +81,7 @@ function countingDoc() {
 
 describe('schémas d’exercices : fichiers', () => {
   it('tout le catalogue a un schéma', () => {
-    expect(catalog.length).toBeGreaterThanOrEqual(132);
+    expect(catalog.length).toBeGreaterThanOrEqual(244);
     expect(catalog.map((e) => e.id).filter((id) => !hasIllustration(id))).toEqual([]);
   });
 
@@ -106,7 +106,13 @@ describe('schémas d’exercices : fichiers', () => {
     // Deux poses dans un fichier (un peu plus de 1 Ko une fois compressé).
     expect(text.length).toBeLessThan(5000);
     // Départ et arrivée ; une position tenue n'a que la seconde.
-    const held = ['plank.svg', 'side-plank.svg', 'l-sit.svg'].includes(f);
+    const held = [
+      'plank.svg',
+      'side-plank.svg',
+      'l-sit.svg',
+      'hollow-hold.svg',
+      'wall-sit.svg',
+    ].includes(f);
     expect(text.split('class="k-fa"').length - 1).toBe(held ? 0 : 1);
     expect(text.split('class="k-fb"').length - 1).toBe(1);
     if (!held) {

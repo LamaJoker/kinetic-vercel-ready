@@ -1,12 +1,12 @@
 /**
  * tests/e2e/exercise-drawings.spec.ts — schémas des exercices dans une séance.
  *
- *   1. vignette du choix d'exercice : une seule pose, jamais les deux superposées ;
- *   2. fiche « Comment exécuter » : départ et arrivée en fondu alterné, bon exercice ;
- *   3. mouvement réduit : pose d'arrivée seule, immobile.
+ *   1. fiche « Comment exécuter » : départ et arrivée en fondu alterné, bon exercice ;
+ *   2. mouvement réduit : pose d'arrivée seule, immobile.
  */
 import { test, expect, type Page } from '@playwright/test';
 import { clickDemoAndWaitForReload, isIgnorablePageError } from './support/demo';
+import { pickExercise } from './support/pick-exercise';
 
 const BASE = 'http://localhost:3000';
 
@@ -22,7 +22,7 @@ async function waitForApp(page: Page): Promise<void> {
 }
 
 /** Séance de la démo, exercice ajouté, fiche ouverte. */
-async function openGuide(page: Page, id: string) {
+async function openGuide(page: Page, name: string, id: string) {
   await page.goto(`${BASE}/onboarding`);
   await waitForApp(page);
   await clickDemoAndWaitForReload(page);
@@ -30,12 +30,7 @@ async function openGuide(page: Page, id: string) {
   await waitForApp(page);
 
   await page.getByRole('button', { name: /^Séance libre Commencer/ }).click();
-  await page.locator('#f-seances-add').selectOption(id, { timeout: 10_000 });
-  const thumb = page.locator('.k-ill-thumb');
-  await expect(thumb.locator('g.k-fb')).toBeVisible();
-  await expect(thumb.locator('g.k-fa')).toBeHidden();
-
-  await page.getByRole('button', { name: 'Ajouter', exact: true }).click();
+  await pickExercise(page, name, id);
   await page
     .getByRole('button', { name: 'Voir comment exécuter cet exercice' })
     .filter({ visible: true })
@@ -57,12 +52,12 @@ const poses = (page: Page) =>
         .length,
   );
 
-test('schéma d’un exercice : vignette fixe, fiche en deux poses', async ({ page }) => {
+test('schéma d’un exercice : fiche en deux poses', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => {
     if (!isIgnorablePageError(e.message)) errors.push(e.message);
   });
-  const guide = await openGuide(page, 'tire_flip');
+  const guide = await openGuide(page, 'pneu', 'tire_flip');
   await expect(guide.locator('svg title')).toHaveText('Retournement de pneu');
   await expect(guide).toHaveAttribute('role', 'img');
   await expect(guide).toHaveAttribute('aria-label', /^Schéma : .+/);
@@ -72,7 +67,7 @@ test('schéma d’un exercice : vignette fixe, fiche en deux poses', async ({ pa
 
 test('mouvement réduit : pose d’arrivée seule, immobile', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  const guide = await openGuide(page, 'bike');
+  const guide = await openGuide(page, 'velo appartement', 'bike');
   await expect(guide.locator('g.k-fb')).toBeVisible();
   await expect(guide.locator('g.k-fa')).toBeHidden();
   expect(await poses(page)).toBe(0);

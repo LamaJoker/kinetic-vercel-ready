@@ -5,6 +5,7 @@
 import type { SeancesPage } from '../seances.page';
 import { nowIso, orderSets } from './shared';
 import { type SetEntry, type WorkoutSession } from '../../lib/training/types';
+import type { ExercisePick } from '../../components/exercise-picker';
 import { celebrate, mergeRecordAndGoals, recordCelebration } from '../../lib/celebration';
 import { estimateStrengthWorkoutCaloriesKcal } from '../../lib/training/calories';
 import {
@@ -28,6 +29,8 @@ export interface DraftSteppersSlice {
   bumpRpe(this: SeancesPage, delta: number): void;
   avgRpeOf(this: SeancesPage, session: WorkoutSession | null): number | null;
   estimateCurrentCalories(this: SeancesPage): number | null;
+  currentExerciseIds(this: SeancesPage): string[];
+  addPicked(this: SeancesPage, pick: ExercisePick): void;
   addExerciseToSession(this: SeancesPage): void;
   removeExercise(this: SeancesPage, exerciseId: string): void;
   addSet(this: SeancesPage, exerciseId: string): void;
@@ -73,6 +76,17 @@ export function draftSteppersSlice(): DraftSteppersSlice {
         avgRpe: this.avgRpeOf(this.currentSession),
         profile: this.userProfile,
       });
+    },
+
+    currentExerciseIds(): string[] {
+      return this.currentSession?.entries.map((e) => e.exerciseId) ?? [];
+    },
+
+    /** Exercice choisi, ou créé à l'instant, dans le sélecteur (components/exercise-picker). */
+    addPicked({ exercise, created }: ExercisePick): void {
+      if (created) this.exercises = [...this.exercises, exercise];
+      this.selectedExerciseId = exercise.id;
+      this.addExerciseToSession();
     },
 
     addExerciseToSession(): void {

@@ -243,24 +243,6 @@ export function mergeExerciseLists<T extends { id: string }>(
   return merged;
 }
 
-/** Recherche (sans casse ni accents) parmi les exercices visibles, `limit` résultats au plus. */
-export function searchExercises<T extends { id: string; name: string; hidden?: boolean }>(
-  list: readonly T[],
-  query: string,
-  excludeIds: readonly string[] = [],
-  limit = 40,
-): T[] {
-  const q = fold(query);
-  const skip = new Set(excludeIds);
-  const out: T[] = [];
-  for (const e of list) {
-    if (out.length >= limit) break;
-    if (e.hidden || skip.has(e.id)) continue;
-    if (!q || fold(e.name).includes(q)) out.push(e);
-  }
-  return out;
-}
-
 /** Remplace l'exercice de même id, ou l'ajoute. */
 export function upsertById<T extends { id: string }>(list: readonly T[], item: T): T[] {
   const i = list.findIndex((x) => x.id === item.id);

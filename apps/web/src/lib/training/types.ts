@@ -21,6 +21,8 @@ export interface Exercise {
    * déduite de l'id ou du nom (exerciseMeasure, @kinetic/core), sinon reps × charge.
    */
   measure?: 'reps' | 'time' | 'distance';
+  /** Autres appellations (« DC », « ischios ») : recherche seulement, jamais affichées. */
+  aliases?: readonly string[];
 }
 
 export interface TemplateExercise {

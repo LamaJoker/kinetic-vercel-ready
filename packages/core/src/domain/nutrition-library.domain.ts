@@ -18,6 +18,7 @@ import {
   servingSummary,
   type FoodServing,
 } from './food-portions.domain.js';
+import { foldText, searchByText } from './text-search.domain.js';
 
 export interface FoodPer100 {
   name: string;
@@ -108,7 +109,9 @@ export function mealSlotForHour(hour: number): (typeof MEAL_SLOTS)[number] {
   return 'Dîner';
 }
 
-export const MAX_RECENT_FOODS = 12;
+export const MAX_RECENT_FOODS = 60;
+/** Montrés dans l'onglet Récents ; les autres se retrouvent par la recherche. */
+export const SHOWN_RECENT_FOODS = 12;
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -724,18 +727,6 @@ export function planProteinReminder(input: {
 
 // ─── Recherche dans la base d'aliments (foods.fr.json) ───────────────────────
 
-/** Texte comparable : minuscules, sans accents, œ/æ dépliés, ponctuation en espaces. */
-export function foodSearchText(s: string): string {
-  return s
-    .toLocaleLowerCase('fr-FR')
-    .replace(/œ/g, 'oe')
-    .replace(/æ/g, 'ae')
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-z0-9%]+/g, ' ')
-    .trim();
-}
-
 export interface SearchableFood {
   name: string;
   aliases?: unknown;
@@ -748,33 +739,18 @@ function words(list: unknown): string[] {
 
 /**
  * Aliments dont le nom, un ancien nom ou un mot-clé contient TOUS les mots de la recherche
- * (« pain epice » trouve « Pain d'épices », « chocolatine » le pain au chocolat). Ordre :
- * nom qui commence par la recherche, puis un mot du nom qui commence par le premier mot
- * cherché, puis le reste ; ordre de la base à rang égal. Moins de 2 lettres : rien.
+ * (« pain epice » trouve « Pain d'épices », « chocolatine » le pain au chocolat), les plus
+ * proches du nom d'abord ; une faute de frappe est tolérée (searchByText). Moins de
+ * 2 lettres : rien.
  */
 export function searchFoodDb<T extends SearchableFood>(
   db: readonly T[],
   query: string,
   limit = 8,
 ): T[] {
-  const q = foodSearchText(query);
-  if (q.length < 2) return [];
-  const terms = q.split(' ');
-  const first = terms[0]!;
-  const ranked: Array<{ food: T; rank: number; i: number }> = [];
-  db.forEach((food, i) => {
-    const name = foodSearchText(food.name);
-    const hay = [
-      name,
-      ...words(food.aliases).map(foodSearchText),
-      ...words(food.keywords).map(foodSearchText),
-    ].join(' ');
-    if (!terms.every((t) => hay.includes(t))) return;
-    const rank = name.startsWith(q) ? 0 : name.split(' ').some((w) => w.startsWith(first)) ? 1 : 2;
-    ranked.push({ food, rank, i });
-  });
-  return ranked
-    .sort((a, b) => a.rank - b.rank || a.i - b.i)
-    .slice(0, limit)
-    .map((r) => r.food);
+  if (foldText(query).length < 2) return [];
+  return searchByText(db, query, (f) => ({
+    name: f.name,
+    extra: [...words(f.aliases), ...words(f.keywords)],
+  })).slice(0, limit);
 }

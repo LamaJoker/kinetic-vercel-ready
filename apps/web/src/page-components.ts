@@ -23,16 +23,19 @@ const helpTip = (): Promise<ComponentMap> =>
 const bodyFatCard = (): Promise<ComponentMap> =>
   import('./components/body-fat').then((m) => ({ bodyFatCard: m.bodyFatCard }));
 
+/** Choix d'un exercice (Séances, éditeur de modèles). */
+const exercisePicker = (): Promise<ComponentMap> =>
+  import('./components/exercise-picker').then((m) => ({ exercisePicker: m.exercisePicker }));
+
 export const PAGE_COMPONENTS: Record<string, () => Promise<ComponentMap>> = {
   './pages/dashboard.html': () =>
     import('./pages/dashboard.page').then((m) => ({ dashboard: m.dashboard })),
   './pages/onboarding.html': () =>
     import('./pages/onboarding.page').then((m) => ({ onboarding: m.onboarding })),
   './pages/seances.html': () =>
-    Promise.all([import('./pages/seances.page'), helpTip()]).then(([m, h]) => ({
-      seances: m.seances,
-      ...h,
-    })),
+    Promise.all([import('./pages/seances.page'), helpTip(), exercisePicker()]).then(
+      ([m, h, p]) => ({ seances: m.seances, ...h, ...p }),
+    ),
   './pages/nutrition.html': () =>
     import('./pages/nutrition.page').then((m) => ({ nutrition: m.nutrition })),
   './pages/nutrition-history.html': () =>
@@ -103,7 +106,10 @@ export const PAGE_COMPONENTS: Record<string, () => Promise<ComponentMap>> = {
   './pages/friend.html': () =>
     import('./pages/friend.page').then((m) => ({ friendPage: m.friendPage })),
   './pages/template-editor.html': () =>
-    import('./pages/template-editor.page').then((m) => ({ templateEditor: m.templateEditor })),
+    Promise.all([import('./pages/template-editor.page'), exercisePicker()]).then(([m, p]) => ({
+      templateEditor: m.templateEditor,
+      ...p,
+    })),
 };
 
 type Register = (name: string, factory: ComponentFactory) => void;

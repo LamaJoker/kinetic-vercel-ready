@@ -1003,7 +1003,7 @@
             <input
               name="foodQuery"
               x-model="foodQuery"
-              @input.debounce.200ms="searchFood()"
+              @input.debounce.200ms="typedFood()"
               @focus="searchFood()"
               placeholder="Aliment ou plat : pizza, croissant…"
               aria-label="Rechercher un aliment"
@@ -1056,43 +1056,51 @@
               </span>
               <div class="min-w-0">
                 <p class="text-sm font-medium text-white truncate" x-text="selectedFood.name"></p>
-                <p
-                  class="text-xs text-gray-500 tabular-nums"
-                  x-text="selectedFood.kcal + ' kcal · P' + selectedFood.protein + 'g · G' + selectedFood.carbs + 'g · L' + selectedFood.fat + 'g /100g'"
-                ></p>
+                <p class="text-xs text-gray-500 tabular-nums" x-text="foodMacros(selectedFood)"></p>
               </div>
             </div>
           </template>
 
-          <!-- Résultats -->
+          <!-- Résultats : mes aliments, la base, puis les marques à la demande -->
+          <p x-show="brandMode && foodResults.length > 0" class="k-caption mt-3">
+            Produits de marque · Open Food Facts
+          </p>
           <div
             x-show="foodResults.length > 0"
             class="mt-2 bg-kinetic-ink rounded-xl overflow-hidden"
+            data-testid="food-results"
           >
             <template x-for="food in foodResults" :key="food.id">
               <button type="button" @click="selectFood(food)" class="k-row">
-                <span
-                  class="flex-1 min-w-0 text-base text-white truncate"
-                  x-text="food.name"
-                ></span>
+                <span class="flex-1 min-w-0 text-base text-white" x-text="food.name"></span>
                 <span
                   class="text-xs text-gray-500 tabular-nums flex-shrink-0"
                   x-text="foodHint(food)"
                 ></span>
               </button>
             </template>
-            <button type="button" @click="foodResults = []" class="k-row">
-              <span class="flex-1 text-sm text-gray-400">Saisie manuelle</span>
-              <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
-                <path
-                  d="M1 1l6 6-6 6"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
+            <button type="button" x-show="foodHasMore" @click="moreFoods()" class="k-row">
+              <span class="flex-1 text-sm text-gray-400">Voir plus</span>
             </button>
+          </div>
+          <p x-show="noFood" class="mt-3 text-sm text-gray-500" role="status">
+            Aucun aliment trouvé.
+          </p>
+          <div x-show="foodSearched" class="mt-1 flex flex-wrap items-center gap-x-5">
+            <button
+              type="button"
+              class="k-link min-h-[44px]"
+              x-show="canSearchBrands"
+              :disabled="brandLoading"
+              @click="searchBrands()"
+              x-text="brandLabel"
+            ></button>
+            <button
+              type="button"
+              class="k-link min-h-[44px] min-w-0 max-w-full truncate"
+              @click="createFood()"
+              x-text="createFoodLabel"
+            ></button>
           </div>
 
           <!-- Code-barres (OpenFoodFacts) -->
@@ -1145,7 +1153,25 @@
           <!-- Saisie manuelle (si aucun aliment choisi dans la base) -->
           <template x-if="!selectedFood">
             <div class="mt-5">
-              <p class="k-caption mb-1.5">Saisie manuelle · valeurs pour 100 g</p>
+              <p class="k-caption mb-1.5">Saisie manuelle</p>
+              <div class="k-seg mb-2" role="group" aria-label="Valeurs saisies">
+                <button
+                  type="button"
+                  class="k-seg-item min-h-[44px]"
+                  :aria-pressed="!manualTotal"
+                  @click="setManualTotal(false)"
+                >
+                  Pour 100 g
+                </button>
+                <button
+                  type="button"
+                  class="k-seg-item min-h-[44px]"
+                  :aria-pressed="manualTotal"
+                  @click="setManualTotal(true)"
+                >
+                  Pour ce que je mange
+                </button>
+              </div>
               <div class="bg-kinetic-ink rounded-xl overflow-hidden">
                 <div class="k-row">
                   <input
@@ -1160,6 +1186,7 @@
                   <span class="flex-1 text-base text-white">Calories</span>
                   <input
                     id="f-nutrition-1"
+                    @focus="selectField($event)"
                     x-model.number="newMeal.kcal"
                     type="number"
                     min="0"
@@ -1172,6 +1199,7 @@
                   <span class="flex-1 text-base text-white">Protéines</span>
                   <input
                     id="f-nutrition-2"
+                    @focus="selectField($event)"
                     x-model.number="newMeal.protein"
                     type="number"
                     min="0"
@@ -1185,6 +1213,7 @@
                   <span class="flex-1 text-base text-white">Glucides</span>
                   <input
                     id="f-nutrition-3"
+                    @focus="selectField($event)"
                     x-model.number="newMeal.carbs"
                     type="number"
                     min="0"
@@ -1198,6 +1227,7 @@
                   <span class="flex-1 text-base text-white">Lipides</span>
                   <input
                     id="f-nutrition-4"
+                    @focus="selectField($event)"
                     x-model.number="newMeal.fat"
                     type="number"
                     min="0"
@@ -1296,14 +1326,14 @@
             <div>
               <p
                 class="font-display text-xl font-bold text-white tabular-nums leading-tight"
-                x-text="$num.round(newMeal.kcal * newMeal.grams / 100)"
+                x-text="$num.round(preview.kcal)"
               ></p>
               <p class="text-[11px] text-gray-500">kcal</p>
             </div>
             <div>
               <p
                 class="font-display text-xl font-semibold text-white tabular-nums leading-tight"
-                x-text="$num.loc((newMeal.protein*newMeal.grams/100).toFixed(0))"
+                x-text="preview.protein"
               ></p>
               <p class="text-[11px] text-gray-500 inline-flex items-center gap-1">
                 <span class="w-1.5 h-1.5 rounded-full bg-kinetic-protein" aria-hidden="true"></span>
@@ -1313,7 +1343,7 @@
             <div>
               <p
                 class="font-display text-xl font-semibold text-white tabular-nums leading-tight"
-                x-text="$num.loc((newMeal.carbs*newMeal.grams/100).toFixed(0))"
+                x-text="preview.carbs"
               ></p>
               <p class="text-[11px] text-gray-500 inline-flex items-center gap-1">
                 <span class="w-1.5 h-1.5 rounded-full bg-kinetic-carbs" aria-hidden="true"></span>
@@ -1323,7 +1353,7 @@
             <div>
               <p
                 class="font-display text-xl font-semibold text-white tabular-nums leading-tight"
-                x-text="$num.loc((newMeal.fat*newMeal.grams/100).toFixed(0))"
+                x-text="preview.fat"
               ></p>
               <p class="text-[11px] text-gray-500 inline-flex items-center gap-1">
                 <span class="w-1.5 h-1.5 rounded-full bg-kinetic-fat" aria-hidden="true"></span>

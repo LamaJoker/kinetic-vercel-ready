@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import {
   dayIntake,
   estimateMaintenance,
-  foodSearchText,
+  foldText,
   kcalBuckets,
   markUnloggable,
   nutritionRange,
@@ -138,9 +138,9 @@ describe('recherche dans la base d’aliments', () => {
   const names = (q: string) => searchFoodDb(db, q).map((f) => f.name);
 
   it('texte comparable : sans accents, œ déplié, ponctuation en espaces', () => {
-    expect(foodSearchText('Pain d’Épices')).toBe('pain d epices');
-    expect(foodSearchText('Œufs')).toBe('oeufs');
-    expect(foodSearchText('Chocolat 70%')).toBe('chocolat 70%');
+    expect(foldText('Pain d’Épices')).toBe('pain d epices');
+    expect(foldText('Œufs')).toBe('oeufs');
+    expect(foldText('Chocolat 70%')).toBe('chocolat 70%');
   });
 
   it('sans accents et en plusieurs mots', () => {

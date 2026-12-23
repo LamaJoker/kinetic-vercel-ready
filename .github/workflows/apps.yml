@@ -355,6 +355,18 @@ jobs:
       - name: Keep the Apple Health test IPA out of the release
         run: rm -f out/kinetic-health-test.ipa
 
+      # Aucun Mac libre chez GitHub, ou construction iPhone en échec : la source AltStore de la
+      # version précédente est reprise (son IPA a une adresse fixe). Sans elle, l'adresse
+      # …/releases/latest/download/altstore.json répondrait « introuvable » sur les iPhone.
+      - name: Keep the previous AltStore source when there is no IPA
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ ! -f out/altstore.json ]; then
+            gh release download --repo "$GITHUB_REPOSITORY" -p altstore.json -D out ||
+              echo "::warning::Pas de source AltStore précédente à reprendre."
+          fi
+
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:

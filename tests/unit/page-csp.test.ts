@@ -24,6 +24,7 @@ describe('CSP de la page (app installée)', () => {
       PROJECT,
       'wss://abcd.supabase.co',
       'https://world.openfoodfacts.org',
+      'https://search.openfoodfacts.org',
       'https://api.github.com',
     ]);
     expect([...csp.values()].flat().filter((s) => s.includes('*'))).toEqual([]);

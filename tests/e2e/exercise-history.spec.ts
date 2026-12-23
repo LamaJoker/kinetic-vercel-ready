@@ -9,6 +9,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { clickDemoAndWaitForReload, isIgnorablePageError } from './support/demo';
+import { pickExercise } from './support/pick-exercise';
 
 const BASE = 'http://localhost:3000';
 
@@ -148,13 +149,7 @@ test.describe('Historique en direct (séance en cours)', () => {
 
   test('exercice jamais fait : « Première fois sur cet exercice »', async ({ page }) => {
     const errors = await startPushA(page);
-    await page
-      .locator('#app-outlet select')
-      .filter({ hasText: 'Relevé turc' })
-      .first()
-      .selectOption({ label: 'Relevé turc' });
-    const add = page.getByRole('button', { name: 'Ajouter', exact: true });
-    if (await add.isVisible()) await add.click();
+    await pickExercise(page, 'relevé turc', 'tgu');
     await page.getByRole('button', { name: 'Historique de Relevé turc' }).click();
     const sheet = page.getByRole('dialog', { name: 'Historique · Relevé turc' });
     await expect(sheet.getByText('Première fois sur cet exercice')).toBeVisible();

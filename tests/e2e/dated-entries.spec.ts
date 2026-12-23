@@ -10,6 +10,7 @@
  * Les dates sont calculées DANS la page (date locale du navigateur), jamais en UTC.
  */
 import { test, expect, type Page } from '@playwright/test';
+import { pickExercise } from './support/pick-exercise';
 
 const BASE = 'http://localhost:3000';
 
@@ -273,16 +274,7 @@ test.describe('Séances', () => {
     await sheet.getByRole('button', { name: 'Saisir les exercices' }).click();
     await expect(sheet).toBeHidden();
 
-    const exercise = page.getByLabel('Exercice à ajouter').filter({ visible: true });
-    const firstValue = await exercise
-      .locator('option')
-      .nth(1)
-      .evaluate((o) => (o as HTMLOptionElement).value);
-    await exercise.selectOption(firstValue);
-    await page
-      .getByRole('button', { name: 'Ajouter', exact: true })
-      .filter({ visible: true })
-      .click();
+    await pickExercise(page, 'développé couché', 'bp');
     const setSheet = page.getByRole('dialog').filter({ has: page.locator('#set-edit-kg') });
     await setSheet.locator('#set-edit-kg').fill('60');
     await setSheet.locator('#set-edit-reps').fill('8');

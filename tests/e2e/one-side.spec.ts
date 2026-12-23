@@ -4,6 +4,7 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import { clickDemoAndWaitForReload, isIgnorablePageError } from './support/demo';
+import { pickExercise } from './support/pick-exercise';
 
 const BASE = 'http://localhost:3000';
 test.describe.configure({ timeout: 90_000 });
@@ -108,8 +109,7 @@ test('modèle : le choix est gardé et retrouvé dans les exercices', async ({ p
   const errors = await startPullA(page);
   await page.goto(`${BASE}/modele`);
   await page.locator('#tpl-name').fill('Dos un bras');
-  await page.locator('#tpl-search').fill('Tirage vertical');
-  await page.locator('#tpl-search ~ div button').first().click();
+  await pickExercise(page, 'Tirage vertical', 'lat');
   await side(page).click();
   await expect(side(page)).toHaveAttribute('aria-pressed', 'true');
   await expect(

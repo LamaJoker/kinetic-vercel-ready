@@ -7,7 +7,12 @@
     "carbs": 0.0,
     "fat": 1.2,
     "category": "viandes",
-    "servings": [{ "label": "filet", "g": 120 }],
+    "servings": [
+      {
+        "label": "filet",
+        "g": 120
+      }
+    ],
     "aliases": ["Blanc de poulet"]
   },
   {
@@ -18,7 +23,12 @@
     "carbs": 0.0,
     "fat": 2.0,
     "category": "viandes",
-    "servings": [{ "label": "filet cuit", "g": 90 }],
+    "servings": [
+      {
+        "label": "filet cuit",
+        "g": 90
+      }
+    ],
     "source": "CIQUAL 36018"
   },
   {
@@ -29,7 +39,13 @@
     "carbs": 0.0,
     "fat": 10.5,
     "category": "viandes",
-    "servings": [{ "label": "cuisse (sans os)", "g": 110, "plural": "cuisses (sans os)" }],
+    "servings": [
+      {
+        "label": "cuisse (sans os)",
+        "g": 110,
+        "plural": "cuisses (sans os)"
+      }
+    ],
     "aliases": ["Cuisse de poulet"]
   },
   {
@@ -41,7 +57,11 @@
     "fat": 11.3,
     "category": "viandes",
     "servings": [
-      { "label": "cuisse cuite (sans os)", "g": 80, "plural": "cuisses cuites (sans os)" }
+      {
+        "label": "cuisse cuite (sans os)",
+        "g": 80,
+        "plural": "cuisses cuites (sans os)"
+      }
     ],
     "source": "CIQUAL 36004"
   },
@@ -53,7 +73,12 @@
     "carbs": 0.0,
     "fat": 4.0,
     "category": "viandes",
-    "servings": [{ "label": "steak haché", "g": 100 }],
+    "servings": [
+      {
+        "label": "steak haché",
+        "g": 100
+      }
+    ],
     "aliases": ["Bœuf haché 5%"]
   },
   {
@@ -64,7 +89,12 @@
     "carbs": 0.0,
     "fat": 5.9,
     "category": "viandes",
-    "servings": [{ "label": "steak haché cuit", "g": 75 }],
+    "servings": [
+      {
+        "label": "steak haché cuit",
+        "g": 75
+      }
+    ],
     "source": "CIQUAL 6251"
   },
   {
@@ -75,7 +105,12 @@
     "carbs": 0.0,
     "fat": 6.0,
     "category": "viandes",
-    "servings": [{ "label": "steak", "g": 150 }],
+    "servings": [
+      {
+        "label": "steak",
+        "g": 150
+      }
+    ],
     "aliases": ["Steak de bœuf"]
   },
   {
@@ -86,7 +121,12 @@
     "carbs": 0.0,
     "fat": 7.0,
     "category": "viandes",
-    "servings": [{ "label": "steak cuit", "g": 110 }],
+    "servings": [
+      {
+        "label": "steak cuit",
+        "g": 110
+      }
+    ],
     "source": "Calculé depuis le cru (rendement de cuisson 73 %)"
   },
   {
@@ -97,7 +137,12 @@
     "carbs": 0.0,
     "fat": 1.0,
     "category": "viandes",
-    "servings": [{ "label": "escalope", "g": 120 }],
+    "servings": [
+      {
+        "label": "escalope",
+        "g": 120
+      }
+    ],
     "aliases": ["Blanc de dinde"]
   },
   {
@@ -108,7 +153,12 @@
     "carbs": 0.0,
     "fat": 1.1,
     "category": "viandes",
-    "servings": [{ "label": "escalope cuite", "g": 90 }],
+    "servings": [
+      {
+        "label": "escalope cuite",
+        "g": 90
+      }
+    ],
     "source": "CIQUAL 36306"
   },
   {
@@ -119,7 +169,12 @@
     "carbs": 0.0,
     "fat": 6.0,
     "category": "viandes",
-    "servings": [{ "label": "portion", "g": 120 }],
+    "servings": [
+      {
+        "label": "portion",
+        "g": 120
+      }
+    ],
     "aliases": ["Filet de porc"]
   },
   {
@@ -130,7 +185,12 @@
     "carbs": 0.0,
     "fat": 7.1,
     "category": "viandes",
-    "servings": [{ "label": "portion cuite", "g": 90 }],
+    "servings": [
+      {
+        "label": "portion cuite",
+        "g": 90
+      }
+    ],
     "source": "CIQUAL 28203"
   },
   {
@@ -141,7 +201,12 @@
     "carbs": 0.0,
     "fat": 13.0,
     "category": "poissons",
-    "servings": [{ "label": "pavé", "g": 125 }],
+    "servings": [
+      {
+        "label": "pavé",
+        "g": 125
+      }
+    ],
     "aliases": ["Saumon"]
   },
   {
@@ -152,7 +217,12 @@
     "carbs": 1.0,
     "fat": 13.5,
     "category": "poissons",
-    "servings": [{ "label": "pavé cuit", "g": 100 }],
+    "servings": [
+      {
+        "label": "pavé cuit",
+        "g": 100
+      }
+    ],
     "source": "CIQUAL 26230"
   },
   {
@@ -164,7 +234,11 @@
     "fat": 1.0,
     "category": "poissons",
     "servings": [
-      { "label": "petite boîte (égouttée)", "g": 104, "plural": "petites boîtes (égouttées)" }
+      {
+        "label": "petite boîte (égouttée)",
+        "g": 104,
+        "plural": "petites boîtes (égouttées)"
+      }
     ]
   },
   {
@@ -175,7 +249,12 @@
     "carbs": 0.0,
     "fat": 0.7,
     "category": "poissons",
-    "servings": [{ "label": "filet", "g": 120 }],
+    "servings": [
+      {
+        "label": "filet",
+        "g": 120
+      }
+    ],
     "aliases": ["Cabillaud"]
   },
   {
@@ -186,7 +265,12 @@
     "carbs": 0.0,
     "fat": 0.6,
     "category": "poissons",
-    "servings": [{ "label": "filet cuit", "g": 95 }],
+    "servings": [
+      {
+        "label": "filet cuit",
+        "g": 95
+      }
+    ],
     "source": "CIQUAL 26023"
   },
   {
@@ -197,7 +281,12 @@
     "carbs": 0.0,
     "fat": 1.1,
     "category": "poissons",
-    "servings": [{ "label": "crevette", "g": 7 }]
+    "servings": [
+      {
+        "label": "crevette",
+        "g": 7
+      }
+    ]
   },
   {
     "id": "oeufs",
@@ -208,8 +297,14 @@
     "fat": 11.0,
     "category": "proteines",
     "servings": [
-      { "label": "œuf", "g": 50 },
-      { "label": "gros œuf", "g": 60 }
+      {
+        "label": "œuf",
+        "g": 50
+      },
+      {
+        "label": "gros œuf",
+        "g": 60
+      }
     ]
   },
   {
@@ -220,7 +315,12 @@
     "carbs": 0.7,
     "fat": 0.2,
     "category": "proteines",
-    "servings": [{ "label": "blanc", "g": 33 }]
+    "servings": [
+      {
+        "label": "blanc",
+        "g": 33
+      }
+    ]
   },
   {
     "id": "fromage_blanc_0",
@@ -230,7 +330,12 @@
     "carbs": 4.0,
     "fat": 0.1,
     "category": "laitiers",
-    "servings": [{ "label": "pot", "g": 100 }]
+    "servings": [
+      {
+        "label": "pot",
+        "g": 100
+      }
+    ]
   },
   {
     "id": "fromage_blanc_3",
@@ -240,7 +345,12 @@
     "carbs": 4.0,
     "fat": 3.0,
     "category": "laitiers",
-    "servings": [{ "label": "pot", "g": 100 }]
+    "servings": [
+      {
+        "label": "pot",
+        "g": 100
+      }
+    ]
   },
   {
     "id": "skyr",
@@ -250,7 +360,12 @@
     "carbs": 4.0,
     "fat": 0.2,
     "category": "laitiers",
-    "servings": [{ "label": "pot", "g": 150 }]
+    "servings": [
+      {
+        "label": "pot",
+        "g": 150
+      }
+    ]
   },
   {
     "id": "yaourt_grec",
@@ -260,7 +375,12 @@
     "carbs": 3.6,
     "fat": 0.4,
     "category": "laitiers",
-    "servings": [{ "label": "pot", "g": 150 }]
+    "servings": [
+      {
+        "label": "pot",
+        "g": 150
+      }
+    ]
   },
   {
     "id": "lait_ecreme",
@@ -271,8 +391,14 @@
     "fat": 0.1,
     "category": "laitiers",
     "servings": [
-      { "label": "verre", "g": 200 },
-      { "label": "bol", "g": 250 }
+      {
+        "label": "verre",
+        "g": 200
+      },
+      {
+        "label": "bol",
+        "g": 250
+      }
     ]
   },
   {
@@ -284,8 +410,14 @@
     "fat": 3.3,
     "category": "laitiers",
     "servings": [
-      { "label": "verre", "g": 200 },
-      { "label": "bol", "g": 250 }
+      {
+        "label": "verre",
+        "g": 200
+      },
+      {
+        "label": "bol",
+        "g": 250
+      }
     ]
   },
   {
@@ -296,7 +428,12 @@
     "carbs": 8.0,
     "fat": 6.0,
     "category": "supplements",
-    "servings": [{ "label": "dose", "g": 30 }]
+    "servings": [
+      {
+        "label": "dose",
+        "g": 30
+      }
+    ]
   },
   {
     "id": "caséine",
@@ -306,7 +443,12 @@
     "carbs": 4.0,
     "fat": 3.0,
     "category": "supplements",
-    "servings": [{ "label": "dose", "g": 30 }]
+    "servings": [
+      {
+        "label": "dose",
+        "g": 30
+      }
+    ]
   },
   {
     "id": "riz_blanc",
@@ -316,7 +458,12 @@
     "carbs": 28.0,
     "fat": 0.3,
     "category": "glucides",
-    "servings": [{ "label": "portion", "g": 150 }]
+    "servings": [
+      {
+        "label": "portion",
+        "g": 150
+      }
+    ]
   },
   {
     "id": "riz_complet",
@@ -326,7 +473,12 @@
     "carbs": 23.0,
     "fat": 0.9,
     "category": "glucides",
-    "servings": [{ "label": "portion", "g": 150 }]
+    "servings": [
+      {
+        "label": "portion",
+        "g": 150
+      }
+    ]
   },
   {
     "id": "pates",
@@ -336,7 +488,12 @@
     "carbs": 25.0,
     "fat": 1.1,
     "category": "glucides",
-    "servings": [{ "label": "portion", "g": 200 }]
+    "servings": [
+      {
+        "label": "portion",
+        "g": 200
+      }
+    ]
   },
   {
     "id": "pates_completes",
@@ -346,7 +503,12 @@
     "carbs": 23.0,
     "fat": 1.1,
     "category": "glucides",
-    "servings": [{ "label": "portion", "g": 200 }]
+    "servings": [
+      {
+        "label": "portion",
+        "g": 200
+      }
+    ]
   },
   {
     "id": "pomme_de_terre",
@@ -357,7 +519,11 @@
     "fat": 0.1,
     "category": "glucides",
     "servings": [
-      { "label": "pomme de terre moyenne", "g": 120, "plural": "pommes de terre moyennes" }
+      {
+        "label": "pomme de terre moyenne",
+        "g": 120,
+        "plural": "pommes de terre moyennes"
+      }
     ]
   },
   {
@@ -368,7 +534,12 @@
     "carbs": 20.0,
     "fat": 0.1,
     "category": "glucides",
-    "servings": [{ "label": "patate douce moyenne", "g": 150 }]
+    "servings": [
+      {
+        "label": "patate douce moyenne",
+        "g": 150
+      }
+    ]
   },
   {
     "id": "pain_complet",
@@ -378,7 +549,12 @@
     "carbs": 43.0,
     "fat": 2.9,
     "category": "glucides",
-    "servings": [{ "label": "tranche", "g": 35 }]
+    "servings": [
+      {
+        "label": "tranche",
+        "g": 35
+      }
+    ]
   },
   {
     "id": "pain_blanc",
@@ -389,8 +565,14 @@
     "fat": 2.7,
     "category": "glucides",
     "servings": [
-      { "label": "tranche", "g": 30 },
-      { "label": "quart de baguette", "g": 62 }
+      {
+        "label": "tranche",
+        "g": 30
+      },
+      {
+        "label": "quart de baguette",
+        "g": 62
+      }
     ]
   },
   {
@@ -402,8 +584,14 @@
     "fat": 7.0,
     "category": "glucides",
     "servings": [
-      { "label": "portion", "g": 40 },
-      { "label": "c. à soupe", "g": 10 }
+      {
+        "label": "portion",
+        "g": 40
+      },
+      {
+        "label": "c. à soupe",
+        "g": 10
+      }
     ]
   },
   {
@@ -414,7 +602,12 @@
     "carbs": 21.0,
     "fat": 1.9,
     "category": "glucides",
-    "servings": [{ "label": "portion", "g": 150 }]
+    "servings": [
+      {
+        "label": "portion",
+        "g": 150
+      }
+    ]
   },
   {
     "id": "lentilles",
@@ -424,7 +617,12 @@
     "carbs": 20.0,
     "fat": 0.4,
     "category": "legumineuses",
-    "servings": [{ "label": "portion", "g": 150 }]
+    "servings": [
+      {
+        "label": "portion",
+        "g": 150
+      }
+    ]
   },
   {
     "id": "pois_chiches",
@@ -434,7 +632,12 @@
     "carbs": 27.0,
     "fat": 2.6,
     "category": "legumineuses",
-    "servings": [{ "label": "portion", "g": 150 }]
+    "servings": [
+      {
+        "label": "portion",
+        "g": 150
+      }
+    ]
   },
   {
     "id": "haricots_rouges",
@@ -444,7 +647,12 @@
     "carbs": 23.0,
     "fat": 0.5,
     "category": "legumineuses",
-    "servings": [{ "label": "portion", "g": 150 }]
+    "servings": [
+      {
+        "label": "portion",
+        "g": 150
+      }
+    ]
   },
   {
     "id": "edamame",
@@ -454,7 +662,12 @@
     "carbs": 9.0,
     "fat": 5.2,
     "category": "legumineuses",
-    "servings": [{ "label": "portion", "g": 100 }]
+    "servings": [
+      {
+        "label": "portion",
+        "g": 100
+      }
+    ]
   },
   {
     "id": "banane",
@@ -464,7 +677,12 @@
     "carbs": 23.0,
     "fat": 0.3,
     "category": "fruits",
-    "servings": [{ "label": "banane moyenne", "g": 120 }]
+    "servings": [
+      {
+        "label": "banane moyenne",
+        "g": 120
+      }
+    ]
   },
   {
     "id": "pomme",
@@ -474,7 +692,12 @@
     "carbs": 14.0,
     "fat": 0.2,
     "category": "fruits",
-    "servings": [{ "label": "pomme moyenne", "g": 150 }]
+    "servings": [
+      {
+        "label": "pomme moyenne",
+        "g": 150
+      }
+    ]
   },
   {
     "id": "orange",
@@ -484,7 +707,12 @@
     "carbs": 12.0,
     "fat": 0.1,
     "category": "fruits",
-    "servings": [{ "label": "orange moyenne", "g": 150 }]
+    "servings": [
+      {
+        "label": "orange moyenne",
+        "g": 150
+      }
+    ]
   },
   {
     "id": "fraises",
@@ -495,8 +723,14 @@
     "fat": 0.3,
     "category": "fruits",
     "servings": [
-      { "label": "barquette", "g": 250 },
-      { "label": "fraise", "g": 12 }
+      {
+        "label": "barquette",
+        "g": 250
+      },
+      {
+        "label": "fraise",
+        "g": 12
+      }
     ]
   },
   {
@@ -507,7 +741,12 @@
     "carbs": 14.0,
     "fat": 0.3,
     "category": "fruits",
-    "servings": [{ "label": "barquette", "g": 125 }]
+    "servings": [
+      {
+        "label": "barquette",
+        "g": 125
+      }
+    ]
   },
   {
     "id": "mangue",
@@ -517,7 +756,12 @@
     "carbs": 15.0,
     "fat": 0.4,
     "category": "fruits",
-    "servings": [{ "label": "mangue", "g": 250 }]
+    "servings": [
+      {
+        "label": "mangue",
+        "g": 250
+      }
+    ]
   },
   {
     "id": "ananas",
@@ -527,7 +771,12 @@
     "carbs": 13.0,
     "fat": 0.1,
     "category": "fruits",
-    "servings": [{ "label": "tranche", "g": 80 }]
+    "servings": [
+      {
+        "label": "tranche",
+        "g": 80
+      }
+    ]
   },
   {
     "id": "dattes",
@@ -537,7 +786,12 @@
     "carbs": 75.0,
     "fat": 0.4,
     "category": "fruits",
-    "servings": [{ "label": "datte", "g": 8 }]
+    "servings": [
+      {
+        "label": "datte",
+        "g": 8
+      }
+    ]
   },
   {
     "id": "brocoli",
@@ -547,7 +801,12 @@
     "carbs": 7.0,
     "fat": 0.4,
     "category": "legumes",
-    "servings": [{ "label": "portion", "g": 150 }]
+    "servings": [
+      {
+        "label": "portion",
+        "g": 150
+      }
+    ]
   },
   {
     "id": "epinards",
@@ -557,7 +816,12 @@
     "carbs": 3.6,
     "fat": 0.4,
     "category": "legumes",
-    "servings": [{ "label": "portion", "g": 150 }]
+    "servings": [
+      {
+        "label": "portion",
+        "g": 150
+      }
+    ]
   },
   {
     "id": "courgette",
@@ -567,7 +831,12 @@
     "carbs": 3.1,
     "fat": 0.3,
     "category": "legumes",
-    "servings": [{ "label": "courgette moyenne", "g": 200 }]
+    "servings": [
+      {
+        "label": "courgette moyenne",
+        "g": 200
+      }
+    ]
   },
   {
     "id": "tomates",
@@ -577,7 +846,12 @@
     "carbs": 3.9,
     "fat": 0.2,
     "category": "legumes",
-    "servings": [{ "label": "tomate moyenne", "g": 120 }]
+    "servings": [
+      {
+        "label": "tomate moyenne",
+        "g": 120
+      }
+    ]
   },
   {
     "id": "carottes",
@@ -587,7 +861,12 @@
     "carbs": 10.0,
     "fat": 0.2,
     "category": "legumes",
-    "servings": [{ "label": "carotte moyenne", "g": 70 }]
+    "servings": [
+      {
+        "label": "carotte moyenne",
+        "g": 70
+      }
+    ]
   },
   {
     "id": "concombre",
@@ -597,7 +876,12 @@
     "carbs": 3.6,
     "fat": 0.1,
     "category": "legumes",
-    "servings": [{ "label": "concombre", "g": 300 }]
+    "servings": [
+      {
+        "label": "concombre",
+        "g": 300
+      }
+    ]
   },
   {
     "id": "poivron",
@@ -607,7 +891,12 @@
     "carbs": 4.6,
     "fat": 0.3,
     "category": "legumes",
-    "servings": [{ "label": "poivron", "g": 150 }]
+    "servings": [
+      {
+        "label": "poivron",
+        "g": 150
+      }
+    ]
   },
   {
     "id": "haricots_verts",
@@ -617,7 +906,12 @@
     "carbs": 7.0,
     "fat": 0.1,
     "category": "legumes",
-    "servings": [{ "label": "portion", "g": 150 }]
+    "servings": [
+      {
+        "label": "portion",
+        "g": 150
+      }
+    ]
   },
   {
     "id": "avocat",
@@ -627,7 +921,12 @@
     "carbs": 9.0,
     "fat": 15.0,
     "category": "lipides",
-    "servings": [{ "label": "avocat", "g": 140 }]
+    "servings": [
+      {
+        "label": "avocat",
+        "g": 140
+      }
+    ]
   },
   {
     "id": "amandes",
@@ -637,7 +936,12 @@
     "carbs": 22.0,
     "fat": 50.0,
     "category": "lipides",
-    "servings": [{ "label": "poignée", "g": 30 }]
+    "servings": [
+      {
+        "label": "poignée",
+        "g": 30
+      }
+    ]
   },
   {
     "id": "noix",
@@ -647,7 +951,12 @@
     "carbs": 14.0,
     "fat": 65.0,
     "category": "lipides",
-    "servings": [{ "label": "poignée", "g": 30 }]
+    "servings": [
+      {
+        "label": "poignée",
+        "g": 30
+      }
+    ]
   },
   {
     "id": "beurre_cacahuete",
@@ -658,8 +967,14 @@
     "fat": 50.0,
     "category": "lipides",
     "servings": [
-      { "label": "c. à soupe", "g": 16 },
-      { "label": "c. à café", "g": 5 }
+      {
+        "label": "c. à soupe",
+        "g": 16
+      },
+      {
+        "label": "c. à café",
+        "g": 5
+      }
     ]
   },
   {
@@ -671,8 +986,14 @@
     "fat": 100.0,
     "category": "lipides",
     "servings": [
-      { "label": "c. à soupe", "g": 12 },
-      { "label": "c. à café", "g": 4.5 }
+      {
+        "label": "c. à soupe",
+        "g": 12
+      },
+      {
+        "label": "c. à café",
+        "g": 4.5
+      }
     ]
   },
   {
@@ -683,7 +1004,12 @@
     "carbs": 42.0,
     "fat": 31.0,
     "category": "lipides",
-    "servings": [{ "label": "c. à soupe", "g": 12 }]
+    "servings": [
+      {
+        "label": "c. à soupe",
+        "g": 12
+      }
+    ]
   },
   {
     "id": "emmental",
@@ -694,8 +1020,14 @@
     "fat": 29.0,
     "category": "fromages",
     "servings": [
-      { "label": "tranche", "g": 20 },
-      { "label": "portion", "g": 30 }
+      {
+        "label": "tranche",
+        "g": 20
+      },
+      {
+        "label": "portion",
+        "g": 30
+      }
     ]
   },
   {
@@ -706,7 +1038,12 @@
     "carbs": 3.1,
     "fat": 17.0,
     "category": "fromages",
-    "servings": [{ "label": "boule", "g": 125 }]
+    "servings": [
+      {
+        "label": "boule",
+        "g": 125
+      }
+    ]
   },
   {
     "id": "cottage_cheese",
@@ -716,7 +1053,12 @@
     "carbs": 3.4,
     "fat": 4.3,
     "category": "fromages",
-    "servings": [{ "label": "pot", "g": 200 }]
+    "servings": [
+      {
+        "label": "pot",
+        "g": 200
+      }
+    ]
   },
   {
     "id": "jambon",
@@ -726,7 +1068,12 @@
     "carbs": 1.0,
     "fat": 3.0,
     "category": "charcuterie",
-    "servings": [{ "label": "tranche", "g": 40 }]
+    "servings": [
+      {
+        "label": "tranche",
+        "g": 40
+      }
+    ]
   },
   {
     "id": "saucisse_dinde",
@@ -736,7 +1083,12 @@
     "carbs": 3.0,
     "fat": 9.0,
     "category": "charcuterie",
-    "servings": [{ "label": "saucisse", "g": 50 }]
+    "servings": [
+      {
+        "label": "saucisse",
+        "g": 50
+      }
+    ]
   },
   {
     "id": "pain_de_mie_complet",
@@ -746,7 +1098,12 @@
     "carbs": 41.0,
     "fat": 4.0,
     "category": "glucides",
-    "servings": [{ "label": "tranche", "g": 27 }]
+    "servings": [
+      {
+        "label": "tranche",
+        "g": 27
+      }
+    ]
   },
   {
     "id": "crepes",
@@ -756,7 +1113,12 @@
     "carbs": 30.0,
     "fat": 5.7,
     "category": "glucides",
-    "servings": [{ "label": "crêpe", "g": 55 }]
+    "servings": [
+      {
+        "label": "crêpe",
+        "g": 55
+      }
+    ]
   },
   {
     "id": "galettes_riz",
@@ -766,7 +1128,12 @@
     "carbs": 82.0,
     "fat": 2.8,
     "category": "glucides",
-    "servings": [{ "label": "galette", "g": 8 }]
+    "servings": [
+      {
+        "label": "galette",
+        "g": 8
+      }
+    ]
   },
   {
     "id": "miel",
@@ -777,8 +1144,14 @@
     "fat": 0.0,
     "category": "sucres",
     "servings": [
-      { "label": "c. à café", "g": 8 },
-      { "label": "c. à soupe", "g": 20 }
+      {
+        "label": "c. à café",
+        "g": 8
+      },
+      {
+        "label": "c. à soupe",
+        "g": 20
+      }
     ]
   },
   {
@@ -790,8 +1163,14 @@
     "fat": 0.1,
     "category": "sucres",
     "servings": [
-      { "label": "c. à soupe", "g": 20 },
-      { "label": "c. à café", "g": 7 }
+      {
+        "label": "c. à soupe",
+        "g": 20
+      },
+      {
+        "label": "c. à café",
+        "g": 7
+      }
     ]
   },
   {
@@ -802,7 +1181,12 @@
     "carbs": 46.0,
     "fat": 43.0,
     "category": "sucres",
-    "servings": [{ "label": "carré", "g": 5 }]
+    "servings": [
+      {
+        "label": "carré",
+        "g": 5
+      }
+    ]
   },
   {
     "id": "granola",
@@ -812,7 +1196,12 @@
     "carbs": 64.0,
     "fat": 20.0,
     "category": "glucides",
-    "servings": [{ "label": "portion", "g": 40 }]
+    "servings": [
+      {
+        "label": "portion",
+        "g": 40
+      }
+    ]
   },
   {
     "id": "tofu",
@@ -822,7 +1211,12 @@
     "carbs": 1.9,
     "fat": 4.8,
     "category": "proteines",
-    "servings": [{ "label": "portion", "g": 100 }]
+    "servings": [
+      {
+        "label": "portion",
+        "g": 100
+      }
+    ]
   },
   {
     "id": "soja_texturé",
@@ -832,7 +1226,12 @@
     "carbs": 14.0,
     "fat": 1.0,
     "category": "proteines",
-    "servings": [{ "label": "portion", "g": 100 }]
+    "servings": [
+      {
+        "label": "portion",
+        "g": 100
+      }
+    ]
   },
   {
     "id": "sardines",
@@ -843,8 +1242,15 @@
     "fat": 12.0,
     "category": "poissons",
     "servings": [
-      { "label": "sardine", "g": 25 },
-      { "label": "boîte (égouttée)", "g": 90, "plural": "boîtes (égouttées)" }
+      {
+        "label": "sardine",
+        "g": 25
+      },
+      {
+        "label": "boîte (égouttée)",
+        "g": 90,
+        "plural": "boîtes (égouttées)"
+      }
     ]
   },
   {
@@ -855,7 +1261,12 @@
     "carbs": 0.0,
     "fat": 14.0,
     "category": "poissons",
-    "servings": [{ "label": "filet", "g": 90 }]
+    "servings": [
+      {
+        "label": "filet",
+        "g": 90
+      }
+    ]
   },
   {
     "id": "crème_fraiche",
@@ -865,7 +1276,12 @@
     "carbs": 3.0,
     "fat": 15.0,
     "category": "laitiers",
-    "servings": [{ "label": "c. à soupe", "g": 15 }]
+    "servings": [
+      {
+        "label": "c. à soupe",
+        "g": 15
+      }
+    ]
   },
   {
     "id": "lait_soja",
@@ -875,7 +1291,12 @@
     "carbs": 2.8,
     "fat": 1.8,
     "category": "laitiers",
-    "servings": [{ "label": "verre", "g": 200 }]
+    "servings": [
+      {
+        "label": "verre",
+        "g": 200
+      }
+    ]
   },
   {
     "id": "tempeh",
@@ -885,7 +1306,12 @@
     "carbs": 9.0,
     "fat": 11.0,
     "category": "proteines",
-    "servings": [{ "label": "portion", "g": 100 }]
+    "servings": [
+      {
+        "label": "portion",
+        "g": 100
+      }
+    ]
   },
   {
     "id": "seitan",
@@ -895,7 +1321,12 @@
     "carbs": 14.0,
     "fat": 2.0,
     "category": "proteines",
-    "servings": [{ "label": "portion", "g": 100 }]
+    "servings": [
+      {
+        "label": "portion",
+        "g": 100
+      }
+    ]
   },
   {
     "id": "bouillon_cube",
@@ -905,7 +1336,12 @@
     "carbs": 5.0,
     "fat": 0.2,
     "category": "autres",
-    "servings": [{ "label": "bol", "g": 250 }]
+    "servings": [
+      {
+        "label": "bol",
+        "g": 250
+      }
+    ]
   },
   {
     "id": "cafe",
@@ -916,8 +1352,14 @@
     "fat": 0.0,
     "category": "boissons",
     "servings": [
-      { "label": "tasse", "g": 200 },
-      { "label": "expresso", "g": 40 }
+      {
+        "label": "tasse",
+        "g": 200
+      },
+      {
+        "label": "expresso",
+        "g": 40
+      }
     ]
   },
   {
@@ -928,7 +1370,12 @@
     "carbs": 10.5,
     "fat": 0.1,
     "category": "boissons",
-    "servings": [{ "label": "verre", "g": 200 }]
+    "servings": [
+      {
+        "label": "verre",
+        "g": 200
+      }
+    ]
   },
   {
     "id": "masse_gainer",
@@ -938,7 +1385,12 @@
     "carbs": 60.0,
     "fat": 6.0,
     "category": "supplements",
-    "servings": [{ "label": "dose", "g": 100 }]
+    "servings": [
+      {
+        "label": "dose",
+        "g": 100
+      }
+    ]
   },
   {
     "id": "creatine",
@@ -948,7 +1400,12 @@
     "carbs": 0.0,
     "fat": 0.0,
     "category": "supplements",
-    "servings": [{ "label": "dose", "g": 5 }]
+    "servings": [
+      {
+        "label": "dose",
+        "g": 5
+      }
+    ]
   },
   {
     "id": "beurre",
@@ -959,8 +1416,14 @@
     "fat": 81.0,
     "category": "lipides",
     "servings": [
-      { "label": "noisette", "g": 5 },
-      { "label": "portion individuelle", "g": 10 }
+      {
+        "label": "noisette",
+        "g": 5
+      },
+      {
+        "label": "portion individuelle",
+        "g": 10
+      }
     ]
   },
   {
@@ -971,7 +1434,12 @@
     "carbs": 28.0,
     "fat": 45.0,
     "category": "lipides",
-    "servings": [{ "label": "poignée", "g": 30 }]
+    "servings": [
+      {
+        "label": "poignée",
+        "g": 30
+      }
+    ]
   },
   {
     "id": "gruyere",
@@ -981,7 +1449,12 @@
     "carbs": 0.4,
     "fat": 32.0,
     "category": "fromages",
-    "servings": [{ "label": "portion", "g": 30 }]
+    "servings": [
+      {
+        "label": "portion",
+        "g": 30
+      }
+    ]
   },
   {
     "id": "ricotta",
@@ -991,7 +1464,12 @@
     "carbs": 3.0,
     "fat": 13.0,
     "category": "fromages",
-    "servings": [{ "label": "c. à soupe", "g": 20 }]
+    "servings": [
+      {
+        "label": "c. à soupe",
+        "g": 20
+      }
+    ]
   },
   {
     "id": "mais",
@@ -1002,7 +1480,11 @@
     "fat": 1.5,
     "category": "legumes",
     "servings": [
-      { "label": "petite boîte (égouttée)", "g": 140, "plural": "petites boîtes (égouttées)" }
+      {
+        "label": "petite boîte (égouttée)",
+        "g": 140,
+        "plural": "petites boîtes (égouttées)"
+      }
     ]
   },
   {
@@ -1013,7 +1495,12 @@
     "carbs": 14.0,
     "fat": 0.4,
     "category": "legumes",
-    "servings": [{ "label": "portion", "g": 150 }]
+    "servings": [
+      {
+        "label": "portion",
+        "g": 150
+      }
+    ]
   },
   {
     "id": "artichaut",
@@ -1023,7 +1510,12 @@
     "carbs": 11.0,
     "fat": 0.2,
     "category": "legumes",
-    "servings": [{ "label": "artichaut", "g": 120 }]
+    "servings": [
+      {
+        "label": "artichaut",
+        "g": 120
+      }
+    ]
   },
   {
     "id": "aubergine",
@@ -1033,7 +1525,12 @@
     "carbs": 5.9,
     "fat": 0.2,
     "category": "legumes",
-    "servings": [{ "label": "aubergine", "g": 250 }]
+    "servings": [
+      {
+        "label": "aubergine",
+        "g": 250
+      }
+    ]
   },
   {
     "id": "poireaux",
@@ -1043,7 +1540,12 @@
     "carbs": 14.0,
     "fat": 0.3,
     "category": "legumes",
-    "servings": [{ "label": "poireau", "g": 150 }]
+    "servings": [
+      {
+        "label": "poireau",
+        "g": 150
+      }
+    ]
   },
   {
     "id": "champignons",
@@ -1053,7 +1555,12 @@
     "carbs": 3.3,
     "fat": 0.3,
     "category": "legumes",
-    "servings": [{ "label": "champignon de Paris", "g": 20 }]
+    "servings": [
+      {
+        "label": "champignon de Paris",
+        "g": 20
+      }
+    ]
   },
   {
     "id": "asperges",
@@ -1063,7 +1570,12 @@
     "carbs": 3.9,
     "fat": 0.1,
     "category": "legumes",
-    "servings": [{ "label": "asperge", "g": 20 }]
+    "servings": [
+      {
+        "label": "asperge",
+        "g": 20
+      }
+    ]
   },
   {
     "id": "kiwi",
@@ -1073,7 +1585,12 @@
     "carbs": 15.0,
     "fat": 0.5,
     "category": "fruits",
-    "servings": [{ "label": "kiwi", "g": 75 }]
+    "servings": [
+      {
+        "label": "kiwi",
+        "g": 75
+      }
+    ]
   },
   {
     "id": "cerise",
@@ -1083,7 +1600,12 @@
     "carbs": 16.0,
     "fat": 0.2,
     "category": "fruits",
-    "servings": [{ "label": "poignée", "g": 80 }]
+    "servings": [
+      {
+        "label": "poignée",
+        "g": 80
+      }
+    ]
   },
   {
     "id": "raisin",
@@ -1093,7 +1615,12 @@
     "carbs": 18.0,
     "fat": 0.2,
     "category": "fruits",
-    "servings": [{ "label": "grappe", "g": 125 }]
+    "servings": [
+      {
+        "label": "grappe",
+        "g": 125
+      }
+    ]
   },
   {
     "id": "poire",
@@ -1103,7 +1630,12 @@
     "carbs": 15.0,
     "fat": 0.1,
     "category": "fruits",
-    "servings": [{ "label": "poire moyenne", "g": 150 }]
+    "servings": [
+      {
+        "label": "poire moyenne",
+        "g": 150
+      }
+    ]
   },
   {
     "id": "pamplemousse",
@@ -1113,7 +1645,12 @@
     "carbs": 11.0,
     "fat": 0.1,
     "category": "fruits",
-    "servings": [{ "label": "pamplemousse", "g": 250 }]
+    "servings": [
+      {
+        "label": "pamplemousse",
+        "g": 250
+      }
+    ]
   },
   {
     "id": "noix_cajou",
@@ -1123,7 +1660,12 @@
     "carbs": 30.0,
     "fat": 44.0,
     "category": "lipides",
-    "servings": [{ "label": "poignée", "g": 30 }]
+    "servings": [
+      {
+        "label": "poignée",
+        "g": 30
+      }
+    ]
   },
   {
     "id": "graines_lin",
@@ -1133,7 +1675,12 @@
     "carbs": 29.0,
     "fat": 42.0,
     "category": "lipides",
-    "servings": [{ "label": "c. à soupe", "g": 10 }]
+    "servings": [
+      {
+        "label": "c. à soupe",
+        "g": 10
+      }
+    ]
   },
   {
     "id": "pain_seigle",
@@ -1143,7 +1690,12 @@
     "carbs": 48.0,
     "fat": 3.3,
     "category": "glucides",
-    "servings": [{ "label": "tranche", "g": 32 }]
+    "servings": [
+      {
+        "label": "tranche",
+        "g": 32
+      }
+    ]
   },
   {
     "id": "pain_epices",
@@ -1153,7 +1705,12 @@
     "carbs": 72,
     "fat": 2.5,
     "category": "boulangerie",
-    "servings": [{ "label": "tranche", "g": 25 }],
+    "servings": [
+      {
+        "label": "tranche",
+        "g": 25
+      }
+    ],
     "keywords": ["gâteau"]
   },
   {
@@ -1164,7 +1721,12 @@
     "carbs": 45,
     "fat": 21,
     "category": "boulangerie",
-    "servings": [{ "label": "croissant", "g": 60 }],
+    "servings": [
+      {
+        "label": "croissant",
+        "g": 60
+      }
+    ],
     "keywords": ["viennoiserie"]
   },
   {
@@ -1175,7 +1737,12 @@
     "carbs": 46,
     "fat": 22,
     "category": "boulangerie",
-    "servings": [{ "label": "pain au chocolat", "g": 70 }],
+    "servings": [
+      {
+        "label": "pain au chocolat",
+        "g": 70
+      }
+    ],
     "keywords": ["chocolatine", "viennoiserie"]
   },
   {
@@ -1186,7 +1753,12 @@
     "carbs": 48,
     "fat": 12,
     "category": "boulangerie",
-    "servings": [{ "label": "pain aux raisins", "g": 100 }],
+    "servings": [
+      {
+        "label": "pain aux raisins",
+        "g": 100
+      }
+    ],
     "keywords": ["viennoiserie"]
   },
   {
@@ -1197,7 +1769,12 @@
     "carbs": 38,
     "fat": 15.5,
     "category": "boulangerie",
-    "servings": [{ "label": "chausson", "g": 110 }],
+    "servings": [
+      {
+        "label": "chausson",
+        "g": 110
+      }
+    ],
     "keywords": ["viennoiserie"]
   },
   {
@@ -1208,7 +1785,12 @@
     "carbs": 45,
     "fat": 26,
     "category": "boulangerie",
-    "servings": [{ "label": "croissant", "g": 100 }],
+    "servings": [
+      {
+        "label": "croissant",
+        "g": 100
+      }
+    ],
     "keywords": ["viennoiserie"]
   },
   {
@@ -1220,8 +1802,14 @@
     "fat": 13,
     "category": "boulangerie",
     "servings": [
-      { "label": "tranche", "g": 35 },
-      { "label": "brioche individuelle", "g": 50 }
+      {
+        "label": "tranche",
+        "g": 35
+      },
+      {
+        "label": "brioche individuelle",
+        "g": 50
+      }
     ],
     "keywords": ["viennoiserie"]
   },
@@ -1233,7 +1821,12 @@
     "carbs": 53,
     "fat": 10,
     "category": "boulangerie",
-    "servings": [{ "label": "pain au lait", "g": 35 }],
+    "servings": [
+      {
+        "label": "pain au lait",
+        "g": 35
+      }
+    ],
     "keywords": ["viennoiserie"]
   },
   {
@@ -1244,7 +1837,12 @@
     "carbs": 45,
     "fat": 28,
     "category": "boulangerie",
-    "servings": [{ "label": "part", "g": 100 }],
+    "servings": [
+      {
+        "label": "part",
+        "g": 100
+      }
+    ],
     "keywords": ["breton"]
   },
   {
@@ -1255,7 +1853,12 @@
     "carbs": 48,
     "fat": 4,
     "category": "boulangerie",
-    "servings": [{ "label": "tranche", "g": 25 }]
+    "servings": [
+      {
+        "label": "tranche",
+        "g": 25
+      }
+    ]
   },
   {
     "id": "pain_cereales",
@@ -1265,7 +1868,12 @@
     "carbs": 43,
     "fat": 5,
     "category": "boulangerie",
-    "servings": [{ "label": "tranche", "g": 35 }]
+    "servings": [
+      {
+        "label": "tranche",
+        "g": 35
+      }
+    ]
   },
   {
     "id": "biscottes",
@@ -1275,7 +1883,12 @@
     "carbs": 73,
     "fat": 6.5,
     "category": "boulangerie",
-    "servings": [{ "label": "biscotte", "g": 9 }],
+    "servings": [
+      {
+        "label": "biscotte",
+        "g": 9
+      }
+    ],
     "keywords": ["pain", "grillé"]
   },
   {
@@ -1286,7 +1899,12 @@
     "carbs": 55,
     "fat": 23,
     "category": "boulangerie",
-    "servings": [{ "label": "madeleine", "g": 25 }],
+    "servings": [
+      {
+        "label": "madeleine",
+        "g": 25
+      }
+    ],
     "keywords": ["gâteau"]
   },
   {
@@ -1297,7 +1915,12 @@
     "carbs": 45,
     "fat": 23,
     "category": "boulangerie",
-    "servings": [{ "label": "financier", "g": 35 }],
+    "servings": [
+      {
+        "label": "financier",
+        "g": 35
+      }
+    ],
     "keywords": ["gâteau"]
   },
   {
@@ -1309,8 +1932,14 @@
     "fat": 23,
     "category": "boulangerie",
     "servings": [
-      { "label": "cookie", "g": 40 },
-      { "label": "grand cookie", "g": 80 }
+      {
+        "label": "cookie",
+        "g": 40
+      },
+      {
+        "label": "grand cookie",
+        "g": 80
+      }
     ],
     "keywords": ["biscuit"]
   },
@@ -1322,7 +1951,12 @@
     "carbs": 50,
     "fat": 20,
     "category": "boulangerie",
-    "servings": [{ "label": "muffin", "g": 100 }],
+    "servings": [
+      {
+        "label": "muffin",
+        "g": 100
+      }
+    ],
     "keywords": ["gâteau"]
   },
   {
@@ -1333,7 +1967,12 @@
     "carbs": 50,
     "fat": 22,
     "category": "boulangerie",
-    "servings": [{ "label": "donut", "g": 60 }],
+    "servings": [
+      {
+        "label": "donut",
+        "g": 60
+      }
+    ],
     "keywords": ["beignet"]
   },
   {
@@ -1344,7 +1983,12 @@
     "carbs": 45,
     "fat": 17,
     "category": "boulangerie",
-    "servings": [{ "label": "beignet", "g": 80 }],
+    "servings": [
+      {
+        "label": "beignet",
+        "g": 80
+      }
+    ],
     "keywords": ["boule", "de", "Berlin"]
   },
   {
@@ -1355,7 +1999,12 @@
     "carbs": 33,
     "fat": 11.5,
     "category": "boulangerie",
-    "servings": [{ "label": "éclair", "g": 90 }],
+    "servings": [
+      {
+        "label": "éclair",
+        "g": 90
+      }
+    ],
     "keywords": ["pâtisserie"]
   },
   {
@@ -1366,7 +2015,12 @@
     "carbs": 33,
     "fat": 10.5,
     "category": "boulangerie",
-    "servings": [{ "label": "part", "g": 120 }],
+    "servings": [
+      {
+        "label": "part",
+        "g": 120
+      }
+    ],
     "keywords": ["pâtisserie"]
   },
   {
@@ -1377,7 +2031,12 @@
     "carbs": 45,
     "fat": 12,
     "category": "boulangerie",
-    "servings": [{ "label": "part", "g": 110 }],
+    "servings": [
+      {
+        "label": "part",
+        "g": 110
+      }
+    ],
     "keywords": ["pâtisserie"]
   },
   {
@@ -1388,7 +2047,12 @@
     "carbs": 25,
     "fat": 4.8,
     "category": "boulangerie",
-    "servings": [{ "label": "part", "g": 120 }],
+    "servings": [
+      {
+        "label": "part",
+        "g": 120
+      }
+    ],
     "keywords": ["pâtisserie"]
   },
   {
@@ -1399,7 +2063,12 @@
     "carbs": 38,
     "fat": 18,
     "category": "boulangerie",
-    "servings": [{ "label": "mille-feuille", "g": 110 }],
+    "servings": [
+      {
+        "label": "mille-feuille",
+        "g": 110
+      }
+    ],
     "keywords": ["pâtisserie"]
   },
   {
@@ -1410,7 +2079,12 @@
     "carbs": 35,
     "fat": 24,
     "category": "boulangerie",
-    "servings": [{ "label": "part", "g": 100 }],
+    "servings": [
+      {
+        "label": "part",
+        "g": 100
+      }
+    ],
     "keywords": ["pâtisserie"]
   },
   {
@@ -1421,7 +2095,12 @@
     "carbs": 32,
     "fat": 13,
     "category": "boulangerie",
-    "servings": [{ "label": "part", "g": 100 }],
+    "servings": [
+      {
+        "label": "part",
+        "g": 100
+      }
+    ],
     "keywords": ["pâtisserie", "gâteau"]
   },
   {
@@ -1432,7 +2111,12 @@
     "carbs": 42,
     "fat": 28,
     "category": "boulangerie",
-    "servings": [{ "label": "part", "g": 100 }],
+    "servings": [
+      {
+        "label": "part",
+        "g": 100
+      }
+    ],
     "keywords": ["pâtisserie"]
   },
   {
@@ -1443,7 +2127,12 @@
     "carbs": 48,
     "fat": 9,
     "category": "boulangerie",
-    "servings": [{ "label": "cannelé", "g": 50 }],
+    "servings": [
+      {
+        "label": "cannelé",
+        "g": 50
+      }
+    ],
     "keywords": ["pâtisserie"]
   },
   {
@@ -1454,7 +2143,12 @@
     "carbs": 60,
     "fat": 17,
     "category": "boulangerie",
-    "servings": [{ "label": "macaron", "g": 12 }],
+    "servings": [
+      {
+        "label": "macaron",
+        "g": 12
+      }
+    ],
     "keywords": ["pâtisserie"]
   },
   {
@@ -1465,7 +2159,12 @@
     "carbs": 55,
     "fat": 33,
     "category": "boulangerie",
-    "servings": [{ "label": "palmier", "g": 25 }],
+    "servings": [
+      {
+        "label": "palmier",
+        "g": 25
+      }
+    ],
     "keywords": ["biscuit"]
   },
   {
@@ -1476,7 +2175,12 @@
     "carbs": 52,
     "fat": 24,
     "category": "boulangerie",
-    "servings": [{ "label": "part", "g": 60 }],
+    "servings": [
+      {
+        "label": "part",
+        "g": 60
+      }
+    ],
     "keywords": ["gâteau", "chocolat"]
   },
   {
@@ -1487,7 +2191,12 @@
     "carbs": 40,
     "fat": 13,
     "category": "boulangerie",
-    "servings": [{ "label": "crêpe", "g": 90 }],
+    "servings": [
+      {
+        "label": "crêpe",
+        "g": 90
+      }
+    ],
     "keywords": ["nutella", "crêperie"]
   },
   {
@@ -1498,7 +2207,12 @@
     "carbs": 50,
     "fat": 15,
     "category": "boulangerie",
-    "servings": [{ "label": "gaufre", "g": 80 }],
+    "servings": [
+      {
+        "label": "gaufre",
+        "g": 80
+      }
+    ],
     "keywords": ["fête", "foraine"]
   },
   {
@@ -1509,7 +2223,12 @@
     "carbs": 30,
     "fat": 9.5,
     "category": "boulangerie",
-    "servings": [{ "label": "pancake", "g": 40 }],
+    "servings": [
+      {
+        "label": "pancake",
+        "g": 40
+      }
+    ],
     "keywords": ["petit-déjeuner"]
   },
   {
@@ -1520,7 +2239,12 @@
     "carbs": 70,
     "fat": 3,
     "category": "boulangerie",
-    "servings": [{ "label": "bretzel", "g": 100 }]
+    "servings": [
+      {
+        "label": "bretzel",
+        "g": 100
+      }
+    ]
   },
   {
     "id": "burger",
@@ -1530,7 +2254,12 @@
     "carbs": 28,
     "fat": 10,
     "category": "fastfood",
-    "servings": [{ "label": "burger", "g": 120 }],
+    "servings": [
+      {
+        "label": "burger",
+        "g": 120
+      }
+    ],
     "keywords": ["hamburger", "mcdo"]
   },
   {
@@ -1541,7 +2270,12 @@
     "carbs": 19,
     "fat": 13,
     "category": "fastfood",
-    "servings": [{ "label": "burger", "g": 215 }],
+    "servings": [
+      {
+        "label": "burger",
+        "g": 215
+      }
+    ],
     "keywords": ["hamburger", "big", "mac"]
   },
   {
@@ -1552,7 +2286,12 @@
     "carbs": 27,
     "fat": 11,
     "category": "fastfood",
-    "servings": [{ "label": "burger", "g": 190 }],
+    "servings": [
+      {
+        "label": "burger",
+        "g": 190
+      }
+    ],
     "keywords": ["hamburger", "chicken"]
   },
   {
@@ -1564,9 +2303,18 @@
     "fat": 15,
     "category": "fastfood",
     "servings": [
-      { "label": "petite portion", "g": 80 },
-      { "label": "portion moyenne", "g": 115 },
-      { "label": "grande portion", "g": 150 }
+      {
+        "label": "petite portion",
+        "g": 80
+      },
+      {
+        "label": "portion moyenne",
+        "g": 115
+      },
+      {
+        "label": "grande portion",
+        "g": 150
+      }
     ],
     "keywords": ["fast-food", "friterie"]
   },
@@ -1578,7 +2326,12 @@
     "carbs": 25,
     "fat": 10,
     "category": "fastfood",
-    "servings": [{ "label": "portion", "g": 150 }],
+    "servings": [
+      {
+        "label": "portion",
+        "g": 150
+      }
+    ],
     "keywords": ["pommes", "de", "terre"]
   },
   {
@@ -1589,7 +2342,12 @@
     "carbs": 16,
     "fat": 15,
     "category": "fastfood",
-    "servings": [{ "label": "nugget", "g": 17 }],
+    "servings": [
+      {
+        "label": "nugget",
+        "g": 17
+      }
+    ],
     "keywords": ["poulet", "pané"]
   },
   {
@@ -1600,7 +2358,12 @@
     "carbs": 23,
     "fat": 9,
     "category": "fastfood",
-    "servings": [{ "label": "kebab", "g": 350 }],
+    "servings": [
+      {
+        "label": "kebab",
+        "g": 350
+      }
+    ],
     "keywords": ["grec", "döner"]
   },
   {
@@ -1611,7 +2374,12 @@
     "carbs": 24,
     "fat": 11,
     "category": "fastfood",
-    "servings": [{ "label": "tacos moyen", "g": 350 }],
+    "servings": [
+      {
+        "label": "tacos moyen",
+        "g": 350
+      }
+    ],
     "keywords": ["o", "tacos"]
   },
   {
@@ -1623,9 +2391,18 @@
     "fat": 8.5,
     "category": "fastfood",
     "servings": [
-      { "label": "part", "g": 70 },
-      { "label": "demi-pizza", "g": 200 },
-      { "label": "pizza individuelle", "g": 400 }
+      {
+        "label": "part",
+        "g": 70
+      },
+      {
+        "label": "demi-pizza",
+        "g": 200
+      },
+      {
+        "label": "pizza individuelle",
+        "g": 400
+      }
     ],
     "keywords": ["pizzeria"]
   },
@@ -1638,9 +2415,18 @@
     "fat": 8,
     "category": "fastfood",
     "servings": [
-      { "label": "part", "g": 70 },
-      { "label": "demi-pizza", "g": 200 },
-      { "label": "pizza individuelle", "g": 400 }
+      {
+        "label": "part",
+        "g": 70
+      },
+      {
+        "label": "demi-pizza",
+        "g": 200
+      },
+      {
+        "label": "pizza individuelle",
+        "g": 400
+      }
     ],
     "keywords": ["pizzeria"]
   },
@@ -1653,9 +2439,18 @@
     "fat": 13,
     "category": "fastfood",
     "servings": [
-      { "label": "part", "g": 70 },
-      { "label": "demi-pizza", "g": 200 },
-      { "label": "pizza individuelle", "g": 400 }
+      {
+        "label": "part",
+        "g": 70
+      },
+      {
+        "label": "demi-pizza",
+        "g": 200
+      },
+      {
+        "label": "pizza individuelle",
+        "g": 400
+      }
     ],
     "keywords": ["pizzeria"]
   },
@@ -1668,9 +2463,18 @@
     "fat": 13,
     "category": "fastfood",
     "servings": [
-      { "label": "part", "g": 70 },
-      { "label": "demi-pizza", "g": 200 },
-      { "label": "pizza individuelle", "g": 400 }
+      {
+        "label": "part",
+        "g": 70
+      },
+      {
+        "label": "demi-pizza",
+        "g": 200
+      },
+      {
+        "label": "pizza individuelle",
+        "g": 400
+      }
     ],
     "keywords": ["pizzeria"]
   },
@@ -1682,7 +2486,12 @@
     "carbs": 26,
     "fat": 12,
     "category": "fastfood",
-    "servings": [{ "label": "hot-dog", "g": 130 }]
+    "servings": [
+      {
+        "label": "hot-dog",
+        "g": 130
+      }
+    ]
   },
   {
     "id": "wrap_poulet",
@@ -1692,7 +2501,12 @@
     "carbs": 24,
     "fat": 8.5,
     "category": "fastfood",
-    "servings": [{ "label": "wrap", "g": 220 }],
+    "servings": [
+      {
+        "label": "wrap",
+        "g": 220
+      }
+    ],
     "keywords": ["sandwich"]
   },
   {
@@ -1703,7 +2517,12 @@
     "carbs": 34,
     "fat": 9,
     "category": "fastfood",
-    "servings": [{ "label": "sandwich", "g": 220 }],
+    "servings": [
+      {
+        "label": "sandwich",
+        "g": 220
+      }
+    ],
     "keywords": ["baguette", "boulangerie"]
   },
   {
@@ -1714,7 +2533,12 @@
     "carbs": 26,
     "fat": 6.5,
     "category": "fastfood",
-    "servings": [{ "label": "sandwich", "g": 250 }],
+    "servings": [
+      {
+        "label": "sandwich",
+        "g": 250
+      }
+    ],
     "keywords": ["baguette", "boulangerie"]
   },
   {
@@ -1725,7 +2549,12 @@
     "carbs": 26,
     "fat": 6,
     "category": "fastfood",
-    "servings": [{ "label": "sandwich", "g": 250 }],
+    "servings": [
+      {
+        "label": "sandwich",
+        "g": 250
+      }
+    ],
     "keywords": ["baguette", "boulangerie"]
   },
   {
@@ -1736,7 +2565,12 @@
     "carbs": 32,
     "fat": 11,
     "category": "fastfood",
-    "servings": [{ "label": "panini", "g": 200 }],
+    "servings": [
+      {
+        "label": "panini",
+        "g": 200
+      }
+    ],
     "keywords": ["sandwich"]
   },
   {
@@ -1747,7 +2581,12 @@
     "carbs": 22,
     "fat": 12,
     "category": "fastfood",
-    "servings": [{ "label": "croque-monsieur", "g": 150 }]
+    "servings": [
+      {
+        "label": "croque-monsieur",
+        "g": 150
+      }
+    ]
   },
   {
     "id": "bagel_saumon",
@@ -1757,7 +2596,12 @@
     "carbs": 30,
     "fat": 8,
     "category": "fastfood",
-    "servings": [{ "label": "bagel", "g": 200 }],
+    "servings": [
+      {
+        "label": "bagel",
+        "g": 200
+      }
+    ],
     "keywords": ["sandwich"]
   },
   {
@@ -1768,7 +2612,12 @@
     "carbs": 26,
     "fat": 7.5,
     "category": "fastfood",
-    "servings": [{ "label": "burrito", "g": 300 }],
+    "servings": [
+      {
+        "label": "burrito",
+        "g": 300
+      }
+    ],
     "keywords": ["mexicain"]
   },
   {
@@ -1779,7 +2628,12 @@
     "carbs": 18,
     "fat": 18,
     "category": "fastfood",
-    "servings": [{ "label": "part", "g": 150 }],
+    "servings": [
+      {
+        "label": "part",
+        "g": 150
+      }
+    ],
     "keywords": ["tarte", "salée"]
   },
   {
@@ -1790,7 +2644,12 @@
     "carbs": 15,
     "fat": 10,
     "category": "fastfood",
-    "servings": [{ "label": "pavé", "g": 100 }],
+    "servings": [
+      {
+        "label": "pavé",
+        "g": 100
+      }
+    ],
     "keywords": ["fish", "and", "chips"]
   },
   {
@@ -1801,7 +2660,12 @@
     "carbs": 7,
     "fat": 9,
     "category": "plats",
-    "servings": [{ "label": "assiette", "g": 300 }],
+    "servings": [
+      {
+        "label": "assiette",
+        "g": 300
+      }
+    ],
     "keywords": ["restaurant"]
   },
   {
@@ -1812,7 +2676,12 @@
     "carbs": 5,
     "fat": 7,
     "category": "plats",
-    "servings": [{ "label": "assiette", "g": 350 }],
+    "servings": [
+      {
+        "label": "assiette",
+        "g": 350
+      }
+    ],
     "keywords": ["restaurant"]
   },
   {
@@ -1823,7 +2692,12 @@
     "carbs": 2.5,
     "fat": 5,
     "category": "plats",
-    "servings": [{ "label": "portion", "g": 100 }],
+    "servings": [
+      {
+        "label": "portion",
+        "g": 100
+      }
+    ],
     "keywords": ["accompagnement"]
   },
   {
@@ -1834,7 +2708,12 @@
     "carbs": 22,
     "fat": 6,
     "category": "plats",
-    "servings": [{ "label": "portion", "g": 150 }],
+    "servings": [
+      {
+        "label": "portion",
+        "g": 150
+      }
+    ],
     "keywords": ["semoule"]
   },
   {
@@ -1845,7 +2724,12 @@
     "carbs": 20,
     "fat": 6.5,
     "category": "plats",
-    "servings": [{ "label": "portion", "g": 200 }]
+    "servings": [
+      {
+        "label": "portion",
+        "g": 200
+      }
+    ]
   },
   {
     "id": "poke_bowl",
@@ -1855,7 +2739,12 @@
     "carbs": 18,
     "fat": 5,
     "category": "plats",
-    "servings": [{ "label": "bol", "g": 350 }],
+    "servings": [
+      {
+        "label": "bol",
+        "g": 350
+      }
+    ],
     "keywords": ["restaurant"]
   },
   {
@@ -1866,7 +2755,12 @@
     "carbs": 28,
     "fat": 1.5,
     "category": "plats",
-    "servings": [{ "label": "nigiri", "g": 30 }],
+    "servings": [
+      {
+        "label": "nigiri",
+        "g": 30
+      }
+    ],
     "keywords": ["japonais"]
   },
   {
@@ -1877,7 +2771,12 @@
     "carbs": 28,
     "fat": 2,
     "category": "plats",
-    "servings": [{ "label": "maki", "g": 20 }],
+    "servings": [
+      {
+        "label": "maki",
+        "g": 20
+      }
+    ],
     "keywords": ["japonais", "sushi"]
   },
   {
@@ -1888,7 +2787,12 @@
     "carbs": 27,
     "fat": 7,
     "category": "plats",
-    "servings": [{ "label": "pièce", "g": 30 }],
+    "servings": [
+      {
+        "label": "pièce",
+        "g": 30
+      }
+    ],
     "keywords": ["japonais", "sushi"]
   },
   {
@@ -1899,7 +2803,12 @@
     "carbs": 8,
     "fat": 10,
     "category": "plats",
-    "servings": [{ "label": "brochette", "g": 40 }],
+    "servings": [
+      {
+        "label": "brochette",
+        "g": 40
+      }
+    ],
     "keywords": ["japonais"]
   },
   {
@@ -1910,7 +2819,12 @@
     "carbs": 22,
     "fat": 8.5,
     "category": "plats",
-    "servings": [{ "label": "gyoza", "g": 25 }],
+    "servings": [
+      {
+        "label": "gyoza",
+        "g": 25
+      }
+    ],
     "keywords": ["raviolis", "japonais"]
   },
   {
@@ -1921,7 +2835,12 @@
     "carbs": 11,
     "fat": 3,
     "category": "plats",
-    "servings": [{ "label": "bol", "g": 400 }],
+    "servings": [
+      {
+        "label": "bol",
+        "g": 400
+      }
+    ],
     "keywords": ["japonais", "soupe"]
   },
   {
@@ -1932,7 +2851,12 @@
     "carbs": 3,
     "fat": 1,
     "category": "plats",
-    "servings": [{ "label": "bol", "g": 200 }],
+    "servings": [
+      {
+        "label": "bol",
+        "g": 200
+      }
+    ],
     "keywords": ["japonais"]
   },
   {
@@ -1943,7 +2867,12 @@
     "carbs": 25,
     "fat": 13,
     "category": "plats",
-    "servings": [{ "label": "nem", "g": 50 }],
+    "servings": [
+      {
+        "label": "nem",
+        "g": 50
+      }
+    ],
     "keywords": ["asiatique"]
   },
   {
@@ -1954,7 +2883,12 @@
     "carbs": 25,
     "fat": 16,
     "category": "plats",
-    "servings": [{ "label": "samoussa", "g": 50 }],
+    "servings": [
+      {
+        "label": "samoussa",
+        "g": 50
+      }
+    ],
     "keywords": ["indien"]
   },
   {
@@ -1965,7 +2899,12 @@
     "carbs": 25,
     "fat": 4,
     "category": "plats",
-    "servings": [{ "label": "portion", "g": 300 }],
+    "servings": [
+      {
+        "label": "portion",
+        "g": 300
+      }
+    ],
     "keywords": ["asiatique", "chinois"]
   },
   {
@@ -1976,7 +2915,12 @@
     "carbs": 24,
     "fat": 5.5,
     "category": "plats",
-    "servings": [{ "label": "assiette", "g": 350 }],
+    "servings": [
+      {
+        "label": "assiette",
+        "g": 350
+      }
+    ],
     "keywords": ["thaïlandais"]
   },
   {
@@ -1987,7 +2931,12 @@
     "carbs": 14,
     "fat": 5,
     "category": "plats",
-    "servings": [{ "label": "bol", "g": 400 }],
+    "servings": [
+      {
+        "label": "bol",
+        "g": 400
+      }
+    ],
     "keywords": ["vietnamien"]
   },
   {
@@ -1998,7 +2947,12 @@
     "carbs": 7,
     "fat": 1.5,
     "category": "plats",
-    "servings": [{ "label": "bol", "g": 400 }],
+    "servings": [
+      {
+        "label": "bol",
+        "g": 400
+      }
+    ],
     "keywords": ["vietnamien", "soupe"]
   },
   {
@@ -2009,7 +2963,12 @@
     "carbs": 4,
     "fat": 8,
     "category": "plats",
-    "servings": [{ "label": "portion", "g": 250 }],
+    "servings": [
+      {
+        "label": "portion",
+        "g": 250
+      }
+    ],
     "keywords": ["indien"]
   },
   {
@@ -2020,7 +2979,12 @@
     "carbs": 5,
     "fat": 9.5,
     "category": "plats",
-    "servings": [{ "label": "portion", "g": 250 }],
+    "servings": [
+      {
+        "label": "portion",
+        "g": 250
+      }
+    ],
     "keywords": ["indien", "poulet"]
   },
   {
@@ -2031,7 +2995,12 @@
     "carbs": 50,
     "fat": 5.5,
     "category": "plats",
-    "servings": [{ "label": "naan", "g": 90 }],
+    "servings": [
+      {
+        "label": "naan",
+        "g": 90
+      }
+    ],
     "keywords": ["indien", "pain"]
   },
   {
@@ -2042,7 +3011,12 @@
     "carbs": 38,
     "fat": 14,
     "category": "plats",
-    "servings": [{ "label": "naan", "g": 120 }],
+    "servings": [
+      {
+        "label": "naan",
+        "g": 120
+      }
+    ],
     "keywords": ["indien", "pain", "cheese"]
   },
   {
@@ -2053,7 +3027,12 @@
     "carbs": 15,
     "fat": 4,
     "category": "plats",
-    "servings": [{ "label": "portion", "g": 250 }],
+    "servings": [
+      {
+        "label": "portion",
+        "g": 250
+      }
+    ],
     "keywords": ["indien"]
   },
   {
@@ -2064,7 +3043,12 @@
     "carbs": 31,
     "fat": 18,
     "category": "plats",
-    "servings": [{ "label": "falafel", "g": 20 }],
+    "servings": [
+      {
+        "label": "falafel",
+        "g": 20
+      }
+    ],
     "keywords": ["libanais"]
   },
   {
@@ -2075,7 +3059,12 @@
     "carbs": 14,
     "fat": 23,
     "category": "plats",
-    "servings": [{ "label": "c. à soupe", "g": 20 }],
+    "servings": [
+      {
+        "label": "c. à soupe",
+        "g": 20
+      }
+    ],
     "keywords": ["libanais", "pois", "chiches"]
   },
   {
@@ -2086,7 +3075,12 @@
     "carbs": 8,
     "fat": 13,
     "category": "plats",
-    "servings": [{ "label": "c. à soupe", "g": 20 }],
+    "servings": [
+      {
+        "label": "c. à soupe",
+        "g": 20
+      }
+    ],
     "keywords": ["mexicain", "avocat"]
   },
   {
@@ -2097,7 +3091,12 @@
     "carbs": 10,
     "fat": 4,
     "category": "plats",
-    "servings": [{ "label": "portion", "g": 300 }],
+    "servings": [
+      {
+        "label": "portion",
+        "g": 300
+      }
+    ],
     "keywords": ["mexicain"]
   },
   {
@@ -2108,7 +3107,12 @@
     "carbs": 15,
     "fat": 7,
     "category": "plats",
-    "servings": [{ "label": "assiette", "g": 400 }],
+    "servings": [
+      {
+        "label": "assiette",
+        "g": 400
+      }
+    ],
     "keywords": ["maghrébin"]
   },
   {
@@ -2119,7 +3123,12 @@
     "carbs": 7,
     "fat": 6,
     "category": "plats",
-    "servings": [{ "label": "portion", "g": 350 }],
+    "servings": [
+      {
+        "label": "portion",
+        "g": 350
+      }
+    ],
     "keywords": ["maghrébin"]
   },
   {
@@ -2130,7 +3139,12 @@
     "carbs": 18,
     "fat": 5.5,
     "category": "plats",
-    "servings": [{ "label": "assiette", "g": 350 }],
+    "servings": [
+      {
+        "label": "assiette",
+        "g": 350
+      }
+    ],
     "keywords": ["espagnol"]
   },
   {
@@ -2141,7 +3155,12 @@
     "carbs": 13,
     "fat": 7.5,
     "category": "plats",
-    "servings": [{ "label": "part", "g": 300 }],
+    "servings": [
+      {
+        "label": "part",
+        "g": 300
+      }
+    ],
     "keywords": ["italien"]
   },
   {
@@ -2152,7 +3171,12 @@
     "carbs": 18,
     "fat": 4.5,
     "category": "plats",
-    "servings": [{ "label": "assiette", "g": 350 }],
+    "servings": [
+      {
+        "label": "assiette",
+        "g": 350
+      }
+    ],
     "keywords": ["italien", "pâtes"]
   },
   {
@@ -2163,7 +3187,12 @@
     "carbs": 22,
     "fat": 9,
     "category": "plats",
-    "servings": [{ "label": "assiette", "g": 350 }],
+    "servings": [
+      {
+        "label": "assiette",
+        "g": 350
+      }
+    ],
     "keywords": ["italien"]
   },
   {
@@ -2174,7 +3203,12 @@
     "carbs": 20,
     "fat": 6,
     "category": "plats",
-    "servings": [{ "label": "assiette", "g": 300 }],
+    "servings": [
+      {
+        "label": "assiette",
+        "g": 300
+      }
+    ],
     "keywords": ["italien"]
   },
   {
@@ -2185,7 +3219,12 @@
     "carbs": 32,
     "fat": 0.5,
     "category": "plats",
-    "servings": [{ "label": "portion", "g": 200 }],
+    "servings": [
+      {
+        "label": "portion",
+        "g": 200
+      }
+    ],
     "keywords": ["italien"]
   },
   {
@@ -2196,7 +3235,12 @@
     "carbs": 14,
     "fat": 3,
     "category": "plats",
-    "servings": [{ "label": "portion", "g": 300 }],
+    "servings": [
+      {
+        "label": "portion",
+        "g": 300
+      }
+    ],
     "keywords": ["italien"]
   },
   {
@@ -2207,7 +3251,12 @@
     "carbs": 12,
     "fat": 8,
     "category": "plats",
-    "servings": [{ "label": "portion", "g": 200 }]
+    "servings": [
+      {
+        "label": "portion",
+        "g": 200
+      }
+    ]
   },
   {
     "id": "hachis_parmentier",
@@ -2217,7 +3266,12 @@
     "carbs": 10,
     "fat": 7,
     "category": "plats",
-    "servings": [{ "label": "portion", "g": 300 }]
+    "servings": [
+      {
+        "label": "portion",
+        "g": 300
+      }
+    ]
   },
   {
     "id": "puree",
@@ -2227,7 +3281,12 @@
     "carbs": 13,
     "fat": 3.5,
     "category": "plats",
-    "servings": [{ "label": "portion", "g": 200 }],
+    "servings": [
+      {
+        "label": "portion",
+        "g": 200
+      }
+    ],
     "keywords": ["accompagnement"]
   },
   {
@@ -2238,7 +3297,12 @@
     "carbs": 6,
     "fat": 3.5,
     "category": "plats",
-    "servings": [{ "label": "portion", "g": 200 }],
+    "servings": [
+      {
+        "label": "portion",
+        "g": 200
+      }
+    ],
     "keywords": ["légumes"]
   },
   {
@@ -2249,7 +3313,12 @@
     "carbs": 3,
     "fat": 7,
     "category": "plats",
-    "servings": [{ "label": "portion", "g": 300 }]
+    "servings": [
+      {
+        "label": "portion",
+        "g": 300
+      }
+    ]
   },
   {
     "id": "bourguignon",
@@ -2259,7 +3328,12 @@
     "carbs": 2.5,
     "fat": 6,
     "category": "plats",
-    "servings": [{ "label": "portion", "g": 300 }]
+    "servings": [
+      {
+        "label": "portion",
+        "g": 300
+      }
+    ]
   },
   {
     "id": "pot_au_feu",
@@ -2269,7 +3343,12 @@
     "carbs": 5,
     "fat": 3.5,
     "category": "plats",
-    "servings": [{ "label": "assiette", "g": 400 }]
+    "servings": [
+      {
+        "label": "assiette",
+        "g": 400
+      }
+    ]
   },
   {
     "id": "choucroute",
@@ -2279,7 +3358,12 @@
     "carbs": 3,
     "fat": 11,
     "category": "plats",
-    "servings": [{ "label": "assiette", "g": 400 }],
+    "servings": [
+      {
+        "label": "assiette",
+        "g": 400
+      }
+    ],
     "keywords": ["alsacien"]
   },
   {
@@ -2290,7 +3374,12 @@
     "carbs": 11,
     "fat": 7,
     "category": "plats",
-    "servings": [{ "label": "assiette", "g": 350 }]
+    "servings": [
+      {
+        "label": "assiette",
+        "g": 350
+      }
+    ]
   },
   {
     "id": "tartiflette",
@@ -2300,7 +3389,12 @@
     "carbs": 11,
     "fat": 12,
     "category": "plats",
-    "servings": [{ "label": "portion", "g": 350 }],
+    "servings": [
+      {
+        "label": "portion",
+        "g": 350
+      }
+    ],
     "keywords": ["savoyard"]
   },
   {
@@ -2311,7 +3405,12 @@
     "carbs": 0.5,
     "fat": 28,
     "category": "plats",
-    "servings": [{ "label": "portion", "g": 200 }],
+    "servings": [
+      {
+        "label": "portion",
+        "g": 200
+      }
+    ],
     "keywords": ["savoyard"]
   },
   {
@@ -2322,7 +3421,12 @@
     "carbs": 3.5,
     "fat": 2.5,
     "category": "plats",
-    "servings": [{ "label": "portion", "g": 250 }],
+    "servings": [
+      {
+        "label": "portion",
+        "g": 250
+      }
+    ],
     "keywords": ["moules", "frites"]
   },
   {
@@ -2333,7 +3437,12 @@
     "carbs": 0,
     "fat": 13,
     "category": "plats",
-    "servings": [{ "label": "entrecôte", "g": 250 }],
+    "servings": [
+      {
+        "label": "entrecôte",
+        "g": 250
+      }
+    ],
     "keywords": ["steak", "restaurant"]
   },
   {
@@ -2344,7 +3453,12 @@
     "carbs": 0,
     "fat": 15,
     "category": "plats",
-    "servings": [{ "label": "portion", "g": 150 }]
+    "servings": [
+      {
+        "label": "portion",
+        "g": 150
+      }
+    ]
   },
   {
     "id": "confit_canard",
@@ -2354,7 +3468,12 @@
     "carbs": 0,
     "fat": 21,
     "category": "plats",
-    "servings": [{ "label": "cuisse", "g": 200 }]
+    "servings": [
+      {
+        "label": "cuisse",
+        "g": 200
+      }
+    ]
   },
   {
     "id": "cordon_bleu",
@@ -2364,7 +3483,12 @@
     "carbs": 15,
     "fat": 14,
     "category": "plats",
-    "servings": [{ "label": "cordon bleu", "g": 100 }]
+    "servings": [
+      {
+        "label": "cordon bleu",
+        "g": 100
+      }
+    ]
   },
   {
     "id": "saucisse_toulouse",
@@ -2374,7 +3498,12 @@
     "carbs": 0.5,
     "fat": 26,
     "category": "plats",
-    "servings": [{ "label": "saucisse", "g": 100 }],
+    "servings": [
+      {
+        "label": "saucisse",
+        "g": 100
+      }
+    ],
     "keywords": ["barbecue"]
   },
   {
@@ -2385,7 +3514,12 @@
     "carbs": 1,
     "fat": 25,
     "category": "plats",
-    "servings": [{ "label": "merguez", "g": 50 }],
+    "servings": [
+      {
+        "label": "merguez",
+        "g": 50
+      }
+    ],
     "keywords": ["barbecue"]
   },
   {
@@ -2396,7 +3530,12 @@
     "carbs": 1,
     "fat": 25,
     "category": "plats",
-    "servings": [{ "label": "chipolata", "g": 50 }],
+    "servings": [
+      {
+        "label": "chipolata",
+        "g": 50
+      }
+    ],
     "keywords": ["barbecue"]
   },
   {
@@ -2407,7 +3546,12 @@
     "carbs": 0.5,
     "fat": 12,
     "category": "plats",
-    "servings": [{ "label": "omelette (2 œufs)", "g": 120 }]
+    "servings": [
+      {
+        "label": "omelette (2 œufs)",
+        "g": 120
+      }
+    ]
   },
   {
     "id": "oeufs_brouilles",
@@ -2417,7 +3561,12 @@
     "carbs": 1.5,
     "fat": 13,
     "category": "plats",
-    "servings": [{ "label": "portion", "g": 120 }],
+    "servings": [
+      {
+        "label": "portion",
+        "g": 120
+      }
+    ],
     "keywords": ["petit-déjeuner"]
   },
   {
@@ -2428,7 +3577,12 @@
     "carbs": 0.5,
     "fat": 16,
     "category": "plats",
-    "servings": [{ "label": "œuf", "g": 55 }]
+    "servings": [
+      {
+        "label": "œuf",
+        "g": 55
+      }
+    ]
   },
   {
     "id": "bacon",
@@ -2438,7 +3592,12 @@
     "carbs": 1,
     "fat": 36,
     "category": "plats",
-    "servings": [{ "label": "tranche", "g": 10 }],
+    "servings": [
+      {
+        "label": "tranche",
+        "g": 10
+      }
+    ],
     "keywords": ["petit-déjeuner"]
   },
   {
@@ -2449,7 +3608,12 @@
     "carbs": 18,
     "fat": 10,
     "category": "plats",
-    "servings": [{ "label": "galette", "g": 220 }],
+    "servings": [
+      {
+        "label": "galette",
+        "g": 220
+      }
+    ],
     "keywords": ["crêperie", "sarrasin"]
   },
   {
@@ -2460,7 +3624,12 @@
     "carbs": 9,
     "fat": 5,
     "category": "plats",
-    "servings": [{ "label": "bol", "g": 300 }]
+    "servings": [
+      {
+        "label": "bol",
+        "g": 300
+      }
+    ]
   },
   {
     "id": "glace",
@@ -2471,8 +3640,14 @@
     "fat": 10,
     "category": "desserts",
     "servings": [
-      { "label": "boule", "g": 50 },
-      { "label": "cornet 2 boules", "g": 130 }
+      {
+        "label": "boule",
+        "g": 50
+      },
+      {
+        "label": "cornet 2 boules",
+        "g": 130
+      }
     ],
     "keywords": ["crème", "glacée"]
   },
@@ -2484,7 +3659,12 @@
     "carbs": 30,
     "fat": 19,
     "category": "desserts",
-    "servings": [{ "label": "bâtonnet", "g": 75 }],
+    "servings": [
+      {
+        "label": "bâtonnet",
+        "g": 75
+      }
+    ],
     "keywords": ["magnum"]
   },
   {
@@ -2496,8 +3676,14 @@
     "fat": 13,
     "category": "desserts",
     "servings": [
-      { "label": "pot", "g": 60 },
-      { "label": "ramequin", "g": 100 }
+      {
+        "label": "pot",
+        "g": 60
+      },
+      {
+        "label": "ramequin",
+        "g": 100
+      }
     ]
   },
   {
@@ -2508,7 +3694,12 @@
     "carbs": 20,
     "fat": 3.5,
     "category": "desserts",
-    "servings": [{ "label": "pot", "g": 125 }],
+    "servings": [
+      {
+        "label": "pot",
+        "g": 125
+      }
+    ],
     "keywords": ["danette"]
   },
   {
@@ -2519,7 +3710,12 @@
     "carbs": 27,
     "fat": 16,
     "category": "desserts",
-    "servings": [{ "label": "part", "g": 120 }],
+    "servings": [
+      {
+        "label": "part",
+        "g": 120
+      }
+    ],
     "keywords": ["italien"]
   },
   {
@@ -2530,7 +3726,12 @@
     "carbs": 22,
     "fat": 19,
     "category": "desserts",
-    "servings": [{ "label": "part", "g": 120 }]
+    "servings": [
+      {
+        "label": "part",
+        "g": 120
+      }
+    ]
   },
   {
     "id": "fondant_chocolat",
@@ -2540,7 +3741,12 @@
     "carbs": 40,
     "fat": 26,
     "category": "desserts",
-    "servings": [{ "label": "part", "g": 80 }],
+    "servings": [
+      {
+        "label": "part",
+        "g": 80
+      }
+    ],
     "keywords": ["moelleux", "gâteau"]
   },
   {
@@ -2551,7 +3757,12 @@
     "carbs": 28,
     "fat": 22,
     "category": "desserts",
-    "servings": [{ "label": "part", "g": 110 }],
+    "servings": [
+      {
+        "label": "part",
+        "g": 110
+      }
+    ],
     "keywords": ["gâteau"]
   },
   {
@@ -2562,7 +3773,12 @@
     "carbs": 32,
     "fat": 10,
     "category": "desserts",
-    "servings": [{ "label": "part", "g": 150 }]
+    "servings": [
+      {
+        "label": "part",
+        "g": 150
+      }
+    ]
   },
   {
     "id": "clafoutis",
@@ -2572,7 +3788,12 @@
     "carbs": 25,
     "fat": 6.5,
     "category": "desserts",
-    "servings": [{ "label": "part", "g": 120 }]
+    "servings": [
+      {
+        "label": "part",
+        "g": 120
+      }
+    ]
   },
   {
     "id": "riz_au_lait",
@@ -2582,7 +3803,12 @@
     "carbs": 20,
     "fat": 3,
     "category": "desserts",
-    "servings": [{ "label": "pot", "g": 125 }]
+    "servings": [
+      {
+        "label": "pot",
+        "g": 125
+      }
+    ]
   },
   {
     "id": "panna_cotta",
@@ -2592,7 +3818,12 @@
     "carbs": 20,
     "fat": 15,
     "category": "desserts",
-    "servings": [{ "label": "pot", "g": 120 }],
+    "servings": [
+      {
+        "label": "pot",
+        "g": 120
+      }
+    ],
     "keywords": ["italien"]
   },
   {
@@ -2603,7 +3834,12 @@
     "carbs": 20,
     "fat": 4,
     "category": "desserts",
-    "servings": [{ "label": "portion", "g": 150 }]
+    "servings": [
+      {
+        "label": "portion",
+        "g": 150
+      }
+    ]
   },
   {
     "id": "profiteroles",
@@ -2613,7 +3849,12 @@
     "carbs": 30,
     "fat": 16,
     "category": "desserts",
-    "servings": [{ "label": "portion", "g": 150 }]
+    "servings": [
+      {
+        "label": "portion",
+        "g": 150
+      }
+    ]
   },
   {
     "id": "compote",
@@ -2624,8 +3865,14 @@
     "fat": 0.2,
     "category": "desserts",
     "servings": [
-      { "label": "gourde", "g": 90 },
-      { "label": "pot", "g": 100 }
+      {
+        "label": "gourde",
+        "g": 90
+      },
+      {
+        "label": "pot",
+        "g": 100
+      }
     ]
   },
   {
@@ -2636,7 +3883,12 @@
     "carbs": 14,
     "fat": 2.7,
     "category": "desserts",
-    "servings": [{ "label": "pot", "g": 125 }],
+    "servings": [
+      {
+        "label": "pot",
+        "g": 125
+      }
+    ],
     "keywords": ["laitage"]
   },
   {
@@ -2647,7 +3899,12 @@
     "carbs": 5,
     "fat": 3,
     "category": "desserts",
-    "servings": [{ "label": "pot", "g": 125 }],
+    "servings": [
+      {
+        "label": "pot",
+        "g": 125
+      }
+    ],
     "keywords": ["laitage"]
   },
   {
@@ -2658,7 +3915,12 @@
     "carbs": 12,
     "fat": 27,
     "category": "desserts",
-    "servings": [{ "label": "portion", "g": 30 }]
+    "servings": [
+      {
+        "label": "portion",
+        "g": 30
+      }
+    ]
   },
   {
     "id": "barre_caramel",
@@ -2668,7 +3930,12 @@
     "carbs": 70,
     "fat": 17,
     "category": "snacks",
-    "servings": [{ "label": "barre", "g": 50 }],
+    "servings": [
+      {
+        "label": "barre",
+        "g": 50
+      }
+    ],
     "keywords": ["mars", "twix"]
   },
   {
@@ -2679,7 +3946,12 @@
     "carbs": 55,
     "fat": 25,
     "category": "snacks",
-    "servings": [{ "label": "barre", "g": 50 }],
+    "servings": [
+      {
+        "label": "barre",
+        "g": 50
+      }
+    ],
     "keywords": ["snickers"]
   },
   {
@@ -2690,7 +3962,12 @@
     "carbs": 70,
     "fat": 10,
     "category": "snacks",
-    "servings": [{ "label": "barre", "g": 25 }]
+    "servings": [
+      {
+        "label": "barre",
+        "g": 25
+      }
+    ]
   },
   {
     "id": "barre_proteinee",
@@ -2700,7 +3977,12 @@
     "carbs": 35,
     "fat": 12,
     "category": "snacks",
-    "servings": [{ "label": "barre", "g": 60 }],
+    "servings": [
+      {
+        "label": "barre",
+        "g": 60
+      }
+    ],
     "keywords": ["protéines"]
   },
   {
@@ -2712,8 +3994,14 @@
     "fat": 34,
     "category": "snacks",
     "servings": [
-      { "label": "poignée", "g": 20 },
-      { "label": "petit paquet", "g": 30 }
+      {
+        "label": "poignée",
+        "g": 20
+      },
+      {
+        "label": "petit paquet",
+        "g": 30
+      }
     ],
     "keywords": ["apéro"]
   },
@@ -2725,7 +4013,12 @@
     "carbs": 75,
     "fat": 12,
     "category": "snacks",
-    "servings": [{ "label": "biscuit", "g": 8 }]
+    "servings": [
+      {
+        "label": "biscuit",
+        "g": 8
+      }
+    ]
   },
   {
     "id": "biscuit_fourre",
@@ -2735,7 +4028,12 @@
     "carbs": 68,
     "fat": 19,
     "category": "snacks",
-    "servings": [{ "label": "biscuit", "g": 13 }],
+    "servings": [
+      {
+        "label": "biscuit",
+        "g": 13
+      }
+    ],
     "keywords": ["prince"]
   },
   {
@@ -2747,8 +4045,14 @@
     "fat": 31,
     "category": "snacks",
     "servings": [
-      { "label": "c. à café", "g": 7 },
-      { "label": "c. à soupe", "g": 15 }
+      {
+        "label": "c. à café",
+        "g": 7
+      },
+      {
+        "label": "c. à soupe",
+        "g": 15
+      }
     ],
     "keywords": ["nutella"]
   },
@@ -2760,7 +4064,12 @@
     "carbs": 56,
     "fat": 32,
     "category": "snacks",
-    "servings": [{ "label": "carré", "g": 6 }]
+    "servings": [
+      {
+        "label": "carré",
+        "g": 6
+      }
+    ]
   },
   {
     "id": "bonbons",
@@ -2770,7 +4079,12 @@
     "carbs": 80,
     "fat": 0.2,
     "category": "snacks",
-    "servings": [{ "label": "poignée", "g": 30 }],
+    "servings": [
+      {
+        "label": "poignée",
+        "g": 30
+      }
+    ],
     "keywords": ["confiserie"]
   },
   {
@@ -2781,7 +4095,12 @@
     "carbs": 75,
     "fat": 5,
     "category": "snacks",
-    "servings": [{ "label": "bol", "g": 40 }]
+    "servings": [
+      {
+        "label": "bol",
+        "g": 40
+      }
+    ]
   },
   {
     "id": "muesli",
@@ -2791,7 +4110,12 @@
     "carbs": 63,
     "fat": 7,
     "category": "snacks",
-    "servings": [{ "label": "bol", "g": 50 }],
+    "servings": [
+      {
+        "label": "bol",
+        "g": 50
+      }
+    ],
     "keywords": ["petit-déjeuner"]
   },
   {
@@ -2802,7 +4126,12 @@
     "carbs": 56,
     "fat": 0.5,
     "category": "snacks",
-    "servings": [{ "label": "abricot", "g": 8 }],
+    "servings": [
+      {
+        "label": "abricot",
+        "g": 8
+      }
+    ],
     "keywords": ["fruits", "secs"]
   },
   {
@@ -2813,7 +4142,12 @@
     "carbs": 70,
     "fat": 0.5,
     "category": "snacks",
-    "servings": [{ "label": "poignée", "g": 30 }],
+    "servings": [
+      {
+        "label": "poignée",
+        "g": 30
+      }
+    ],
     "keywords": ["fruits", "secs"]
   },
   {
@@ -2824,7 +4158,12 @@
     "carbs": 7,
     "fat": 61,
     "category": "snacks",
-    "servings": [{ "label": "poignée", "g": 30 }],
+    "servings": [
+      {
+        "label": "poignée",
+        "g": 30
+      }
+    ],
     "keywords": ["fruits", "secs"]
   },
   {
@@ -2835,7 +4174,12 @@
     "carbs": 14,
     "fat": 49,
     "category": "apero",
-    "servings": [{ "label": "poignée", "g": 30 }]
+    "servings": [
+      {
+        "label": "poignée",
+        "g": 30
+      }
+    ]
   },
   {
     "id": "olives",
@@ -2846,8 +4190,14 @@
     "fat": 14,
     "category": "apero",
     "servings": [
-      { "label": "olive", "g": 4 },
-      { "label": "poignée", "g": 30 }
+      {
+        "label": "olive",
+        "g": 4
+      },
+      {
+        "label": "poignée",
+        "g": 30
+      }
     ]
   },
   {
@@ -2859,8 +4209,14 @@
     "fat": 34,
     "category": "apero",
     "servings": [
-      { "label": "rondelle", "g": 5 },
-      { "label": "portion", "g": 30 }
+      {
+        "label": "rondelle",
+        "g": 5
+      },
+      {
+        "label": "portion",
+        "g": 30
+      }
     ],
     "keywords": ["charcuterie"]
   },
@@ -2873,8 +4229,14 @@
     "fat": 39,
     "category": "apero",
     "servings": [
-      { "label": "rondelle", "g": 4 },
-      { "label": "portion", "g": 30 }
+      {
+        "label": "rondelle",
+        "g": 4
+      },
+      {
+        "label": "portion",
+        "g": 30
+      }
     ],
     "keywords": ["charcuterie"]
   },
@@ -2886,7 +4248,12 @@
     "carbs": 0.5,
     "fat": 38,
     "category": "apero",
-    "servings": [{ "label": "tartine", "g": 30 }],
+    "servings": [
+      {
+        "label": "tartine",
+        "g": 30
+      }
+    ],
     "keywords": ["charcuterie"]
   },
   {
@@ -2897,7 +4264,12 @@
     "carbs": 2,
     "fat": 26,
     "category": "apero",
-    "servings": [{ "label": "tranche", "g": 50 }],
+    "servings": [
+      {
+        "label": "tranche",
+        "g": 50
+      }
+    ],
     "keywords": ["charcuterie", "terrine"]
   },
   {
@@ -2908,7 +4280,12 @@
     "carbs": 64,
     "fat": 22,
     "category": "apero",
-    "servings": [{ "label": "poignée", "g": 25 }],
+    "servings": [
+      {
+        "label": "poignée",
+        "g": 25
+      }
+    ],
     "keywords": ["biscuits", "salés"]
   },
   {
@@ -2919,7 +4296,12 @@
     "carbs": 0.5,
     "fat": 21,
     "category": "apero",
-    "servings": [{ "label": "portion", "g": 30 }],
+    "servings": [
+      {
+        "label": "portion",
+        "g": 30
+      }
+    ],
     "keywords": ["fromage"]
   },
   {
@@ -2930,7 +4312,12 @@
     "carbs": 0.5,
     "fat": 28,
     "category": "apero",
-    "servings": [{ "label": "portion", "g": 30 }],
+    "servings": [
+      {
+        "label": "portion",
+        "g": 30
+      }
+    ],
     "keywords": ["fromage"]
   },
   {
@@ -2941,7 +4328,12 @@
     "carbs": 0,
     "fat": 33,
     "category": "apero",
-    "servings": [{ "label": "portion", "g": 30 }],
+    "servings": [
+      {
+        "label": "portion",
+        "g": 30
+      }
+    ],
     "keywords": ["fromage"]
   },
   {
@@ -2952,7 +4344,12 @@
     "carbs": 1,
     "fat": 23,
     "category": "apero",
-    "servings": [{ "label": "portion", "g": 30 }],
+    "servings": [
+      {
+        "label": "portion",
+        "g": 30
+      }
+    ],
     "keywords": ["fromage", "bûche"]
   },
   {
@@ -2963,7 +4360,12 @@
     "carbs": 1,
     "fat": 21,
     "category": "apero",
-    "servings": [{ "label": "portion", "g": 30 }],
+    "servings": [
+      {
+        "label": "portion",
+        "g": 30
+      }
+    ],
     "keywords": ["fromage"]
   },
   {
@@ -2975,8 +4377,14 @@
     "fat": 0,
     "category": "boissons",
     "servings": [
-      { "label": "demi", "g": 250 },
-      { "label": "bouteille", "g": 330 }
+      {
+        "label": "demi",
+        "g": 250
+      },
+      {
+        "label": "bouteille",
+        "g": 330
+      }
     ],
     "keywords": ["alcool"]
   },
@@ -2988,7 +4396,12 @@
     "carbs": 2.6,
     "fat": 0,
     "category": "boissons",
-    "servings": [{ "label": "verre", "g": 125 }],
+    "servings": [
+      {
+        "label": "verre",
+        "g": 125
+      }
+    ],
     "keywords": ["alcool"]
   },
   {
@@ -2999,7 +4412,12 @@
     "carbs": 2.6,
     "fat": 0,
     "category": "boissons",
-    "servings": [{ "label": "verre", "g": 125 }],
+    "servings": [
+      {
+        "label": "verre",
+        "g": 125
+      }
+    ],
     "keywords": ["alcool"]
   },
   {
@@ -3010,7 +4428,12 @@
     "carbs": 2.5,
     "fat": 0,
     "category": "boissons",
-    "servings": [{ "label": "verre", "g": 125 }],
+    "servings": [
+      {
+        "label": "verre",
+        "g": 125
+      }
+    ],
     "keywords": ["alcool"]
   },
   {
@@ -3021,7 +4444,12 @@
     "carbs": 1.5,
     "fat": 0,
     "category": "boissons",
-    "servings": [{ "label": "coupe", "g": 100 }],
+    "servings": [
+      {
+        "label": "coupe",
+        "g": 100
+      }
+    ],
     "keywords": ["alcool"]
   },
   {
@@ -3032,7 +4460,12 @@
     "carbs": 4.5,
     "fat": 0,
     "category": "boissons",
-    "servings": [{ "label": "verre", "g": 200 }],
+    "servings": [
+      {
+        "label": "verre",
+        "g": 200
+      }
+    ],
     "keywords": ["alcool"]
   },
   {
@@ -3043,7 +4476,12 @@
     "carbs": 0,
     "fat": 0,
     "category": "boissons",
-    "servings": [{ "label": "dose", "g": 40 }],
+    "servings": [
+      {
+        "label": "dose",
+        "g": 40
+      }
+    ],
     "keywords": ["alcool"]
   },
   {
@@ -3054,7 +4492,12 @@
     "carbs": 7,
     "fat": 0,
     "category": "boissons",
-    "servings": [{ "label": "verre", "g": 250 }],
+    "servings": [
+      {
+        "label": "verre",
+        "g": 250
+      }
+    ],
     "keywords": ["alcool"]
   },
   {
@@ -3066,8 +4509,14 @@
     "fat": 0,
     "category": "boissons",
     "servings": [
-      { "label": "verre", "g": 200 },
-      { "label": "canette", "g": 330 }
+      {
+        "label": "verre",
+        "g": 200
+      },
+      {
+        "label": "canette",
+        "g": 330
+      }
     ],
     "keywords": ["boisson", "sucrée"]
   },
@@ -3079,7 +4528,12 @@
     "carbs": 0,
     "fat": 0,
     "category": "boissons",
-    "servings": [{ "label": "canette", "g": 330 }],
+    "servings": [
+      {
+        "label": "canette",
+        "g": 330
+      }
+    ],
     "keywords": ["light"]
   },
   {
@@ -3090,7 +4544,12 @@
     "carbs": 6.8,
     "fat": 0,
     "category": "boissons",
-    "servings": [{ "label": "bouteille", "g": 330 }],
+    "servings": [
+      {
+        "label": "bouteille",
+        "g": 330
+      }
+    ],
     "keywords": ["ice", "tea"]
   },
   {
@@ -3101,7 +4560,12 @@
     "carbs": 13,
     "fat": 0,
     "category": "boissons",
-    "servings": [{ "label": "verre", "g": 200 }]
+    "servings": [
+      {
+        "label": "verre",
+        "g": 200
+      }
+    ]
   },
   {
     "id": "smoothie",
@@ -3111,7 +4575,12 @@
     "carbs": 13,
     "fat": 0.2,
     "category": "boissons",
-    "servings": [{ "label": "bouteille", "g": 250 }]
+    "servings": [
+      {
+        "label": "bouteille",
+        "g": 250
+      }
+    ]
   },
   {
     "id": "cappuccino",
@@ -3121,7 +4590,12 @@
     "carbs": 3.5,
     "fat": 2,
     "category": "boissons",
-    "servings": [{ "label": "tasse", "g": 200 }],
+    "servings": [
+      {
+        "label": "tasse",
+        "g": 200
+      }
+    ],
     "keywords": ["latte"]
   },
   {
@@ -3132,7 +4606,12 @@
     "carbs": 10,
     "fat": 3,
     "category": "boissons",
-    "servings": [{ "label": "tasse", "g": 250 }]
+    "servings": [
+      {
+        "label": "tasse",
+        "g": 250
+      }
+    ]
   },
   {
     "id": "the",
@@ -3142,7 +4621,12 @@
     "carbs": 0.2,
     "fat": 0,
     "category": "boissons",
-    "servings": [{ "label": "tasse", "g": 250 }],
+    "servings": [
+      {
+        "label": "tasse",
+        "g": 250
+      }
+    ],
     "keywords": ["infusion"]
   },
   {
@@ -3153,7 +4637,12 @@
     "carbs": 11,
     "fat": 0,
     "category": "boissons",
-    "servings": [{ "label": "canette", "g": 250 }],
+    "servings": [
+      {
+        "label": "canette",
+        "g": 250
+      }
+    ],
     "keywords": ["red", "bull"]
   },
   {
@@ -3164,7 +4653,12 @@
     "carbs": 7.5,
     "fat": 0,
     "category": "boissons",
-    "servings": [{ "label": "verre", "g": 250 }]
+    "servings": [
+      {
+        "label": "verre",
+        "g": 250
+      }
+    ]
   },
   {
     "id": "mayonnaise",
@@ -3175,8 +4669,14 @@
     "fat": 76,
     "category": "sauces",
     "servings": [
-      { "label": "c. à café", "g": 5 },
-      { "label": "c. à soupe", "g": 15 }
+      {
+        "label": "c. à café",
+        "g": 5
+      },
+      {
+        "label": "c. à soupe",
+        "g": 15
+      }
     ]
   },
   {
@@ -3187,7 +4687,12 @@
     "carbs": 25,
     "fat": 0.2,
     "category": "sauces",
-    "servings": [{ "label": "c. à soupe", "g": 15 }]
+    "servings": [
+      {
+        "label": "c. à soupe",
+        "g": 15
+      }
+    ]
   },
   {
     "id": "vinaigrette",
@@ -3197,7 +4702,12 @@
     "carbs": 4,
     "fat": 48,
     "category": "sauces",
-    "servings": [{ "label": "c. à soupe", "g": 15 }]
+    "servings": [
+      {
+        "label": "c. à soupe",
+        "g": 15
+      }
+    ]
   },
   {
     "id": "sauce_blanche",
@@ -3207,7 +4717,12 @@
     "carbs": 6,
     "fat": 32,
     "category": "sauces",
-    "servings": [{ "label": "portion", "g": 30 }]
+    "servings": [
+      {
+        "label": "portion",
+        "g": 30
+      }
+    ]
   },
   {
     "id": "moutarde",
@@ -3217,7 +4732,12 @@
     "carbs": 5,
     "fat": 11,
     "category": "sauces",
-    "servings": [{ "label": "c. à café", "g": 5 }]
+    "servings": [
+      {
+        "label": "c. à café",
+        "g": 5
+      }
+    ]
   },
   {
     "id": "sauce_soja",
@@ -3227,7 +4747,12 @@
     "carbs": 6,
     "fat": 0,
     "category": "sauces",
-    "servings": [{ "label": "c. à soupe", "g": 15 }]
+    "servings": [
+      {
+        "label": "c. à soupe",
+        "g": 15
+      }
+    ]
   },
   {
     "id": "pesto",
@@ -3237,7 +4762,12 @@
     "carbs": 6,
     "fat": 47,
     "category": "sauces",
-    "servings": [{ "label": "c. à soupe", "g": 15 }]
+    "servings": [
+      {
+        "label": "c. à soupe",
+        "g": 15
+      }
+    ]
   },
   {
     "id": "sauce_tomate",
@@ -3247,6 +4777,4679 @@
     "carbs": 7,
     "fat": 1.5,
     "category": "sauces",
-    "servings": [{ "label": "portion", "g": 100 }]
+    "servings": [
+      {
+        "label": "portion",
+        "g": 100
+      }
+    ]
+  },
+  {
+    "id": "cq_19041",
+    "name": "Lait demi-écrémé",
+    "kcal": 48,
+    "protein": 3.5,
+    "carbs": 5.0,
+    "fat": 1.6,
+    "category": "laitiers",
+    "servings": [
+      {
+        "label": "verre",
+        "g": 200
+      },
+      {
+        "label": "bol",
+        "g": 250
+      }
+    ],
+    "source": "CIQUAL 19041",
+    "keywords": ["lait"]
+  },
+  {
+    "id": "cq_18899",
+    "name": "Boisson à l'avoine",
+    "kcal": 41,
+    "protein": 0.2,
+    "carbs": 7.8,
+    "fat": 1.1,
+    "category": "laitiers",
+    "servings": [
+      {
+        "label": "verre",
+        "g": 200
+      }
+    ],
+    "source": "CIQUAL 18899",
+    "keywords": ["lait d'avoine végétal"]
+  },
+  {
+    "id": "cq_18107",
+    "name": "Boisson à l'amande sans sucre",
+    "kcal": 36,
+    "protein": 1.1,
+    "carbs": 0.7,
+    "fat": 3.2,
+    "category": "laitiers",
+    "servings": [
+      {
+        "label": "verre",
+        "g": 200
+      }
+    ],
+    "source": "CIQUAL 18107",
+    "keywords": ["lait d'amande végétal"]
+  },
+  {
+    "id": "cq_18904",
+    "name": "Boisson au riz",
+    "kcal": 52,
+    "protein": 0.2,
+    "carbs": 10.8,
+    "fat": 1.0,
+    "category": "laitiers",
+    "servings": [
+      {
+        "label": "verre",
+        "g": 200
+      }
+    ],
+    "source": "CIQUAL 18904",
+    "keywords": ["lait de riz végétal"]
+  },
+  {
+    "id": "cq_19865",
+    "name": "Kéfir de lait",
+    "kcal": 61,
+    "protein": 3.2,
+    "carbs": 4.5,
+    "fat": 3.4,
+    "category": "laitiers",
+    "servings": [
+      {
+        "label": "verre",
+        "g": 200
+      }
+    ],
+    "source": "CIQUAL 19865"
+  },
+  {
+    "id": "cq_19711",
+    "name": "Fromage blanc entier (7-8%)",
+    "kcal": 116,
+    "protein": 5.5,
+    "carbs": 5.9,
+    "fat": 7.6,
+    "category": "laitiers",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 100
+      },
+      {
+        "label": "c. à soupe",
+        "g": 30
+      }
+    ],
+    "source": "CIQUAL 19711"
+  },
+  {
+    "id": "cq_19666",
+    "name": "Petit-suisse nature",
+    "kcal": 137,
+    "protein": 9.2,
+    "carbs": 2.6,
+    "fat": 9.9,
+    "category": "laitiers",
+    "servings": [
+      {
+        "label": "petit-suisse",
+        "g": 60
+      }
+    ],
+    "source": "CIQUAL 19666",
+    "keywords": ["petits suisses"]
+  },
+  {
+    "id": "cq_19641",
+    "name": "Faisselle",
+    "kcal": 84,
+    "protein": 4.5,
+    "carbs": 3.4,
+    "fat": 5.5,
+    "category": "laitiers",
+    "servings": [
+      {
+        "label": "pot",
+        "g": 100
+      }
+    ],
+    "source": "CIQUAL 19641"
+  },
+  {
+    "id": "cq_19882",
+    "name": "Yaourt au lait de brebis",
+    "kcal": 99,
+    "protein": 5.4,
+    "carbs": 4.0,
+    "fat": 6.8,
+    "category": "laitiers",
+    "servings": [
+      {
+        "label": "pot",
+        "g": 125
+      }
+    ],
+    "source": "CIQUAL 19882"
+  },
+  {
+    "id": "cq_19556",
+    "name": "Yaourt au lait de chèvre",
+    "kcal": 74,
+    "protein": 4.3,
+    "carbs": 2.5,
+    "fat": 4.9,
+    "category": "laitiers",
+    "servings": [
+      {
+        "label": "pot",
+        "g": 125
+      }
+    ],
+    "source": "CIQUAL 19556"
+  },
+  {
+    "id": "cq_19508",
+    "name": "Yaourt à boire",
+    "kcal": 66,
+    "protein": 3.2,
+    "carbs": 10.7,
+    "fat": 0.9,
+    "category": "laitiers",
+    "servings": [
+      {
+        "label": "bouteille",
+        "g": 180
+      }
+    ],
+    "source": "CIQUAL 19508",
+    "keywords": ["lait fermenté"]
+  },
+  {
+    "id": "cq_19027",
+    "name": "Lait concentré sucré",
+    "kcal": 327,
+    "protein": 7.7,
+    "carbs": 56.5,
+    "fat": 7.9,
+    "category": "laitiers",
+    "servings": [
+      {
+        "label": "c. à soupe",
+        "g": 20
+      }
+    ],
+    "source": "CIQUAL 19027"
+  },
+  {
+    "id": "cq_19584",
+    "name": "Mascarpone",
+    "kcal": 369,
+    "protein": 6.0,
+    "carbs": 3.1,
+    "fat": 37.0,
+    "category": "fromages",
+    "servings": [
+      {
+        "label": "c. à soupe",
+        "g": 30
+      }
+    ],
+    "source": "CIQUAL 19584"
+  },
+  {
+    "id": "cq_12120",
+    "name": "Parmesan",
+    "kcal": 411,
+    "protein": 31.1,
+    "carbs": 1.1,
+    "fat": 31.0,
+    "category": "fromages",
+    "servings": [
+      {
+        "label": "c. à soupe",
+        "g": 5
+      },
+      {
+        "label": "portion",
+        "g": 30
+      }
+    ],
+    "source": "CIQUAL 12120",
+    "keywords": ["fromage râpé"]
+  },
+  {
+    "id": "cq_12500",
+    "name": "Roquefort",
+    "kcal": 384,
+    "protein": 19.5,
+    "carbs": 0.0,
+    "fat": 33.9,
+    "category": "fromages",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 30
+      }
+    ],
+    "source": "CIQUAL 12500",
+    "keywords": ["bleu"]
+  },
+  {
+    "id": "cq_12521",
+    "name": "Bleu d'Auvergne",
+    "kcal": 342,
+    "protein": 20.6,
+    "carbs": 0.0,
+    "fat": 29.0,
+    "category": "fromages",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 30
+      }
+    ],
+    "source": "CIQUAL 12521"
+  },
+  {
+    "id": "cq_12045",
+    "name": "Reblochon",
+    "kcal": 322,
+    "protein": 20.3,
+    "carbs": 0.0,
+    "fat": 26.9,
+    "category": "fromages",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 30
+      }
+    ],
+    "source": "CIQUAL 12045"
+  },
+  {
+    "id": "cq_12724",
+    "name": "Cantal",
+    "kcal": 378,
+    "protein": 25.3,
+    "carbs": 0.0,
+    "fat": 31.0,
+    "category": "fromages",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 30
+      }
+    ],
+    "source": "CIQUAL 12724"
+  },
+  {
+    "id": "cq_12736",
+    "name": "Gouda",
+    "kcal": 369,
+    "protein": 24.7,
+    "carbs": 0.0,
+    "fat": 30.2,
+    "category": "fromages",
+    "servings": [
+      {
+        "label": "tranche",
+        "g": 20
+      },
+      {
+        "label": "portion",
+        "g": 30
+      }
+    ],
+    "source": "CIQUAL 12736"
+  },
+  {
+    "id": "cq_12726",
+    "name": "Cheddar",
+    "kcal": 399,
+    "protein": 24.7,
+    "carbs": 1.2,
+    "fat": 32.6,
+    "category": "fromages",
+    "servings": [
+      {
+        "label": "tranche",
+        "g": 20
+      },
+      {
+        "label": "portion",
+        "g": 30
+      }
+    ],
+    "source": "CIQUAL 12726"
+  },
+  {
+    "id": "cq_12748",
+    "name": "Saint-nectaire",
+    "kcal": 333,
+    "protein": 21.7,
+    "carbs": 0.9,
+    "fat": 27.2,
+    "category": "fromages",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 30
+      }
+    ],
+    "source": "CIQUAL 12748"
+  },
+  {
+    "id": "cq_12743",
+    "name": "Morbier",
+    "kcal": 355,
+    "protein": 22.8,
+    "carbs": 0.0,
+    "fat": 29.2,
+    "category": "fromages",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 30
+      }
+    ],
+    "source": "CIQUAL 12743"
+  },
+  {
+    "id": "cq_12740",
+    "name": "Mimolette",
+    "kcal": 319,
+    "protein": 25.8,
+    "carbs": 0.0,
+    "fat": 24.2,
+    "category": "fromages",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 30
+      }
+    ],
+    "source": "CIQUAL 12740"
+  },
+  {
+    "id": "cq_12072",
+    "name": "Burrata",
+    "kcal": 259,
+    "protein": 10.8,
+    "carbs": 0.9,
+    "fat": 23.4,
+    "category": "fromages",
+    "servings": [
+      {
+        "label": "burrata",
+        "g": 125
+      }
+    ],
+    "source": "CIQUAL 12072"
+  },
+  {
+    "id": "cq_12039",
+    "name": "Munster",
+    "kcal": 324,
+    "protein": 20.4,
+    "carbs": 0.7,
+    "fat": 26.8,
+    "category": "fromages",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 30
+      }
+    ],
+    "source": "CIQUAL 12039"
+  },
+  {
+    "id": "cq_12010",
+    "name": "Coulommiers",
+    "kcal": 280,
+    "protein": 18.8,
+    "carbs": 0.0,
+    "fat": 23.0,
+    "category": "fromages",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 30
+      }
+    ],
+    "source": "CIQUAL 12010"
+  },
+  {
+    "id": "cq_12758",
+    "name": "Tomme de vache",
+    "kcal": 364,
+    "protein": 21.6,
+    "carbs": 3.4,
+    "fat": 29.4,
+    "category": "fromages",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 30
+      }
+    ],
+    "source": "CIQUAL 12758"
+  },
+  {
+    "id": "cq_12118",
+    "name": "Emmental râpé",
+    "kcal": 368,
+    "protein": 27.6,
+    "carbs": 0.6,
+    "fat": 28.2,
+    "category": "fromages",
+    "servings": [
+      {
+        "label": "poignée",
+        "g": 30
+      },
+      {
+        "label": "sachet",
+        "g": 70
+      }
+    ],
+    "source": "CIQUAL 12118",
+    "keywords": ["gruyère fromage râpé"]
+  },
+  {
+    "id": "cq_12325",
+    "name": "Cancoillotte",
+    "kcal": 151,
+    "protein": 13.8,
+    "carbs": 0.5,
+    "fat": 10.5,
+    "category": "fromages",
+    "servings": [
+      {
+        "label": "c. à soupe",
+        "g": 25
+      }
+    ],
+    "source": "CIQUAL 12325"
+  },
+  {
+    "id": "cq_12303",
+    "name": "Fromage fondu (triangle)",
+    "kcal": 238,
+    "protein": 11.2,
+    "carbs": 8.5,
+    "fat": 17.6,
+    "category": "fromages",
+    "servings": [
+      {
+        "label": "triangle",
+        "g": 17
+      }
+    ],
+    "source": "CIQUAL 12303",
+    "keywords": ["vache qui rit"]
+  },
+  {
+    "id": "cq_12342",
+    "name": "Fromage frais ail et fines herbes",
+    "kcal": 147,
+    "protein": 3.1,
+    "carbs": 4.5,
+    "fat": 13.0,
+    "category": "fromages",
+    "servings": [
+      {
+        "label": "c. à soupe",
+        "g": 20
+      }
+    ],
+    "source": "CIQUAL 12342",
+    "keywords": ["boursin"]
+  },
+  {
+    "id": "cq_19410",
+    "name": "Crème fraîche épaisse 30%",
+    "kcal": 285,
+    "protein": 2.3,
+    "carbs": 1.4,
+    "fat": 29.9,
+    "category": "laitiers",
+    "servings": [
+      {
+        "label": "c. à soupe",
+        "g": 30
+      }
+    ],
+    "source": "CIQUAL 19410"
+  },
+  {
+    "id": "cq_36304",
+    "name": "Escalope de dinde crue",
+    "kcal": 108,
+    "protein": 23.7,
+    "carbs": 0.0,
+    "fat": 1.5,
+    "category": "viandes",
+    "servings": [
+      {
+        "label": "escalope",
+        "g": 120
+      }
+    ],
+    "source": "CIQUAL 36304"
+  },
+  {
+    "id": "cq_36306",
+    "name": "Escalope de dinde poêlée",
+    "kcal": 124,
+    "protein": 28.5,
+    "carbs": 0.0,
+    "fat": 1.1,
+    "category": "viandes",
+    "servings": [
+      {
+        "label": "escalope",
+        "g": 100
+      }
+    ],
+    "source": "CIQUAL 36306",
+    "keywords": ["grillée cuite"]
+  },
+  {
+    "id": "cq_36202",
+    "name": "Canard rôti (sans peau)",
+    "kcal": 194,
+    "protein": 23.3,
+    "carbs": 0.0,
+    "fat": 11.2,
+    "category": "viandes",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 120
+      }
+    ],
+    "source": "CIQUAL 36202"
+  },
+  {
+    "id": "cq_34001",
+    "name": "Lapin cru",
+    "kcal": 188,
+    "protein": 20.4,
+    "carbs": 0.6,
+    "fat": 11.6,
+    "category": "viandes",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 150
+      }
+    ],
+    "source": "CIQUAL 34001"
+  },
+  {
+    "id": "cq_6521",
+    "name": "Escalope de veau crue",
+    "kcal": 114,
+    "protein": 20.5,
+    "carbs": 0.6,
+    "fat": 3.3,
+    "category": "viandes",
+    "servings": [
+      {
+        "label": "escalope",
+        "g": 120
+      }
+    ],
+    "source": "CIQUAL 6521"
+  },
+  {
+    "id": "cq_6520",
+    "name": "Escalope de veau cuite",
+    "kcal": 147,
+    "protein": 31.0,
+    "carbs": 0.0,
+    "fat": 2.5,
+    "category": "viandes",
+    "servings": [
+      {
+        "label": "escalope",
+        "g": 100
+      }
+    ],
+    "source": "CIQUAL 6520"
+  },
+  {
+    "id": "cq_6551",
+    "name": "Rôti de veau cuit",
+    "kcal": 143,
+    "protein": 28.1,
+    "carbs": 0.0,
+    "fat": 3.4,
+    "category": "viandes",
+    "servings": [
+      {
+        "label": "tranche",
+        "g": 60
+      }
+    ],
+    "source": "CIQUAL 6551"
+  },
+  {
+    "id": "cq_21522",
+    "name": "Côtelette d'agneau cuite",
+    "kcal": 157,
+    "protein": 26.3,
+    "carbs": 0.0,
+    "fat": 5.8,
+    "category": "viandes",
+    "servings": [
+      {
+        "label": "côtelette (sans os)",
+        "g": 50
+      }
+    ],
+    "source": "CIQUAL 21522",
+    "keywords": ["côte mouton"]
+  },
+  {
+    "id": "cq_21503",
+    "name": "Gigot d'agneau rôti",
+    "kcal": 169,
+    "protein": 26.8,
+    "carbs": 0.0,
+    "fat": 6.8,
+    "category": "viandes",
+    "servings": [
+      {
+        "label": "tranche",
+        "g": 60
+      }
+    ],
+    "source": "CIQUAL 21503",
+    "keywords": ["mouton"]
+  },
+  {
+    "id": "cq_28101",
+    "name": "Côte de porc grillée",
+    "kcal": 211,
+    "protein": 29.6,
+    "carbs": 0.0,
+    "fat": 10.3,
+    "category": "viandes",
+    "servings": [
+      {
+        "label": "côte (sans os)",
+        "g": 120
+      }
+    ],
+    "source": "CIQUAL 28101"
+  },
+  {
+    "id": "cq_28203",
+    "name": "Filet mignon de porc cuit",
+    "kcal": 168,
+    "protein": 26.1,
+    "carbs": 0.0,
+    "fat": 7.1,
+    "category": "viandes",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 120
+      }
+    ],
+    "source": "CIQUAL 28203"
+  },
+  {
+    "id": "cq_28301",
+    "name": "Rôti de porc cuit",
+    "kcal": 163,
+    "protein": 30.5,
+    "carbs": 0.7,
+    "fat": 4.3,
+    "category": "viandes",
+    "servings": [
+      {
+        "label": "tranche",
+        "g": 60
+      }
+    ],
+    "source": "CIQUAL 28301"
+  },
+  {
+    "id": "cq_28401",
+    "name": "Travers de porc",
+    "kcal": 332,
+    "protein": 23.1,
+    "carbs": 0.0,
+    "fat": 26.6,
+    "category": "viandes",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 200
+      }
+    ],
+    "source": "CIQUAL 28401",
+    "keywords": ["ribs"]
+  },
+  {
+    "id": "cq_6211",
+    "name": "Bavette grillée",
+    "kcal": 162,
+    "protein": 25.0,
+    "carbs": 0.0,
+    "fat": 6.9,
+    "category": "viandes",
+    "servings": [
+      {
+        "label": "steak",
+        "g": 130
+      }
+    ],
+    "source": "CIQUAL 6211",
+    "keywords": ["bœuf"]
+  },
+  {
+    "id": "cq_6207",
+    "name": "Rumsteck grillé",
+    "kcal": 138,
+    "protein": 29.0,
+    "carbs": 0.0,
+    "fat": 2.1,
+    "category": "viandes",
+    "servings": [
+      {
+        "label": "steak",
+        "g": 130
+      }
+    ],
+    "source": "CIQUAL 6207",
+    "keywords": ["bœuf"]
+  },
+  {
+    "id": "cq_6105",
+    "name": "Faux-filet cuit",
+    "kcal": 194,
+    "protein": 28.8,
+    "carbs": 0.0,
+    "fat": 8.7,
+    "category": "viandes",
+    "servings": [
+      {
+        "label": "steak",
+        "g": 150
+      }
+    ],
+    "source": "CIQUAL 6105",
+    "keywords": ["bœuf"]
+  },
+  {
+    "id": "cq_6210",
+    "name": "Rosbif",
+    "kcal": 126,
+    "protein": 24.1,
+    "carbs": 0.3,
+    "fat": 3.2,
+    "category": "viandes",
+    "servings": [
+      {
+        "label": "tranche",
+        "g": 40
+      }
+    ],
+    "source": "CIQUAL 6210",
+    "keywords": ["bœuf rôti"]
+  },
+  {
+    "id": "cq_6255",
+    "name": "Steak haché 15% cuit",
+    "kcal": 239,
+    "protein": 23.6,
+    "carbs": 0.0,
+    "fat": 16.1,
+    "category": "viandes",
+    "servings": [
+      {
+        "label": "steak",
+        "g": 100
+      }
+    ],
+    "source": "CIQUAL 6255",
+    "keywords": ["bœuf haché"]
+  },
+  {
+    "id": "cq_6257",
+    "name": "Steak haché 20% cuit",
+    "kcal": 265,
+    "protein": 23.0,
+    "carbs": 0.0,
+    "fat": 19.2,
+    "category": "viandes",
+    "servings": [
+      {
+        "label": "steak",
+        "g": 100
+      }
+    ],
+    "source": "CIQUAL 6257",
+    "keywords": ["bœuf haché"]
+  },
+  {
+    "id": "cq_6230",
+    "name": "Bœuf à mijoter cuit",
+    "kcal": 172,
+    "protein": 34.0,
+    "carbs": 0.0,
+    "fat": 4.0,
+    "category": "viandes",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 120
+      }
+    ],
+    "source": "CIQUAL 6230",
+    "keywords": ["pot-au-feu"]
+  },
+  {
+    "id": "cq_40107",
+    "name": "Foie de veau cuit",
+    "kcal": 140,
+    "protein": 19.0,
+    "carbs": 9.2,
+    "fat": 3.0,
+    "category": "viandes",
+    "servings": [
+      {
+        "label": "tranche",
+        "g": 100
+      }
+    ],
+    "source": "CIQUAL 40107",
+    "keywords": ["abats"]
+  },
+  {
+    "id": "cq_40109",
+    "name": "Foie de volaille cuit",
+    "kcal": 164,
+    "protein": 25.8,
+    "carbs": 0.0,
+    "fat": 6.4,
+    "category": "viandes",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 100
+      }
+    ],
+    "source": "CIQUAL 40109",
+    "keywords": ["abats"]
+  },
+  {
+    "id": "cq_36005",
+    "name": "Poulet rôti (avec peau)",
+    "kcal": 204,
+    "protein": 28.9,
+    "carbs": 0.0,
+    "fat": 9.9,
+    "category": "viandes",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 130
+      }
+    ],
+    "source": "CIQUAL 36005",
+    "keywords": ["poulet entier"]
+  },
+  {
+    "id": "cq_36033",
+    "name": "Aile de poulet rôtie",
+    "kcal": 247,
+    "protein": 23.8,
+    "carbs": 0.0,
+    "fat": 16.9,
+    "category": "viandes",
+    "servings": [
+      {
+        "label": "aile (sans os)",
+        "g": 35
+      }
+    ],
+    "source": "CIQUAL 36033",
+    "keywords": ["wings"]
+  },
+  {
+    "id": "cq_36006",
+    "name": "Cuisse de poulet rôtie sans peau",
+    "kcal": 171,
+    "protein": 24.8,
+    "carbs": 0.0,
+    "fat": 8.0,
+    "category": "viandes",
+    "servings": [
+      {
+        "label": "cuisse (sans os)",
+        "g": 100
+      }
+    ],
+    "source": "CIQUAL 36006",
+    "keywords": ["pilon haut de cuisse"]
+  },
+  {
+    "id": "cq_36036",
+    "name": "Escalope de poulet panée",
+    "kcal": 339,
+    "protein": 7.2,
+    "carbs": 21.7,
+    "fat": 24.0,
+    "category": "viandes",
+    "servings": [
+      {
+        "label": "escalope",
+        "g": 120
+      }
+    ],
+    "source": "CIQUAL 36036",
+    "keywords": ["milanaise viennoise"]
+  },
+  {
+    "id": "cq_25163",
+    "name": "Boulettes de bœuf",
+    "kcal": 217,
+    "protein": 18.5,
+    "carbs": 5.7,
+    "fat": 13.3,
+    "category": "viandes",
+    "servings": [
+      {
+        "label": "boulette",
+        "g": 25
+      }
+    ],
+    "source": "CIQUAL 25163"
+  },
+  {
+    "id": "cq_28860",
+    "name": "Viande des Grisons",
+    "kcal": 207,
+    "protein": 38.9,
+    "carbs": 0.6,
+    "fat": 5.5,
+    "category": "charcuterie",
+    "servings": [
+      {
+        "label": "tranche",
+        "g": 8
+      }
+    ],
+    "source": "CIQUAL 28860"
+  },
+  {
+    "id": "cq_28800",
+    "name": "Jambon cru",
+    "kcal": 239,
+    "protein": 25.9,
+    "carbs": 4.3,
+    "fat": 13.2,
+    "category": "charcuterie",
+    "servings": [
+      {
+        "label": "tranche",
+        "g": 15
+      }
+    ],
+    "source": "CIQUAL 28800",
+    "keywords": ["jambon sec"]
+  },
+  {
+    "id": "cq_28845",
+    "name": "Jambon serrano",
+    "kcal": 235,
+    "protein": 30.4,
+    "carbs": 0.8,
+    "fat": 12.3,
+    "category": "charcuterie",
+    "servings": [
+      {
+        "label": "tranche",
+        "g": 15
+      }
+    ],
+    "source": "CIQUAL 28845"
+  },
+  {
+    "id": "cq_28503",
+    "name": "Bresaola",
+    "kcal": 172,
+    "protein": 32.8,
+    "carbs": 0.5,
+    "fat": 4.3,
+    "category": "charcuterie",
+    "servings": [
+      {
+        "label": "tranche",
+        "g": 10
+      }
+    ],
+    "source": "CIQUAL 28503"
+  },
+  {
+    "id": "cq_28850",
+    "name": "Coppa",
+    "kcal": 284,
+    "protein": 25.0,
+    "carbs": 1.0,
+    "fat": 20.0,
+    "category": "charcuterie",
+    "servings": [
+      {
+        "label": "tranche",
+        "g": 8
+      }
+    ],
+    "source": "CIQUAL 28850"
+  },
+  {
+    "id": "cq_30789",
+    "name": "Mortadelle",
+    "kcal": 310,
+    "protein": 15.2,
+    "carbs": 0.7,
+    "fat": 27.4,
+    "category": "charcuterie",
+    "servings": [
+      {
+        "label": "tranche",
+        "g": 20
+      }
+    ],
+    "source": "CIQUAL 30789"
+  },
+  {
+    "id": "cq_30304",
+    "name": "Rosette",
+    "kcal": 392,
+    "protein": 24.2,
+    "carbs": 4.9,
+    "fat": 30.7,
+    "category": "charcuterie",
+    "servings": [
+      {
+        "label": "tranche",
+        "g": 7
+      }
+    ],
+    "source": "CIQUAL 30304",
+    "keywords": ["saucisson"]
+  },
+  {
+    "id": "cq_28504",
+    "name": "Lardons cuits",
+    "kcal": 324,
+    "protein": 23.8,
+    "carbs": 2.0,
+    "fat": 24.5,
+    "category": "charcuterie",
+    "servings": [
+      {
+        "label": "poignée",
+        "g": 30
+      }
+    ],
+    "source": "CIQUAL 28504"
+  },
+  {
+    "id": "cq_28501",
+    "name": "Lardons crus",
+    "kcal": 269,
+    "protein": 16.6,
+    "carbs": 1.0,
+    "fat": 22.1,
+    "category": "charcuterie",
+    "servings": [
+      {
+        "label": "poignée",
+        "g": 40
+      }
+    ],
+    "source": "CIQUAL 28501"
+  },
+  {
+    "id": "cq_30134",
+    "name": "Saucisse de Francfort",
+    "kcal": 279,
+    "protein": 13.7,
+    "carbs": 3.4,
+    "fat": 23.4,
+    "category": "charcuterie",
+    "servings": [
+      {
+        "label": "saucisse",
+        "g": 35
+      }
+    ],
+    "source": "CIQUAL 30134",
+    "keywords": ["knacki"]
+  },
+  {
+    "id": "cq_30742",
+    "name": "Saucisse de Strasbourg",
+    "kcal": 291,
+    "protein": 12.4,
+    "carbs": 1.4,
+    "fat": 25.9,
+    "category": "charcuterie",
+    "servings": [
+      {
+        "label": "saucisse",
+        "g": 35
+      }
+    ],
+    "source": "CIQUAL 30742",
+    "keywords": ["knack"]
+  },
+  {
+    "id": "cq_30108",
+    "name": "Saucisse de Morteau cuite",
+    "kcal": 323,
+    "protein": 15.2,
+    "carbs": 0.0,
+    "fat": 29.1,
+    "category": "charcuterie",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 100
+      }
+    ],
+    "source": "CIQUAL 30108"
+  },
+  {
+    "id": "cq_8704",
+    "name": "Boudin noir poêlé",
+    "kcal": 246,
+    "protein": 11.9,
+    "carbs": 3.8,
+    "fat": 20.3,
+    "category": "charcuterie",
+    "servings": [
+      {
+        "label": "boudin",
+        "g": 125
+      }
+    ],
+    "source": "CIQUAL 8704"
+  },
+  {
+    "id": "cq_8800",
+    "name": "Boudin blanc poêlé",
+    "kcal": 220,
+    "protein": 9.9,
+    "carbs": 6.6,
+    "fat": 17.1,
+    "category": "charcuterie",
+    "servings": [
+      {
+        "label": "boudin",
+        "g": 125
+      }
+    ],
+    "source": "CIQUAL 8800"
+  },
+  {
+    "id": "cq_8551",
+    "name": "Andouillette grillée",
+    "kcal": 301,
+    "protein": 24.5,
+    "carbs": 0.5,
+    "fat": 22.3,
+    "category": "charcuterie",
+    "servings": [
+      {
+        "label": "andouillette",
+        "g": 140
+      }
+    ],
+    "source": "CIQUAL 8551"
+  },
+  {
+    "id": "cq_8331",
+    "name": "Foie gras de canard",
+    "kcal": 488,
+    "protein": 6.9,
+    "carbs": 2.2,
+    "fat": 50.1,
+    "category": "charcuterie",
+    "servings": [
+      {
+        "label": "tranche",
+        "g": 40
+      }
+    ],
+    "source": "CIQUAL 8331"
+  },
+  {
+    "id": "cq_26053",
+    "name": "Thon cru",
+    "kcal": 155,
+    "protein": 24.0,
+    "carbs": 2.7,
+    "fat": 5.4,
+    "category": "poissons",
+    "servings": [
+      {
+        "label": "pavé",
+        "g": 130
+      }
+    ],
+    "source": "CIQUAL 26053"
+  },
+  {
+    "id": "cq_26041",
+    "name": "Thon cuit",
+    "kcal": 136,
+    "protein": 29.9,
+    "carbs": 0.0,
+    "fat": 1.8,
+    "category": "poissons",
+    "servings": [
+      {
+        "label": "pavé",
+        "g": 120
+      }
+    ],
+    "source": "CIQUAL 26041"
+  },
+  {
+    "id": "cq_26180",
+    "name": "Thon à l'huile (égoutté)",
+    "kcal": 206,
+    "protein": 23.3,
+    "carbs": 0.8,
+    "fat": 12.2,
+    "category": "poissons",
+    "servings": [
+      {
+        "label": "petite boîte",
+        "g": 50
+      },
+      {
+        "label": "boîte",
+        "g": 100
+      }
+    ],
+    "source": "CIQUAL 26180"
+  },
+  {
+    "id": "cq_26037",
+    "name": "Saumon fumé",
+    "kcal": 184,
+    "protein": 22.2,
+    "carbs": 0.1,
+    "fat": 10.5,
+    "category": "poissons",
+    "servings": [
+      {
+        "label": "tranche",
+        "g": 35
+      }
+    ],
+    "source": "CIQUAL 26037"
+  },
+  {
+    "id": "cq_27006",
+    "name": "Truite cuite",
+    "kcal": 183,
+    "protein": 26.6,
+    "carbs": 0.0,
+    "fat": 8.5,
+    "category": "poissons",
+    "servings": [
+      {
+        "label": "filet",
+        "g": 120
+      }
+    ],
+    "source": "CIQUAL 27006"
+  },
+  {
+    "id": "cq_27029",
+    "name": "Truite fumée",
+    "kcal": 171,
+    "protein": 22.3,
+    "carbs": 3.2,
+    "fat": 7.7,
+    "category": "poissons",
+    "servings": [
+      {
+        "label": "tranche",
+        "g": 30
+      }
+    ],
+    "source": "CIQUAL 27029"
+  },
+  {
+    "id": "cq_26192",
+    "name": "Lieu jaune (colin) cuit",
+    "kcal": 98,
+    "protein": 24.4,
+    "carbs": 0.0,
+    "fat": 0.5,
+    "category": "poissons",
+    "servings": [
+      {
+        "label": "filet",
+        "g": 120
+      }
+    ],
+    "source": "CIQUAL 26192",
+    "keywords": ["poisson blanc"]
+  },
+  {
+    "id": "cq_26015",
+    "name": "Lieu noir cuit",
+    "kcal": 100,
+    "protein": 23.1,
+    "carbs": 1.0,
+    "fat": 0.8,
+    "category": "poissons",
+    "servings": [
+      {
+        "label": "filet",
+        "g": 120
+      }
+    ],
+    "source": "CIQUAL 26015",
+    "keywords": ["poisson blanc"]
+  },
+  {
+    "id": "cq_26044",
+    "name": "Merlu cru",
+    "kcal": 83,
+    "protein": 17.6,
+    "carbs": 0.0,
+    "fat": 1.4,
+    "category": "poissons",
+    "servings": [
+      {
+        "label": "filet",
+        "g": 130
+      }
+    ],
+    "source": "CIQUAL 26044",
+    "keywords": ["colin poisson blanc"]
+  },
+  {
+    "id": "cq_26248",
+    "name": "Sole poêlée",
+    "kcal": 94,
+    "protein": 23.6,
+    "carbs": 0.0,
+    "fat": 0.5,
+    "category": "poissons",
+    "servings": [
+      {
+        "label": "filet",
+        "g": 100
+      }
+    ],
+    "source": "CIQUAL 26248"
+  },
+  {
+    "id": "cq_26088",
+    "name": "Dorade royale crue",
+    "kcal": 129,
+    "protein": 20.9,
+    "carbs": 0.0,
+    "fat": 5.1,
+    "category": "poissons",
+    "servings": [
+      {
+        "label": "filet",
+        "g": 120
+      }
+    ],
+    "source": "CIQUAL 26088",
+    "keywords": ["daurade"]
+  },
+  {
+    "id": "cq_27030",
+    "name": "Bar cuit",
+    "kcal": 151,
+    "protein": 22.2,
+    "carbs": 1.0,
+    "fat": 6.5,
+    "category": "poissons",
+    "servings": [
+      {
+        "label": "filet",
+        "g": 120
+      }
+    ],
+    "source": "CIQUAL 27030",
+    "keywords": ["loup"]
+  },
+  {
+    "id": "cq_26011",
+    "name": "Hareng cru",
+    "kcal": 176,
+    "protein": 17.7,
+    "carbs": 0.0,
+    "fat": 11.7,
+    "category": "poissons",
+    "servings": [
+      {
+        "label": "filet",
+        "g": 100
+      }
+    ],
+    "source": "CIQUAL 26011"
+  },
+  {
+    "id": "cq_26000",
+    "name": "Anchois à l'huile",
+    "kcal": 167,
+    "protein": 20.6,
+    "carbs": 0.5,
+    "fat": 9.1,
+    "category": "poissons",
+    "servings": [
+      {
+        "label": "filet",
+        "g": 4
+      }
+    ],
+    "source": "CIQUAL 26000"
+  },
+  {
+    "id": "cq_10037",
+    "name": "Calamar cuit",
+    "kcal": 149,
+    "protein": 32.5,
+    "carbs": 1.6,
+    "fat": 1.4,
+    "category": "poissons",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 100
+      }
+    ],
+    "source": "CIQUAL 10037",
+    "keywords": ["encornet"]
+  },
+  {
+    "id": "cq_10079",
+    "name": "Poulpe cuit",
+    "kcal": 156,
+    "protein": 29.8,
+    "carbs": 4.4,
+    "fat": 2.1,
+    "category": "poissons",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 100
+      }
+    ],
+    "source": "CIQUAL 10079"
+  },
+  {
+    "id": "cq_10004",
+    "name": "Noix de Saint-Jacques cuite",
+    "kcal": 110,
+    "protein": 20.2,
+    "carbs": 3.2,
+    "fat": 1.8,
+    "category": "poissons",
+    "servings": [
+      {
+        "label": "noix",
+        "g": 20
+      }
+    ],
+    "source": "CIQUAL 10004",
+    "keywords": ["coquille"]
+  },
+  {
+    "id": "cq_10035",
+    "name": "Huître",
+    "kcal": 67,
+    "protein": 8.6,
+    "carbs": 3.9,
+    "fat": 1.9,
+    "category": "poissons",
+    "servings": [
+      {
+        "label": "huître",
+        "g": 8
+      }
+    ],
+    "source": "CIQUAL 10035"
+  },
+  {
+    "id": "cq_10025",
+    "name": "Crabe cuit",
+    "kcal": 124,
+    "protein": 19.5,
+    "carbs": 1.8,
+    "fat": 4.3,
+    "category": "poissons",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 80
+      }
+    ],
+    "source": "CIQUAL 10025",
+    "keywords": ["tourteau"]
+  },
+  {
+    "id": "cq_26046",
+    "name": "Surimi",
+    "kcal": 117,
+    "protein": 7.5,
+    "carbs": 11.8,
+    "fat": 4.3,
+    "category": "poissons",
+    "servings": [
+      {
+        "label": "bâtonnet",
+        "g": 16
+      }
+    ],
+    "source": "CIQUAL 26046"
+  },
+  {
+    "id": "cq_10021",
+    "name": "Crevettes crues",
+    "kcal": 99,
+    "protein": 19.7,
+    "carbs": 3.2,
+    "fat": 0.8,
+    "category": "poissons",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 100
+      }
+    ],
+    "source": "CIQUAL 10021",
+    "keywords": ["gambas"]
+  },
+  {
+    "id": "cq_22010",
+    "name": "Œuf dur",
+    "kcal": 134,
+    "protein": 13.5,
+    "carbs": 0.5,
+    "fat": 8.6,
+    "category": "proteines",
+    "servings": [
+      {
+        "label": "œuf",
+        "g": 50
+      }
+    ],
+    "source": "CIQUAL 22010"
+  },
+  {
+    "id": "cq_22011",
+    "name": "Œuf poché",
+    "kcal": 139,
+    "protein": 12.5,
+    "carbs": 0.9,
+    "fat": 9.5,
+    "category": "proteines",
+    "servings": [
+      {
+        "label": "œuf",
+        "g": 50
+      }
+    ],
+    "source": "CIQUAL 22011"
+  },
+  {
+    "id": "cq_22002",
+    "name": "Jaune d'œuf",
+    "kcal": 307,
+    "protein": 15.5,
+    "carbs": 1.1,
+    "fat": 26.7,
+    "category": "proteines",
+    "servings": [
+      {
+        "label": "jaune",
+        "g": 17
+      }
+    ],
+    "source": "CIQUAL 22002"
+  },
+  {
+    "id": "cq_22506",
+    "name": "Omelette au fromage",
+    "kcal": 255,
+    "protein": 17.7,
+    "carbs": 2.6,
+    "fat": 19.3,
+    "category": "plats",
+    "servings": [
+      {
+        "label": "omelette",
+        "g": 150
+      }
+    ],
+    "source": "CIQUAL 22506"
+  },
+  {
+    "id": "cq_20912",
+    "name": "Tofu fumé",
+    "kcal": 164,
+    "protein": 14.9,
+    "carbs": 2.9,
+    "fat": 9.5,
+    "category": "proteines",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 100
+      }
+    ],
+    "source": "CIQUAL 20912"
+  },
+  {
+    "id": "cq_9683",
+    "name": "Semoule cuite",
+    "kcal": 164,
+    "protein": 5.8,
+    "carbs": 31.0,
+    "fat": 0.9,
+    "category": "glucides",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 150
+      }
+    ],
+    "source": "CIQUAL 9683",
+    "keywords": ["couscous"]
+  },
+  {
+    "id": "cq_9691",
+    "name": "Boulgour cuit",
+    "kcal": 131,
+    "protein": 4.3,
+    "carbs": 24.1,
+    "fat": 1.0,
+    "category": "glucides",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 150
+      }
+    ],
+    "source": "CIQUAL 9691"
+  },
+  {
+    "id": "cq_9322",
+    "name": "Orge perlé cuit",
+    "kcal": 119,
+    "protein": 2.3,
+    "carbs": 24.4,
+    "fat": 0.4,
+    "category": "glucides",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 150
+      }
+    ],
+    "source": "CIQUAL 9322"
+  },
+  {
+    "id": "cq_9615",
+    "name": "Polenta cuite",
+    "kcal": 76,
+    "protein": 1.4,
+    "carbs": 16.9,
+    "fat": 0.3,
+    "category": "glucides",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 200
+      }
+    ],
+    "source": "CIQUAL 9615",
+    "keywords": ["semoule de maïs"]
+  },
+  {
+    "id": "cq_9125",
+    "name": "Riz basmati cuit",
+    "kcal": 148,
+    "protein": 3.0,
+    "carbs": 32.9,
+    "fat": 0.4,
+    "category": "glucides",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 150
+      }
+    ],
+    "source": "CIQUAL 9125"
+  },
+  {
+    "id": "cq_9100",
+    "name": "Riz blanc cru",
+    "kcal": 350,
+    "protein": 7.0,
+    "carbs": 77.5,
+    "fat": 0.8,
+    "category": "glucides",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 60
+      }
+    ],
+    "source": "CIQUAL 9100"
+  },
+  {
+    "id": "cq_9102",
+    "name": "Riz complet cru",
+    "kcal": 350,
+    "protein": 7.0,
+    "carbs": 71.4,
+    "fat": 2.8,
+    "category": "glucides",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 60
+      }
+    ],
+    "source": "CIQUAL 9102"
+  },
+  {
+    "id": "cq_9810",
+    "name": "Pâtes crues (sèches)",
+    "kcal": 364,
+    "protein": 12.0,
+    "carbs": 72.7,
+    "fat": 1.6,
+    "category": "glucides",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 80
+      }
+    ],
+    "source": "CIQUAL 9810"
+  },
+  {
+    "id": "cq_9340",
+    "name": "Quinoa cru",
+    "kcal": 358,
+    "protein": 13.2,
+    "carbs": 58.1,
+    "fat": 6.1,
+    "category": "glucides",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 60
+      }
+    ],
+    "source": "CIQUAL 9340"
+  },
+  {
+    "id": "cq_9901",
+    "name": "Vermicelles de riz cuits",
+    "kcal": 87,
+    "protein": 1.4,
+    "carbs": 20.1,
+    "fat": 0.5,
+    "category": "glucides",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 150
+      }
+    ],
+    "source": "CIQUAL 9901",
+    "keywords": ["nouilles"]
+  },
+  {
+    "id": "cq_9435",
+    "name": "Farine de blé",
+    "kcal": 346,
+    "protein": 10.0,
+    "carbs": 71.5,
+    "fat": 1.0,
+    "category": "glucides",
+    "servings": [
+      {
+        "label": "c. à soupe",
+        "g": 10
+      }
+    ],
+    "source": "CIQUAL 9435"
+  },
+  {
+    "id": "cq_9510",
+    "name": "Fécule de maïs",
+    "kcal": 365,
+    "protein": 0.3,
+    "carbs": 90.4,
+    "fat": 0.1,
+    "category": "glucides",
+    "servings": [
+      {
+        "label": "c. à soupe",
+        "g": 10
+      }
+    ],
+    "source": "CIQUAL 9510",
+    "keywords": ["maïzena"]
+  },
+  {
+    "id": "cq_9640",
+    "name": "Son d'avoine",
+    "kcal": 361,
+    "protein": 16.8,
+    "carbs": 50.6,
+    "fat": 6.5,
+    "category": "glucides",
+    "servings": [
+      {
+        "label": "c. à soupe",
+        "g": 8
+      }
+    ],
+    "source": "CIQUAL 9640"
+  },
+  {
+    "id": "cq_32014",
+    "name": "Pétales de maïs nature",
+    "kcal": 372,
+    "protein": 6.9,
+    "carbs": 82.4,
+    "fat": 0.7,
+    "category": "glucides",
+    "servings": [
+      {
+        "label": "bol",
+        "g": 30
+      }
+    ],
+    "source": "CIQUAL 32014",
+    "keywords": ["corn flakes céréales"]
+  },
+  {
+    "id": "cq_7001",
+    "name": "Baguette",
+    "kcal": 287,
+    "protein": 8.3,
+    "carbs": 58.3,
+    "fat": 1.4,
+    "category": "glucides",
+    "servings": [
+      {
+        "label": "tranche",
+        "g": 15
+      },
+      {
+        "label": "demi-baguette",
+        "g": 125
+      },
+      {
+        "label": "baguette",
+        "g": 250
+      }
+    ],
+    "source": "CIQUAL 7001",
+    "keywords": ["pain blanc"]
+  },
+  {
+    "id": "cq_7007",
+    "name": "Baguette tradition",
+    "kcal": 279,
+    "protein": 8.2,
+    "carbs": 56.7,
+    "fat": 1.0,
+    "category": "glucides",
+    "servings": [
+      {
+        "label": "tranche",
+        "g": 15
+      },
+      {
+        "label": "demi-baguette",
+        "g": 125
+      },
+      {
+        "label": "baguette",
+        "g": 250
+      }
+    ],
+    "source": "CIQUAL 7007",
+    "keywords": ["pain"]
+  },
+  {
+    "id": "cq_7100",
+    "name": "Pain de campagne",
+    "kcal": 253,
+    "protein": 7.5,
+    "carbs": 50.0,
+    "fat": 1.3,
+    "category": "glucides",
+    "servings": [
+      {
+        "label": "tranche",
+        "g": 40
+      }
+    ],
+    "source": "CIQUAL 7100"
+  },
+  {
+    "id": "cq_7259",
+    "name": "Pain à burger",
+    "kcal": 283,
+    "protein": 8.2,
+    "carbs": 47.2,
+    "fat": 4.9,
+    "category": "glucides",
+    "servings": [
+      {
+        "label": "pain",
+        "g": 60
+      }
+    ],
+    "source": "CIQUAL 7259",
+    "keywords": ["bun hot-dog"]
+  },
+  {
+    "id": "cq_7180",
+    "name": "Pain pita",
+    "kcal": 249,
+    "protein": 7.5,
+    "carbs": 48.8,
+    "fat": 1.5,
+    "category": "glucides",
+    "servings": [
+      {
+        "label": "pita",
+        "g": 60
+      }
+    ],
+    "source": "CIQUAL 7180"
+  },
+  {
+    "id": "cq_7815",
+    "name": "Tortilla de blé",
+    "kcal": 320,
+    "protein": 8.0,
+    "carbs": 53.0,
+    "fat": 7.5,
+    "category": "glucides",
+    "servings": [
+      {
+        "label": "petite tortilla",
+        "g": 40
+      },
+      {
+        "label": "grande tortilla",
+        "g": 62
+      }
+    ],
+    "source": "CIQUAL 7815",
+    "keywords": ["wrap galette fajitas"]
+  },
+  {
+    "id": "cq_7130",
+    "name": "Pain sans gluten",
+    "kcal": 249,
+    "protein": 4.6,
+    "carbs": 37.1,
+    "fat": 6.6,
+    "category": "glucides",
+    "servings": [
+      {
+        "label": "tranche",
+        "g": 35
+      }
+    ],
+    "source": "CIQUAL 7130"
+  },
+  {
+    "id": "cq_23801",
+    "name": "Galette de sarrasin nature",
+    "kcal": 161,
+    "protein": 5.3,
+    "carbs": 30.5,
+    "fat": 1.7,
+    "category": "glucides",
+    "servings": [
+      {
+        "label": "galette",
+        "g": 70
+      }
+    ],
+    "source": "CIQUAL 23801",
+    "keywords": ["blé noir crêpe bretonne"]
+  },
+  {
+    "id": "cq_4026",
+    "name": "Pomme de terre au four",
+    "kcal": 91,
+    "protein": 2.5,
+    "carbs": 19.0,
+    "fat": 0.1,
+    "category": "glucides",
+    "servings": [
+      {
+        "label": "pomme de terre",
+        "g": 150
+      }
+    ],
+    "source": "CIQUAL 4026"
+  },
+  {
+    "id": "cq_4008",
+    "name": "Pomme de terre crue",
+    "kcal": 80,
+    "protein": 2.0,
+    "carbs": 16.2,
+    "fat": 0.1,
+    "category": "glucides",
+    "servings": [
+      {
+        "label": "pomme de terre",
+        "g": 150
+      }
+    ],
+    "source": "CIQUAL 4008"
+  },
+  {
+    "id": "cq_4101",
+    "name": "Patate douce crue",
+    "kcal": 81,
+    "protein": 1.6,
+    "carbs": 17.1,
+    "fat": 0.1,
+    "category": "glucides",
+    "servings": [
+      {
+        "label": "patate douce moyenne",
+        "g": 200
+      }
+    ],
+    "source": "CIQUAL 4101"
+  },
+  {
+    "id": "cq_20502",
+    "name": "Haricots blancs cuits",
+    "kcal": 112,
+    "protein": 6.8,
+    "carbs": 12.0,
+    "fat": 1.1,
+    "category": "legumineuses",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 150
+      }
+    ],
+    "source": "CIQUAL 20502"
+  },
+  {
+    "id": "cq_20513",
+    "name": "Flageolets cuits",
+    "kcal": 112,
+    "protein": 6.8,
+    "carbs": 12.0,
+    "fat": 1.1,
+    "category": "legumineuses",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 150
+      }
+    ],
+    "source": "CIQUAL 20513"
+  },
+  {
+    "id": "cq_20500",
+    "name": "Fèves cuites",
+    "kcal": 83,
+    "protein": 8.1,
+    "carbs": 9.3,
+    "fat": 0.8,
+    "category": "legumineuses",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 100
+      }
+    ],
+    "source": "CIQUAL 20500"
+  },
+  {
+    "id": "cq_20506",
+    "name": "Pois cassés cuits",
+    "kcal": 129,
+    "protein": 8.6,
+    "carbs": 16.3,
+    "fat": 1.5,
+    "category": "legumineuses",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 150
+      }
+    ],
+    "source": "CIQUAL 20506"
+  },
+  {
+    "id": "cq_20017",
+    "name": "Chou-fleur cuit",
+    "kcal": 21,
+    "protein": 1.6,
+    "carbs": 1.6,
+    "fat": 0.5,
+    "category": "legumes",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 150
+      }
+    ],
+    "source": "CIQUAL 20017"
+  },
+  {
+    "id": "cq_20311",
+    "name": "Chou vert cuit",
+    "kcal": 19,
+    "protein": 1.6,
+    "carbs": 1.8,
+    "fat": 0.3,
+    "category": "legumes",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 150
+      }
+    ],
+    "source": "CIQUAL 20311"
+  },
+  {
+    "id": "cq_20014",
+    "name": "Chou rouge cru",
+    "kcal": 26,
+    "protein": 1.1,
+    "carbs": 4.3,
+    "fat": 0.5,
+    "category": "legumes",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 80
+      }
+    ],
+    "source": "CIQUAL 20014"
+  },
+  {
+    "id": "cq_20309",
+    "name": "Choux de Bruxelles cuits",
+    "kcal": 44,
+    "protein": 3.2,
+    "carbs": 5.4,
+    "fat": 0.3,
+    "category": "legumes",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 150
+      }
+    ],
+    "source": "CIQUAL 20309"
+  },
+  {
+    "id": "cq_20219",
+    "name": "Chou kale cuit",
+    "kcal": 30,
+    "protein": 1.9,
+    "carbs": 3.6,
+    "fat": 0.4,
+    "category": "legumes",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 100
+      }
+    ],
+    "source": "CIQUAL 20219",
+    "keywords": ["chou frisé"]
+  },
+  {
+    "id": "cq_20031",
+    "name": "Laitue",
+    "kcal": 15,
+    "protein": 1.4,
+    "carbs": 1.2,
+    "fat": 0.2,
+    "category": "legumes",
+    "servings": [
+      {
+        "label": "assiette",
+        "g": 50
+      }
+    ],
+    "source": "CIQUAL 20031",
+    "keywords": ["salade verte"]
+  },
+  {
+    "id": "cq_20099",
+    "name": "Mâche",
+    "kcal": 15,
+    "protein": 2.0,
+    "carbs": 0.5,
+    "fat": 0.5,
+    "category": "legumes",
+    "servings": [
+      {
+        "label": "assiette",
+        "g": 40
+      }
+    ],
+    "source": "CIQUAL 20099",
+    "keywords": ["salade"]
+  },
+  {
+    "id": "cq_20217",
+    "name": "Roquette",
+    "kcal": 28,
+    "protein": 2.6,
+    "carbs": 2.1,
+    "fat": 0.7,
+    "category": "legumes",
+    "servings": [
+      {
+        "label": "assiette",
+        "g": 30
+      }
+    ],
+    "source": "CIQUAL 20217",
+    "keywords": ["salade"]
+  },
+  {
+    "id": "cq_20026",
+    "name": "Endive",
+    "kcal": 17,
+    "protein": 1.2,
+    "carbs": 2.8,
+    "fat": 0.5,
+    "category": "legumes",
+    "servings": [
+      {
+        "label": "endive",
+        "g": 120
+      }
+    ],
+    "source": "CIQUAL 20026",
+    "keywords": ["chicon"]
+  },
+  {
+    "id": "cq_20028",
+    "name": "Fenouil cru",
+    "kcal": 18,
+    "protein": 1.0,
+    "carbs": 2.6,
+    "fat": 0.5,
+    "category": "legumes",
+    "servings": [
+      {
+        "label": "bulbe",
+        "g": 200
+      }
+    ],
+    "source": "CIQUAL 20028"
+  },
+  {
+    "id": "cq_20055",
+    "name": "Céleri-rave cru",
+    "kcal": 26,
+    "protein": 1.4,
+    "carbs": 4.0,
+    "fat": 0.5,
+    "category": "legumes",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 100
+      }
+    ],
+    "source": "CIQUAL 20055"
+  },
+  {
+    "id": "cq_20003",
+    "name": "Betterave cuite",
+    "kcal": 42,
+    "protein": 1.4,
+    "carbs": 7.1,
+    "fat": 0.4,
+    "category": "legumes",
+    "servings": [
+      {
+        "label": "betterave",
+        "g": 150
+      },
+      {
+        "label": "portion",
+        "g": 100
+      }
+    ],
+    "source": "CIQUAL 20003"
+  },
+  {
+    "id": "cq_20045",
+    "name": "Radis",
+    "kcal": 11,
+    "protein": 0.9,
+    "carbs": 1.5,
+    "fat": 0.5,
+    "category": "legumes",
+    "servings": [
+      {
+        "label": "radis",
+        "g": 8
+      }
+    ],
+    "source": "CIQUAL 20045"
+  },
+  {
+    "id": "cq_20321",
+    "name": "Navet cuit",
+    "kcal": 18,
+    "protein": 0.8,
+    "carbs": 3.2,
+    "fat": 0.3,
+    "category": "legumes",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 150
+      }
+    ],
+    "source": "CIQUAL 20321"
+  },
+  {
+    "id": "cq_20096",
+    "name": "Potiron cuit",
+    "kcal": 26,
+    "protein": 0.8,
+    "carbs": 4.5,
+    "fat": 0.1,
+    "category": "legumes",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 200
+      }
+    ],
+    "source": "CIQUAL 20096",
+    "keywords": ["citrouille courge"]
+  },
+  {
+    "id": "cq_20292",
+    "name": "Butternut cuite",
+    "kcal": 29,
+    "protein": 1.1,
+    "carbs": 5.2,
+    "fat": 0.5,
+    "category": "legumes",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 200
+      }
+    ],
+    "source": "CIQUAL 20292",
+    "keywords": ["courge doubeurre"]
+  },
+  {
+    "id": "cq_20034",
+    "name": "Oignon cru",
+    "kcal": 39,
+    "protein": 1.1,
+    "carbs": 6.2,
+    "fat": 0.6,
+    "category": "legumes",
+    "servings": [
+      {
+        "label": "oignon",
+        "g": 100
+      }
+    ],
+    "source": "CIQUAL 20034"
+  },
+  {
+    "id": "cq_20035",
+    "name": "Oignon cuit",
+    "kcal": 35,
+    "protein": 1.3,
+    "carbs": 6.2,
+    "fat": 0.2,
+    "category": "legumes",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 50
+      }
+    ],
+    "source": "CIQUAL 20035"
+  },
+  {
+    "id": "cq_20097",
+    "name": "Échalote",
+    "kcal": 62,
+    "protein": 1.8,
+    "carbs": 12.2,
+    "fat": 0.5,
+    "category": "legumes",
+    "servings": [
+      {
+        "label": "échalote",
+        "g": 20
+      }
+    ],
+    "source": "CIQUAL 20097"
+  },
+  {
+    "id": "cq_11000",
+    "name": "Ail",
+    "kcal": 109,
+    "protein": 5.3,
+    "carbs": 18.6,
+    "fat": 0.5,
+    "category": "legumes",
+    "servings": [
+      {
+        "label": "gousse",
+        "g": 4
+      }
+    ],
+    "source": "CIQUAL 11000"
+  },
+  {
+    "id": "cq_20093",
+    "name": "Petits pois carottes",
+    "kcal": 54,
+    "protein": 2.5,
+    "carbs": 8.6,
+    "fat": 0.4,
+    "category": "legumes",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 150
+      }
+    ],
+    "source": "CIQUAL 20093",
+    "keywords": ["conserve"]
+  },
+  {
+    "id": "cq_20301",
+    "name": "Blettes cuites",
+    "kcal": 16,
+    "protein": 0.9,
+    "carbs": 1.4,
+    "fat": 0.3,
+    "category": "legumes",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 150
+      }
+    ],
+    "source": "CIQUAL 20301",
+    "keywords": ["bettes"]
+  },
+  {
+    "id": "cq_20051",
+    "name": "Macédoine de légumes",
+    "kcal": 40,
+    "protein": 2.3,
+    "carbs": 5.6,
+    "fat": 0.3,
+    "category": "legumes",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 150
+      }
+    ],
+    "source": "CIQUAL 20051"
+  },
+  {
+    "id": "cq_11004",
+    "name": "Cornichons",
+    "kcal": 16,
+    "protein": 1.1,
+    "carbs": 0.8,
+    "fat": 0.6,
+    "category": "legumes",
+    "servings": [
+      {
+        "label": "cornichon",
+        "g": 8
+      }
+    ],
+    "source": "CIQUAL 11004"
+  },
+  {
+    "id": "cq_20018",
+    "name": "Cœurs de palmier",
+    "kcal": 42,
+    "protein": 2.5,
+    "carbs": 5.5,
+    "fat": 0.6,
+    "category": "legumes",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 80
+      }
+    ],
+    "source": "CIQUAL 20018"
+  },
+  {
+    "id": "cq_20172",
+    "name": "Tomates cerises",
+    "kcal": 32,
+    "protein": 1.3,
+    "carbs": 5.6,
+    "fat": 0.5,
+    "category": "legumes",
+    "servings": [
+      {
+        "label": "tomate cerise",
+        "g": 15
+      }
+    ],
+    "source": "CIQUAL 20172"
+  },
+  {
+    "id": "cq_20256",
+    "name": "Tomates séchées à l'huile",
+    "kcal": 171,
+    "protein": 5.1,
+    "carbs": 8.0,
+    "fat": 13.2,
+    "category": "legumes",
+    "servings": [
+      {
+        "label": "morceau",
+        "g": 8
+      }
+    ],
+    "source": "CIQUAL 20256"
+  },
+  {
+    "id": "cq_20183",
+    "name": "Pousses de soja",
+    "kcal": 28,
+    "protein": 2.6,
+    "carbs": 3.4,
+    "fat": 0.5,
+    "category": "legumes",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 80
+      }
+    ],
+    "source": "CIQUAL 20183",
+    "keywords": ["haricot mungo germes"]
+  },
+  {
+    "id": "cq_20325",
+    "name": "Panais cuit",
+    "kcal": 91,
+    "protein": 1.9,
+    "carbs": 16.6,
+    "fat": 0.5,
+    "category": "legumes",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 150
+      }
+    ],
+    "source": "CIQUAL 20325"
+  },
+  {
+    "id": "cq_20333",
+    "name": "Salsifis cuits",
+    "kcal": 57,
+    "protein": 2.6,
+    "carbs": 9.3,
+    "fat": 0.3,
+    "category": "legumes",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 150
+      }
+    ],
+    "source": "CIQUAL 20333"
+  },
+  {
+    "id": "cq_20318",
+    "name": "Haricots beurre cuits",
+    "kcal": 35,
+    "protein": 2.2,
+    "carbs": 4.5,
+    "fat": 0.3,
+    "category": "legumes",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 150
+      }
+    ],
+    "source": "CIQUAL 20318"
+  },
+  {
+    "id": "cq_13015",
+    "name": "Framboises",
+    "kcal": 48,
+    "protein": 1.2,
+    "carbs": 5.8,
+    "fat": 0.8,
+    "category": "fruits",
+    "servings": [
+      {
+        "label": "poignée",
+        "g": 60
+      }
+    ],
+    "source": "CIQUAL 13015"
+  },
+  {
+    "id": "cq_13029",
+    "name": "Mûres",
+    "kcal": 46,
+    "protein": 1.1,
+    "carbs": 6.5,
+    "fat": 0.7,
+    "category": "fruits",
+    "servings": [
+      {
+        "label": "poignée",
+        "g": 60
+      }
+    ],
+    "source": "CIQUAL 13029"
+  },
+  {
+    "id": "cq_13007",
+    "name": "Cassis",
+    "kcal": 70,
+    "protein": 1.4,
+    "carbs": 9.7,
+    "fat": 0.4,
+    "category": "fruits",
+    "servings": [
+      {
+        "label": "poignée",
+        "g": 60
+      }
+    ],
+    "source": "CIQUAL 13007"
+  },
+  {
+    "id": "cq_13019",
+    "name": "Groseilles",
+    "kcal": 67,
+    "protein": 1.6,
+    "carbs": 7.1,
+    "fat": 0.7,
+    "category": "fruits",
+    "servings": [
+      {
+        "label": "poignée",
+        "g": 60
+      }
+    ],
+    "source": "CIQUAL 13019"
+  },
+  {
+    "id": "cq_13000",
+    "name": "Abricot",
+    "kcal": 44,
+    "protein": 0.8,
+    "carbs": 9.0,
+    "fat": 0.5,
+    "category": "fruits",
+    "servings": [
+      {
+        "label": "abricot",
+        "g": 45
+      }
+    ],
+    "source": "CIQUAL 13000"
+  },
+  {
+    "id": "cq_13399",
+    "name": "Nectarine",
+    "kcal": 50,
+    "protein": 0.7,
+    "carbs": 11.3,
+    "fat": 0.5,
+    "category": "fruits",
+    "servings": [
+      {
+        "label": "nectarine",
+        "g": 140
+      }
+    ],
+    "source": "CIQUAL 13399",
+    "keywords": ["brugnon pêche"]
+  },
+  {
+    "id": "cq_13100",
+    "name": "Prune",
+    "kcal": 52,
+    "protein": 0.7,
+    "carbs": 9.9,
+    "fat": 0.3,
+    "category": "fruits",
+    "servings": [
+      {
+        "label": "prune",
+        "g": 40
+      }
+    ],
+    "source": "CIQUAL 13100",
+    "keywords": ["mirabelle quetsche"]
+  },
+  {
+    "id": "cq_13042",
+    "name": "Pruneaux",
+    "kcal": 229,
+    "protein": 1.6,
+    "carbs": 55.4,
+    "fat": 0.4,
+    "category": "fruits",
+    "servings": [
+      {
+        "label": "pruneau",
+        "g": 8
+      }
+    ],
+    "source": "CIQUAL 13042",
+    "keywords": ["prune séchée"]
+  },
+  {
+    "id": "cq_13012",
+    "name": "Figue fraîche",
+    "kcal": 68,
+    "protein": 1.2,
+    "carbs": 13.5,
+    "fat": 0.5,
+    "category": "fruits",
+    "servings": [
+      {
+        "label": "figue",
+        "g": 50
+      }
+    ],
+    "source": "CIQUAL 13012"
+  },
+  {
+    "id": "cq_13013",
+    "name": "Figue sèche",
+    "kcal": 261,
+    "protein": 2.9,
+    "carbs": 55.0,
+    "fat": 1.2,
+    "category": "fruits",
+    "servings": [
+      {
+        "label": "figue",
+        "g": 20
+      }
+    ],
+    "source": "CIQUAL 13013"
+  },
+  {
+    "id": "cq_13026",
+    "name": "Melon",
+    "kcal": 60,
+    "protein": 1.1,
+    "carbs": 14.8,
+    "fat": 0.5,
+    "category": "fruits",
+    "servings": [
+      {
+        "label": "demi-melon",
+        "g": 250
+      },
+      {
+        "label": "tranche",
+        "g": 100
+      }
+    ],
+    "source": "CIQUAL 13026",
+    "keywords": ["charentais"]
+  },
+  {
+    "id": "cq_13036",
+    "name": "Pastèque",
+    "kcal": 35,
+    "protein": 0.7,
+    "carbs": 8.3,
+    "fat": 0.5,
+    "category": "fruits",
+    "servings": [
+      {
+        "label": "tranche",
+        "g": 250
+      }
+    ],
+    "source": "CIQUAL 13036"
+  },
+  {
+    "id": "cq_13024",
+    "name": "Clémentine",
+    "kcal": 46,
+    "protein": 0.8,
+    "carbs": 9.2,
+    "fat": 0.5,
+    "category": "fruits",
+    "servings": [
+      {
+        "label": "clémentine",
+        "g": 70
+      }
+    ],
+    "source": "CIQUAL 13024",
+    "keywords": ["mandarine"]
+  },
+  {
+    "id": "cq_13023",
+    "name": "Litchi",
+    "kcal": 78,
+    "protein": 1.1,
+    "carbs": 16.1,
+    "fat": 0.5,
+    "category": "fruits",
+    "servings": [
+      {
+        "label": "litchi",
+        "g": 12
+      }
+    ],
+    "source": "CIQUAL 13023"
+  },
+  {
+    "id": "cq_13035",
+    "name": "Papaye",
+    "kcal": 40,
+    "protein": 0.8,
+    "carbs": 8.5,
+    "fat": 0.3,
+    "category": "fruits",
+    "servings": [
+      {
+        "label": "demi-papaye",
+        "g": 150
+      }
+    ],
+    "source": "CIQUAL 13035"
+  },
+  {
+    "id": "cq_13018",
+    "name": "Grenade",
+    "kcal": 81,
+    "protein": 1.4,
+    "carbs": 14.3,
+    "fat": 1.2,
+    "category": "fruits",
+    "servings": [
+      {
+        "label": "demi-grenade",
+        "g": 100
+      }
+    ],
+    "source": "CIQUAL 13018"
+  },
+  {
+    "id": "cq_13016",
+    "name": "Fruit de la passion",
+    "kcal": 102,
+    "protein": 2.1,
+    "carbs": 10.9,
+    "fat": 3.0,
+    "category": "fruits",
+    "servings": [
+      {
+        "label": "fruit",
+        "g": 20
+      }
+    ],
+    "source": "CIQUAL 13016",
+    "keywords": ["maracuja"]
+  },
+  {
+    "id": "cq_13066",
+    "name": "Kaki",
+    "kcal": 66,
+    "protein": 0.9,
+    "carbs": 14.3,
+    "fat": 0.3,
+    "category": "fruits",
+    "servings": [
+      {
+        "label": "kaki",
+        "g": 170
+      }
+    ],
+    "source": "CIQUAL 13066"
+  },
+  {
+    "id": "cq_13083",
+    "name": "Goyave",
+    "kcal": 68,
+    "protein": 2.5,
+    "carbs": 9.0,
+    "fat": 0.9,
+    "category": "fruits",
+    "servings": [
+      {
+        "label": "goyave",
+        "g": 90
+      }
+    ],
+    "source": "CIQUAL 13083"
+  },
+  {
+    "id": "cq_13134",
+    "name": "Salade de fruits frais",
+    "kcal": 79,
+    "protein": 0.6,
+    "carbs": 18.0,
+    "fat": 0.2,
+    "category": "fruits",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 150
+      }
+    ],
+    "source": "CIQUAL 13134"
+  },
+  {
+    "id": "cq_13718",
+    "name": "Ananas au sirop (égoutté)",
+    "kcal": 66,
+    "protein": 0.2,
+    "carbs": 15.3,
+    "fat": 0.5,
+    "category": "fruits",
+    "servings": [
+      {
+        "label": "tranche",
+        "g": 40
+      }
+    ],
+    "source": "CIQUAL 13718",
+    "keywords": ["conserve"]
+  },
+  {
+    "id": "cq_13730",
+    "name": "Pêche au sirop (égouttée)",
+    "kcal": 59,
+    "protein": 0.5,
+    "carbs": 13.5,
+    "fat": 0.5,
+    "category": "fruits",
+    "servings": [
+      {
+        "label": "demi-pêche",
+        "g": 60
+      }
+    ],
+    "source": "CIQUAL 13730",
+    "keywords": ["conserve"]
+  },
+  {
+    "id": "cq_15039",
+    "name": "Châtaignes",
+    "kcal": 145,
+    "protein": 2.0,
+    "carbs": 28.8,
+    "fat": 1.4,
+    "category": "fruits",
+    "servings": [
+      {
+        "label": "châtaigne",
+        "g": 10
+      }
+    ],
+    "source": "CIQUAL 15039",
+    "keywords": ["marrons"]
+  },
+  {
+    "id": "cq_13178",
+    "name": "Cranberries séchées",
+    "kcal": 332,
+    "protein": 0.2,
+    "carbs": 76.4,
+    "fat": 1.0,
+    "category": "fruits",
+    "servings": [
+      {
+        "label": "poignée",
+        "g": 30
+      }
+    ],
+    "source": "CIQUAL 13178",
+    "keywords": ["canneberge"]
+  },
+  {
+    "id": "cq_15006",
+    "name": "Noix de coco fraîche",
+    "kcal": 369,
+    "protein": 3.5,
+    "carbs": 4.7,
+    "fat": 34.7,
+    "category": "fruits",
+    "servings": [
+      {
+        "label": "morceau",
+        "g": 30
+      }
+    ],
+    "source": "CIQUAL 15006"
+  },
+  {
+    "id": "cq_15007",
+    "name": "Noix de coco séchée",
+    "kcal": 692,
+    "protein": 6.8,
+    "carbs": 7.8,
+    "fat": 66.8,
+    "category": "lipides",
+    "servings": [
+      {
+        "label": "c. à soupe",
+        "g": 8
+      }
+    ],
+    "source": "CIQUAL 15007",
+    "keywords": ["râpée"]
+  },
+  {
+    "id": "cq_13186",
+    "name": "Olives noires",
+    "kcal": 182,
+    "protein": 1.4,
+    "carbs": 0.3,
+    "fat": 18.0,
+    "category": "apero",
+    "servings": [
+      {
+        "label": "olive",
+        "g": 4
+      }
+    ],
+    "source": "CIQUAL 13186"
+  },
+  {
+    "id": "cq_15011",
+    "name": "Graines de tournesol",
+    "kcal": 653,
+    "protein": 21.3,
+    "carbs": 10.1,
+    "fat": 55.5,
+    "category": "lipides",
+    "servings": [
+      {
+        "label": "c. à soupe",
+        "g": 10
+      }
+    ],
+    "source": "CIQUAL 15011"
+  },
+  {
+    "id": "cq_15064",
+    "name": "Graines de courge",
+    "kcal": 618,
+    "protein": 29.5,
+    "carbs": 5.4,
+    "fat": 49.1,
+    "category": "lipides",
+    "servings": [
+      {
+        "label": "c. à soupe",
+        "g": 10
+      }
+    ],
+    "source": "CIQUAL 15064"
+  },
+  {
+    "id": "cq_15010",
+    "name": "Graines de sésame",
+    "kcal": 606,
+    "protein": 17.7,
+    "carbs": 12.8,
+    "fat": 49.7,
+    "category": "lipides",
+    "servings": [
+      {
+        "label": "c. à soupe",
+        "g": 10
+      }
+    ],
+    "source": "CIQUAL 15010"
+  },
+  {
+    "id": "cq_15008",
+    "name": "Noix du Brésil",
+    "kcal": 701,
+    "protein": 14.3,
+    "carbs": 4.2,
+    "fat": 67.1,
+    "category": "lipides",
+    "servings": [
+      {
+        "label": "noix",
+        "g": 4
+      },
+      {
+        "label": "poignée",
+        "g": 30
+      }
+    ],
+    "source": "CIQUAL 15008"
+  },
+  {
+    "id": "cq_15026",
+    "name": "Noix de pécan",
+    "kcal": 727,
+    "protein": 9.2,
+    "carbs": 4.2,
+    "fat": 72.0,
+    "category": "lipides",
+    "servings": [
+      {
+        "label": "poignée",
+        "g": 30
+      }
+    ],
+    "source": "CIQUAL 15026"
+  },
+  {
+    "id": "cq_15027",
+    "name": "Noix de macadamia",
+    "kcal": 757,
+    "protein": 7.9,
+    "carbs": 5.2,
+    "fat": 75.8,
+    "category": "lipides",
+    "servings": [
+      {
+        "label": "poignée",
+        "g": 30
+      }
+    ],
+    "source": "CIQUAL 15027"
+  },
+  {
+    "id": "cq_15025",
+    "name": "Pignons de pin",
+    "kcal": 712,
+    "protein": 13.7,
+    "carbs": 2.9,
+    "fat": 68.4,
+    "category": "lipides",
+    "servings": [
+      {
+        "label": "c. à soupe",
+        "g": 10
+      }
+    ],
+    "source": "CIQUAL 15025"
+  },
+  {
+    "id": "cq_15203",
+    "name": "Tahin (purée de sésame)",
+    "kcal": 631,
+    "protein": 17.7,
+    "carbs": 13.8,
+    "fat": 53.4,
+    "category": "lipides",
+    "servings": [
+      {
+        "label": "c. à soupe",
+        "g": 15
+      }
+    ],
+    "source": "CIQUAL 15203",
+    "keywords": ["tahini"]
+  },
+  {
+    "id": "cq_17440",
+    "name": "Huile de tournesol",
+    "kcal": 900,
+    "protein": 0.2,
+    "carbs": 0.0,
+    "fat": 100.0,
+    "category": "lipides",
+    "servings": [
+      {
+        "label": "c. à soupe",
+        "g": 12
+      },
+      {
+        "label": "c. à café",
+        "g": 4.5
+      }
+    ],
+    "source": "CIQUAL 17440"
+  },
+  {
+    "id": "cq_17130",
+    "name": "Huile de colza",
+    "kcal": 900,
+    "protein": 0.0,
+    "carbs": 0.0,
+    "fat": 100.0,
+    "category": "lipides",
+    "servings": [
+      {
+        "label": "c. à soupe",
+        "g": 12
+      },
+      {
+        "label": "c. à café",
+        "g": 4.5
+      }
+    ],
+    "source": "CIQUAL 17130"
+  },
+  {
+    "id": "cq_16040",
+    "name": "Huile de coco",
+    "kcal": 897,
+    "protein": 0.0,
+    "carbs": 0.4,
+    "fat": 99.5,
+    "category": "lipides",
+    "servings": [
+      {
+        "label": "c. à soupe",
+        "g": 12
+      }
+    ],
+    "source": "CIQUAL 16040"
+  },
+  {
+    "id": "cq_16080",
+    "name": "Margarine",
+    "kcal": 898,
+    "protein": 0.2,
+    "carbs": 0.0,
+    "fat": 99.8,
+    "category": "lipides",
+    "servings": [
+      {
+        "label": "noisette",
+        "g": 10
+      }
+    ],
+    "source": "CIQUAL 16080"
+  },
+  {
+    "id": "cq_31016",
+    "name": "Sucre blanc",
+    "kcal": 399,
+    "protein": 0.0,
+    "carbs": 99.7,
+    "fat": 0.0,
+    "category": "sucres",
+    "servings": [
+      {
+        "label": "morceau",
+        "g": 6
+      },
+      {
+        "label": "c. à café",
+        "g": 5
+      },
+      {
+        "label": "c. à soupe",
+        "g": 12
+      }
+    ],
+    "source": "CIQUAL 31016",
+    "keywords": ["en poudre"]
+  },
+  {
+    "id": "cq_31034",
+    "name": "Sirop d'érable",
+    "kcal": 269,
+    "protein": 0.0,
+    "carbs": 67.2,
+    "fat": 0.1,
+    "category": "sucres",
+    "servings": [
+      {
+        "label": "c. à soupe",
+        "g": 20
+      }
+    ],
+    "source": "CIQUAL 31034"
+  },
+  {
+    "id": "cq_31089",
+    "name": "Sirop d'agave",
+    "kcal": 318,
+    "protein": 0.2,
+    "carbs": 78.0,
+    "fat": 0.5,
+    "category": "sucres",
+    "servings": [
+      {
+        "label": "c. à soupe",
+        "g": 20
+      }
+    ],
+    "source": "CIQUAL 31089"
+  },
+  {
+    "id": "cq_24009",
+    "name": "Spéculoos",
+    "kcal": 476,
+    "protein": 5.6,
+    "carbs": 71.2,
+    "fat": 18.1,
+    "category": "snacks",
+    "servings": [
+      {
+        "label": "biscuit",
+        "g": 8
+      }
+    ],
+    "source": "CIQUAL 24009"
+  },
+  {
+    "id": "cq_24049",
+    "name": "Galette bretonne au beurre",
+    "kcal": 481,
+    "protein": 6.8,
+    "carbs": 66.8,
+    "fat": 20.0,
+    "category": "snacks",
+    "servings": [
+      {
+        "label": "galette",
+        "g": 10
+      }
+    ],
+    "source": "CIQUAL 24049",
+    "keywords": ["palet sablé biscuit"]
+  },
+  {
+    "id": "cq_24430",
+    "name": "Boudoir",
+    "kcal": 366,
+    "protein": 7.8,
+    "carbs": 74.5,
+    "fat": 3.4,
+    "category": "snacks",
+    "servings": [
+      {
+        "label": "boudoir",
+        "g": 6
+      }
+    ],
+    "source": "CIQUAL 24430",
+    "keywords": ["biscuit à la cuillère"]
+  },
+  {
+    "id": "cq_31127",
+    "name": "Nougat",
+    "kcal": 437,
+    "protein": 7.0,
+    "carbs": 69.3,
+    "fat": 13.9,
+    "category": "snacks",
+    "servings": [
+      {
+        "label": "morceau",
+        "g": 15
+      }
+    ],
+    "source": "CIQUAL 31127"
+  },
+  {
+    "id": "cq_31050",
+    "name": "Guimauve",
+    "kcal": 336,
+    "protein": 3.3,
+    "carbs": 80.7,
+    "fat": 0.1,
+    "category": "snacks",
+    "servings": [
+      {
+        "label": "guimauve",
+        "g": 7
+      }
+    ],
+    "source": "CIQUAL 31050",
+    "keywords": ["marshmallow chamallow"]
+  },
+  {
+    "id": "cq_31010",
+    "name": "Chocolat blanc",
+    "kcal": 563,
+    "protein": 6.2,
+    "carbs": 57.1,
+    "fat": 34.2,
+    "category": "snacks",
+    "servings": [
+      {
+        "label": "carré",
+        "g": 8
+      }
+    ],
+    "source": "CIQUAL 31010"
+  },
+  {
+    "id": "cq_31014",
+    "name": "Pâte de fruits",
+    "kcal": 336,
+    "protein": 1.7,
+    "carbs": 76.6,
+    "fat": 1.8,
+    "category": "snacks",
+    "servings": [
+      {
+        "label": "morceau",
+        "g": 12
+      }
+    ],
+    "source": "CIQUAL 31014"
+  },
+  {
+    "id": "cq_15201",
+    "name": "Pâte d'amande",
+    "kcal": 432,
+    "protein": 5.8,
+    "carbs": 70.3,
+    "fat": 13.5,
+    "category": "snacks",
+    "servings": [
+      {
+        "label": "morceau",
+        "g": 15
+      }
+    ],
+    "source": "CIQUAL 15201"
+  },
+  {
+    "id": "cq_9230",
+    "name": "Pop-corn salé",
+    "kcal": 477,
+    "protein": 8.3,
+    "carbs": 50.2,
+    "fat": 24.6,
+    "category": "snacks",
+    "servings": [
+      {
+        "label": "bol",
+        "g": 25
+      }
+    ],
+    "source": "CIQUAL 9230"
+  },
+  {
+    "id": "cq_38417",
+    "name": "Chips de maïs",
+    "kcal": 488,
+    "protein": 6.1,
+    "carbs": 62.6,
+    "fat": 22.5,
+    "category": "snacks",
+    "servings": [
+      {
+        "label": "poignée",
+        "g": 30
+      }
+    ],
+    "source": "CIQUAL 38417",
+    "keywords": ["tortilla chips doritos nachos"]
+  },
+  {
+    "id": "cq_18101",
+    "name": "Poudre chocolatée",
+    "kcal": 379,
+    "protein": 6.7,
+    "carbs": 75.6,
+    "fat": 3.3,
+    "category": "snacks",
+    "servings": [
+      {
+        "label": "c. à soupe",
+        "g": 10
+      }
+    ],
+    "source": "CIQUAL 18101",
+    "keywords": ["cacao nesquik petit-déjeuner"]
+  },
+  {
+    "id": "cq_18100",
+    "name": "Cacao non sucré",
+    "kcal": 387,
+    "protein": 22.4,
+    "carbs": 11.6,
+    "fat": 20.6,
+    "category": "snacks",
+    "servings": [
+      {
+        "label": "c. à soupe",
+        "g": 7
+      }
+    ],
+    "source": "CIQUAL 18100",
+    "keywords": ["van houten"]
+  },
+  {
+    "id": "cq_39524",
+    "name": "Sorbet",
+    "kcal": 122,
+    "protein": 0.4,
+    "carbs": 28.7,
+    "fat": 0.6,
+    "category": "desserts",
+    "servings": [
+      {
+        "label": "boule",
+        "g": 60
+      }
+    ],
+    "source": "CIQUAL 39524",
+    "keywords": ["glace"]
+  },
+  {
+    "id": "cq_39520",
+    "name": "Glace gourmande en bac",
+    "kcal": 231,
+    "protein": 3.3,
+    "carbs": 29.4,
+    "fat": 11.0,
+    "category": "desserts",
+    "servings": [
+      {
+        "label": "boule",
+        "g": 60
+      }
+    ],
+    "source": "CIQUAL 39520",
+    "keywords": ["crème glacée"]
+  },
+  {
+    "id": "cq_39209",
+    "name": "Crème caramel",
+    "kcal": 155,
+    "protein": 4.8,
+    "carbs": 21.0,
+    "fat": 5.7,
+    "category": "desserts",
+    "servings": [
+      {
+        "label": "pot",
+        "g": 100
+      }
+    ],
+    "source": "CIQUAL 39209",
+    "keywords": ["flan"]
+  },
+  {
+    "id": "cq_23585",
+    "name": "Gâteau au chocolat",
+    "kcal": 445,
+    "protein": 5.9,
+    "carbs": 51.0,
+    "fat": 24.0,
+    "category": "desserts",
+    "servings": [
+      {
+        "label": "part",
+        "g": 80
+      }
+    ],
+    "source": "CIQUAL 23585"
+  },
+  {
+    "id": "cq_23588",
+    "name": "Gâteau au yaourt",
+    "kcal": 409,
+    "protein": 5.9,
+    "carbs": 52.0,
+    "fat": 19.1,
+    "category": "desserts",
+    "servings": [
+      {
+        "label": "part",
+        "g": 80
+      }
+    ],
+    "source": "CIQUAL 23588",
+    "keywords": ["cake"]
+  },
+  {
+    "id": "cq_23081",
+    "name": "Quatre-quarts",
+    "kcal": 434,
+    "protein": 5.9,
+    "carbs": 48.2,
+    "fat": 23.9,
+    "category": "desserts",
+    "servings": [
+      {
+        "label": "tranche",
+        "g": 40
+      }
+    ],
+    "source": "CIQUAL 23081",
+    "keywords": ["gâteau"]
+  },
+  {
+    "id": "cq_23121",
+    "name": "Far breton",
+    "kcal": 229,
+    "protein": 5.1,
+    "carbs": 32.0,
+    "fat": 8.0,
+    "category": "desserts",
+    "servings": [
+      {
+        "label": "part",
+        "g": 120
+      }
+    ],
+    "source": "CIQUAL 23121"
+  },
+  {
+    "id": "cq_23467",
+    "name": "Chouquettes",
+    "kcal": 408,
+    "protein": 9.1,
+    "carbs": 40.6,
+    "fat": 22.9,
+    "category": "boulangerie",
+    "servings": [
+      {
+        "label": "chouquette",
+        "g": 10
+      }
+    ],
+    "source": "CIQUAL 23467"
+  },
+  {
+    "id": "cq_23802",
+    "name": "Gâteau basque",
+    "kcal": 340,
+    "protein": 3.8,
+    "carbs": 51.5,
+    "fat": 13.0,
+    "category": "desserts",
+    "servings": [
+      {
+        "label": "part",
+        "g": 100
+      }
+    ],
+    "source": "CIQUAL 23802"
+  },
+  {
+    "id": "cq_23491",
+    "name": "Tarte aux fraises",
+    "kcal": 318,
+    "protein": 3.2,
+    "carbs": 31.0,
+    "fat": 19.8,
+    "category": "desserts",
+    "servings": [
+      {
+        "label": "part",
+        "g": 120
+      }
+    ],
+    "source": "CIQUAL 23491"
+  },
+  {
+    "id": "cq_23494",
+    "name": "Tarte aux abricots",
+    "kcal": 285,
+    "protein": 3.2,
+    "carbs": 41.0,
+    "fat": 10.7,
+    "category": "desserts",
+    "servings": [
+      {
+        "label": "part",
+        "g": 120
+      }
+    ],
+    "source": "CIQUAL 23494"
+  },
+  {
+    "id": "cq_23021",
+    "name": "Baba au rhum",
+    "kcal": 243,
+    "protein": 2.2,
+    "carbs": 36.3,
+    "fat": 9.9,
+    "category": "desserts",
+    "servings": [
+      {
+        "label": "baba",
+        "g": 120
+      }
+    ],
+    "source": "CIQUAL 23021"
+  },
+  {
+    "id": "cq_20929",
+    "name": "Dessert au soja",
+    "kcal": 67,
+    "protein": 3.4,
+    "carbs": 8.2,
+    "fat": 1.8,
+    "category": "desserts",
+    "servings": [
+      {
+        "label": "pot",
+        "g": 100
+      }
+    ],
+    "source": "CIQUAL 20929",
+    "keywords": ["yaourt végétal"]
+  },
+  {
+    "id": "cq_2074",
+    "name": "Jus de pomme",
+    "kcal": 49,
+    "protein": 0.2,
+    "carbs": 11.4,
+    "fat": 0.1,
+    "category": "boissons",
+    "servings": [
+      {
+        "label": "verre",
+        "g": 200
+      }
+    ],
+    "source": "CIQUAL 2074"
+  },
+  {
+    "id": "cq_2053",
+    "name": "Jus de tomate",
+    "kcal": 22,
+    "protein": 0.9,
+    "carbs": 3.7,
+    "fat": 0.1,
+    "category": "boissons",
+    "servings": [
+      {
+        "label": "verre",
+        "g": 200
+      }
+    ],
+    "source": "CIQUAL 2053"
+  },
+  {
+    "id": "cq_2016",
+    "name": "Jus de raisin",
+    "kcal": 69,
+    "protein": 0.2,
+    "carbs": 16.3,
+    "fat": 0.1,
+    "category": "boissons",
+    "servings": [
+      {
+        "label": "verre",
+        "g": 200
+      }
+    ],
+    "source": "CIQUAL 2016"
+  },
+  {
+    "id": "cq_2073",
+    "name": "Jus d'ananas",
+    "kcal": 53,
+    "protein": 0.4,
+    "carbs": 12.1,
+    "fat": 0.1,
+    "category": "boissons",
+    "servings": [
+      {
+        "label": "verre",
+        "g": 200
+      }
+    ],
+    "source": "CIQUAL 2073"
+  },
+  {
+    "id": "cq_2035",
+    "name": "Jus multifruit",
+    "kcal": 46,
+    "protein": 0.2,
+    "carbs": 11.2,
+    "fat": 0.3,
+    "category": "boissons",
+    "servings": [
+      {
+        "label": "verre",
+        "g": 200
+      }
+    ],
+    "source": "CIQUAL 2035"
+  },
+  {
+    "id": "cq_2006",
+    "name": "Jus de carotte",
+    "kcal": 29,
+    "protein": 0.4,
+    "carbs": 6.5,
+    "fat": 0.1,
+    "category": "boissons",
+    "servings": [
+      {
+        "label": "verre",
+        "g": 200
+      }
+    ],
+    "source": "CIQUAL 2006"
+  },
+  {
+    "id": "cq_18011",
+    "name": "Eau de coco",
+    "kcal": 12,
+    "protein": 0.2,
+    "carbs": 3.3,
+    "fat": 0.3,
+    "category": "boissons",
+    "servings": [
+      {
+        "label": "verre",
+        "g": 200
+      }
+    ],
+    "source": "CIQUAL 18011"
+  },
+  {
+    "id": "cq_5000",
+    "name": "Bière brune",
+    "kcal": 40,
+    "protein": 0.4,
+    "carbs": 4.1,
+    "fat": 0.0,
+    "category": "boissons",
+    "servings": [
+      {
+        "label": "demi",
+        "g": 250
+      },
+      {
+        "label": "canette",
+        "g": 330
+      }
+    ],
+    "source": "CIQUAL 5000"
+  },
+  {
+    "id": "cq_5030",
+    "name": "Bière sans alcool",
+    "kcal": 29,
+    "protein": 0.2,
+    "carbs": 6.1,
+    "fat": 0.1,
+    "category": "boissons",
+    "servings": [
+      {
+        "label": "canette",
+        "g": 330
+      }
+    ],
+    "source": "CIQUAL 5030"
+  },
+  {
+    "id": "cq_5004",
+    "name": "Panaché",
+    "kcal": 39,
+    "protein": 0.0,
+    "carbs": 6.3,
+    "fat": 0.0,
+    "category": "boissons",
+    "servings": [
+      {
+        "label": "verre",
+        "g": 250
+      }
+    ],
+    "source": "CIQUAL 5004"
+  },
+  {
+    "id": "cq_1010",
+    "name": "Pastis dilué",
+    "kcal": 2,
+    "protein": 0.0,
+    "carbs": 0.5,
+    "fat": 0.0,
+    "category": "boissons",
+    "servings": [
+      {
+        "label": "verre",
+        "g": 120
+      }
+    ],
+    "source": "CIQUAL 1010",
+    "keywords": ["ricard"]
+  },
+  {
+    "id": "cq_1018",
+    "name": "Kir",
+    "kcal": 75,
+    "protein": 0.2,
+    "carbs": 3.3,
+    "fat": 0.0,
+    "category": "boissons",
+    "servings": [
+      {
+        "label": "verre",
+        "g": 120
+      }
+    ],
+    "source": "CIQUAL 1018"
+  },
+  {
+    "id": "cq_1017",
+    "name": "Sangria",
+    "kcal": 89,
+    "protein": 0.0,
+    "carbs": 11.0,
+    "fat": 0.1,
+    "category": "boissons",
+    "servings": [
+      {
+        "label": "verre",
+        "g": 150
+      }
+    ],
+    "source": "CIQUAL 1017"
+  },
+  {
+    "id": "cq_18041",
+    "name": "Lait de coco",
+    "kcal": 199,
+    "protein": 1.9,
+    "carbs": 4.3,
+    "fat": 19.2,
+    "category": "sauces",
+    "servings": [
+      {
+        "label": "c. à soupe",
+        "g": 15
+      },
+      {
+        "label": "brique",
+        "g": 200
+      }
+    ],
+    "source": "CIQUAL 18041",
+    "keywords": ["crème de coco"]
+  },
+  {
+    "id": "cq_11214",
+    "name": "Crème de soja",
+    "kcal": 152,
+    "protein": 3.2,
+    "carbs": 2.0,
+    "fat": 14.7,
+    "category": "sauces",
+    "servings": [
+      {
+        "label": "c. à soupe",
+        "g": 15
+      }
+    ],
+    "source": "CIQUAL 11214"
+  },
+  {
+    "id": "cq_11101",
+    "name": "Sauce béchamel",
+    "kcal": 105,
+    "protein": 2.6,
+    "carbs": 6.2,
+    "fat": 7.4,
+    "category": "sauces",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 60
+      }
+    ],
+    "source": "CIQUAL 11101"
+  },
+  {
+    "id": "cq_11100",
+    "name": "Sauce barbecue",
+    "kcal": 136,
+    "protein": 0.6,
+    "carbs": 30.3,
+    "fat": 0.6,
+    "category": "sauces",
+    "servings": [
+      {
+        "label": "c. à soupe",
+        "g": 17
+      }
+    ],
+    "source": "CIQUAL 11100"
+  },
+  {
+    "id": "cq_11132",
+    "name": "Sauce au curry",
+    "kcal": 77,
+    "protein": 1.0,
+    "carbs": 10.6,
+    "fat": 3.2,
+    "category": "sauces",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 60
+      }
+    ],
+    "source": "CIQUAL 11132"
+  },
+  {
+    "id": "cq_11210",
+    "name": "Pesto rosso",
+    "kcal": 305,
+    "protein": 4.8,
+    "carbs": 8.6,
+    "fat": 27.0,
+    "category": "sauces",
+    "servings": [
+      {
+        "label": "c. à soupe",
+        "g": 15
+      }
+    ],
+    "source": "CIQUAL 11210"
+  },
+  {
+    "id": "cq_11112",
+    "name": "Harissa",
+    "kcal": 76,
+    "protein": 2.7,
+    "carbs": 7.3,
+    "fat": 2.9,
+    "category": "sauces",
+    "servings": [
+      {
+        "label": "c. à café",
+        "g": 5
+      }
+    ],
+    "source": "CIQUAL 11112",
+    "keywords": ["piment"]
+  },
+  {
+    "id": "cq_19863",
+    "name": "Tzatziki",
+    "kcal": 138,
+    "protein": 6.2,
+    "carbs": 3.8,
+    "fat": 10.9,
+    "category": "sauces",
+    "servings": [
+      {
+        "label": "c. à soupe",
+        "g": 30
+      }
+    ],
+    "source": "CIQUAL 19863"
+  },
+  {
+    "id": "cq_11043",
+    "name": "Tapenade",
+    "kcal": 229,
+    "protein": 1.9,
+    "carbs": 3.3,
+    "fat": 21.9,
+    "category": "apero",
+    "servings": [
+      {
+        "label": "c. à soupe",
+        "g": 15
+      }
+    ],
+    "source": "CIQUAL 11043",
+    "keywords": ["olive"]
+  },
+  {
+    "id": "cq_8293",
+    "name": "Tarama",
+    "kcal": 518,
+    "protein": 6.1,
+    "carbs": 4.0,
+    "fat": 53.0,
+    "category": "apero",
+    "servings": [
+      {
+        "label": "c. à soupe",
+        "g": 20
+      }
+    ],
+    "source": "CIQUAL 8293"
+  },
+  {
+    "id": "cq_25624",
+    "name": "Caviar d'aubergine",
+    "kcal": 154,
+    "protein": 1.3,
+    "carbs": 4.4,
+    "fat": 13.8,
+    "category": "apero",
+    "servings": [
+      {
+        "label": "c. à soupe",
+        "g": 30
+      }
+    ],
+    "source": "CIQUAL 25624"
+  },
+  {
+    "id": "cq_25437",
+    "name": "Gougère",
+    "kcal": 399,
+    "protein": 16.2,
+    "carbs": 22.7,
+    "fat": 26.6,
+    "category": "apero",
+    "servings": [
+      {
+        "label": "gougère",
+        "g": 15
+      }
+    ],
+    "source": "CIQUAL 25437"
+  },
+  {
+    "id": "cq_7814",
+    "name": "Cake salé",
+    "kcal": 321,
+    "protein": 11.6,
+    "carbs": 25.6,
+    "fat": 18.4,
+    "category": "apero",
+    "servings": [
+      {
+        "label": "tranche",
+        "g": 50
+      }
+    ],
+    "source": "CIQUAL 7814"
+  },
+  {
+    "id": "cq_25967",
+    "name": "Gaspacho",
+    "kcal": 40,
+    "protein": 0.8,
+    "carbs": 3.2,
+    "fat": 2.3,
+    "category": "plats",
+    "servings": [
+      {
+        "label": "bol",
+        "g": 250
+      }
+    ],
+    "source": "CIQUAL 25967",
+    "keywords": ["soupe froide"]
+  },
+  {
+    "id": "cq_25945",
+    "name": "Soupe au potiron",
+    "kcal": 36,
+    "protein": 0.7,
+    "carbs": 4.5,
+    "fat": 1.5,
+    "category": "plats",
+    "servings": [
+      {
+        "label": "bol",
+        "g": 250
+      }
+    ],
+    "source": "CIQUAL 25945",
+    "keywords": ["velouté"]
+  },
+  {
+    "id": "cq_25914",
+    "name": "Soupe à la tomate",
+    "kcal": 36,
+    "protein": 0.8,
+    "carbs": 5.9,
+    "fat": 0.9,
+    "category": "plats",
+    "servings": [
+      {
+        "label": "bol",
+        "g": 250
+      }
+    ],
+    "source": "CIQUAL 25914",
+    "keywords": ["velouté"]
+  },
+  {
+    "id": "cq_25904",
+    "name": "Soupe de poisson",
+    "kcal": 50,
+    "protein": 4.1,
+    "carbs": 2.7,
+    "fat": 2.4,
+    "category": "plats",
+    "servings": [
+      {
+        "label": "bol",
+        "g": 250
+      }
+    ],
+    "source": "CIQUAL 25904"
+  },
+  {
+    "id": "cq_25410",
+    "name": "Galette béchamel, jambon, fromage",
+    "kcal": 179,
+    "protein": 9.8,
+    "carbs": 16.3,
+    "fat": 7.9,
+    "category": "plats",
+    "servings": [
+      {
+        "label": "galette",
+        "g": 125
+      }
+    ],
+    "source": "CIQUAL 25410",
+    "keywords": ["crêpe ficelle picarde"]
+  },
+  {
+    "id": "cq_25528",
+    "name": "Pissaladière",
+    "kcal": 265,
+    "protein": 4.8,
+    "carbs": 26.3,
+    "fat": 15.1,
+    "category": "plats",
+    "servings": [
+      {
+        "label": "part",
+        "g": 120
+      }
+    ],
+    "source": "CIQUAL 25528"
+  },
+  {
+    "id": "cq_8937",
+    "name": "Quenelle nature",
+    "kcal": 226,
+    "protein": 6.9,
+    "carbs": 14.7,
+    "fat": 15.1,
+    "category": "plats",
+    "servings": [
+      {
+        "label": "quenelle",
+        "g": 50
+      }
+    ],
+    "source": "CIQUAL 8937"
+  },
+  {
+    "id": "cq_25103",
+    "name": "Tomate farcie",
+    "kcal": 127,
+    "protein": 6.0,
+    "carbs": 3.0,
+    "fat": 9.7,
+    "category": "plats",
+    "servings": [
+      {
+        "label": "tomate farcie",
+        "g": 170
+      }
+    ],
+    "source": "CIQUAL 25103"
+  },
+  {
+    "id": "cq_25123",
+    "name": "Moussaka",
+    "kcal": 147,
+    "protein": 5.8,
+    "carbs": 5.2,
+    "fat": 10.8,
+    "category": "plats",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 300
+      }
+    ],
+    "source": "CIQUAL 25123"
+  },
+  {
+    "id": "cq_25125",
+    "name": "Paupiette de veau",
+    "kcal": 181,
+    "protein": 14.6,
+    "carbs": 4.7,
+    "fat": 11.3,
+    "category": "plats",
+    "servings": [
+      {
+        "label": "paupiette",
+        "g": 130
+      }
+    ],
+    "source": "CIQUAL 25125"
+  },
+  {
+    "id": "cq_25190",
+    "name": "Poulet basquaise",
+    "kcal": 107,
+    "protein": 9.3,
+    "carbs": 2.5,
+    "fat": 6.4,
+    "category": "plats",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 300
+      }
+    ],
+    "source": "CIQUAL 25190"
+  },
+  {
+    "id": "cq_25121",
+    "name": "Coq au vin",
+    "kcal": 133,
+    "protein": 13.0,
+    "carbs": 4.0,
+    "fat": 7.0,
+    "category": "plats",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 250
+      }
+    ],
+    "source": "CIQUAL 25121"
+  },
+  {
+    "id": "cq_26257",
+    "name": "Carottes râpées vinaigrette",
+    "kcal": 74,
+    "protein": 0.8,
+    "carbs": 5.7,
+    "fat": 4.8,
+    "category": "plats",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 100
+      }
+    ],
+    "source": "CIQUAL 26257",
+    "keywords": ["crudités"]
+  },
+  {
+    "id": "cq_25600",
+    "name": "Céleri rémoulade",
+    "kcal": 114,
+    "protein": 0.9,
+    "carbs": 3.1,
+    "fat": 10.2,
+    "category": "plats",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 100
+      }
+    ],
+    "source": "CIQUAL 25600"
+  },
+  {
+    "id": "cq_25609",
+    "name": "Salade piémontaise",
+    "kcal": 130,
+    "protein": 4.5,
+    "carbs": 8.9,
+    "fat": 8.3,
+    "category": "plats",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 150
+      }
+    ],
+    "source": "CIQUAL 25609",
+    "keywords": ["pomme de terre"]
+  },
+  {
+    "id": "cq_26259",
+    "name": "Coleslaw",
+    "kcal": 105,
+    "protein": 0.9,
+    "carbs": 5.8,
+    "fat": 8.1,
+    "category": "plats",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 100
+      }
+    ],
+    "source": "CIQUAL 26259",
+    "keywords": ["salade de chou"]
+  },
+  {
+    "id": "cq_26263",
+    "name": "Salade de riz au thon",
+    "kcal": 145,
+    "protein": 5.1,
+    "carbs": 16.8,
+    "fat": 6.0,
+    "category": "plats",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 250
+      }
+    ],
+    "source": "CIQUAL 26263"
+  },
+  {
+    "id": "cq_25154",
+    "name": "Brandade de morue",
+    "kcal": 117,
+    "protein": 6.4,
+    "carbs": 8.6,
+    "fat": 6.2,
+    "category": "plats",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 250
+      }
+    ],
+    "source": "CIQUAL 25154",
+    "keywords": ["gratin poisson purée"]
+  },
+  {
+    "id": "cq_25101",
+    "name": "Gratin de chou-fleur",
+    "kcal": 86,
+    "protein": 3.0,
+    "carbs": 3.3,
+    "fat": 6.5,
+    "category": "plats",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 200
+      }
+    ],
+    "source": "CIQUAL 25101"
+  },
+  {
+    "id": "cq_25073",
+    "name": "Endive au jambon",
+    "kcal": 109,
+    "protein": 7.4,
+    "carbs": 4.7,
+    "fat": 6.3,
+    "category": "plats",
+    "servings": [
+      {
+        "label": "endive au jambon",
+        "g": 200
+      }
+    ],
+    "source": "CIQUAL 25073",
+    "keywords": ["chicon gratin"]
+  },
+  {
+    "id": "cq_25131",
+    "name": "Lasagnes aux légumes",
+    "kcal": 120,
+    "protein": 4.4,
+    "carbs": 10.1,
+    "fat": 5.9,
+    "category": "plats",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 300
+      }
+    ],
+    "source": "CIQUAL 25131",
+    "keywords": ["cannelloni"]
+  },
+  {
+    "id": "cq_25150",
+    "name": "Couscous de légumes",
+    "kcal": 108,
+    "protein": 4.3,
+    "carbs": 16.4,
+    "fat": 2.2,
+    "category": "plats",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 300
+      }
+    ],
+    "source": "CIQUAL 25150"
+  },
+  {
+    "id": "cq_25208",
+    "name": "Galette de légumes",
+    "kcal": 105,
+    "protein": 3.3,
+    "carbs": 8.4,
+    "fat": 5.7,
+    "category": "plats",
+    "servings": [
+      {
+        "label": "galette",
+        "g": 80
+      }
+    ],
+    "source": "CIQUAL 25208",
+    "keywords": ["palet"]
+  },
+  {
+    "id": "cq_25227",
+    "name": "Nuggets végétaux",
+    "kcal": 251,
+    "protein": 15.5,
+    "carbs": 19.7,
+    "fat": 10.9,
+    "category": "plats",
+    "servings": [
+      {
+        "label": "nugget",
+        "g": 20
+      }
+    ],
+    "source": "CIQUAL 25227",
+    "keywords": ["soja blé végé"]
+  },
+  {
+    "id": "cq_25243",
+    "name": "Nouilles instantanées cuites",
+    "kcal": 164,
+    "protein": 3.8,
+    "carbs": 21.1,
+    "fat": 6.9,
+    "category": "plats",
+    "servings": [
+      {
+        "label": "bol",
+        "g": 350
+      }
+    ],
+    "source": "CIQUAL 25243",
+    "keywords": ["yum yum ramen nouilles chinoises"]
+  },
+  {
+    "id": "cq_4041",
+    "name": "Aligot",
+    "kcal": 195,
+    "protein": 8.1,
+    "carbs": 9.5,
+    "fat": 13.3,
+    "category": "plats",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 200
+      }
+    ],
+    "source": "CIQUAL 4041",
+    "keywords": ["purée fromage"]
   }
 ]

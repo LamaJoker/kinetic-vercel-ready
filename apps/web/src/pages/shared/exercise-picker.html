@@ -1,0 +1,98 @@
+<!-- Choix d'un exercice (components/exercise-picker.ts), inclus dans un x-data="exercisePicker" -->
+<input
+  type="search"
+  name="exerciseQuery"
+  class="k-field"
+  placeholder="Nom, muscle ou matériel…"
+  aria-label="Chercher un exercice à ajouter"
+  autocomplete="off"
+  enterkeyhint="search"
+  x-model="query"
+  @input="typed()"
+  @focus="openList()"
+/>
+<div x-show="open && !creating" x-cloak class="mt-3">
+  <div class="k-seg k-seg-scroll" x-chip-scroll role="group" aria-label="Muscle">
+    <template x-for="g in groups" :key="g.key">
+      <button
+        type="button"
+        class="k-seg-item min-h-[44px]"
+        :aria-pressed="isGroup(g.key)"
+        @click="setGroup(g.key)"
+        x-text="g.label"
+      ></button>
+    </template>
+  </div>
+  <div class="-mx-1 mt-2 max-h-80 overflow-y-auto px-1" data-testid="exercise-results">
+    <template x-for="ex in rows" :key="ex.id">
+      <button
+        type="button"
+        class="flex w-full items-center justify-between gap-3 rounded-xl px-2 py-2.5 text-left active:bg-kinetic-raised"
+        :data-exercise="ex.id"
+        data-k-menu
+        @k-menu="menu($event.detail, ex.id)"
+        @click="pick(ex.id)"
+      >
+        <span class="min-w-0">
+          <span class="block text-white" x-text="ex.name"></span>
+          <span class="block text-xs text-gray-500" x-text="ex.meta"></span>
+        </span>
+        <span class="text-xl leading-none text-kinetic-neon" aria-hidden="true">+</span>
+      </button>
+    </template>
+    <button type="button" class="k-link min-h-[44px]" x-show="hasMore" @click="more()">
+      Voir plus
+    </button>
+  </div>
+  <p x-show="noMatch" class="py-2 text-sm text-gray-500" role="status">Aucun exercice trouvé.</p>
+  <div class="mt-2 flex items-center justify-between gap-3">
+    <button
+      type="button"
+      class="k-link min-h-[44px] min-w-0 truncate text-left"
+      x-show="canCreate"
+      @click="startCreate()"
+      x-text="createLabel"
+    ></button>
+    <button
+      type="button"
+      class="k-link ml-auto min-h-[44px] text-gray-400"
+      x-show="!keepOpen"
+      @click="close()"
+    >
+      Fermer
+    </button>
+  </div>
+</div>
+<div x-show="creating" x-cloak class="mt-4" data-testid="exercise-create">
+  <p class="k-label">Muscle principal</p>
+  <div class="flex flex-wrap gap-2" role="group" aria-label="Muscle principal">
+    <template x-for="m in muscles" :key="m.key">
+      <button
+        type="button"
+        class="h-11 rounded-full bg-kinetic-elevated px-4 text-sm font-medium text-gray-300 transition active:scale-95 aria-pressed:bg-kinetic-neon aria-pressed:font-semibold aria-pressed:text-kinetic-on-accent"
+        :aria-pressed="isMuscle(m.key)"
+        @click="setMuscle(m.key)"
+        x-text="m.label"
+      ></button>
+    </template>
+  </div>
+  <p class="k-label mt-4">Matériel</p>
+  <div class="flex flex-wrap gap-2" role="group" aria-label="Matériel">
+    <template x-for="q in equipments" :key="q.key">
+      <button
+        type="button"
+        class="h-11 rounded-full bg-kinetic-elevated px-4 text-sm font-medium text-gray-300 transition active:scale-95 aria-pressed:bg-kinetic-neon aria-pressed:font-semibold aria-pressed:text-kinetic-on-accent"
+        :aria-pressed="isEquipment(q.key)"
+        @click="setEquipment(q.key)"
+        x-text="q.label"
+      ></button>
+    </template>
+  </div>
+  <p x-show="error" class="mt-3 text-sm text-kinetic-coral" role="alert" x-text="error"></p>
+  <div class="mt-4 flex gap-2">
+    <button type="button" class="k-btn-2 flex-1" @click="cancelCreate()">Retour</button>
+    <button type="button" class="k-btn flex-1" :disabled="saving" @click="create()">
+      Créer et ajouter
+    </button>
+  </div>
+</div>

@@ -4,7 +4,8 @@
     "name": "Back Squat",
     "muscles": ["quads", "glutes"],
     "equipment": "barbell",
-    "incrementKg": 2.5
+    "incrementKg": 2.5,
+    "aliases": ["back squat arrière"]
   },
   {
     "id": "fsq",
@@ -39,21 +40,24 @@
     "name": "Bench Press",
     "muscles": ["chest", "triceps"],
     "equipment": "barbell",
-    "incrementKg": 2.5
+    "incrementKg": 2.5,
+    "aliases": ["dc bench"]
   },
   {
     "id": "ibp",
     "name": "Incline Bench Press",
     "muscles": ["chest", "triceps"],
     "equipment": "barbell",
-    "incrementKg": 2.5
+    "incrementKg": 2.5,
+    "aliases": ["di bench"]
   },
   {
     "id": "declinebp",
     "name": "Decline Bench Press",
     "muscles": ["chest", "triceps"],
     "equipment": "barbell",
-    "incrementKg": 2.5
+    "incrementKg": 2.5,
+    "aliases": ["dd"]
   },
   {
     "id": "floor_press",
@@ -67,7 +71,8 @@
     "name": "Close Grip Bench Press",
     "muscles": ["triceps", "chest"],
     "equipment": "barbell",
-    "incrementKg": 2.5
+    "incrementKg": 2.5,
+    "aliases": ["dc"]
   },
   {
     "id": "jm_press",
@@ -81,28 +86,32 @@
     "name": "Skull Crushers",
     "muscles": ["triceps"],
     "equipment": "barbell",
-    "incrementKg": 2.5
+    "incrementKg": 2.5,
+    "aliases": ["skullcrusher"]
   },
   {
     "id": "dl",
     "name": "Deadlift",
     "muscles": ["posterior", "back"],
     "equipment": "barbell",
-    "incrementKg": 5
+    "incrementKg": 5,
+    "aliases": ["sdt"]
   },
   {
     "id": "rdl",
     "name": "Romanian Deadlift",
     "muscles": ["hamstrings", "glutes"],
     "equipment": "barbell",
-    "incrementKg": 2.5
+    "incrementKg": 2.5,
+    "aliases": ["sdt"]
   },
   {
     "id": "sumo",
     "name": "Sumo Deadlift",
     "muscles": ["hamstrings", "glutes"],
     "equipment": "barbell",
-    "incrementKg": 5
+    "incrementKg": 5,
+    "aliases": ["sdt"]
   },
   {
     "id": "rack_pull",
@@ -123,7 +132,8 @@
     "name": "Overhead Press",
     "muscles": ["shoulders", "triceps"],
     "equipment": "barbell",
-    "incrementKg": 2.5
+    "incrementKg": 2.5,
+    "aliases": ["dm militaire épaules"]
   },
   {
     "id": "pushpress",
@@ -172,22 +182,24 @@
     "name": "Hip Thrust",
     "muscles": ["glutes"],
     "equipment": "barbell",
-    "incrementKg": 5
+    "incrementKg": 5,
+    "aliases": ["fessiers relevé de bassin"]
   },
-
   {
     "id": "dbbp",
     "name": "Dumbbell Bench Press",
     "muscles": ["chest", "triceps"],
     "equipment": "dumbbell",
-    "incrementKg": 2
+    "incrementKg": 2,
+    "aliases": ["dc"]
   },
   {
     "id": "dbibp",
     "name": "Incline Dumbbell Press",
     "muscles": ["chest", "triceps"],
     "equipment": "dumbbell",
-    "incrementKg": 2
+    "incrementKg": 2,
+    "aliases": ["di"]
   },
   {
     "id": "db_fly",
@@ -201,7 +213,8 @@
     "name": "Dumbbell Overhead Press",
     "muscles": ["shoulders", "triceps"],
     "equipment": "dumbbell",
-    "incrementKg": 2
+    "incrementKg": 2,
+    "aliases": ["dm militaire"]
   },
   {
     "id": "arnold",
@@ -215,14 +228,16 @@
     "name": "Lateral Raise",
     "muscles": ["shoulders"],
     "equipment": "dumbbell",
-    "incrementKg": 1
+    "incrementKg": 1,
+    "aliases": ["épaules"]
   },
   {
     "id": "rearraise",
     "name": "Rear Delt Fly",
     "muscles": ["rear_delts"],
     "equipment": "dumbbell",
-    "incrementKg": 1
+    "incrementKg": 1,
+    "aliases": ["arrière d'épaule reverse fly"]
   },
   {
     "id": "frontraise",
@@ -243,14 +258,16 @@
     "name": "Dumbbell Curl",
     "muscles": ["biceps"],
     "equipment": "dumbbell",
-    "incrementKg": 1
+    "incrementKg": 1,
+    "aliases": ["biceps"]
   },
   {
     "id": "hammercurl",
     "name": "Hammer Curl",
     "muscles": ["biceps", "brachialis"],
     "equipment": "dumbbell",
-    "incrementKg": 1
+    "incrementKg": 1,
+    "aliases": ["marteau"]
   },
   {
     "id": "inclinecurl",
@@ -299,14 +316,16 @@
     "name": "Dumbbell Shrug",
     "muscles": ["traps"],
     "equipment": "dumbbell",
-    "incrementKg": 2
+    "incrementKg": 2,
+    "aliases": ["haussements d'épaules trapèzes"]
   },
   {
     "id": "sarow",
     "name": "Single Arm Row",
     "muscles": ["back"],
     "equipment": "dumbbell",
-    "incrementKg": 2
+    "incrementKg": 2,
+    "aliases": ["bûcheron"]
   },
   {
     "id": "pullover",
@@ -320,7 +339,8 @@
     "name": "Walking Lunges",
     "muscles": ["quads", "glutes"],
     "equipment": "dumbbell",
-    "incrementKg": 2
+    "incrementKg": 2,
+    "aliases": ["fentes marchantes"]
   },
   {
     "id": "rev_lunge",
@@ -334,7 +354,8 @@
     "name": "Bulgarian Split Squat",
     "muscles": ["quads", "glutes"],
     "equipment": "dumbbell",
-    "incrementKg": 2
+    "incrementKg": 2,
+    "aliases": ["fentes bulgares"]
   },
   {
     "id": "gobsquat",
@@ -355,14 +376,16 @@
     "name": "Single Leg RDL",
     "muscles": ["hamstrings", "glutes"],
     "equipment": "dumbbell",
-    "incrementKg": 2
+    "incrementKg": 2,
+    "aliases": ["sdt"]
   },
   {
     "id": "farmerswalk",
     "name": "Farmer's Walk",
     "muscles": ["full_body", "grip"],
     "equipment": "dumbbell",
-    "incrementKg": 2
+    "incrementKg": 2,
+    "aliases": ["farmer walk"]
   },
   {
     "id": "db_snatch",
@@ -371,20 +394,21 @@
     "equipment": "dumbbell",
     "incrementKg": 2
   },
-
   {
     "id": "lat",
     "name": "Lat Pulldown",
     "muscles": ["back"],
     "equipment": "cable",
-    "incrementKg": 2.5
+    "incrementKg": 2.5,
+    "aliases": ["tirage poitrine poulie haute"]
   },
   {
     "id": "cableRow",
     "name": "Seated Cable Row",
     "muscles": ["back"],
     "equipment": "cable",
-    "incrementKg": 2.5
+    "incrementKg": 2.5,
+    "aliases": ["tirage poulie basse rowing"]
   },
   {
     "id": "strpulldown",
@@ -398,7 +422,8 @@
     "name": "Face Pull",
     "muscles": ["rear_delts", "upper_back"],
     "equipment": "cable",
-    "incrementKg": 2.5
+    "incrementKg": 2.5,
+    "aliases": ["arrière d'épaule"]
   },
   {
     "id": "upright",
@@ -426,35 +451,40 @@
     "name": "Triceps Pushdown",
     "muscles": ["triceps"],
     "equipment": "cable",
-    "incrementKg": 2.5
+    "incrementKg": 2.5,
+    "aliases": ["pushdown"]
   },
   {
     "id": "fly",
     "name": "Cable Fly",
     "muscles": ["chest"],
     "equipment": "cable",
-    "incrementKg": 2.5
+    "incrementKg": 2.5,
+    "aliases": ["vis-à-vis crossover"]
   },
   {
     "id": "lowfly",
     "name": "Low Cable Fly",
     "muscles": ["chest"],
     "equipment": "cable",
-    "incrementKg": 2.5
+    "incrementKg": 2.5,
+    "aliases": ["vis-à-vis crossover"]
   },
   {
     "id": "highfly",
     "name": "High Cable Fly",
     "muscles": ["chest"],
     "equipment": "cable",
-    "incrementKg": 2.5
+    "incrementKg": 2.5,
+    "aliases": ["vis-à-vis crossover"]
   },
   {
     "id": "crunch",
     "name": "Cable Crunch",
     "muscles": ["core"],
     "equipment": "cable",
-    "incrementKg": 2.5
+    "incrementKg": 2.5,
+    "aliases": ["abdos"]
   },
   {
     "id": "woodchop",
@@ -491,13 +521,13 @@
     "equipment": "cable",
     "incrementKg": 2.5
   },
-
   {
     "id": "legpress",
     "name": "Leg Press",
     "muscles": ["quads", "glutes"],
     "equipment": "machine",
-    "incrementKg": 5
+    "incrementKg": 5,
+    "aliases": ["presse jambes"]
   },
   {
     "id": "hacksquat",
@@ -511,42 +541,48 @@
     "name": "Leg Curl",
     "muscles": ["hamstrings"],
     "equipment": "machine",
-    "incrementKg": 2.5
+    "incrementKg": 2.5,
+    "aliases": ["ischios"]
   },
   {
     "id": "legext",
     "name": "Leg Extension",
     "muscles": ["quads"],
     "equipment": "machine",
-    "incrementKg": 2.5
+    "incrementKg": 2.5,
+    "aliases": ["quadriceps"]
   },
   {
     "id": "calfraise",
     "name": "Calf Raise",
     "muscles": ["calves"],
     "equipment": "machine",
-    "incrementKg": 2.5
+    "incrementKg": 2.5,
+    "aliases": ["extension mollets"]
   },
   {
     "id": "seatedcalf",
     "name": "Seated Calf Raise",
     "muscles": ["calves"],
     "equipment": "machine",
-    "incrementKg": 2.5
+    "incrementKg": 2.5,
+    "aliases": ["extension mollets"]
   },
   {
     "id": "abductor",
     "name": "Hip Abductor",
     "muscles": ["abductors", "glutes"],
     "equipment": "machine",
-    "incrementKg": 2.5
+    "incrementKg": 2.5,
+    "aliases": ["fessiers"]
   },
   {
     "id": "adductor",
     "name": "Hip Adductor",
     "muscles": ["adductors"],
     "equipment": "machine",
-    "incrementKg": 2.5
+    "incrementKg": 2.5,
+    "aliases": ["cuisses intérieur"]
   },
   {
     "id": "glute_kick",
@@ -560,42 +596,48 @@
     "name": "Back Extension",
     "muscles": ["lower_back", "glutes"],
     "equipment": "machine",
-    "incrementKg": 2.5
+    "incrementKg": 2.5,
+    "aliases": ["lombaires banc à lombaires"]
   },
   {
     "id": "hyper_ext",
     "name": "45° Hyperextension",
     "muscles": ["lower_back", "glutes"],
     "equipment": "machine",
-    "incrementKg": 2.5
+    "incrementKg": 2.5,
+    "aliases": ["lombaires banc à lombaires"]
   },
   {
     "id": "chest_mach",
     "name": "Machine Chest Press",
     "muscles": ["chest", "triceps"],
     "equipment": "machine",
-    "incrementKg": 2.5
+    "incrementKg": 2.5,
+    "aliases": ["convergente presse pectoraux"]
   },
   {
     "id": "pecdeck",
     "name": "Pec Deck",
     "muscles": ["chest"],
     "equipment": "machine",
-    "incrementKg": 2.5
+    "incrementKg": 2.5,
+    "aliases": ["butterfly"]
   },
   {
     "id": "chestRow",
     "name": "Chest Supported Row",
     "muscles": ["back"],
     "equipment": "machine",
-    "incrementKg": 2.5
+    "incrementKg": 2.5,
+    "aliases": ["seal row convergente"]
   },
   {
     "id": "machohp",
     "name": "Machine Shoulder Press",
     "muscles": ["shoulders"],
     "equipment": "machine",
-    "incrementKg": 2.5
+    "incrementKg": 2.5,
+    "aliases": ["dm militaire", "convergente"]
   },
   {
     "id": "ghd",
@@ -609,50 +651,56 @@
     "name": "Nordic Hamstring Curl",
     "muscles": ["hamstrings"],
     "equipment": "machine",
-    "incrementKg": 2.5
+    "incrementKg": 2.5,
+    "aliases": ["nordic curl"]
   },
   {
     "id": "preachercurl",
     "name": "Preacher Curl",
     "muscles": ["biceps"],
     "equipment": "machine",
-    "incrementKg": 1
+    "incrementKg": 1,
+    "aliases": ["larry scott pupitre"]
   },
   {
     "id": "bike",
     "name": "Stationary Bike",
     "muscles": ["conditioning"],
     "equipment": "machine",
-    "incrementKg": 1
+    "incrementKg": 1,
+    "aliases": ["vélo appartement spinning", "cardio"]
   },
   {
     "id": "rower",
     "name": "Row Erg",
     "muscles": ["conditioning"],
     "equipment": "machine",
-    "incrementKg": 1
+    "incrementKg": 1,
+    "aliases": ["rameur aviron", "cardio"]
   },
   {
     "id": "treadmill",
     "name": "Treadmill",
     "muscles": ["conditioning"],
     "equipment": "machine",
-    "incrementKg": 1
+    "incrementKg": 1,
+    "aliases": ["course marche tapis", "cardio"]
   },
   {
     "id": "elliptical",
     "name": "Elliptical",
     "muscles": ["conditioning"],
     "equipment": "machine",
-    "incrementKg": 1
+    "incrementKg": 1,
+    "aliases": ["cardio"]
   },
-
   {
     "id": "pullup",
     "name": "Pull-up",
     "muscles": ["back", "biceps"],
     "equipment": "bodyweight",
-    "incrementKg": 2.5
+    "incrementKg": 2.5,
+    "aliases": ["pronation traction"]
   },
   {
     "id": "ctb",
@@ -687,7 +735,8 @@
     "name": "Dip",
     "muscles": ["chest", "triceps"],
     "equipment": "bodyweight",
-    "incrementKg": 2.5
+    "incrementKg": 2.5,
+    "aliases": ["barres parallèles"]
   },
   {
     "id": "ring_dip",
@@ -701,7 +750,8 @@
     "name": "Push-up",
     "muscles": ["chest", "triceps"],
     "equipment": "bodyweight",
-    "incrementKg": 2.5
+    "incrementKg": 2.5,
+    "aliases": ["push up"]
   },
   {
     "id": "hspu",
@@ -750,28 +800,32 @@
     "name": "Jump Rope",
     "muscles": ["conditioning"],
     "equipment": "bodyweight",
-    "incrementKg": 1
+    "incrementKg": 1,
+    "aliases": ["saut à la corde"]
   },
   {
     "id": "plank",
     "name": "Plank",
     "muscles": ["core"],
     "equipment": "bodyweight",
-    "incrementKg": 2.5
+    "incrementKg": 2.5,
+    "aliases": ["planche", "abdos"]
   },
   {
     "id": "sideplan",
     "name": "Side Plank",
     "muscles": ["core"],
     "equipment": "bodyweight",
-    "incrementKg": 2.5
+    "incrementKg": 2.5,
+    "aliases": ["obliques"]
   },
   {
     "id": "hangingLeg",
     "name": "Hanging Leg Raise",
     "muscles": ["core"],
     "equipment": "bodyweight",
-    "incrementKg": 2.5
+    "incrementKg": 2.5,
+    "aliases": ["abdos"]
   },
   {
     "id": "ttb",
@@ -792,7 +846,8 @@
     "name": "Ab Wheel",
     "muscles": ["core"],
     "equipment": "bodyweight",
-    "incrementKg": 2.5
+    "incrementKg": 2.5,
+    "aliases": ["ab wheel roulette", "abdos"]
   },
   {
     "id": "deadbug",
@@ -806,7 +861,8 @@
     "name": "Russian Twist",
     "muscles": ["core"],
     "equipment": "bodyweight",
-    "incrementKg": 2.5
+    "incrementKg": 2.5,
+    "aliases": ["abdos obliques"]
   },
   {
     "id": "l_sit",
@@ -815,13 +871,13 @@
     "equipment": "bodyweight",
     "incrementKg": 2.5
   },
-
   {
     "id": "trap_dl",
     "name": "Trap Bar Deadlift",
     "muscles": ["posterior", "quads"],
     "equipment": "other",
-    "incrementKg": 5
+    "incrementKg": 5,
+    "aliases": ["sdt"]
   },
   {
     "id": "landmine_p",
@@ -877,7 +933,8 @@
     "name": "Medicine Ball Slam",
     "muscles": ["full_body", "conditioning"],
     "equipment": "other",
-    "incrementKg": 2
+    "incrementKg": 2,
+    "aliases": ["médecine ball"]
   },
   {
     "id": "tire_flip",
@@ -927,5 +984,897 @@
     "muscles": ["legs", "conditioning"],
     "equipment": "other",
     "incrementKg": 5
+  },
+  {
+    "id": "smith_sq",
+    "name": "Squat à la Smith machine",
+    "muscles": ["quads", "glutes"],
+    "equipment": "machine",
+    "incrementKg": 5,
+    "aliases": ["barre guidée cadre guidé"]
+  },
+  {
+    "id": "smith_bp",
+    "name": "Développé couché à la Smith machine",
+    "muscles": ["chest", "triceps"],
+    "equipment": "machine",
+    "incrementKg": 2.5,
+    "aliases": ["barre guidée cadre guidé bench", "dc"]
+  },
+  {
+    "id": "smith_ibp",
+    "name": "Développé incliné à la Smith machine",
+    "muscles": ["chest", "shoulders"],
+    "equipment": "machine",
+    "incrementKg": 2.5,
+    "aliases": ["barre guidée cadre guidé", "di"]
+  },
+  {
+    "id": "smith_ohp",
+    "name": "Développé épaules à la Smith machine",
+    "muscles": ["shoulders", "triceps"],
+    "equipment": "machine",
+    "incrementKg": 2.5,
+    "aliases": ["barre guidée militaire", "dm militaire", "dm"]
+  },
+  {
+    "id": "beltsq",
+    "name": "Belt squat",
+    "muscles": ["quads", "glutes"],
+    "equipment": "machine",
+    "incrementKg": 5,
+    "aliases": ["squat ceinture"]
+  },
+  {
+    "id": "pendulum",
+    "name": "Pendulum squat",
+    "muscles": ["quads", "glutes"],
+    "equipment": "machine",
+    "incrementKg": 5,
+    "aliases": ["squat pendulaire"]
+  },
+  {
+    "id": "legpress_h",
+    "name": "Presse horizontale",
+    "muscles": ["quads", "glutes"],
+    "equipment": "machine",
+    "incrementKg": 5,
+    "aliases": ["presse assise jambes leg press"]
+  },
+  {
+    "id": "legpress_1",
+    "name": "Presse à cuisses une jambe",
+    "muscles": ["quads", "glutes"],
+    "equipment": "machine",
+    "incrementKg": 5,
+    "aliases": ["unilatérale leg press"]
+  },
+  {
+    "id": "sissy",
+    "name": "Sissy squat",
+    "muscles": ["quads"],
+    "equipment": "bodyweight",
+    "incrementKg": 2.5
+  },
+  {
+    "id": "wallsit",
+    "name": "Chaise contre le mur",
+    "muscles": ["quads"],
+    "equipment": "bodyweight",
+    "incrementKg": 2.5,
+    "measure": "time",
+    "aliases": ["isométrique wall sit"]
+  },
+  {
+    "id": "db_sq",
+    "name": "Squat avec haltères",
+    "muscles": ["quads", "glutes"],
+    "equipment": "dumbbell",
+    "incrementKg": 2
+  },
+  {
+    "id": "front_lunge",
+    "name": "Fentes avant",
+    "muscles": ["quads", "glutes"],
+    "equipment": "dumbbell",
+    "incrementKg": 2,
+    "aliases": ["lunge"]
+  },
+  {
+    "id": "side_lunge",
+    "name": "Fentes latérales",
+    "muscles": ["quads", "adductors", "glutes"],
+    "equipment": "dumbbell",
+    "incrementKg": 2,
+    "aliases": ["cossack"]
+  },
+  {
+    "id": "bb_lunge",
+    "name": "Fentes à la barre",
+    "muscles": ["quads", "glutes"],
+    "equipment": "barbell",
+    "incrementKg": 2.5,
+    "aliases": ["lunge"]
+  },
+  {
+    "id": "smith_lunge",
+    "name": "Fentes à la Smith machine",
+    "muscles": ["quads", "glutes"],
+    "equipment": "machine",
+    "incrementKg": 2.5,
+    "aliases": ["cadre guidé bulgare"]
+  },
+  {
+    "id": "legcurl_seat",
+    "name": "Leg curl assis",
+    "muscles": ["hamstrings"],
+    "equipment": "machine",
+    "incrementKg": 2.5,
+    "aliases": ["ischios"]
+  },
+  {
+    "id": "legcurl_lie",
+    "name": "Leg curl allongé",
+    "muscles": ["hamstrings"],
+    "equipment": "machine",
+    "incrementKg": 2.5,
+    "aliases": ["ischios couché"]
+  },
+  {
+    "id": "legcurl_stand",
+    "name": "Leg curl debout",
+    "muscles": ["hamstrings"],
+    "equipment": "machine",
+    "incrementKg": 2.5,
+    "aliases": ["ischios unilatéral"]
+  },
+  {
+    "id": "db_rdl",
+    "name": "Soulevé de terre roumain haltères",
+    "muscles": ["hamstrings", "glutes"],
+    "equipment": "dumbbell",
+    "incrementKg": 2,
+    "aliases": ["rdl sdt jambes tendues"]
+  },
+  {
+    "id": "sldl",
+    "name": "Soulevé de terre jambes tendues",
+    "muscles": ["hamstrings", "glutes", "lower_back"],
+    "equipment": "barbell",
+    "incrementKg": 2.5,
+    "aliases": ["sdt stiff leg"]
+  },
+  {
+    "id": "def_dl",
+    "name": "Soulevé de terre en déficit",
+    "muscles": ["posterior", "back"],
+    "equipment": "barbell",
+    "incrementKg": 2.5,
+    "aliases": ["sdt deficit deadlift"]
+  },
+  {
+    "id": "hipthrust_m",
+    "name": "Hip thrust machine",
+    "muscles": ["glutes", "hamstrings"],
+    "equipment": "machine",
+    "incrementKg": 5,
+    "aliases": ["fessiers relevé de bassin"]
+  },
+  {
+    "id": "hipthrust_db",
+    "name": "Hip thrust haltère",
+    "muscles": ["glutes", "hamstrings"],
+    "equipment": "dumbbell",
+    "incrementKg": 2,
+    "aliases": ["fessiers relevé de bassin"]
+  },
+  {
+    "id": "glute_bridge",
+    "name": "Pont fessier",
+    "muscles": ["glutes", "hamstrings"],
+    "equipment": "bodyweight",
+    "incrementKg": 2.5,
+    "aliases": ["relevé de bassin glute bridge"]
+  },
+  {
+    "id": "hip_abd_cable",
+    "name": "Abduction de hanche à la poulie",
+    "muscles": ["glutes"],
+    "equipment": "cable",
+    "incrementKg": 2.5,
+    "aliases": ["fessiers moyen"]
+  },
+  {
+    "id": "calf_press",
+    "name": "Mollets à la presse",
+    "muscles": ["calves"],
+    "equipment": "machine",
+    "incrementKg": 5,
+    "aliases": ["extension calf"]
+  },
+  {
+    "id": "calf_smith",
+    "name": "Mollets debout à la Smith machine",
+    "muscles": ["calves"],
+    "equipment": "machine",
+    "incrementKg": 5,
+    "aliases": ["cadre guidé calf"]
+  },
+  {
+    "id": "calf_db",
+    "name": "Mollets debout haltère",
+    "muscles": ["calves"],
+    "equipment": "dumbbell",
+    "incrementKg": 2,
+    "aliases": ["extension calf"]
+  },
+  {
+    "id": "tibialis",
+    "name": "Relevés de pointes (tibial)",
+    "muscles": ["calves"],
+    "equipment": "bodyweight",
+    "incrementKg": 2.5,
+    "aliases": ["tibialis raise jambier"]
+  },
+  {
+    "id": "ibp_mach",
+    "name": "Développé incliné machine",
+    "muscles": ["chest", "shoulders"],
+    "equipment": "machine",
+    "incrementKg": 2.5,
+    "aliases": ["convergente pectoraux", "di"]
+  },
+  {
+    "id": "dbp_mach",
+    "name": "Développé décliné machine",
+    "muscles": ["chest", "triceps"],
+    "equipment": "machine",
+    "incrementKg": 2.5,
+    "aliases": ["convergente pectoraux", "dd"]
+  },
+  {
+    "id": "db_dbp",
+    "name": "Développé décliné haltères",
+    "muscles": ["chest", "triceps"],
+    "equipment": "dumbbell",
+    "incrementKg": 2,
+    "aliases": ["dd"]
+  },
+  {
+    "id": "idb_fly",
+    "name": "Écarté incliné haltères",
+    "muscles": ["chest"],
+    "equipment": "dumbbell",
+    "incrementKg": 1,
+    "aliases": ["fly"]
+  },
+  {
+    "id": "dip_mach",
+    "name": "Dips à la machine",
+    "muscles": ["triceps", "chest"],
+    "equipment": "machine",
+    "incrementKg": 2.5,
+    "aliases": ["assis"]
+  },
+  {
+    "id": "dip_assist",
+    "name": "Dips assistés",
+    "muscles": ["chest", "triceps"],
+    "equipment": "machine",
+    "incrementKg": 2.5,
+    "aliases": ["machine assistance élastique"]
+  },
+  {
+    "id": "dip_bench",
+    "name": "Dips entre deux bancs",
+    "muscles": ["triceps"],
+    "equipment": "bodyweight",
+    "incrementKg": 2.5,
+    "aliases": ["banc"]
+  },
+  {
+    "id": "pushup_dia",
+    "name": "Pompes serrées (diamant)",
+    "muscles": ["triceps", "chest"],
+    "equipment": "bodyweight",
+    "incrementKg": 2.5,
+    "aliases": ["push up"]
+  },
+  {
+    "id": "pushup_inc",
+    "name": "Pompes inclinées",
+    "muscles": ["chest", "triceps"],
+    "equipment": "bodyweight",
+    "incrementKg": 2.5,
+    "aliases": ["push up mains surélevées"]
+  },
+  {
+    "id": "pushup_dec",
+    "name": "Pompes déclinées",
+    "muscles": ["chest", "shoulders"],
+    "equipment": "bodyweight",
+    "incrementKg": 2.5,
+    "aliases": ["push up pieds surélevés"]
+  },
+  {
+    "id": "pushup_wide",
+    "name": "Pompes larges",
+    "muscles": ["chest"],
+    "equipment": "bodyweight",
+    "incrementKg": 2.5,
+    "aliases": ["push up"]
+  },
+  {
+    "id": "lat_close",
+    "name": "Tirage vertical prise serrée",
+    "muscles": ["back", "biceps"],
+    "equipment": "cable",
+    "incrementKg": 2.5,
+    "aliases": ["lat pulldown triangle"]
+  },
+  {
+    "id": "lat_neutral",
+    "name": "Tirage vertical prise neutre",
+    "muscles": ["back", "biceps"],
+    "equipment": "cable",
+    "incrementKg": 2.5,
+    "aliases": ["lat pulldown"]
+  },
+  {
+    "id": "lat_sup",
+    "name": "Tirage vertical prise supination",
+    "muscles": ["back", "biceps"],
+    "equipment": "cable",
+    "incrementKg": 2.5,
+    "aliases": ["lat pulldown inversée"]
+  },
+  {
+    "id": "lat_mach",
+    "name": "Tirage vertical machine",
+    "muscles": ["back", "biceps"],
+    "equipment": "machine",
+    "incrementKg": 2.5,
+    "aliases": ["convergente hammer"]
+  },
+  {
+    "id": "chinup",
+    "name": "Tractions supination",
+    "muscles": ["back", "biceps"],
+    "equipment": "bodyweight",
+    "incrementKg": 2.5,
+    "aliases": ["chin up"]
+  },
+  {
+    "id": "pullup_neutral",
+    "name": "Tractions prise neutre",
+    "muscles": ["back", "biceps"],
+    "equipment": "bodyweight",
+    "incrementKg": 2.5,
+    "aliases": ["pull up"]
+  },
+  {
+    "id": "pullup_assist",
+    "name": "Tractions assistées",
+    "muscles": ["back", "biceps"],
+    "equipment": "machine",
+    "incrementKg": 2.5,
+    "aliases": ["machine assistance élastique pull up"]
+  },
+  {
+    "id": "row_mach",
+    "name": "Rowing machine",
+    "muscles": ["back", "biceps"],
+    "equipment": "machine",
+    "incrementKg": 2.5,
+    "aliases": ["tirage horizontal convergente hammer"]
+  },
+  {
+    "id": "row_db",
+    "name": "Rowing haltères buste penché",
+    "muscles": ["back", "biceps"],
+    "equipment": "dumbbell",
+    "incrementKg": 2
+  },
+  {
+    "id": "row_inc",
+    "name": "Rowing haltères sur banc incliné",
+    "muscles": ["back", "rear_delts"],
+    "equipment": "dumbbell",
+    "incrementKg": 2,
+    "aliases": ["seal row poitrine appuyée"]
+  },
+  {
+    "id": "row_yates",
+    "name": "Rowing Yates (supination)",
+    "muscles": ["back", "biceps"],
+    "equipment": "barbell",
+    "incrementKg": 2.5,
+    "aliases": ["barre"]
+  },
+  {
+    "id": "row_smith",
+    "name": "Rowing à la Smith machine",
+    "muscles": ["back", "biceps"],
+    "equipment": "machine",
+    "incrementKg": 2.5,
+    "aliases": ["cadre guidé"]
+  },
+  {
+    "id": "row_cable_1",
+    "name": "Tirage horizontal un bras à la poulie",
+    "muscles": ["back", "biceps"],
+    "equipment": "cable",
+    "incrementKg": 2.5,
+    "aliases": ["unilatéral"]
+  },
+  {
+    "id": "pullover_mach",
+    "name": "Pull-over machine",
+    "muscles": ["back"],
+    "equipment": "machine",
+    "incrementKg": 2.5
+  },
+  {
+    "id": "shrug_bb",
+    "name": "Shrug barre",
+    "muscles": ["traps"],
+    "equipment": "barbell",
+    "incrementKg": 2.5,
+    "aliases": ["haussements d'épaules trapèzes"]
+  },
+  {
+    "id": "shrug_mach",
+    "name": "Shrug machine",
+    "muscles": ["traps"],
+    "equipment": "machine",
+    "incrementKg": 5,
+    "aliases": ["haussements d'épaules trapèzes"]
+  },
+  {
+    "id": "latraise_m",
+    "name": "Élévations latérales machine",
+    "muscles": ["shoulders"],
+    "equipment": "machine",
+    "incrementKg": 2.5
+  },
+  {
+    "id": "latraise_cab1",
+    "name": "Élévation latérale un bras à la poulie",
+    "muscles": ["shoulders"],
+    "equipment": "cable",
+    "incrementKg": 1.25,
+    "aliases": ["unilatérale"]
+  },
+  {
+    "id": "frontraise_c",
+    "name": "Élévations frontales à la poulie",
+    "muscles": ["shoulders"],
+    "equipment": "cable",
+    "incrementKg": 1.25
+  },
+  {
+    "id": "frontraise_d",
+    "name": "Élévations frontales au disque",
+    "muscles": ["shoulders"],
+    "equipment": "other",
+    "incrementKg": 2.5
+  },
+  {
+    "id": "uprow_bb",
+    "name": "Tirage menton barre",
+    "muscles": ["shoulders", "traps"],
+    "equipment": "barbell",
+    "incrementKg": 2.5,
+    "aliases": ["rowing menton"]
+  },
+  {
+    "id": "db_ohp_1",
+    "name": "Développé épaules un bras",
+    "muscles": ["shoulders", "triceps"],
+    "equipment": "dumbbell",
+    "incrementKg": 1,
+    "aliases": ["haltère unilatéral militaire", "dm militaire"]
+  },
+  {
+    "id": "ohp_seat",
+    "name": "Développé militaire assis",
+    "muscles": ["shoulders", "triceps"],
+    "equipment": "barbell",
+    "incrementKg": 2.5,
+    "aliases": ["barre épaules", "dm", "dm"]
+  },
+  {
+    "id": "rear_mach",
+    "name": "Pec deck inversé (arrière d'épaule)",
+    "muscles": ["rear_delts"],
+    "equipment": "machine",
+    "incrementKg": 2.5,
+    "aliases": ["reverse fly butterfly oiseau machine"]
+  },
+  {
+    "id": "rear_cable",
+    "name": "Oiseau à la poulie",
+    "muscles": ["rear_delts"],
+    "equipment": "cable",
+    "incrementKg": 1.25,
+    "aliases": ["reverse fly arrière d'épaule"]
+  },
+  {
+    "id": "curl_bb",
+    "name": "Curl barre",
+    "muscles": ["biceps"],
+    "equipment": "barbell",
+    "incrementKg": 2.5,
+    "aliases": ["droite"]
+  },
+  {
+    "id": "curl_ez",
+    "name": "Curl barre EZ",
+    "muscles": ["biceps"],
+    "equipment": "barbell",
+    "incrementKg": 2.5,
+    "aliases": ["coudée"]
+  },
+  {
+    "id": "curl_ez_pre",
+    "name": "Curl pupitre barre EZ",
+    "muscles": ["biceps"],
+    "equipment": "barbell",
+    "incrementKg": 2.5,
+    "aliases": ["larry scott preacher"]
+  },
+  {
+    "id": "curl_db_pre",
+    "name": "Curl pupitre haltère",
+    "muscles": ["biceps"],
+    "equipment": "dumbbell",
+    "incrementKg": 1,
+    "aliases": ["larry scott preacher"]
+  },
+  {
+    "id": "curl_spider",
+    "name": "Curl araignée",
+    "muscles": ["biceps"],
+    "equipment": "dumbbell",
+    "incrementKg": 1,
+    "aliases": ["spider curl"]
+  },
+  {
+    "id": "curl_bayes",
+    "name": "Curl dos à la poulie",
+    "muscles": ["biceps"],
+    "equipment": "cable",
+    "incrementKg": 1.25,
+    "aliases": ["bayesian"]
+  },
+  {
+    "id": "curl_rope",
+    "name": "Curl marteau à la corde",
+    "muscles": ["biceps", "forearms"],
+    "equipment": "cable",
+    "incrementKg": 2.5,
+    "aliases": ["hammer poulie"]
+  },
+  {
+    "id": "curl_mach",
+    "name": "Curl machine",
+    "muscles": ["biceps"],
+    "equipment": "machine",
+    "incrementKg": 2.5
+  },
+  {
+    "id": "curl_alt",
+    "name": "Curl haltères en rotation",
+    "muscles": ["biceps"],
+    "equipment": "dumbbell",
+    "incrementKg": 1,
+    "aliases": ["alterné supination"]
+  },
+  {
+    "id": "curl_wrist",
+    "name": "Flexion des poignets",
+    "muscles": ["forearms"],
+    "equipment": "barbell",
+    "incrementKg": 2.5,
+    "aliases": ["avant-bras wrist curl"]
+  },
+  {
+    "id": "ext_wrist",
+    "name": "Extension des poignets",
+    "muscles": ["forearms"],
+    "equipment": "barbell",
+    "incrementKg": 2.5,
+    "aliases": ["avant-bras"]
+  },
+  {
+    "id": "curl_rev_bb",
+    "name": "Curl inversé barre",
+    "muscles": ["forearms", "biceps"],
+    "equipment": "barbell",
+    "incrementKg": 2.5,
+    "aliases": ["pronation avant-bras"]
+  },
+  {
+    "id": "tri_rope",
+    "name": "Extension triceps à la corde",
+    "muscles": ["triceps"],
+    "equipment": "cable",
+    "incrementKg": 2.5,
+    "aliases": ["poulie pushdown"]
+  },
+  {
+    "id": "tri_bar",
+    "name": "Extension triceps poulie, barre droite",
+    "muscles": ["triceps"],
+    "equipment": "cable",
+    "incrementKg": 2.5,
+    "aliases": ["pushdown"]
+  },
+  {
+    "id": "tri_oh_cable",
+    "name": "Extension triceps au-dessus de la tête, poulie",
+    "muscles": ["triceps"],
+    "equipment": "cable",
+    "incrementKg": 2.5,
+    "aliases": ["nuque corde overhead"]
+  },
+  {
+    "id": "tri_1",
+    "name": "Extension triceps un bras à la poulie",
+    "muscles": ["triceps"],
+    "equipment": "cable",
+    "incrementKg": 1.25,
+    "aliases": ["unilatérale"]
+  },
+  {
+    "id": "tri_mach",
+    "name": "Extension triceps machine",
+    "muscles": ["triceps"],
+    "equipment": "machine",
+    "incrementKg": 2.5
+  },
+  {
+    "id": "skull_ez",
+    "name": "Barre au front EZ",
+    "muscles": ["triceps"],
+    "equipment": "barbell",
+    "incrementKg": 2.5,
+    "aliases": ["skullcrusher"]
+  },
+  {
+    "id": "skull_db",
+    "name": "Haltères au front",
+    "muscles": ["triceps"],
+    "equipment": "dumbbell",
+    "incrementKg": 1,
+    "aliases": ["skullcrusher extension couché"]
+  },
+  {
+    "id": "crunch_bw",
+    "name": "Crunch",
+    "muscles": ["core"],
+    "equipment": "bodyweight",
+    "incrementKg": 2.5,
+    "aliases": ["abdos sol"]
+  },
+  {
+    "id": "crunch_mach",
+    "name": "Crunch machine",
+    "muscles": ["core"],
+    "equipment": "machine",
+    "incrementKg": 2.5,
+    "aliases": ["abdos"]
+  },
+  {
+    "id": "crunch_rev",
+    "name": "Crunch inversé",
+    "muscles": ["core"],
+    "equipment": "bodyweight",
+    "incrementKg": 2.5,
+    "aliases": ["abdos relevé de bassin"]
+  },
+  {
+    "id": "crunch_dec",
+    "name": "Crunch sur banc décliné",
+    "muscles": ["core"],
+    "equipment": "bodyweight",
+    "incrementKg": 2.5,
+    "aliases": ["abdos sit up"]
+  },
+  {
+    "id": "crunch_bike",
+    "name": "Crunch bicyclette",
+    "muscles": ["core"],
+    "equipment": "bodyweight",
+    "incrementKg": 2.5,
+    "aliases": ["vélo abdos bicycle"]
+  },
+  {
+    "id": "situp",
+    "name": "Sit-up",
+    "muscles": ["core"],
+    "equipment": "bodyweight",
+    "incrementKg": 2.5,
+    "aliases": ["relevés de buste abdos"]
+  },
+  {
+    "id": "legraise",
+    "name": "Relevés de jambes au sol",
+    "muscles": ["core"],
+    "equipment": "bodyweight",
+    "incrementKg": 2.5,
+    "aliases": ["abdos"]
+  },
+  {
+    "id": "kneeraise",
+    "name": "Relevés de genoux, appui avant-bras",
+    "muscles": ["core"],
+    "equipment": "bodyweight",
+    "incrementKg": 2.5,
+    "aliases": ["abdos chaise romaine"]
+  },
+  {
+    "id": "hollow",
+    "name": "Gainage creux (hollow hold)",
+    "muscles": ["core"],
+    "equipment": "bodyweight",
+    "incrementKg": 2.5,
+    "measure": "time",
+    "aliases": ["abdos"]
+  },
+  {
+    "id": "mountain",
+    "name": "Mountain climbers",
+    "muscles": ["core", "conditioning"],
+    "equipment": "bodyweight",
+    "incrementKg": 2.5,
+    "aliases": ["grimpeur gainage"]
+  },
+  {
+    "id": "twist_mach",
+    "name": "Rotation du buste machine",
+    "muscles": ["core"],
+    "equipment": "machine",
+    "incrementKg": 2.5,
+    "aliases": ["obliques"]
+  },
+  {
+    "id": "side_bend",
+    "name": "Flexion latérale haltère",
+    "muscles": ["core"],
+    "equipment": "dumbbell",
+    "incrementKg": 2,
+    "aliases": ["obliques"]
+  },
+  {
+    "id": "superman",
+    "name": "Superman",
+    "muscles": ["lower_back", "glutes"],
+    "equipment": "bodyweight",
+    "incrementKg": 2.5,
+    "aliases": ["lombaires"]
+  },
+  {
+    "id": "birddog",
+    "name": "Bird dog",
+    "muscles": ["core", "lower_back"],
+    "equipment": "bodyweight",
+    "incrementKg": 2.5,
+    "aliases": ["gainage quatre pattes"]
+  },
+  {
+    "id": "walk",
+    "name": "Marche",
+    "muscles": ["conditioning"],
+    "equipment": "bodyweight",
+    "incrementKg": 2.5,
+    "measure": "distance",
+    "aliases": ["cardio marche rapide randonnée"]
+  },
+  {
+    "id": "run_out",
+    "name": "Course à pied",
+    "muscles": ["conditioning"],
+    "equipment": "bodyweight",
+    "incrementKg": 2.5,
+    "measure": "distance",
+    "aliases": ["cardio running footing jogging"]
+  },
+  {
+    "id": "bike_out",
+    "name": "Vélo en extérieur",
+    "muscles": ["conditioning"],
+    "equipment": "other",
+    "incrementKg": 2.5,
+    "measure": "distance",
+    "aliases": ["cardio cyclisme route vtt"]
+  },
+  {
+    "id": "swim",
+    "name": "Natation",
+    "muscles": ["conditioning"],
+    "equipment": "bodyweight",
+    "incrementKg": 2.5,
+    "measure": "distance",
+    "aliases": ["cardio nage piscine crawl"]
+  },
+  {
+    "id": "stairs",
+    "name": "Montée d'escaliers (stepper)",
+    "muscles": ["conditioning", "glutes"],
+    "equipment": "machine",
+    "incrementKg": 2.5,
+    "measure": "time",
+    "aliases": ["cardio escalier stairmaster"]
+  },
+  {
+    "id": "jacks",
+    "name": "Jumping jacks",
+    "muscles": ["conditioning"],
+    "equipment": "bodyweight",
+    "incrementKg": 2.5,
+    "aliases": ["cardio"]
+  },
+  {
+    "id": "highknees",
+    "name": "Montées de genoux",
+    "muscles": ["conditioning"],
+    "equipment": "bodyweight",
+    "incrementKg": 2.5,
+    "aliases": ["cardio"]
+  },
+  {
+    "id": "kettle_sq",
+    "name": "Squat goblet kettlebell",
+    "muscles": ["quads", "glutes"],
+    "equipment": "other",
+    "incrementKg": 4
+  },
+  {
+    "id": "kettle_dl",
+    "name": "Soulevé de terre kettlebell",
+    "muscles": ["posterior", "glutes"],
+    "equipment": "other",
+    "incrementKg": 4,
+    "aliases": ["sdt"]
+  },
+  {
+    "id": "kettle_row",
+    "name": "Rowing kettlebell",
+    "muscles": ["back", "biceps"],
+    "equipment": "other",
+    "incrementKg": 4
+  },
+  {
+    "id": "thruster_bb",
+    "name": "Thruster barre",
+    "muscles": ["full_body", "quads", "shoulders"],
+    "equipment": "barbell",
+    "incrementKg": 2.5,
+    "aliases": ["crossfit"]
+  },
+  {
+    "id": "clean_jerk",
+    "name": "Épaulé-jeté",
+    "muscles": ["full_body"],
+    "equipment": "barbell",
+    "incrementKg": 2.5,
+    "aliases": ["haltérophilie clean and jerk"]
+  },
+  {
+    "id": "wallball",
+    "name": "Wall ball",
+    "muscles": ["full_body", "quads"],
+    "equipment": "other",
+    "incrementKg": 1,
+    "aliases": ["médecine ball crossfit"]
+  },
+  {
+    "id": "band_pull",
+    "name": "Écarté élastique (pull apart)",
+    "muscles": ["rear_delts"],
+    "equipment": "other",
+    "incrementKg": 1,
+    "aliases": ["bande arrière d'épaule"]
   }
 ]

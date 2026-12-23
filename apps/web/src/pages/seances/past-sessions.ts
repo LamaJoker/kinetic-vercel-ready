@@ -46,6 +46,7 @@ import { notify } from '../../lib/notify';
 import { rawOf } from '../../lib/reactive-raw';
 import { saveSession } from '../../lib/training/storage';
 import { plain } from '../../lib/plain';
+import type { ExercisePick } from '../../components/exercise-picker';
 
 export interface PastSessionsSlice {
   _scopeSession(this: SeancesPage, scope: 'current' | 'history'): WorkoutSession | null;
@@ -95,6 +96,8 @@ export interface PastSessionsSlice {
   pastMaxDate(this: SeancesPage): string;
   pastMaxDateTime(this: SeancesPage): string;
   createPastSession(this: SeancesPage): void;
+  editingExerciseIds(this: SeancesPage): string[];
+  addPastPicked(this: SeancesPage, pick: ExercisePick): void;
   addPastExercise(this: SeancesPage): void;
   exerciseNameOf(this: SeancesPage, id: string): string;
   setE1rm(this: SeancesPage, weightKg: number, reps: number): number;
@@ -530,6 +533,16 @@ export function pastSessionsSlice(): PastSessionsSlice {
           .getElementById(`history-${draft.id}`)
           ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
+    },
+
+    editingExerciseIds(): string[] {
+      return this.editingSession?.entries.map((e) => e.exerciseId) ?? [];
+    },
+
+    addPastPicked({ exercise, created }: ExercisePick): void {
+      if (created) this.exercises = [...this.exercises, exercise];
+      this.pastExerciseId = exercise.id;
+      this.addPastExercise();
     },
 
     /** Ajoute un exercice au brouillon avec une première série à corriger. */

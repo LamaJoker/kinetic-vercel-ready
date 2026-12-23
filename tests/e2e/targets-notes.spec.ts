@@ -15,6 +15,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { clickDemoAndWaitForReload, isIgnorablePageError } from './support/demo';
+import { pickExercise } from './support/pick-exercise';
 
 const BASE = 'http://localhost:3000';
 const EX = 'Développé couché';
@@ -306,11 +307,7 @@ test.describe('Objectifs de séance', () => {
   }) => {
     const errors = await openDemo(page);
     await page.getByRole('button', { name: /Séance libre/ }).click();
-    await page.getByLabel('Ajouter un exercice').selectOption({ label: 'Relevé turc' });
-    const add = page
-      .getByRole('button', { name: 'Ajouter', exact: true })
-      .filter({ visible: true });
-    if (await add.isVisible()) await add.click();
+    await pickExercise(page, 'relevé turc', 'tgu');
     const button = page.getByRole('button', { name: 'Objectif de Relevé turc' });
     await button.click();
     const sheet = page.getByRole('dialog', { name: /^Objectif de / });

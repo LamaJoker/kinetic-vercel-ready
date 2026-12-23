@@ -1,6 +1,6 @@
 import { defineConfig, transformWithEsbuild, type Plugin } from 'vite';
 import { basename, dirname, resolve } from 'path';
-import { readFileSync, readdirSync, writeFileSync } from 'fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'fs';
 import { joinPages, pageFile } from './page-groups';
 import { compactHtml, includedFiles, readPageHtml } from './page-includes';
 import { pageCspPlugin } from './csp';
@@ -19,6 +19,15 @@ export function injectSwTokens(src: string, version: string, exerciseNames: stri
   return src.replace(/__SW_BUILD__/g, version).replace(/__SW_EXERCISES__/g, names);
 }
 
+/** Catalogues (aliments, exercices) : lisibles dans le dépôt, sans espaces dans l'app. */
+function compactJsonData(outDir: string): void {
+  for (const name of ['foods.fr.json', 'exercises.v1.json']) {
+    const file = resolve(outDir, name);
+    if (existsSync(file))
+      writeFileSync(file, JSON.stringify(JSON.parse(readFileSync(file, 'utf8'))));
+  }
+}
+
 /**
  * Injects a build-time cache-busting version into dist/sw.js.
  * public/sw.js is copied verbatim by Vite (not run through Rollup) so we
@@ -35,6 +44,7 @@ function injectSwVersion(): Plugin {
       outDir = resolve(config.root, config.build.outDir);
     },
     async closeBundle() {
+      compactJsonData(outDir);
       const swOut = resolve(outDir, 'sw.js');
       try {
         const src = readFileSync(swOut, 'utf8');
@@ -424,6 +434,7 @@ export const LAZY_CORE_MODULES = [
   'domain/health-import.domain', // Apple Santé via Raccourcis (iPhone, import par lien)
   // coach transversal : constats croisés, synthèse, adaptation de séance (Séances, accueil, Récupération)
   'domain/coach.domain',
+  'domain/text-search.domain', // recherche d'un exercice ou d'un aliment (Séances, modèles, Nutrition)
   // règles de fusion de la synchro (premier conflit, réconciliation : lib/sync-merge.ts)
   'sync/domain-merge',
   'sync/merge-strategies',
@@ -433,6 +444,8 @@ export const LAZY_CORE_MODULES = [
  * (module → module hôte) : pas de lot de plus à nommer dans le JS de démarrage.
  */
 export const LAZY_CORE_COMPANIONS: Record<string, string> = {
+  // choix d'un exercice : filtres par muscle, création rapide — avec la recherche
+  'domain/exercise-search.domain': 'domain/text-search.domain',
   // visite de première utilisation (accueil) — avec les nouveautés, même page, à la demande
   'domain/first-run-tour.domain': 'domain/release-notes.domain',
   // évolution d'un modèle (Séances › Historique) — avec les séances passées, même page
@@ -506,6 +519,12 @@ export const CONTENT_CORE_CHUNKS: Record<string, string> = {
   'domain/mobility-library.domain': 'data-mobility',
   'domain/glossary.domain': 'data-glossary', // termes du glossaire et des bulles ⓘ
   'domain/exercise-cues.domain': 'data-exercise-cues', // consignes d'exécution (Séances)
+};
+
+/** Même règle pour les listes de l'app web : noms français et schémas des exercices. */
+export const CONTENT_WEB_CHUNKS: Record<string, string> = {
+  'apps/web/src/lib/training/exercise-names-fr': 'data-exercise-names',
+  'apps/web/src/lib/exercise-drawings': 'data-exercise-drawings',
 };
 
 /** Modules de lib/ importés au démarrage ET par un lot à la demande (voir manualChunks). */
@@ -694,6 +713,8 @@ export default defineConfig({
           // et des lots à la demande (export, sauvegarde) : rangés avec le démarrage.
           // Sinon Rollup les met dans le lot à la demande, alors chargé au démarrage.
           if (STARTUP_SHARED_LIBS.some((m) => id.includes(m))) return 'lib-training';
+          const text = Object.keys(CONTENT_WEB_CHUNKS).find((m) => id.includes(m));
+          if (text) return CONTENT_WEB_CHUNKS[text]!;
           if (id.includes('apps/web/src/lib/training/')) {
             const lazy = LAZY_TRAINING_MODULES.find((m) => id.includes(m));
             return lazy ? `lib-training-${lazy.split('/').pop()!}` : 'lib-training';

@@ -20,7 +20,6 @@ import {
   normalizeCustomExercise,
   orderMuscles,
   splitMuscles,
-  searchExercises,
   upsertById,
   validateCustomExercise,
   validateTemplateDraft,
@@ -52,7 +51,8 @@ import {
   saveCustomExercises,
   saveTemplates,
 } from '../lib/training/storage';
-import type { Exercise, WorkoutTemplate } from '../lib/training/types';
+import type { Exercise, WorkoutSession, WorkoutTemplate } from '../lib/training/types';
+import type { ExercisePick } from '../components/exercise-picker';
 import { canChooseSides, switchSides } from '../lib/training/one-side';
 import { plain } from '../lib/plain';
 import { notify } from '../lib/notify';
@@ -90,11 +90,12 @@ export function templateEditor() {
     name: '',
     lines: [] as TemplateLine[],
     error: '',
-    query: '',
     picking: false,
     exercises: [] as Exercise[],
     customs: [] as Exercise[],
     templates: [] as WorkoutTemplate[],
+    /** Pour proposer d'abord les exercices déjà faits. */
+    sessions: [] as WorkoutSession[],
     usedIds: [] as string[],
     form: blankForm(),
     formError: '',
@@ -103,15 +104,18 @@ export function templateEditor() {
     equipmentOptions: EQUIPMENT_OPTIONS,
     incrementOptions: [0.5, 1, 1.25, 2, 2.5, 5],
     measureOptions: MEASURE_OPTIONS,
+    _measureChosen: false,
 
     async init(): Promise<void> {
       try {
         const deps = await getDeps();
-        const [exercises, customs, templates] = await Promise.all([
+        const [exercises, customs, templates, sessions] = await Promise.all([
           loadExercises(deps.storage),
           loadCustomExercises(deps.storage),
           loadTemplates(deps.storage),
+          loadSessions(deps.storage),
         ]);
+        this.sessions = sessions;
         this.exercises = exercises;
         this.customs = customs;
         this.templates = templates;
@@ -197,23 +201,26 @@ export function templateEditor() {
     },
 
     // ─── Modèle ─────────────────────────────────────────────────
-    get results(): Exercise[] {
-      return searchExercises(
-        this.exercises,
-        this.query,
-        this.lines.map((l) => l.exerciseId),
-      );
+    /** Sélecteur absent de la page tant qu'il ne sert pas (Mes exercices, liste repliée). */
+    get pickerShown(): boolean {
+      return this.picking && this.view === 'template';
     },
-    get canCreateFromQuery(): boolean {
-      const q = cleanLabel(this.query).toLowerCase();
-      return q.length > 1 && !this.exercises.some((e) => e.name.toLowerCase() === q);
+    get lineIds(): string[] {
+      return this.lines.map((l) => l.exerciseId);
+    },
+    /** Exercice choisi, ou créé à l'instant, dans le sélecteur (components/exercise-picker). */
+    addPicked({ exercise, created }: ExercisePick): void {
+      if (created) {
+        this.exercises = [...this.exercises, exercise];
+        this.customs = [...this.customs, exercise];
+      }
+      this.addLine(exercise.id);
     },
     togglePicker(): void {
       this.picking = !this.picking;
     },
     addLine(id: string): void {
       this.lines = addTemplateLine(this.lines, id);
-      this.query = '';
       this.error = '';
     },
     /** Appui long sur un exercice du choix (lib/context-menu.ts). */
@@ -361,14 +368,19 @@ export function templateEditor() {
       const measure = m === 'reps' ? '' : (MEASURE_OPTIONS.find((o) => o.key === m)?.label ?? '');
       return [muscles, eq, measure, ex.hidden ? 'masqué' : ''].filter(Boolean).join(' · ');
     },
+    /** Formulaire complet : muscles secondaires, mesure, incrément. */
     newExercise(): void {
+      this._measureChosen = false;
       this.backView = this.view;
-      const name = this.view === 'template' ? cleanLabel(this.query) : '';
-      // Mesure proposée d'après le nom (« Gainage » → durée), modifiable.
-      this.form = { ...blankForm(), name, measure: exerciseMeasure({ id: '', name }) };
+      this.form = blankForm();
       this.formError = '';
       this.muscleError = '';
       this.view = 'exercise';
+    },
+    /** Nouvel exercice : la mesure suit le nom tapé (« Gainage » → temps), sauf choix fait. */
+    nameTyped(): void {
+      if (this.form.id || this._measureChosen) return;
+      this.form.measure = exerciseMeasure({ id: '', name: this.form.name });
     },
     editExercise(id: string): void {
       const ex = this.customs.find((c) => c.id === id);
@@ -445,6 +457,7 @@ export function templateEditor() {
       return this.form.measure === key;
     },
     setMeasure(key: ExerciseMeasure): void {
+      this._measureChosen = true;
       this.form.measure = key;
     },
     isIncrement(kg: number): boolean {

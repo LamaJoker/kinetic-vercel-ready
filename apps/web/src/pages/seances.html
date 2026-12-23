@@ -361,44 +361,14 @@
       <!-- @include seances/exercises.html -->
 
       <!-- Ajouter un exercice -->
-      <div class="k-card">
-        <label for="f-seances-add" class="k-card-title mb-3 block">Ajouter un exercice</label>
-        <div class="flex gap-2">
-          <div
-            x-show="hasIllustration(selectedExerciseId)"
-            class="k-ill k-ill-thumb"
-            aria-hidden="true"
-            x-svg="illustrationSvg(selectedExerciseId)"
-          ></div>
-          <select id="f-seances-add" x-model="selectedExerciseId" class="k-field flex-1">
-            <option value="">Choisir un exercice…</option>
-            <template x-for="group in exercisesByGroup" :key="group.category">
-              <optgroup :label="group.category">
-                <template x-for="ex in group.exercises" :key="ex.id">
-                  <option :value="ex.id" x-text="ex.name"></option>
-                </template>
-              </optgroup>
-            </template>
-          </select>
-          <button
-            type="button"
-            @click="addExerciseToSession()"
-            :disabled="!selectedExerciseId"
-            class="k-pill h-11"
-          >
-            <svg
-              class="h-4 w-4"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.4"
-              stroke-linecap="round"
-              aria-hidden="true"
-            >
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-            Ajouter
-          </button>
+      <div class="k-card" id="f-seances-add">
+        <h2 class="k-card-title mb-3">Ajouter un exercice</h2>
+        <div
+          x-data="exercisePicker"
+          x-effect="sync(exercises, sessions, currentExerciseIds())"
+          @exercise-picked="addPicked($event.detail)"
+        >
+          <!-- @include shared/exercise-picker.html -->
         </div>
       </div>
 

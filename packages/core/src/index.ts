@@ -90,6 +90,8 @@ export * from './domain/exercise-catalog.domain.js';
 export * from './domain/auto-backup.domain.js';
 export * from './domain/workout-sets.domain.js';
 export * from './domain/template-editor.domain.js';
+export * from './domain/text-search.domain.js';
+export * from './domain/exercise-search.domain.js';
 export * from './domain/session-edit.domain.js';
 export * from './domain/past-session.domain.js';
 export * from './domain/superset.domain.js';

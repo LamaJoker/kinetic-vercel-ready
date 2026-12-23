@@ -15,12 +15,25 @@ const catalog = JSON.parse(
 ) as Array<{ id: string; name: string }>;
 
 describe('noms d exercices en français', () => {
-  it('couvre tout le catalogue et le seed, avec le nom anglais exact', () => {
-    for (const ex of [...catalog, ...DEFAULT_EXERCISES]) {
-      const entry = EXERCISE_NAMES_FR[ex.id];
-      expect(entry, ex.id).toBeDefined();
-      expect(entry![0], ex.id).toBe(ex.name);
-    }
+  // Les exercices d'origine gardent leur nom anglais dans le fichier (téléphones déjà
+  // installés) ; ceux ajoutés depuis la v3 y sont écrits directement en français.
+  it('chaque nom anglais du catalogue et du seed a sa traduction, sous son nom exact', () => {
+    const byId = new Map([...DEFAULT_EXERCISES, ...catalog].map((e) => [e.id, e.name]));
+    for (const [id, [english]] of Object.entries(EXERCISE_NAMES_FR))
+      expect(byId.get(id), id).toBe(english);
+    for (const ex of DEFAULT_EXERCISES) expect(EXERCISE_NAMES_FR[ex.id], ex.id).toBeDefined();
+  });
+
+  it('aucun nom affiché n’est resté en anglais, aucun doublon', () => {
+    const shown = catalog.map((e) => exerciseDisplayName(e.id, e.name));
+    const english =
+      /\b(press|row|squats|raise|fly|pulldown|extension machine|bench|lying|seated)\b/i;
+    expect(
+      shown.filter((n) =>
+        english.test(n.replace(/leg press|jm press|push press|pallof press/i, '')),
+      ),
+    ).toEqual([]);
+    expect(new Set(shown.map((n) => n.toLowerCase())).size).toBe(shown.length);
   });
 
   it('traduit un nom d origine, jamais un nom personnalisé', () => {

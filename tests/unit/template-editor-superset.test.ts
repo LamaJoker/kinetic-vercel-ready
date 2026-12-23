@@ -40,10 +40,12 @@ describe('nouvel exercice : mesure', () => {
   it('proposée d’après le nom, modifiable', () => {
     const t = templateEditor();
     t.view = 'template';
-    t.query = 'Gainage lesté';
     t.newExercise();
+    t.form.name = 'Gainage lesté';
+    t.nameTyped();
     expect(t.form.measure).toBe('time');
     t.setMeasure('distance');
+    t.nameTyped(); // le choix fait n'est plus changé par le nom
     expect(t.isMeasure('distance')).toBe(true);
     expect(
       t.customMeta({

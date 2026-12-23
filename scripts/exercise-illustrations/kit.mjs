@@ -92,10 +92,12 @@ export function rawJoints(pose) {
   };
 }
 
+/** Vrai pour tous les traits : écrit une fois sur la racine, hérité (fichiers plus légers). */
+const TRAITS = 'fill="none" stroke-linecap="round" stroke-linejoin="round"';
 export const line = (a, b, w, cls) =>
-  `<path class="${cls}" d="M${r2(a[0])} ${r2(a[1])}L${r2(b[0])} ${r2(b[1])}" stroke="${COLORS[cls]}" stroke-width="${w}" stroke-linecap="round" fill="none"/>`;
+  `<path class="${cls}" d="M${r2(a[0])} ${r2(a[1])}L${r2(b[0])} ${r2(b[1])}" stroke="${COLORS[cls]}" stroke-width="${w}"/>`;
 export const poly = (pts, w, cls) =>
-  `<path class="${cls}" d="M${pts.map((p) => `${r2(p[0])} ${r2(p[1])}`).join('L')}" stroke="${COLORS[cls]}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
+  `<path class="${cls}" d="M${pts.map((p) => `${r2(p[0])} ${r2(p[1])}`).join('L')}" stroke="${COLORS[cls]}" stroke-width="${w}"/>`;
 export const circle = (c, r, cls) =>
   `<circle class="${cls}" cx="${r2(c[0])}" cy="${r2(c[1])}" r="${r}" fill="${COLORS[cls]}"/>`;
 export const rect = (x, y, w, h, rx, cls) =>
@@ -134,7 +136,7 @@ export function figure(pose, hi = [], opts = {}) {
   const mid = [(j.P[0] + j.S[0]) / 2 + tn[0] * bend * 2, (j.P[1] + j.S[1]) / 2 + tn[1] * bend * 2];
   const body = [
     bend
-      ? `<path class="b" d="M${r2(j.P[0])} ${r2(j.P[1])}Q${r2(mid[0])} ${r2(mid[1])} ${r2(j.S[0])} ${r2(j.S[1])}" stroke="${COLORS.b}" stroke-width="${W.torso}" stroke-linecap="round" fill="none"/>`
+      ? `<path class="b" d="M${r2(j.P[0])} ${r2(j.P[1])}Q${r2(mid[0])} ${r2(mid[1])} ${r2(j.S[0])} ${r2(j.S[1])}" stroke="${COLORS.b}" stroke-width="${W.torso}"/>`
       : line(j.P, j.S, W.torso, 'b'),
     line(j.P, j.leg.K, W.th, 'b'),
     line(j.leg.K, j.leg.A, W.sh, 'b'),
@@ -194,7 +196,7 @@ export const bench = (x1, x2, y) =>
 
 // ─── Assemblage ─────────────────────────────────────────────────────────────
 export function svg(title, parts) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="${title}"><title>${title}</title>${parts.join('')}</svg>\n`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="${title}" ${TRAITS}><title>${title}</title>${parts.join('')}</svg>\n`;
 }
 
 // ─── Mobilité : schémas à deux poses ────────────────────────────────────────

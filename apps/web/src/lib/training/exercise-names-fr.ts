@@ -156,6 +156,7 @@ export function exerciseDisplayName(id: string, storedName: string): string {
 export function localizeExercises(list: readonly Exercise[]): Exercise[] {
   return list.map((ex) => {
     const name = exerciseDisplayName(ex.id, ex.name);
-    return name === ex.name ? ex : { ...ex, name };
+    // Le nom anglais reste trouvable (« leg press », « deadlift »).
+    return name === ex.name ? ex : { ...ex, name, aliases: [...(ex.aliases ?? []), ex.name] };
   });
 }

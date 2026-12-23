@@ -10,7 +10,6 @@ import type { Exercise, WorkoutSession, WorkoutTemplate } from './types';
 import { DEFAULT_EXERCISES, DEFAULT_TEMPLATES } from './seed';
 import { underlyingStorage } from '../write-journal';
 import { plain } from '../plain';
-import { localizeExercises } from './exercise-names-fr';
 
 const KEY_EXERCISES = STORAGE_KEYS.TRAINING_EXERCISES;
 const KEY_TEMPLATES = STORAGE_KEYS.TRAINING_TEMPLATES;
@@ -39,6 +38,15 @@ export async function loadCustomExercises(storage: StoragePort): Promise<Exercis
 
 export async function saveCustomExercises(storage: StoragePort, list: Exercise[]): Promise<void> {
   await storage.set(KEY_CUSTOM_EXERCISES, plain(list));
+}
+
+/** Noms français : texte à part, lu avec le catalogue et non au démarrage. */
+async function localizeExercises(list: Exercise[]): Promise<Exercise[]> {
+  try {
+    return (await import('./exercise-names-fr')).localizeExercises(list);
+  } catch {
+    return list; // lot indisponible (jamais chargé, hors ligne) : noms d'origine
+  }
 }
 
 /** Stockages dont la mise à jour du catalogue a déjà été tentée (évite de re-télécharger hors ligne). */
@@ -93,6 +101,9 @@ async function fetchCatalog(): Promise<Exercise[]> {
         // Mesure explicite du catalogue (sinon déduite à l'usage : exerciseMeasure).
         ...(x['measure'] === 'time' || x['measure'] === 'distance'
           ? { measure: x['measure'] as 'time' | 'distance' }
+          : {}),
+        ...(Array.isArray(x['aliases'])
+          ? { aliases: (x['aliases'] as unknown[]).map(String) }
           : {}),
       }))
       .filter((x) => x.id && x.name);

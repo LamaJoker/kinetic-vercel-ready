@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '10.6.0',
+    date: '2026-12-23',
+    items: [
+      'Exercices : 244 au catalogue, tous avec leur schéma. Cherche par nom, muscle ou matériel, même avec une faute, et ajoute en une touche.',
+      "Exercice absent ? Crée-le sans quitter ta séance : Kinetic propose le muscle et le matériel d'après le nom.",
+      'Nutrition : 578 aliments, les tiens compris dans la recherche, les produits de marque à la demande, et la saisie « Pour ce que je mange ».',
+    ],
+  },
+  {
     version: '10.5.0',
     date: '2026-12-23',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       'Nutrition fait le point chaque semaine : calories, protéines et poids, avec une seule correction à la fois.',
       'Ton poids a changé ? Kinetic te propose de recalculer ton objectif de calories, qui restait calé sur le poids de départ.',
       "Ton poids monte ou baisse trop vite ? Après 3 semaines de pesées, un objectif plus juste t'est proposé.",
-    ],
-  },
-  {
-    version: '10.1.0',
-    date: '2026-12-23',
-    items: [
-      "L'effort et le repos conseillés dépendent de l'exercice : plus de marge au squat, plus près de l'échec au curl. Si tu règles la RPE toi-même, elle est gardée.",
-      'La semaine allégée garde tes charges et retire un tiers à la moitié des séries. Les séries en plus arrivent par petits paliers.',
-      "Quand un exercice stagne, le coach regarde d'abord ton sommeil, ton poids, ton effort et ta fréquence avant de te proposer autre chose.",
     ],
   },
 ];

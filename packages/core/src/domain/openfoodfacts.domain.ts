@@ -41,6 +41,17 @@ function round1(n: number): number {
   return Math.round(n * 10) / 10;
 }
 
+/** « Danone,Taillefine », ou `["xx:danone"]` dans les réponses de recherche. */
+function firstBrand(raw: unknown): string | undefined {
+  const text: unknown = Array.isArray(raw) ? raw[0] : raw;
+  if (typeof text !== 'string') return undefined;
+  const brand = text
+    .split(',')[0]!
+    .replace(/^[a-z]{2}:/, '')
+    .trim();
+  return brand ? brand.charAt(0).toLocaleUpperCase('fr-FR') + brand.slice(1) : undefined;
+}
+
 /**
  * parseOpenFoodFactsProduct — mappe une réponse API OpenFoodFacts v2 en
  * `ScannedFood`. Retourne `null` si le produit est introuvable ou inexploitable
@@ -83,8 +94,7 @@ export function parseOpenFoodFactsProduct(barcode: string, payload: unknown): Sc
     return null;
   }
 
-  const brand =
-    typeof p.brands === 'string' && p.brands.trim() ? p.brands.split(',')[0]!.trim() : undefined;
+  const brand = firstBrand(p.brands);
 
   const servingSizeG = num(p.serving_quantity);
 
@@ -98,4 +108,31 @@ export function parseOpenFoodFactsProduct(barcode: string, payload: unknown): Sc
     fatPer100: round1(fat),
     ...(servingSizeG > 0 ? { servingSizeG } : {}),
   };
+}
+
+/**
+ * Résultats d'une recherche par nom (search.openfoodfacts.org) : seulement les produits
+ * nommés dont les valeurs sont connues et plausibles, un seul par nom et marque.
+ */
+export function parseOpenFoodFactsSearch(payload: unknown, limit = 12): ScannedFood[] {
+  const hits = (payload as { hits?: unknown } | null)?.hits;
+  if (!Array.isArray(hits)) return [];
+  const seen = new Set<string>();
+  const out: ScannedFood[] = [];
+  for (const hit of hits as Array<Record<string, unknown> | null>) {
+    if (!hit) continue;
+    const name = hit['product_name_fr'] || hit['product_name'];
+    if (typeof name !== 'string' || !name.trim()) continue;
+    const food = parseOpenFoodFactsProduct(String(hit['code'] ?? ''), {
+      product: { ...hit, product_name: name },
+    });
+    if (!food || food.kcalPer100 <= 0 || food.kcalPer100 > 900) continue;
+    if (food.proteinPer100 + food.carbsPer100 + food.fatPer100 > 105) continue;
+    const key = `${food.name}|${food.brand ?? ''}`.toLocaleLowerCase('fr-FR');
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(food);
+    if (out.length >= limit) break;
+  }
+  return out;
 }

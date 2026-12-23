@@ -48,5 +48,9 @@ describe('CSP de production (vercel.json)', () => {
     const src = readFileSync(resolve(__dirname, '../../apps/web/src/lib/openfoodfacts.ts'), 'utf8');
     expect(src).toContain(api);
     expect(csp.get('connect-src')).toContain(new URL(api).origin);
+    // Recherche de produits de marque par nom (v10.6.0).
+    const search = 'https://search.openfoodfacts.org/search';
+    expect(src).toContain(search);
+    expect(csp.get('connect-src')).toContain(new URL(search).origin);
   });
 });
