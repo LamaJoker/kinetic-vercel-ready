@@ -31,6 +31,8 @@ export interface StorySlide {
   rows: Array<{ key: string; label: string; value: string }>;
   /** Barres (séances par mois), hauteur en %. */
   bars: Array<{ key: string; label: string; pct: number; top: boolean }>;
+  /** Résumé gravé sur le disque de la page (« 52 séances ») ; vide : page sans disque. */
+  plate: string;
   /** Silhouette des muscles travaillés. */
   muscles: boolean;
   /** Dernière page : partager, revoir. */
@@ -49,6 +51,7 @@ const EMPTY = {
   text: '',
   rows: [],
   bars: [],
+  plate: '',
   muscles: false,
   end: false,
 };
@@ -71,6 +74,7 @@ function months(r: RecapSummary): Part | null {
   const name = recapMonthName({ kind: 'month', key: `2000-${String(best + 1).padStart(2, '0')}` });
   return {
     key: 'mois',
+    plate: cap(name),
     tone: 'teal',
     emoji: '🔥',
     kicker: 'Ton mois le plus fort',
@@ -91,6 +95,7 @@ function habits(r: RecapSummary): Part | null {
   const day = r.weekday && r.weekday.count >= 2 ? `, surtout le ${r.weekday.label}` : '';
   return {
     key: 'habitudes',
+    plate: p.title,
     tone: 'violet',
     emoji: p.emoji,
     kicker: 'Ton profil',
@@ -104,6 +109,7 @@ function progress(r: RecapSummary, nameOf: (id: string) => string): Part | null 
   if (!k || !(k.gainKg > 0) || k.points.length < 3) return null;
   return {
     key: 'progres',
+    plate: `+${fmt(k.gainKg, 1)} kg`,
     tone: 'teal',
     emoji: '📈',
     kicker: 'Ta progression',
@@ -118,6 +124,7 @@ function records(r: RecapSummary, nameOf: (id: string) => string): Part | null {
   if (!n) return null;
   return {
     key: 'records',
+    plate: `${fmt(n)} record${s(n)}`,
     tone: 'amber',
     emoji: '🏆',
     kicker: `Record${s(n)} battu${s(n)}`,
@@ -146,11 +153,12 @@ export function recapStory(r: RecapSummary, nameOf: (exerciseId: string) => stri
       kicker: year ? 'Ton année en mouvement' : 'Ton mois en mouvement',
       title: r.label,
       text: r.ongoing
-        ? 'Tout ce que tu as fait jusqu’ici, page par page.'
-        : 'Tout ce que tu as fait, page par page.',
+        ? 'La barre est vide. Chaque disque raconte ce que tu as fait jusqu’ici.'
+        : 'La barre est vide. Chaque disque raconte ce que tu as fait.',
     },
     {
       key: 'seances',
+      plate: `${fmt(r.sessions)} séance${s(r.sessions)}`,
       tone: 'violet',
       emoji: '💪',
       kicker: 'Tu as fait',
@@ -165,6 +173,7 @@ export function recapStory(r: RecapSummary, nameOf: (exerciseId: string) => stri
     r.tonnageKg > 0
       ? {
           key: 'tonnage',
+          plate: `${t.value} ${t.unit}`,
           tone: 'coral',
           emoji: r.tonnageCompare?.emoji ?? '🏋️',
           kicker: 'Tu as soulevé',
@@ -176,6 +185,7 @@ export function recapStory(r: RecapSummary, nameOf: (exerciseId: string) => stri
     r.heaviest
       ? {
           key: 'charge',
+          plate: `${fmt(r.heaviest.weightKg, 1)} kg max`,
           tone: 'amber',
           emoji: '🏋️',
           kicker: 'Ta charge la plus lourde',
@@ -187,6 +197,7 @@ export function recapStory(r: RecapSummary, nameOf: (exerciseId: string) => stri
     r.favoriteSession
       ? {
           key: 'seance',
+          plate: `${r.favoriteSession.name} × ${r.favoriteSession.count}`,
           tone: 'teal',
           emoji: '❤️',
           kicker: 'Ta séance préférée',
@@ -197,6 +208,7 @@ export function recapStory(r: RecapSummary, nameOf: (exerciseId: string) => stri
     r.topExercises.length
       ? {
           key: 'exercices',
+          plate: nameOf(r.topExercises[0]!.exerciseId),
           tone: 'violet',
           emoji: '⭐',
           kicker: 'Ton exercice favori',
@@ -215,6 +227,7 @@ export function recapStory(r: RecapSummary, nameOf: (exerciseId: string) => stri
     top
       ? {
           key: 'muscle',
+          plate: top.label,
           tone: 'coral',
           emoji: '🎯',
           kicker: 'Ton muscle le plus travaillé',
@@ -232,7 +245,7 @@ export function recapStory(r: RecapSummary, nameOf: (exerciseId: string) => stri
       emoji: '🎉',
       kicker: r.ongoing ? 'Et ce n’est pas fini' : 'Bravo',
       title: year ? `Cap sur ${Number(r.period.key) + 1}` : `Voilà ton mois ${recapOf(r.period)}`,
-      text: 'Garde ton résumé ou envoie-le à tes partenaires de séance.',
+      text: 'Et voilà ta barre, disque par disque.',
       end: true,
     },
   ];

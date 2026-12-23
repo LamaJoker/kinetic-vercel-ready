@@ -55,7 +55,7 @@ synchro, core) est mesurée, elle.
 
 Seuils (gzip) : JS initial ≤ 130 KiB (ce que paie chaque ouverture de l'app), total JS
 ≤ 512 KiB (écrans chargés à la demande compris, plus `sw.js`), gabarits de pages
-(`.txt`) ≤ 127 KiB, CSS ≤ 30 KiB, tout `dist` ≤ 3 MiB (sans les copies de `index.html`,
+(`.txt`) ≤ 127 KiB, CSS ≤ 31 KiB, tout `dist` ≤ 3 MiB (sans les copies de `index.html`,
 propres au site). Le script affiche aussi les
 10 plus gros fichiers JS : c'est par eux qu'il faut commencer quand un seuil approche.
 

@@ -76,6 +76,17 @@ describe('recapStory', () => {
     expect(page('habitudes').text).toContain('18 h');
     expect(page('progres').big).toMatch(/^\+/);
   });
+  it('un disque par page, avec sa statistique ; ni sur l’ouverture ni sur la fin', () => {
+    expect(story[0]!.plate).toBe('');
+    expect(story.at(-1)!.plate).toBe('');
+    for (const x of story.slice(1, -1)) expect(x.plate, x.key).not.toBe('');
+    expect(page('seances').plate).toBe('4 séances');
+    expect(page('charge').plate).toBe('70 kg max');
+    expect(page('seance').plate).toBe('Push × 3');
+    expect(page('mois').plate).toBe('Novembre');
+    // La plus longue histoire possible tient sur la barre (10 disques de 9 % au plus).
+    expect(story.length - 2).toBeLessThanOrEqual(10);
+  });
   it('peu de données : moins de pages, jamais de page vide', () => {
     const one = recapStory(recap([sessions[0]!]), nameOf);
     const keys = one.map((x) => x.key);

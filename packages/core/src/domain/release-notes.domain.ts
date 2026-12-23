@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '10.4.0',
+    date: '2026-12-23',
+    items: [
+      "Bilan de l'année : à chaque page, un disque tombe avec ta statistique écrite dessus, puis se charge sur la barre.",
+      'À la fin, la barre est soulevée et chaque disque est rappelé avec son chiffre : séances, tonnage, records.',
+      'Pareil pour le bilan du mois : Bilan, puis « Voir en histoire ».',
+    ],
+  },
+  {
     version: '10.3.0',
     date: '2026-12-23',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       'Kinetic 10 : chaque jour, le coach te dit quoi faire (séance normale, allégée ou repos) et pourquoi. L’accueil, Séances et ta séance suivent la même décision.',
       'En fin de séance, tu vois tes progrès et la charge prévue la prochaine fois. Et ton année se revoit en histoire animée, page par page.',
       'Rien ne change pour tes données : séances, records, réglages et même une séance en cours sont gardés.',
-    ],
-  },
-  {
-    version: '9.99.7',
-    date: '2026-12-22',
-    items: [
-      'Séance terminée : tu vois ce qui a progressé, exercice par exercice, et la charge que le coach prévoit la prochaine fois.',
-      'Séances s’ouvre sur ta séance du jour, avec le même conseil que l’accueil. Les autres façons de commencer sont juste en dessous.',
-      'iPhone : ajoute une fois la source Kinetic dans AltStore, et les nouvelles versions s’y proposent toutes seules. Bilan est aussi plus court, sans rien perdre.',
     ],
   },
 ];

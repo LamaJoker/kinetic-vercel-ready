@@ -20,48 +20,72 @@ async function openYear(page: Page, extra = ''): Promise<string[]> {
   return errors;
 }
 
-test('histoire : pages au toucher et au clavier, partage à la fin, fermeture', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  const errors = await openYear(page);
-  const open = page.getByRole('button', { name: 'Voir en histoire' });
-  await open.click();
-  const story = page.getByRole('dialog', { name: 'Ton bilan en histoire' });
-  await expect(story).toBeVisible();
-  await expect(story).toContainText('Ton année en mouvement');
-  const total = Number(/sur (\d+)/.exec(await story.innerText())![1]);
-  expect(total).toBeGreaterThan(6);
+for (const small of [false, true])
+  test(`histoire${small ? ' (petit écran 320 × 568)' : ''} : pages, barre chargée, partage à la fin, fermeture`, async ({
+    page,
+  }) => {
+    if (small) await page.setViewportSize({ width: 320, height: 568 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = await openYear(page);
+    const open = page.getByRole('button', { name: 'Voir en histoire' });
+    await open.click();
+    const story = page.getByRole('dialog', { name: 'Ton bilan en histoire' });
+    await expect(story).toBeVisible();
+    await expect(story).toContainText('Ton année en mouvement');
+    const total = Number(/sur (\d+)/.exec(await story.innerText())![1]);
+    expect(total).toBeGreaterThan(6);
 
-  await story.getByRole('button', { name: 'Page suivante' }).click();
-  await expect(story).toContainText(`Page 2 sur ${total}`);
-  await expect(story).toContainText('Tu as fait');
-  await story.getByRole('button', { name: 'Page précédente' }).click();
-  await expect(story).toContainText(`Page 1 sur ${total}`);
+    await story.getByRole('button', { name: 'Page suivante' }).click();
+    await expect(story).toContainText(`Page 2 sur ${total}`);
+    await expect(story).toContainText('Tu as fait');
+    await story.getByRole('button', { name: 'Page précédente' }).click();
+    await expect(story).toContainText(`Page 1 sur ${total}`);
 
-  // Chaque page tient dans l'écran, sans rien couper.
-  for (let i = 2; i <= total; i++) {
-    await page.keyboard.press('ArrowRight');
-    await expect(story).toContainText(`Page ${i} sur ${total}`);
-    const cut = await page.evaluate(() => {
-      const el = document.querySelector('.k-story-page')!;
-      const all = [...el.children].map((c) => c.getBoundingClientRect()).filter((r) => r.height);
-      return {
-        bottom: Math.max(...all.map((r) => r.bottom)) - innerHeight,
-        top: Math.min(...all.map((r) => r.top)),
-        wide: el.scrollWidth - el.clientWidth,
-      };
-    });
-    expect(cut.bottom, `page ${i}`).toBeLessThanOrEqual(0);
-    expect(cut.top, `page ${i}`).toBeGreaterThan(40);
-    expect(cut.wide, `page ${i}`).toBeLessThanOrEqual(1);
-  }
-  await expect(story.getByRole('button', { name: 'Partager en image' })).toBeVisible();
-  await story.getByRole('button', { name: 'Revoir depuis le début' }).click();
-  await expect(story).toContainText(`Page 1 sur ${total}`);
-  await page.keyboard.press('Escape');
-  await expect(story).toHaveCount(0);
-  await expect(open).toBeFocused();
-  expect(errors).toEqual([]);
-});
+    // Chaque page tient dans l'écran, sans rien couper.
+    for (let i = 2; i <= total; i++) {
+      await page.keyboard.press('ArrowRight');
+      await expect(story).toContainText(`Page ${i} sur ${total}`);
+      const cut = await page.evaluate(() => {
+        const el = document.querySelector('.k-story-page')!;
+        const rack = document.querySelector('.k-story-rack')!.getBoundingClientRect();
+        const all = [...el.children].map((c) => c.getBoundingClientRect()).filter((r) => r.height);
+        return {
+          bottom: Math.max(...all.map((r) => r.bottom)) - innerHeight,
+          top: Math.min(...all.map((r) => r.top)),
+          wide: el.scrollWidth - el.clientWidth,
+          // La barre reste entière à l'écran, sous le contenu.
+          rack: rack.bottom - innerHeight,
+          overlap: Math.max(...all.map((r) => r.bottom)) - rack.top,
+          plates: document.querySelectorAll('.k-story-side:not(.is-left) i').length,
+          // Le texte du disque ne déborde pas de sa jante.
+          spill: [...document.querySelectorAll('.k-story-face > *')].some((c) => {
+            const f = c.parentElement!.getBoundingClientRect();
+            const r = c.getBoundingClientRect();
+            return (
+              r.width > 0 &&
+              (r.left < f.left + f.width * 0.08 || r.right > f.right - f.width * 0.08)
+            );
+          }),
+        };
+      });
+      expect(cut.bottom, `page ${i}`).toBeLessThanOrEqual(0);
+      expect(cut.top, `page ${i}`).toBeGreaterThan(40);
+      expect(cut.wide, `page ${i}`).toBeLessThanOrEqual(1);
+      expect(cut.rack, `page ${i}`).toBeLessThanOrEqual(0);
+      expect(cut.overlap, `page ${i}`).toBeLessThanOrEqual(1);
+      expect(cut.spill, `page ${i}`).toBe(false);
+      // Un disque de plus par page (l'ouverture et la fin n'en posent pas).
+      expect(cut.plates, `page ${i}`).toBe(Math.min(i - 1, total - 2));
+    }
+    await expect(story.getByRole('button', { name: 'Partager en image' })).toBeVisible();
+    await story.getByRole('button', { name: 'Revoir depuis le début' }).click();
+    await expect(story).toContainText(`Page 1 sur ${total}`);
+    await expect(page.locator('.k-story-side i')).toHaveCount(0); // barre vidée
+    await page.keyboard.press('Escape');
+    await expect(story).toHaveCount(0);
+    await expect(open).toBeFocused();
+    expect(errors).toEqual([]);
+  });
 
 test('lien de l’accueil : l’histoire s’ouvre, avance seule, se met en pause', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });

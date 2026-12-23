@@ -292,19 +292,23 @@
           class="k-story-page mx-auto flex w-full max-w-sm flex-1 flex-col items-center justify-center text-center"
           aria-live="polite"
         >
-          <p class="k-story-emoji mb-5 text-7xl" aria-hidden="true" x-text="p.emoji"></p>
           <p class="k-recap-kicker" x-text="p.kicker"></p>
-          <p x-show="p.big" class="mt-3 flex flex-wrap items-baseline justify-center gap-x-3">
-            <span class="k-recap-big k-story-big" x-text="p.big" x-count></span>
-            <span class="font-display text-3xl font-bold" x-text="p.unit"></span>
-          </p>
-          <p x-show="p.title" class="k-recap-name k-story-title mt-3" x-text="p.title"></p>
-          <p x-show="p.text" class="mt-4 text-xl leading-snug k-stage-muted" x-text="p.text"></p>
+          <!-- Disque vu de face, qui tombe : la statistique est écrite dessus -->
+          <template x-if="p.plate">
+            <div class="k-story-face" :class="storyFaceClass(p)">
+              <small aria-hidden="true" x-text="p.emoji"></small>
+              <span class="k-recap-big" :class="storyTextClass(p)" x-text="p.big" x-count></span>
+              <b x-text="p.unit"></b>
+              <span class="k-recap-name" :class="storyTextClass(p)" x-text="p.title"></span>
+            </div>
+          </template>
+          <p x-show="!p.plate" class="k-recap-name k-story-title mt-3" x-text="p.title"></p>
+          <p x-show="p.text" class="mt-3 text-lg leading-snug k-stage-muted" x-text="p.text"></p>
           <template x-if="p.muscles">
-            <div class="mt-5 w-full max-w-[13rem]" x-svg="muscleSvg()"></div>
+            <div class="k-story-map" x-svg="muscleSvg()"></div>
           </template>
           <template x-if="p.bars.length">
-            <div class="mt-8 flex h-32 w-full items-end gap-1.5" aria-hidden="true">
+            <div class="mt-5 flex h-24 w-full items-end gap-1.5" aria-hidden="true">
               <template x-for="b in p.bars" :key="b.key">
                 <div class="flex h-full flex-1 flex-col justify-end text-xs">
                   <span
@@ -318,34 +322,60 @@
             </div>
           </template>
           <template x-if="p.rows.length">
-            <ul class="mt-5 w-full space-y-2 text-left">
+            <ul class="mt-3 w-full space-y-2 text-left">
               <template x-for="r in p.rows" :key="r.key">
                 <li
-                  class="flex items-center justify-between gap-3 rounded-2xl bg-white/10 px-4 py-3"
+                  class="flex items-center justify-between gap-3 rounded-2xl bg-white/10 px-4 py-2.5"
                 >
-                  <span class="min-w-0 font-semibold" x-text="r.label"></span>
+                  <span class="min-w-0 truncate font-semibold" x-text="r.label"></span>
                   <span class="flex-shrink-0 tabular-nums k-stage-muted" x-text="r.value"></span>
                 </li>
               </template>
             </ul>
           </template>
           <template x-if="p.end">
-            <div class="relative z-10 mt-8 w-full space-y-3">
-              <button
-                type="button"
-                class="k-stage-btn k-stage-go w-full"
-                :disabled="sharing"
-                @click="share()"
-              >
-                Partager en image
-              </button>
-              <button type="button" class="k-stage-btn w-full" @click="replayStory()">
-                Revoir depuis le début
-              </button>
+            <div class="mt-5 w-full">
+              <ul class="k-story-chips">
+                <template x-for="p in storyPlates()" :key="p.key">
+                  <li :class="storyFaceClass(p)" x-text="p.plate"></li>
+                </template>
+              </ul>
+              <div class="relative z-10 mt-5 flex gap-2">
+                <button
+                  type="button"
+                  class="k-stage-btn k-stage-go w-full"
+                  :disabled="sharing"
+                  @click="share()"
+                >
+                  Partager en image
+                </button>
+                <button type="button" class="k-stage-btn w-full" @click="replayStory()">
+                  Revoir depuis le début
+                </button>
+              </div>
             </div>
           </template>
         </div>
       </template>
+
+      <!-- La barre, chargée d'un disque par page, soulevée à la fin -->
+      <div class="k-story-rack" :class="storyRackClass()" aria-hidden="true">
+        <div class="k-story-side is-left">
+          <template x-for="(p, i) in storyPlates()" :key="p.key">
+            <i :class="storyFaceClass(p)" :style="storyPlateStyle(i)"></i>
+          </template>
+        </div>
+        <b></b>
+        <div class="k-story-side">
+          <template x-for="(p, i) in storyPlates()" :key="p.key">
+            <i
+              :class="storyFaceClass(p)"
+              :style="storyPlateStyle(i)"
+              @animationend="storyClank()"
+            ></i>
+          </template>
+        </div>
+      </div>
 
       <!-- Toucher : tiers gauche, page précédente ; le reste, page suivante -->
       <button

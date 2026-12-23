@@ -74,6 +74,34 @@ export function storySlice() {
       return `height: ${Math.max(4, b.pct)}%`;
     },
 
+    /** Pages dont le disque est sur la barre : jusqu'à celle affichée comprise. */
+    storyPlates(this: StoryHost): StorySlide[] {
+      return this.story.slice(0, this.storyIndex + 1).filter((p) => p.plate);
+    },
+    /** Du plus grand (contre le collier) au plus petit, comme sur une vraie barre. */
+    storyPlateStyle(i: number): string {
+      return `height: ${100 - i * 5}%`;
+    },
+    storyRackClass(this: StoryHost): string {
+      return this.story[this.storyIndex]?.end ? 'is-lift' : '';
+    },
+    /** Disque plus petit quand la page a autre chose à montrer dessous. */
+    storyFaceClass(p: StorySlide): string {
+      const more = p.rows.length > 0 || p.bars.length > 0 || p.muscles;
+      return `k-recap-${p.tone}${more ? ' is-small' : ''}`;
+    },
+    /** Texte du disque : plus petit quand il est long (nom entier, ou un mot qui déborderait). */
+    storyTextClass(p: StorySlide): string {
+      const long = p.big
+        ? p.big.length > 4
+        : p.title.length > 14 || p.title.split(/\s/).some((w) => w.length > 9);
+      return long ? 'is-long' : '';
+    },
+    /** Le disque touche le collier : petit « clac » dans la main. */
+    storyClank(): void {
+      hapticLight();
+    },
+
     storyGo(this: StoryHost, step: number): void {
       const next = this.storyIndex + step;
       if (next < 0 || next >= this.story.length) return;
