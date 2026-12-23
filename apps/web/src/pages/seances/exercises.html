@@ -806,6 +806,15 @@
               </button>
               <button
                 type="button"
+                x-show="canChooseSides(entry.exerciseId)"
+                @click="toggleSides(entry.exerciseId)"
+                :aria-pressed="isOneSided(entry.exerciseId) ? 'true' : 'false'"
+                :class="isOneSided(entry.exerciseId) ? 'k-pill-accent' : 'k-pill bg-kinetic-raised'"
+              >
+                Un côté à la fois
+              </button>
+              <button
+                type="button"
                 @click="toggleDraftWarmup()"
                 :aria-pressed="draftWarmup ? 'true' : 'false'"
                 :class="draftWarmup ? 'k-pill-accent' : 'k-pill bg-kinetic-raised'"
@@ -889,8 +898,8 @@
                   <label
                     for="f-seances-reps"
                     class="block text-center text-xs font-medium text-gray-400"
-                    >Reps</label
-                  >
+                    x-text="repsLabel(entry.exerciseId)"
+                  ></label>
                   <div class="k-gym-stepper">
                     <button
                       type="button"

@@ -28,6 +28,7 @@ export interface GymModeSlice {
   entryBlocks(this: SeancesPage): SupersetBlock<SessionExerciseEntry>[];
   blockKey(this: SeancesPage, block: SupersetBlock<SessionExerciseEntry>): string;
   supersetTag(this: SeancesPage, exerciseId: string): string;
+  gymRepsLabel(this: SeancesPage): string;
   toggleMenu(this: SeancesPage, exerciseId: string): void;
   closeMenu(this: SeancesPage): void;
   gymOn(this: SeancesPage): boolean;
@@ -128,6 +129,10 @@ export function gymModeSlice(): GymModeSlice {
     gymExerciseName(): string {
       const id = this.gymExerciseId();
       return id ? this.exerciseName(id) : '';
+    },
+
+    gymRepsLabel(): string {
+      return this.repsLabel(this.gymExerciseId());
     },
 
     /** 'rest' (minuteur géant), 'reps', 'time', 'distance' ou 'empty'. */

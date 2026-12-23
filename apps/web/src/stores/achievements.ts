@@ -7,6 +7,7 @@
  */
 
 import {
+  sidesOf,
   STORAGE_KEYS,
   buildAchievementCatalog,
   computeUnlocked,
@@ -132,7 +133,7 @@ export function achievementsStore() {
             const lift = detectLiftKey(name);
             for (const set of workSetsOf(entry.sets)) {
               const e1 = estimateE1rmKg(set.weightKg, set.reps);
-              totalTonnageKg += set.weightKg * set.reps;
+              totalTonnageKg += set.weightKg * set.reps * sidesOf(entry.exerciseId);
               if (lift) {
                 bestE1rmByLift[lift] = Math.max(bestE1rmByLift[lift] ?? 0, e1);
               }

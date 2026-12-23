@@ -307,3 +307,29 @@ export function warmupRamp(input: WarmupInput): Array<{ weightKg: number; reps: 
   }
   return out;
 }
+
+// ─── Un côté à la fois (unilatéral) ────────────────────────────────────────
+// Faire un exercice d'un bras n'est pas comparable à le faire des deux : la version
+// unilatérale est une variante, avec son propre identifiant, donc son historique, ses
+// records et sa montée en charge. Ses reps sont notées PAR CÔTÉ ; le volume compte les deux.
+
+const ONE_SIDE = '__uni';
+
+export function isOneSided(exerciseId: string): boolean {
+  return exerciseId.endsWith(ONE_SIDE);
+}
+
+/** L'exercice fait des deux côtés en même temps (lui-même s'il l'est déjà). */
+export function bothSidesId(exerciseId: string): string {
+  return isOneSided(exerciseId) ? exerciseId.slice(0, -ONE_SIDE.length) : exerciseId;
+}
+
+/** L'autre façon de faire l'exercice : un côté à la fois ↔ les deux. */
+export function otherSidesId(exerciseId: string): string {
+  return isOneSided(exerciseId) ? bothSidesId(exerciseId) : exerciseId + ONE_SIDE;
+}
+
+/** Côtés travaillés par une série : le volume d'une série unilatérale compte double. */
+export function sidesOf(exerciseId: string): number {
+  return isOneSided(exerciseId) ? 2 : 1;
+}

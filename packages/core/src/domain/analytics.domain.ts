@@ -8,6 +8,7 @@
  * Pur — aucune dépendance, aucun I/O.
  */
 
+import { sidesOf } from './workout-sets.domain.js';
 import { e1rm } from './progression.domain.js';
 
 // ─── Types d'entrée ──────────────────────────────────────────────────────────
@@ -99,7 +100,7 @@ export function weeklyVolume(sets: readonly AnalyticsSet[]): VolumeBucket[] {
   for (const s of sets) {
     const key = toIsoWeek(s.performedAt);
     const cur = buckets.get(key) ?? { isoWeek: key, tonnageKg: 0, totalSets: 0, totalReps: 0 };
-    cur.tonnageKg += s.reps * s.weightKg;
+    cur.tonnageKg += s.reps * s.weightKg * sidesOf(s.exerciseId);
     cur.totalSets += 1;
     cur.totalReps += s.reps;
     buckets.set(key, cur);
@@ -125,7 +126,7 @@ export function perExerciseStats(sets: readonly AnalyticsSet[]): ExerciseStats[]
     };
     cur.totalSets += 1;
     cur.totalReps += s.reps;
-    cur.tonnageKg += s.reps * s.weightKg;
+    cur.tonnageKg += s.reps * s.weightKg * sidesOf(s.exerciseId);
     if (est > cur.bestE1rmKg) {
       cur.bestE1rmKg = est;
       cur.bestE1rmAt = s.performedAt;

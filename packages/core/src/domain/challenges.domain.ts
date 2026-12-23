@@ -15,7 +15,7 @@
  *
  * Pur — aucune dépendance d'E/S.
  */
-import { isWarmupSet } from './workout-sets.domain.js';
+import { isWarmupSet, sidesOf } from './workout-sets.domain.js';
 
 export type ChallengeMetric =
   | 'sessions'
@@ -278,7 +278,7 @@ export function measureChallenge(def: ChallengeDef, data: ChallengeData): number
           const reps = Number(set.reps) || 0;
           if (def.metric === 'sets') value += 1;
           else if (def.metric === 'reps') value += reps;
-          else value += reps * (Number(set.weightKg) || 0);
+          else value += reps * (Number(set.weightKg) || 0) * sidesOf(e.exerciseId);
         }
       }
     }
@@ -438,7 +438,7 @@ export function challengeBaseline(data: ChallengeData, beforeDay: string): Chall
         const r = Number(set.reps) || 0;
         const w = Number(set.weightKg) || 0;
         sets += 1;
-        tonnage += r * w;
+        tonnage += r * w * sidesOf(e.exerciseId);
         if (r > 0) {
           const cur = reps.get(e.exerciseId) ?? { reps: 0, bodyweight: true };
           cur.reps += r;

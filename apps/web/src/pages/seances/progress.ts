@@ -13,6 +13,7 @@ import {
 } from './shared';
 import { loc } from '../../lib/num';
 import {
+  sidesOf,
   frNumber,
   HISTORY_ALL,
   STORAGE_KEYS,
@@ -206,7 +207,7 @@ export function progressSlice(records: DerivedCache): ProgressSlice {
           } else if (this.progressMetric === 'weight') {
             y = Math.max(...entry.sets.map((s) => s.weightKg));
           } else if (this.progressMetric === 'volume') {
-            y = entry.sets.reduce((acc, s) => acc + s.weightKg * s.reps, 0);
+            y = entry.sets.reduce((acc, s) => acc + s.weightKg * s.reps, 0) * sidesOf(id);
           } else {
             for (const s of entry.sets) y = Math.max(y, estimateE1rmKg(s.weightKg, s.reps));
           }

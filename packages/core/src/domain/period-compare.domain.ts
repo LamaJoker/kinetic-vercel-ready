@@ -9,7 +9,7 @@
  *
  * Pur — aucune dépendance d'E/S.
  */
-import { isWarmupSet, type SetKind } from './workout-sets.domain.js';
+import { isWarmupSet, type SetKind, sidesOf } from './workout-sets.domain.js';
 import { e1rm } from './progression.domain.js';
 
 export interface DayRange {
@@ -254,9 +254,10 @@ export function periodStats(input: CompareInput, range: DayRange): PeriodStats {
         }
         if (!inside) continue;
         sets += 1;
-        tonnage += reps * w;
+        const kg = reps * w * sidesOf(e.exerciseId);
+        tonnage += kg;
         const cur = exercises.get(e.exerciseId) ?? { tonnageKg: 0, sets: 0 };
-        cur.tonnageKg += reps * w;
+        cur.tonnageKg += kg;
         cur.sets += 1;
         exercises.set(e.exerciseId, cur);
         (muscles?.get(e.exerciseId) ?? []).forEach((m, i) =>

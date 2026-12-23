@@ -9,6 +9,7 @@
  * Pur — aucune dépendance externe, aucun I/O.
  */
 
+import { sidesOf } from './workout-sets.domain.js';
 import {
   type AnalyticsSet,
   type PersonalRecord,
@@ -55,7 +56,7 @@ function uniqueCount<T>(items: readonly AnalyticsSet[], pick: (s: AnalyticsSet) 
 }
 
 function tonnage(sets: readonly AnalyticsSet[]): number {
-  return sets.reduce((sum, s) => sum + s.reps * s.weightKg, 0);
+  return sets.reduce((sum, s) => sum + s.reps * s.weightKg * sidesOf(s.exerciseId), 0);
 }
 
 /**

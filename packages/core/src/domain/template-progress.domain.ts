@@ -12,7 +12,7 @@
  * reps, jamais meilleure série. Séries chronométrées : hors calculs. Pur, zéro I/O.
  */
 import { e1rm } from './progression.domain.js';
-import { isIntensitySet, isTimedSet, workSetsOf } from './workout-sets.domain.js';
+import { isIntensitySet, isTimedSet, workSetsOf, sidesOf } from './workout-sets.domain.js';
 
 export type TemplateMetric = 'strength' | 'volume' | 'reps' | 'rpe';
 export type TemplatePeriod = '3m' | '6m' | '12m' | 'all';
@@ -157,7 +157,8 @@ export function templateProgress(
       const w = work.get(e.exerciseId) ?? { volume: 0, reps: 0, rpeSum: 0, rpeN: 0 };
       for (const set of workSetsOf(e.sets)) {
         if (isTimedSet(set) || !(set.reps >= 1)) continue;
-        const v = set.reps * (Number(set.weightKg) > 0 ? Number(set.weightKg) : 0);
+        const v =
+          set.reps * (Number(set.weightKg) > 0 ? Number(set.weightKg) : 0) * sidesOf(e.exerciseId);
         volume += v;
         reps += set.reps;
         w.volume += v;

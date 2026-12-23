@@ -403,7 +403,6 @@ export const LAZY_CORE_MODULES = [
   'domain/week-plan.domain', // semaine qui s'adapte (Programme, accueil si programme suivi)
   'domain/strength-goals.domain', // objectifs de force (Progression, accueil, Séances)
   'domain/plateau.domain', // alerte de stagnation (Séances, Progression)
-  'domain/template-progress.domain', // évolution d'un modèle (Séances › Historique)
   'domain/strength-tools.domain', // calculateurs 1RM / % / RPE (page Outils)
   'domain/period-compare.domain', // comparer deux périodes (Progression)
   'domain/wellness.domain', // forme du jour, eau (accueil, Récupération, Séances)
@@ -420,7 +419,6 @@ export const LAZY_CORE_MODULES = [
   'domain/exercise-history.domain', // « Précédent » et feuille Historique (Séances)
   'domain/exercise-target.domain', // objectifs d'exercice en séance (Séances)
   'domain/session-history.domain', // historique par mois / par modèle, filtres (Séances)
-  'domain/first-run-tour.domain', // visite de première utilisation (accueil, à la demande)
   'domain/release-notes.domain', // nouveautés après une mise à jour (accueil, à la demande)
   'domain/mobility.domain', // Récup › Mobilité : échauffements, amplitude, souplesse
   'domain/health-import.domain', // Apple Santé via Raccourcis (iPhone, import par lien)
@@ -435,6 +433,10 @@ export const LAZY_CORE_MODULES = [
  * (module → module hôte) : pas de lot de plus à nommer dans le JS de démarrage.
  */
 export const LAZY_CORE_COMPANIONS: Record<string, string> = {
+  // visite de première utilisation (accueil) — avec les nouveautés, même page, à la demande
+  'domain/first-run-tour.domain': 'domain/release-notes.domain',
+  // évolution d'un modèle (Séances › Historique) — avec les séances passées, même page
+  'domain/template-progress.domain': 'domain/past-session.domain',
   // semaine allégée (Séances) — avec le mode salle, chargé par la même page
   'domain/deload.domain': 'domain/gym-mode.domain',
   // « Une idée / un souci ? » et comptage anonyme des écrans (Profil) — avec les repères d'objectif
@@ -535,6 +537,7 @@ export const STARTUP_SHARED_LIBS = [
 export const LAZY_TRAINING_MODULES = [
   'training/import', // import Strong / Hevy (Profil)
   'training/export', // export CSV / JSON (Profil, sauvegarde auto)
+  'training/one-side', // un côté à la fois (Séances, éditeur de modèles)
 ];
 
 /** Version de l'app (apps/web/package.json) : « Nouveautés » après une mise à jour. */

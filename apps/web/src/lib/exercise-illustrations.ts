@@ -8,6 +8,7 @@
  * pour que exercise-illustrations.css (.k-ill) lui applique les couleurs du thème. Pas
  * d'illustration → chaîne vide, rien n'est affiché.
  */
+import { bothSidesId } from '@kinetic/core';
 import './exercise-illustrations.css';
 
 /**
@@ -160,8 +161,9 @@ export const EXERCISE_ILLUSTRATIONS: Readonly<Record<string, string>> = {
 /** Nom du schéma d'un exercice, ou null s'il n'en a pas. */
 export function illustrationName(exerciseId: string | null | undefined): string | null {
   if (!exerciseId) return null;
-  return Object.prototype.hasOwnProperty.call(EXERCISE_ILLUSTRATIONS, exerciseId)
-    ? EXERCISE_ILLUSTRATIONS[exerciseId]!
+  const id = bothSidesId(exerciseId);
+  return Object.prototype.hasOwnProperty.call(EXERCISE_ILLUSTRATIONS, id)
+    ? EXERCISE_ILLUSTRATIONS[id]!
     : null;
 }
 

@@ -13,6 +13,7 @@ import { muscleFacts, readLifeFacts, type LifeFacts } from '../lib/plateau-facts
 import { createDerivedCache, localDayKey } from '../lib/derived-cache';
 import { rawOf } from '../lib/reactive-raw';
 import {
+  sidesOf,
   frDate,
   frNumber,
   STORAGE_KEYS,
@@ -443,7 +444,8 @@ export function progression() {
         let t = 0;
         for (const s of sessions)
           for (const e of s.entries)
-            for (const set of workSetsOf(e.sets)) t += set.reps * set.weightKg;
+            for (const set of workSetsOf(e.sets))
+              t += set.reps * set.weightKg * sidesOf(e.exerciseId);
         return Math.round(t);
       });
     },

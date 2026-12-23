@@ -8,7 +8,7 @@
  * tonnage (les échauffements en sont exclus partout).
  */
 import { classifyPattern } from './muscle-balance.domain.js';
-import { workSetsOf } from './workout-sets.domain.js';
+import { workSetsOf, sidesOf } from './workout-sets.domain.js';
 
 export type SessionKind = 'push' | 'pull' | 'legs' | 'upper' | 'full' | 'other';
 
@@ -181,7 +181,8 @@ export function sessionKind(session: CalendarSession, musclesOf: MusclesOf): Ses
 export function sessionTonnageKg(session: CalendarSession): number {
   let kg = 0;
   for (const e of session.entries) {
-    for (const s of workSetsOf(e.sets)) kg += (Number(s.weightKg) || 0) * (Number(s.reps) || 0);
+    for (const s of workSetsOf(e.sets))
+      kg += (Number(s.weightKg) || 0) * (Number(s.reps) || 0) * sidesOf(e.exerciseId);
   }
   return kg;
 }

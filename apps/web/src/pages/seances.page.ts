@@ -12,6 +12,8 @@ import {
   suggestSubstitutions,
   getExerciseCues,
   workSetsOf,
+  isOneSided,
+  otherSidesId,
   intensityLabel,
   type IntensityKind,
   formatDuration,
@@ -61,6 +63,8 @@ import {
   saveSession,
   saveTemplates,
 } from '../lib/training/storage';
+import { canChooseSides, firstSideLoad, switchSides } from '../lib/training/one-side';
+import { plain } from '../lib/plain';
 import { estimateE1rmKg } from '../lib/training/rpe';
 import { createDerivedCache, localDayKey } from '../lib/derived-cache';
 import { rawOf } from '../lib/reactive-raw';
@@ -371,6 +375,56 @@ export function seances() {
       this.substitutionFor = null;
       this.substitutionResults = [];
       notify('success', `Remplacé par "${replacement.name}".`);
+    },
+    // ─── Un côté à la fois / les deux ────────────────────────
+    canChooseSides(exerciseId: string): boolean {
+      return canChooseSides(this.exercises, exerciseId);
+    },
+    isOneSided(exerciseId: string): boolean {
+      return isOneSided(exerciseId);
+    },
+    repsLabel(exerciseId: string | null | undefined): string {
+      return isOneSided(exerciseId ?? '') ? 'Reps par côté' : 'Reps';
+    },
+    /** Change la façon de faire l'exercice dans cette séance ; les séries notées suivent. */
+    async toggleSides(exerciseId: string): Promise<void> {
+      const next = otherSidesId(exerciseId);
+      if (this.currentEntries.some((e) => e.exerciseId === next)) {
+        notify('warning', 'Cet exercice est déjà dans ta séance.');
+        return;
+      }
+      try {
+        this.exercises = await switchSides(
+          (await getDeps()).storage,
+          plain(this.exercises),
+          exerciseId,
+        );
+      } catch {
+        notify('error', 'Enregistrement impossible. Réessaie.');
+        return;
+      }
+      if (!this.currentSession) return;
+      this.currentSession = {
+        ...this.currentSession,
+        entries: this.currentSession.entries.map((e) => {
+          if (e.exerciseId !== exerciseId) return e;
+          const swapped = { ...e, exerciseId: next };
+          // Le poids visé valait pour l'autre façon de faire.
+          if (e.target) {
+            swapped.target = { ...e.target };
+            delete swapped.target.weightKg;
+          }
+          return swapped;
+        }),
+      };
+      this.setActiveEntry(next);
+      // Jamais fait d'un côté : la charge des deux côtés serait bien trop lourde.
+      if (isOneSided(next) && !this._draftNow(next)) {
+        this.draft.weightKg = firstSideLoad(
+          this.exercises.find((e) => e.id === next),
+          Number(this.draft.weightKg),
+        );
+      }
     },
     // Plans de charge (_planFor) : par exercice, objectif et séance en cours ; vidés
     // quand les séances enregistrées changent (sessionsCacheVersion) ou les types de

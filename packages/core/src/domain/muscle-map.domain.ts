@@ -17,7 +17,7 @@
  *   - La couleur suit le rythme HEBDOMADAIRE (séries / semaine) pour que 7 j
  *     et 30 j se lisent avec la même échelle.
  */
-import { workSetsOf } from './workout-sets.domain.js';
+import { workSetsOf, sidesOf } from './workout-sets.domain.js';
 
 export type MuscleRegion =
   | 'chest'
@@ -254,7 +254,8 @@ export function buildMuscleMap(input: {
           unmappedSets += 1;
           continue;
         }
-        const kg = (Number(set.weightKg) || 0) * (Number(set.reps) || 0);
+        const kg =
+          (Number(set.weightKg) || 0) * (Number(set.reps) || 0) * sidesOf(entry.exerciseId);
         for (const [region, w] of weights) {
           const a = acc.get(region) ?? { sets: 0, kg: 0, ex: new Map<string, number>() };
           a.sets += w;

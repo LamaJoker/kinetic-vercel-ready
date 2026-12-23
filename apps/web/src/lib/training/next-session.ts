@@ -6,7 +6,7 @@
  * - résumer la dernière séance terminée (volume, séries, durée) ;
  * - afficher la semaine en cours (lundi → dimanche) jour par jour.
  */
-import { workSetsOf } from '@kinetic/core';
+import { sidesOf, workSetsOf } from '@kinetic/core';
 import type { WorkoutSession, WorkoutTemplate } from './types';
 
 export const PPL_ROTATION = [
@@ -69,7 +69,7 @@ export function summarizeSession(s: WorkoutSession): SessionSummary {
   for (const entry of s.entries) {
     for (const set of workSetsOf(entry.sets)) {
       setCount++;
-      volumeKg += Math.max(0, set.reps) * Math.max(0, set.weightKg);
+      volumeKg += Math.max(0, set.reps) * Math.max(0, set.weightKg) * sidesOf(entry.exerciseId);
     }
   }
   let durationMin: number | null = s.durationMin ?? null;

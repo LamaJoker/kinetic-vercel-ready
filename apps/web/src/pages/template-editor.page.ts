@@ -11,6 +11,8 @@ import {
   cleanLabel,
   customExerciseId,
   isExerciseInUse,
+  isOneSided,
+  otherSidesId,
   isKnownMuscleTag,
   moveItem,
   MAX_EXERCISE_MUSCLES,
@@ -51,6 +53,8 @@ import {
   saveTemplates,
 } from '../lib/training/storage';
 import type { Exercise, WorkoutTemplate } from '../lib/training/types';
+import { canChooseSides, switchSides } from '../lib/training/one-side';
+import { plain } from '../lib/plain';
 import { notify } from '../lib/notify';
 import { readCoachGoalKey } from '../lib/exercise-contexts';
 
@@ -155,6 +159,33 @@ export function templateEditor() {
     /** Exercice perso (modifiable : muscles, matériel… ; même id, historique gardé). */
     isCustom(id: string): boolean {
       return this.customs.some((c) => c.id === id);
+    },
+    canChooseSides(id: string): boolean {
+      return canChooseSides(this.exercises, id);
+    },
+    isOneSided(id: string): boolean {
+      return isOneSided(id);
+    },
+    /** Un côté à la fois ↔ les deux : le poids visé, propre à chaque façon, est retiré. */
+    async toggleSides(i: number): Promise<void> {
+      const line = this.lines[i];
+      if (!line) return;
+      const next = otherSidesId(line.exerciseId);
+      if (this.lines.some((l) => l.exerciseId === next)) {
+        notify('warning', 'Cet exercice est déjà dans ce modèle.');
+        return;
+      }
+      try {
+        const { storage } = await getDeps();
+        this.exercises = await switchSides(storage, plain(this.exercises), line.exerciseId);
+        this.customs = await loadCustomExercises(storage);
+      } catch {
+        notify('error', 'Enregistrement impossible. Réessaie.');
+        return;
+      }
+      const swapped = { ...line, exerciseId: next };
+      delete swapped.targetWeightKg;
+      this.lines = this.lines.map((l, j) => (j === i ? swapped : l));
     },
 
     exerciseName(id: string): string {

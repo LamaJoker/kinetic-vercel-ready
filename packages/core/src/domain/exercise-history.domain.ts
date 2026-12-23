@@ -10,7 +10,7 @@
  * ajouté deux fois). Exercices chronométrés : durée / distance au lieu de reps × kg.
  */
 import { e1rm } from './progression.domain.js';
-import { formatSetsShort, isTimedSet, workSetsOf } from './workout-sets.domain.js';
+import { formatSetsShort, isTimedSet, workSetsOf, sidesOf } from './workout-sets.domain.js';
 
 export interface HistorySet {
   weightKg: number;
@@ -207,10 +207,10 @@ function sessionScore(sets: readonly HistorySet[], measure: Measure): number {
   return best;
 }
 
-function volumeOf(sets: readonly HistorySet[]): number {
+function volumeOf(sets: readonly HistorySet[], sides: number): number {
   let v = 0;
   for (const s of sets) if (!isTimedSet(s) && s.reps > 0) v += s.weightKg * s.reps;
-  return v;
+  return v * sides;
 }
 
 /**
@@ -218,8 +218,8 @@ function volumeOf(sets: readonly HistorySet[]): number {
  * volume (kg × reps) en charge, reps totales au poids du corps, durée ou distance
  * cumulée en chrono. Ex. 14×15·14×14·14×12 fait plus que 14×15·14×12·14×12.
  */
-function sessionWork(sets: readonly HistorySet[], measure: Measure): number {
-  if (measure === 'load') return volumeOf(sets);
+function sessionWork(sets: readonly HistorySet[], measure: Measure, sides = 1): number {
+  if (measure === 'load') return volumeOf(sets, sides);
   let w = 0;
   for (const s of sets) w += setScore(s, measure);
   return w;
@@ -260,6 +260,7 @@ function weekWork(
   done: ReadonlyArray<Performed<HistorySet>>,
   measure: Measure,
   now: number,
+  sides: number,
 ): ExerciseWeekWork | null {
   if (measure === 'timed') return null;
   const start = mondayOf(now);
@@ -273,10 +274,10 @@ function weekWork(
   };
   for (const p of done) {
     if (p.ms >= start && p.ms <= now) {
-      w.thisWeek += sessionWork(p.sets, measure);
+      w.thisWeek += sessionWork(p.sets, measure, sides);
       w.thisCount++;
     } else if (p.ms >= prevStart && p.ms < start) {
-      w.lastWeek += sessionWork(p.sets, measure);
+      w.lastWeek += sessionWork(p.sets, measure, sides);
       w.lastCount++;
     }
   }
@@ -291,6 +292,7 @@ export function exerciseHistory<S extends HistorySet>(
   const done = performedSessions(sessions, exerciseId, options);
   const ref = (p: Performed<S>): RecordRef =>
     p.type ? { sessionId: p.sessionId, typeLabel: p.type.typeLabel } : {};
+  const sides = sidesOf(exerciseId);
   const timed = done.some((p) => p.sets.some(isTimedSet));
   const loaded = done.some((p) => p.sets.some((set) => set.weightKg > 0));
   const measure: Measure = timed ? 'timed' : loaded ? 'load' : 'reps';
@@ -311,7 +313,7 @@ export function exerciseHistory<S extends HistorySet>(
         heaviest = { set, startedAt: p.startedAt, ...ref(p) };
       }
     }
-    const volumeKg = volumeOf(p.sets);
+    const volumeKg = volumeOf(p.sets, sides);
     if (volumeKg > (bestVolume?.volumeKg ?? 0)) {
       bestVolume = { volumeKg, startedAt: p.startedAt, ...ref(p) };
     }
@@ -330,12 +332,12 @@ export function exerciseHistory<S extends HistorySet>(
       score,
       trend: trendOf(p.sets, prev?.sets, measure),
       notes: p.notes,
-      work: measure === 'timed' ? 0 : sessionWork(p.sets, measure),
+      work: measure === 'timed' ? 0 : sessionWork(p.sets, measure, sides),
       ...p.type,
     };
   });
   const workUnit = measure === 'load' ? 'kg' : measure === 'reps' ? 'reps' : null;
-  const week = weekWork(done, measure, options.now ?? Date.now());
+  const week = weekWork(done, measure, options.now ?? Date.now(), sides);
   return { timed, count: done.length, best, heaviest, bestVolume, recent, workUnit, week };
 }
 

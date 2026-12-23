@@ -11,7 +11,7 @@
  *
  * Pur — aucune dépendance d'E/S.
  */
-import { isWarmupSet } from './workout-sets.domain.js';
+import { isWarmupSet, sidesOf } from './workout-sets.domain.js';
 import { e1rm } from './progression.domain.js';
 import { isStreakAlive, type StreakState } from './streak.domain.js';
 
@@ -309,7 +309,7 @@ export function buildSharedSession(
   let tonnage = 0;
   let setCount = 0;
   const rows = [...byExercise.entries()].map(([id, sets]) => {
-    const kg = sets.reduce((n, s) => n + setTonnage(s), 0);
+    const kg = sets.reduce((n, s) => n + setTonnage(s), 0) * sidesOf(id);
     tonnage += kg;
     setCount += sets.length;
     return { id, sets, kg };
@@ -463,7 +463,8 @@ export function buildSharedStats(input: SharedStatsInput): SharedStats {
     if (!Number.isFinite(t) || t > now.getTime() + 86_400_000) continue;
     if (localMonth(new Date(t)) !== month) continue;
     sessionsThisMonth += 1;
-    for (const e of s.entries) for (const set of workSets(e.sets)) tonnage += setTonnage(set);
+    for (const e of s.entries)
+      for (const set of workSets(e.sets)) tonnage += setTonnage(set) * sidesOf(e.exerciseId);
   }
   const streak =
     input.streak && isStreakAlive(input.streak, localDay(now))

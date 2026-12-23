@@ -3,6 +3,7 @@
  * tranches (./*.ts).
  */
 import {
+  sidesOf,
   frDate,
   frNumber,
   type AdaptationChoix,
@@ -336,11 +337,15 @@ export function volumeParts(kg: number, tonnesFrom = 10000): { value: string; un
 /** Tonnage (Σ charge × reps) d'une liste d'exercices. */
 export function entriesTonnageKg(
   entries: ReadonlyArray<{
+    exerciseId?: string;
     sets: ReadonlyArray<{ weightKg: number; reps: number; kind?: string | undefined }>;
   }>,
 ): number {
   return entries.reduce(
-    (acc, e) => acc + workSetsOf(e.sets).reduce((a, s) => a + (s.weightKg || 0) * (s.reps || 0), 0),
+    (acc, e) =>
+      acc +
+      workSetsOf(e.sets).reduce((a, s) => a + (s.weightKg || 0) * (s.reps || 0), 0) *
+        sidesOf(e.exerciseId ?? ''),
     0,
   );
 }

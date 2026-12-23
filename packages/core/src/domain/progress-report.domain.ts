@@ -6,7 +6,13 @@
  * Pur, zéro I/O : l'application lit le stockage et partage le fichier.
  */
 import { e1rm } from './progression.domain.js';
-import { isTimedSet, workSetsOf, type LoadedSet, type TimedFields } from './workout-sets.domain.js';
+import {
+  isTimedSet,
+  workSetsOf,
+  type LoadedSet,
+  type TimedFields,
+  sidesOf,
+} from './workout-sets.domain.js';
 import { MUSCLE_REGIONS, regionWeights } from './muscle-map.domain.js';
 import {
   evaluateGoal,
@@ -253,7 +259,8 @@ export function buildProgressReport(input: ProgressReportInput, now: number): Pr
       const work = workSetsOf(e.sets);
       const loaded = loadSets(e.sets);
       workSets += work.length;
-      for (const set of loaded) tonnageKg += Number(set.weightKg) * set.reps;
+      for (const set of loaded)
+        tonnageKg += Number(set.weightKg) * set.reps * sidesOf(e.exerciseId);
       const weighted = e1rmSets(e.sets);
       if (weighted.length) {
         const st = exStats.get(e.exerciseId) ?? { sessions: 0, sets: 0 };

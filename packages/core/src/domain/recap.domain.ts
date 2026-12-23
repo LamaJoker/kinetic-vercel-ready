@@ -10,7 +10,7 @@
  *
  * Pur — aucune dépendance d'E/S.
  */
-import { isWarmupSet } from './workout-sets.domain.js';
+import { isWarmupSet, sidesOf } from './workout-sets.domain.js';
 import { e1rm } from './progression.domain.js';
 import { formLevel, formScore, type CheckIn, type FormLevel } from './wellness.domain.js';
 import {
@@ -320,7 +320,8 @@ function basics(sessions: readonly RecapSession[], start: string, end: string): 
     n += 1;
     for (const e of s.entries)
       for (const set of e.sets)
-        if (!isWarmupSet(set)) tonnage += (Number(set.reps) || 0) * (Number(set.weightKg) || 0);
+        if (!isWarmupSet(set))
+          tonnage += (Number(set.reps) || 0) * (Number(set.weightKg) || 0) * sidesOf(e.exerciseId);
   }
   return { sessions: n, tonnage };
 }
@@ -404,7 +405,7 @@ function highlightsOf(
         const r = Number(set.reps) || 0;
         const w = Number(set.weightKg) || 0;
         reps += r;
-        tonnage += r * w;
+        tonnage += r * w * sidesOf(e.exerciseId);
         const best: number = heaviest?.weightKg ?? 0;
         if (r >= 1 && w > 0 && (w > best || (w === best && r > (heaviest?.reps ?? 0))))
           heaviest = { exerciseId: e.exerciseId, weightKg: w, reps: Math.floor(r), day };
@@ -553,7 +554,7 @@ export function buildRecap(input: RecapInput, period: RecapPeriod, now: Date): R
           continue;
         }
         workSets += 1;
-        tonnage += reps * w;
+        tonnage += reps * w * sidesOf(e.exerciseId);
         if (est > sessionBest) sessionBest = est;
         if (weights) for (const [r, wt] of weights) regions.set(r, (regions.get(r) ?? 0) + wt);
         const gain = recordGain(est, best.get(e.exerciseId), records.get(e.exerciseId));

@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '10.5.0',
+    date: '2026-12-23',
+    items: [
+      "Un exercice se fait un bras ou une jambe après l'autre ? Touche « Un côté à la fois » pendant la séance ou dans ton modèle.",
+      "Tu notes les reps par côté. Le volume compte les deux côtés, et l'historique, les records et le coach restent séparés de la version à deux bras.",
+      'La première fois, à la poulie ou à la machine, la charge proposée est divisée par deux.',
+    ],
+  },
+  {
     version: '10.4.0',
     date: '2026-12-23',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "L'effort et le repos conseillés dépendent de l'exercice : plus de marge au squat, plus près de l'échec au curl. Si tu règles la RPE toi-même, elle est gardée.",
       'La semaine allégée garde tes charges et retire un tiers à la moitié des séries. Les séries en plus arrivent par petits paliers.',
       "Quand un exercice stagne, le coach regarde d'abord ton sommeil, ton poids, ton effort et ta fréquence avant de te proposer autre chose.",
-    ],
-  },
-  {
-    version: '10.0.0',
-    date: '2026-12-22',
-    items: [
-      'Kinetic 10 : chaque jour, le coach te dit quoi faire (séance normale, allégée ou repos) et pourquoi. L’accueil, Séances et ta séance suivent la même décision.',
-      'En fin de séance, tu vois tes progrès et la charge prévue la prochaine fois. Et ton année se revoit en histoire animée, page par page.',
-      'Rien ne change pour tes données : séances, records, réglages et même une séance en cours sont gardés.',
     ],
   },
 ];

@@ -11,6 +11,7 @@
  *
  * Pur — aucune dépendance, aucun I/O.
  */
+import { bothSidesId } from './workout-sets.domain.js';
 
 export interface ExerciseCues {
   /** Étapes d'exécution, dans l'ordre. */
@@ -316,12 +317,12 @@ const CUES: Readonly<Record<string, ExerciseCues>> = {
 
 /** Renvoie les consignes d'un exercice, ou null s'il n'en a pas. */
 export function getExerciseCues(exerciseId: string): ExerciseCues | null {
-  return CUES[exerciseId] ?? null;
+  return CUES[bothSidesId(exerciseId)] ?? null;
 }
 
 /** L'exercice a-t-il des consignes ? */
 export function hasExerciseCues(exerciseId: string): boolean {
-  return exerciseId in CUES;
+  return bothSidesId(exerciseId) in CUES;
 }
 
 /** Liste des ids d'exercices documentés (pour stats / couverture). */

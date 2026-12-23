@@ -8,6 +8,7 @@
  * (tonnage, séries, records) ; une série chronométrée (reps = 0) compte comme
  * série mais n'a ni tonnage ni record de charge.
  */
+import { sidesOf } from './workout-sets.domain.js';
 
 export type ShareCardFormat = 'post' | 'story';
 
@@ -240,9 +241,11 @@ export function buildShareCardSummary(
   for (const entry of session.entries) {
     const work = entry.sets.filter((s) => !isWarmup(s));
     if (!work.length) continue;
-    const kg = work
-      .filter((s) => !isTimed(s))
-      .reduce((n, s) => n + Math.max(0, Number(s.weightKg) || 0) * Math.max(0, s.reps || 0), 0);
+    const kg =
+      sidesOf(entry.exerciseId) *
+      work
+        .filter((s) => !isTimed(s))
+        .reduce((n, s) => n + Math.max(0, Number(s.weightKg) || 0) * Math.max(0, s.reps || 0), 0);
     tonnage += kg;
     setCount += work.length;
     rows.push({ exerciseId: entry.exerciseId, sets: work, tonnageKg: kg });
