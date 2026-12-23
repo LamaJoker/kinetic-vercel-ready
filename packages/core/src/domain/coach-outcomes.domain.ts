@@ -89,7 +89,7 @@ export const COACH_OUTCOME_RULES = {
 
 /** Choix qui réduit la charge ou l'effort : la séance ne sert pas de référence. */
 const LIGHT = new Set(['rpe_moins_1', 'alleger_10']);
-const FOLLOWED = new Set(['moins_une_serie', 'rpe_moins_1', 'alleger_10']);
+const FOLLOWED = new Set(['moins_une_serie', 'moins_de_series', 'rpe_moins_1', 'alleger_10']);
 const NIVEAUX: readonly CoachNiveau[] = [
   'stable',
   'observation',

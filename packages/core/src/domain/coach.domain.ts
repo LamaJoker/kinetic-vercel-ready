@@ -46,6 +46,7 @@ import {
   FORM_LOW_THRESHOLD,
   formScore,
   formScoreWithoutSleep,
+  deloadSetCount,
   lightenSetCount,
   lightenWeight,
   localDay,
@@ -430,6 +431,23 @@ function points(
 }
 
 const span = (l: readonly Point[]) => ({ du: l[0]!.day, au: l.at(-1)!.day, n: l.length });
+
+/**
+ * Heures de sommeil par nuit, en moyenne sur 14 jours : montre, sinon check-in. Null sous
+ * 4 nuits connues. Le check-in du jour compte (la nuit qui vient de finir).
+ */
+export function recentSleepHours(healthDays: unknown, checkIns: unknown, now: Date): number | null {
+  const today = localDay(now);
+  const hours: number[] = [];
+  for (let i = 0; i < 14; i++) {
+    const day = shiftLocalDay(today, -i);
+    const min = dayValue(healthDays, day, 'sleepMin');
+    const said = isObj(checkIns) ? normalizeCheckIn(checkIns[day])?.sleepHours : undefined;
+    const h = min === null ? said : min / 60;
+    if (h !== undefined) hours.push(h);
+  }
+  return hours.length >= 4 ? hours.reduce((a, b) => a + b, 0) / hours.length : null;
+}
 
 interface FamilyResult {
   constats: Constat[];
@@ -1356,6 +1374,7 @@ export function buildCoach(input: CoachInput): Synthese {
  *  - `garder` : pas de charge ni de rep ajoutée par rapport à la dernière séance ;
  *  - `rpe_moins_1` : RPE visée −1 (pas sous 6), une rep de moins (pas sous la fourchette) ;
  *  - `moins_une_serie` : plan inchangé (voir `adaptSetCount`) ;
+ *  - `moins_de_series` : semaine allégée, charge gardée sans hausse, séries réduites ;
  *  - `alleger_10` : −10 % au pas de l'exercice (comportement « Forme basse ») ;
  *  - `normal` : le plan tel quel (même objet).
  * `referenceReps` : reps de la série de tête de la référence (`headSetOf`), si connues.
@@ -1372,7 +1391,7 @@ export function adaptPlan(
   };
   const refReps = Math.floor(Number(opts.referenceReps));
   const ref = plan.referenceWeightKg;
-  if (choix === 'garder') {
+  if (choix === 'garder' || choix === 'moins_de_series') {
     if (ref !== null && ref > 0 && plan.weightKg > ref) {
       out.weightKg = ref;
       out.reps =
@@ -1398,9 +1417,10 @@ export function adaptPlan(
   return out;
 }
 
-/** Séries de travail prévues après adaptation : une de moins pour `moins_une_serie` et `alleger_10`. */
+/** Séries de travail prévues après adaptation : 40 % de moins en semaine allégée, une de moins pour `moins_une_serie` et `alleger_10`. */
 export function adaptSetCount(planned: number, choix: AdaptationChoix): number {
   const n = Math.max(0, Math.round(Number(planned) || 0));
+  if (choix === 'moins_de_series') return deloadSetCount(n);
   return choix === 'moins_une_serie' || choix === 'alleger_10' ? lightenSetCount(n) : n;
 }
 

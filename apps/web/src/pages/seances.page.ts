@@ -31,6 +31,7 @@ import {
   type HistoryGrouping,
   type SessionType,
   targetFromLine,
+  type PlateauFacts,
   type DayDecision,
   type ExerciseDecision,
   type SessionWrap,
@@ -230,6 +231,8 @@ export function seances() {
     /** Alerte de plateau dépliée (pistes) pour cet exercice. */
     plateauOpenFor: null as string | null,
     plateauDismissed: {} as PlateauDismissals,
+    /** Sommeil, poids, séries du muscle : vérifiés avant de proposer une piste. */
+    _plateauFacts: null as ((exerciseId: string) => PlateauFacts) | null,
     /** Charge max disponible par exercice (kg, 0 = aucune) : plafond du coach. */
     loadCaps: {} as Record<string, number>,
     /** Objectifs de force (célébrés à la série qui les remplit). */
@@ -299,6 +302,8 @@ export function seances() {
       reps: number | '';
       weightKg: number | '';
       rpe: number | '';
+      /** RPE affichée à l'ouverture : inchangée, elle suit toujours le type d'exercice. */
+      rpeShown: number;
       keep: boolean;
     } | null,
     /** Charge × reps pré-remplies (« 80:8 ») : un objectif changé ne remplace que ça. */
@@ -1484,6 +1489,7 @@ export function seances() {
             sets: Math.max(1, workSetsOf(e.sets).length || e.target?.sets || 3),
             targetReps: e.target?.reps ?? 8,
             targetRpe: e.target?.rpe ?? 8,
+            ...(e.target?.rpeChosen ? { rpeChosen: true } : {}),
             ...(e.target?.weightKg !== undefined ? { targetWeightKg: e.target.weightKg } : {}),
             ...(e.group ? { group: e.group } : {}),
           })),

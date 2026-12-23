@@ -13,13 +13,30 @@
  * prend la plus travaillée, pour ne pas compter deux fois un rowing.
  */
 import { goalGuide } from './goal-guide.domain.js';
-import type { MuscleMap, MuscleRegion } from './muscle-map.domain.js';
+import type { MuscleMap, MuscleRegion, RegionRhythm } from './muscle-map.domain.js';
 
 /** Fenêtre de calcul (jours) : la moyenne hebdomadaire porte sur 2 semaines. */
 export const WEEKLY_VOLUME_DAYS = 14;
 
 /** Plage visée sans objectif connu (séries dures / muscle / semaine). */
 export const DEFAULT_WEEKLY_SETS: readonly [number, number] = [10, 20];
+
+/**
+ * Au-delà de 10 séries d'un muscle dans une séance, mieux vaut les répartir sur un jour de
+ * plus (consensus IUSCA, Schoenfeld et al. 2021).
+ */
+export const MAX_SESSION_SETS = 10;
+
+/** Durée d'un palier de volume avant de refaire le point (semaines). */
+export const VOLUME_CYCLE_WEEKS = 4;
+
+/**
+ * Séries à ajouter au plus par palier de 4 semaines : 20 % du volume actuel (même consensus),
+ * 2 au minimum — une série de plus sur un exercice fait deux fois par semaine.
+ */
+export function volumeStep(setsPerWeek: number): number {
+  return Math.max(2, Math.floor((Number(setsPerWeek) || 0) * 0.2));
+}
 
 export type VolumeZone = 'none' | 'low' | 'ok' | 'high';
 
@@ -105,12 +122,17 @@ function adviceFor(
   v: number,
   zone: VolumeZone,
   [lo, hi]: readonly [number, number],
+  maxSession: number,
 ): string {
   if (zone === 'none') return `Pas travaillé ces 2 semaines (ex. : ${group.examples}).`;
   if (zone === 'low') {
     const missing = Math.max(1, Math.ceil(lo - v));
-    return `Ajoute ${missing} série${missing > 1 ? 's' : ''} par semaine (ex. : ${group.examples}).`;
+    const n = Math.min(missing, volumeStep(v));
+    const then = n < missing ? `, puis refais le point dans ${VOLUME_CYCLE_WEEKS} semaines` : '';
+    return `Ajoute ${n} série${n > 1 ? 's' : ''} par semaine${then} (ex. : ${group.examples}).`;
   }
+  if (maxSession > MAX_SESSION_SETS)
+    return `Une séance monte à ${fmt(half(maxSession))} séries : au-delà de ${MAX_SESSION_SETS}, répartis-les sur un jour de plus.`;
   if (zone === 'high')
     return `Au-dessus de ${hi} : si la récupération ou les charges baissent, retire quelques séries.`;
   return 'Dans la plage visée.';
@@ -120,7 +142,11 @@ function adviceFor(
  * Rapport par groupe musculaire, à partir d'une carte des muscles calculée sur
  * WEEKLY_VOLUME_DAYS jours (buildMuscleMap) et de l'objectif du profil.
  */
-export function weeklyVolumeReport(map: MuscleMap, goal?: unknown): WeeklyVolumeReport {
+export function weeklyVolumeReport(
+  map: MuscleMap,
+  goal?: unknown,
+  rhythm?: ReadonlyMap<MuscleRegion, RegionRhythm>,
+): WeeklyVolumeReport {
   const guide = goalGuide(goal);
   const target = guide?.weeklySets ?? DEFAULT_WEEKLY_SETS;
   const values = VOLUME_GROUPS.map((g) =>
@@ -142,7 +168,13 @@ export function weeklyVolumeReport(map: MuscleMap, goal?: unknown): WeeklyVolume
       fillPct: pct(v),
       bandStartPct: pct(target[0]),
       bandEndPct: pct(target[1]),
-      advice: adviceFor(g, v, zone, target),
+      advice: adviceFor(
+        g,
+        v,
+        zone,
+        target,
+        Math.max(0, ...g.regions.map((r) => rhythm?.get(r)?.maxSession ?? 0)),
+      ),
     };
   });
   const below = counts.none + counts.low;

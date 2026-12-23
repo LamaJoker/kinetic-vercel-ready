@@ -21,6 +21,7 @@
  * (Tuchscherer) pour l'estimation quand on dépasse nettement la fourchette.
  * Pur, zéro I/O.
  */
+import { kindRange, reserveHint, type ExerciseKind } from './effort-guide.domain.js';
 import { estimatedE1rmFromRpe, loadForReps } from './rpe-chart.domain.js';
 import { loadSetsOf } from './exercise-measure.domain.js';
 import { isIntensitySet } from './workout-sets.domain.js';
@@ -78,6 +79,8 @@ export interface ProgressionContext {
    * proposée au-dessus ; une fois atteinte, on progresse en reps.
    */
   maxKg?: number | undefined;
+  /** Type d'exercice : où garder de la marge quand on va toujours à l'échec. */
+  kind?: ExerciseKind | undefined;
 }
 
 export type LoadAction =
@@ -107,6 +110,10 @@ export interface LoadPlan {
   minReps: number;
   /** Haut de la fourchette utilisée (affichée par le coach). */
   maxReps: number;
+  /** Séries de tête presque toujours à l'échec (RPE 9,5-10). */
+  toFailure?: boolean;
+  /** Marge conseillée, dite pendant la séance : seulement pour qui va toujours à l'échec. */
+  reserve?: string;
 }
 
 export type CoachGoalKey = 'force' | 'hypertrophie' | 'endurance';
@@ -117,10 +124,18 @@ const GOAL_RANGES: Record<CoachGoalKey, RepRange> = {
   endurance: { min: 15, max: 20 },
 };
 
-/** Fourchette : reps du modèle + 4, sinon celle de l'objectif du coach. */
-export function repRangeFor(targetReps: number | undefined, goal: CoachGoalKey): RepRange {
+/**
+ * Fourchette : reps du modèle + 4, sinon celle de l'objectif du coach (en hypertrophie,
+ * celle du type d'exercice s'il est connu).
+ */
+export function repRangeFor(
+  targetReps: number | undefined,
+  goal: CoachGoalKey,
+  kind?: ExerciseKind,
+): RepRange {
   const r = Math.floor(Number(targetReps));
   if (r >= 1) return { min: r, max: r + 4 };
+  if (kind && goal === 'hypertrophie') return kindRange(kind);
   return GOAL_RANGES[goal] ?? GOAL_RANGES.hypertrophie;
 }
 
@@ -669,7 +684,11 @@ export function capToMaxKg(
 }
 
 export function planNextLoad(ctx: ProgressionContext): LoadPlan {
-  return capToMaxKg(planUncapped(ctx), ctx.maxKg, ctx.lastSessions);
+  const p = capToMaxKg(planUncapped(ctx), ctx.maxKg, ctx.lastSessions);
+  // Prévenir avant la stagnation : la marge conseillée est dite avec la charge du jour.
+  return p.toFailure && ctx.kind && p.action !== 'deload' && p.action !== 'comeback'
+    ? { ...p, reserve: reserveHint(ctx.kind) }
+    : p;
 }
 
 function planUncapped(ctx: ProgressionContext): LoadPlan {
@@ -692,6 +711,7 @@ function planUncapped(ctx: ProgressionContext): LoadPlan {
   const refKg = head.weightKg;
   const refLabel = label(ref);
   const details: string[] = [];
+  const habit = trainsToFailure(refs.map((r) => notedRpe(r.head)));
   const plan: PlanFn = (weightKg, reps, action, reason) => ({
     ...base,
     weightKg: clean(weightKg),
@@ -701,6 +721,7 @@ function planUncapped(ctx: ProgressionContext): LoadPlan {
     details,
     referenceLabel: refLabel,
     referenceWeightKg: refKg,
+    ...(habit ? { toFailure: true } : {}),
   });
 
   // 9. Poids du corps : une rep de plus que la dernière fois, jamais de charge pré-remplie.
@@ -710,7 +731,6 @@ function planUncapped(ctx: ProgressionContext): LoadPlan {
     Number(ctx.incrementKg) > 0
       ? Number(ctx.incrementKg)
       : defaultIncrementKg(ctx.equipment, refKg, ctx.lowerBody);
-  const habit = trainsToFailure(refs.map((r) => notedRpe(r.head)));
   contextNotes(details, { planned, refKg, headReps: head.reps, model, followed, habit });
 
   // Poulies, machines : charge calée sur celles déjà notées (plaques de 4-5 kg).

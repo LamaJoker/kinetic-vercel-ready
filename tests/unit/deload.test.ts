@@ -113,7 +113,7 @@ describe('deloadOutlook (aperçu d’un modèle)', () => {
   const base = { active: false, daysLeft: 0, offer: false, weeks: 0, left: 6, fatigue: null };
   it('en cours : jours restants, ou dernier jour', () => {
     expect(deloadOutlook({ ...base, active: true, daysLeft: 4 })).toBe(
-      'Semaine allégée en cours : encore 4 jours, charges −10 % et une série de moins.',
+      'Semaine allégée en cours : encore 4 jours, mêmes charges, moins de séries.',
     );
     expect(deloadOutlook({ ...base, active: true, daysLeft: 1 })).toMatch(/dernier jour/);
   });

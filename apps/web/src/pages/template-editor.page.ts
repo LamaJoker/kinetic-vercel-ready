@@ -24,6 +24,9 @@ import {
   validateTemplateDraft,
   canLinkWithNext,
   exerciseMeasure,
+  exerciseKind,
+  targetFromLine,
+  targetRpeFor,
   linkWithNext,
   normalizeSupersets,
   supersetLabel,
@@ -49,6 +52,7 @@ import {
 } from '../lib/training/storage';
 import type { Exercise, WorkoutTemplate } from '../lib/training/types';
 import { notify } from '../lib/notify';
+import { readCoachGoalKey } from '../lib/exercise-contexts';
 
 const EDIT_KEY = STORAGE_KEYS.TEMPLATE_EDITOR_ID;
 
@@ -239,8 +243,28 @@ export function templateEditor() {
       const line = this.lines[i];
       if (!line) return;
       const next = [...this.lines];
-      next[i] = clampTemplateLine({ ...line, [field]: line[field] + delta });
+      const rpe = field === 'targetRpe';
+      const from = rpe ? this.lineRpe(line) : line[field];
+      next[i] = clampTemplateLine({
+        ...line,
+        [field]: from + delta,
+        ...(rpe ? { rpeChosen: true } : {}),
+      });
       this.lines = next;
+    },
+    /** RPE appliquée en séance : réglée ici, sinon celle du type d'exercice. */
+    lineRpe(line: TemplateLine): number {
+      const ex = this.exercises.find((e) => e.id === line.exerciseId);
+      const timed = ex?.measure && ex.measure !== 'reps';
+      const goal = readCoachGoalKey();
+      return timed || goal !== 'hypertrophie'
+        ? line.targetRpe
+        : targetRpeFor(
+            targetFromLine(line),
+            exerciseKind({ ...ex, id: line.exerciseId }),
+            goal,
+            line.targetRpe,
+          );
     },
     isLast(i: number): boolean {
       return i === this.lines.length - 1;

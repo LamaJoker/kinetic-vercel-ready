@@ -259,7 +259,7 @@ describe('modèle modifié récemment', () => {
       variantOf: () => null,
     });
     expect(reviewActions(input('2026-12-10T12:00:00Z'))).toEqual([]);
-    expect(reviewActions(input('2026-11-30T12:00:00Z')).map((a) => a.kind)).toEqual(['addSet']);
+    expect(reviewActions(input('2026-11-10T12:00:00Z')).map((a) => a.kind)).toEqual(['addSet']);
   });
 });
 

@@ -110,8 +110,8 @@ function decide(input: DayInput): Omit<DayDecision, 'semaine'> & { semaine?: boo
     return {
       verdict: 'allegee',
       titre: 'Séance allégée',
-      texte: `Semaine allégée : charges −10 % et une série de moins, encore ${deload.daysLeft} jour${deload.daysLeft > 1 ? 's' : ''}.`,
-      choix: 'alleger_10',
+      texte: `Semaine allégée : mêmes charges, un tiers à la moitié des séries en moins, encore ${deload.daysLeft} jour${deload.daysLeft > 1 ? 's' : ''}.`,
+      choix: 'moins_de_series',
       conseil: false,
     };
   const row = trainingDaysInARow(input.sessions, now);
@@ -136,8 +136,8 @@ function decide(input: DayInput): Omit<DayDecision, 'semaine'> & { semaine?: boo
     return {
       verdict: 'allegee',
       titre: 'Semaine allégée conseillée',
-      texte: `${deloadReason(deload)} : 7 jours à −10 % laissent passer la fatigue.`,
-      choix: 'alleger_10',
+      texte: `${deloadReason(deload)} : 7 jours avec moins de séries laissent passer la fatigue.`,
+      choix: 'moins_de_series',
       conseil: true,
       semaine: true,
     };

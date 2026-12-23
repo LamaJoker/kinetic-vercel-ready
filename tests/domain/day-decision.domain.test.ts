@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DELOAD_RULES,
   adaptPlan,
+  adaptSetCount,
   dayPlanSummary,
   decideDay,
   decideExercise,
@@ -83,7 +84,7 @@ describe('decideDay : une seule décision, dans un ordre fixe', () => {
     const deload = { ...CALM, active: true, daysLeft: 1 };
     expect(day({ deload, sessions: daysAgo(1, 2, 3, 4, 5) })).toMatchObject({
       verdict: 'allegee',
-      choix: 'alleger_10',
+      choix: 'moins_de_series',
       conseil: false,
     });
     expect(day({ deload, sessions: daysAgo(0, 1), coach: tired }).verdict).toBe('faite');
@@ -225,10 +226,13 @@ function live(p: Life, seed: number, weeks: number, tiredFrom = Infinity): Outco
         maxKg: l.cap,
         now: t,
       });
-      const plan = d.active ? adaptPlan(dec.plan, 'alleger_10', { incrementKg: l.step }) : dec.plan;
+      const plan = d.active
+        ? adaptPlan(dec.plan, 'moins_de_series', { incrementKg: l.step })
+        : dec.plan;
       let kg = plan.weightKg || Math.round((l.max * 0.6) / l.step) * l.step;
       const goal = plan.action === 'first' ? p.range.min : plan.reps;
-      const sets = [0, 1, 2].map((n) => {
+      const count = d.active ? adaptSetCount(3, 'moins_de_series') : 3;
+      const sets = Array.from({ length: count }, (_, n) => n).map((n) => {
         const able = (() => {
           let r = 0;
           while (r < 30 && kg <= today * (1 - n * 0.03) * percentOf1RM(r + 1, 10)) r++;

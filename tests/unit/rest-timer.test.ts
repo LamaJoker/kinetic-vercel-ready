@@ -1,26 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   startRestTimer,
-  suggestedRestSec,
   requestNotificationPermission,
 } from '../../apps/web/src/lib/training/rest-timer.js';
-
-describe('suggestedRestSec', () => {
-  it('returns 180s for RPE >= 9 (strength)', () => {
-    expect(suggestedRestSec(9)).toBe(180);
-    expect(suggestedRestSec(10)).toBe(180);
-  });
-
-  it('returns 90s for RPE 7-8 (hypertrophy)', () => {
-    expect(suggestedRestSec(7)).toBe(90);
-    expect(suggestedRestSec(8)).toBe(90);
-  });
-
-  it('returns 60s for RPE <= 6 (endurance)', () => {
-    expect(suggestedRestSec(6)).toBe(60);
-    expect(suggestedRestSec(4)).toBe(60);
-  });
-});
 
 describe('requestNotificationPermission', () => {
   afterEach(() => {

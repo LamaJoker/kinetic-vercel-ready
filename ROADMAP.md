@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-17** (v10.0.0).
+> livrées et dépassées). Dernière vérification : **2026-12-17** (v10.1.0).
 
 ## Livré de v9.28 à v9.37
 
@@ -254,6 +254,7 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
 - ✅ v9.99.6 — Coach du jour (séance normale, allégée ou repos) dans la carte de l’accueil, réglé sur six mois simulés ; signes de fatigue avant la semaine allégée ; récapitulatif animé de l’année et du mois (Bilan)
 - ✅ v9.99.7 — Séances : séance du jour en tête (même décision que l’accueil), résumé de fin de séance (ce qui a progressé, la suite prévue par le coach) ; Bilan condensé (5,5 → 3,6 écrans) ; source AltStore gratuite publiée avec chaque version
 - ✅ v10.0.0 — Version 10 : coach du jour (accueil, Séances, séance), conseils réglés sur six mois simulés, résumé de fin de séance, récapitulatif animé de l’année, pages longues raccourcies ; mise à jour depuis 9.99.0 et 9.99.5 vérifiée sans perte (séance en cours comprise)
+- ✅ v10.1.0 — coach aligné sur les ouvrages de musculation : effort et repos selon l'exercice, séries ajoutées par paliers, semaine allégée en séries, bases vérifiées avant de parler de stagnation
 
 ## À venir
 

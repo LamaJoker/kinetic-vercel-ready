@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '10.1.0',
+    date: '2026-12-23',
+    items: [
+      "L'effort et le repos conseillés dépendent de l'exercice : plus de marge au squat, plus près de l'échec au curl. Si tu règles la RPE toi-même, elle est gardée.",
+      'La semaine allégée garde tes charges et retire un tiers à la moitié des séries. Les séries en plus arrivent par petits paliers.',
+      "Quand un exercice stagne, le coach regarde d'abord ton sommeil, ton poids, ton effort et ta fréquence avant de te proposer autre chose.",
+    ],
+  },
+  {
     version: '10.0.0',
     date: '2026-12-22',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       'Le coach ne se contredit plus : charge proposée et alerte de plateau viennent d’une seule décision, la même dans Séances et Progression.',
       'Reps en recul deux séances de suite : il propose une séance plus légère, puis le retour à ta charge.',
       'Même charge devenue plus facile : c’est compté comme un progrès. « Pourquoi ? » dit aussi ce qui ferait changer l’avis.',
-    ],
-  },
-  {
-    version: '9.99.4',
-    date: '2026-12-22',
-    items: [
-      'Chaque exercice du catalogue a maintenant son schéma : 132 au lieu de 65.',
-      'Dans « Comment exécuter », le schéma alterne entre la position de départ et celle d’arrivée.',
-      'Hack squat, soulevé sumo, développé décliné, curl au pupitre… : ils ont leur propre dessin, avec le bon matériel.',
     ],
   },
 ];

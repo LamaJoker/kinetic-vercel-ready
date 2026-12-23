@@ -25,6 +25,7 @@ export type AdaptationChoix =
   | 'normal'
   | 'garder'
   | 'moins_une_serie'
+  | 'moins_de_series'
   | 'rpe_moins_1'
   | 'alleger_10';
 
@@ -317,6 +318,10 @@ export const OPTION_TEXTS: Readonly<Record<AdaptationChoix, { libelle: string; d
       libelle: 'Une série de moins',
       detail: 'Même plan, une série de travail en moins sur chaque exercice.',
     },
+    moins_de_series: {
+      libelle: 'Même charge, moins de séries',
+      detail: 'Tu gardes ta charge et tu retires un tiers à la moitié des séries.',
+    },
     rpe_moins_1: {
       libelle: 'Une rep en réserve de plus',
       detail: 'Même charge, RPE visée 1 point plus bas : tu t’arrêtes une rep plus tôt.',
@@ -335,6 +340,8 @@ export const OPTION_TEXTS: Readonly<Record<AdaptationChoix, { libelle: string; d
 export const ADAPT_DETAIL: Readonly<Record<Exclude<AdaptationChoix, 'normal'>, string>> = {
   garder: 'Séance adaptée à ta demande : même charge que la dernière fois.',
   moins_une_serie: 'Séance adaptée à ta demande : une série de moins.',
+  moins_de_series:
+    'Semaine allégée : même charge que la dernière fois, un tiers à la moitié des séries en moins.',
   rpe_moins_1: 'Séance adaptée à ta demande : une rep en réserve de plus.',
   alleger_10: 'Séance adaptée à ta demande : −10 % et une série de moins.',
 };

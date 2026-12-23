@@ -141,7 +141,8 @@ describe('saisie : bouton « Technique »', () => {
     expect(page.draftIntensity).toBeNull();
   });
 
-  it('la dernière fois en rest-pause : la charge monte quand même', () => {
+  it('la dernière fois en rest-pause : les mini-séries ne bloquent pas la progression', () => {
+    // Curl sans modèle : fourchette d'isolation 10-15, on gagne une rep avant la charge.
     const page = makePage([
       set(0, 14, 12, 8),
       set(1, 14, 12, 9),
@@ -149,7 +150,7 @@ describe('saisie : bouton « Technique »', () => {
       set(3, 14, 3, 10, 'rest-pause'),
     ]);
     page._syncDraft();
-    expect([page.draft.weightKg, page.draft.reps]).toEqual([16, 8]);
+    expect([page.draft.weightKg, page.draft.reps]).toEqual([14, 13]);
   });
 });
 

@@ -10,14 +10,15 @@ import { hapticLight } from '../../lib/haptics';
 import {
   intensityKindOf,
   intensityLabel,
+  exerciseKind,
   isWarmupSet,
   nextIntensityKind,
+  restSecondsFor,
   warmupRamp,
   warmupSetsOf,
   workSetsOf,
 } from '@kinetic/core';
 import { notify } from '../../lib/notify';
-import { suggestedRestSec } from '../../lib/training/rest-timer';
 
 export interface WarmupSlice {
   warmupSets(this: SeancesPage, entry: SessionExerciseEntry): SetEntry[];
@@ -43,7 +44,7 @@ export interface WarmupSlice {
     exerciseId: string,
     fn: (sets: readonly SetEntry[]) => SetEntry[],
   ): void;
-  smartRestSec(this: SeancesPage): number;
+  smartRestSec(this: SeancesPage, exerciseId: string): number;
   exportJson(this: SeancesPage): Promise<void>;
   exportCsv(this: SeancesPage): Promise<void>;
 }
@@ -173,8 +174,9 @@ export function warmupSlice(): WarmupSlice {
     },
 
     /** Durée de repos recommandée selon le dernier RPE du draft. */
-    smartRestSec(): number {
-      return suggestedRestSec(Number(this.draft.rpe) || 8);
+    smartRestSec(exerciseId: string): number {
+      const ex = this.exercises.find((e) => e.id === exerciseId);
+      return restSecondsFor(Number(this.draft.rpe) || 8, exerciseKind(ex ?? {}));
     },
 
     async exportJson(): Promise<void> {

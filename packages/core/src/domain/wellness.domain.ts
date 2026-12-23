@@ -211,6 +211,15 @@ export function lightenSetCount(sets: number): number {
   return n <= 1 ? Math.max(0, n) : n - 1;
 }
 
+/**
+ * Séries d'une semaine allégée : environ 40 % de moins (3 → 2, 4 → 2, 5 → 3), au moins une.
+ * Helms, Morgan & Valdez : retirer 30 à 50 % des séries et garder la charge.
+ */
+export function deloadSetCount(sets: number): number {
+  const n = Math.max(0, Math.round(Number(sets) || 0));
+  return n === 0 ? 0 : Math.max(1, Math.round(n * 0.6));
+}
+
 // ─── Hydratation ─────────────────────────────────────────────────────────────
 
 export const DEFAULT_WATER_GOAL_ML = 2000;

@@ -121,6 +121,7 @@ export const ADAPT_CHOICES: readonly string[] = [
   'normal',
   'garder',
   'moins_une_serie',
+  'moins_de_series',
   'rpe_moins_1',
   'alleger_10',
 ];
@@ -179,6 +180,7 @@ export const ADAPT_TAGS: Readonly<Record<AdaptationChoix, string>> = {
   normal: '',
   garder: 'même charge',
   moins_une_serie: 'une série de moins',
+  moins_de_series: 'même charge',
   rpe_moins_1: 'RPE −1',
   alleger_10: '−10 %',
 };

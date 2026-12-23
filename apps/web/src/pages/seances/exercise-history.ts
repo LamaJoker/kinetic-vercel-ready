@@ -288,7 +288,7 @@ export function exerciseHistorySlice(records: DerivedCache): ExerciseHistorySlic
       const id = entry.exerciseId;
       const n = workSetsOf(entry.sets).length;
       const choice = this.adaptChoice();
-      const from = choice === 'alleger_10' ? this._refTime(id) : this.lastTime(id);
+      const from = this.isLightened() ? this._refTime(id) : this.lastTime(id);
       const set = from ? matchingLastSet(from.sets, n) : null;
       if (!set || choice === 'normal') return set;
       const inc = this.exercises.find((e) => e.id === id)?.incrementKg ?? 2.5;

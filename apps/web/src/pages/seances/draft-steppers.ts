@@ -193,7 +193,7 @@ export function draftSteppersSlice(): DraftSteppersSlice {
       const step = supersetNextStep(this.currentEntries, exerciseId);
       if (step.nextExerciseId) this.setActiveEntry(step.nextExerciseId);
       if (!step.rest) return;
-      this.restPresetSec = this.smartRestSec();
+      this.restPresetSec = this.smartRestSec(exerciseId);
       this.startRest(true);
     },
 

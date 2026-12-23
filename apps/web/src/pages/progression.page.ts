@@ -9,6 +9,7 @@ import {
   type ReviewActionRow,
   type ReviewRow,
 } from '../lib/training-review';
+import { muscleFacts, readLifeFacts, type LifeFacts } from '../lib/plateau-facts';
 import { createDerivedCache, localDayKey } from '../lib/derived-cache';
 import { rawOf } from '../lib/reactive-raw';
 import {
@@ -17,6 +18,8 @@ import {
   STORAGE_KEYS,
   WEEKLY_VOLUME_DAYS,
   buildMuscleMap,
+  refineSuggestions,
+  regionRhythm,
   weeklyVolumeReport,
   weeklySetsOf,
   decideExercise,
@@ -156,6 +159,8 @@ export function progression() {
     plateauDismissed: {} as PlateauDismissals,
     /** Charges max disponibles (réglées en séance) : exercice → kg. */
     _loadCaps: {} as Record<string, number>,
+    /** Sommeil et poids : vérifiés avant de proposer une piste (lib/plateau-facts). */
+    _life: {} as LifeFacts,
     _sessionSavedHandler: null as ((e: Event) => void) | null,
 
     async init(): Promise<void> {
@@ -267,7 +272,7 @@ export function progression() {
     /** Séries par muscle et par semaine (14 jours) face à la plage visée de l'objectif. */
     get volumeReport(): WeeklyVolumeReport {
       return this._derive(`volume:${this.userGoal ?? ''}`, () =>
-        weeklyVolumeReport(this._muscleMap().map, this.userGoal),
+        weeklyVolumeReport(this._muscleMap().map, this.userGoal, this._muscleMap().rhythm),
       );
     },
 
@@ -818,6 +823,8 @@ export function progression() {
         (await deps.storage.get<PlateauDismissals>(STORAGE_KEYS.PLATEAU_DISMISSED)) ?? {};
       this._loadCaps =
         (await deps.storage.get<Record<string, number>>(STORAGE_KEYS.LOAD_CAPS)) ?? {};
+      this._life = await readLifeFacts(deps.storage, new Date());
+      plateauCache.map.clear();
     },
 
     /** Contexte de charge par exercice (mêmes règles que Séances), par historique. */
@@ -844,7 +851,13 @@ export function progression() {
           musclesOf: (id) => muscles.get(id) ?? [],
           days: WEEKLY_VOLUME_DAYS,
         });
-        return { map, muscles };
+        const rhythm = regionRhythm({
+          sessions,
+          musclesOf: (id) => muscles.get(id) ?? [],
+          days: WEEKLY_VOLUME_DAYS,
+        });
+        const facts = muscleFacts(sessions, exercises, new Date());
+        return { map, muscles, rhythm, facts };
       });
     },
 
@@ -867,8 +880,28 @@ export function progression() {
             ).plateau
           : null;
         cache.map.set(exerciseId, report && { ...report, exerciseId });
+        if (report) {
+          const facts = { ...this._life, ...this._muscleMap().facts(exerciseId) };
+          const suggestions = refineSuggestions(report, facts).filter(
+            (s) => s.id !== 'volume' || !this._volumeTaken(exerciseId),
+          );
+          cache.map.set(exerciseId, { ...report, exerciseId, suggestions });
+        }
       }
       return cache.map.get(exerciseId) ?? null;
+    },
+
+    /** Une seule série de plus par muscle : un exercice de la liste la propose déjà. */
+    _volumeTaken(exerciseId: string): boolean {
+      const { muscles } = this._muscleMap();
+      const main = muscles.get(exerciseId)?.[0];
+      if (!main) return false;
+      return [...plateauCache.map].some(
+        ([id, p]) =>
+          id !== exerciseId &&
+          muscles.get(id)?.[0] === main &&
+          p?.suggestions.some((s) => s.id === 'volume'),
+      );
     },
 
     /** Exercices en plateau (liste de l'onglet Force). */

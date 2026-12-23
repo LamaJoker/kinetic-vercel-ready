@@ -20,9 +20,11 @@ import { getDeps } from '../../deps';
 import { hapticLight } from '../../lib/haptics';
 import { localDayKey } from '../../lib/derived-cache';
 import { notify } from '../../lib/notify';
+import { rawOf } from '../../lib/reactive-raw';
 
 export interface CoachAdaptSlice {
   _loadCoach(this: SeancesPage): Promise<void>;
+  _loadPlateauFacts(this: SeancesPage): Promise<void>;
   _coachSessions(this: SeancesPage): CoachSession[];
   showAdaptOffer(this: SeancesPage): boolean;
   adaptChoice(this: SeancesPage): AdaptationChoix;
@@ -69,6 +71,20 @@ export function coachAdaptSlice(): CoachAdaptSlice {
         this._coachKey = '';
         console.warn('[seances] coach indisponible :', err);
       }
+      await this._loadPlateauFacts();
+    },
+
+    /** Sommeil, poids et séries du muscle, vérifiés avant de proposer une piste (à la demande). */
+    async _loadPlateauFacts(): Promise<void> {
+      try {
+        const lib = await import('../../lib/plateau-facts');
+        const now = new Date();
+        const life = await lib.readLifeFacts((await getDeps()).storage, now);
+        const muscles = lib.muscleFacts(rawOf(this.sessions), rawOf(this.exercises), now);
+        this._plateauFacts = (id) => ({ ...life, ...muscles(id) });
+      } catch (err) {
+        console.warn('[seances] repères de stagnation indisponibles :', err);
+      }
     },
 
     /** Séances terminées pour le coach (séance en cours exclue), avec leur type (modèle). */
@@ -95,18 +111,18 @@ export function coachAdaptSlice(): CoachAdaptSlice {
 
     /**
      * Choix de la séance en cours ('normal' : pas d'adaptation). Semaine allégée en cours :
-     * « Alléger » par défaut, sauf autre choix fait pour cette séance.
+     * même charge et moins de séries par défaut, sauf autre choix fait pour cette séance.
      */
     adaptChoice(): AdaptationChoix {
       const s = this.currentSession;
       if (!s) return 'normal';
       if (this._adapt?.sessionId === s.id) return this._adapt.choice;
-      return this.deload().active ? 'alleger_10' : 'normal';
+      return this.deload().active ? 'moins_de_series' : 'normal';
     },
 
-    /** Séance allégée (−10 %) : marquée `lightened`, jamais référence pour la suite. */
+    /** Séance allégée (−10 %, ou séries réduites) : marquée `lightened`, jamais référence pour la suite. */
     isLightened(): boolean {
-      return this.adaptChoice() === 'alleger_10';
+      return ['alleger_10', 'moins_de_series'].includes(this.adaptChoice());
     },
 
     /** Bouton de la carte : choix mémorisé pour cette séance, la carte se ferme. */
@@ -200,7 +216,7 @@ export function coachAdaptSlice(): CoachAdaptSlice {
     /** « 8 exercices sur 14 reculent en même temps : … » */
     deloadText(): string {
       const why = deloadReason(this.deload());
-      return `${why} : 7 jours à −10 % et une série de moins par exercice laissent passer la fatigue.`;
+      return `${why} : 7 jours aux mêmes charges, avec un tiers à la moitié des séries en moins, laissent passer la fatigue.`;
     },
 
     startDeload(): void {
@@ -209,7 +225,7 @@ export function coachAdaptSlice(): CoachAdaptSlice {
       this._draftKey = '';
       this._syncDraft();
       hapticLight();
-      notify('success', 'Semaine allégée lancée : charges −10 % et une série de moins, 7 jours.');
+      notify('success', 'Semaine allégée lancée : mêmes charges, moins de séries, 7 jours.');
     },
 
     snoozeDeload(): void {

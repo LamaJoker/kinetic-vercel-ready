@@ -109,7 +109,7 @@ describe('objectifs initialisés depuis le modèle', () => {
     expect(bench!.target).toEqual({ sets: 4, reps: 8, rpe: 8, weightKg: 80 });
     expect(row!.target).toEqual({ sets: 3, reps: 10, rpe: 8 });
     expect(p.targetLabel(bench!)).toBe('Objectif 4 × 8 · 80 kg · RPE 8');
-    expect(p.targetLabel(row!)).toBe('Objectif 3 × 10 · RPE 8');
+    expect(p.targetLabel(row!)).toBe('Objectif 3 × 10 · RPE 8,5'); // tirage : effort de son type
     expect(p.plannedSets('bench')).toBe(4);
   });
 
@@ -213,6 +213,7 @@ describe('feuille « Objectif »', () => {
       reps: 8,
       weightKg: 80,
       rpe: 8,
+      rpeShown: 8,
       keep: false,
     });
     expect(p.targetTitle()).toBe('Objectif de Développé couché');
@@ -231,6 +232,20 @@ describe('feuille « Objectif »', () => {
     expect(p.coachAdvice('row')!.reps).toBe(11);
     p.openTarget('row');
     expect(p.targetForm!.reps).toBe(8);
+  });
+
+  it('RPE : non touchée, elle suit le type d’exercice ; réglée à 8, elle reste à 8', async () => {
+    const p = page();
+    p.openTarget('row');
+    expect(p.targetForm!.rpe).toBe(8.5);
+    p.targetForm!.rpe = 8;
+    p.targetForm!.keep = true;
+    await p.saveTarget();
+    const row = p.currentSession!.entries[1]!;
+    expect(row.target).toMatchObject({ rpe: 8, rpeChosen: true });
+    expect(p.targetLabel(row)).toBe('Objectif 3 × 10 · RPE 8');
+    expect(p.planTarget('row')).toContain('RPE 8');
+    expect(p.templates[0]!.exercises[1]).toMatchObject({ targetRpe: 8, rpeChosen: true });
   });
 
   it('pour cette séance seulement : le modèle reste inchangé', async () => {

@@ -13,7 +13,9 @@ import {
   STORAGE_KEYS,
   decideExercise,
   deloadOutlook,
+  exerciseKind,
   targetFromLine,
+  targetRpeFor,
   type ExerciseTarget,
   type ExerciseDecision,
   type LoadPlan,
@@ -49,6 +51,7 @@ export interface LoadPlanSlice {
   ): { weightKg: number; reps: number; rpe: number } | null;
   hasPlan(this: SeancesPage, exerciseId: string): boolean;
   planLabel(this: SeancesPage, exerciseId: string): string;
+  planReserve(this: SeancesPage, exerciseId: string): string;
   planTarget(this: SeancesPage, exerciseId: string): string;
   planReason(this: SeancesPage, exerciseId: string): string;
   planDetails(this: SeancesPage, exerciseId: string): string[];
@@ -119,7 +122,7 @@ export function loadPlanSlice(): LoadPlanSlice {
       const entry = this.currentEntries.find((e) => e.exerciseId === exerciseId);
       const t = entry?.target;
       const cap = this.loadCaps[exerciseId];
-      const key = `${exerciseId}|${this.currentSession?.id}|${this.coachGoal}|${t?.reps}|${t?.rpe}|${t?.weightKg}|${cap}|${isPlateauDismissed(this.plateauDismissed, exerciseId, Date.now())}`;
+      const key = `${exerciseId}|${this.currentSession?.id}|${this.coachGoal}|${t?.reps}|${t?.rpe}|${t?.rpeChosen}|${t?.weightKg}|${cap}|${isPlateauDismissed(this.plateauDismissed, exerciseId, Date.now())}`;
       if (this._planCache.has(key)) return this._planCache.get(key) ?? null;
       const decision = this._decideWith(exerciseId, {
         target: t,
@@ -153,11 +156,13 @@ export function loadPlanSlice(): LoadPlanSlice {
             ]
           : [];
       });
-      const preset = COACH_GOALS[this.coachGoal as CoachGoal];
+      const goal = this.coachGoal as CoachGoal;
+      const kind = exerciseKind({ ...ex, id: exerciseId });
       const ctx = {
         lastSessions,
-        range: repRangeFor(t?.reps, this.coachGoal as CoachGoal),
-        targetRpe: t?.rpe ?? preset.targetRpe,
+        range: repRangeFor(t?.reps, goal, kind),
+        targetRpe: targetRpeFor(t, kind, goal, COACH_GOALS[goal].targetRpe),
+        kind,
         equipment: ex?.equipment,
         incrementKg: ex?.incrementKg,
         plannedWeightKg: t?.weightKg,
@@ -281,6 +286,11 @@ export function loadPlanSlice(): LoadPlanSlice {
     planTarget(exerciseId: string): string {
       const p = this._planNow(exerciseId);
       return p ? `Cible : ${loc(p.weightKg)} kg × ${p.reps} @ RPE ${loc(p.rpe)}` : '';
+    },
+
+    /** « Garde 1 à 2 reps en réserve… » pour qui va toujours à l'échec ; vide sinon. */
+    planReserve(exerciseId: string): string {
+      return this.draftWarmup ? '' : (this._planFor(exerciseId)?.reserve ?? '');
     },
 
     planReason(exerciseId: string): string {

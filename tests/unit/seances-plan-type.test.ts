@@ -103,7 +103,7 @@ describe('plan de charge : historique du modèle en cours', () => {
     p._syncDraft();
     expect([p.draft.weightKg, p.draft.reps]).toEqual([70, 13]);
     expect(p.planLabel('sq')).toBe('70 kg × 13');
-    expect(p.planTarget('sq')).toBe('Cible : 70 kg × 13 @ RPE 8');
+    expect(p.planTarget('sq')).toBe('Cible : 70 kg × 13 @ RPE 7,5');
     expect(p.planRef('sq')).toBe('Dernière fois : 70 × 12 · 70 × 12 (Legs B, 1 déc.)');
     expect(p.coachAdvice('sq')?.weightKg).toBe(70);
     // (« Décharge et périodisation : mêmes séances que le plan » retiré au lot 2 du coach

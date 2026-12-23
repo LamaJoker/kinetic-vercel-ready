@@ -26,7 +26,7 @@ import { decideExercise } from './exercise-decision.domain.js';
 import type { ProgressionContext, ProgressionSessionInput } from './load-progression.domain.js';
 import { loadSetsOf } from './exercise-measure.domain.js';
 import { regionWeights } from './muscle-map.domain.js';
-import { VOLUME_GROUPS, type VolumeZone } from './weekly-volume.domain.js';
+import { MAX_SESSION_SETS, VOLUME_GROUPS, type VolumeZone } from './weekly-volume.domain.js';
 
 const DAY_MS = 86_400_000;
 
@@ -436,9 +436,10 @@ export const REVIEW_ACTION_RULES = {
   maxSwaps: 2,
   /**
    * Modèle modifié depuis moins de N jours : rien de plus proposé dessus. Le bilan lit
-   * l'historique, qui ne reflète pas encore le changement (sinon : +1 série à l'infini).
+   * l'historique, qui ne reflète pas encore le changement (sinon : +1 série à l'infini) ;
+   * un palier de volume dure environ 4 semaines (consensus IUSCA 2021).
    */
-  settleDays: 14,
+  settleDays: 28,
 } as const;
 
 interface ActionTemplate {
@@ -455,6 +456,23 @@ export interface ReviewActionInput {
   /** Variante proposée pour un exercice (null : aucune). */
   variantOf: (exerciseId: string) => string | null;
   now: number;
+}
+
+/** Séries d'un groupe musculaire dans un modèle (1 : muscle principal, ½ : secondaire). */
+function groupSets(
+  tpl: ActionTemplate,
+  key: string,
+  muscles: Readonly<Record<string, readonly string[]>>,
+): number {
+  const regions = VOLUME_GROUPS.find((g) => g.key === key)?.regions ?? [];
+  const per = regions.map((r) =>
+    tpl.exercises.reduce(
+      (n, e) =>
+        n + (regionWeights(muscles[e.exerciseId] ?? []).get(r) ?? 0) * (Number(e.sets) || 0),
+      0,
+    ),
+  );
+  return Math.max(0, ...per);
 }
 
 export function reviewActions(input: ReviewActionInput): ReviewAction[] {
@@ -495,6 +513,8 @@ export function reviewActions(input: ReviewActionInput): ReviewAction[] {
     if (m.verdict !== 'ajouter' || settling.has(m.key) || out.length >= max) continue;
     let pick: { tpl: ActionTemplate; exerciseId: string; sets: number } | null = null;
     for (const tpl of templates) {
+      // Séance déjà chargée pour ce muscle : la série irait mieux un autre jour.
+      if (groupSets(tpl, m.key, input.exerciseMuscles) + 1 > MAX_SESSION_SETS) continue;
       for (const e of tpl.exercises) {
         if (touched.has(`${tpl.id}:${e.exerciseId}`)) continue;
         if (!(e.sets >= 1 && e.sets < REVIEW_ACTION_RULES.maxSets)) continue;

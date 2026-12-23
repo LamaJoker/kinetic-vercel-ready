@@ -8,6 +8,8 @@ export interface TemplateLine {
   sets: number;
   targetReps: number;
   targetRpe: number;
+  /** RPE réglée à la main : un 8 d'office laisse la place à l'effort du type d'exercice. */
+  rpeChosen?: boolean;
   /** Poids visé (kg, facultatif) : absent = pas d'objectif de charge. */
   targetWeightKg?: number;
   /** Superset : identifiant partagé par 2 ou 3 lignes consécutives (cf. superset.domain). */
@@ -60,6 +62,7 @@ export function clampTemplateLine(line: TemplateLine): TemplateLine {
     sets: clamp(line.sets, 1, 10, d.sets),
     targetReps: clamp(line.targetReps, 1, 50, d.targetReps),
     targetRpe: clamp(line.targetRpe, 5, 10, d.targetRpe, 0.5),
+    ...(line.rpeChosen === true ? { rpeChosen: true } : {}),
     ...(kg !== undefined ? { targetWeightKg: kg } : {}),
     ...(typeof line.group === 'string' && line.group ? { group: line.group } : {}),
   };

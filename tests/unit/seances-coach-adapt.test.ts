@@ -432,13 +432,13 @@ describe('feuille « Pourquoi ? »', () => {
 });
 
 describe('Semaine allégée (v9.61.0)', () => {
-  it('active : chaque séance est « Alléger » par défaut, marquée allégée ; autre choix respecté', () => {
+  it('active : chaque séance a moins de séries par défaut, marquée allégée ; autre choix respecté', () => {
     const page = pageWith();
     expect(page.adaptChoice()).toBe('normal');
     page.startDeload();
     expect(JSON.parse(local.get(STORAGE_KEYS.DELOAD_WEEK)!).startedAt).toBeTruthy();
     expect(page.deload().active).toBe(true);
-    expect(page.adaptChoice()).toBe('alleger_10');
+    expect(page.adaptChoice()).toBe('moins_de_series');
     expect(page.isLightened()).toBe(true);
     page.chooseAdapt('normal');
     expect(page.adaptChoice()).toBe('normal');

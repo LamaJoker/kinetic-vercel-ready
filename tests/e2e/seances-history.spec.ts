@@ -390,6 +390,17 @@ test.describe('Semaine allégée (v9.61.0)', () => {
     await expect(offer).toHaveCount(0);
     const active = page.locator('[data-deload-active]');
     await expect(active).toContainText('Semaine allégée : encore 7 jours');
+    // En séance (v10.1.0) : même charge, moins de séries, dit sous chaque exercice.
+    await page.getByRole('button', { name: /^Modèles/ }).click();
+    await page.getByRole('heading', { name: 'Modèles', exact: true }).waitFor();
+    await page
+      .getByRole('button', { name: /^Push A/ })
+      .first()
+      .click();
+    await expect(page.getByText(/^0\/2 séries · même charge$/).first()).toBeVisible();
+    await page.getByRole('button', { name: 'Annuler la séance' }).first().click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Annuler la séance' }).click();
+    await expect(page.getByRole('heading', { name: 'Séance en cours' })).toBeHidden();
     await active.getByRole('button', { name: 'Arrêter' }).click();
     await expect(active).toHaveCount(0);
     await expect(offer).toHaveCount(0);

@@ -127,6 +127,37 @@ test.describe('Notes de séries dans l’historique', () => {
 });
 
 test.describe('Objectifs de séance', () => {
+  test('RPE visée selon l’exercice ; réglée dans le modèle, elle reste (v10.1.0)', async ({
+    page,
+  }) => {
+    const errors = await openDemo(page);
+    const edit = async () => {
+      await openTemplates(page);
+      await page
+        .locator('[data-k-menu]')
+        .filter({ hasText: /^\s*Pull A\b/ })
+        .first()
+        .getByRole('button', { name: 'Modifier ce modèle' })
+        .click();
+      await page.waitForURL('**/modele', { timeout: 10_000 });
+      await waitForApp(page);
+    };
+    await edit();
+    const rpe = page.locator('[x-text="decimal(lineRpe(line))"]');
+    // Rowing, tirage : 8,5 ; curl : 9 (le 8 écrit d'office suit le type d'exercice).
+    await expect(rpe).toHaveText(['8,5', '8,5', '9']);
+    const lower = page.getByRole('button', { name: 'RPE plus bas' }).last();
+    await lower.click();
+    await lower.click();
+    await expect(rpe.last()).toHaveText('8');
+    await page.getByRole('button', { name: /^Enregistrer/ }).click();
+    await page.waitForURL('**/seances', { timeout: 10_000 });
+    await waitForApp(page);
+    await edit();
+    await expect(rpe).toHaveText(['8,5', '8,5', '8']);
+    expect(errors).toEqual([]);
+  });
+
   test('pour cette séance seulement : résumé, pré-remplissage, modèle inchangé', async ({
     page,
   }) => {

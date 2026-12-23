@@ -30,7 +30,11 @@ export type PlateauSuggestionId =
   | 'volume'
   | 'intensify'
   | 'reserve'
-  | 'variant';
+  | 'variant'
+  | 'sleep'
+  | 'food'
+  | 'effort'
+  | 'frequency';
 
 export interface PlateauSuggestion {
   id: PlateauSuggestionId;
@@ -429,6 +433,81 @@ function intensifySuggestion(profile: PlateauProfile, loaded: boolean): PlateauS
     };
   }
   return null;
+}
+
+// ─── Vérifier les bases avant de changer l'exercice ─────────────────────────
+
+/** Ce que l'app sait autour de l'exercice ; tout champ absent est ignoré. */
+export interface PlateauFacts {
+  /** Sommeil moyen des 14 derniers jours (h). */
+  sleepHours?: number | null | undefined;
+  /** Variation du poids de corps (% par semaine). */
+  weightPctPerWeek?: number | null | undefined;
+  /** Muscle principal : séries par semaine, séances par semaine. */
+  weeklySets?: number | undefined;
+  perWeek?: number | undefined;
+  /** Faux : palier de volume déjà pris, ou séance déjà pleine pour ce muscle. */
+  volumeOk?: boolean | undefined;
+}
+
+/** Pistes montrées au plus quand une vérification s'ajoute. */
+const MAX_SUGGESTIONS = 5;
+
+/** « 6 h 20 » */
+function hoursLabel(h: number): string {
+  const min = Math.round((h * 60) / 5) * 5;
+  const rest = min % 60;
+  return `${Math.floor(min / 60)} h${rest ? ` ${String(rest).padStart(2, '0')}` : ''}`;
+}
+
+/** Sommeil, alimentation, effort noté, fréquence : dans cet ordre, seulement ce qui cloche. */
+function basicChecks(avgRpe: number | null, f: PlateauFacts): PlateauSuggestion[] {
+  const out: PlateauSuggestion[] = [];
+  const sleep = f.sleepHours ?? null;
+  if (sleep !== null && sleep < 7)
+    out.push({
+      id: 'sleep',
+      title: 'Commence par dormir plus',
+      detail: `Environ ${hoursLabel(sleep)} par nuit ces deux dernières semaines. Vise 7 h ou plus avant de changer ton entraînement.`,
+    });
+  const w = f.weightPctPerWeek ?? null;
+  if (w !== null && w <= -0.25)
+    out.push({
+      id: 'food',
+      title: 'Tu perds du poids : c’est normal de plafonner',
+      detail: `Environ −${fmt(Math.round(-w * 10) / 10)} % par semaine. Garder tes charges est déjà une réussite ; assure au moins 1,6 g de protéines par kg de poids.`,
+    });
+  if (avgRpe !== null && avgRpe <= 7)
+    out.push({
+      id: 'effort',
+      title: 'Va un peu plus près de l’échec',
+      detail: `RPE moyen ${fmt(avgRpe)} : il te reste 3 reps ou plus. Arrête tes séries 1 à 2 reps avant l’échec, sans changer la charge.`,
+    });
+  if ((f.weeklySets ?? 0) >= 6 && f.perWeek !== undefined && f.perWeek < 1.5)
+    out.push({
+      id: 'frequency',
+      title: 'Travaille ce muscle deux fois par semaine',
+      detail: `${fmt(Math.round(f.weeklySets ?? 0))} séries sur un seul jour : coupe-les en deux séances, tes dernières séries seront plus fraîches.`,
+    });
+  return out;
+}
+
+/**
+ * Pistes d'une stagnation, une fois les bases vérifiées dans l'ordre conseillé par Helms,
+ * Morgan & Valdez : sommeil, alimentation, effort noté, fréquence, puis seulement volume,
+ * reps ou variante. Sans rien à signaler, les pistes ne bougent pas.
+ */
+export function refineSuggestions(
+  p: Pick<PlateauReport, 'avgRpe' | 'suggestions'>,
+  facts: PlateauFacts,
+): PlateauSuggestion[] {
+  const list = p.suggestions.filter((s) => s.id !== 'volume' || facts.volumeOk !== false);
+  const checks = basicChecks(p.avgRpe, facts);
+  if (checks.length === 0) return list;
+  const variant = list.filter((s) => s.id === 'variant');
+  const others = list.filter((s) => s.id !== 'variant');
+  const room = Math.max(1, MAX_SUGGESTIONS - checks.length - variant.length);
+  return [...checks, ...others.slice(0, room), ...variant];
 }
 
 // ─── « Masquer pour cet exercice » ──────────────────────────────────────────

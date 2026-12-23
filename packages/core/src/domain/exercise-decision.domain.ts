@@ -60,6 +60,12 @@ export const DECISION_RULES = {
   tiredRpe: 8.5,
   /** Séance au moins 5 % sous la meilleure charge : déjà une séance plus légère. */
   lightRatio: 0.95,
+  /**
+   * Exercice pratiqué depuis 2 ans : les progrès s'espacent, il faut 6 séances sans mieux
+   * (au lieu de 4) pour parler de stagnation.
+   */
+  veteranDays: 730,
+  veteranSessions: 6,
   /** Jamais plus de 20 % de moins (gros pas de charge). */
   minRatio: 0.8,
 } as const;
@@ -106,6 +112,10 @@ const stepOf = (ctx: ProgressionContext, w: number): number =>
     ? Number(ctx.incrementKg)
     : defaultIncrementKg(ctx.equipment, w, ctx.lowerBody);
 
+/** Première séance notée de l'exercice il y a 2 ans ou plus. */
+const isVeteran = (ctx: ProgressionContext, now: number): boolean =>
+  now - Date.parse(ctx.lastSessions[0]?.startedAt ?? '') >= DECISION_RULES.veteranDays * 86_400_000;
+
 /** Stagnation sur les séances qui servent de référence à la charge (même modèle). */
 function plateauOf(
   ctx: ProgressionContext,
@@ -134,6 +144,7 @@ function plateauOf(
       lowerBody: ctx.lowerBody,
       maxKg: ctx.maxKg,
       weeklySets,
+      ...(isVeteran(ctx, now) ? { minSessions: DECISION_RULES.veteranSessions } : {}),
     },
   );
 }

@@ -6,9 +6,12 @@ import type { SeancesPage } from '../seances.page';
 import { COACH_GOALS, type CoachGoal, nowIso } from './shared';
 import { loc } from '../../lib/num';
 import {
+  DEFAULT_LINE_RPE,
   type ExerciseTarget,
   applyTargetToTemplate,
+  exerciseKind,
   normalizeTarget,
+  targetRpeFor,
   targetSummary,
 } from '@kinetic/core';
 import { type SessionExerciseEntry } from '../../lib/training/types';
@@ -20,6 +23,7 @@ import { saveTemplates } from '../../lib/training/storage';
 
 export interface TargetsSlice {
   targetLabel(this: SeancesPage, entry: SessionExerciseEntry): string;
+  _targetRpe(this: SeancesPage, exerciseId: string, t: ExerciseTarget): number;
   targetAria(this: SeancesPage, exerciseId: string): string;
   openTarget(this: SeancesPage, exerciseId: string): void;
   closeTarget(this: SeancesPage): void;
@@ -36,7 +40,20 @@ export function targetsSlice(): TargetsSlice {
 
     /** « Objectif 4 × 8 · 80 kg · RPE 8 » sous le nom de l'exercice (vide sans objectif). */
     targetLabel(entry: SessionExerciseEntry): string {
-      return targetSummary(entry.target, this.isTimed(entry.exerciseId));
+      const t = entry.target;
+      return targetSummary(
+        t && { ...t, rpe: this._targetRpe(entry.exerciseId, t) },
+        this.isTimed(entry.exerciseId),
+      );
+    },
+
+    /** RPE visée : celle réglée à la main, sinon celle du type d'exercice. */
+    _targetRpe(exerciseId: string, t: ExerciseTarget): number {
+      if (this.isTimed(exerciseId)) return t.rpe;
+      const ex = this.exercises.find((e) => e.id === exerciseId);
+      const goal = this.coachGoal as CoachGoal;
+      const kind = exerciseKind({ ...ex, id: exerciseId });
+      return targetRpeFor(t, kind, goal, COACH_GOALS[goal].targetRpe);
     },
 
     targetAria(exerciseId: string): string {
@@ -56,12 +73,14 @@ export function targetsSlice(): TargetsSlice {
           this._planFor(exerciseId)?.minReps ?? COACH_GOALS[this.coachGoal as CoachGoal].targetReps,
         rpe: coach?.rpe ?? 8,
       };
+      const rpe = this._targetRpe(exerciseId, t);
       this.targetForm = {
         exerciseId,
         sets: t.sets,
         reps: t.reps,
         weightKg: t.weightKg ?? '',
-        rpe: t.rpe,
+        rpe,
+        rpeShown: rpe,
         keep: false,
       };
       hapticLight();
@@ -113,7 +132,14 @@ export function targetsSlice(): TargetsSlice {
       if (!form || !session) return;
       const entry = session.entries.find((e) => e.exerciseId === form.exerciseId);
       if (!entry) return;
-      const target = normalizeTarget(form, this.workSetCount(entry));
+      // RPE laissée telle quelle : elle continue de suivre le type d'exercice.
+      const kept = Number(form.rpe) === form.rpeShown && entry.target?.rpeChosen !== true;
+      const target = normalizeTarget(
+        kept
+          ? { ...form, rpe: entry.target?.rpe ?? DEFAULT_LINE_RPE }
+          : { ...form, rpeChosen: true },
+        this.workSetCount(entry),
+      );
       this.currentSession = {
         ...session,
         entries: session.entries.map((e) =>

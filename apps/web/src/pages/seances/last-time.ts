@@ -19,6 +19,7 @@ import {
   lastPerformanceIndex,
   previousSetAt,
   previousSetsFor,
+  refineSuggestions,
   setMeetsGoal,
   workSetsOf,
 } from '@kinetic/core';
@@ -86,7 +87,21 @@ export function lastTimeSlice(records: DerivedCache): LastTimeSlice {
     },
 
     plateauSuggestions(exerciseId: string): PlateauReport['suggestions'] {
-      return this.plateauFor(exerciseId)?.suggestions ?? [];
+      const p = this.plateauFor(exerciseId);
+      if (!p) return [];
+      const list = refineSuggestions(p, this._plateauFacts?.(exerciseId) ?? {});
+      // Une seule série de plus par muscle : le premier exercice de la séance la garde.
+      const main = (id: string) => this.exercises.find((e) => e.id === id)?.muscles[0];
+      const ids = this.currentEntries.map((e) => e.exerciseId);
+      const taken = ids
+        .slice(0, Math.max(0, ids.indexOf(exerciseId)))
+        .some(
+          (id) =>
+            main(id) !== undefined &&
+            main(id) === main(exerciseId) &&
+            this.plateauFor(id)?.suggestions.some((s) => s.id === 'volume'),
+        );
+      return taken ? list.filter((s) => s.id !== 'volume') : list;
     },
 
     togglePlateau(exerciseId: string): void {

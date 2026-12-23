@@ -17,6 +17,8 @@ export interface ExerciseTarget {
   sets: number;
   reps: number;
   rpe: number;
+  /** RPE réglée à la main (voir `targetRpeFor`). */
+  rpeChosen?: boolean;
   /**
    * Poids visé (kg) : point de départ de la montée en charge (planNextLoad), ignoré dès
    * que l'historique est plus lourd. Absent : pas d'objectif de charge.
@@ -29,6 +31,7 @@ export interface TargetInput {
   sets: unknown;
   reps: unknown;
   rpe: unknown;
+  rpeChosen?: boolean | undefined;
   weightKg?: unknown;
 }
 
@@ -39,6 +42,7 @@ export function targetFromLine(line: TemplateLine): ExerciseTarget {
     sets: l.sets,
     reps: l.targetReps,
     rpe: l.targetRpe,
+    ...(l.rpeChosen ? { rpeChosen: true } : {}),
     ...(l.targetWeightKg !== undefined ? { weightKg: l.targetWeightKg } : {}),
   };
 }
@@ -55,6 +59,7 @@ export function normalizeTarget(input: TargetInput, doneSets = 0): ExerciseTarge
     sets: Number(input.sets),
     targetReps: Number(input.reps),
     targetRpe: Number(input.rpe),
+    ...(input.rpeChosen ? { rpeChosen: true } : {}),
     ...(weightKg !== undefined ? { targetWeightKg: weightKg } : {}),
   });
   return { ...t, sets: Math.max(t.sets, Math.floor(Number(doneSets)) || 0) };
@@ -84,6 +89,7 @@ export function applyTargetToTemplate<T extends { exercises: readonly TemplateLi
       sets: target.sets,
       targetReps: target.reps,
       targetRpe: target.rpe,
+      ...(target.rpeChosen ? { rpeChosen: true } : {}),
       ...(target.weightKg !== undefined ? { targetWeightKg: target.weightKg } : {}),
     });
   const found = template.exercises.some((l) => l.exerciseId === exerciseId);

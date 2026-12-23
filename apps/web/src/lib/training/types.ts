@@ -28,6 +28,8 @@ export interface TemplateExercise {
   sets: number;
   targetReps: number;
   targetRpe: number; // 6-10
+  /** RPE réglée à la main ; absent : le 8 d'office, remplacé par l'effort du type d'exercice. */
+  rpeChosen?: boolean;
   /**
    * Poids visé (kg ≥ 0, pas de 0,5). Absent (anciens modèles) = pas d'objectif de
    * charge : la saisie est pré-remplie comme avant (dernière fois / coach).

@@ -120,6 +120,42 @@ export function weeklySetsOf(map: MuscleMap, muscles: readonly string[]): number
   return Math.max(0, ...main.map((r) => map.regions[r].setsPerWeek));
 }
 
+export interface RegionRhythm {
+  /** Séances par semaine où la zone reçoit au moins une série. */
+  perWeek: number;
+  /** Séries de la zone dans la séance la plus chargée. */
+  maxSession: number;
+}
+
+/** Fréquence et séance la plus chargée par zone, sur les `days` derniers jours. */
+export function regionRhythm(input: {
+  sessions: readonly MuscleMapSession[];
+  musclesOf: (exerciseId: string) => readonly string[];
+  days: number;
+  now?: Date;
+}): Map<MuscleRegion, RegionRhythm> {
+  const now = (input.now ?? new Date()).getTime();
+  const since = now - input.days * 86_400_000;
+  const out = new Map<MuscleRegion, RegionRhythm>();
+  for (const s of input.sessions) {
+    const t = Date.parse(s.startedAt);
+    if (!(t >= since && t <= now)) continue;
+    const mine = new Map<MuscleRegion, number>();
+    for (const e of s.entries) {
+      const n = workSetsOf(e.sets).length;
+      for (const [r, w] of regionWeights(input.musclesOf(e.exerciseId)))
+        mine.set(r, (mine.get(r) ?? 0) + n * w);
+    }
+    for (const [r, n] of mine) {
+      const a = out.get(r) ?? { perWeek: 0, maxSession: 0 };
+      if (n >= 1) a.perWeek += 7 / input.days;
+      a.maxSession = Math.max(a.maxSession, n);
+      out.set(r, a);
+    }
+  }
+  return out;
+}
+
 export type MuscleLevel = 0 | 1 | 2 | 3 | 4;
 
 /**

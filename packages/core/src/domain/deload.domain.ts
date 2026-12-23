@@ -1,12 +1,11 @@
 /**
  * Semaine allégée (deload, périodisation simple) : après plusieurs semaines
- * d'entraînement d'affilée, une semaine à charge −10 % et moins de séries laisse
- * passer la fatigue (Bell et al. 2023, consensus sur le deload : 1 semaine toutes
+ * d'entraînement d'affilée, une semaine à moins de séries laisse passer la fatigue (Bell et al. 2023, consensus sur le deload : 1 semaine toutes
  * les 4 à 8 semaines, volume et/ou intensité réduits).
  *
  * Kinetic la propose ; l'utilisateur la lance. Pendant 7 jours, chaque séance est
- * « allégée » comme le choix « Alléger » du coach (charges −10 %, une série de moins
- * par exercice), marquée `lightened` et jamais prise comme référence pour la suite.
+ * « allégée » (choix `moins_de_series` : même charge, 30 à 50 % de séries en moins, comme
+ * le conseillent Helms, Morgan & Valdez), marquée `lightened` et jamais prise comme référence pour la suite.
  *
  * Quand la proposer : avec l'état des charges (`signs`, `fatigueSigns`),
  * dès 4 semaines si la moitié des exercices reculent ensemble ; sans aucun signe, seulement
@@ -262,8 +261,8 @@ export function deloadReason(state: DeloadState): string {
 export function deloadOutlook(state: DeloadState): string {
   if (state.active) {
     return state.daysLeft > 1
-      ? `Semaine allégée en cours : encore ${state.daysLeft} jours, charges −10 % et une série de moins.`
-      : 'Semaine allégée en cours : dernier jour, charges −10 % et une série de moins.';
+      ? `Semaine allégée en cours : encore ${state.daysLeft} jours, mêmes charges, moins de séries.`
+      : 'Semaine allégée en cours : dernier jour, mêmes charges, moins de séries.';
   }
   if (state.offer) {
     return `Semaine allégée conseillée maintenant : ${deloadReason(state)}.`;

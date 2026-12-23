@@ -4,10 +4,12 @@
  */
 import {
   STORAGE_KEYS,
+  exerciseKind,
   isLowerBodyLift,
   repRangeFor,
   sessionTypeMap,
   targetFromLine,
+  targetRpeFor,
   workSetsOf,
   type CoachGoalKey,
   type ExerciseTarget,
@@ -75,13 +77,15 @@ export function exerciseContexts(
     [...lists].map(([id, lastSessions]) => {
       const ex = byId.get(id);
       const t = targets.get(id);
+      const kind = exerciseKind({ ...ex, id });
       return [
         id,
         {
           lastSessions,
           typeKey: lastSessions.at(-1)?.typeKey,
-          range: repRangeFor(t?.reps, goal),
-          targetRpe: t?.rpe ?? GOAL_RPE[goal],
+          range: repRangeFor(t?.reps, goal, kind),
+          targetRpe: targetRpeFor(t, kind, goal, GOAL_RPE[goal]),
+          kind,
           plannedWeightKg: t?.weightKg,
           equipment: ex?.equipment,
           incrementKg: ex?.incrementKg,
@@ -111,13 +115,15 @@ export function templateContexts(
   return template.exercises.map((line) => {
     const t = targetFromLine(line);
     const ex = byId.get(line.exerciseId);
+    const kind = exerciseKind({ ...ex, id: line.exerciseId });
     return {
       exerciseId: line.exerciseId,
       ctx: {
         lastSessions: all.get(line.exerciseId)?.lastSessions ?? [],
         typeKey,
-        range: repRangeFor(t?.reps, goal),
-        targetRpe: t?.rpe ?? GOAL_RPE[goal],
+        range: repRangeFor(t?.reps, goal, kind),
+        targetRpe: targetRpeFor(t, kind, goal, GOAL_RPE[goal]),
+        kind,
         plannedWeightKg: t?.weightKg,
         equipment: ex?.equipment,
         incrementKg: ex?.incrementKg,

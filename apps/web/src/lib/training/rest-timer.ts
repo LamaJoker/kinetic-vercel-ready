@@ -114,15 +114,3 @@ export async function requestNotificationPermission(): Promise<NotificationPermi
     return 'denied';
   }
 }
-
-/**
- * suggestedRestSec — recommandation simple selon l'intensité RPE.
- *   force (RPE >= 9) : 3 min
- *   hypertrophie (7-8) : 90 s
- *   endurance (<= 6) : 60 s
- */
-export function suggestedRestSec(rpe: number): number {
-  if (rpe >= 9) return 180;
-  if (rpe >= 7) return 90;
-  return 60;
-}

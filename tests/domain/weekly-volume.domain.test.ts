@@ -63,7 +63,7 @@ describe('weeklyVolumeReport', () => {
     expect(row('triceps').setsPerWeek).toBe(6);
     expect(row('triceps').zone).toBe('low');
     expect(row('triceps').advice).toBe(
-      'Ajoute 4 séries par semaine (ex. : dips, extensions, barre au front).',
+      'Ajoute 2 séries par semaine, puis refais le point dans 4 semaines (ex. : dips, extensions, barre au front).',
     );
     expect(row('quads').zone).toBe('none');
     expect(row('quads').advice).toContain('Pas travaillé ces 2 semaines');
