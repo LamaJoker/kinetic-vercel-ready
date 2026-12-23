@@ -216,47 +216,22 @@
   border-radius: 99px;
   background: rgb(var(--k-recap-a) / 0.22);
 }
-/* La barre : manchons, prise, disques vus par la tranche. */
+/* La barre, puis l'athlète (dessin : pages/bilan/barbell-scene.ts). */
 .k-story-rack {
-  display: flex;
   flex: none;
-  align-items: center;
   width: 100%;
-  max-width: 24rem;
+  max-width: 26rem;
   height: min(5.5rem, 13vh);
   margin: 0.75rem auto 0.5rem;
 }
-.k-story-rack b,
-.k-story-side {
-  background: linear-gradient(#c7ccd3, #5f646c) center / 100% 8px no-repeat;
+.k-story-rack.is-lift {
+  flex-shrink: 1;
+  height: min(20rem, 34vh);
+  min-height: 7rem;
 }
-.k-story-rack b {
-  width: 20%;
-  height: 26px;
-  border: solid #a9aeb6;
-  border-width: 0 6px;
-  background-size: 100% 5px;
-}
-.k-story-side {
-  --from: 9rem;
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 1px;
-  height: 100%;
-  transform-origin: 0 50%;
-}
-.k-story-side.is-left {
-  --from: -9rem;
-  --bend: -2deg;
-  flex-direction: row-reverse;
-  transform-origin: 100% 50%;
-}
-.k-story-side i {
-  width: min(10px, 9%);
-  border-radius: 3px;
-  background: linear-gradient(rgb(255 255 255 / 0.35), transparent 30%, rgb(0 0 0 / 0.35))
-    rgb(var(--k-recap-a));
+.ks-plate,
+.ks-top {
+  fill: rgb(var(--k-recap-a));
 }
 .k-story-title {
   font-size: clamp(2.25rem, 11vw, 3.25rem);
@@ -301,14 +276,8 @@
   .k-story-page > .k-story-face {
     animation: k-story-drop 900ms linear backwards;
   }
-  .k-story-side i {
-    animation: k-story-load 420ms cubic-bezier(0.5, 0, 0.9, 0.6) 1.7s backwards;
-  }
-  .k-story-rack.is-lift {
-    animation: k-story-lift 1.8s var(--k-ease) 500ms both;
-  }
-  .is-lift .k-story-side {
-    animation: k-story-bend 1.8s ease-in-out 500ms;
+  .ks-plate.is-new {
+    animation: k-story-load 520ms cubic-bezier(0.5, 0, 0.9, 0.6) 1.6s backwards;
   }
 }
 /* Chute libre puis deux rebonds de plus en plus courts. */
@@ -335,34 +304,10 @@
 @keyframes k-story-load {
   from {
     opacity: 0;
-    transform: translateX(var(--from));
+    transform: translateX(110px);
   }
   30% {
     opacity: 1;
-  }
-}
-/* Départ du sol : la barre plie, monte, se pose en haut. */
-@keyframes k-story-lift {
-  from {
-    transform: none;
-  }
-  25% {
-    transform: translateY(4px);
-  }
-  70% {
-    transform: translateY(-1rem);
-  }
-  to {
-    transform: translateY(-0.75rem);
-  }
-}
-@keyframes k-story-bend {
-  30%,
-  50% {
-    transform: rotate(var(--bend, 2deg));
-  }
-  75% {
-    transform: rotate(calc(var(--bend, 2deg) * -0.5));
   }
 }
 @keyframes k-story-bar {

@@ -20,6 +20,13 @@ async function openYear(page: Page, extra = ''): Promise<string[]> {
   return errors;
 }
 
+const barAboveHead = (page: Page): Promise<boolean> =>
+  page.evaluate(() => {
+    const top = (sel: string): number =>
+      document.querySelector(`.k-story-rack ${sel}`)!.getBoundingClientRect().top;
+    return top('.ks-shaft') < top('.ks-head');
+  });
+
 for (const small of [false, true])
   test(`histoire${small ? ' (petit écran 320 × 568)' : ''} : pages, barre chargée, partage à la fin, fermeture`, async ({
     page,
@@ -56,7 +63,7 @@ for (const small of [false, true])
           // La barre reste entière à l'écran, sous le contenu.
           rack: rack.bottom - innerHeight,
           overlap: Math.max(...all.map((r) => r.bottom)) - rack.top,
-          plates: document.querySelectorAll('.k-story-side:not(.is-left) i').length,
+          plates: document.querySelectorAll('.k-story-rack .ks-right .ks-plate').length,
           // Le texte du disque ne déborde pas de sa jante.
           spill: [...document.querySelectorAll('.k-story-face > *')].some((c) => {
             const f = c.parentElement!.getBoundingClientRect();
@@ -78,9 +85,11 @@ for (const small of [false, true])
       expect(cut.plates, `page ${i}`).toBe(Math.min(i - 1, total - 2));
     }
     await expect(story.getByRole('button', { name: 'Partager en image' })).toBeVisible();
+    // Mouvement réduit : l'athlète est déjà bras tendus, barre au-dessus de la tête.
+    expect(await barAboveHead(page)).toBe(true);
     await story.getByRole('button', { name: 'Revoir depuis le début' }).click();
     await expect(story).toContainText(`Page 1 sur ${total}`);
-    await expect(page.locator('.k-story-side i')).toHaveCount(0); // barre vidée
+    await expect(page.locator('.k-story-rack .ks-plate')).toHaveCount(0); // barre vidée
     await page.keyboard.press('Escape');
     await expect(story).toHaveCount(0);
     await expect(open).toBeFocused();
@@ -101,6 +110,26 @@ test('lien de l’accueil : l’histoire s’ouvre, avance seule, se met en paus
   expect(page.url()).not.toContain('histoire');
   await story.getByRole('button', { name: 'Fermer' }).click();
   await expect(story).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('dernière page : l’athlète soulève la barre, la pause l’arrête', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const errors = await openYear(page, '&histoire=1');
+  const story = page.getByRole('dialog', { name: 'Ton bilan en histoire' });
+  await expect(story).toBeVisible();
+  const total = Number(/sur (\d+)/.exec(await story.innerText())![1]);
+  for (let i = 2; i <= total; i++) await page.keyboard.press('ArrowRight');
+  await expect(story).toContainText(`Page ${total} sur ${total}`);
+  await story.getByRole('button', { name: 'Mettre en pause' }).click();
+  const pose = (): Promise<string | null> => page.locator('.ks-bar').getAttribute('transform');
+  await page.waitForTimeout(200);
+  const held = await pose();
+  await page.waitForTimeout(1_500);
+  expect(await pose()).toBe(held);
+  expect(await barAboveHead(page)).toBe(false);
+  await story.getByRole('button', { name: 'Reprendre' }).click();
+  await expect.poll(() => barAboveHead(page), { timeout: 20_000 }).toBe(true);
   expect(errors).toEqual([]);
 });
 

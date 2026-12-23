@@ -95,6 +95,9 @@ test('bas de l’historique : retour au même endroit, la liste se recharge seul
   await page.goto(`${BASE}/seances`);
   const more = page.locator('#seances-history-more');
   await expect(more).toBeVisible();
+  // Page posée : le routeur la remet en haut puis lui donne le focus, sauf si la personne a
+  // déjà touché l'écran. Un défilement par script n'est pas un geste : il serait annulé.
+  await expect(page.locator('#app-outlet')).toBeFocused();
   // L'historique s'affiche par morceaux : descendre jusqu'à la dernière séance.
   await expect
     .poll(async () => {

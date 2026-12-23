@@ -257,7 +257,7 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
 - ✅ v10.1.0 — coach aligné sur les ouvrages de musculation : effort et repos selon l'exercice, séries ajoutées par paliers, semaine allégée en séries, bases vérifiées avant de parler de stagnation
 - ✅ v10.2.0 — point de la semaine (Nutrition) : calories, protéines et poids résumés avec une seule correction ; objectif recalculé quand le poids a changé ; le coach regarde l'assiette avant de changer un exercice
 - ✅ v10.3.0 — Séance plus rapide à noter : la série faite est reproposée, « + Série » toujours à l'écran, exercice suivant en un appui ; parcours réels testés (app tuée, hors réseau, téléphone verrouillé)
-- ✅ v10.4.0 — Bilan de l'année sur la barre : à chaque page un disque tombe avec sa statistique et se charge, la barre est soulevée à la fin
+- ✅ v10.4.0 — Bilan de l'année sur la barre : à chaque page un disque tombe avec sa statistique et se charge, un athlète la soulève à la fin
 
 ## À venir
 

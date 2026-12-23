@@ -6,18 +6,23 @@
  * d'avance ; on tourne les pages soi-même.
  */
 import { recapStory, type RecapSummary, type StorySlide } from '@kinetic/core';
-import { hapticLight } from '../../lib/haptics';
+import { hapticLight, hapticSuccess } from '../../lib/haptics';
+import { prefersReducedMotion } from '../../lib/nav-motion';
 import { markYearStorySeen } from '../../lib/recap-teaser';
+import { barbellSvg, LIFT_S, lifterSvg, playLift, poseAt } from './barbell-scene';
 
 export interface StoryHost {
   recap: RecapSummary | null;
   story: StorySlide[];
   storyIndex: number;
   storyPaused: boolean;
+  /** Dernière page tournée vers l'avant : le disque arrive ; en arrière, il est déjà posé. */
+  storyForward: boolean;
   _storyFrom: HTMLElement | null;
   _heldAt: number;
   name(id: string): string;
   storyGo(step: number): void;
+  storyPlates(): StorySlide[];
   closeStory(): void;
   $nextTick?: (cb: () => void) => void;
 }
@@ -32,6 +37,7 @@ export function storySlice() {
     story: [] as StorySlide[],
     storyIndex: 0,
     storyPaused: false,
+    storyForward: true,
     _storyFrom: null as HTMLElement | null,
     _heldAt: 0,
 
@@ -78,9 +84,12 @@ export function storySlice() {
     storyPlates(this: StoryHost): StorySlide[] {
       return this.story.slice(0, this.storyIndex + 1).filter((p) => p.plate);
     },
-    /** Du plus grand (contre le collier) au plus petit, comme sur une vraie barre. */
-    storyPlateStyle(i: number): string {
-      return `height: ${100 - i * 5}%`;
+    /** La barre chargée ; à la dernière page, l'athlète prêt à la soulever. */
+    storyScene(this: StoryHost): string {
+      const tones = this.storyPlates().map((p) => p.tone);
+      const slide = this.story[this.storyIndex];
+      if (slide?.end) return lifterSvg(tones, poseAt(prefersReducedMotion() ? LIFT_S : 0));
+      return barbellSvg(tones, this.storyForward && !!slide?.plate);
     },
     storyRackClass(this: StoryHost): string {
       return this.story[this.storyIndex]?.end ? 'is-lift' : '';
@@ -105,8 +114,14 @@ export function storySlice() {
     storyGo(this: StoryHost, step: number): void {
       const next = this.storyIndex + step;
       if (next < 0 || next >= this.story.length) return;
+      this.storyForward = step > 0;
       this.storyIndex = next;
       this.storyPaused = false;
+      if (this.story[next]?.end && !prefersReducedMotion())
+        this.$nextTick?.(() => {
+          const rack = document.querySelector('.k-story-rack');
+          if (rack) playLift(rack, () => this.storyPaused, hapticSuccess);
+        });
     },
     storyKey(this: StoryHost, e: KeyboardEvent): void {
       if (!this.story.length) return;

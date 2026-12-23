@@ -26,7 +26,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     date: '2026-12-23',
     items: [
       "Bilan de l'année : à chaque page, un disque tombe avec ta statistique écrite dessus, puis se charge sur la barre.",
-      'À la fin, la barre est soulevée et chaque disque est rappelé avec son chiffre : séances, tonnage, records.',
+      'À la fin, un athlète soulève la barre et chaque disque est rappelé avec son chiffre : séances, tonnage, records.',
       'Pareil pour le bilan du mois : Bilan, puis « Voir en histoire ».',
     ],
   },

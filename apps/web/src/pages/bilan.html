@@ -334,13 +334,13 @@
             </ul>
           </template>
           <template x-if="p.end">
-            <div class="mt-5 w-full">
+            <div class="mt-4 w-full">
               <ul class="k-story-chips">
                 <template x-for="p in storyPlates()" :key="p.key">
                   <li :class="storyFaceClass(p)" x-text="p.plate"></li>
                 </template>
               </ul>
-              <div class="relative z-10 mt-5 flex gap-2">
+              <div class="relative z-10 mt-3 flex gap-2">
                 <button
                   type="button"
                   class="k-stage-btn k-stage-go w-full"
@@ -358,24 +358,14 @@
         </div>
       </template>
 
-      <!-- La barre, chargée d'un disque par page, soulevée à la fin -->
-      <div class="k-story-rack" :class="storyRackClass()" aria-hidden="true">
-        <div class="k-story-side is-left">
-          <template x-for="(p, i) in storyPlates()" :key="p.key">
-            <i :class="storyFaceClass(p)" :style="storyPlateStyle(i)"></i>
-          </template>
-        </div>
-        <b></b>
-        <div class="k-story-side">
-          <template x-for="(p, i) in storyPlates()" :key="p.key">
-            <i
-              :class="storyFaceClass(p)"
-              :style="storyPlateStyle(i)"
-              @animationend="storyClank()"
-            ></i>
-          </template>
-        </div>
-      </div>
+      <!-- La barre, chargée d'un disque par page, soulevée à la fin (bilan/barbell-scene.ts) -->
+      <div
+        class="k-story-rack"
+        :class="storyRackClass()"
+        aria-hidden="true"
+        x-svg="storyScene()"
+        @animationend="storyClank()"
+      ></div>
 
       <!-- Toucher : tiers gauche, page précédente ; le reste, page suivante -->
       <button
