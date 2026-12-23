@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: vi.fn(() => false) } }));
@@ -73,6 +75,39 @@ describe('matchImportedExercise', () => {
   });
   it('autre matériel : pas de rattachement au mauvais exercice', () => {
     expect(matchImportedExercise('Bench Press (Smith Machine)', KNOWN)).toBeNull();
+  });
+});
+
+describe('catalogue complet : variantes de Strong et Hevy', () => {
+  const catalog = JSON.parse(
+    readFileSync(resolve(__dirname, '../../apps/web/public/exercises.v1.json'), 'utf8'),
+  ) as Exercise[];
+
+  it.each([
+    ['Seated Leg Curl (Machine)', 'legcurl_seat'],
+    ['Lying Leg Curl (Machine)', 'legcurl_lie'],
+    ['Preacher Curl (Barbell)', 'curl_ez_pre'],
+    ['Bench Press (Smith Machine)', 'smith_bp'],
+    ['Squat (Smith Machine)', 'smith_sq'],
+    ['Chin Up (Assisted)', 'pullup_assist'],
+    ['Romanian Deadlift (Dumbbell)', 'db_rdl'],
+    ['Seated Cable Row - V Grip (Cable)', 'cableRow'],
+    ['Iso-Lateral Row (Machine)', 'row_mach'],
+    ['Lateral Raise (Machine)', 'latraise_m'],
+    ['Triceps Rope Pushdown', 'tri_rope'],
+    ['Single Arm Triceps Pushdown (Cable)', 'tri_1'],
+    ['Rear Delt Reverse Fly (Machine)', 'rear_mach'],
+    ['Shrug (Barbell)', 'shrug_bb'],
+    ['Bicep Curl (Barbell)', 'curl_bb'],
+    ['EZ Bar Biceps Curl', 'curl_ez'],
+    ['Hip Thrust (Machine)', 'hipthrust_m'],
+    ['Single Leg Press (Machine)', 'legpress_1'],
+    ['Crunch', 'crunch_bw'],
+    ['Crunch (Cable)', 'crunch'],
+    ['Running', 'run_out'],
+    ['Lunge (Dumbbell)', 'front_lunge'],
+  ])('%s → %s', (name, id) => {
+    expect(matchImportedExercise(name, catalog)).toBe(id);
   });
 });
 

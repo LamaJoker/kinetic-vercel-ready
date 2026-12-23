@@ -452,6 +452,8 @@ export const LAZY_CORE_COMPANIONS: Record<string, string> = {
   'domain/first-run-tour.domain': 'domain/release-notes.domain',
   // évolution d'un modèle (Séances › Historique) — avec les séances passées, même page
   'domain/template-progress.domain': 'domain/past-session.domain',
+  // séance générée (Séances) — avec le mode salle, chargé par la même page
+  'domain/workout-generator.domain': 'domain/gym-mode.domain',
   // semaine allégée (Séances) — avec le mode salle, chargé par la même page
   'domain/deload.domain': 'domain/gym-mode.domain',
   // « Une idée / un souci ? » et comptage anonyme des écrans (Profil) — avec les repères d'objectif

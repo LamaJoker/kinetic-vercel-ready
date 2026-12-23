@@ -1,113 +1,99 @@
+/** Séance générée : équilibrée, faisable par tous, avec les exercices de l'utilisateur. */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import {
+  exerciseMoves,
   generateWorkout,
-  isCompound,
-  scoreExercise,
   type GeneratorExercise,
-} from '../../packages/core/src/domain/workout-generator.domain.js';
+  type WorkoutFocus,
+  type WorkoutGoal,
+} from '@kinetic/core';
 
-const CATALOG: GeneratorExercise[] = [
-  { id: 'bp', name: 'Bench Press', muscles: ['chest', 'triceps'], equipment: 'barbell' },
-  { id: 'sq', name: 'Squat', muscles: ['quads', 'glutes'], equipment: 'barbell' },
-  { id: 'dl', name: 'Deadlift', muscles: ['posterior', 'back'], equipment: 'barbell' },
-  { id: 'ohp', name: 'Overhead Press', muscles: ['shoulders', 'triceps'], equipment: 'barbell' },
-  { id: 'row', name: 'Barbell Row', muscles: ['back', 'biceps'], equipment: 'barbell' },
-  { id: 'curl', name: 'Bicep Curl', muscles: ['biceps'], equipment: 'dumbbell' },
-  { id: 'lat', name: 'Lat Pulldown', muscles: ['back', 'biceps'], equipment: 'cable' },
-  { id: 'sl', name: 'Side Lateral', muscles: ['shoulders'], equipment: 'dumbbell' },
-  { id: 'tx', name: 'Tricep Extension', muscles: ['triceps'], equipment: 'cable' },
-  { id: 'lc', name: 'Leg Curl', muscles: ['hamstrings'], equipment: 'machine' },
-];
-
-describe('isCompound', () => {
-  it('marks lifts with ≥2 muscles incl. a major as compound', () => {
-    expect(isCompound(['chest', 'triceps'])).toBe(true); // bench = compound
-    expect(isCompound(['chest', 'back'])).toBe(true);
-    expect(isCompound(['posterior'])).toBe(true); // deadlift
-    expect(isCompound(['biceps'])).toBe(false); // curl = isolation
-    expect(isCompound([])).toBe(false);
-  });
-});
-
-describe('scoreExercise', () => {
-  it('returns 0 when no muscle matches the focus', () => {
-    const ex = { id: 'curl', name: 'Curl', muscles: ['biceps'], equipment: 'dumbbell' };
-    expect(scoreExercise(ex, ['chest', 'triceps', 'shoulders'])).toBe(0);
-  });
-
-  it('boosts compounds and barbells', () => {
-    const compoundBarbell = {
-      id: 'bp',
-      name: 'Bench',
-      muscles: ['chest', 'posterior'],
-      equipment: 'barbell',
-    };
-    const isoMachine = { id: 'fly', name: 'Fly', muscles: ['chest'], equipment: 'machine' };
-    expect(scoreExercise(compoundBarbell, ['chest'])).toBeGreaterThan(
-      scoreExercise(isoMachine, ['chest']),
-    );
-  });
-});
+const CATALOG = JSON.parse(
+  readFileSync(resolve(__dirname, '../../apps/web/public/exercises.v1.json'), 'utf8'),
+) as GeneratorExercise[];
+const FOCUS: WorkoutFocus[] = ['push', 'pull', 'legs', 'upper', 'lower', 'full'];
+const GOALS: WorkoutGoal[] = ['force', 'hypertrophie', 'endurance'];
+const make = (
+  focus: WorkoutFocus,
+  goal: WorkoutGoal = 'hypertrophie',
+  uses?: Map<string, number>,
+) => generateWorkout({ goal, focus, exercises: CATALOG, ...(uses ? { uses } : {}) });
+const ids = (...a: Parameters<typeof make>) => make(...a).exercises.map((e) => e.exerciseId);
 
 describe('generateWorkout', () => {
-  it('produces 5 exercises for push focus with hypertrophie scheme', () => {
-    const out = generateWorkout({ goal: 'hypertrophie', focus: 'push', exercises: CATALOG });
-    expect(out.exercises.length).toBeGreaterThan(0);
-    expect(out.exercises.length).toBeLessThanOrEqual(5);
-    // RPE cible hypertrophie = 8
-    for (const ex of out.exercises) {
-      expect(ex.targetRpe).toBe(8);
+  it('sans historique : des exercices courants, jamais technique', () => {
+    expect(ids('push')).toEqual(['bp', 'db_ohp', 'dbibp', 'latraise', 'tri_rope']);
+    expect(ids('pull')).toEqual(['lat', 'cableRow', 'facepull', 'curl', 'hammercurl']);
+    expect(ids('legs')).toEqual(['sq', 'rdl', 'bss', 'legcurl', 'calfraise']);
+    expect(ids('lower')).toEqual(['legpress', 'hipthrust', 'legext', 'legcurl', 'calfraise']);
+    expect(ids('full')).toEqual(['sq', 'bp', 'cableRow', 'rdl', 'db_ohp']);
+    expect(ids('upper')).toEqual(['bp', 'cableRow', 'db_ohp', 'lat', 'curl', 'tri_rope']);
+  });
+
+  it('jamais deux fois le même exercice, ni plus de deux du même geste', () => {
+    for (const focus of FOCUS)
+      for (const goal of GOALS) {
+        const list = ids(focus, goal);
+        expect(new Set(list).size).toBe(list.length);
+        const moves = list.map((id) => exerciseMoves(id)[0]!);
+        for (const m of moves) expect(moves.filter((x) => x === m).length).toBeLessThanOrEqual(2);
+      }
+  });
+
+  it('les exercices de l’utilisateur d’abord, le plus fait en premier', () => {
+    const uses = new Map([
+      ['chest_mach', 12],
+      ['dbbp', 3],
+      ['pullup', 5],
+      ['muscleup', 8],
+    ]);
+    expect(ids('push', 'hypertrophie', uses)[0]).toBe('chest_mach');
+    expect(ids('pull', 'hypertrophie', uses)[0]).toBe('muscleup');
+  });
+
+  it('un exercice perso déjà fait prend sa place par son muscle ; masqué, jamais', () => {
+    const mine = {
+      id: 'custom:x',
+      name: 'Presse Panatta',
+      muscles: ['chest'],
+      equipment: 'machine',
+    };
+    const run = (hidden: boolean) =>
+      generateWorkout({
+        goal: 'hypertrophie',
+        focus: 'push',
+        exercises: [...CATALOG, { ...mine, hidden }],
+        uses: new Map([['custom:x', 9]]),
+      }).exercises.map((e) => e.exerciseId);
+    expect(run(false)[0]).toBe('custom:x');
+    expect(run(true)).not.toContain('custom:x');
+  });
+
+  it('reps selon l’objectif et le type d’exercice', () => {
+    const hyper = make('legs').exercises;
+    expect(hyper.map((e) => [e.sets, e.targetReps])).toEqual([
+      [3, 8],
+      [3, 8],
+      [3, 10],
+      [3, 13],
+      [3, 13],
+    ]);
+    const force = make('full', 'force').exercises;
+    expect(force.slice(0, 2).map((e) => [e.sets, e.targetReps])).toEqual([
+      [5, 5],
+      [5, 5],
+    ]);
+    expect(force[2]!.targetReps).toBeGreaterThan(5);
+    for (const e of make('legs', 'endurance').exercises) {
+      expect(e.targetReps).toBeGreaterThanOrEqual(12);
+      expect(e.targetRpe).toBe(7);
     }
   });
 
-  it('uses force scheme (low reps, high RPE) for force goal', () => {
-    const out = generateWorkout({ goal: 'force', focus: 'push', exercises: CATALOG });
-    const compound = out.exercises.find((e) => e.targetReps <= 5);
-    expect(compound).toBeDefined();
-    expect(compound!.targetRpe).toBe(8.5);
-    expect(compound!.sets).toBe(5);
-  });
-
-  it('uses endurance scheme (high reps, low RPE)', () => {
-    const out = generateWorkout({ goal: 'endurance', focus: 'legs', exercises: CATALOG });
-    for (const ex of out.exercises) {
-      expect(ex.targetRpe).toBeLessThanOrEqual(7);
-      expect(ex.targetReps).toBeGreaterThanOrEqual(15);
-    }
-  });
-
-  it('respects exerciseCount parameter', () => {
-    const out = generateWorkout({
-      goal: 'hypertrophie',
-      focus: 'push',
-      exercises: CATALOG,
-      exerciseCount: 3,
-    });
-    expect(out.exercises).toHaveLength(3);
-  });
-
-  it('returns empty if catalog has no relevant exercises', () => {
-    const onlyLegs: GeneratorExercise[] = [
-      { id: 'sq', name: 'Squat', muscles: ['quads'], equipment: 'barbell' },
-    ];
-    const out = generateWorkout({ goal: 'force', focus: 'push', exercises: onlyLegs });
-    expect(out.exercises).toHaveLength(0);
-  });
-
-  it('full body varies muscle groups (max 1 per primary)', () => {
-    const out = generateWorkout({ goal: 'hypertrophie', focus: 'full', exercises: CATALOG });
-    const primaries = out.exercises.map((e) => {
-      const cat = CATALOG.find((c) => c.id === e.exerciseId)!;
-      return cat.muscles[0];
-    });
-    // Pas plus d'1 doublon sur le muscle primaire en mode full body
-    const counts = primaries.reduce<Record<string, number>>((acc, m) => {
-      const key = m ?? 'unknown';
-      acc[key] = (acc[key] ?? 0) + 1;
-      return acc;
-    }, {});
-    for (const count of Object.values(counts)) {
-      expect(count).toBeLessThanOrEqual(1);
-    }
+  it('catalogue sans rien d’utile : séance vide, pas d’exercice hors sujet', () => {
+    const exercises = [{ id: 'sq', name: 'Squat', muscles: ['quads'], equipment: 'barbell' }];
+    expect(generateWorkout({ goal: 'force', focus: 'push', exercises }).exercises).toEqual([]);
   });
 });

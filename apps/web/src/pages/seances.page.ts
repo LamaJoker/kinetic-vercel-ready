@@ -1000,35 +1000,35 @@ export function seances() {
     autoGenFocus: 'push' as WorkoutFocus,
 
     /**
-     * Démarre une séance auto-générée pour le focus choisi, en utilisant
-     * l'objectif coach courant (force/hypertrophie/endurance).
+     * Séance générée : tes exercices habituels pour chaque geste, avec séries et reps selon
+     * l'objectif du coach.
      */
     startAutoWorkout(focus: WorkoutFocus): void {
+      const uses = new Map<string, number>();
+      for (const { entries } of this.sessions)
+        for (const { exerciseId: id } of entries) uses.set(id, (uses.get(id) ?? 0) + 1);
       const generated = generateWorkout({
         goal: this.coachGoal,
         focus,
-        exercises: this.exercises.map((ex) => ({
-          id: ex.id,
-          name: ex.name,
-          muscles: ex.muscles,
-          equipment: ex.equipment,
-        })),
+        exercises: this.exercises,
+        uses,
       });
       if (generated.exercises.length === 0) {
-        notify(
-          'warning',
-          'Aucun exercice adapté trouvé pour ce focus. Ajoute-en dans ton catalogue.',
-        );
+        notify('warning', 'Aucun exercice adapté trouvé.');
         return;
       }
       this.currentSession = {
         id: newId(),
         name: generated.name,
         startedAt: nowIso(),
-        entries: generated.exercises.map((ex) => ({ exerciseId: ex.exerciseId, sets: [] })),
+        entries: generated.exercises.map(({ exerciseId, sets, targetReps, targetRpe }) => ({
+          exerciseId,
+          sets: [],
+          target: { sets, reps: targetReps, rpe: targetRpe },
+        })),
       };
       this._revealCurrentSession();
-      notify('success', `Séance auto-générée : ${generated.exercises.length} exercices`);
+      notify('success', `Séance prête : ${generated.exercises.length} exercices`);
     },
 
     /**

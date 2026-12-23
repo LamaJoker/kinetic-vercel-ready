@@ -1,18 +1,20 @@
 /**
- * Workout Generator — construit une séance prête à l'emploi à partir d'un
- * objectif (force / hypertrophie / endurance) et d'un focus musculaire.
+ * Séance prête à l'emploi : un geste différent par place (développé, tirage, charnière…),
+ * les plus gros mouvements d'abord, 5 à 6 exercices.
  *
- * Pur, sans I/O. L'appelant fournit le catalogue d'exercices, le générateur
- * choisit les meilleurs (compound first, puis isolation) et fixe les
- * schémas de sets/reps/RPE adaptés à l'objectif.
+ * À chaque place, l'exercice que l'utilisateur fait le plus souvent pour ce geste (ses
+ * charges sont connues), sinon un choix simple et courant. Un exercice technique (arraché,
+ * muscle-up…) n'est donc jamais proposé à qui ne le fait pas.
  *
- * Sources de paramétrage :
- *   - Schoenfeld (2017) — fréquence 2×/semaine par groupe musculaire optimale
- *   - Helms et al. (2018) — schémas reps/RPE par objectif
- *   - Prilepin (1974) — volume par intensité pour la force
+ * Séries et reps : prise de muscle selon le type d'exercice (effort-guide) ; force, peu de
+ * reps sur les deux premiers mouvements ; endurance, séries longues.
+ *
+ * Pur, sans I/O.
  */
-
-// ─── Types ───────────────────────────────────────────────────────────────────
+import { exerciseKind, kindRange } from './effort-guide.domain.js';
+import { exerciseMeasure, type ExerciseMeasure } from './exercise-measure.domain.js';
+import { exerciseMoves } from './exercise-moves.domain.js';
+import { bothSidesId } from './workout-sets.domain.js';
 
 export type WorkoutGoal = 'force' | 'hypertrophie' | 'endurance';
 
@@ -21,14 +23,16 @@ export type WorkoutFocus =
   | 'pull' // Dos, biceps
   | 'legs' // Jambes complètes
   | 'upper' // Haut du corps complet
-  | 'lower' // Bas du corps complet
-  | 'full'; // Full body
+  | 'lower' // Bas du corps, plus guidé que « legs »
+  | 'full';
 
 export interface GeneratorExercise {
   id: string;
   name: string;
   muscles: readonly string[];
   equipment: string;
+  measure?: ExerciseMeasure;
+  hidden?: boolean;
 }
 
 export interface GeneratedExercise {
@@ -42,8 +46,8 @@ export interface GenerateWorkoutInput {
   goal: WorkoutGoal;
   focus: WorkoutFocus;
   exercises: readonly GeneratorExercise[];
-  /** Nombre d'exercices visés (défaut: 5). */
-  exerciseCount?: number;
+  /** Nombre de séances où chaque exercice a été fait. */
+  uses?: ReadonlyMap<string, number>;
 }
 
 export interface GeneratedWorkout {
@@ -53,57 +57,42 @@ export interface GeneratedWorkout {
   exercises: readonly GeneratedExercise[];
 }
 
-// ─── Schémas par objectif ────────────────────────────────────────────────────
+/** Une place : geste, muscles principaux acceptés pour un exercice perso, choix par défaut. */
+const PLACES = {
+  bench: { muscles: ['chest'], usual: ['bp', 'dbbp'] },
+  incline: { muscles: ['chest'], usual: ['dbibp', 'ibp'] },
+  overhead: { muscles: ['shoulders'], usual: ['db_ohp', 'ohp'] },
+  lateral_raise: { muscles: ['shoulders'], usual: ['latraise'] },
+  triceps: { muscles: ['triceps'], usual: ['tri_rope', 'triext'] },
+  vertical_pull: { muscles: ['back', 'lats'], usual: ['lat', 'pullup'] },
+  row: { muscles: ['back', 'upper_back'], usual: ['cableRow', 'row'] },
+  rear_delt: { muscles: ['rear_delts'], usual: ['facepull', 'rearraise'] },
+  curl: { muscles: ['biceps'], usual: ['curl', 'curl_ez'] },
+  hammer: { muscles: ['brachialis', 'biceps'], usual: ['hammercurl', 'curl_rope'] },
+  squat: { muscles: ['quads'], usual: ['sq', 'legpress'] },
+  press: { muscles: ['quads'], usual: ['legpress', 'gobsquat'] },
+  lunge: { muscles: ['quads', 'glutes'], usual: ['bss', 'lunges'] },
+  hinge: { muscles: ['hamstrings', 'posterior'], usual: ['rdl', 'db_rdl'] },
+  hip_thrust: { muscles: ['glutes'], usual: ['hipthrust', 'glute_bridge'] },
+  knee_extension: { muscles: ['quads'], usual: ['legext'] },
+  leg_curl: { muscles: ['hamstrings'], usual: ['legcurl', 'legcurl_seat'] },
+  calf: { muscles: ['calves'], usual: ['calfraise', 'calf_db'] },
+} as const;
+type Place = keyof typeof PLACES;
 
-interface GoalScheme {
-  compoundSets: number;
-  compoundReps: number;
-  isolationSets: number;
-  isolationReps: number;
-  targetRpe: number;
-}
+/** Places qui reprennent le geste d'une autre. */
+const SAME_MOVE: Partial<Record<Place, string>> = { press: 'squat', hammer: 'curl' };
 
-const SCHEMES: Record<WorkoutGoal, GoalScheme> = {
-  force: {
-    compoundSets: 5,
-    compoundReps: 4,
-    isolationSets: 3,
-    isolationReps: 6,
-    targetRpe: 8.5,
-  },
-  hypertrophie: {
-    compoundSets: 4,
-    compoundReps: 8,
-    isolationSets: 3,
-    isolationReps: 12,
-    targetRpe: 8,
-  },
-  endurance: {
-    compoundSets: 3,
-    compoundReps: 15,
-    isolationSets: 3,
-    isolationReps: 20,
-    targetRpe: 7,
-  },
+const PLAN: Readonly<Record<WorkoutFocus, readonly Place[]>> = {
+  push: ['bench', 'overhead', 'incline', 'lateral_raise', 'triceps'],
+  pull: ['vertical_pull', 'row', 'rear_delt', 'curl', 'hammer'],
+  legs: ['squat', 'hinge', 'lunge', 'leg_curl', 'calf'],
+  upper: ['bench', 'row', 'overhead', 'vertical_pull', 'curl', 'triceps'],
+  lower: ['press', 'hip_thrust', 'knee_extension', 'leg_curl', 'calf'],
+  full: ['squat', 'bench', 'row', 'hinge', 'overhead'],
 };
 
-// ─── Catalogue de muscles par focus ──────────────────────────────────────────
-
-/**
- * Les noms utilisés ici correspondent aux conventions du seed.ts
- * (chest, back, quads, hamstrings, glutes, shoulders, triceps, biceps,
- *  posterior, calves, core).
- */
-const FOCUS_MUSCLES: Record<WorkoutFocus, readonly string[]> = {
-  push: ['chest', 'shoulders', 'triceps'],
-  pull: ['back', 'biceps', 'rear_delts', 'upper_back', 'traps'],
-  legs: ['quads', 'hamstrings', 'glutes', 'calves', 'posterior'],
-  upper: ['chest', 'back', 'shoulders', 'triceps', 'biceps', 'upper_back', 'traps'],
-  lower: ['quads', 'hamstrings', 'glutes', 'calves', 'posterior'],
-  full: [], // signifie "tous" — l'algo sélectionne 1 par grand groupe
-};
-
-const FOCUS_LABEL: Record<WorkoutFocus, string> = {
+const FOCUS_LABEL: Readonly<Record<WorkoutFocus, string>> = {
   push: 'Push',
   pull: 'Pull',
   legs: 'Jambes',
@@ -111,114 +100,56 @@ const FOCUS_LABEL: Record<WorkoutFocus, string> = {
   lower: 'Bas du corps',
   full: 'Full body',
 };
+const GOAL_LABEL: Readonly<Record<WorkoutGoal, string>> = {
+  force: 'Force',
+  hypertrophie: 'Hypertrophie',
+  endurance: 'Endurance',
+};
 
-// ─── Heuristiques de scoring ─────────────────────────────────────────────────
-
-/**
- * isCompound — un mouvement est "composé" s'il sollicite ≥ 2 muscles distincts
- * incluant au moins 1 groupe majeur (chest/back/quads/hams/shoulders/posterior).
- * Bench (chest+triceps), Row (back+biceps), Squat (quads+glutes) → compound.
- * Curls (biceps seul), Calf raise (calves seul) → isolation.
- */
-export function isCompound(muscles: readonly string[]): boolean {
-  if (muscles.length < 2) {
-    // Polyarticulaires marqués explicitement (deadlift = ['posterior'], clean…)
-    return muscles.includes('full_body') || muscles.includes('posterior');
-  }
-  const majorGroups = new Set(['chest', 'back', 'quads', 'hamstrings', 'shoulders', 'posterior']);
-  for (const m of muscles) {
-    if (majorGroups.has(m)) return true;
-  }
-  return muscles.includes('full_body');
+function scheme(
+  ex: GeneratorExercise,
+  goal: WorkoutGoal,
+  position: number,
+): Omit<GeneratedExercise, 'exerciseId'> {
+  const kind = exerciseKind(ex);
+  if (goal === 'endurance')
+    return { sets: 3, targetReps: kind === 'lourd' ? 12 : 15, targetRpe: 7 };
+  if (goal === 'force' && position < 2 && kind !== 'isolation')
+    return { sets: 5, targetReps: 5, targetRpe: 8 };
+  const { min, max } = kindRange(kind);
+  return { sets: 3, targetReps: Math.round((min + max) / 2), targetRpe: 8 };
 }
 
-/**
- * scoreExercise — score de pertinence d'un exercice pour un focus donné.
- * Plus le score est haut, plus l'exercice doit apparaître tôt dans la séance.
- *   +10 par muscle ciblé matchant le focus
- *   +5 si compound
- *   +3 si équipement barbell (charges progressives faciles)
- */
-export function scoreExercise(ex: GeneratorExercise, focusMuscles: readonly string[]): number {
-  let score = 0;
-  if (focusMuscles.length === 0) {
-    // full body : score = nombre de muscles travaillés (favorise les compounds)
-    score += ex.muscles.length * 4;
-  } else {
-    for (const m of ex.muscles) {
-      if (focusMuscles.includes(m)) score += 10;
-    }
-  }
-  if (score === 0) return 0; // l'exercice ne touche aucun muscle ciblé → exclu
-  if (isCompound(ex.muscles)) score += 5;
-  if (ex.equipment === 'barbell') score += 3;
-  return score;
-}
-
-// ─── Génération ──────────────────────────────────────────────────────────────
-
-/**
- * generateWorkout — sélectionne ~5 exercices pertinents et applique le schéma
- * de sets/reps/RPE adapté à l'objectif. Compound first.
- *
- * Algorithme :
- *   1. Score chaque exercice (filtre les non-pertinents).
- *   2. Tri par score décroissant.
- *   3. Pour le full body, force la diversité musculaire (max 2 exercices par
- *      groupe principal pour éviter "5 squats variations").
- *   4. Applique le schéma : compound → schéma compound, sinon isolation.
- */
 export function generateWorkout(input: GenerateWorkoutInput): GeneratedWorkout {
-  const { goal, focus, exercises, exerciseCount = 5 } = input;
-  const scheme = SCHEMES[goal];
-  const focusMuscles = FOCUS_MUSCLES[focus];
+  const { goal, focus, uses } = input;
+  const pool = input.exercises.filter((e) => !e.hidden && exerciseMeasure(e) === 'reps');
+  const picked: GeneratorExercise[] = [];
 
-  const scored = exercises
-    .map((ex) => ({ ex, score: scoreExercise(ex, focusMuscles) }))
-    .filter((s) => s.score > 0)
-    .sort((a, b) => b.score - a.score);
-
-  // Diversité musculaire : éviter les triplons sur le même muscle principal.
-  const picks: GeneratorExercise[] = [];
-  const musclePrimaryCount = new Map<string, number>();
-  const MAX_PER_PRIMARY = focus === 'full' ? 1 : 2;
-
-  for (const { ex } of scored) {
-    if (picks.length >= exerciseCount) break;
-    const primary = ex.muscles[0] ?? 'other';
-    const cur = musclePrimaryCount.get(primary) ?? 0;
-    if (cur >= MAX_PER_PRIMARY) continue;
-    picks.push(ex);
-    musclePrimaryCount.set(primary, cur + 1);
+  for (const place of PLAN[focus]) {
+    const { muscles, usual } = PLACES[place];
+    const move = SAME_MOVE[place] ?? place;
+    const free = pool.filter((e) => !picked.some((p) => bothSidesId(p.id) === bothSidesId(e.id)));
+    const fits = free.filter((e) => {
+      const moves = exerciseMoves(e.id);
+      // Exercice perso : pas de geste connu, son muscle principal décide.
+      return moves.length
+        ? moves[0] === move
+        : (muscles as readonly string[]).includes(e.muscles[0] ?? '');
+    });
+    const known = fits
+      .filter((e) => (uses?.get(e.id) ?? 0) > 0)
+      .sort((a, b) => uses!.get(b.id)! - uses!.get(a.id)!)[0];
+    const pick =
+      known ??
+      usual.map((id) => free.find((e) => e.id === id)).find((e) => e !== undefined) ??
+      fits[0];
+    if (pick) picked.push(pick);
   }
-
-  // Fallback : si pas assez d'exercices après filtre diversité, compléter
-  // dans l'ordre de score initial.
-  if (picks.length < exerciseCount) {
-    for (const { ex } of scored) {
-      if (picks.length >= exerciseCount) break;
-      if (!picks.includes(ex)) picks.push(ex);
-    }
-  }
-
-  const generated: GeneratedExercise[] = picks.map((ex) => {
-    const compound = isCompound(ex.muscles);
-    return {
-      exerciseId: ex.id,
-      sets: compound ? scheme.compoundSets : scheme.isolationSets,
-      targetReps: compound ? scheme.compoundReps : scheme.isolationReps,
-      targetRpe: scheme.targetRpe,
-    };
-  });
 
   return {
-    name: `${FOCUS_LABEL[focus]} · ${goalLabel(goal)}`,
+    name: `${FOCUS_LABEL[focus]} · ${GOAL_LABEL[goal]}`,
     goal,
     focus,
-    exercises: generated,
+    exercises: picked.map((ex, i) => ({ exerciseId: ex.id, ...scheme(ex, goal, i) })),
   };
-}
-
-function goalLabel(goal: WorkoutGoal): string {
-  return goal === 'force' ? 'Force' : goal === 'hypertrophie' ? 'Hypertrophie' : 'Endurance';
 }

@@ -716,9 +716,9 @@
   <div x-show="showAutoGen" x-transition class="k-card mb-6 -mt-3">
     <div class="flex items-center justify-between mb-3">
       <div>
-        <h2 class="font-semibold text-white">Génération automatique</h2>
+        <h2 class="font-semibold text-white">Générer une séance</h2>
         <p class="text-xs text-gray-500 mt-0.5">
-          5 exercices selon ton objectif courant · compound first
+          Tes exercices habituels, les plus gros d'abord, selon ton objectif.
         </p>
       </div>
       <button class="text-sm font-medium text-kinetic-neon py-1" @click="showAutoGen = false">
@@ -748,13 +748,13 @@
         @click="startAutoWorkout('upper')"
         class="k-press h-14 rounded-2xl bg-kinetic-elevated px-2 text-center ring-1 ring-inset ring-white/[0.06] active:bg-kinetic-raised"
       >
-        <p class="text-base font-semibold text-white">Upper</p>
+        <p class="text-base font-semibold text-white">Haut</p>
       </button>
       <button
         @click="startAutoWorkout('lower')"
         class="k-press h-14 rounded-2xl bg-kinetic-elevated px-2 text-center ring-1 ring-inset ring-white/[0.06] active:bg-kinetic-raised"
       >
-        <p class="text-base font-semibold text-white">Lower</p>
+        <p class="text-base font-semibold text-white">Bas</p>
       </button>
       <button
         @click="startAutoWorkout('full')"
