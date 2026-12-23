@@ -43,11 +43,30 @@ iPhone, 3 sur Android) et termine par la ligne `PROBLÈMES: [...]`, reprise dans
 - Android seulement : `FATAL EXCEPTION` ou `ANR` de l'app dans logcat, et arrêt
   détecté dès l'étape en cours (`pidof`).
 
-Le test Android **échoue** dès qu'un problème est signalé ou que le pilote plante
-(une dernière étape vérifie aussi que `problems.json` existe et est vide, avec un
-résumé dans la page du run). Le test iPhone, lui, ne fait que rapporter : il reste
-vert même avec des problèmes, il faut lire `problems.json` ou la fin du journal de
-l'étape « Drive the app ».
+Les deux tests **échouent** dès qu'un problème est signalé ou que le pilote plante : une
+dernière étape vérifie que `problems.json` existe et est vide.
+
+## Faut-il attendre le test iPhone avant de publier ?
+
+Le simulateur n'existe que sur Mac, et GitHub n'en a pas toujours un de libre. Règle :
+
+- **On attend** si la version touche à la partie iPhone. Cette commande affiche alors au
+  moins un fichier (`vX.Y.Z` = dernière version publiée) :
+
+  ```sh
+  git diff --name-only vX.Y.Z HEAD -- apps/web/ios apps/web/capacitor.config.ts \
+    apps/web/csp.ts apps/web/package.json pnpm-lock.yaml tests/ios \
+    .github/workflows/ios-test.yml $(git grep -lE '@capacitor|@capgo|registerPlugin' -- apps/web/src)
+  ```
+
+  `apps/web/package.json` change à chaque version : ne compte que si une dépendance bouge.
+
+- **Sinon, on publie** après les tests unitaires, les parcours navigateur (Chromium et
+  WebKit) et les émulateurs Android. Le test iPhone tourne quand même : lire son résultat
+  ensuite et corriger dans la version suivante s'il signale un problème.
+
+« The job was not acquired by Runner » : aucun Mac libre, l'app n'a pas été testée. Relancer
+la tâche, ce n'est ni un échec ni une réussite.
 
 ## Lire l'artefact
 
