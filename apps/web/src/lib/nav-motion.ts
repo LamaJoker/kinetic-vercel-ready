@@ -222,6 +222,7 @@ export function rememberScroll(idx: number, top: number): void {
 /** Entrée neuve (ou remplacée) : elle commence en haut. */
 export function forgetScroll(idx: number): void {
   scrollByIdx.delete(idx);
+  saveNavMemory();
 }
 
 export function scrollAt(idx: number): number {

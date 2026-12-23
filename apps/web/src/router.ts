@@ -319,13 +319,25 @@ const SCROLL_WAIT_MS = 6000;
  * premier geste de la personne ou si une autre navigation a pris la main.
  */
 function holdScroll(top: number, seq: number, since: number, start = interactionClock()): void {
-  if (seq !== renderSeq || userActedSince(since)) return;
+  if (seq !== renderSeq) return;
+  if (userActedSince(since)) {
+    forgetScroll(currentHistoryIdx());
+    return;
+  }
   if (Math.abs(window.scrollY - top) > 1) window.scrollTo(0, top);
   // Page encore trop courte (liste affichée par morceaux, téléphone lent) : on l'attend.
   const reached = Math.abs(window.scrollY - top) <= 1;
   if (interactionClock() - start < (reached ? SCROLL_RESTORE_MS : SCROLL_WAIT_MS)) {
     requestAnimationFrame(() => holdScroll(top, seq, since, start));
-  }
+  } else forgetScroll(currentHistoryIdx()); // retrouvée : un rechargement n'y ramène plus
+}
+
+/**
+ * Premier écran du document. Hauteur encore en mémoire pour cette entrée : l'app s'est
+ * rechargée pendant un retour, avant de l'avoir retrouvée (fichier raté, onglet déchargé).
+ */
+function renderInitial(): void {
+  void render(window.location.pathname || '/', 'none', scrollAt(currentHistoryIdx()));
 }
 
 async function render(
@@ -627,7 +639,7 @@ export function initRouter(): void {
       // re-rendait la page par-dessus elle-même, recréant le composant en plein
       // travail (ex. Séances perdait la séance lancée depuis l'accueil).
       if (hasRenderedPage()) return;
-      void render(window.location.pathname || '/');
+      renderInitial();
     },
     { once: true },
   );
@@ -655,7 +667,7 @@ export function initRouter(): void {
       | { loading?: boolean }
       | undefined;
     if (!auth || auth.loading === false) {
-      void render(window.location.pathname || '/');
+      renderInitial();
     }
   }, 0);
 }

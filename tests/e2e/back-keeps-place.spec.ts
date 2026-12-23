@@ -5,7 +5,7 @@
  * aucun onglet n'était allumé sur Records, Programmes, Amis… Joué aussi sur WebKit.
  */
 import { test, expect, type Page } from '@playwright/test';
-import { clickDemoAndWaitForReload } from './support/demo';
+import { clickDemoAndWaitForReload, reloadedBy } from './support/demo';
 
 const BASE = 'http://localhost:3000';
 
@@ -119,4 +119,35 @@ test('bas de l’historique : retour au même endroit, la liste se recharge seul
     .toBeLessThanOrEqual(2);
   await page.waitForTimeout(1500);
   expect(Math.abs((await top(page)) - before)).toBeLessThanOrEqual(2);
+});
+
+test('app rechargée PENDANT le retour : la hauteur est retrouvée, une seule fois', async ({
+  page,
+}) => {
+  await page.goto(`${BASE}/onboarding`);
+  await clickDemoAndWaitForReload(page);
+  await page.goto(`${BASE}/profile`);
+  const link = page.locator('#app-outlet a[href="/glossaire"]').first();
+  await expect(link).toBeVisible();
+  await page.waitForTimeout(800);
+  await link.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  const before = await top(page);
+  await link.click();
+  await expect(page.getByRole('heading', { name: 'Glossaire', level: 1 })).toBeVisible();
+
+  // Fichier raté sur l'écran quitté : l'app repart à neuf au changement de page.
+  await page.evaluate(() => window.dispatchEvent(new Event('vite:preloadError')));
+  await reloadedBy(page, () => page.evaluate(() => window.history.back()));
+  await expect(page).toHaveURL(`${BASE}/profile`);
+  await expect
+    .poll(async () => Math.abs((await top(page)) - before), { timeout: 15_000 })
+    .toBeLessThanOrEqual(2);
+
+  // Remontée en haut puis rechargement : on ne saute pas à l'ancienne hauteur.
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.reload();
+  await expect(link).toBeVisible();
+  await page.waitForTimeout(1200);
+  expect(await top(page)).toBe(0);
 });
