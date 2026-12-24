@@ -31,6 +31,7 @@ import { BODY_CHANGED_EVENT } from '../components/body-fat';
 import type { ScrubData } from '../lib/chart-scrub';
 import { notify } from '../lib/notify';
 import { prefersReducedMotion } from '../lib/nav-motion';
+import { onNewDay } from '../lib/new-day';
 import { loadPhotos } from '../lib/photos';
 import { loadUserProfile } from '../lib/user/storage';
 
@@ -521,6 +522,7 @@ export function mensurations() {
     undoEntries: null as MeasurementEntry[] | null,
     undoLabel: '',
     _undoTimer: null as ReturnType<typeof setTimeout> | null,
+    _stopNewDay: null as (() => void) | null,
 
     get maxDate(): string {
       return localIsoDay(new Date());
@@ -1031,7 +1033,16 @@ export function mensurations() {
 
     // ── Persistence ───────────────────────────────────────────
 
+    destroy(): void {
+      this._stopNewDay?.();
+    },
+
     async init(): Promise<void> {
+      // Page restée ouverte jusqu'au lendemain : les mesures ne partent pas à la date d'hier.
+      this._stopNewDay?.();
+      this._stopNewDay = onNewDay((from, to) => {
+        if (!this.editingId && this.fDate === from) this.fDate = to;
+      });
       const prefs = readPrefs();
       this.activeMetric = METRICS.some((m) => m.key === prefs.m) ? (prefs.m as MetricKey) : 'chest';
       this.remindDays = prefs.r === 28 ? 28 : 14;

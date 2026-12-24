@@ -531,3 +531,59 @@ describe('pesées et Apple Santé (raccourci iPhone)', () => {
     expect(saved).not.toHaveProperty('healthAt');
   });
 });
+
+describe('page laissée ouverte jusqu’au lendemain', () => {
+  const EVENING = new Date(2026, 10, 21, 22, 0);
+  const MORNING = new Date(2026, 10, 22, 7, 30);
+  const nextDay = () => {
+    vi.setSystemTime(MORNING);
+    window.dispatchEvent(new Event(STORAGE_KEYS.EVENT_NEW_DAY));
+  };
+  beforeEach(() => void vi.useFakeTimers({ now: EVENING, toFake: ['Date'] }));
+  afterEach(() => void vi.useRealTimers());
+
+  it('la pesée du matin part à la bonne date, sans proposer d’écraser celle de la veille', async () => {
+    stored.set(STORAGE_KEYS.BODYWEIGHT_ENTRIES, [bw('2026-11-21', 72.5)]);
+    const s = bodyweight();
+    await s.init();
+    nextDay();
+    expect(s.newDate).toBe('2026-11-22');
+    s.newWeight = 72.1;
+    await s.addEntry();
+    expect(s.askReplace).toBe(false);
+    expect(s.entries.map((e) => [e.date, e.weight])).toEqual([
+      ['2026-11-21', 72.5],
+      ['2026-11-22', 72.1],
+    ]);
+  });
+
+  it('date choisie ou pesée en cours de modification : on n’y touche pas ; page fermée : rien', async () => {
+    stored.set(STORAGE_KEYS.BODYWEIGHT_ENTRIES, [bw('2026-11-21', 72.5)]);
+    const s = bodyweight();
+    await s.init();
+    s.newDate = '2026-11-15';
+    nextDay();
+    expect(s.newDate).toBe('2026-11-15');
+
+    vi.setSystemTime(EVENING);
+    const edit = bodyweight();
+    await edit.init();
+    edit.startEdit(edit.entries[0]!);
+    nextDay();
+    expect(edit.newDate).toBe('2026-11-21');
+
+    edit.destroy();
+    s.destroy();
+    expect(listeners.get(STORAGE_KEYS.EVENT_NEW_DAY)?.size ?? 0).toBe(0);
+  });
+
+  it('mensurations : même chose', async () => {
+    const s = mensurations();
+    await s.init();
+    await s.init(); // « Tirer pour rafraîchir »
+    nextDay();
+    expect(s.fDate).toBe('2026-11-22');
+    s.destroy();
+    expect(listeners.get(STORAGE_KEYS.EVENT_NEW_DAY)?.size ?? 0).toBe(0);
+  });
+});

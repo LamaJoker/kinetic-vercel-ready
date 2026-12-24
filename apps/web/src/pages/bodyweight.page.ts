@@ -1,5 +1,6 @@
 ﻿import { writeBodyweight } from '../lib/health';
 import { healthShortcutsAvailable } from '../lib/health-shortcut-gate';
+import { onNewDay } from '../lib/new-day';
 import { localIsoDate } from '../lib/widget';
 import { loc } from '../lib/num';
 import {
@@ -152,6 +153,7 @@ export function bodyweight() {
     _undoTimer: null as ReturnType<typeof setTimeout> | null,
     /** Écoute de l'import Apple Santé (pesées relues). */
     _onHealth: null as (() => void) | null,
+    _stopNewDay: null as (() => void) | null,
     goalWeight: null as number | null,
     /** Objectif modifié dans cette visite : seul un objectif modifié bloque ou est enregistré. */
     goalDirty: false,
@@ -457,6 +459,11 @@ export function bodyweight() {
         window.removeEventListener(STORAGE_KEYS.EVENT_HEALTH_IMPORTED, this._onHealth);
       this._onHealth = () => void this.reloadEntries();
       window.addEventListener(STORAGE_KEYS.EVENT_HEALTH_IMPORTED, this._onHealth);
+      // Page restée ouverte jusqu'au lendemain : la pesée du matin ne part pas à la date d'hier.
+      this._stopNewDay?.();
+      this._stopNewDay = onNewDay((from, to) => {
+        if (!this.editingDate && this.newDate === from) this.newDate = to;
+      });
     },
 
     /**
@@ -486,6 +493,7 @@ export function bodyweight() {
       if (this._onHealth)
         window.removeEventListener(STORAGE_KEYS.EVENT_HEALTH_IMPORTED, this._onHealth);
       this._onHealth = null;
+      this._stopNewDay?.();
       if (this._undoTimer) clearTimeout(this._undoTimer);
     },
 

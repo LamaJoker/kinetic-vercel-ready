@@ -46,7 +46,7 @@ async function loaded(entries: MeasurementEntry[], weights: unknown[] = []) {
 
 beforeEach(() => {
   stored.clear();
-  vi.stubGlobal('window', { dispatchEvent: () => true });
+  vi.stubGlobal('window', { dispatchEvent: () => true, addEventListener: () => {} });
   vi.stubGlobal('document', { getElementById: () => null });
 });
 
