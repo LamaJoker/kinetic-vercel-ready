@@ -3,7 +3,7 @@
 # (reactivecircus/android-emulator-runner exécute son « script » ligne par ligne :
 # tout est donc ici, dans un seul shell).
 #
-# Usage : bash tests/android/run-emulator.sh <APK de débogage> <dossier de sortie>
+# Usage : bash tests/android/run-emulator.sh <APK d'essai> <dossier de sortie>
 set -u
 apk=$1
 out=$2
@@ -39,6 +39,8 @@ status=0
 KINETIC_REPEAT="${KINETIC_REPEAT:-3}" python3 tests/android/drive.py "" "$out" "$apk" || status=$?
 # Ce qu'Android copie de l'app (cloud, changement de téléphone) : rien de privé dans le cloud.
 python3 tests/android/backup.py "$apk" "$out" || status=$?
+# Fonctions du téléphone : rien ne manque dans l'app allégée (relit aussi le journal complet).
+node tests/android/plugins.mjs "$apk" "$out" || status=$?
 
 kill "$logcat" 2>/dev/null || true
 # Journal filtré : console de la WebView, plantages Java, Capacitor.

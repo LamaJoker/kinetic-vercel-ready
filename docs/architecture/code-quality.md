@@ -56,7 +56,8 @@ synchro, core) est mesurée, elle.
 Seuils (gzip) : JS initial ≤ 130 KiB (ce que paie chaque ouverture de l'app), total JS
 ≤ 520 KiB (écrans chargés à la demande compris, plus `sw.js`), gabarits de pages
 (`.txt`) ≤ 127 KiB, CSS ≤ 31 KiB, tout `dist` ≤ 3 MiB (sans les copies de `index.html`,
-propres au site). Le script affiche aussi les
+propres au site). Le script affiche les octets libres avant chaque seuil et passe en jaune
+(« à alléger avant tout ajout ») sous 1 %. Il affiche aussi les
 10 plus gros fichiers JS : c'est par eux qu'il faut commencer quand un seuil approche.
 
 `pnpm size:why` va plus loin : il classe les **fichiers sources** par poids gzip estimé
@@ -106,6 +107,22 @@ Avant cela, le seuil du total restait 350 KiB : la marge retrouvée (environ 15 
 écrans. S'il faut le relever un jour, le faire après avoir cherché des économies, avec
 la raison en commentaire dans `BUDGETS` : le total compte les écrans à la demande, qui
 ne ralentissent pas l'ouverture ; celle-ci reste tenue par le seuil du JS initial.
+
+Décembre 2026 (après la 10.7.2, publiée à 5 Ko des 3 MiB) : allégé de 200 Ko, sans
+changement visible et sans relever le seuil. Garde-fous dans `tests/unit/app-weight.test.ts`
+et `tests/unit/latin-ext-font.test.ts`.
+
+| Économie sur tout `dist`                                                                                                                                       | Gain   |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| 204 dessins d'exercices : tracés plus courts, couleurs dans la feuille de style (`lib/exercise-illustrations.css`) au lieu d'être répétées dans chaque fichier | 105 Ko |
+| Police des lettres rares (« Łódź ») réduite aux langues européennes latines : `scripts/generate-latin-ext-font.sh`                                             | 65 Ko  |
+| Cinq tailles d'icône qu'aucun appareil ne demandait : `scripts/generate-icons.mjs`                                                                             | 29 Ko  |
+
+Essayé et abandonné : retirer les 37 règles CSS sans usage (0,3 Ko après compression).
+
+L'app **Android** a sa propre limite (5 Mo, `apps.yml`) : 12 Mo jusqu'à la 10.7.2, 4 Mo
+depuis que R8 retire le code jamais appelé (`docs/tests-mobiles.md`) et que l'extension
+« appareil photo », jamais utilisée, est désinstallée (les photos passent par la WebView).
 
 ## QA-14 : duplications (fait en v9.57.0)
 

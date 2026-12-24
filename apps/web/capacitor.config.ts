@@ -10,7 +10,6 @@ export function iosPlugins(health: boolean): string[] {
   const plugins = [
     '@capacitor/app',
     '@capacitor/browser',
-    '@capacitor/camera',
     '@capacitor/filesystem',
     '@capacitor/haptics',
     '@capacitor/local-notifications',

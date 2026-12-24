@@ -6,7 +6,7 @@ Pendant Android du test iPhone (tests/ios/drive.py), même principe : aucun
 toucher ni lien. Le script dépose un plan (kinetic-autotest.json) dans le
 stockage interne de l'application (Directory.Data de Capacitor, c'est-à-dire
 context.getFilesDir() = /data/data/<paquet>/files), par « adb shell run-as »,
-possible seulement sur un APK de débogage. L'application charge la démonstration
+possible seulement sur l'APK d'essai. L'application charge la démonstration
 et affiche chaque écran (voir apps/web/src/lib/autotest.ts), écrit l'étape en
 cours dans kinetic-autotest-step.json et attend l'accusé de la capture.
 

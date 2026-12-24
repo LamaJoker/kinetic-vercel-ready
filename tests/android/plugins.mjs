@@ -1,0 +1,467 @@
+/**
+ * Appelle dans l'émulateur chaque fonction du téléphone dont Kinetic se sert.
+ *
+ * L'app publiée est allégée : R8 retire le code qu'il juge inutile (proguard-rules.pro). Un
+ * oubli ne se verrait qu'à l'usage, chez les testeurs. L'APK d'essai contient exactement ce
+ * code ; les appels passent par le pont de Capacitor, comme ceux de l'app, grâce aux outils
+ * de la WebView (protocole de Chrome, aucune dépendance). Sont signalés : une réponse
+ * inattendue, un arrêt de l'app, et toute trace de code ou de ressource absents dans le
+ * journal complet (parcours des écrans et copie Android compris).
+ *
+ * Usage : node tests/android/plugins.mjs <APK d'essai> <dossier de sortie>
+ * Ajoute ses constats à problems.json ; code de sortie 1 s'il y en a.
+ */
+import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const PKG = 'com.lamajoker.kinetic';
+const MAIN = `${PKG}/.MainActivity`;
+const PORT = 9333;
+const SITE = 'https://kinetic-xi-ten.vercel.app';
+const HEALTH_READ = ['steps', 'sleep', 'heartRate', 'calories', 'weight', 'bodyFat', 'workouts'];
+const HEALTH_PERMISSIONS = [
+  ...[
+    'STEPS',
+    'SLEEP',
+    'HEART_RATE',
+    'ACTIVE_CALORIES_BURNED',
+    'WEIGHT',
+    'BODY_FAT',
+    'EXERCISE',
+  ].map((p) => `READ_${p}`),
+  'WRITE_WEIGHT',
+  'WRITE_BODY_FAT',
+];
+
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/* ── Lecture des journaux ───────────────────────────────────────────────── */
+
+const MISSING =
+  /NoClassDefFoundError|ClassNotFoundException|NoSuch(?:Method|Field)(?:Error|Exception)|VerifyError|AbstractMethodError|IncompatibleClassChangeError|UnsatisfiedLinkError|InstantiationException|ServiceConfigurationError|Resources\$NotFoundException|FATAL EXCEPTION/;
+
+/** Traces de code ou de ressource absents, dans les seuls processus de l'app (logcat -v time). */
+export function missingCode(log) {
+  const pids = new Set();
+  for (const m of log.matchAll(/Start proc (\d+):com\.lamajoker\.kinetic\//g)) pids.add(m[1]);
+  const found = new Set();
+  for (const line of log.split(/\r?\n/)) {
+    const m = /^\S+ \S+ [VDIWEF]\/[^(]*\(\s*(\d+)\): (.*)$/.exec(line);
+    if (!m || !pids.has(m[1]) || !MISSING.test(m[2])) continue;
+    // Classe du SYSTÈME absente d'un Android plus ancien : les bibliothèques la cherchent exprès.
+    if (/(?:resolution of: L|find class "|Exception: )android[./]/.test(m[2])) continue;
+    found.add(m[2].slice(0, 300));
+  }
+  return [...found];
+}
+
+/** Icône d'une notification affichée (dumpsys notification) : numéro de ressource, ou null. */
+export function notificationIcon(dump, id) {
+  const block = dump
+    .split('NotificationRecord(')
+    .find((b) => b.includes(`pkg=${PKG} `) && b.includes(` id=${id} `));
+  return /icon=Icon\(typ=RESOURCE pkg=\S+ id=(0x[0-9a-f]+)/.exec(block ?? '')?.[1] ?? null;
+}
+
+/** Écran au premier plan (dumpsys activity activities), sous la forme paquet/activité. */
+export function topActivity(dump) {
+  const m = /(?:topResumedActivity=|ResumedActivity: )ActivityRecord\{\S+ u\d+ ([^\s}]+)/.exec(
+    dump,
+  );
+  return m?.[1] ?? '';
+}
+
+/* ── Émulateur ──────────────────────────────────────────────────────────── */
+
+function adb(...args) {
+  const p = spawnSync('adb', args, { encoding: 'utf8', timeout: 300_000, maxBuffer: 1 << 28 });
+  return `${p.stdout ?? ''}${p.stderr ?? ''}`.trim();
+}
+const sh = (command) => adb('shell', command);
+const pid = () => sh(`pidof ${PKG}`).split(/\s+/)[0] ?? '';
+const top = () => topActivity(sh('dumpsys activity activities'));
+
+/** Page de l'app, vue par les outils de la WebView. */
+class Page {
+  #socket;
+  #next = 0;
+  #waiting = new Map();
+
+  static async open() {
+    const targets = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json();
+    const target = targets.find((t) => t.type === 'page' && t.webSocketDebuggerUrl);
+    if (!target) throw new Error('aucune page dans la WebView');
+    const page = new Page();
+    page.#socket = new WebSocket(target.webSocketDebuggerUrl);
+    await new Promise((ok, ko) => {
+      page.#socket.onopen = ok;
+      page.#socket.onerror = () => ko(new Error('WebView injoignable'));
+    });
+    page.#socket.onmessage = ({ data }) => {
+      const answer = JSON.parse(data);
+      page.#waiting.get(answer.id)?.(answer);
+    };
+    page.#socket.onclose = () => {
+      for (const done of page.#waiting.values())
+        done({ error: { message: "l'app s'est arrêtée" } });
+    };
+    return page;
+  }
+
+  async run(expression, limit = 30_000) {
+    const id = ++this.#next;
+    const answer = await new Promise((done) => {
+      this.#waiting.set(id, done);
+      setTimeout(
+        () => done({ error: { message: `pas de réponse en ${limit / 1000} s` } }),
+        limit,
+      ).unref();
+      this.#socket.send(
+        JSON.stringify({
+          id,
+          method: 'Runtime.evaluate',
+          params: { expression, awaitPromise: true, returnByValue: true, userGesture: true },
+        }),
+      );
+    });
+    this.#waiting.delete(id);
+    const error = answer.error?.message ?? answer.result?.exceptionDetails?.exception?.description;
+    if (error) throw new Error(error);
+    return answer.result.result.value;
+  }
+
+  close() {
+    this.#socket.close();
+  }
+}
+
+let page;
+
+/** Ouvre l'app et attend que le pont de Capacitor réponde. */
+async function launch() {
+  sh(`am start -W -n ${MAIN}`);
+  let last = '';
+  for (let i = 0; i < 45; i++) {
+    await pause(2000);
+    const id = pid();
+    if (!id) continue;
+    adb('forward', `tcp:${PORT}`, `localabstract:webview_devtools_remote_${id}`);
+    try {
+      page = await Page.open();
+      if (
+        await page.run(
+          "document.readyState === 'complete' && !!(window.Capacitor || {}).nativePromise",
+        )
+      )
+        return id;
+      last = 'pont de Capacitor absent';
+      page.close();
+    } catch (err) {
+      last = err.message;
+    }
+  }
+  throw new Error(`l'app ne répond pas aux outils de la WebView (${last})`);
+}
+
+/** Appel au téléphone, en expression JavaScript : { ok } ou { refus }. */
+const native = (plugin, method, options) =>
+  `Capacitor.nativePromise(${[plugin, method, options].map((v) => JSON.stringify(v)).join(', ')})` +
+  '.then((v) => ({ ok: v === undefined ? null : v }), (e) => ({ refus: String((e && e.message) || e) }))';
+
+async function call(plugin, method, options = {}) {
+  const answer = await page.run(native(plugin, method, options));
+  if ('refus' in answer) throw new Error(`${plugin}.${method} refusé : ${answer.refus}`);
+  return answer.ok ?? {};
+}
+
+/** Appel qui DOIT être refusé, avec ce message. */
+async function refused(plugin, method, options, message) {
+  const answer = await page.run(native(plugin, method, options));
+  if (!message.test(answer.refus ?? ''))
+    throw new Error(`${plugin}.${method} : refus attendu, reçu ${JSON.stringify(answer)}`);
+}
+
+/** Laisse un autre écran s'afficher, puis touche RETOUR jusqu'à revenir à l'app. */
+async function closeScreen() {
+  await pause(4000);
+  const seen = top();
+  for (let i = 0; i < 5 && top() !== MAIN; i++) {
+    sh('input keyevent KEYCODE_BACK');
+    await pause(1500);
+  }
+  if (top() !== MAIN) throw new Error(`écran resté ouvert : ${top()}`);
+  return seen;
+}
+
+/** Appel qui ouvre un autre écran : renvoie cet écran et la réponse donnée au retour. */
+async function screen(expression) {
+  await page.run(`window.__essai = null; ${expression}.then((r) => { window.__essai = r; }); true`);
+  const seen = await closeScreen();
+  for (let i = 0; i < 20; i++) {
+    const answer = await page.run('window.__essai');
+    if (answer) return { seen, answer };
+    await pause(500);
+  }
+  throw new Error(`aucune réponse après l'écran ${seen}`);
+}
+
+const expect = (ok, message) => {
+  if (!ok) throw new Error(message);
+};
+
+/* ── Vérifications ──────────────────────────────────────────────────────── */
+
+async function files() {
+  const file = { path: 'essai/kinetic-essai.txt', directory: 'DATA' };
+  const data = 'Séance : 72,5 kg';
+  await call('Filesystem', 'writeFile', { ...file, data, encoding: 'utf8', recursive: true });
+  const read = await call('Filesystem', 'readFile', { ...file, encoding: 'utf8' });
+  expect(read.data === data, `relu : ${read.data}`);
+  const { files: list } = await call('Filesystem', 'readdir', { path: 'essai', directory: 'DATA' });
+  expect(
+    list.some((f) => f.name === 'kinetic-essai.txt'),
+    `liste : ${JSON.stringify(list)}`,
+  );
+  const { uri } = await call('Filesystem', 'getUri', file);
+  expect(uri.startsWith('file://'), `adresse : ${uri}`);
+  await call('Filesystem', 'deleteFile', file);
+  await refused('Filesystem', 'readFile', file, /./);
+}
+
+async function reminders() {
+  const id = 990001;
+  const allowed = await call('LocalNotifications', 'requestPermissions');
+  expect(allowed.display === 'granted', `autorisation : ${allowed.display}`);
+  await call('LocalNotifications', 'checkPermissions');
+  await call('LocalNotifications', 'schedule', {
+    notifications: [
+      {
+        id,
+        title: 'Ta routine du jour',
+        body: 'Quelques minutes suffisent.',
+        smallIcon: 'ic_stat_kinetic',
+        iconColor: '#FF7A66',
+        schedule: { at: new Date(Date.now() + 5000).toISOString(), allowWhileIdle: true },
+        extra: { route: '/vitalite' },
+      },
+    ],
+  });
+  let icon = null;
+  for (let i = 0; i < 20 && !icon; i++) {
+    await pause(2000);
+    icon = notificationIcon(sh('dumpsys notification --noredact'), id);
+  }
+  expect(icon, "le rappel programmé 5 s plus tôt ne s'est pas affiché");
+  // 0x7f… : ressource de l'app. Sinon Capacitor a pris l'icône « information » d'Android.
+  expect(icon.startsWith('0x7f'), `icône du rappel introuvable dans l'app (${icon})`);
+  await call('LocalNotifications', 'cancel', { notifications: [{ id }] });
+  return `icône ${icon}`;
+}
+
+async function device() {
+  await call('App', 'getLaunchUrl');
+  await call('Haptics', 'impact', { style: 'LIGHT' });
+  await call('Haptics', 'notification', { type: 'SUCCESS' });
+  await call('StatusBar', 'setStyle', { style: 'DARK' });
+  await call('StatusBar', 'setBackgroundColor', { color: '#0B0E1A' });
+  await call('SplashScreen', 'hide');
+}
+
+async function widget() {
+  const date = '2026-12-01';
+  const snapshot = { streak: 3, lastActiveDate: date, done: 2, total: 5, date };
+  await call('KineticWidget', 'update', snapshot);
+  const { supported } = await call('KineticWidget', 'canPin');
+  if (!supported) return 'épinglage non proposé par ce lanceur';
+  const { seen, answer } = await screen(native('KineticWidget', 'requestPin', {}));
+  expect(answer.ok?.requested === true, `demande : ${JSON.stringify(answer)}`);
+  return seen;
+}
+
+async function scanner(api) {
+  const module = await page.run(
+    native('BarcodeScanner', 'isGoogleBarcodeScannerModuleAvailable', {}),
+  );
+  const formats = ['EAN_13', 'EAN_8', 'UPC_A', 'UPC_E'];
+  if (module.ok?.available) {
+    const { seen, answer } = await screen(native('BarcodeScanner', 'scan', { formats }));
+    expect(/cancel/i.test(answer.refus ?? ''), `scanner refermé : ${JSON.stringify(answer)}`);
+    return `scanner ouvert (${seen})`;
+  }
+  // Émulateur sans le scanner Google : le refus prévu, et la demande d'installation part.
+  await refused('BarcodeScanner', 'scan', { formats }, /module|API|service/i);
+  const asked = await page.run(native('BarcodeScanner', 'installGoogleBarcodeScannerModule', {}));
+  return `API ${api} : ${JSON.stringify(module)}, installation ${JSON.stringify(asked)}`;
+}
+
+async function health(api) {
+  const state = await call('Health', 'isAvailable');
+  const asked = { read: HEALTH_READ, write: ['weight', 'bodyFat'] };
+  if (!state.available) {
+    // Health Connect fait partie d'Android depuis la version 14 (API 34).
+    expect(api < 34, `Health Connect absent d'Android ${api} : ${state.reason}`);
+    await refused('Health', 'checkAuthorization', asked, /Health Connect/);
+    return state.reason;
+  }
+  const { seen } = await screen(native('Health', 'requestAuthorization', asked));
+  expect(seen !== MAIN, "la demande d'autorisation ne s'est pas affichée");
+  for (const p of HEALTH_PERMISSIONS) sh(`pm grant ${PKG} android.permission.health.${p}`);
+  const status = await call('Health', 'checkAuthorization', asked);
+  expect(
+    status.readDenied.length + status.writeDenied.length === 0,
+    `autorisations : ${JSON.stringify(status)}`,
+  );
+  const now = new Date();
+  const endDate = now.toISOString();
+  const startDate = new Date(now.getTime() - 86_400_000).toISOString();
+  const weight = { dataType: 'weight', value: 72.5, unit: 'kilogram' };
+  await call('Health', 'saveSample', { ...weight, startDate: endDate, endDate });
+  const range = { startDate, endDate: new Date(now.getTime() + 60_000).toISOString() };
+  const { samples } = await call('Health', 'readSamples', {
+    dataType: 'weight',
+    ...range,
+    limit: 10,
+  });
+  expect(
+    samples.some((s) => Math.abs(s.value - 72.5) < 0.01),
+    `pesée relue : ${JSON.stringify(samples)}`,
+  );
+  const day = { dataType: 'steps', ...range, bucket: 'day', aggregation: 'sum' };
+  await call('Health', 'queryAggregated', day);
+  await call('Health', 'queryWorkouts', { ...range, limit: 5 });
+  const settings = await screen(native('Health', 'openHealthConnectSettings', {}));
+  expect('ok' in settings.answer, `réglages : ${JSON.stringify(settings.answer)}`);
+  return `demande ${seen}, pesée écrite puis relue`;
+}
+
+async function share() {
+  const { uri } = await call('Filesystem', 'writeFile', {
+    path: 'kinetic-essai.csv',
+    directory: 'CACHE',
+    data: 'date;poids\n2026-12-01;72,5',
+    encoding: 'utf8',
+  });
+  const options = { title: 'Kinetic', url: uri, dialogTitle: 'Exporter' };
+  const { seen, answer } = await screen(native('Share', 'share', options));
+  expect(seen !== MAIN, `feuille de partage absente : ${JSON.stringify(answer)}`);
+  return seen;
+}
+
+async function browser() {
+  const { seen, answer } = await screen(native('Browser', 'open', { url: SITE }));
+  expect('ok' in answer && seen !== MAIN, `navigateur : ${seen} ${JSON.stringify(answer)}`);
+  await call('Browser', 'close');
+  return seen;
+}
+
+/** Photos de progression : les deux champs de la page Photos (galerie, puis appareil photo). */
+async function photos() {
+  const seen = [];
+  for (const camera of [false, true]) {
+    await page.run(`(() => {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'image/*';
+      ${camera ? "input.setAttribute('capture', 'environment');" : 'input.multiple = true;'}
+      input.click();
+    })()`);
+    seen.push(await closeScreen());
+    expect(seen.at(-1) !== MAIN, `${camera ? 'appareil photo' : 'galerie'} : rien ne s'ouvre`);
+  }
+  return seen.join(', ');
+}
+
+/** Appels web faits par le téléphone (produits scannés, Garmin). */
+async function http() {
+  const url = `${SITE}/manifest.json`;
+  const answer = await page.run(native('CapacitorHttp', 'request', { url, method: 'GET' }));
+  if ('refus' in answer) {
+    // Émulateur sans réseau : pas un défaut de l'app.
+    expect(/resolve host|connect|timeout|timed out/i.test(answer.refus), answer.refus);
+    return `réseau indisponible : ${answer.refus}`;
+  }
+  expect(answer.ok.status === 200, `réponse ${answer.ok.status}`);
+}
+
+/** Icône choisie dans Profil > Apparence : l'entrée du lanceur change, puis revient. */
+async function icon() {
+  const launcher = () =>
+    sh(
+      `cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER ${PKG}`,
+    )
+      .split('\n')
+      .at(-1);
+  for (const [id, alias] of [
+    ['nuit', 'IconNuit'],
+    ['corail', 'IconCorail'],
+  ]) {
+    await call('KineticIcon', 'setIcon', { icon: id });
+    const now = await call('KineticIcon', 'getIcon');
+    expect(now.icon === id, `icône ${now.icon} au lieu de ${id}`);
+    await pause(2000);
+    expect(launcher() === `${PKG}/.${alias}`, `lanceur : ${launcher()} au lieu de ${alias}`);
+  }
+}
+
+async function main(apk, out) {
+  const problems = [];
+  const api = Number(sh('getprop ro.build.version.sdk'));
+  adb('uninstall', PKG);
+  // Sans « -g » : Health Connect doit encore avoir une autorisation à demander.
+  const installed = adb('install', apk);
+  if (!/Success/.test(installed)) throw new Error(`installation : ${installed.slice(0, 200)}`);
+  for (const p of ['POST_NOTIFICATIONS', 'CAMERA']) sh(`pm grant ${PKG} android.permission.${p}`);
+  let running = await launch();
+
+  const checks = {
+    fichiers: files,
+    rappels: reminders,
+    'vibrations, barre d’état, écran de lancement': device,
+    widget,
+    'code-barres': () => scanner(api),
+    'Health Connect': () => health(api),
+    partage: share,
+    navigateur: browser,
+    photos,
+    'appels web du téléphone': http,
+    'icône de l’app': icon,
+  };
+  for (const [name, check] of Object.entries(checks)) {
+    try {
+      const note = await check();
+      console.log(`✓ ${name}${note ? ` (${note})` : ''}`);
+      if (pid() !== running) throw new Error("l'app s'est arrêtée");
+    } catch (err) {
+      console.log(`✗ ${name} : ${err.message}`);
+      problems.push(`fonction du téléphone « ${name} » : ${err.message.slice(0, 400)}`);
+      sh(`am force-stop ${PKG}`);
+      running = await launch();
+    }
+  }
+  page.close();
+
+  const journal = `${out}/logcat-complet.txt`;
+  const log = existsSync(journal)
+    ? readFileSync(journal, 'utf8')
+    : adb('logcat', '-d', '-v', 'time');
+  const missing = missingCode(log);
+  for (const line of missing) problems.push(`code ou ressource absents de l'app : ${line}`);
+  console.log(`journal relu : ${missing.length} trace(s) de code absent`);
+  return problems;
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const [apk, out] = process.argv.slice(2);
+  const problems = await main(apk, out).catch((err) => [
+    `fonctions du téléphone non vérifiées : ${String(err.message).slice(0, 300)}`,
+  ]);
+  const path = `${out}/problems.json`;
+  const known = existsSync(path)
+    ? JSON.parse(readFileSync(path, 'utf8'))
+    : ['problems.json absent après le parcours'];
+  writeFileSync(path, JSON.stringify([...known, ...problems], null, 2));
+  console.log('FONCTIONS DU TÉLÉPHONE:', JSON.stringify(problems));
+  process.exit(problems.length ? 1 : 0);
+}

@@ -1,21 +1,17 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# Version publiée : R8 retire le code des bibliothèques que l'application n'appelle jamais.
+# Rien n'est renommé ni réécrit : un rapport d'erreur reste lisible, et le code gardé est
+# exactement celui des bibliothèques.
+-dontobfuscate
+-dontoptimize
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
-
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
-
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Ce qui parle au téléphone est gardé entier : Capacitor et ses extensions appellent une
+# partie de leur code par son nom. Google et AndroidX fournissent leurs propres règles.
+# Une extension de plus : ajouter son paquet ici (tests/unit/android-shrink.test.ts).
+-keep class com.lamajoker.kinetic.** { *; }
+-keep class com.getcapacitor.** { *; }
+-keep class com.capacitorjs.** { *; }
+-keep class io.capawesome.** { *; }
+-keep class app.capgo.** { *; }
+-keep class io.ionic.** { *; }
+-keep class org.apache.cordova.** { *; }
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod,Exceptions

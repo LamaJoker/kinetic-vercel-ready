@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Version pilotée par les émulateurs (.github/workflows/android-test.yml), jamais distribuée :
+  autorise « run-as » et les outils de la WebView. Écrit ici plutôt que « debuggable true »
+  dans build.gradle : la compilation reste celle de la version publiée, à l'octet près.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application
+        android:debuggable="true"
+        tools:ignore="HardcodedDebugMode" />
+</manifest>

@@ -3,10 +3,10 @@
 Deux workflows parcourent l'application native à chaque push sur une branche
 `claude/**` qui touche `apps/web/**` (ou lancés à la main, onglet « Actions ») :
 
-| Workflow                 | Fichier                              | Machine              | Pilote                   | Artefact       |
-| ------------------------ | ------------------------------------ | -------------------- | ------------------------ | -------------- |
-| Test iPhone (simulateur) | `.github/workflows/ios-test.yml`     | macOS, simulateur    | `tests/ios/drive.py`     | `ios-test`     |
-| Test Android (émulateur) | `.github/workflows/android-test.yml` | Ubuntu, émulateur 34 | `tests/android/drive.py` | `android-test` |
+| Workflow                 | Fichier                              | Machine                         | Pilote                   | Artefact             |
+| ------------------------ | ------------------------------------ | ------------------------------- | ------------------------ | -------------------- |
+| Test iPhone (simulateur) | `.github/workflows/ios-test.yml`     | macOS, simulateur               | `tests/ios/drive.py`     | `ios-test`           |
+| Test Android (émulateur) | `.github/workflows/android-test.yml` | Ubuntu, émulateurs 30, 34 et 36 | `tests/android/drive.py` | `android-test-<API>` |
 
 ## Principe commun
 
@@ -24,8 +24,8 @@ Dossier du plan (`autotestDirectory`) :
 - **Android** : `Data` de Capacitor, c'est-à-dire `context.getFilesDir()`
   (`/data/data/com.lamajoker.kinetic/files`). `Documents` y serait le dossier public du
   téléphone (autorisations, stockage restreint d'Android 10+). Le pilote y accède par
-  `adb shell run-as`, possible seulement parce que le test construit un **APK de
-  débogage** (`assembleDebug`) ; l'APK publié (apps.yml) n'est pas concerné.
+  `adb shell run-as`, possible seulement sur l'**APK d'essai** (`assembleEssai`) : le code
+  exact de l'APK publié, ouvert au pilote par son manifeste (`src/essai`).
 
 Chaque pilote enchaîne plusieurs installations neuves (`KINETIC_REPEAT` : 6 sur
 iPhone, 3 sur Android) et termine par la ligne `PROBLÈMES: [...]`, reprise dans
@@ -45,6 +45,25 @@ iPhone, 3 sur Android) et termine par la ligne `PROBLÈMES: [...]`, reprise dans
 
 Les deux tests **échouent** dès qu'un problème est signalé ou que le pilote plante : une
 dernière étape vérifie que `problems.json` existe et est vide.
+
+## App Android allégée : les fonctions du téléphone
+
+L'APK publié passe par R8, qui retire le code des bibliothèques que l'app n'appelle jamais
+(de 12 à 4 Mo, décembre 2026). Rien n'est renommé ni réécrit, et ce qui parle au téléphone
+est gardé entier : `apps/web/android/app/proguard-rules.pro`. Un oubli ne se verrait qu'à
+l'usage ; trois contrôles l'attrapent avant :
+
+- `tests/unit/android-shrink.test.ts` : chaque extension Capacitor installée a sa règle, et
+  chaque fonction du téléphone appelée par l'app est essayée par le pilote ;
+- `tests/android/plugins.mjs`, dans les trois émulateurs : fichiers, rappels (et leur
+  icône), vibrations, widget, scanner, Health Connect (une pesée écrite puis relue),
+  partage, navigateur, photos, appels web, icône de l'app ;
+- le journal complet du test : aucune classe ni ressource introuvable (en l'écrivant, les
+  journaux de la 10.7.2 n'en contenaient aucune).
+
+Nouvelle extension : ajouter son paquet dans `proguard-rules.pro` et ses fonctions dans
+`plugins.mjs` ; le test unitaire échoue sinon. Pas de tri des ressources
+(`shrinkResources`) : il retire l'icône des rappels, que seul le code web nomme.
 
 ## Faut-il attendre le test iPhone avant de publier ?
 
@@ -87,16 +106,16 @@ et les erreurs JavaScript de l'écran.
 
 ## Lancer en local
 
-- Android : émulateur ou téléphone branché avec débogage USB ; construire l'APK de
-  débogage comme les étapes « Build web app » à « Build debug APK » de
-  `android-test.yml`, puis `KINETIC_REPEAT=1 bash tests/android/run-emulator.sh apps/web/android/app/build/outputs/apk/debug/app-debug.apk android-test`
+- Android : émulateur ou téléphone branché avec débogage USB ; construire l'APK
+  d'essai comme les étapes « Build web app » à « Build test APK » de
+  `android-test.yml`, puis `KINETIC_REPEAT=1 bash tests/android/run-emulator.sh apps/web/android/app/build/outputs/apk/essai/app-essai.apk android-test`
   (attention : l'app est désinstallée puis réinstallée, ses données sont effacées).
 - iPhone : voir les étapes de `ios-test.yml` (Mac avec Xcode).
 
 ## À vérifier à la main : photos de progrès
 
-Le sélecteur de fichiers du WebView (appareil photo, galerie) ne peut pas être piloté
-par ces workflows. Sur un vrai téléphone, page Corps › Photos :
+Les émulateurs Android vérifient que l'appareil photo et la galerie s'ouvrent, pas qu'une
+photo revient. Sur un vrai téléphone, page Corps › Photos :
 
 - **Prendre une photo** (`capture="environment"`) ouvre directement l'appareil photo
   (Android : intention `IMAGE_CAPTURE`, permission demandée au premier usage ; iPhone :

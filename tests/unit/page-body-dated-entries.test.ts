@@ -24,7 +24,6 @@ vi.mock('@capacitor/core', () => ({
   Capacitor: { isNativePlatform: () => false },
   registerPlugin: () => ({}),
 }));
-vi.mock('@capacitor/camera', () => ({ Camera: {}, CameraResultType: {}, CameraSource: {} }));
 
 import { STORAGE_KEYS } from '@kinetic/core';
 import { bodyweight } from '../../apps/web/src/pages/bodyweight.page.js';

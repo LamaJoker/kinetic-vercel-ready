@@ -87,13 +87,14 @@ jobs:
           sed -i 's/"clientSideEncryption"/"fakeClientSideEncryption"/' $f
           grep -q '"fakeClientSideEncryption"' $f
 
-      # APK de débogage (jamais de clé de signature ici) : « debuggable », donc le
-      # pilote peut lire et écrire le stockage interne de l'app par « adb shell run-as ».
-      - name: Build debug APK
+      # APK d'essai (build.gradle) : exactement le code publié, allégé par R8, mais ouvert au
+      # pilote (stockage interne par « adb shell run-as », outils de la WebView). Jamais de clé
+      # de signature ici. Un code retiré à tort se voit donc avant les testeurs.
+      - name: Build test APK
         working-directory: apps/web/android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          ./gradlew assembleEssai --no-daemon --stacktrace
 
       # Libère la mémoire avant l'émulateur : le démon Kotlin de Gradle reste en vie après
       # la compilation (plusieurs Go) et l'émulateur devenait injoignable faute de mémoire.
@@ -102,7 +103,7 @@ jobs:
           pkill -f KotlinCompileDaemon || true
           pkill -f GradleDaemon || true
           free -m
-          ls -la apps/web/android/app/build/outputs/apk/debug/
+          ls -la apps/web/android/app/build/outputs/apk/essai/
 
       # Accélération matérielle de l'émulateur (règle recommandée par android-emulator-runner).
       - name: Enable KVM
@@ -156,7 +157,7 @@ jobs:
           force-avd-creation: false
           emulator-options: -no-snapshot-save -no-window -skin 720x1600 -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: KINETIC_REPEAT=2 bash tests/android/run-emulator.sh apps/web/android/app/build/outputs/apk/debug/app-debug.apk android-test
+          script: KINETIC_REPEAT=2 bash tests/android/run-emulator.sh apps/web/android/app/build/outputs/apk/essai/app-essai.apk android-test
 
       # Émulateur perdu (processus disparu, port 5554 refusé) : mémoire du runner, noyau
       # (OOM, segfault de qemu) et rapports de plantage de l'émulateur, joints à l'artefact.

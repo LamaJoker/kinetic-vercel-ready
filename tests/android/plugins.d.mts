@@ -1,0 +1,4 @@
+/** Types du script Node `plugins.mjs`, importé par tests/unit/android-shrink.test.ts. */
+export declare function missingCode(log: string): string[];
+export declare function notificationIcon(dump: string, id: number): string | null;
+export declare function topActivity(dump: string): string;

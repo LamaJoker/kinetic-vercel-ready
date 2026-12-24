@@ -4,7 +4,6 @@ import { resolve } from 'node:path';
 
 vi.mock('../../apps/web/src/deps.js', () => ({ getDeps: vi.fn() }));
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false } }));
-vi.mock('@capacitor/camera', () => ({ Camera: {}, CameraResultType: {}, CameraSource: {} }));
 
 import { mensurations, smoothLine } from '../../apps/web/src/pages/mensurations.page.js';
 

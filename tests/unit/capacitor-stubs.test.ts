@@ -15,7 +15,7 @@ describe('capacitor-stubs : implémentations web des plugins natifs seulement', 
     const source = readFileSync(index, 'utf8');
     expect(source).toMatch(/from '\.\/web'|import\('\.\/web'\)/);
     expect(capacitorWebStub('./web', index)).toMatch(/capacitor-stubs[\\/]web\.ts$/);
-    // `new m.CameraWeb()` ou `import { CameraWeb } from './web'`
+    // `new m.ShareWeb()` ou `import { ShareWeb } from './web'`
     const names = [
       ...source.matchAll(/new m\.(\w+)\(/g),
       ...source.matchAll(/import \{ (\w+) \} from '\.\/web'/g),
@@ -31,7 +31,7 @@ describe('capacitor-stubs : implémentations web des plugins natifs seulement', 
     // Connexion GitHub / Google : Browser.open / Browser.close doivent rester réels.
     expect(CAPACITOR_NATIVE_ONLY_PLUGINS as readonly string[]).not.toContain('@capacitor/browser');
     expect(capacitorWebStub('./web', pluginIndex('@capgo/capacitor-health'))).toBeNull();
-    expect(capacitorWebStub('./definitions', pluginIndex('@capacitor/camera'))).toBeNull();
+    expect(capacitorWebStub('./definitions', pluginIndex('@capacitor/share'))).toBeNull();
     expect(capacitorWebStub('./web', undefined)).toBeNull();
     expect(capacitorWebStub('./web', '/app/src/lib/web/index.js')).toBeNull();
   });
@@ -69,7 +69,7 @@ describe('capacitor-stubs : implémentations web des plugins natifs seulement', 
   });
 
   it('classes vides : Capacitor signale lui-même une méthode absente', () => {
-    expect(Object.getOwnPropertyNames(webStub.CameraWeb.prototype)).toEqual(['constructor']);
+    expect(Object.getOwnPropertyNames(webStub.ShareWeb.prototype)).toEqual(['constructor']);
     expect(new webStub.FilesystemWeb()).toBeInstanceOf(webStub.FilesystemWeb);
   });
 });

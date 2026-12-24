@@ -24,8 +24,13 @@ android {
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
-            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+             // mlkit_barcode_models : modèles du lecteur embarqué (0,9 Mo), jamais utilisé (voir packaging).
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~:!<dir>mlkit_barcode_models'
         }
+    }
+    androidResources {
+        // Textes des bibliothèques Google : français et anglais, au lieu d'une centaine de langues.
+        localeFilters += ['fr', 'en']
     }
     signingConfigs {
         release {
@@ -50,8 +55,17 @@ android {
             if (keystoreFile.exists()) {
                 signingConfig signingConfigs.release
             }
-            minifyEnabled false
+            // Retire le code des bibliothèques que l'application n'appelle jamais (proguard-rules.pro).
+            // Pas de shrinkResources : il retirerait l'icône des rappels, nommée par le code web.
+            minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+        // Le code exact de l'app publiée, que les émulateurs peuvent piloter
+        // (src/essai/AndroidManifest.xml). Jamais distribuée.
+        essai {
+            initWith release
+            signingConfig signingConfigs.debug
+            matchingFallbacks = ['release']
         }
     }
 }

@@ -124,6 +124,7 @@ export default [
     files: [
       '**/*.config.{js,mjs,ts}',
       'scripts/**/*.{js,mjs}',
+      'tests/android/*.mjs',
       'apps/web/{page-includes,page-groups,csp}.ts',
     ],
     languageOptions: {

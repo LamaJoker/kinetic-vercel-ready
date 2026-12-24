@@ -8,7 +8,7 @@ désinstallée puis réinstallée, et on regarde ce qui est revenu. Après la co
 l'app est ouverte : elle doit proposer la sauvegarde (tests/android/sauvegarde.json) et la
 reprendre au toucher.
 
-Usage : python3 tests/android/backup.py <APK de débogage> <dossier de sortie>
+Usage : python3 tests/android/backup.py <APK d'essai> <dossier de sortie>
 Ajoute ses constats à problems.json ; code de sortie 1 s'il y en a.
 """
 import json

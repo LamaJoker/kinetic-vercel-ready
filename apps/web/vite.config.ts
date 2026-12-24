@@ -491,7 +491,6 @@ function alpineSkipFenceGlobal(): Plugin {
  * Ne PAS y ajouter un plugin utilisé sur le web (ex. @capacitor/browser).
  */
 export const CAPACITOR_NATIVE_ONLY_PLUGINS = [
-  '@capacitor/camera',
   '@capacitor/filesystem',
   '@capacitor/share',
   '@capacitor/haptics',

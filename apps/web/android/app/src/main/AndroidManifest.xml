@@ -133,7 +133,6 @@
       voit sur Android 11+ que s'il est déclaré ici (sinon repli sur le sélecteur de
       fichiers) ; « Depuis la galerie » (multiple) passe par ACTION_GET_CONTENT, qui ouvre
       le sélecteur de photos du système (Android 13+) sans permission de lecture.
-      Déclarés aussi par @capacitor/camera, mais l'appli ne doit pas en dépendre.
     -->
     <queries>
         <intent>

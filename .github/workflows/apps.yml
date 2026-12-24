@@ -124,6 +124,18 @@ jobs:
           apksigner=$(ls $ANDROID_HOME/build-tools/*/apksigner | tail -1)
           $apksigner verify --print-certs kinetic-v${{ steps.version.outputs.version }}.apk | grep -i "SHA-256"
 
+      # Environ 4 Mo depuis que R8 retire le code jamais appelé (12 Mo avant). Une bibliothèque
+      # lourde ajoutée sans y penser se voit ici, pas sur les téléphones.
+      - name: Check APK size
+        if: steps.signing.outputs.signed == 'true'
+        run: |
+          size=$(stat -c %s kinetic-v${{ steps.version.outputs.version }}.apk)
+          echo "APK : $size octets sur 5000000"
+          if [ "$size" -gt 5000000 ]; then
+            echo "::error::APK de $size octets, plus de 5 Mo : voir docs/tests-mobiles.md (app Android allégée)."
+            exit 1
+          fi
+
       - uses: actions/upload-artifact@v7
         with:
           name: android

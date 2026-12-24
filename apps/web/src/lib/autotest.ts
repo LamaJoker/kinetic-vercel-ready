@@ -55,7 +55,7 @@ const ACK_TIMEOUT_MS = 30000;
  * Dossier des fichiers du parcours. iOS : Documents, privé à l'app. Android : Documents
  * y est le dossier PUBLIC du téléphone (permissions, stockage restreint d'Android 10+) ;
  * on prend donc Data (`context.getFilesDir()`), interne à l'app, que le script de test
- * lit et écrit par `adb shell run-as` sur un APK de débogage.
+ * lit et écrit par `adb shell run-as` sur l'APK d'essai.
  */
 export function autotestDirectory<D>(platform: string, directories: { Data: D; Documents: D }): D {
   return platform === 'android' ? directories.Data : directories.Documents;

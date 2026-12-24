@@ -33,7 +33,6 @@ vi.mock('@capacitor/core', () => ({
   Capacitor: { isNativePlatform: () => false },
   registerPlugin: () => ({}),
 }));
-vi.mock('@capacitor/camera', () => ({ Camera: {}, CameraResultType: {}, CameraSource: {} }));
 
 vi.mock('../../apps/web/src/lib/training/rest-alert', () => ({
   scheduleRestAlert: vi.fn(async () => {}),
