@@ -58,6 +58,8 @@ export interface Scene {
   gear: Gear;
   buffers: Buffers | null;
   hot: WebGLBuffer;
+  /** Côté en couleur : 1 le gauche, 2 le droit, 0 les deux (Move.o). */
+  only: 0 | 1 | 2;
   /** Points à garder dans le cadre, sur tout le mouvement. */
   cloud: Vec[];
   /** Vue conseillée : angle autour du corps, puis au-dessus de l'horizon. */
@@ -206,6 +208,7 @@ export class Stage {
       gear,
       buffers: gear.mesh.index.length ? this.upload(gear.mesh) : null,
       hot: this.store(this.gl.ARRAY_BUFFER, hot),
+      only: move.o ?? 0,
       cloud: this.cloud(track, gear),
       yaw: move.v ?? 50,
       pitch: move.u ?? 9,
@@ -271,7 +274,8 @@ export class Stage {
     const all = () => {
       sides.forEach((side, i) => {
         const skin = side.bones.map((b, j) => relative(b, this.rest[i]!.bones[j]!));
-        this.render(this.parts.half, skin, i ? -1 : 1, s.hot);
+        const rests = s.only && s.only !== i + 1;
+        this.render(this.parts.half, skin, i ? -1 : 1, rests ? this.none : s.hot);
         this.render(s.track.open ? this.parts.flat : this.parts.fist, [side.hand], i ? -1 : 1);
       });
       if (s.buffers) this.render(s.buffers, anchorFrames(sides, s.gear.rods, pose.turn), 1);

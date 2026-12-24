@@ -3,6 +3,7 @@ import {
   AHEAD,
   CHEST,
   FLOOR,
+  RIGHT,
   LFOOT,
   LTHIGH,
   METAL,
@@ -17,6 +18,7 @@ import {
   cable,
   chestAt,
   crate,
+  dumbbell,
   dumbbells,
   feet,
   hold,
@@ -305,6 +307,7 @@ export const LEGS = {
     s: [16, 16],
   },
   pistol: {
+    o: 1,
     k: [
       stand({
         p: [6, 91.8, 0],
@@ -325,6 +328,7 @@ export const LEGS = {
   },
   legpress: { k: [press(81), press(43)], g: pressFrame(), ...PRESS },
   legpress_1: {
+    o: 1,
     k: [81, 43].map((gap) => ({ ...press(gap), L: feet(-17, 64, 10) })),
     g: pressFrame(),
     ...PRESS,
@@ -372,24 +376,18 @@ export const LEGS = {
     s: [15, 11],
   },
   lunges: walking(),
-  front_lunge: {
-    k: lunge(true),
-    g: dumbbells(),
-    ...LUNGE,
-  },
-  rev_lunge: {
-    k: lunge(false),
-    g: dumbbells(),
-    ...LUNGE,
-  },
-  bb_lunge: { k: lunge(true, { a: onBack }), f: 1, g: barbell(CHEST, 20, REAR), ...LUNGE },
+  front_lunge: { o: 1, k: lunge(true), g: dumbbells(), ...LUNGE },
+  rev_lunge: { o: 1, k: lunge(false), g: dumbbells(), ...LUNGE },
+  bb_lunge: { o: 1, k: lunge(true, { a: onBack }), f: 1, g: barbell(CHEST, 20, REAR), ...LUNGE },
   smith_lunge: {
+    o: 1,
     k: [split({ a: onBack }, 84), split({ a: onBack }, 50)],
     f: 1,
     g: [...rails(-1, 58), ...barbell(CHEST, 20, REAR)],
     ...LUNGE,
   },
   bss: {
+    o: 1,
     k: [87, 50].map((y, i) => ({
       ...stand({ a: sides }),
       p: [0, y, i ? -6 : 2],
@@ -401,6 +399,7 @@ export const LEGS = {
     ...LUNGE,
   },
   side_lunge: {
+    o: 1,
     k: [
       stand({ a: [5.5, 21, 17, 20, 32, ...THUMBS_UP], l: feet(12, 0, 8) }, 12),
       {
@@ -422,6 +421,7 @@ export const LEGS = {
     s: [9, 7],
   },
   stepup: {
+    o: 1,
     k: [
       stand({
         p: [0, 88, -16],
@@ -456,6 +456,7 @@ export const LEGS = {
   legcurl: prone([-88, -196]),
   legcurl_lie: prone([-88, -196]),
   legcurl_stand: {
+    o: 1,
     k: [2, -98].map((b, i) => ({
       ...stand({ a: [20, 112, 36, -40, 30, ...AHEAD] }),
       p: [-5, 92, 0],
@@ -492,7 +493,16 @@ export const LEGS = {
     ...CALF,
   },
   calf_smith: { k: calf({ a: onBack }), f: 1, g: [...step, ...rails(0, 58), ...rearBar], ...CALF },
-  calf_db: { k: calf({ a: [2, 9, 4, 8, ...AHEAD] }), g: [...step, ...dumbbells()], ...CALF },
+  calf_db: {
+    k: calf({ a: [27, 112, 36, -60, 20, ...THUMBS_UP], A: [2, 9, 4, 8, ...AHEAD] }),
+    g: [
+      ...step,
+      ...dumbbell(RIGHT),
+      tube(METAL, FLOOR, [27, 0, 36], [27, 134, 36], 1.9),
+      pad(METAL, FLOOR, [27, 1.5, 36], [12, 1.5, 12], 1),
+    ],
+    ...CALF,
+  },
   seatedcalf: {
     k: [104, 62].map((t) => {
       const foot = tiptoe(12, 44, t, { y: 9, out: 4, pole: [100, 4] });
@@ -568,6 +578,7 @@ export const LEGS = {
     s: [10, 13],
   },
   hip_abd_cable: {
+    o: 1,
     k: [2, 34].map((b, i) => ({
       ...stand({ a: [10, 12, 30, 0, ...AHEAD], A: [-44, 108, 8, -60, 30, ...AHEAD] }),
       p: [-6, 92, 0],
@@ -577,7 +588,8 @@ export const LEGS = {
     })),
     g: [
       ...tower(9, 30, -62),
-      tube(METAL, FLOOR, [-44, 100, 8], [-62, 100, 8], 1.7),
+      tube(METAL, FLOOR, [-44, 108, -3], [-44, 108, 22], 1.7),
+      tube(METAL, FLOOR, [-44, 108, 21], [-62, 108, 34], 1.7),
       tube(PAD, LFOOT, [0, 1, -1], [0, 6, -1], 5.6),
       ...cable([-62, 9, 30], LFOOT, [-3, 3, 5]),
     ],
@@ -585,6 +597,7 @@ export const LEGS = {
     v: 200,
   },
   glute_kick: {
+    o: 1,
     k: [
       [52, -38],
       [-26, -58],
@@ -609,6 +622,7 @@ export const LEGS = {
     v: 128,
   },
   cable_glute: {
+    o: 1,
     k: [
       [18, 4],
       [-32, -40],

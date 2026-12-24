@@ -465,6 +465,7 @@ export const CORE = {
     s: [12, 12],
   },
   side_bend: {
+    o: 2,
     k: [-7, 27].map((roll) => ({
       ...stand(
         {

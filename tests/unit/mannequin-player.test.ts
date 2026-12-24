@@ -254,3 +254,29 @@ describe('lecteur 3D', () => {
     await expect(player.loadFigures()).resolves.toHaveProperty('body');
   });
 });
+
+describe('dessin', () => {
+  it('un seul côté travaille : l’autre garde la couleur du corps', async () => {
+    const { loadFigures } = await import('../../apps/web/src/lib/mannequin/player');
+    const { Stage } = await import('../../apps/web/src/lib/mannequin/stage');
+    const { body, moves, pieces } = await loadFigures();
+    const stage = new Stage(body);
+    const render = vi.spyOn(stage as unknown as { render(...a: unknown[]): void }, 'render');
+    const grey = [0.5, 0.5, 0.5] as const;
+    /** Moitiés du corps en couleur : la gauche, puis la droite. */
+    const colored = (id: string) => {
+      const scene = stage.scene(moves[id]!, pieces);
+      render.mockClear();
+      const palette = { colors: [grey, grey, grey, grey], accent: grey, shadow: 0.4 } as const;
+      stage.draw(scene, 0, 0, 0, 100, { ...palette, colors: [...palette.colors] });
+      // Seules les moitiés du corps reçoivent des couleurs de muscles.
+      return render.mock.calls
+        .filter((args) => args.length === 4)
+        .slice(-2)
+        .map(([, , , colors]) => colors === scene.hot);
+    };
+    expect(colored('sq')).toEqual([true, true]);
+    expect(colored('pistol')).toEqual([true, false]);
+    expect(colored('side_bend')).toEqual([false, true]);
+  });
+});

@@ -18,9 +18,9 @@ import {
   dumbbells,
   feet,
   flat,
-  hinge,
   lean,
   lie,
+  onBench,
   onLegs,
   pad,
   rod,
@@ -122,6 +122,7 @@ const forward = () =>
 /** Élévation latérale à la poulie basse : le câble passe devant le corps. */
 function cableRaise(tilt) {
   return {
+    o: 1,
     k: [
       [16, -14, 22, -16],
       [12, 84, 24, 80],
@@ -223,6 +224,7 @@ export const ARMS = {
     ...RAISE,
   },
   frontraise_c: {
+    o: 1,
     k: [
       { ...braced(8), a: [14, 3, 24, 1, ...OVER] },
       { ...braced(6), a: [88, 4, 92, 2, ...OVER] },
@@ -235,14 +237,9 @@ export const ARMS = {
     v: 62,
     ...RAISE,
   },
-  db_ext_rot: {
-    k: sideLying([48, 152]),
-    g: dumbbell(LEFT, 5.4),
-    ...RAISE,
-    v: 150,
-    u: 26,
-  },
+  db_ext_rot: { o: 1, k: sideLying([48, 152]), g: dumbbell(LEFT, 5.4), ...RAISE, v: 150, u: 26 },
   cable_ext: {
+    o: 1,
     k: [-62, 52].map((b) => ({
       ...stand({ a: [2, 5, 88, b, ...THUMBS_UP], A: [-23, 82, 4, -80, 10, ...AHEAD] }),
     })),
@@ -299,6 +296,7 @@ export const ARMS = {
     v: 58,
   },
   conccurl: {
+    o: 1,
     k: [
       [22, -16, 10, -18],
       [22, -16, 142, -30],
@@ -338,6 +336,7 @@ export const ARMS = {
   },
   curl_ez_pre: { k: preacher(17, UNDER), g: [...desk, ...ez()], ...DESK() },
   curl_db_pre: {
+    o: 1,
     k: preacher(16, UNDER).map((k) => ({ ...k, A: [-18, 88, 26, 20, 60, ...OVER] })),
     g: [...desk, ...dumbbell(LEFT)],
     ...DESK(),
@@ -368,6 +367,7 @@ export const ARMS = {
     v: 58,
   },
   curl_bayes: {
+    o: 1,
     k: [
       [-38, 6, -34, 4],
       [-26, 6, 104, 0],
@@ -403,6 +403,7 @@ export const ARMS = {
     ...EXTEND,
   },
   tri_1: {
+    o: 1,
     k: extend(braced(10), 4, [116, 12], { b: 2, thumb: AHEAD }).map((k) => ({
       ...k,
       A: [-19, 101, 14, -60, 60, ...AHEAD],
@@ -433,9 +434,10 @@ export const ARMS = {
     v: 34,
   },
   kickback: {
-    k: extend({ ...hinge({}, 62, { over: 10, slack: 4 }) }, -78, [6, -84], { b: 4, thumb: AHEAD }),
-    g: dumbbells(5.6),
-    v: 78,
+    o: 1,
+    k: extend(onBench(), -78, [4, -86], { b: 5, thumb: AHEAD }),
+    g: [...flat(), ...dumbbell(LEFT, 5.6)],
+    v: 66,
     s: [10, 13],
   },
   skull: skulls(shortBar(HANDS, [0, 0, 0], 13), 20),

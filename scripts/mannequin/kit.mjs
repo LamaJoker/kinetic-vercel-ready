@@ -341,6 +341,15 @@ export function hangFrom(key, deg = 0, slack = 0.5) {
   }
   return out;
 }
+/** Penché, main et genou droits sur le banc plat : le bras gauche travaille. */
+export const onBench = (c = [68, 0, 0]) => ({
+  p: [0, 82, -22],
+  ...lean(68, 50),
+  c,
+  A: [-14, 48, 33, -70, 40, ...AHEAD],
+  l: feet(15, -40, 10),
+  L: [-10, 51, -38, 90, 4, -80, 2],
+});
 /** Bras tendus qui pendent, mains écartées de `x`. */
 export const hang = (x, thumb = OVER, a = 0) => {
   const b = +((Math.asin((x - 18.8) / 63) * 180) / Math.PI).toFixed(1);

@@ -38,6 +38,8 @@ export interface Move {
   f?: 1;
   /** Muscles à colorer, par leur numéro : principaux, puis secondaires. */
   w: [number[], number[]];
+  /** Un seul côté travaille, donc seul en couleur : 1 le gauche, 2 le droit. */
+  o?: 1 | 2;
 }
 
 export interface Track {

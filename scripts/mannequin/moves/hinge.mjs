@@ -115,6 +115,7 @@ export const HINGE = {
     ...LOWER,
   },
   slrdl: {
+    o: 1,
     k: [
       stand({ p: [5, 91.4, 0], l: feet(9, 0, 4), L: [-4, 4, -8, 4, 86, 4], a: hang(25, AHEAD) }),
       {

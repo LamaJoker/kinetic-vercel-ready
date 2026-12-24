@@ -27,6 +27,7 @@ import {
   kettlebell,
   lean,
   lie,
+  onBench,
   onLegs,
   pad,
   rails,
@@ -135,13 +136,8 @@ const BENT = { v: 118, s: [9, 12] };
 /** Un genou et une main sur le banc, l'autre bras tire. */
 const oneArm = (thumb = AHEAD) =>
   [0, 1].map((i) => ({
-    p: [0, 82, -22],
-    ...lean(68, 50),
-    c: [68, i ? 0 : -4, i ? 6 : -6],
+    ...onBench([68, i ? 0 : -4, i ? 6 : -6]),
     a: i ? [-72, 12, 2, 4, ...thumb] : [4, 2, 2, 0, ...thumb],
-    A: [-14, 48, 33, -70, 40, ...AHEAD],
-    l: feet(15, -40, 10),
-    L: [-10, 51, -38, 90, 4, -80, 2],
   }));
 /** À plat ventre sur un banc incliné. */
 const prone = (deg, o) => ({
@@ -296,6 +292,7 @@ export const PULL = {
     ...ROW,
   },
   row_cable_1: {
+    o: 1,
     k: seatedRow(6).map((k, i) => ({
       ...k,
       a: i ? [21, k.a[1] - 2, k.a[2] - 2, -64, 14, ...THUMBS_UP] : k.a,
@@ -411,8 +408,8 @@ export const PULL = {
     ],
     ...BENT,
   },
-  sarow: { k: oneArm(), g: [...flat(), ...dumbbell(LEFT, 7)], v: 58, s: [9, 12] },
-  kettle_row: { k: oneArm(), g: [...flat(), ...kettlebell(LEFT)], v: 58, s: [9, 12] },
+  sarow: { o: 1, k: oneArm(), g: [...flat(), ...dumbbell(LEFT, 7)], v: 58, s: [9, 12] },
+  kettle_row: { o: 1, k: oneArm(), g: [...flat(), ...kettlebell(LEFT)], v: 58, s: [9, 12] },
   chestRow: {
     k: [
       { ...prone(48, { a: [14, 2, 14, 2, ...THUMBS_UP] }) },

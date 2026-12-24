@@ -366,6 +366,7 @@ export const PUSH = {
     v: 40,
   },
   db_ohp_1: {
+    o: 1,
     k: vertical(tall(), 36, OVER, 19, 0).map((k, i) => ({
       ...k,
       A: [-23, 82, 4, -80, 10, ...AHEAD],

@@ -133,6 +133,21 @@ describe('un mouvement par exercice du catalogue', () => {
     ).toEqual([]);
   });
 
+  it('un seul bras ou une seule jambe travaille : un seul côté en couleur', () => {
+    const LEGS = [14, 15, 16, 17, 18, 19, 20, 21];
+    expect(
+      faults((id, { k, c, o, w: [main] }) => {
+        const moves = (f: 'a' | 'A') => new Set(k.flatMap((key) => key[f]?.join() ?? [])).size > 1;
+        const own = (f: 'A' | 'L') => k.some((key) => key[f]);
+        const arm = own('A') && moves('a') !== moves('A') && !main.some((m) => LEGS.includes(m));
+        const leg = own('L') && main.every((m) => LEGS.includes(m));
+        return (!c && (arm || leg)) === !!o ? undefined : id;
+      }),
+    ).toEqual([]);
+    // Flexion latérale : c'est le côté sans haltère qui remonte le buste.
+    expect([moves.sarow!.o, moves.pistol!.o, moves.side_bend!.o]).toEqual([1, 1, 2]);
+  });
+
   it('le muscle principal est tourné vers la vue de départ', () => {
     // Part de sa surface face à l'œil, au meilleur instant (ce qui le cache n'est pas compté).
     const facing = (move: Move) => {
@@ -142,7 +157,9 @@ describe('un mouvement par exercice du catalogue', () => {
         Math.sin(pitch),
         Math.cos(yaw) * Math.cos(pitch),
       ];
-      const skin = SKIN.map((points) => points.filter((p) => move.w[0].includes(p.muscle)));
+      const skin = SKIN.map((points, i) =>
+        points.filter((p) => move.w[0].includes(p.muscle) && (!move.o || move.o === i + 1)),
+      );
       let best = 0;
       for (const { sides, key } of moments(move)) {
         if (!key) continue;

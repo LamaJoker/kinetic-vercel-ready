@@ -50,6 +50,8 @@ muscle principal tourné vers la vue de départ.
   **appuyé** (7 nombres : point touché, sens du coude ou du genou, pouce ou pointe). Appuyé, il ne
   glisse pas.
 - Écrire le côté gauche ; le droit en est le reflet s'il n'est pas donné.
+- `o` : un seul côté travaille, donc un seul est coloré (1 le gauche, 2 le droit). Un exercice à un
+  bras ou une jambe l'indique toujours, un test le vérifie.
 - `v` : angle de vue (0 de face, 90 de profil, 180 de dos) ; `s` : durée de l'aller et du retour,
   en dixièmes de seconde.
 

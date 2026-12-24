@@ -226,6 +226,7 @@ export const POWER = {
     s: [8, 7],
   },
   kb_press: {
+    o: 1,
     k: [
       atChest(tall(15), [15, 33, 15], [30, 16], INWARD),
       atChest(tall(15), [28, 50, 8], [30, 60], [-90, -50]),
@@ -238,7 +239,7 @@ export const POWER = {
     })),
     g: kettlebell(LEFT),
     s: [6, 7],
-    v: -48,
+    v: 142,
   },
   kb_snatch: {
     k: [
@@ -423,6 +424,7 @@ export const POWER = {
     s: [2.4, 2.4],
   },
   landmine_p: {
+    o: 1,
     k: [
       single({ ...tall(14), ...lean(8, 4) }, [18, 12, 152, -8, 90, -80]),
       single({ ...tall(14), ...lean(12, 6) }, [138, -8, 140, -10, 90, -80]),
