@@ -48,7 +48,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   text-align: center;
-  font-size: min(0.8125rem, 4vw); /* grand texte : le mot entier */
+  font-size: min(0.8125rem, 3.75vw); /* grand texte : le mot entier */
   line-height: 1.125rem;
   font-weight: 500;
   color: var(--tx);

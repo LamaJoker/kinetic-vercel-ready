@@ -192,6 +192,21 @@ describe('expiration (12 h)', () => {
 });
 
 describe('stockage', () => {
+  it('app fermée juste après « Sauver » : la séance déjà enregistrée ne revient pas en cours', async () => {
+    const storage = new InMemoryStorage();
+    await writeActiveSession(storage, snap());
+    await storage.set(`${STORAGE_KEYS.TRAINING_SESSION_PREFIX}s1`, {
+      ...session(),
+      endedAt: new Date(T0 + 3_600_000).toISOString(),
+    });
+    expect(await loadActiveSession(storage)).toBeNull();
+    expect(await storage.get(ACTIVE_SESSION_KEY)).toBeNull();
+    // Une autre séance enregistrée n'empêche pas de reprendre celle-ci.
+    const other = snap({ session: session({ id: 's2' }) });
+    await writeActiveSession(storage, other);
+    expect(await loadActiveSession(storage)).toEqual(other);
+  });
+
   it('écrit, relit puis efface', async () => {
     const storage = new InMemoryStorage();
     await writeActiveSession(storage, snap());
