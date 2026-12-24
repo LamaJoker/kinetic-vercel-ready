@@ -288,11 +288,6 @@ interface ProfileShape {
   displayName?: string;
 }
 
-interface StreakShape {
-  count?: number;
-  best?: number;
-}
-
 interface StatsShape {
   tasksCompleted?: number;
 }
@@ -390,8 +385,6 @@ export function profile() {
 
     displayName: '',
     displayNameInput: '',
-    streak: 0,
-    bestStreak: 0,
     tasksCompleted: 0,
     savedAt: '',
     views: PROFILE_VIEWS,
@@ -635,10 +628,9 @@ export function profile() {
           })
           .catch(() => undefined);
 
-        // Lectures parallèles : 3 round-trips IDB → 1 batch
-        const [profileData, streakData, stats] = await Promise.all([
+        // Lectures parallèles : 2 round-trips IDB → 1 batch
+        const [profileData, stats] = await Promise.all([
           deps.storage.get<ProfileShape>(STORAGE_KEYS.PROFILE),
-          deps.storage.get<StreakShape>(STORAGE_KEYS.STREAK),
           deps.storage.get<StatsShape>(STORAGE_KEYS.STATS),
         ]);
 
@@ -647,10 +639,6 @@ export function profile() {
           this.displayNameInput = this.displayName;
         }
         this._syncAvatarName();
-        if (streakData && typeof streakData === 'object') {
-          this.streak = streakData.count ?? 0;
-          this.bestStreak = streakData.best ?? 0;
-        }
         if (stats && typeof stats === 'object') {
           this.tasksCompleted = stats.tasksCompleted ?? 0;
         }
@@ -1003,7 +991,7 @@ export function profile() {
         const payload: SharedProfile = {
           pseudo,
           level: xp.currentLevel,
-          streak: this.streak,
+          streak: (Alpine.store('xp') as { streak: number }).streak,
           totalSessions: sessions.length,
           bestLifts: bestLifts.map((b) => ({
             // remplace l'id par un libellé court lisible (chez le destinataire,

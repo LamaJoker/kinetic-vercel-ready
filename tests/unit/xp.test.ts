@@ -8,52 +8,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-
-// ─── Reproduit la logique XP du core (à importer en vrai projet) ──────────
-const LEVELS = [
-  { level: 1, title: 'Rookie', threshold: 0 },
-  { level: 2, title: 'Apprenti', threshold: 200 },
-  { level: 3, title: 'Confirmé', threshold: 500 },
-  { level: 4, title: 'Expert', threshold: 1000 },
-  { level: 5, title: 'Elite', threshold: 2000 },
-  { level: 6, title: 'Champion', threshold: 3500 },
-  { level: 7, title: 'Maître', threshold: 5500 },
-  { level: 8, title: 'Légende', threshold: 8000 },
-];
-
-function computeXpState(totalXp: number) {
-  let current = LEVELS[0]!;
-  let next = LEVELS[1];
-
-  for (let i = 0; i < LEVELS.length; i++) {
-    if (totalXp >= LEVELS[i]!.threshold) {
-      current = LEVELS[i]!;
-      next = LEVELS[i + 1];
-    }
-  }
-
-  const xpInLevel = totalXp - current.threshold;
-  const xpForNextLevel = next ? next.threshold - current.threshold : 0;
-  const progressPercent = next
-    ? Math.min(100, Math.round((xpInLevel / xpForNextLevel) * 100))
-    : 100;
-  const remaining = next ? next.threshold - totalXp : 0;
-
-  return {
-    xp: totalXp,
-    currentLevel: current.level,
-    title: current.title,
-    progressPercent,
-    remaining,
-    isMaxLevel: !next,
-  };
-}
-
-function addXp(currentXp: number, amount: number): number {
-  if (amount <= 0) throw new RangeError('XP amount must be positive');
-  return currentXp + amount;
-}
-// ──────────────────────────────────────────────────────────────────────────
+import { addXp, computeXpState } from '@kinetic/core';
 
 describe('XP Engine', () => {
   describe('computeXpState — niveau de base', () => {

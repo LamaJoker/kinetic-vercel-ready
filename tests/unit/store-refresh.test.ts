@@ -12,6 +12,7 @@ describe('storesTouchedBy', () => {
   it('associe chaque clé synchronisée à son store', () => {
     const names = (keys: unknown) => [...storesTouchedBy(keys)].sort();
     expect(names([STORAGE_KEYS.XP])).toEqual(['xp']);
+    expect(names([STORAGE_KEYS.STREAK])).toEqual(['xp']); // la série de l'accueil
     expect(names([STORAGE_KEYS.NUTRITION_LOG('2026-12-14')])).toEqual(['nutrition']);
     expect(names([STORAGE_KEYS.NUTRITION_PLAN])).toEqual(['nutrition']);
     expect(names([STORAGE_KEYS.VITALITE_DONE('2026-12-14')])).toEqual(['vitalite']);

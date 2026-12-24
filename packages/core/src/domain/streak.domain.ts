@@ -83,6 +83,11 @@ export function isStreakAlive(state: StreakState, todayIso: string): boolean {
   return diff <= 1;
 }
 
+/** Série en cours à la date `todayIso` : 0 si elle est perdue (un jour entier sans activité). */
+export function currentStreak(state: StreakState | null | undefined, todayIso: string): number {
+  return state && isStreakAlive(state, todayIso) ? Math.max(0, Number(state.count) || 0) : 0;
+}
+
 /**
  * getStreakStatus — retour enrichi pour l'UI.
  */

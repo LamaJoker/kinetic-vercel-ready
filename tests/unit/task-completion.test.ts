@@ -1,187 +1,112 @@
 /**
- * tests/unit/task-completion.test.ts
- *
- * Tests du guard anti-exploit XP.
- * Couvre : idempotence, lock, pending set, double-click.
+ * Une tâche de récupération ne rapporte ses points qu'une fois par jour : double appui, app
+ * relancée, décochée puis recochée. Joué avec les vrais magasins (stores/vitalite, stores/xp),
+ * pas avec une copie de leur logique.
  */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { describe, it, expect, beforeEach } from 'vitest';
+vi.mock('../../apps/web/src/deps.js', () => ({ getDeps: vi.fn() }));
 
-// ─── Simulacre du TasksStore (logique extraite pour test pur) ────────────
+import { STORAGE_KEYS } from '@kinetic/core';
+import { getDeps } from '../../apps/web/src/deps.js';
+import { vitaliteStore } from '../../apps/web/src/stores/vitalite.js';
+import { xpStore } from '../../apps/web/src/stores/xp.js';
+import { InMemoryStorage, SequentialIdGenerator, SpyNotifier } from '../helpers/stubs.js';
 
-interface Task {
-  id: string;
-  title: string;
-  xp: number;
-  done: boolean;
-  type: 'one-time' | 'recurring';
-}
+const TASK = 'morning-stretch'; // 40 points
+let storage: InMemoryStorage;
+let xp: ReturnType<typeof xpStore>;
 
-interface CompletionResult {
-  success: boolean;
-  xpAwarded: number;
-  reason?: string;
-}
+const day = (iso: string): void => void vi.setSystemTime(new Date(`${iso}T10:00:00`));
+const open = async (): Promise<ReturnType<typeof vitaliteStore>> => {
+  const store = vitaliteStore();
+  await store.init(false);
+  await xp.reload();
+  return store;
+};
+const isDone = (store: ReturnType<typeof vitaliteStore>): boolean =>
+  store.tasks.find((t) => t.id === TASK)!.done;
 
-class TaskCompletionGuard {
-  private _completedIds = new Set<string>();
-  private _pendingIds = new Set<string>();
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  day('2026-12-29');
+  storage = new InMemoryStorage();
+  vi.mocked(getDeps).mockResolvedValue({
+    storage,
+    clock: {
+      nowIso: () => new Date().toISOString(),
+      todayIsoDate: () => new Date().toISOString().slice(0, 10),
+      timestamp: () => Date.now(),
+    },
+    idGen: new SequentialIdGenerator(),
+    notifier: new SpyNotifier(),
+  } as never);
+  xp = xpStore();
+  vi.stubGlobal('window', {
+    dispatchEvent: vi.fn(),
+    addEventListener: vi.fn(),
+    Alpine: { store: (name: string) => (name === 'xp' ? xp : undefined) },
+  });
+});
 
-  /**
-   * Tente de compléter une tâche.
-   * Triple guard :
-   *   1. Tâche déjà done (état persisté)
-   *   2. Pending set (double-click / race)
-   *   3. Lock check (callable depuis l'extérieur)
-   */
-  complete(task: Task): CompletionResult {
-    // Guard 1 : état persisté
-    if (task.done) {
-      return { success: false, xpAwarded: 0, reason: 'already_done' };
-    }
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
+});
 
-    // Guard 2 : pending set
-    if (this._pendingIds.has(task.id)) {
-      return { success: false, xpAwarded: 0, reason: 'pending' };
-    }
-
-    // Guard 3 : completed set (one-time tasks)
-    if (task.type === 'one-time' && this._completedIds.has(task.id)) {
-      return { success: false, xpAwarded: 0, reason: 'already_completed' };
-    }
-
-    // Acquérir le lock
-    this._pendingIds.add(task.id);
-
-    try {
-      // Marquer comme complété
-      task.done = true;
-      if (task.type === 'one-time') {
-        this._completedIds.add(task.id);
-      }
-
-      return { success: true, xpAwarded: task.xp };
-    } finally {
-      this._pendingIds.delete(task.id);
-    }
-  }
-
-  isLocked(id: string): boolean {
-    return this._pendingIds.has(id);
-  }
-
-  reset(): void {
-    this._completedIds.clear();
-    this._pendingIds.clear();
-  }
-}
-// ─────────────────────────────────────────────────────────────────────────
-
-describe('TaskCompletionGuard', () => {
-  let guard: TaskCompletionGuard;
-  let task: Task;
-
-  beforeEach(() => {
-    guard = new TaskCompletionGuard();
-    task = { id: 'task-1', title: 'Test', xp: 50, done: false, type: 'one-time' };
+describe('Une tâche cochée compte une fois', () => {
+  it('points et série de jours suivent tout de suite, sans changer de page', async () => {
+    const store = await open();
+    expect([xp.xp, xp.streak, xp.bestStreak]).toEqual([0, 0, 0]);
+    await store.complete(TASK);
+    expect(isDone(store)).toBe(true);
+    expect([xp.xp, xp.streak, xp.bestStreak]).toEqual([40, 1, 1]);
   });
 
-  describe('complétion normale', () => {
-    it('complète une tâche et retourne le XP correct', () => {
-      const result = guard.complete(task);
-      expect(result.success).toBe(true);
-      expect(result.xpAwarded).toBe(50);
-    });
-
-    it('marque la tâche comme done', () => {
-      guard.complete(task);
-      expect(task.done).toBe(true);
-    });
+  it('double appui : une seule fois les points', async () => {
+    const store = await open();
+    await Promise.all([store.complete(TASK), store.complete(TASK)]);
+    await store.complete(TASK);
+    expect(xp.xp).toBe(40);
   });
 
-  describe('Guard 1 — idempotence état persisté', () => {
-    it('refuse de compléter une tâche déjà done', () => {
-      task.done = true;
-      const result = guard.complete(task);
-      expect(result.success).toBe(false);
-      expect(result.reason).toBe('already_done');
-      expect(result.xpAwarded).toBe(0);
-    });
-
-    it("n'octroie pas de XP pour une tâche done", () => {
-      guard.complete(task); // Première complétion légitime
-      // Simuler un reload : task.done est true
-      const result2 = guard.complete(task);
-      expect(result2.success).toBe(false);
-      expect(result2.xpAwarded).toBe(0);
-    });
+  it('app relancée : la tâche reste faite, et la recocher ne donne rien', async () => {
+    await (await open()).complete(TASK);
+    const again = await open();
+    expect(isDone(again)).toBe(true);
+    again.tasks = again.tasks.map((t) => ({ ...t, done: false })); // écran resté en retard
+    await again.complete(TASK);
+    expect(isDone(again)).toBe(true);
+    expect(xp.xp).toBe(40);
   });
 
-  describe('Guard 2 — double-click / race condition', () => {
-    it('bloque une deuxième tentative simultanée', () => {
-      // Simuler un état pending (inject direct)
-      // En vrai, le pending set est géré dans complete() avant async
-      const result1 = guard.complete(task); // Acquiert le lock
-      expect(result1.success).toBe(true);
-
-      // Recréer la tâche comme si elle n'était pas done (edge: objet copié)
-      const taskCopy = { ...task, done: false };
-      const result2 = guard.complete(taskCopy);
-      // Guard 3 devrait catcher (completed set)
-      expect(result2.success).toBe(false);
-    });
+  it('décochée puis recochée : les points reviennent, sans s’ajouter', async () => {
+    const store = await open();
+    await store.complete(TASK);
+    await store.undo(TASK);
+    expect([isDone(store), xp.xp]).toEqual([false, 0]);
+    await store.complete(TASK);
+    expect(xp.xp).toBe(40);
   });
 
-  describe('Guard 3 — completed set (one-time tasks)', () => {
-    it("bloque la re-complétion d'une one-time task", () => {
-      guard.complete(task);
-
-      // Simuler un reset de task.done (exploit console)
-      task.done = false;
-      const result = guard.complete(task);
-      expect(result.success).toBe(false);
-      expect(result.reason).toBe('already_completed');
-    });
-
-    it('permet les recurring tasks plusieurs fois', () => {
-      const recurring: Task = { id: 'r-1', title: 'Eau', xp: 10, done: false, type: 'recurring' };
-
-      const r1 = guard.complete(recurring);
-      expect(r1.success).toBe(true);
-
-      // Reset pour simuler le lendemain
-      recurring.done = false;
-      const r2 = guard.complete(recurring);
-      expect(r2.success).toBe(true);
-    });
+  it('le lendemain, elle compte de nouveau et la série passe à 2', async () => {
+    await (await open()).complete(TASK);
+    day('2026-12-30');
+    const store = await open();
+    expect([isDone(store), xp.streak]).toEqual([false, 1]);
+    await store.complete(TASK);
+    expect([xp.xp, xp.streak]).toEqual([80, 2]);
   });
+});
 
-  describe('isLocked', () => {
-    it('retourne false pour une tâche non en cours', () => {
-      expect(guard.isLocked('task-1')).toBe(false);
-    });
-
-    it('retourne false après complétion (lock libéré dans finally)', () => {
-      guard.complete(task);
-      expect(guard.isLocked('task-1')).toBe(false);
-    });
-  });
-
-  describe('reset', () => {
-    it('vide les sets après reset', () => {
-      guard.complete(task);
-      guard.reset();
-
-      // Après reset, une nouvelle tâche avec le même ID peut être complétée
-      const freshTask: Task = {
-        id: 'task-1',
-        title: 'Test',
-        xp: 50,
-        done: false,
-        type: 'one-time',
-      };
-      const result = guard.complete(freshTask);
-      expect(result.success).toBe(true);
-    });
+describe('Série affichée', () => {
+  it('perdue après un jour entier sans rien : 0, et le record reste', async () => {
+    await storage.set(STORAGE_KEYS.STREAK, { count: 12, best: 20, lastActiveDate: '2026-12-28' });
+    await xp.reload();
+    expect([xp.streak, xp.bestStreak]).toEqual([12, 20]); // hier : elle tient encore
+    day('2026-12-30');
+    await xp.reload();
+    expect([xp.streak, xp.bestStreak]).toEqual([0, 20]);
   });
 });

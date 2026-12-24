@@ -13,7 +13,7 @@
  */
 import { isWarmupSet, sidesOf } from './workout-sets.domain.js';
 import { e1rm } from './progression.domain.js';
-import { isStreakAlive, type StreakState } from './streak.domain.js';
+import { currentStreak, type StreakState } from './streak.domain.js';
 
 // ─── Types publiés (identiques au serveur) ───────────────────────────────────
 
@@ -466,10 +466,7 @@ export function buildSharedStats(input: SharedStatsInput): SharedStats {
     for (const e of s.entries)
       for (const set of workSets(e.sets)) tonnage += setTonnage(set) * sidesOf(e.exerciseId);
   }
-  const streak =
-    input.streak && isStreakAlive(input.streak, localDay(now))
-      ? int(input.streak.count, 100000)
-      : 0;
+  const streak = int(currentStreak(input.streak, localDay(now)), 100000);
   const out: SharedStats = {
     streak,
     sessionsThisMonth: int(sessionsThisMonth, 1000),

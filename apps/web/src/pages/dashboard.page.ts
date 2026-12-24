@@ -10,7 +10,7 @@ import {
   muscleBalance,
   workSetsOf,
 } from '@kinetic/core';
-import type { BalanceReport, DayDecision, HomeCardId, StreakState } from '@kinetic/core';
+import type { BalanceReport, DayDecision, HomeCardId } from '@kinetic/core';
 import { getHiddenHomeCards, toggleHomeCard } from '../lib/home-cards';
 import { getDeps } from '../deps';
 import type { WorkoutSession, Exercise } from '../lib/training/types';
@@ -98,8 +98,6 @@ export function dashboard() {
     update: null as UpdateNotice | null,
     greeting: '',
     todayLabel: '',
-    streak: 0,
-    bestStreak: 0,
     balance: null as BalanceReport | null,
 
     _allSessions: [] as WorkoutSession[],
@@ -370,16 +368,11 @@ export function dashboard() {
           })
           .catch(() => undefined);
 
-        // Premier écran : série, séances et modèles lus en parallèle, puis la carte du jour.
-        const [streakData, sessions, templates] = await Promise.all([
-          storage.get<StreakState>(STORAGE_KEYS.STREAK).catch(() => null),
+        // Premier écran : séances et modèles lus en parallèle, puis la carte du jour.
+        const [sessions, templates] = await Promise.all([
           loadSessions(storage),
           loadTemplates(storage),
         ]);
-        if (streakData) {
-          this.streak = streakData.count ?? 0;
-          this.bestStreak = streakData.best ?? 0;
-        }
         this._allSessions = sessions;
         this.training = buildTrainingSnapshot(sessions, templates);
 

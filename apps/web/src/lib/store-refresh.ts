@@ -24,7 +24,7 @@ export function storesTouchedBy(keys: unknown): Set<StoreName> {
   const out = new Set<StoreName>();
   for (const k of keys) {
     if (typeof k !== 'string') return all;
-    if (k === STORAGE_KEYS.XP) out.add('xp');
+    if (k === STORAGE_KEYS.XP || k === STORAGE_KEYS.STREAK) out.add('xp');
     else if (
       k === STORAGE_KEYS.VITALITE_CUSTOM_TASKS ||
       k === STORAGE_KEYS.VITALITE_HIDDEN_TASKS ||

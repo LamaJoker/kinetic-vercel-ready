@@ -108,9 +108,12 @@
     <!-- (L'XP est déjà dans l'en-tête, avec le niveau.) -->
     <div class="k-card !px-0 mb-8 grid grid-cols-2 divide-x divide-white/10">
       <div class="px-3 text-center">
-        <p class="k-stat text-[1.75rem] text-kinetic-electric" x-text="streak + ''"></p>
+        <p class="k-stat text-[1.75rem] text-kinetic-electric" x-text="$store.xp.streak + ''"></p>
         <p class="text-xs font-medium text-gray-400 mt-1.5">Série</p>
-        <p class="text-[11px] text-gray-500 tabular-nums" x-text="'Record ' + bestStreak"></p>
+        <p
+          class="text-[11px] text-gray-500 tabular-nums"
+          x-text="'Record ' + $store.xp.bestStreak"
+        ></p>
       </div>
       <div class="px-3 text-center">
         <p class="k-stat text-[1.75rem] text-kinetic-teal" x-text="tasksCompleted"></p>

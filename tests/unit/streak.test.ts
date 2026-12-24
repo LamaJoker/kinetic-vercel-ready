@@ -6,71 +6,13 @@
  */
 
 import { describe, it, expect } from 'vitest';
-
-// ─── Logique streak (extrait du core) ────────────────────────────────────
-interface StreakState {
-  count: number;
-  best: number;
-  lastActiveDate: string | null; // "YYYY-MM-DD"
-}
-
-function createStreak(): StreakState {
-  return { count: 0, best: 0, lastActiveDate: null };
-}
-
-/**
- * processActivity — appelé quand l'utilisateur complète au moins une tâche.
- * todayIso : "YYYY-MM-DD" dans le fuseau local.
- */
-function processActivity(state: StreakState, todayIso: string): StreakState {
-  const { lastActiveDate } = state;
-
-  // Premier enregistrement
-  if (!lastActiveDate) {
-    return {
-      count: 1,
-      best: 1,
-      lastActiveDate: todayIso,
-    };
-  }
-
-  // Calculer la différence en jours
-  const last = new Date(lastActiveDate);
-  const today = new Date(todayIso);
-  const diffMs = today.getTime() - last.getTime();
-  const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
-
-  if (diffDays === 0) {
-    // Déjà actif aujourd'hui, pas de changement
-    return state;
-  }
-
-  if (diffDays === 1) {
-    // Jour consécutif — incrémente le streak
-    const newCount = state.count + 1;
-    return {
-      count: newCount,
-      best: Math.max(state.best, newCount),
-      lastActiveDate: todayIso,
-    };
-  }
-
-  // Streak brisé (> 1 jour de gap) — repart à 1
-  return {
-    count: 1,
-    best: state.best, // Best streak reste intact
-    lastActiveDate: todayIso,
-  };
-}
-
-function isStreakAlive(state: StreakState, todayIso: string): boolean {
-  if (!state.lastActiveDate) return false;
-  const last = new Date(state.lastActiveDate);
-  const today = new Date(todayIso);
-  const diffDays = Math.round((today.getTime() - last.getTime()) / (1000 * 60 * 60 * 24));
-  return diffDays <= 1;
-}
-// ─────────────────────────────────────────────────────────────────────────
+import {
+  createStreak,
+  currentStreak,
+  isStreakAlive,
+  processActivity,
+  type StreakState,
+} from '@kinetic/core';
 
 describe('Streak Engine', () => {
   describe('processActivity — premier enregistrement', () => {
@@ -151,6 +93,27 @@ describe('Streak Engine', () => {
     it('retourne false si aucune activité', () => {
       const s = createStreak();
       expect(isStreakAlive(s, '2026-04-20')).toBe(false);
+    });
+  });
+
+  describe('currentStreak — la série affichée', () => {
+    const s: StreakState = { count: 12, best: 20, lastActiveDate: '2026-04-20' };
+
+    it('reste affichée le jour même et le lendemain', () => {
+      expect(currentStreak(s, '2026-04-20')).toBe(12);
+      expect(currentStreak(s, '2026-04-21')).toBe(12);
+    });
+
+    it('vaut 0 dès qu’un jour entier a été manqué', () => {
+      expect(currentStreak(s, '2026-04-22')).toBe(0);
+      expect(currentStreak(s, '2026-05-04')).toBe(0);
+    });
+
+    it('vaut 0 sans donnée ou avec une donnée abîmée', () => {
+      expect(currentStreak(null, '2026-04-20')).toBe(0);
+      expect(currentStreak(undefined, '2026-04-20')).toBe(0);
+      const broken = { best: 3, lastActiveDate: '2026-04-20' } as unknown as StreakState;
+      expect(currentStreak(broken, '2026-04-20')).toBe(0);
     });
   });
 });

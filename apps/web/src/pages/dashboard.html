@@ -920,12 +920,15 @@
           </span>
           <p class="flex-1 min-w-0 text-sm text-white">
             Série en cours ·
-            <span class="font-semibold tabular-nums" x-text="streak"></span>
-            <span class="text-gray-400" x-text="streak === 1 ? 'jour' : 'jours'"></span>
+            <span class="font-semibold tabular-nums" x-text="$store.xp.streak"></span>
+            <span class="text-gray-400" x-text="$store.xp.streak === 1 ? 'jour' : 'jours'"></span>
           </p>
           <p class="flex-shrink-0 text-sm text-gray-400 tabular-nums">
             Record
-            <span class="text-kinetic-gold font-semibold" x-text="$num.loc(bestStreak + '')"></span>
+            <span
+              class="text-kinetic-gold font-semibold"
+              x-text="$num.loc($store.xp.bestStreak + '')"
+            ></span>
           </p>
         </div>
         <p
