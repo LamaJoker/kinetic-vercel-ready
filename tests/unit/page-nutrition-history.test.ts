@@ -100,6 +100,24 @@ describe('chargement et moyennes', () => {
     expect(storage.set).not.toHaveBeenCalled();
   });
 
+  it('lit les journaux d’un coup quand le stockage le permet, même résultat', async () => {
+    for (let i = 1; i <= 25; i++) logDay(shiftDay(TODAY, -i), 2000 + i);
+    stored.set(STORAGE_KEYS.NUTRITION_PLAN, PLAN);
+    const oneByOne = await loaded();
+    const getMany = vi.fn(async (keys: string[]) => keys.map((k) => stored.get(k) ?? null));
+    storage.get.mockClear();
+    Object.assign(storage, { getMany });
+    try {
+      const batch = await loaded();
+      expect(getMany).toHaveBeenCalledTimes(1);
+      expect(storage.get.mock.calls.filter(([k]) => k.includes(':log:'))).toEqual([]);
+      expect(batch.intakes).toEqual(oneByOne.intakes);
+      expect(batch.intakes).toHaveLength(25);
+    } finally {
+      Reflect.deleteProperty(storage, 'getMany');
+    }
+  });
+
   it('moyennes des seuls jours renseignés, nombre de jours renseignés sur la période', async () => {
     logDay('2026-03-29', 2400);
     logDay('2026-03-25', 2000);

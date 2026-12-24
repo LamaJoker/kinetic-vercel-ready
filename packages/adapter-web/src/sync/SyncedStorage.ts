@@ -305,6 +305,18 @@ export class SyncedStorage implements StoragePort {
     return value === undefined ? null : (value as T);
   }
 
+  async getMany<T>(keys: readonly StorageKey[]): Promise<(T | null)[]> {
+    if (keys.length === 0) return [];
+    const values = await this.db.tx([S_KV], 'readonly', async (tx) => {
+      const store = tx.objectStore(S_KV);
+      const found = await Promise.all(keys.map((key) => requestToPromise(store.get(key))));
+      // Comme `get` : vue de l'app notée DANS la transaction, clé par clé.
+      for (const key of keys) this.observe(key);
+      return found;
+    });
+    return values.map((value) => (value === undefined ? null : (value as T)));
+  }
+
   async set<T>(key: StorageKey, value: T): Promise<void> {
     await this.setMany([{ key, value }]);
   }

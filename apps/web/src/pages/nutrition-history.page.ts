@@ -26,6 +26,7 @@ import {
   maintenanceTargetSentence,
   nutritionLogDates,
   nutritionRange,
+  readMany,
   summarizeIntakes,
   targetStatus,
   weightPoints,
@@ -330,7 +331,10 @@ export function nutritionHistory() {
         ]);
         // Repas prévus (jours à venir) écartés : ils ne comptent qu'une fois le jour arrivé.
         const dates = nutritionLogDates(keys, LOG_PREFIX, this.today);
-        const logs = await Promise.all(dates.map((d) => storage.get<unknown>(LOG_PREFIX + d)));
+        const logs = await readMany<unknown>(
+          storage,
+          dates.map((d) => LOG_PREFIX + d),
+        );
         // Gelés : Alpine ne rend pas réactifs en profondeur des centaines de repas
         // en lecture seule (un objet non extensible n'est pas enveloppé).
         // Jours « impossibles à noter » : logged faux, donc hors moyennes et graphique.

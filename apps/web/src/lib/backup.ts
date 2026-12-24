@@ -17,6 +17,7 @@ import {
   jsonEqual,
   mergeSpecForKey,
   mergeValues,
+  readMany,
 } from '@kinetic/core';
 import type { StoragePort } from '@kinetic/core';
 import { LOCAL_SCHEMA_VERSION } from './schema-version';
@@ -54,7 +55,7 @@ export function isBackedUpKey(key: string): boolean {
 
 export async function snapshotStorage(storage: StoragePort): Promise<Record<string, unknown>> {
   const keys = (await storage.keys()).filter(isBackedUpKey).sort();
-  const values = await Promise.all(keys.map((key) => storage.get<unknown>(key)));
+  const values = await readMany<unknown>(storage, keys);
   const data: Record<string, unknown> = {};
   keys.forEach((key, i) => {
     if (values[i] !== null && values[i] !== undefined) data[key] = values[i];

@@ -14,6 +14,7 @@ export * from './sync/index.js';
 
 // ─── Ports (interfaces) ───────────────────────────────────────
 export type { StoragePort, StorageKey, StorageWrite } from './ports/storage.port.js';
+export { readMany } from './ports/storage.port.js';
 export type { ClockPort } from './ports/clock.port.js';
 export type { IdGeneratorPort } from './ports/id-generator.port.js';
 export type { NotifierPort, NotificationPayload, NotificationKind } from './ports/notifier.port.js';

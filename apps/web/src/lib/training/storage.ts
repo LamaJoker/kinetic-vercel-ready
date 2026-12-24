@@ -5,6 +5,7 @@ import {
   mergeCatalog,
   mergeExerciseLists,
   needsCatalogUpdate,
+  readMany,
 } from '@kinetic/core';
 import type { Exercise, WorkoutSession, WorkoutTemplate } from './types';
 import { DEFAULT_EXERCISES, DEFAULT_TEMPLATES } from './seed';
@@ -335,7 +336,7 @@ async function readSessions(storage: StoragePort): Promise<WorkoutSession[]> {
     return copyJson(cached.sessions);
   }
 
-  const values = await Promise.all(keys.map((k) => storage.get<unknown>(k)));
+  const values = await readMany<unknown>(storage, keys);
   const sessions = values.filter(isSession);
 
   // Filet : si le fold a échoué, on lit quand même le legacy (sans doublons).

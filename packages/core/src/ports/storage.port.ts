@@ -22,6 +22,12 @@ export type StorageWrite =
 
 export interface StoragePort {
   get<T>(key: StorageKey): Promise<T | null>;
+  /**
+   * Lit plusieurs clés d'un coup, dans l'ordre demandé (`null` = clé absente), quand
+   * l'implémentation le permet : une seule transaction IndexedDB pour SyncedStorage.
+   * Passer par `readMany`, qui lit clé par clé à défaut.
+   */
+  getMany?<T>(keys: readonly StorageKey[]): Promise<(T | null)[]>;
   set<T>(key: StorageKey, value: T): Promise<void>;
   /**
    * Écrit plusieurs clés de façon ATOMIQUE quand l'implémentation le permet
@@ -33,4 +39,17 @@ export interface StoragePort {
   remove(key: StorageKey): Promise<void>;
   keys(): Promise<readonly StorageKey[]>;
   clear(): Promise<void>;
+}
+
+/**
+ * Valeurs de plusieurs clés, dans l'ordre demandé. À utiliser dès qu'une page lit un
+ * historique (séances, journaux de repas) : une transaction par clé coûte cher sur téléphone.
+ */
+export function readMany<T>(
+  storage: StoragePort,
+  keys: readonly StorageKey[],
+): Promise<(T | null)[]> {
+  return storage.getMany
+    ? storage.getMany<T>(keys)
+    : Promise.all(keys.map((key) => storage.get<T>(key)));
 }
