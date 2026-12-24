@@ -62,6 +62,42 @@ describe('loadSessions : cache (PERF-11)', () => {
     expect(b[0]!.entries[0]!.sets[0]!.weightKg).toBe(60);
   });
 
+  it('copie complète et indépendante, champs imbriqués ou inconnus compris, sans structuredClone', async () => {
+    // Séance riche : objectif, champs facultatifs, valeurs nulles, champ d'une version future.
+    const rich = {
+      ...session('riche', 60),
+      note: null,
+      entries: [
+        {
+          exerciseId: 'bench',
+          target: { sets: 3, reps: 8, rpe: 8, weightKg: 62.5 },
+          sets: [{ setIndex: 0, weightKg: 60, reps: 8, rpe: 8, performedAt: '', drops: [40, 20] }],
+        },
+        { exerciseId: 'row', sets: [] },
+      ],
+      futur: { liste: [{ a: 1 }, null], actif: false },
+    };
+    await storage.set(STORAGE_KEYS.TRAINING_SESSION('riche'), rich);
+    // Trois à cinq fois plus lent que la copie écrite à la main, sur tout l'historique.
+    const slow = vi.spyOn(globalThis, 'structuredClone');
+    const reference = JSON.stringify(rich);
+    const first = await loadSessions(storage);
+    const [a, b] = await Promise.all([loadSessions(storage), loadSessions(storage)]);
+    expect(slow).not.toHaveBeenCalled();
+    for (const list of [first, a, b]) expect(JSON.stringify(list.at(-1))).toBe(reference);
+
+    // Aucun objet partagé entre deux copies, à aucun niveau.
+    const objects = (value: unknown, into: Set<unknown>): Set<unknown> => {
+      if (typeof value === 'object' && value !== null) {
+        into.add(value);
+        for (const child of Object.values(value)) objects(child, into);
+      }
+      return into;
+    };
+    const fromB = objects(b, new Set());
+    expect([...objects(a, new Set())].filter((o) => fromB.has(o))).toEqual([]);
+  });
+
   it('invalidé par saveSession (ajout ET modification d’une séance existante)', async () => {
     await loadSessions(storage);
     await saveSession(storage, session('s5', 5, 120));
