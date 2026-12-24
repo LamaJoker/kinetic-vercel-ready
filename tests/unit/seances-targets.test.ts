@@ -192,6 +192,23 @@ describe('pré-remplissage par le poids visé', () => {
     expect(free.coachAdvice('row')!.message).toContain('(8–12 reps @ RPE 7–9)');
   });
 
+  it('coach, exercice jamais fait : vise l’objectif affiché, pas la zone générale', () => {
+    const p = page(false);
+    p.sessions = [];
+    p.startFromTemplate('tpl');
+    const row = p.currentSession!.entries[1]!;
+    expect(p.targetLabel(row)).toBe('Objectif 3 × 10 · RPE 8,5');
+    expect(p.coachAdvice('row')!.message).toBe(
+      'Première fois. Commence léger (RPE 6–7) pour trouver ta charge, puis vise 10 reps @ RPE 8,5.',
+    );
+    // Séance libre, sans objectif : la zone de l'objectif du coach.
+    const free = page(false);
+    free.sessions = [];
+    free.selectedExerciseId = 'row';
+    free.addExerciseToSession();
+    expect(free.coachAdvice('row')!.message).toContain('puis vise 8–12 reps @ RPE 7–9.');
+  });
+
   it('une seule fois par série : une saisie n’est jamais écrasée', () => {
     const p = page();
     p.setActiveEntry('bench');

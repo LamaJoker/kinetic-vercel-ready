@@ -119,23 +119,26 @@ export function progressSlice(records: DerivedCache): ProgressSlice {
       const preset = COACH_GOALS[this.coachGoal as CoachGoal];
       const now = this._planNow(exerciseId);
       const base = { goalLabel: preset.label, science: preset.science };
+      const target = this.currentEntries.find((e) => e.exerciseId === exerciseId)?.target;
 
       if (!now) {
+        // Objectif du modèle, affiché juste au-dessus : il prime sur la zone générale.
+        const aim = target?.reps
+          ? `${target.reps} reps @ RPE ${loc(this._targetRpe(exerciseId, target))}`
+          : preset.rpeZone;
         return {
           ...base,
           weightKg: 0,
           reps: plan.reps,
           rpe: plan.rpe,
-          message: `Première séance. Commence léger (RPE 6–7) pour trouver ta charge, puis vise ${preset.rpeZone}.`,
+          message: `Première fois. Commence léger (RPE 6–7) pour trouver ta charge, puis vise ${aim}.`,
         };
       }
 
       // Message : la valeur réellement proposée (celle du pré-remplissage et d'« Appliquer »).
       const aim = now.weightKg > 0 ? `${loc(now.weightKg)} kg × ${now.reps}` : `${now.reps} reps`;
       // Zone : fourchette réellement utilisée (celle du modèle prime sur l'objectif).
-      const fromTemplate =
-        (this.currentEntries.find((e) => e.exerciseId === exerciseId)?.target?.reps ?? 0) >= 1;
-      const zone = fromTemplate
+      const zone = target?.reps
         ? `fourchette de ton modèle : ${plan.minReps}–${plan.maxReps} reps`
         : preset.rpeZone;
       const message = `${plan.reason.replace(/\.?$/, '.')} Vise ${aim} @ RPE ${loc(now.rpe)} (${zone}).`;
