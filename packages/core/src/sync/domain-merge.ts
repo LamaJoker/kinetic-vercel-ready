@@ -292,6 +292,7 @@ export const SYNC_MERGE_RULES: readonly SyncMergeRule[] = /* @__PURE__ */ (() =>
   exact(K.PROGRAM_WEEK_PLAN, LWW, 'Semaine adaptée : un tout cohérent.'),
   exact(K.MOBILITY_PROGRAM, LWW, 'Programme de mobilité suivi : un tout cohérent.'),
   exact(K.BODYWEIGHT_GOAL, LWW, 'Objectif de poids : scalaire.'),
+  exact(K.BODYWEIGHT_GOAL_SINCE, LWW, 'Départ de l’objectif de poids : date, scalaire.'),
   exact(K.REWARDS_THEME, LWW, 'Thème choisi : scalaire.'),
   exact(K.STATS, LWW, 'Cache recalculable.'),
 ])();

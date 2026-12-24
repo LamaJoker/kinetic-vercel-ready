@@ -369,6 +369,63 @@ describe('objectif de poids retiré', () => {
   });
 });
 
+describe('objectif de poids qui change de sens (sèche puis prise de masse)', () => {
+  const GOAL = STORAGE_KEYS.BODYWEIGHT_GOAL;
+  const change = async (s: ReturnType<typeof bodyweight>, goal: number) => {
+    s.goalWeight = goal;
+    s.onGoalInput();
+    await s.onGoalChange();
+  };
+
+  it('80 → 75 kg puis objectif 78 kg : « Encore 3,0 kg », pas « dépassé »', async () => {
+    stored.set(GOAL, 75);
+    stored.set(STORAGE_KEYS.BODYWEIGHT_ENTRIES, [bw(daysAgo(60), 80), bw(daysAgo(1), 75)]);
+    const s = bodyweight();
+    await s.init();
+    expect(s.goalText).toBe('Objectif atteint');
+    await change(s, 78);
+    expect(s.goalText).toBe('Encore 3,0 kg');
+    expect(s.goalProgress).toBe(0);
+    expect(s.toneClass(0.5)).toBe('text-kinetic-teal'); // une prise est favorable
+    // Retrouvé à la visite suivante, et l'avancée se compte depuis ce départ.
+    s.newWeight = 76.5;
+    await s.addEntry();
+    const next = bodyweight();
+    await next.init();
+    expect(next.goalProgress).toBeCloseTo(50, 6);
+    // De nouveau une sèche : nouveau départ.
+    await change(next, 72);
+    expect(next.goalText).toBe('Encore 4,5 kg');
+    expect(next.goalProgress).toBe(0);
+  });
+
+  it('même sens, objectif précisé en route : le départ ne change pas', async () => {
+    stored.set(GOAL, 80);
+    stored.set(STORAGE_KEYS.BODYWEIGHT_ENTRIES, [bw(daysAgo(60), 90), bw(daysAgo(1), 85)]);
+    const s = bodyweight();
+    await s.init();
+    await change(s, 78);
+    expect(s.goalProgress).toBeCloseTo((5 / 12) * 100, 6);
+    // Dépassé à une visite suivante, sans changer l'objectif : toujours « dépassé ».
+    const next = bodyweight();
+    await next.init();
+    next.newWeight = 77;
+    await next.addEntry();
+    expect(next.goalText).toBe('Objectif dépassé de 1,0 kg');
+    expect(stored.has(STORAGE_KEYS.BODYWEIGHT_GOAL_SINCE)).toBe(false);
+  });
+
+  it('objectif saisi avec une pesée après des mois sans pesée : il part de cette pesée', async () => {
+    stored.set(STORAGE_KEYS.BODYWEIGHT_ENTRIES, [bw(daysAgo(200), 80)]);
+    const s = bodyweight();
+    await s.init();
+    s.newWeight = 75;
+    await change(s, 78);
+    await s.addEntry();
+    expect(s.goalText).toBe('Encore 3,0 kg');
+  });
+});
+
 describe('pesées et Apple Santé (raccourci iPhone)', () => {
   it('supprimer une pesée écarte ce jour des prochains imports Santé', async () => {
     const s = bodyweight();

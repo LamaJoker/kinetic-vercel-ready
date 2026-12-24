@@ -124,6 +124,8 @@ export const STORAGE_KEYS = {
   // ─── Mesures corporelles ──────────────────────────────────────
   BODYWEIGHT_ENTRIES: 'kinetic:bodyweight:entries' as const,
   BODYWEIGHT_GOAL: 'kinetic:bodyweight:goal' as const,
+  /** Jour de la pesée d'où part l'objectif, quand il a changé de sens (absent : première pesée). */
+  BODYWEIGHT_GOAL_SINCE: 'kinetic:bodyweight:goal-since' as const,
   MEASUREMENTS_ENTRIES: 'kinetic:measurements:entries' as const,
   MEASUREMENTS_PHOTOS: 'kinetic:measurements:photos' as const,
   MEASUREMENT_PHOTO_DATA: (id: string) => `kinetic:measurements:photo:${id}` as const,

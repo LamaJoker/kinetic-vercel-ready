@@ -157,6 +157,8 @@ export function bodyweight() {
     goalDirty: false,
     /** Valeur d'objectif dont l'erreur est affichée (fixée à la fin de la saisie, pas à chaque frappe). */
     goalChecked: null as number | null,
+    /** Jour de la pesée d'où part l'objectif (vide : première pesée). */
+    goalSince: '',
     period: 90,
     /** Historique : mode édition (corbeilles visibles) et liste complète. */
     editing: false,
@@ -289,12 +291,26 @@ export function bodyweight() {
       if ((ev?.target as HTMLInputElement | undefined)?.validity?.badInput) return;
       const goal = goalWeightValue(this.goalWeight);
       try {
-        const { storage } = await getDeps();
-        if (goal === null) await storage.remove(STORAGE_KEY_GOAL);
-        else await storage.set(STORAGE_KEY_GOAL, goal);
+        if (goal === null) await (await getDeps()).storage.remove(STORAGE_KEY_GOAL);
+        else await this._saveGoal(goal);
       } catch (err) {
         notifyWriteFailed("l'objectif", err);
       }
+    },
+    /** À rebours du chemin déjà fait (sèche puis prise de masse), l'objectif part du poids actuel. */
+    async _saveGoal(goal: number): Promise<void> {
+      const { storage } = await getDeps();
+      const now = this.latest;
+      const from = this._goalStart;
+      if (now && from && (goal - now.weight) * (now.weight - from.weight) < 0) {
+        await storage.set(STORAGE_KEYS.BODYWEIGHT_GOAL_SINCE, now.date);
+        this.goalSince = now.date;
+      }
+      await storage.set(STORAGE_KEY_GOAL, goal);
+    },
+    /** Pesée d'où se compte l'avancée vers l'objectif. */
+    get _goalStart(): BodyweightEntry | undefined {
+      return this.entries.find((e) => e.date >= this.goalSince);
     },
     /** Objectif renseigné ET plausible : seul celui-ci pilote l'anneau, « Encore … » et les couleurs. */
     get hasGoal(): boolean {
@@ -358,11 +374,11 @@ export function bodyweight() {
       if (t === null || !w) return '';
       return `${this.signed(t)} kg/sem (${this.signed((t / w) * 100)} %)`;
     },
-    /** Progression signée vers l'objectif (départ = première pesée), null sans objectif. */
+    /** Progression signée vers l'objectif (départ : `_goalStart`), null sans objectif. */
     get _goal(): GoalProgress | null {
       if (!this.hasGoal || !this.goalWeight || !this.latest) return null;
       return computeGoalProgress({
-        startKg: this.entries[0]?.weight ?? this.latest.weight,
+        startKg: this._goalStart?.weight ?? this.latest.weight,
         latestKg: this.latest.weight,
         goalKg: this.goalWeight,
       });
@@ -421,13 +437,15 @@ export function bodyweight() {
     async init(): Promise<void> {
       try {
         const deps = await getDeps();
-        const [stored, goal] = await Promise.all([
+        const [stored, goal, since] = await Promise.all([
           deps.storage.get(STORAGE_KEY_ENTRIES),
           deps.storage.get(STORAGE_KEY_GOAL),
+          deps.storage.get(STORAGE_KEYS.BODYWEIGHT_GOAL_SINCE),
         ]);
         this.entries = Array.isArray(stored) ? sortByDate(stored as BodyweightEntry[]) : [];
         // Objectif déjà retouché pendant la lecture : gardé.
         if (typeof goal === 'number' && !this.goalDirty) this.goalWeight = this.goalChecked = goal;
+        if (typeof since === 'string') this.goalSince = since;
         this.entriesRead = true;
         // « Peu plausible : à corriger dans Nouvelle pesée » : le champ est sous les yeux.
         if (this.goalIssue) this.entryOpen = true;
@@ -503,12 +521,13 @@ export function bodyweight() {
         await deps.storage.set(STORAGE_KEY_ENTRIES, next);
         // Pesée déplacée à une autre date : l'ancien jour n'est pas recréé par Santé.
         if (editing && editing !== date) await dismissHealthWeight(deps.storage, editing);
+        this.entries = next;
         // Seul un objectif modifié ET plausible est écrit (jamais 15 kg ni -5 kg).
         const goal = goalWeightValue(this.goalWeight);
         if (this.goalDirty && goal !== null && !goalWeightIssue(goal)) {
-          await deps.storage.set(STORAGE_KEY_GOAL, goal);
+          await this._saveGoal(goal);
+          this.goalDirty = false;
         }
-        this.entries = next;
         // Le formulaire ne disparaît pas sous le doigt : plusieurs dates à la suite possibles.
         if (!editing) this.entryOpen = true;
         window.dispatchEvent(new Event(BODY_CHANGED_EVENT));
@@ -635,7 +654,7 @@ export function bodyweight() {
     _goodWhenDown(): boolean {
       const g = this._goal;
       // Objectif = poids de départ (maintien) : comme sans objectif, une baisse est favorable.
-      return g ? g.goodWhenDown || this.goalWeight === (this.entries[0]?.weight ?? null) : true;
+      return g ? g.goodWhenDown || this.goalWeight === (this._goalStart?.weight ?? null) : true;
     },
 
     /** Classe de couleur d'une variation : vert si favorable, rouge sinon, gris si stable. */
