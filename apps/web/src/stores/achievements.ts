@@ -169,7 +169,7 @@ export function achievementsStore() {
           for (const id of newOnes) {
             const ach = catalogById.get(id);
             if (!ach) continue;
-            notify('success', `${ach.emoji} Achievement débloqué : ${ach.title}`);
+            notify('success', `${ach.emoji} Succès débloqué : ${ach.title}`);
           }
         }
       } catch (err) {

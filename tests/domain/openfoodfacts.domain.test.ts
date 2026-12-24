@@ -82,6 +82,18 @@ describe('parseOpenFoodFactsProduct', () => {
     expect(plausibleScan({ ...f, kcalPer100: 0 })).toBe(false);
   });
 
+  it('eau, soda zéro : 0 écrit sur la fiche est accepté, une valeur absente non', () => {
+    const drink = (nutriments: Record<string, unknown>) =>
+      parseOpenFoodFactsProduct('225', {
+        status: 1,
+        product: { product_name: 'Boisson', nutriments },
+      })!;
+    expect(plausibleScan(drink({ 'energy-kcal_100g': 0 }))).toBe(true);
+    expect(plausibleScan(drink({ energy_100g: '0' }))).toBe(true);
+    expect(plausibleScan(drink({}))).toBe(false);
+    expect(plausibleScan(drink({ 'energy-kcal_100g': '' }))).toBe(false);
+  });
+
   it('retourne null si status 0 (produit introuvable)', () => {
     expect(parseOpenFoodFactsProduct('000', { status: 0 })).toBeNull();
     expect(parseOpenFoodFactsProduct('000', { status: '0', product: {} })).toBeNull();

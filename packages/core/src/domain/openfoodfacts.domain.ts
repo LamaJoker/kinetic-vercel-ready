@@ -25,6 +25,8 @@ export interface ScannedFood {
   fatPer100: number;
   /** Taille d'une portion en grammes, si renseignée par OpenFoodFacts. */
   servingSizeG?: number;
+  /** La fiche dit bien 0 kcal (eau, thé, soda zéro) : ce n'est pas une valeur absente. */
+  zeroKcal?: true;
 }
 
 const KJ_PER_KCAL = 4.184;
@@ -110,15 +112,20 @@ export function parseOpenFoodFactsProduct(barcode: string, payload: unknown): Sc
     carbsPer100: round1(carbs),
     fatPer100: round1(fat),
     ...(servingSizeG > 0 ? { servingSizeG } : {}),
+    ...(kcal === 0 && parseFloat(String(nutr['energy-kcal_100g'] ?? nutr['energy_100g'])) === 0
+      ? { zeroKcal: true as const }
+      : {}),
   };
 }
 
 /** Valeurs connues et possibles pour 100 g (une fiche est écrite par n'importe qui). */
 export function plausibleScan(
-  f: Pick<ScannedFood, 'kcalPer100' | 'proteinPer100' | 'carbsPer100' | 'fatPer100'>,
+  f: Pick<ScannedFood, 'kcalPer100' | 'proteinPer100' | 'carbsPer100' | 'fatPer100' | 'zeroKcal'>,
 ): boolean {
   return (
-    f.kcalPer100 > 0 && f.kcalPer100 <= 900 && f.proteinPer100 + f.carbsPer100 + f.fatPer100 <= 105
+    (f.kcalPer100 > 0 || f.zeroKcal === true) &&
+    f.kcalPer100 <= 900 &&
+    f.proteinPer100 + f.carbsPer100 + f.fatPer100 <= 105
   );
 }
 
@@ -138,7 +145,7 @@ export function parseOpenFoodFactsSearch(payload: unknown, limit = 12): ScannedF
     const food = parseOpenFoodFactsProduct(String(hit['code'] ?? ''), {
       product: { ...hit, product_name: name },
     });
-    if (!food || !plausibleScan(food)) continue;
+    if (!food || food.kcalPer100 <= 0 || !plausibleScan(food)) continue;
     const key = `${food.name}|${food.brand ?? ''}`.toLocaleLowerCase('fr-FR');
     if (seen.has(key)) continue;
     seen.add(key);

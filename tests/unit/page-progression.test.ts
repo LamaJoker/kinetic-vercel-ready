@@ -63,6 +63,25 @@ describe('page progression', () => {
     expect(svg).not.toMatch(/style="(fill|stroke|stop)/);
   });
 
+  it('bilan proposé : le mois écoulé, ou le mois en cours pour qui vient de commencer', () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 30, 12) });
+    try {
+      const page = progression() as unknown as {
+        sessions: Array<{ startedAt: string }>;
+        recapMonthTitle: string;
+        recapMonthHref: string;
+      };
+      const at = (m: number, d: number) => ({ startedAt: new Date(2026, m, d, 12).toISOString() });
+      page.sessions = [at(11, 28)];
+      expect(page.recapMonthTitle).toBe('Bilan de décembre');
+      expect(page.recapMonthHref).toBe('/bilan?periode=2026-12');
+      page.sessions = [at(11, 28), at(10, 30)];
+      expect(page.recapMonthTitle).toBe('Bilan de novembre');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('onglet Muscles : libellés français pour toutes les clés (Trapèzes, Lombaires…)', () => {
     const page = progression() as unknown as { muscleLabel(m: string): string };
     expect(page.muscleLabel('traps')).toBe('Trapèzes');

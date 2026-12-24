@@ -95,6 +95,7 @@ import { plain } from '../lib/plain';
 import { notify } from '../lib/notify';
 
 interface ScannedFoodEntry {
+  zeroKcal?: true;
   name: string;
   kcalPer100: number;
   proteinPer100: number;

@@ -388,6 +388,7 @@ export function nutritionStore() {
         fatPer100: scanned.fatPer100,
         // Poids d'une portion (proposée par la page Nutrition), absent si inconnu.
         servingSizeG: scanned.servingSizeG,
+        ...(scanned.zeroKcal ? { zeroKcal: scanned.zeroKcal } : {}),
       };
     },
   };
