@@ -7,6 +7,7 @@
 import { type WrapRow } from '@kinetic/core';
 import { getDeps } from '../../deps';
 import { localDayKey } from '../../lib/derived-cache';
+import { rawOf } from '../../lib/reactive-raw';
 import type { WorkoutSession } from '../../lib/training/types';
 import type { SeancesPage } from '../seances.page';
 
@@ -105,9 +106,9 @@ export function todaySlice(): TodaySlice {
       try {
         const { wrapOf } = await import('../../lib/session-wrap');
         const wrap = wrapOf(session, {
-          sessions: this.sessions,
-          exercises: this.exercises,
-          templates: this.templates,
+          sessions: rawOf(this.sessions),
+          exercises: rawOf(this.exercises),
+          templates: rawOf(this.templates),
           loadCaps: this.loadCaps,
           dismissed: this.plateauDismissed,
         });

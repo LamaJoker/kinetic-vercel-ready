@@ -1,16 +1,23 @@
 // apps/web/public/sw.js
 // Service Worker Kinetic — offline-first PWA avec SPA routing.
+//
+// Tout ou rien : une version ne s'active que complète (page, données et TOUS ses fichiers
+// /static/). La copie hors ligne est donc toujours celle d'une seule version entière, même
+// quand une mise à jour s'arrête en route.
 
 // __SW_BUILD__ is replaced at build time by the Vite injectSwVersion plugin
 // with a unique timestamp, guaranteeing a new cache name on every deployment.
 const VERSION       = '__SW_BUILD__';
 const STATIC_CACHE  = `${VERSION}-static`;
-const RUNTIME_CACHE = `${VERSION}-runtime`;
 // Assets hashés (/static/*) : noms uniques et immuables → cache PARTAGÉ entre
 // versions. Un onglet encore ouvert sur l'ancienne version peut ainsi toujours
-// charger ses chunks après un déploiement (sinon : 404 → index.html → erreur MIME).
+// charger ses chunks après un déploiement (sinon : 404 → index.html → erreur MIME),
+// et une mise à jour ne télécharge que les fichiers qui ont changé.
 const ASSETS_CACHE  = 'kinetic-assets-v1';
-const ASSETS_MAX_ENTRIES = 250;
+// Fichiers d'anciennes versions gardés pour ces onglets (une version : ~180 fichiers).
+const OLD_ASSETS_KEPT = 200;
+// Adresse de la liste (JSON) des fichiers /static/ de cette version, écrite au build.
+const FILE_LIST = '__SW_FILES__';
 // Schémas d'exercices (/exercises/*.svg) : cache PERSISTANT entre versions
 // (pas vidé à l'activation) pour que « Comment exécuter » marche hors ligne
 // même juste après une mise à jour. Tous précachés à l'installation (~30
@@ -22,71 +29,106 @@ const EXERCISE_URLS = EXERCISE_LIST.startsWith('__')
   ? []
   : EXERCISE_LIST.split(',').filter(Boolean).map((n) => `/exercises/${n}.svg`);
 
-// Shell minimal à précacher.
-// Les assets hashés (/static/*) sont cachés runtime au fur et à mesure.
-const PRECACHE_URLS = [
+// Page et fichiers sans empreinte dans leur nom : une copie par version (STATIC_CACHE).
+const SHELL_URLS = [
   '/',
-  '/index.html',
-  '/offline.html',
   '/manifest.json',
-  // Consignes d'exécution : la fiche d'un exercice s'ouvre hors ligne, même la première fois.
+  '/compat.js',
+  '/favicon.svg',
+  '/icons/icon-96.png',
+  '/icons/icon-192.png',
+  // Fiches d'exercice, recherche d'aliments, catalogue : hors ligne dès la première fois.
   '/exercise-cues.fr.json',
+  '/foods.fr.json',
+  '/exercises.v1.json',
 ];
+
+// Réseau muet (« connecté sans Internet », signal très faible) : au-delà, copie locale.
+const NAVIGATION_WAIT_MS = 3000;
 
 // ─── Install ────────────────────────────────────────────────
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
-      const cache = await caches.open(STATIC_CACHE);
-      // addAll() est all-or-nothing. On tolère les 404 unitaires.
-      await Promise.all(
-        PRECACHE_URLS.map(async (url) => {
-          try {
-            const resp = await fetch(url, { cache: 'reload' });
-            if (resp.ok) await cache.put(url, resp);
-          } catch (e) {
-            console.warn('[SW] precache skipped:', url, e);
-          }
-        }),
-      );
+      const shell = await caches.open(STATIC_CACHE);
+      await each(SHELL_URLS, async (url) => shell.put(url, await download(url, 'no-cache')));
+      const files = await downloadList();
+      // Page d'un autre déploiement que ce sw.js (publié entre-temps) : incomplète hors ligne.
+      const html = await (await shell.match('/')).text();
+      const foreign = (html.match(/\/static\/[^"]+/g) || []).find((f) => !files.includes(f));
+      if (foreign) throw new Error(`[SW] ${foreign} absent de ${VERSION}`);
+      // Déjà là (version précédente, installation interrompue) : pas retéléchargé.
+      const assets = await caches.open(ASSETS_CACHE);
+      await each(files, async (url) => {
+        if (!(await assets.match(url))) await assets.put(url, await download(url));
+      });
       // Schémas : nouvelle copie à chaque version (non bloquant si l'un manque).
       const exercises = await caches.open(EXERCISES_CACHE);
-      await Promise.all(
-        EXERCISE_URLS.map(async (url) => {
-          try {
-            const resp = await fetch(url, { cache: 'reload' });
-            if (isSvgResponse(resp)) await exercises.put(url, resp);
-          } catch {
-            /* hors ligne pendant l'installation : mis en cache au premier usage */
-          }
-        }),
-      );
+      await each(EXERCISE_URLS, async (url) => {
+        try {
+          await exercises.put(url, await download(url, 'no-cache'));
+        } catch {
+          /* mis en cache au premier usage */
+        }
+      });
       await self.skipWaiting();
     })(),
   );
 });
 
+/** Six téléchargements à la fois ; s'arrête à la première erreur. */
+async function each(items, task) {
+  const queue = [...items];
+  const worker = async () => {
+    while (queue.length) await task(queue.shift());
+  };
+  await Promise.all([1, 2, 3, 4, 5, 6].map(worker));
+}
+
+async function download(url, cache = 'default') {
+  const resp = await fetch(url, { cache });
+  if (url === '/' ? resp.ok : isFile(resp)) return resp;
+  throw new Error(`[SW] ${url} : ${resp.status}`);
+}
+
+/** Liste des fichiers /static/ de la version, gardée avec elle pour l'activation. */
+async function downloadList() {
+  if (FILE_LIST.startsWith('__')) return [];
+  const shell = await caches.open(STATIC_CACHE);
+  await shell.put(FILE_LIST, await download(FILE_LIST));
+  return versionFiles();
+}
+
+async function versionFiles() {
+  const list = await (await caches.open(STATIC_CACHE)).match(FILE_LIST);
+  return list ? list.json() : [];
+}
+
 // ─── Activate ───────────────────────────────────────────────
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
+      const kept = [STATIC_CACHE, ASSETS_CACHE, EXERCISES_CACHE];
       const keys = await caches.keys();
-      await Promise.all(
-        keys
-          .filter(
-            (k) =>
-              k !== STATIC_CACHE &&
-              k !== RUNTIME_CACHE &&
-              k !== ASSETS_CACHE &&
-              k !== EXERCISES_CACHE,
-          )
-          .map((k) => caches.delete(k)),
-      );
-      await trimCache(ASSETS_CACHE, ASSETS_MAX_ENTRIES);
+      await Promise.all(keys.filter((k) => !kept.includes(k)).map((k) => caches.delete(k)));
+      await dropOldAssets();
       await self.clients.claim();
     })(),
   );
 });
+
+/** Retire les plus vieux fichiers d'anciennes versions, jamais ceux de la version active. */
+async function dropOldAssets() {
+  try {
+    const own = await versionFiles();
+    const cache = await caches.open(ASSETS_CACHE);
+    const old = (await cache.keys()).filter((r) => !own.includes(new URL(r.url).pathname));
+    const excess = old.slice(0, Math.max(0, old.length - OLD_ASSETS_KEPT));
+    await Promise.all(excess.map((r) => cache.delete(r)));
+  } catch {
+    /* noop */
+  }
+}
 
 // ─── Fetch — routing par type ───────────────────────────────
 self.addEventListener('fetch', (event) => {
@@ -100,16 +142,9 @@ self.addEventListener('fetch', (event) => {
   // Ignore cross-origin (Supabase, analytics, etc.) → passthrough
   if (url.origin !== self.location.origin) return;
 
-  // Navigations (SPA) → toujours renvoyer /index.html depuis le cache
-  // (ou réseau en fallback), puis laisser le client-side router prendre le relais.
+  // Navigations (SPA) → page du réseau, ou copie locale : le routeur prend le relais.
   if (req.mode === 'navigate') {
     event.respondWith(handleNavigation(req));
-    return;
-  }
-
-  // Assets hashés immutables → cache first (long TTL)
-  if (url.pathname.startsWith('/static/')) {
-    event.respondWith(cacheFirst(req, ASSETS_CACHE));
     return;
   }
 
@@ -119,44 +154,41 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Autres assets (manifest, icons, etc.) → stale-while-revalidate
-  event.respondWith(staleWhileRevalidate(req, RUNTIME_CACHE));
+  // Fichiers de la version (hashés, ou copiés avec elle) → cache first
+  if (url.pathname.startsWith('/static/')) {
+    event.respondWith(cacheFirst(req, ASSETS_CACHE));
+  } else if (SHELL_URLS.includes(url.pathname)) {
+    event.respondWith(cacheFirst(req, STATIC_CACHE));
+  }
+  // Le reste (icônes de l'écran d'accueil…) : réseau, sans copie.
 });
 
 // ─── Stratégies ─────────────────────────────────────────────
 
+/**
+ * Le réseau d'abord : en ligne, la dernière version publiée. La copie locale n'est jamais
+ * remplacée ici : seule l'installation l'écrit, avec tous les fichiers dont elle a besoin.
+ */
 async function handleNavigation(req) {
-  // 1. Essayer le réseau en priorité (utilisateur online = dernière version)
-  try {
-    const fresh = await fetch(req);
-    if (fresh.ok) {
-      const cache = await caches.open(STATIC_CACHE);
-      cache.put('/', fresh.clone()).catch(() => {});
-      return fresh;
-    }
-  } catch {
-    // offline → continue
-  }
-  // 2. Fallback cache '/' (l'index SPA sert toutes les routes)
-  const cached = await caches.match('/', { ignoreSearch: true });
-  if (cached) return cached;
-  // 3. Dernière roue de secours
-  const offline = await caches.match('/offline.html');
-  if (offline) return offline;
-  return new Response('Offline', { status: 503, statusText: 'Offline' });
+  const page = await (await caches.open(STATIC_CACHE)).match('/');
+  if (!page) return fetch(req);
+  const network = fetch(req).then(
+    // Redirection (/seances/ → /seances) : au navigateur de la suivre.
+    (resp) => (resp.ok || resp.type === 'opaqueredirect' ? resp : page),
+    () => page,
+  );
+  const late = new Promise((done) => setTimeout(done, NAVIGATION_WAIT_MS, page));
+  return Promise.race([network, late]);
 }
 
 async function cacheFirst(req, cacheName) {
-  const cached = await caches.match(req);
+  const cached = await caches.match(req, { ignoreSearch: true });
   if (cached) return cached;
   try {
     const resp = await fetch(req);
-    // Ne jamais mettre en cache un fallback HTML servi à la place d'un asset
-    // (rewrite SPA sur un chunk disparu) : il empoisonnerait le cache.
-    const type = resp.headers.get('content-type') || '';
-    if (resp.ok && !type.includes('text/html')) {
-      const cache = await caches.open(cacheName);
-      cache.put(req, resp.clone()).catch(() => {});
+    if (isFile(resp)) {
+      const copy = resp.clone();
+      caches.open(cacheName).then((c) => c.put(req, copy)).catch(() => {});
     }
     return resp;
   } catch {
@@ -164,10 +196,12 @@ async function cacheFirst(req, cacheName) {
   }
 }
 
-function isSvgResponse(resp) {
-  // Jamais la page de repli HTML (réécriture SPA) à la place d'un schéma.
-  const type = (resp && resp.headers.get('content-type')) || '';
-  return !!resp && resp.ok && !type.includes('text/html');
+/**
+ * Jamais la page de repli HTML (réécriture SPA) servie à la place d'un fichier disparu :
+ * elle empoisonnerait le cache.
+ */
+function isFile(resp) {
+  return resp.ok && !(resp.headers.get('content-type') || '').includes('text/html');
 }
 
 async function exerciseSvg(req) {
@@ -176,36 +210,12 @@ async function exerciseSvg(req) {
   const cached = await cache.match(req, { ignoreSearch: true });
   const network = fetch(req)
     .then((resp) => {
-      if (isSvgResponse(resp)) cache.put(req, resp.clone()).catch(() => {});
+      if (isFile(resp)) cache.put(req, resp.clone()).catch(() => {});
       return resp;
     })
     .catch(() => null);
   if (cached) return cached;
   return (await network) || new Response('Offline', { status: 503 });
-}
-
-async function trimCache(cacheName, maxEntries) {
-  try {
-    const cache = await caches.open(cacheName);
-    const keys = await cache.keys();
-    const excess = keys.length - maxEntries;
-    for (let i = 0; i < excess; i++) await cache.delete(keys[i]);
-  } catch {
-    /* noop */
-  }
-}
-
-async function staleWhileRevalidate(req, cacheName) {
-  const cached  = await caches.match(req);
-  const network = fetch(req)
-    .then((resp) => {
-      if (resp.ok) {
-        caches.open(cacheName).then((c) => c.put(req, resp.clone())).catch(() => {});
-      }
-      return resp;
-    })
-    .catch(() => null);
-  return cached || (await network) || new Response('Offline', { status: 503 });
 }
 
 // ─── Background sync (optionnel) ────────────────────────────

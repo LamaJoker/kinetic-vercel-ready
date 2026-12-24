@@ -18,6 +18,7 @@ import { getDeps } from '../deps';
 import { loadSessions } from '../lib/training/storage';
 import { announceLevelUp, highestLevelUp } from '../lib/celebration';
 import { notify } from '../lib/notify';
+import { rawOf } from '../lib/reactive-raw';
 
 const KEY_GOALS = STORAGE_KEYS.GOALS_WEEKLY;
 type SessionList = Awaited<ReturnType<typeof loadSessions>>;
@@ -254,7 +255,7 @@ export function goalsStore() {
     },
 
     _applyState(sessions: SessionList) {
-      const state = evaluateWeeklyGoals(sessions, {
+      const state = evaluateWeeklyGoals(rawOf(sessions), {
         targetSessions: this.sessionTarget,
         targetTonnageKg: this.targetTonnageKg,
       });

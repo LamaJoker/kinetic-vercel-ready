@@ -187,6 +187,17 @@ export function detectPRs(sets: readonly AnalyticsSet[]): PersonalRecord[] {
   return prs;
 }
 
+/** Semaines depuis la toute première séance, celle en cours comprise (au plus `max`). */
+export function weeksSinceFirst(sets: readonly AnalyticsSet[], max: number): number {
+  let first = Infinity;
+  for (const s of sets) first = Math.min(first, Date.parse(s.performedAt) || Infinity);
+  const monday = (d: Date): number =>
+    Date.UTC(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
+  if (!Number.isFinite(first)) return max;
+  const weeks = (monday(new Date()) - monday(new Date(first))) / (7 * 86_400_000) + 1;
+  return Math.max(1, Math.min(max, weeks));
+}
+
 /**
  * consistencyScore — % de semaines avec au moins 1 séance sur les N dernières.
  */

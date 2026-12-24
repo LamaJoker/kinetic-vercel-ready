@@ -91,7 +91,7 @@ export function loadPlanSlice(): LoadPlanSlice {
   return {
     _pastSessionsSorted(): WorkoutSession[] {
       const id = this.currentSession?.id;
-      return this.sessions
+      return rawOf(this.sessions)
         .filter((s) => s.id !== id)
         .sort((a, b) => a.startedAt.localeCompare(b.startedAt));
     },
@@ -139,7 +139,7 @@ export function loadPlanSlice(): LoadPlanSlice {
     /** Décision pour un objectif, un type de séance et un instant donnés. */
     _decideWith(exerciseId, opts): ExerciseDecision {
       const types = this._typeMap();
-      const ex = this.exercises.find((e) => e.id === exerciseId);
+      const ex = rawOf(this.exercises).find((e) => e.id === exerciseId);
       const t = opts.target;
       // Nom ACTUEL du modèle (comme l'historique) ; type : référence du même modèle.
       const lastSessions = this._pastSessionsSorted().flatMap((s) => {

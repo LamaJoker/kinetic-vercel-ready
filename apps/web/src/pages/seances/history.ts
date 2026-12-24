@@ -466,7 +466,7 @@ export function historySlice(records: DerivedCache): HistorySlice {
       this.deletingSession = true;
       try {
         const deps = await getDeps();
-        const next = this.sessions.filter((s) => s.id !== id);
+        const next = rawOf(this.sessions).filter((s) => s.id !== id);
         await deleteSessionFromStorage(deps.storage, id);
         // Amis : la séance publiée est retirée (lib/friends/auto-publish.ts).
         window.dispatchEvent(

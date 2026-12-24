@@ -342,7 +342,7 @@ export function seances() {
         target,
         candidates: this.exercises,
         exclude: this.currentEntries.map((e) => e.exerciseId),
-        done: recentExerciseIds(this.sessions),
+        done: recentExerciseIds(rawOf(this.sessions)),
       });
       this.substitutionFor = exerciseId;
     },
@@ -981,7 +981,7 @@ export function seances() {
     // ─── Session helpers ─────────────────────────────────────
 
     exerciseName(id: string): string {
-      return this.exercises.find((e) => e.id === id)?.name ?? id;
+      return rawOf(this.exercises).find((e) => e.id === id)?.name ?? id;
     },
 
     /** Exercice perso : modifiable (muscles, matériel…) via /exercices?modifier=<id>. */
@@ -1465,7 +1465,7 @@ export function seances() {
         };
         // Persist FIRST so a write failure doesn't leave the UI in an
         // inconsistent state (session shown in history but not on disk).
-        const next = [...this.sessions, finalized];
+        const next = [...rawOf(this.sessions), finalized];
         await saveSession(deps.storage, finalized);
         this.sessions = next;
         this.currentSession = null;

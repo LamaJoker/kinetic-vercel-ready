@@ -24,6 +24,7 @@ import {
 import { getDeps } from '../deps';
 import { hasIllustration } from '../lib/exercise-drawings';
 import { notify } from '../lib/notify';
+import { rawOf } from '../lib/reactive-raw';
 import { loadCustomExercises, saveCustomExercises } from '../lib/training/storage';
 import type { Exercise, WorkoutSession } from '../lib/training/types';
 
@@ -72,7 +73,7 @@ export function exercisePicker() {
     /** Liste, séances et exercices déjà présents : relus à chaque changement (x-effect). */
     sync(list: Exercise[], sessions: WorkoutSession[], exclude: string[]): void {
       this._list = list;
-      this._recent = recentExerciseIds(sessions ?? []);
+      this._recent = recentExerciseIds(rawOf(sessions ?? []));
       this._exclude = exclude;
     },
 

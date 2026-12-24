@@ -1,10 +1,11 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   weeklyVolume,
   perExerciseStats,
   muscleDistribution,
   detectPRs,
   consistencyScore,
+  weeksSinceFirst,
   toIsoWeek,
   type AnalyticsSet,
 } from '@kinetic/core';
@@ -149,6 +150,31 @@ describe('detectPRs', () => {
   it('chaque record porte la séance où il a été fait', () => {
     const prs = detectPRs([s('squat', ['jambes'], 5, 100, 0), s('squat', ['jambes'], 3, 110, 4)]);
     expect(prs.map((p) => p.sessionId)).toEqual(['sess-0', 'sess-4']);
+  });
+});
+
+describe('weeksSinceFirst (régularité de qui débute)', () => {
+  const at = (y: number, m: number, d: number) =>
+    ({
+      exerciseId: 'bp',
+      weightKg: 50,
+      reps: 8,
+      performedAt: new Date(y, m - 1, d, 12).toISOString(),
+      sessionId: 's',
+    }) as Parameters<typeof weeksSinceFirst>[0][number];
+
+  it('compte à partir de la première séance, 8 semaines au plus', () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2027, 0, 3, 12) }); // dimanche
+    try {
+      const first = [at(2026, 12, 28)];
+      expect(weeksSinceFirst(first, 8)).toBe(1);
+      expect(consistencyScore(first, weeksSinceFirst(first, 8))).toBe(100); // et non 13 %
+      expect(weeksSinceFirst([at(2027, 1, 2), at(2026, 12, 20)], 8)).toBe(3);
+      expect(weeksSinceFirst([at(2025, 1, 2)], 8)).toBe(8);
+      expect(weeksSinceFirst([], 8)).toBe(8);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

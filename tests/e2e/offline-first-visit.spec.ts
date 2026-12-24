@@ -1,0 +1,109 @@
+/**
+ * Hors ligne et mises à jour, avec de vraies coupures (support/own-site.ts) : le service
+ * worker (public/sw.js) copie toute une version, ou garde la précédente entière.
+ */
+import { expect, test, type Page } from '@playwright/test';
+import { ownSite, type OwnSite } from './support/own-site';
+
+let site: OwnSite;
+test.beforeEach(async () => {
+  site = await ownSite();
+});
+test.afterEach(() => site.close());
+
+const title = (page: Page, name: string) =>
+  page.getByRole('heading', { name, exact: true }).first();
+
+/** Version active dans le navigateur : nom du cache de sa page. */
+const activeVersion = (page: Page) =>
+  page.evaluate(async () => {
+    const reg = await navigator.serviceWorker.getRegistration('/');
+    if (reg?.active?.state !== 'activated' || !navigator.serviceWorker.controller) return null;
+    return (await caches.keys()).find((k) => k.endsWith('-static')) ?? null;
+  });
+
+/** Première visite : profil créé, service worker installé. */
+async function firstVisit(page: Page): Promise<void> {
+  await page.goto(site.url);
+  await page.getByRole('button', { name: 'Créer mon profil' }).click();
+  await expect(page).toHaveURL(`${site.url}/`);
+  await expect
+    .poll(() => activeVersion(page), { timeout: 20_000 })
+    .toMatch(/^kinetic-v\d+-static$/);
+}
+
+/** Script principal affiché : dit quelle version est ouverte. */
+const mainScript = (page: Page) =>
+  page.locator('script[type="module"][src*="/static/main-"]').getAttribute('src');
+
+/**
+ * Vérification que le navigateur fait seul, quelques secondes après l'ouverture d'une page.
+ * Rend l'issue de l'installation : `installed`, ou `redundant` si elle a échoué.
+ */
+const updateOutcome = (page: Page) =>
+  page.evaluate(async () => {
+    const reg = await navigator.serviceWorker.getRegistration('/');
+    await reg?.update();
+    const next = reg?.installing;
+    if (!next) return 'aucune';
+    return new Promise<string>((done) => {
+      next.addEventListener('statechange', () => done(next.state), { once: true });
+    });
+  });
+
+test('une visite, puis plus de réseau : pages jamais ouvertes et base d’aliments', async ({
+  page,
+}) => {
+  await firstVisit(page);
+  site.stop();
+
+  await page.goto(`${site.url}/programs`);
+  await expect(title(page, 'Programmes')).toBeVisible();
+  await page.goto(`${site.url}/outils`);
+  await expect(title(page, 'Outils')).toBeVisible();
+  await page.goto(`${site.url}/nutrition`);
+  await page.getByRole('button', { name: 'Ajouter un aliment au repas Matin' }).click();
+  const sheet = page.getByRole('dialog');
+  await sheet.getByRole('button', { name: 'Chercher', exact: true }).click();
+  await sheet.getByRole('textbox', { name: 'Rechercher un aliment' }).fill('chocolatine');
+  await expect(sheet.getByRole('button', { name: /^Pain au chocolat/ })).toBeVisible();
+});
+
+test('connecté sans Internet : l’app s’ouvre quand même, en quelques secondes', async ({
+  page,
+}) => {
+  await firstVisit(page);
+  site.mute();
+  await page.goto(`${site.url}/programs`, { waitUntil: 'commit' });
+  await expect(title(page, 'Programmes')).toBeVisible({ timeout: 10_000 });
+});
+
+test('mise à jour coupée en route : l’ancienne version reste entière, la suite passe ensuite', async ({
+  page,
+  context,
+}) => {
+  await firstVisit(page);
+
+  site.publish({ cut: true });
+  await page.goto(site.url);
+  await expect(title(page, 'Bonjour')).toBeVisible();
+  expect(await mainScript(page)).toContain('-suite.js'); // en ligne : la nouvelle version
+  await expect.poll(() => updateOutcome(page), { timeout: 20_000 }).toBe('redundant');
+  site.stop();
+  await page.goto(`${site.url}/programs`);
+  await expect(title(page, 'Programmes')).toBeVisible();
+  expect(await mainScript(page)).not.toContain('-suite.js');
+
+  site.start();
+  site.publish();
+  await expect.poll(() => updateOutcome(page), { timeout: 20_000 }).toBe('installed');
+  // Le service worker suivant prend la main dès que plus aucune page n'occupe l'ancien.
+  await page.close();
+  site.stop();
+  const later = await context.newPage();
+  await expect(async () => {
+    await later.goto(`${site.url}/outils`);
+    await expect(title(later, 'Outils')).toBeVisible();
+    expect(await mainScript(later)).toContain('-suite.js');
+  }).toPass({ timeout: 20_000 });
+});

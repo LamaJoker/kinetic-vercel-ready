@@ -35,6 +35,7 @@ import { loadExercises, loadSessions } from '../lib/training/storage';
 import type { Exercise, WorkoutSession } from '../lib/training/types';
 import type { ScrubData } from '../lib/chart-scrub';
 import { hapticLight } from '../lib/haptics';
+import { rawOf } from '../lib/reactive-raw';
 import { muscleMapSvg } from '../components/muscle-map-svg';
 import '../components/visual-views.css';
 import '../styles/recap.css';
@@ -176,10 +177,10 @@ export function bilan() {
     },
 
     _compute(): void {
-      const muscles = new Map(this.exercises.map((e) => [e.id, e.muscles]));
+      const muscles = new Map(rawOf(this.exercises).map((e) => [e.id, e.muscles]));
       this.recap = buildRecap(
         {
-          sessions: this.sessions,
+          sessions: rawOf(this.sessions),
           musclesOf: (id) => muscles.get(id) ?? [],
           checkins: this.checkins,
           milestones: this.milestones,

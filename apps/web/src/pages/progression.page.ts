@@ -35,6 +35,7 @@ import {
   muscleDistribution,
   detectPRs,
   consistencyScore,
+  weeksSinceFirst,
   buildWeeklyReview,
   type AnalyticsSet,
   type VolumeBucket,
@@ -255,7 +256,7 @@ export function progression() {
     /** Nombre de séances sur les N dernières semaines. */
     sessionsInLastWeeks(weeks: number): number {
       const since = Date.now() - weeks * 7 * 86_400_000;
-      return this.sessions.filter((s) => Date.parse(s.startedAt) >= since).length;
+      return rawOf(this.sessions).filter((s) => Date.parse(s.startedAt) >= since).length;
     },
 
     /**
@@ -395,7 +396,7 @@ export function progression() {
     // ─── Aides UI ─────────────────────────────────────────────
 
     exerciseName(id: string): string {
-      return this.exercises.find((e) => e.id === id)?.name ?? id;
+      return rawOf(this.exercises).find((e) => e.id === id)?.name ?? id;
     },
 
     formatDate(iso: string): string {
@@ -453,7 +454,11 @@ export function progression() {
     },
 
     get consistency(): number {
-      return this._derive('consistency', () => consistencyScore(this._analyticsSets(), 8));
+      return this._derive('consistency', () => {
+        const sets = this._analyticsSets();
+        // Moins de 8 semaines d'entraînement : celles d'avant la première séance ne comptent pas.
+        return consistencyScore(sets, weeksSinceFirst(sets, 8));
+      });
     },
 
     // ─── Bilan de la semaine ─────────────────────────────────
@@ -1062,7 +1067,7 @@ export function progression() {
     get heatmapGrid(): Array<Array<{ iso: string; count: number; label: string; dayIdx: number }>> {
       // Compter les séances par date ISO (YYYY-MM-DD)
       const byDate = new Map<string, number>();
-      for (const s of this.sessions) {
+      for (const s of rawOf(this.sessions)) {
         // Jour LOCAL : startedAt est en UTC (une séance à 0 h 30 tombait la veille).
         const iso = isoLocalDay(s.startedAt);
         byDate.set(iso, (byDate.get(iso) ?? 0) + 1);
@@ -1119,7 +1124,7 @@ export function progression() {
 
     get longestStreak(): number {
       if (this.sessions.length === 0) return 0;
-      const dates = [...new Set(this.sessions.map((s) => isoLocalDay(s.startedAt)))]
+      const dates = [...new Set(rawOf(this.sessions).map((s) => isoLocalDay(s.startedAt)))]
         .filter(Boolean)
         .sort();
       let best = 1,
@@ -1138,7 +1143,7 @@ export function progression() {
 
     get avgSessionsPerWeek(): number {
       if (this.sessions.length < 2) return this.sessions.length;
-      const dates = this.sessions.map((s) => Date.parse(s.startedAt));
+      const dates = rawOf(this.sessions).map((s) => Date.parse(s.startedAt));
       const span = (Math.max(...dates) - Math.min(...dates)) / (7 * 86_400_000);
       return span < 0.5
         ? this.sessions.length
@@ -1199,8 +1204,8 @@ export function progression() {
       const value = r
         ? comparePeriods(
             {
-              sessions: this.sessions,
-              musclesByExercise: new Map(this.exercises.map((e) => [e.id, e.muscles ?? []])),
+              sessions: rawOf(this.sessions),
+              musclesByExercise: new Map(rawOf(this.exercises).map((e) => [e.id, e.muscles ?? []])),
               bodyweight: bw,
             },
             r.a,
@@ -1244,7 +1249,7 @@ export function progression() {
     },
 
     get avgDurationMin(): number {
-      const withDuration = this.sessions.filter((s) => s.durationMin);
+      const withDuration = rawOf(this.sessions).filter((s) => s.durationMin);
       if (!withDuration.length) return 0;
       return Math.round(
         withDuration.reduce((a, s) => a + (s.durationMin ?? 0), 0) / withDuration.length,

@@ -24,6 +24,7 @@ import {
   type StrengthGoalKind,
 } from '@kinetic/core';
 import { getDeps } from '../deps';
+import { rawOf } from '../lib/reactive-raw';
 import { notifyWriteFailed } from '../lib/write-errors';
 import { loadExercises, loadSessions, loadTemplates } from '../lib/training/storage';
 import type { Exercise, WorkoutSession } from '../lib/training/types';
@@ -86,7 +87,7 @@ export function strengthGoals() {
       this.templateIds = templateExerciseIds(templates);
       this.sessions = sessions;
       this.exercises = exercises;
-      const sync = syncAchievedGoals(this.goals, this.sessions);
+      const sync = syncAchievedGoals(this.goals, rawOf(this.sessions));
       if (sync.changed) {
         this.goals = sync.goals;
         await this._save();
@@ -100,8 +101,9 @@ export function strengthGoals() {
 
     _refresh(): void {
       const now = Date.now();
+      const sessions = rawOf(this.sessions);
       this.statuses = this.goals
-        .map((g) => evaluateGoal(g, this.sessions, now))
+        .map((g) => evaluateGoal(g, sessions, now))
         .sort(
           (a, b) =>
             Number(a.state === 'achieved') - Number(b.state === 'achieved') || b.pct - a.pct,
@@ -161,7 +163,7 @@ export function strengthGoals() {
 
     /** Exercices en reps × charge, ceux déjà pratiqués d'abord. */
     get options(): Array<{ id: string; name: string }> {
-      const done = new Set(this.sessions.flatMap((s) => s.entries.map((e) => e.exerciseId)));
+      const done = new Set(rawOf(this.sessions).flatMap((s) => s.entries.map((e) => e.exerciseId)));
       return this.exercises
         .filter((e) => (!e.hidden || done.has(e.id)) && (e.measure ?? 'reps') === 'reps')
         .sort(
@@ -183,7 +185,7 @@ export function strengthGoals() {
 
     /** « Ton e1RM récente : 128 kg » sous le choix d'exercice. */
     get formHint(): string {
-      const pts = sessionBestE1rms(this.sessions, this.form.exerciseId);
+      const pts = sessionBestE1rms(rawOf(this.sessions), this.form.exerciseId);
       if (!this.form.exerciseId) return '';
       if (pts.length === 0) return 'Pas encore de séance sur cet exercice.';
       return `Ton e1RM récente : ${kg(pts.at(-1)!.e1rm)} kg (meilleure : ${kg(Math.max(...pts.map((p) => p.e1rm)))} kg)`;
@@ -255,7 +257,7 @@ export function strengthGoals() {
         id: old?.id ?? `sg-${Date.now().toString(36)}`,
         createdAt: new Date().toISOString(),
       };
-      const sync = syncAchievedGoals([goal], this.sessions);
+      const sync = syncAchievedGoals([goal], rawOf(this.sessions));
       this.goals = old
         ? goals.map((g) => (g === old ? sync.goals[0]! : g))
         : [...goals, sync.goals[0]!];

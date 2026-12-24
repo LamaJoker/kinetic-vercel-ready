@@ -142,7 +142,7 @@ export function lastTimeSlice(records: DerivedCache): LastTimeSlice {
       if (!this._lastCache.has(exerciseId)) {
         this._lastCache.set(
           exerciseId,
-          lastPerformance(this.sessions, exerciseId, this.currentSession?.id),
+          lastPerformance(rawOf(this.sessions), exerciseId, this.currentSession?.id),
         );
       }
       return this._lastCache.get(exerciseId) ?? null;

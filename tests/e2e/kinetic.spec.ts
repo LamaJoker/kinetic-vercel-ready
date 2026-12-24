@@ -254,42 +254,47 @@ test.describe('Kinetic App — PWA & Offline', () => {
     // Sans ces deux vérifications, le rechargement offline peut tomber sur
     // la réponse 503 de secours du SW, ce qui provoque une page blanche
     // sur Firefox (Playwright n'a pas accès aux pages d'erreur internes).
-    await page.waitForFunction(
-      async () => {
-        if (!('serviceWorker' in navigator)) return true; // pas de SW = test skip
-        if (!navigator.serviceWorker.controller) return false;
-        // Contrôleur présent ≠ activation terminée : passer hors ligne pendant l'activation
-        // (clients.claim, ménage des caches) laissait la navigation suivante sans SW sur
-        // CI (ERR_INTERNET_DISCONNECTED, page blanche), une fois sur deux sur desktop-chrome.
-        const reg = await navigator.serviceWorker.getRegistration('/');
-        if (reg?.active?.state !== 'activated' || reg.installing || reg.waiting) return false;
-        let hasShell = false;
-        let hasStatic = false;
-        const keys = await caches.keys();
-        for (const k of keys) {
-          const c = await caches.open(k);
-          const reqs = await c.keys();
-          for (const r of reqs) {
-            const p = new URL(r.url).pathname;
-            if (p === '/') hasShell = true;
-            if (p.startsWith('/static/assets/')) hasStatic = true;
-          }
-        }
-        if (!hasShell || !hasStatic) return false;
-        // Contrôleur présent ≠ requêtes interceptées : sur CI (desktop-chrome), la page
-        // passait encore ses requêtes au réseau sans le SW au moment de couper la connexion
-        // (navigation hors ligne → ERR_INTERNET_DISCONNECTED, page blanche). On exige donc
-        // qu'une vraie requête de la page soit passée par le SW (workerStart > 0).
-        const probe = new URL(`/manifest.json?sw-probe=${Date.now()}`, location.href).href;
-        performance.clearResourceTimings();
-        await fetch(probe).catch(() => null);
-        const entry = performance.getEntriesByName(probe)[0] as
-          | PerformanceResourceTiming
-          | undefined;
-        return !!entry && entry.workerStart > 0;
-      },
-      { timeout: 20_000 },
-    );
+    // (`page.waitForFunction` n'attend pas une fonction asynchrone : sa première réponse,
+    // même fausse, suffisait. D'où `expect.poll`.)
+    await expect
+      .poll(
+        () =>
+          page.evaluate(async () => {
+            if (!('serviceWorker' in navigator)) return true; // pas de SW = test skip
+            if (!navigator.serviceWorker.controller) return false;
+            // Contrôleur présent ≠ activation terminée : passer hors ligne pendant l'activation
+            // (clients.claim, ménage des caches) laissait la navigation suivante sans SW sur
+            // CI (ERR_INTERNET_DISCONNECTED, page blanche), une fois sur deux sur desktop-chrome.
+            const reg = await navigator.serviceWorker.getRegistration('/');
+            if (reg?.active?.state !== 'activated' || reg.installing || reg.waiting) return false;
+            let hasShell = false;
+            let hasStatic = false;
+            const keys = await caches.keys();
+            for (const k of keys) {
+              const c = await caches.open(k);
+              const reqs = await c.keys();
+              for (const r of reqs) {
+                const p = new URL(r.url).pathname;
+                if (p === '/') hasShell = true;
+                if (p.startsWith('/static/assets/')) hasStatic = true;
+              }
+            }
+            if (!hasShell || !hasStatic) return false;
+            // Contrôleur présent ≠ requêtes interceptées : sur CI (desktop-chrome), la page
+            // passait encore ses requêtes au réseau sans le SW au moment de couper la connexion
+            // (navigation hors ligne → ERR_INTERNET_DISCONNECTED, page blanche). On exige donc
+            // qu'une vraie requête de la page soit passée par le SW (workerStart > 0).
+            const probe = new URL(`/manifest.json?sw-probe=${Date.now()}`, location.href).href;
+            performance.clearResourceTimings();
+            await fetch(probe).catch(() => null);
+            const entry = performance.getEntriesByName(probe)[0] as
+              | PerformanceResourceTiming
+              | undefined;
+            return !!entry && entry.workerStart > 0;
+          }),
+        { timeout: 30_000 },
+      )
+      .toBe(true);
 
     await context.setOffline(true);
 
@@ -297,18 +302,20 @@ test.describe('Kinetic App — PWA & Offline', () => {
     // cache de « / ») : on attend qu'il réponde avant de naviguer. Sur CI (Chromium), la
     // première navigation juste après la coupure partait parfois sans lui
     // (ERR_INTERNET_DISCONNECTED) alors que la page était bien contrôlée.
-    await page.waitForFunction(
-      async () => {
-        if (!('serviceWorker' in navigator)) return true;
-        try {
-          return (await fetch('/', { cache: 'no-store' })).ok;
-        } catch {
-          return false;
-        }
-      },
-      undefined,
-      { timeout: 10_000, polling: 250 },
-    );
+    await expect
+      .poll(
+        () =>
+          page.evaluate(async () => {
+            if (!('serviceWorker' in navigator)) return true;
+            try {
+              return (await fetch('/', { cache: 'no-store' })).ok;
+            } catch {
+              return false;
+            }
+          }),
+        { timeout: 10_000 },
+      )
+      .toBe(true);
 
     // Naviguer (pas reload) vers la même URL : page.reload() peut contourner
     // le SW sur Firefox en mode offline. page.goto() force une nouvelle requête

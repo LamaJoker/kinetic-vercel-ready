@@ -35,6 +35,7 @@ import {
   type Soreness,
 } from '@kinetic/core';
 import { getDeps } from '../deps';
+import { rawOf } from '../lib/reactive-raw';
 import type { Exercise, WorkoutSession } from '../lib/training/types';
 import { muscleMapSvg, regionFromClass } from './muscle-map-svg';
 import { formatTonnage } from './visual-format';
@@ -214,9 +215,9 @@ export function muscleMap() {
       ) {
         return fatigueMemo.value;
       }
-      const muscles = new Map(this._exercises.map((e) => [e.id, e.muscles ?? []]));
+      const muscles = new Map(rawOf(this._exercises).map((e) => [e.id, e.muscles ?? []]));
       const value = buildFatigueMap({
-        sessions: this._sessions,
+        sessions: rawOf(this._sessions),
         musclesOf: (id) => muscles.get(id) ?? [],
         now,
         soreness: this.soreness,
@@ -280,9 +281,9 @@ export function muscleMap() {
       ) {
         return memo.value;
       }
-      const muscles = new Map(this._exercises.map((e) => [e.id, e.muscles ?? []]));
+      const muscles = new Map(rawOf(this._exercises).map((e) => [e.id, e.muscles ?? []]));
       const value = buildMuscleMap({
-        sessions: this._sessions,
+        sessions: rawOf(this._sessions),
         musclesOf: (id) => muscles.get(id) ?? [],
         days: this.days,
         now,

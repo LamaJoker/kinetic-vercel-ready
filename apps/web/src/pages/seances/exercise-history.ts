@@ -277,7 +277,7 @@ export function exerciseHistorySlice(records: DerivedCache): ExerciseHistorySlic
       if (!this._lastCache.has(key)) {
         this._lastCache.set(
           key,
-          referencePerformance(this.sessions, exerciseId, this.currentSession?.id),
+          referencePerformance(rawOf(this.sessions), exerciseId, this.currentSession?.id),
         );
       }
       return this._lastCache.get(key) ?? null;

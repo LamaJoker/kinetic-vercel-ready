@@ -449,7 +449,7 @@ export function pastSessionsSlice(): PastSessionsSlice {
         const deps = await getDeps();
         await saveSession(deps.storage, next);
         // Insérée (séance passée, id neuf) ou remplacée à sa date : aucune autre séance touchée.
-        this.sessions = upsertSessionByDate(this.sessions, next);
+        this.sessions = upsertSessionByDate(rawOf(this.sessions), next);
         // Caches « la dernière fois » / progression : la séance a pu changer sans changer la longueur.
         this._lastCacheVersion = '';
         this._suggestionCacheVersion = '';

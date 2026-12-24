@@ -9,14 +9,32 @@ import { pageCspPlugin } from './csp';
  * Remplit les jetons de public/sw.js (copié tel quel par Vite) :
  *   __SW_BUILD__      version unique du déploiement (nom des caches versionnés) ;
  *   __SW_EXERCISES__  noms des schémas public/exercises/*.svg, précachés à
- *                     l'installation pour fonctionner hors ligne.
+ *                     l'installation pour fonctionner hors ligne ;
+ *   __SW_FILES__      adresse de la liste des fichiers /static/ du build (sans elle, le
+ *                     jeton reste : aucun fichier à précacher).
  */
-export function injectSwTokens(src: string, version: string, exerciseNames: string[]): string {
+export function injectSwTokens(
+  src: string,
+  version: string,
+  exerciseNames: string[],
+  fileList = '__SW_FILES__',
+): string {
   const names = exerciseNames
     .filter((n) => /^[a-z0-9-]+$/.test(n))
     .sort()
     .join(',');
-  return src.replace(/__SW_BUILD__/g, version).replace(/__SW_EXERCISES__/g, names);
+  return src
+    .replace(/__SW_BUILD__/g, version)
+    .replace(/__SW_EXERCISES__/g, names)
+    .replace(/__SW_FILES__/g, fileList);
+}
+
+/** Adresses des fichiers /static/ d'un build : tout ce que l'app peut charger à la demande. */
+export function staticUrls(outDir: string): string[] {
+  return readdirSync(resolve(outDir, 'static'), { recursive: true, encoding: 'utf8' })
+    .filter((f) => /\.\w+$/.test(f))
+    .map((f) => `/static/${f.replace(/\\/g, '/')}`)
+    .sort();
 }
 
 /** Catalogues (aliments, exercices) : lisibles dans le dépôt, sans espaces dans l'app. */
@@ -51,12 +69,14 @@ function injectSwVersion(): Plugin {
         const names = readdirSync(resolve(__dirname, 'public/exercises'))
           .filter((f) => f.endsWith('.svg'))
           .map((f) => f.slice(0, -4));
+        const list = `/static/${version}.json`;
+        writeFileSync(resolve(outDir, `.${list}`), JSON.stringify(staticUrls(outDir)));
         // Minifié (commentaires, espaces) : ~1,6 KiB gzip de moins à chaque installation.
-        const { code } = await transformWithEsbuild(injectSwTokens(src, version, names), 'sw.js', {
-          minify: true,
-          loader: 'js',
-          target: 'es2020',
-        });
+        const { code } = await transformWithEsbuild(
+          injectSwTokens(src, version, names, list),
+          'sw.js',
+          { minify: true, loader: 'js', target: 'es2020' },
+        );
         writeFileSync(swOut, code, 'utf8');
       } catch {
         // Not a production build (e.g. vite dev) — silently skip.
