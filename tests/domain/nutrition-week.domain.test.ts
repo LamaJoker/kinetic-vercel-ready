@@ -166,13 +166,19 @@ describe('affichage', () => {
   });
   it('stagnation avec changement plafonné : le plan donne le chiffre annoncé', () => {
     const m = men('gain_muscle');
-    const a = nutritionWeek(
-      input({ measures: m, weights: weigh(78, 0), targetKcal: 2300, intakes: eat(3100) }),
-    )!.advice!;
-    if (a.kind !== 'adjust') throw new Error(a.kind);
-    expect(a.newTargetKcal).toBe(2800);
-    const got = buildNutritionPlan(m, { maintenanceKcal: a.maintenanceKcal }).targetKcal;
-    expect(Math.abs(got - 2800)).toBeLessThanOrEqual(10);
+    const read = (kgPerWeek: number) => {
+      const a = nutritionWeek(
+        input({ measures: m, weights: weigh(78, kgPerWeek), targetKcal: 2300, intakes: eat(3100) }),
+      )!.advice!;
+      if (a.kind !== 'adjust') throw new Error(a.kind);
+      const got = buildNutritionPlan(m, { maintenanceKcal: a.maintenanceKcal }).targetKcal;
+      expect(Math.abs(got - a.newTargetKcal)).toBeLessThanOrEqual(10);
+      return a.newTargetKcal;
+    };
+    // Maigrit en mangeant 3 100 kcal : 500 kcal de plus que ce qu'il mange, pas davantage.
+    expect(read(-0.4)).toBe(3600);
+    // Stable à 3 100 kcal : jamais un objectif sous ce qu'il mange déjà pour prendre du poids.
+    expect(read(0)).toBe(3450);
   });
 });
 

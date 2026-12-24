@@ -3,6 +3,7 @@ import {
   STALL_RULES,
   buildNutritionPlan,
   normalizeNutritionPrefs,
+  nutritionWeek,
   stallAdvice,
   shiftDay,
   type DayIntake,
@@ -159,6 +160,40 @@ describe('stagnation du poids', () => {
 });
 
 describe('stagnation : plancher et arrondi', () => {
+  it('moins que la dépense au repos : journal incomplet, l’objectif ne descend pas', () => {
+    // 1 250 kcal notées sans maigrir, pour 1 705 kcal au repos : il manque des repas.
+    for (const targetKcal of [target('lose_fat'), 1700]) {
+      const input = {
+        measures: man('lose_fat'),
+        intakes: intakes(1250),
+        weights: weights(72.7, 0),
+        targetKcal,
+        today: TODAY,
+      };
+      const advice = nutritionWeek(input)?.advice;
+      expect(advice?.kind).toBe('adherence');
+      expect(advice?.text).toMatch(/moins que ce que ton corps dépense au repos \(1\s705 kcal\)/);
+      expect(advice?.text).toMatch(/il manque donc des aliments dans ton journal/);
+    }
+  });
+
+  it('perte : l’objectif proposé est toujours sous la maintenance mesurée', () => {
+    for (const activity of ['light', 'moderate', 'active', 'very_active'] as const)
+      for (let kcal = 1750; kcal <= 2600; kcal += 50) {
+        const measures = { ...man('lose_fat'), activity };
+        const a = stallAdvice({
+          measures,
+          intakes: intakes(kcal),
+          weights: weights(72.7, 0),
+          targetKcal: buildNutritionPlan(measures).targetKcal,
+          today: TODAY,
+        });
+        if (a.kind !== 'adjust') continue;
+        expect(a.newTargetKcal, `${activity} ${kcal}`).toBeLessThan(a.maintenanceKcal);
+        expect(a.avgKcal - a.newTargetKcal).toBeLessThanOrEqual(STALL_RULES.maxStepKcal + 25);
+      }
+  });
+
   it('objectif bloqué au métabolisme de base : le dit, écart arrondi à 50 kcal', () => {
     const t = buildNutritionPlan(man('lose_fat')).targetKcal; // 2 114
     const a = stallAdvice({

@@ -20,7 +20,7 @@
  *
  * Pur — aucune dépendance externe, aucun I/O.
  */
-import { buildNutritionPlan, type UserMeasurements } from './nutrition.domain.js';
+import { bmrKcal, buildNutritionPlan, type UserMeasurements } from './nutrition.domain.js';
 import {
   daySpan,
   estimateMaintenance,
@@ -48,7 +48,7 @@ export const STALL_RULES = {
   minChangeKcal: 100,
   /** Écart objectif / maintenance sous lequel la perte sera lente (plancher atteint). */
   smallDeficitKcal: 200,
-  /** Changement maximal en une fois. */
+  /** Changement maximal en une fois, par rapport à ce qui est mangé. */
   maxStepKcal: 500,
   /** Pas de nouvelle proposition dans les 21 jours suivant un ajustement. */
   afterCalibrationDays: 21,
@@ -132,25 +132,39 @@ export function stallAdvice(input: StallInput): StallAdvice {
   const progressing = lose ? e.kgPerWeek <= -R.minKgPerWeek : e.kgPerWeek >= R.minKgPerWeek;
   if (progressing) return NONE;
 
-  const base = { goal, weeks: e.weeks, avgKcal: e.avgKcal, kgPerWeek: e.kgPerWeek } as const;
+  const base = {
+    goal,
+    weeks: e.weeks,
+    avgKcal: e.avgKcal,
+    kgPerWeek: e.kgPerWeek,
+    title: lose ? 'Ton poids ne baisse pas' : 'Ton poids ne monte pas',
+  } as const;
   const sur = `Sur ${e.weeks} semaines, ${changeText(e.kgPerWeek)}`;
   const offTarget = lose
     ? e.avgKcal > target + R.adherenceKcal
     : e.avgKcal < target - R.adherenceKcal;
-  if (offTarget) {
+  const measures = input.measures!;
+  const rest = bmrKcal(measures);
+  // Moins que la dépense au repos : c'est le journal qui est incomplet, pas l'objectif trop haut.
+  const partial = lose && e.maintenanceKcal < roundTo50(rest);
+  if (offTarget || partial) {
     return {
       kind: 'adherence',
       ...base,
       targetKcal: Math.round(target),
-      title: lose ? 'Ton poids ne baisse pas' : 'Ton poids ne monte pas',
-      text: `${sur}, à ${formatKcal(e.avgKcal)} kcal par jour en moyenne : c’est ${lose ? 'au-dessus' : 'en dessous'} de ton objectif de ${formatKcal(target)} kcal. Essaie d’abord de t’y tenir 2 à 3 semaines avant de le changer.`,
+      text: `${sur}, à ${formatKcal(e.avgKcal)} kcal par jour en moyenne : c’est ${
+        partial
+          ? `moins que ce que ton corps dépense au repos (${formatKcal(rest)} kcal), il manque donc des aliments dans ton journal. Note tout (huile, sauces, boissons, grignotage) avant de changer ton objectif.`
+          : `${lose ? 'au-dessus' : 'en dessous'} de ton objectif de ${formatKcal(target)} kcal. Essaie d’abord de t’y tenir 2 à 3 semaines avant de le changer.`
+      }`,
     };
   }
 
-  const measures = input.measures!;
   const raw = buildNutritionPlan(measures, { maintenanceKcal: e.maintenanceKcal }).targetKcal;
-  // Un pas à la fois, dans le bon sens seulement.
-  const step = lose ? Math.max(raw, target - R.maxStepKcal) : Math.min(raw, target + R.maxStepKcal);
+  // Un pas à la fois depuis ce qui est vraiment mangé, dans le bon sens seulement.
+  const step = lose
+    ? Math.max(raw, Math.min(target, e.avgKcal) - R.maxStepKcal)
+    : Math.min(raw, Math.max(target, e.avgKcal) + R.maxStepKcal);
   const next = roundTo50(step);
   const change = next - target;
   if (lose ? change > -R.minChangeKcal : change < R.minChangeKcal) return NONE;
@@ -163,7 +177,6 @@ export function stallAdvice(input: StallInput): StallAdvice {
     maintenanceKcal: e.maintenanceKcal,
     currentTargetKcal: Math.round(target),
     newTargetKcal: next,
-    title: lose ? 'Ton poids ne baisse pas' : 'Ton poids ne monte pas',
     text:
       `${sur}, à ${formatKcal(e.avgKcal)} kcal par jour en moyenne : ta maintenance réelle est d’environ ${formatKcal(e.maintenanceKcal)} kcal. Pour ${lose ? 'perdre' : 'prendre'} du poids, vise ${formatKcal(next)} kcal par jour (${change > 0 ? '+' : '−'}${formatKcal(shown)} kcal).` +
       (smallDeficit

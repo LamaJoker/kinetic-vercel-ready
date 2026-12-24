@@ -185,10 +185,12 @@ describe('jours « impossibles à noter »', () => {
     }
     const p = nutrition();
     await p.init();
-    // 7 jours à moitié notés : maintenance sous-estimée d'environ 450 kcal.
-    expect(p.stall?.kind).toBe('adjust');
-    const wrong = p.stall!.kind === 'adjust' ? p.stall!.maintenanceKcal : 0;
-    expect(wrong).toBeLessThan(before - 300);
+    // 7 jours à moitié notés : la moyenne passe sous la dépense au repos, on parle du journal
+    // sans proposer d'objectif.
+    expect(p.stall).toMatchObject({ kind: 'adherence' });
+    expect(p.stall!.kind === 'adherence' && p.stall!.avgKcal).toBeLessThan(before - 300);
+    expect(p.stallText()).toMatch(/il manque donc des aliments dans ton journal/);
+    expect(p.stallCanApply()).toBe(false);
 
     stored.set(
       STORAGE_KEYS.NUTRITION_UNLOGGABLE,
