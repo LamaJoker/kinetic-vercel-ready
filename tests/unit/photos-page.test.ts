@@ -4,7 +4,7 @@
  * pose et anciennes photos de Mensurations.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { STORAGE_KEYS, type StoragePort } from '@kinetic/core';
+import { STORAGE_KEYS, isDeviceLocalKey, type StoragePort } from '@kinetic/core';
 import type { PhotoEntry } from '../../apps/web/src/lib/photos';
 
 const data = new Map<string, unknown>();
@@ -548,5 +548,24 @@ describe('anciennes photos de Mensurations', () => {
     expect(data.has(STORAGE_KEYS.MEASUREMENT_PHOTO_DATA('m'))).toBe(false);
     expect(reloaded.photos.map((p) => p.id)).not.toContain('m');
     reloaded.destroy();
+  });
+});
+
+describe('phrase de confidentialité', () => {
+  it('ne promet « aucune envoyée » que si c’est vrai (anciennes photos de Mensurations)', async () => {
+    data.clear();
+    const page = photosPage();
+    await page.init();
+    expect(page.privacyNote).toContain('aucune n’est envoyée à un serveur');
+
+    // L'image d'une ancienne photo de Mensurations fait partie des données du compte.
+    expect(isDeviceLocalKey(STORAGE_KEYS.MEASUREMENT_PHOTO_DATA('m'))).toBe(false);
+    data.set(STORAGE_KEYS.MEASUREMENTS_PHOTOS, [{ id: 'm', date: '2025-05-20' }]);
+    data.set(STORAGE_KEYS.MEASUREMENT_PHOTO_DATA('m'), { base64: 'data:image/jpeg;base64,AA' });
+    const before = photosPage();
+    await before.init();
+    expect(before.photos).toHaveLength(1);
+    expect(before.privacyNote).not.toContain('aucune');
+    expect(before.privacyNote).toContain('Mensurations');
   });
 });
