@@ -131,6 +131,21 @@ describe('detectPRs', () => {
     expect(prs[1]!.weightKg).toBe(110);
   });
 
+  it('une montée en charge ne fait qu’un record : la meilleure série de la séance', () => {
+    const prs = detectPRs([
+      s('squat', ['jambes'], 5, 80, 0),
+      s('bench', ['pecs'], 5, 60, 0),
+      s('squat', ['jambes'], 5, 90, 0),
+      s('squat', ['jambes'], 5, 100, 0),
+      s('squat', ['jambes'], 5, 105, 4),
+    ]);
+    expect(prs.map((p) => [p.exerciseId, p.weightKg, p.sessionId])).toEqual([
+      ['squat', 100, 'sess-0'],
+      ['bench', 60, 'sess-0'],
+      ['squat', 105, 'sess-4'],
+    ]);
+  });
+
   it('chaque record porte la séance où il a été fait', () => {
     const prs = detectPRs([s('squat', ['jambes'], 5, 100, 0), s('squat', ['jambes'], 3, 110, 4)]);
     expect(prs.map((p) => p.sessionId)).toEqual(['sess-0', 'sess-4']);

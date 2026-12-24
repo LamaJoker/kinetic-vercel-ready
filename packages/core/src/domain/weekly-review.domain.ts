@@ -30,7 +30,10 @@ export interface WeeklyReview {
   trainingDays: number;
   /** Exercices distincts travaillés. */
   exercises: number;
-  /** Records personnels (e1RM) battus cette semaine. */
+  /**
+   * Records personnels (e1RM) battus cette semaine : le dernier de chaque exercice déjà fait
+   * avant elle. Une première fois n'est pas un record battu (même règle que le bilan du mois).
+   */
   prs: PersonalRecord[];
   prCount: number;
   /** Tonnage de la même période de la semaine précédente (0 si aucune donnée). */
@@ -80,7 +83,16 @@ export function buildWeeklyReview(
 
   const tonnageKg = Math.round(tonnage(weekSets));
 
-  const prs = detectPRs(sets).filter((pr) => toIsoWeek(pr.achievedAt) === thisWeek);
+  const known = new Set(
+    sets
+      .filter((s) => s.weightKg > 0 && s.reps > 0 && toIsoWeek(s.performedAt) < thisWeek)
+      .map((s) => s.exerciseId),
+  );
+  const beaten = new Map<string, PersonalRecord>();
+  for (const pr of detectPRs(sets))
+    if (known.has(pr.exerciseId) && toIsoWeek(pr.achievedAt) === thisWeek)
+      beaten.set(pr.exerciseId, pr);
+  const prs = [...beaten.values()];
 
   let tonnageDeltaPct: number | null = null;
   let trend: WeeklyReview['trend'];

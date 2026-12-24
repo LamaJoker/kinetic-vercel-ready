@@ -97,6 +97,34 @@ describe('buildWeeklyReview', () => {
     expect(r.prs[0]!.weightKg).toBe(110);
   });
 
+  it('une première fois n’est pas un record battu', () => {
+    const sets = [
+      aset({ exerciseId: 'bench', performedAt: '2026-06-15T10:00:00Z', reps: 8, weightKg: 25 }),
+      aset({ exerciseId: 'bench', performedAt: '2026-06-17T10:00:00Z', reps: 8, weightKg: 27.5 }),
+    ];
+    expect(buildWeeklyReview(sets, REF).prCount).toBe(0);
+    // La semaine suivante, le battre compte.
+    const next = aset({
+      exerciseId: 'bench',
+      performedAt: '2026-06-22T10:00:00Z',
+      reps: 8,
+      weightKg: 30,
+    });
+    expect(buildWeeklyReview([...sets, next], '2026-06-24T12:00:00.000Z').prCount).toBe(1);
+  });
+
+  it('un exercice battu plusieurs fois dans la semaine compte une fois, avec le meilleur', () => {
+    const sets = [
+      aset({ performedAt: '2026-06-10T10:00:00Z', weightKg: 100 }),
+      aset({ sessionId: 'a', performedAt: '2026-06-15T10:00:00Z', weightKg: 102.5 }),
+      aset({ sessionId: 'a', performedAt: '2026-06-15T10:05:00Z', weightKg: 105 }),
+      aset({ sessionId: 'b', performedAt: '2026-06-17T10:00:00Z', weightKg: 107.5 }),
+    ];
+    const r = buildWeeklyReview(sets, REF);
+    expect(r.prCount).toBe(1);
+    expect(r.prs[0]!.weightKg).toBe(107.5);
+  });
+
   describe('même période de la semaine précédente', () => {
     it("un mercredi, n'inclut pas la fin de la semaine précédente (pas de faux −84 %)", () => {
       const sets = [

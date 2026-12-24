@@ -159,26 +159,30 @@ export function muscleDistribution(sets: readonly AnalyticsSet[]): MuscleShare[]
 }
 
 /**
- * detectPRs — nouveaux records personnels par exercice (e1RM strictement croissant).
+ * detectPRs — nouveaux records personnels par exercice (e1RM strictement croissant), le
+ * meilleur de chaque séance : une montée en charge (80, 90, 100 kg) ne fait qu'un record.
  */
 export function detectPRs(sets: readonly AnalyticsSet[]): PersonalRecord[] {
   const ordered = [...sets].sort((a, b) => a.performedAt.localeCompare(b.performedAt));
   const best = new Map<string, number>();
+  /** Rang, dans `prs`, du dernier record de chaque exercice. */
+  const lastOf = new Map<string, number>();
   const prs: PersonalRecord[] = [];
   for (const s of ordered) {
     const est = e1rm(s.weightKg, s.reps);
-    const prev = best.get(s.exerciseId) ?? 0;
-    if (est > prev) {
-      best.set(s.exerciseId, est);
-      prs.push({
-        exerciseId: s.exerciseId,
-        e1rmKg: Math.round(est * 10) / 10,
-        weightKg: s.weightKg,
-        reps: s.reps,
-        achievedAt: s.performedAt,
-        sessionId: s.sessionId,
-      });
-    }
+    if (est <= (best.get(s.exerciseId) ?? 0)) continue;
+    best.set(s.exerciseId, est);
+    const pr: PersonalRecord = {
+      exerciseId: s.exerciseId,
+      e1rmKg: Math.round(est * 10) / 10,
+      weightKg: s.weightKg,
+      reps: s.reps,
+      achievedAt: s.performedAt,
+      sessionId: s.sessionId,
+    };
+    const last = lastOf.get(s.exerciseId);
+    if (last !== undefined && prs[last]!.sessionId === s.sessionId) prs[last] = pr;
+    else lastOf.set(s.exerciseId, prs.push(pr) - 1);
   }
   return prs;
 }
