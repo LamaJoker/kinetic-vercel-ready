@@ -258,7 +258,7 @@ Le pipeline GitHub Actions (`/.github/workflows/ci.yml`) exécute sur chaque pus
 4. **Tests unitaires** — Vitest avec coverage (scope : `packages/*` + `apps/web/src/*`)
 5. **Tests E2E** — Playwright sur Chrome mobile **et Safari/WebKit (iOS)**
 6. **Build prod** — Vite build complet
-7. **Lighthouse** _(PR uniquement)_ — Scores min : 85% perf, 90% a11y, 90% PWA
+7. **Lighthouse** _(PR et `main`)_ — Notes minimales : 85 en performance et référencement, 90 en accessibilité et bonnes pratiques (`.lighthouserc.json`)
 
 ---
 

@@ -47,6 +47,26 @@ describe('CI : portes de qualité', () => {
     }
   });
 
+  it('Lighthouse juge ses mesures : limites dans la configuration, job en échec sans jugement', () => {
+    const lhci = JSON.parse(readFileSync(resolve(ROOT, '.lighthouserc.json'), 'utf8')) as {
+      ci: { collect: { url: string[] }; assert: { assertions: Record<string, [string, object]> } };
+    };
+    const limits = lhci.ci.assert.assertions;
+    for (const c of ['performance', 'accessibility', 'best-practices', 'seo']) {
+      expect(limits[`categories:${c}`], c).toEqual(['error', { minScore: expect.any(Number) }]);
+    }
+    expect(Object.values(limits).every(([level]) => level === 'error')).toBe(true);
+    // Sans adresse, seules les cinq premières pages du dossier sont mesurées, toutes renvoyées à l'accueil.
+    expect(lhci.ci.collect.url).toEqual(['http://localhost/']);
+    const job = ci.slice(ci.indexOf('  lighthouse:'));
+    expect(job).toMatch(/configPath: \.lighthouserc\.json\n/);
+    // Le format `budgetPath` faisait planter le jugement sans faire échouer le job.
+    expect(job).not.toMatch(/budgetPath/);
+    expect(job.indexOf('run: test -f .lighthouseci/assertion-results.json')).toBeGreaterThan(
+      job.indexOf('treosh/lighthouse-ci-action'),
+    );
+  });
+
   it('les tests SQL (Postgres 16) tournent en CI', () => {
     expect(pkg.scripts['test:sql']).toBe('bash scripts/test-sql.sh');
     expect(ci).toMatch(/run: pnpm test:sql/);
