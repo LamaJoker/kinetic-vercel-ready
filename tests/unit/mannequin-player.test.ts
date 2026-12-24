@@ -52,13 +52,13 @@ class FakeCanvas extends EventTarget {
 
 let pending: FrameRequestCallback | null;
 let now: number;
-/** Avance de `n` images ; renvoie celles qui ont vraiment été demandées. */
-function frames(n: number): number {
+/** Avance de `n` images, toutes les `ms` ; renvoie celles qui ont vraiment été demandées. */
+function frames(n: number, ms = 16): number {
   let drawn = 0;
   for (; n > 0 && pending; n--) {
     const run = pending;
     pending = null;
-    run((now += 16));
+    run((now += ms));
     drawn++;
   }
   return drawn;
@@ -135,6 +135,24 @@ describe('lecteur 3D', () => {
     expect(canvas.copies).toBe(21);
     expect(last().palette.colors[0]).toEqual([1, 0, 0]);
     expect(last().palette.shadow).toBe(0.4);
+  });
+
+  it('téléphone lent : moins de points, pour toutes les fiches ; une pause ne compte pas', async () => {
+    const { figure, show, last } = await open();
+    for (let i = 0; i < 30; i++) {
+      figure.toggle();
+      now += 5000;
+      frames(3);
+    }
+    expect(last().px).toBe(200);
+    figure.playing = true;
+    frames(20, 60);
+    frames(5);
+    expect(last().px).toBe(200);
+    frames(25, 60);
+    expect(last().px).toBe(100);
+    show(new FakeCanvas(), 'bp');
+    expect(last().px).toBe(100);
   });
 
   it('pause : la pose se fige et plus rien n’est calculé ; reprise au même endroit', async () => {

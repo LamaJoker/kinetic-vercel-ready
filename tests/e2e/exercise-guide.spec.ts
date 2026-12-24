@@ -8,6 +8,7 @@
  */
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { clickDemoAndWaitForReload, isIgnorablePageError } from './support/demo';
+import { expectFigure, picture } from './support/figure';
 import { exerciseSearch, pickExercise } from './support/pick-exercise';
 
 const BASE = 'http://localhost:3000';
@@ -30,29 +31,6 @@ async function freeSession(page: Page): Promise<string[]> {
   await ready();
   await page.getByRole('button', { name: /^Séance libre Commencer/ }).click();
   return errors;
-}
-
-/** Image du mannequin : points peints, et une empreinte qui change dès qu'il bouge. */
-function picture(canvas: Locator): Promise<{ painted: number; print: number }> {
-  return canvas.evaluate((el) => {
-    const c = el as HTMLCanvasElement;
-    if (!c.width) return { painted: 0, print: 0 };
-    const { data } = c.getContext('2d')!.getImageData(0, 0, c.width, c.height);
-    let painted = 0;
-    let print = 0;
-    for (let i = 0; i < data.length; i += 4) {
-      if (data[i + 3]! < 200) continue;
-      painted++;
-      print = (print * 31 + data[i]! + data[i + 1]! + i) | 0;
-    }
-    return { painted, print };
-  });
-}
-
-/** Le mannequin est dessiné : une bonne part du cadre est peinte. */
-async function expectFigure(canvas: Locator): Promise<void> {
-  await expect(canvas).toBeVisible();
-  await expect.poll(async () => (await picture(canvas)).painted).toBeGreaterThan(3000);
 }
 
 async function openInSession(page: Page): Promise<Locator> {

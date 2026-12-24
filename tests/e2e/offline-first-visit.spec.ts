@@ -3,7 +3,9 @@
  * worker (public/sw.js) copie toute une version, ou garde la précédente entière.
  */
 import { expect, test, type Page } from '@playwright/test';
+import { expectFigure } from './support/figure';
 import { ownSite, type OwnSite } from './support/own-site';
+import { exerciseSearch } from './support/pick-exercise';
 
 let site: OwnSite;
 test.beforeEach(async () => {
@@ -66,7 +68,7 @@ const unreadableFiles = (page: Page) =>
     return files.filter((_, i) => !found[i]);
   });
 
-test('une visite, puis plus de réseau : pages jamais ouvertes et base d’aliments', async ({
+test('une visite, puis plus de réseau : pages jamais ouvertes, aliments, exercice en 3D', async ({
   page,
 }) => {
   await firstVisit(page);
@@ -82,6 +84,12 @@ test('une visite, puis plus de réseau : pages jamais ouvertes et base d’alime
   await sheet.getByRole('button', { name: 'Chercher', exact: true }).click();
   await sheet.getByRole('textbox', { name: 'Rechercher un aliment' }).fill('chocolatine');
   await expect(sheet.getByRole('button', { name: /^Pain au chocolat/ })).toBeVisible();
+  // Fiche d'un exercice jamais ouverte : le mannequin et ses mouvements sont déjà là.
+  await page.goto(`${site.url}/seances`);
+  await page.getByRole('button', { name: /^Séance libre Commencer/ }).click();
+  await exerciseSearch(page).fill('squat barre');
+  await page.getByRole('button', { name: 'Voir le geste : Squat barre' }).click();
+  await expectFigure(page.locator('.k-ill canvas').filter({ visible: true }));
 });
 
 test('connecté sans Internet : l’app s’ouvre quand même, en quelques secondes', async ({

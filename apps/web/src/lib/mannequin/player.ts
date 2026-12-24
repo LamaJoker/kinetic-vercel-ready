@@ -20,6 +20,9 @@ interface Library {
 
 let library: Promise<Library> | null = null;
 let stage: Stage | null = null;
+/** Finesse de l'image (points par pixel) ; téléphone lent : moins de points, mais fluide. */
+let sharpness = 2;
+let slowFrames = 0;
 
 async function file(url: string): Promise<Response> {
   const res = await fetch(url);
@@ -154,6 +157,8 @@ export class Figure {
     // Retour d'arrière-plan : le mouvement reprend où il en était, sans saut.
     const dt = Math.min(now - this.last, 100) / 1000;
     this.last = now;
+    slowFrames = dt > 0.04 ? slowFrames + 1 : 0;
+    if (slowFrames > 20) sharpness = 1;
     if (this.playing) this.time += dt;
     const left = this.aim - this.yaw;
     this.yaw =
@@ -173,7 +178,7 @@ export class Figure {
 
   private paint(): void {
     const { canvas } = this;
-    const px = Math.round(canvas.clientWidth * Math.min(devicePixelRatio, 2));
+    const px = Math.round(canvas.clientWidth * Math.min(devicePixelRatio, sharpness));
     if (!px) return;
     if (canvas.width !== px) canvas.width = canvas.height = px;
     if (this.frames++ % 60 === 0) this.palette = readPalette(canvas);
