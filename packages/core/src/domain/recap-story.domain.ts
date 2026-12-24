@@ -79,7 +79,7 @@ function months(r: RecapSummary): Part | null {
     emoji: '🔥',
     kicker: 'Ton mois le plus fort',
     title: cap(name),
-    text: `${max} séances en un mois.`,
+    text: `${max} séance${s(max)} en un mois.`,
     bars: r.months.map((n, i) => ({
       key: String(i),
       label: 'JFMAMJJASOND'[i]!,

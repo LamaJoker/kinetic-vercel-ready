@@ -103,6 +103,10 @@ describe('recapStory', () => {
     expect(month.at(-1)!.text).toBe('Ton mois, à bout de bras.');
     expect(story.at(-1)!.text).toBe('Ton année, à bout de bras.');
   });
+  it('mois le plus fort avec une seule séance : « 1 séance »', () => {
+    const one = recapStory(recap(sessions.slice(0, 2)), nameOf);
+    expect(one.find((x) => x.key === 'mois')!.text).toBe('1 séance en un mois.');
+  });
   it('profil d’après l’heure habituelle', () => {
     expect([6, 10, 13, 15, 18, 22, 2].map((h) => hourProfile(h).title)).toEqual([
       'Lève-tôt',
