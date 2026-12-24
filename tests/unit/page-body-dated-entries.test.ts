@@ -358,13 +358,11 @@ describe('objectif de poids retiré', () => {
     expect(storage.remove).not.toHaveBeenCalled();
   });
 
-  it('frappe illisible (« 7, » : champ lu vide) : l’objectif enregistré reste', async () => {
+  it('frappe illisible (« - » : rien n’arrive au champ) : l’objectif enregistré reste', async () => {
     stored.set(GOAL, 70);
     const s = bodyweight();
     await s.init();
-    s.goalWeight = null;
-    s.onGoalInput();
-    await s.onGoalChange({ target: { validity: { badInput: true } } } as unknown as Event);
+    await s.onGoalChange(); // sortie du champ, voir lib/number-typing.ts
     expect(stored.get(GOAL)).toBe(70);
   });
 });

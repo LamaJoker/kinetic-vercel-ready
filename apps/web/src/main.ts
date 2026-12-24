@@ -89,6 +89,7 @@ import { registerLazyDirectives } from './lib/lazy-directives';
 import { registerChipScrollDirective } from './lib/chip-scroll';
 import { plural } from './lib/plural';
 import { num } from './lib/num';
+import { keepNumberTyping } from './lib/number-typing';
 
 import { activeSessionBanner } from './components/active-session-banner';
 import { initPwaInstallPrompt, pwaInstallPrompt } from './lib/pwa-install';
@@ -368,6 +369,7 @@ window.Alpine = Alpine;
 // ─── Démarrage ───────────────────────────────────────────────
 // Page d'arrivée (gabarit + composant) demandée tout de suite, en parallèle du démarrage.
 preloadRoute(window.location.pathname);
+keepNumberTyping();
 Alpine.start();
 initAnalytics();
 
