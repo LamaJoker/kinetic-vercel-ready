@@ -470,10 +470,19 @@ export function niceTarget(x: number, step: number, min: number): number {
   return Math.max(min, Math.round(x / step) * step);
 }
 
-function weeksIn(period: ChallengePeriod, key: string): number {
+/**
+ * Semaines utiles de la période. Arrivé en cours de mois (toute première séance, ou pas encore
+ * de séance) : le mois se compte à partir de là, sinon sa cible serait hors de portée.
+ */
+function weeksIn(period: ChallengePeriod, key: string, ctx: ChallengeContext): number {
   if (period === 'week') return 1;
   const { start, end } = periodRange(period, key);
-  return (dayDiff(start, end) + 1) / 7;
+  let first = dayOf(ctx.now);
+  for (const x of ctx.data.sessions) {
+    const day = isoDayOf(x.startedAt);
+    if (day && day < first) first = day;
+  }
+  return (dayDiff(first > start ? first : start, end) + 1) / 7;
 }
 
 /** Un peu plus que d'habitude (+10 %), sans être hors de portée. */
@@ -490,10 +499,9 @@ interface Candidate {
 function candidates(
   b: ChallengeBaseline,
   period: ChallengePeriod,
-  key: string,
+  w: number,
   waterGoalMl: number,
 ): Candidate[] {
-  const w = weeksIn(period, key);
   const out: Candidate[] = [];
   const beginner = b.activeWeeks < 2;
   const perWeek = beginner ? 2 : Math.max(2, b.sessionsPerWeek);
@@ -503,7 +511,10 @@ function candidates(
     target:
       period === 'week'
         ? Math.min(7, Math.round(perWeek) + (beginner ? 0 : 1))
-        : Math.min(28, Math.max(4, Math.round(perWeek * w * STRETCH))),
+        : Math.min(
+            28,
+            Math.max(Math.min(4, Math.ceil(perWeek * w)), Math.round(perWeek * w * STRETCH)),
+          ),
   });
   if (b.tonnagePerWeek > 0) {
     out.push({
@@ -581,7 +592,7 @@ export function autoChallenges(ctx: ChallengeContext): ChallengeDef[] {
   for (const period of ['week', 'month'] as const) {
     const key = periodKeyOf(period, ctx.now);
     const b = challengeBaseline(ctx.data, periodRange(period, key).start);
-    const list = candidates(b, period, key, water);
+    const list = candidates(b, period, weeksIn(period, key, ctx), water);
     const pick = (m: ChallengeMetric): Candidate | undefined => list.find((c) => c.metric === m);
     const chosen =
       period === 'week'
@@ -618,7 +629,7 @@ export function suggestedChallenges(
   for (const period of ['week', 'month'] as const) {
     const key = periodKeyOf(period, ctx.now);
     const b = challengeBaseline(ctx.data, periodRange(period, key).start);
-    for (const c of candidates(b, period, key, water))
+    for (const c of candidates(b, period, weeksIn(period, key, ctx), water))
       all.push(toDef(c, key, 'suggested', ctx.nameOf));
   }
   all.sort((a, b) => order.indexOf(a.metric) - order.indexOf(b.metric));

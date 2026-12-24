@@ -235,6 +235,21 @@ describe('niveau, défis automatiques et proposés', () => {
     ]);
   });
 
+  it('arrivé en fin de mois : cible du mois à portée, stable après la première séance', () => {
+    const month = (sessions: ChallengeSession[], day: string) =>
+      autoChallenges({ ...ctx, data: { sessions }, now: at(day) })
+        .filter((d) => d.period === 'month')
+        .map((d) => `${d.metric}:${d.target}`);
+    const first = [session('2026-12-28', [{ exerciseId: 'bp', sets: [set(8, 20)] }])];
+    // 4 jours restants : plus « 10 séances ce mois-ci ».
+    expect(month([], '2026-12-28')).toEqual(['sessions:2', 'sets:10']);
+    expect(month(first, '2026-12-28')).toEqual(['sessions:2', 'sets:10']);
+    expect(month(first, '2026-12-31')).toEqual(['sessions:2', 'sets:10']);
+    expect(month([], '2026-12-31')).toEqual(['sessions:1', 'sets:10']);
+    // Le mois suivant se compte en entier.
+    expect(month(first, '2027-01-15')[0]).toBe('sessions:10');
+  });
+
   it('proposés : sans doublon avec les défis en place, une métrique chacun', () => {
     const auto = autoChallenges(ctx);
     const sugg = suggestedChallenges(ctx, auto);
