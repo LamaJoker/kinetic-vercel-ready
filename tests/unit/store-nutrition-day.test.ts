@@ -20,7 +20,12 @@ vi.mock('../../apps/web/src/lib/openfoodfacts.js', () => ({
   fetchFoodByBarcode: vi.fn(),
 }));
 
-import { STORAGE_KEYS } from '@kinetic/core';
+import {
+  STORAGE_KEYS,
+  domainMergeRegistry,
+  mealSections,
+  resolveSyncConflict,
+} from '@kinetic/core';
 import { nutritionStore, type LoggedMeal } from '../../apps/web/src/stores/nutrition.js';
 
 const TODAY = '2026-12-02';
@@ -134,6 +139,37 @@ describe('écritures sur le jour choisi', () => {
 
     await s.removeMealItem('Collation', 0, YESTERDAY);
     expect(stored.get(LOG(YESTERDAY))).toEqual([]);
+  });
+
+  it('« Midi » noté sur deux appareils : après la synchro, un ajout et un retrait ne touchent qu’un aliment', async () => {
+    // Chaque appareil a créé son « Midi » : la fusion garde les deux repas (union par id).
+    const merged = resolveSyncConflict(domainMergeRegistry, {
+      key: LOG(TODAY),
+      local: { deleted: false, value: [{ ...meal('Midi', rice, 200), id: 'telephone' }] },
+      server: { deleted: false, value: [{ ...meal('Midi', egg, 100), id: 'ordinateur' }] },
+      serverVersion: '2026-12-02T09:00:00.000000Z',
+      pending: { op: 'set', seed: false, origin: 'app' },
+      now: '2026-12-02T09:00:01.000Z',
+      ancestor: { deleted: true },
+    }).result;
+    stored.set(LOG(TODAY), merged.deleted ? [] : merged.value);
+    const s = nutritionStore();
+    await s.init();
+    // Lignes de l'écran : un seul titre « Midi », aliments numérotés à la suite.
+    const lines = (): string[] =>
+      mealSections(s.dayLog, ['Midi'], 0)[0]!.items.map(
+        (i) => `${i.idx} ${i.food.name} ${i.grams}`,
+      );
+    expect(lines()).toEqual(['0 Œuf 100', '1 Riz 200']);
+
+    await s.addMealItem('Midi', rice, 50);
+    expect(lines()).toEqual(['0 Œuf 100', '1 Riz 50', '2 Riz 200']);
+    expect(s.consumed.kcal).toBe(150 + 65 + 260);
+
+    await s.removeMealItem('Midi', 2);
+    expect(lines()).toEqual(['0 Œuf 100', '1 Riz 50']);
+    await s.removeMealItem('Midi', 0);
+    expect(lines()).toEqual(['0 Riz 50']);
   });
 
   it('jour à venir (repas prévus) : enregistré sous sa date', async () => {
