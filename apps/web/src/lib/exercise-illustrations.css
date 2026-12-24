@@ -1,7 +1,8 @@
 /*
  * Schémas d'exercices (public/exercises/*.svg, insérés par x-svg) : couleurs
  * du thème. Les traits (path) prennent `stroke`, les formes pleines `fill`.
- * Chargé avec la page Séances, pas au démarrage.
+ * Les fichiers n'ont pas de couleur : une classe sans règle ici serait invisible
+ * (tests/unit/app-weight.test.ts). Chargé avec la page Séances, pas au démarrage.
  */
 .k-ill {
   --k-ill-body: 154 163 189;
@@ -43,6 +44,9 @@
 }
 .k-ill .m {
   fill: rgb(var(--kinetic-neon));
+}
+.k-ill path.m {
+  stroke: rgb(var(--kinetic-neon));
 }
 .k-ill path.s {
   opacity: 0.6;

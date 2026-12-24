@@ -276,8 +276,8 @@ test.describe('Récup › Mobilité', () => {
     await expect(ill).toBeVisible();
     await expect(ill).toHaveAttribute('aria-hidden', 'true');
     await expect(ill.locator('svg title')).toHaveText('Dos rond, dos creux');
-    await expect(fiche.locator('svg[role="img"] g.k-fa')).toHaveCount(1);
-    await expect(fiche.locator('svg[role="img"] g.k-fb')).toHaveCount(1);
+    await expect(ill.locator('svg > g.k-fa')).toHaveCount(1);
+    await expect(ill.locator('svg > g.k-fb')).toHaveCount(1);
     // Fondu alterné entre les deux poses.
     expect(
       await page.evaluate(

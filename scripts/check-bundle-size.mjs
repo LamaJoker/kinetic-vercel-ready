@@ -389,15 +389,28 @@ function fmt(bytes) {
   return `${(bytes / 1024 / 1024).toFixed(2)} MiB`;
 }
 
+/**
+ * Octets restants avant une limite. « Serré » sous 1 % : il faut alléger AVANT le prochain
+ * ajout (la 10.7.2 a été publiée à 5 Ko de la limite totale, sans que rien ne prévienne).
+ *
+ * @param {number} actual
+ * @param {number} budget
+ */
+export function margin(actual, budget) {
+  const left = budget - actual;
+  return { left, tight: left >= 0 && left < budget / 100 };
+}
+
 function check(label, actual, budget) {
   const pct = ((actual / budget) * 100).toFixed(0);
-  const within = actual <= budget;
-  const color = within ? PALETTE.ok : PALETTE.err;
-  const icon = within ? '✓' : '✗';
+  const { left, tight } = margin(actual, budget);
+  const [color, icon] =
+    left < 0 ? [PALETTE.err, '✗'] : tight ? [PALETTE.warn, '!'] : [PALETTE.ok, '✓'];
+  const rest = `${Math.abs(left).toLocaleString('fr-FR')} octets ${left < 0 ? 'de trop' : 'libres'}`;
   console.log(
-    `${color}${icon}${PALETTE.reset} ${label}: ${fmt(actual)} / ${fmt(budget)} (${pct}%)`,
+    `${color}${icon}${PALETTE.reset} ${label}: ${fmt(actual)} / ${fmt(budget)} (${pct}%, ${rest}${tight ? ' : à alléger avant tout ajout' : ''})`,
   );
-  return within;
+  return left >= 0;
 }
 
 /**

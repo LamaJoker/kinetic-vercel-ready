@@ -7,7 +7,6 @@
  * mains sur le matériel, pieds fixes), les tests ne jugent pas le dessin.
  */
 import {
-  COLORS,
   FLOOR,
   L,
   add,
@@ -123,9 +122,9 @@ const barFront = (y, h = 34) =>
 const highBar = (y, x1 = 40, x2 = 128) =>
   `${line([x1, y], [x2, y], 4, 'g')}${line([x1 + 4, y], [x1 + 4, y - 16], 4, 'g')}${line([x2 - 4, y], [x2 - 4, y - 16], 4, 'g')}`;
 const ring = (h) =>
-  `${line([h[0], 4], [h[0], h[1] - 6], 1.6, 'g')}<circle class="gr" cx="${r2(h[0])}" cy="${r2(h[1])}" r="5.5" fill="none" stroke="${COLORS.g}" stroke-width="2.4"/>`;
+  `${line([h[0], 4], [h[0], h[1] - 6], 1.6, 'g')}<circle class="gr" cx="${r2(h[0])}" cy="${r2(h[1])}" r="5.5" stroke-width="2.4"/>`;
 /** Courbe (corde) : trait fin sans remplissage. */
-const rope = (d) => `<path class="g" d="${d}" stroke="${COLORS.g}" stroke-width="2.4"/>`;
+const rope = (d) => `<path class="g" d="${d}" stroke-width="2.4"/>`;
 
 // ─── Squats et jambes ───────────────────────────────────────────────────────
 const SQ = { hip: [62, 100], torso: 150, head: 166, ua: -70, fa: 40, th: 78, sh: -20 };
@@ -994,7 +993,7 @@ EX['side-plank'] = () => {
       line(add(P, to, 55), add(add(P, to, 55), 180, 8), 6, 'b'),
       poly([add(S, 200, 4), add(S, 200, 24), add(S, 184, 42)], 7, 'b'),
       circle(add(S, to + 180, 15), 8, 'b'),
-      `<ellipse class="m" cx="${r2(add(P, to, -13)[0])}" cy="${r2(add(P, to, -13)[1] + 2)}" rx="12" ry="5.4" transform="rotate(-18 ${r2(add(P, to, -13)[0])} ${r2(add(P, to, -13)[1] + 2)})" fill="${COLORS.m}"/>`,
+      `<ellipse class="m" cx="${r2(add(P, to, -13)[0])}" cy="${r2(add(P, to, -13)[1] + 2)}" rx="12" ry="5.4" transform="rotate(-18 ${r2(add(P, to, -13)[0])} ${r2(add(P, to, -13)[1] + 2)})"/>`,
     ].join(''),
   );
 };
@@ -1130,7 +1129,7 @@ front(
 const pallof = (hand, elbow) =>
   [
     line([64, 104], [96, 104], 19, 'b'),
-    `<ellipse class="m" cx="80" cy="110" rx="13" ry="4.6" fill="${COLORS.m}"/>`,
+    `<ellipse class="m" cx="80" cy="110" rx="13" ry="4.6"/>`,
     poly([[64, 102], [80 - elbow[0], elbow[1]], hand], 8.4, 'b'),
     poly([[96, 102], [80 + elbow[0], elbow[1]], hand], 8.4, 'b'),
     circle([80, 101], 9, 'b'),
@@ -1397,7 +1396,7 @@ const cycle = (deg, o) => ({
   ...o,
 });
 const wheel = (c, r) =>
-  `<circle class="gr" cx="${c[0]}" cy="${c[1]}" r="${r}" fill="none" stroke="${COLORS.g}" stroke-width="4"/>${circle(c, 3.5, 'g')}`;
+  `<circle class="gr" cx="${c[0]}" cy="${c[1]}" r="${r}" stroke-width="4"/>${circle(c, 3.5, 'g')}`;
 const frameBike = `${line([56, 90], [66, 128], 5, 'g')}${rect(44, 87, 24, 6, 3, 'g')}${line([66, 128], [122, 122], 5, 'g')}${line([30, 144], [140, 144], 5, 'g')}${line([66, 128], [66, 144], 5, 'g')}`;
 const crank = (deg) =>
   `${line(add(CRANK, deg, 10), add(CRANK, deg + 180, 10), 3.4, 'g')}${circle(CRANK, 4, 'g')}`;

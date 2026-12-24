@@ -1181,8 +1181,9 @@ describe('noms usuels et schémas des mouvements (lot 4)', () => {
     const text = readFileSync(join(DIR, f), 'utf8');
     const id = f.replace(/^mob-|\.svg$/g, '');
     const d = MOBILITY_DRILLS.find((x) => x.illustration === `mob-${id}`)!;
-    expect(text).toMatch(/^<svg [^>]*viewBox="0 0 160 160" role="img" aria-label="[^"]+"/);
-    expect(text).toContain(`aria-label="${d.name}"`);
+    expect(text).toMatch(/^<svg [^>]*viewBox="0 0 160 160"/);
+    // <title> : nom accessible d'un SVG (l'écrire aussi en aria-label le doublait).
+    expect(text).toContain(`<title>${d.name}</title>`);
     expect(text).toContain('<g class="k-fb">');
     // Une seule pose seulement quand le départ se lit mal de profil.
     if (!['ch-suspension', 'st-figure4'].includes(id)) expect(text).toContain('<g class="k-fa">');

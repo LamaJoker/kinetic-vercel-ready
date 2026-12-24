@@ -150,7 +150,8 @@ function generateIcon(size) {
 
 // ─── Main ─────────────────────────────────────────────────────────────────────
 
-const SIZES = [72, 96, 128, 144, 152, 192, 384, 512];
+// 96 : rappels et raccourcis ; 192 et 512 : installation (Chrome réduit celle qu'il lui faut).
+const SIZES = [96, 192, 512];
 
 mkdirSync(OUT, { recursive: true });
 console.log('🎨 Generating PWA icons (pure Node.js, no deps)...\n');

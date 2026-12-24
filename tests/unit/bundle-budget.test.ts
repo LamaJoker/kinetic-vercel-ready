@@ -6,6 +6,7 @@ import {
   initialJsFiles,
   BUDGETS,
   largestJs,
+  margin,
   isContentChunk,
   serverSettingsShare,
   unexpectedInitial,
@@ -37,6 +38,14 @@ describe('check-bundle-size : JS du chargement initial', () => {
     // 10.7.2 : 86 octets de marge ici, 592 de trop sur GitHub.
     expect(serverSettingsShare("connect-src 'self' https://api.github.com")).toBeGreaterThan(678);
     expect(serverSettingsShare("connect-src 'self' https://abcd1234.supabase.co")).toBe(0);
+  });
+
+  it('prévient avant la limite, pas une fois dépassée', () => {
+    const max = 3 * 1024 * 1024;
+    expect(margin(max - 206_100, max)).toEqual({ left: 206_100, tight: false });
+    expect(margin(max - 5_013, max)).toEqual({ left: 5_013, tight: true }); // 10.7.2
+    expect(margin(max, max)).toEqual({ left: 0, tight: true });
+    expect(margin(max + 592, max)).toEqual({ left: -592, tight: false });
   });
 
   it('signale un lot à la demande parti au démarrage', () => {

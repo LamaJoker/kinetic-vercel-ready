@@ -11,14 +11,13 @@ export const W = { torso: 15.5, ua: 8.4, fa: 7, th: 10.5, sh: 8, foot: 6 };
 export const HEAD_R = 8;
 export const FLOOR = 146;
 
-export const COLORS = {
-  b: '#9AA3BD',
-  f: '#9AA3BD',
-  g: '#69728C',
-  p: '#4E5670',
-  m: '#FF7A66',
-  s: '#69728C',
-};
+/*
+ * Pas de couleur dans les fichiers : la feuille de style (apps/web/src/lib/
+ * exercise-illustrations.css) les donne toutes d'après la classe, en clair comme en sombre.
+ * Les écrire aussi sur chaque trait ajoutait 95 Ko à l'app sans jamais servir. Une exception,
+ * le trait « muscle » : les versions déjà installées ne colorent que les formes pleines.
+ */
+const strokeOf = (cls) => (cls === 'm' ? ' stroke="#FF7A66"' : '');
 
 export const r2 = (n) => Math.round(n * 10) / 10;
 export const rad = (deg) => (deg * Math.PI) / 180;
@@ -95,13 +94,13 @@ export function rawJoints(pose) {
 /** Vrai pour tous les traits : écrit une fois sur la racine, hérité (fichiers plus légers). */
 const TRAITS = 'fill="none" stroke-linecap="round" stroke-linejoin="round"';
 export const line = (a, b, w, cls) =>
-  `<path class="${cls}" d="M${r2(a[0])} ${r2(a[1])}L${r2(b[0])} ${r2(b[1])}" stroke="${COLORS[cls]}" stroke-width="${w}"/>`;
+  `<path class="${cls}" d="M${r2(a[0])} ${r2(a[1])}L${r2(b[0])} ${r2(b[1])}"${strokeOf(cls)} stroke-width="${w}"/>`;
 export const poly = (pts, w, cls) =>
-  `<path class="${cls}" d="M${pts.map((p) => `${r2(p[0])} ${r2(p[1])}`).join('L')}" stroke="${COLORS[cls]}" stroke-width="${w}"/>`;
+  `<path class="${cls}" d="M${pts.map((p) => `${r2(p[0])} ${r2(p[1])}`).join('L')}"${strokeOf(cls)} stroke-width="${w}"/>`;
 export const circle = (c, r, cls) =>
-  `<circle class="${cls}" cx="${r2(c[0])}" cy="${r2(c[1])}" r="${r}" fill="${COLORS[cls]}"/>`;
+  `<circle class="${cls}" cx="${r2(c[0])}" cy="${r2(c[1])}" r="${r}"/>`;
 export const rect = (x, y, w, h, rx, cls) =>
-  `<rect class="${cls}" x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="${rx}" fill="${COLORS[cls]}"/>`;
+  `<rect class="${cls}" x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="${rx}"/>`;
 
 /** « Ventre » du muscle : ellipse d'accent sur le segment a→b, décalée d'un côté. */
 export function belly(a, b, width, side = 0, t = 0.5, scale = 1) {
@@ -116,7 +115,7 @@ export function belly(a, b, width, side = 0, t = 0.5, scale = 1) {
   const ang = (Math.atan2(dy, dx) * 180) / Math.PI;
   const rx = len * 0.34 * scale;
   const ry = width * 0.36 * scale;
-  return `<ellipse class="m" cx="${r2(cx)}" cy="${r2(cy)}" rx="${r2(rx)}" ry="${r2(ry)}" transform="rotate(${r2(ang)} ${r2(cx)} ${r2(cy)})" fill="${COLORS.m}"/>`;
+  return `<ellipse class="m" cx="${r2(cx)}" cy="${r2(cy)}" rx="${r2(rx)}" ry="${r2(ry)}" transform="rotate(${r2(ang)} ${r2(cx)} ${r2(cy)})"/>`;
 }
 
 /** Corps complet + muscles. `hi` : liste de [segment, côté, t?, échelle?]. */
@@ -136,7 +135,7 @@ export function figure(pose, hi = [], opts = {}) {
   const mid = [(j.P[0] + j.S[0]) / 2 + tn[0] * bend * 2, (j.P[1] + j.S[1]) / 2 + tn[1] * bend * 2];
   const body = [
     bend
-      ? `<path class="b" d="M${r2(j.P[0])} ${r2(j.P[1])}Q${r2(mid[0])} ${r2(mid[1])} ${r2(j.S[0])} ${r2(j.S[1])}" stroke="${COLORS.b}" stroke-width="${W.torso}"/>`
+      ? `<path class="b" d="M${r2(j.P[0])} ${r2(j.P[1])}Q${r2(mid[0])} ${r2(mid[1])} ${r2(j.S[0])} ${r2(j.S[1])}" stroke-width="${W.torso}"/>`
       : line(j.P, j.S, W.torso, 'b'),
     line(j.P, j.leg.K, W.th, 'b'),
     line(j.leg.K, j.leg.A, W.sh, 'b'),
@@ -179,7 +178,7 @@ export function figure(pose, hi = [], opts = {}) {
 // ─── Matériel ───────────────────────────────────────────────────────────────
 /** Barre vue de profil (disque de face) centrée en c. */
 export const plateSide = (c, r = 15) =>
-  `${circle(c, r, 'p')}<circle class="gr" cx="${r2(c[0])}" cy="${r2(c[1])}" r="${r - 3}" fill="none" stroke="${COLORS.g}" stroke-width="2"/>${circle(c, 3, 'g')}`;
+  `${circle(c, r, 'p')}<circle class="gr" cx="${r2(c[0])}" cy="${r2(c[1])}" r="${r - 3}" stroke-width="2"/>${circle(c, 3, 'g')}`;
 /** Haltère vu de profil, centré sur la main. */
 export const dumbbell = (c, ang = 0) => {
   const [dx, dy] = dir(ang + 90);
@@ -196,7 +195,7 @@ export const bench = (x1, x2, y) =>
 
 // ─── Assemblage ─────────────────────────────────────────────────────────────
 export function svg(title, parts) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="${title}" ${TRAITS}><title>${title}</title>${parts.join('')}</svg>\n`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" ${TRAITS}><title>${title}</title>${parts.join('')}</svg>\n`;
 }
 
 // ─── Mobilité : schémas à deux poses ────────────────────────────────────────

@@ -541,7 +541,7 @@ export function defineMore(S) {
     walk({ ua: 22, fa: 46, ua2: -20, fa2: 6 }, true),
     RUNM,
   );
-  const wave = `<path class="g" d="M10 92Q22 86 34 92T58 92T82 92T106 92T130 92T154 92" stroke="#69728C" stroke-width="2.4"/>`;
+  const wave = `<path class="g" d="M10 92Q22 86 34 92T58 92T82 92T106 92T130 92T154 92" stroke-width="2.4"/>`;
   const SWIM = { hip: [72, 92], torso: 92, head: 94, ground: false };
   S.EX.swim = () =>
     sceneFrames(

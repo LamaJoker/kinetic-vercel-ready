@@ -8,10 +8,10 @@
  * de profil (ou de face pour les élévations latérales), matériel en gris plus
  * sombre, muscle principal en accent (« ventre » du muscle sur le segment).
  * Les couleurs sont portées par des classes (b : corps, f : membres éloignés,
- * g : matériel, gr : cerclage des disques, p : disques, m : muscle, s : sol) ; les attributs de couleur
- * ne servent que si le SVG est ouvert seul. Dans l'app, le SVG est inséré
- * dans la page (x-svg) et apps/web/src/lib/exercise-illustrations.css (.k-ill)
- * applique la palette du thème.
+ * g : matériel, gr : cerclage des disques, p : disques, m : muscle, s : sol) : dans
+ * l'app, le SVG est inséré dans la page (x-svg) et
+ * apps/web/src/lib/exercise-illustrations.css (.k-ill) applique la palette du thème.
+ * Ouvert seul, un fichier n'a donc pas de couleur.
  *
  * Les poses sont décrites par des angles absolus (degrés) : 0 = vers le bas,
  * 90 = vers l'avant (+x), 180 = vers le haut, -90 = vers l'arrière.
