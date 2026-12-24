@@ -15,6 +15,7 @@ import { notify } from '../notify';
 import { plain } from '../plain';
 
 export const ACTIVE_SESSION_KEY = STORAGE_KEYS.TRAINING_ACTIVE_SESSION;
+const SAVED_PREFIX = STORAGE_KEYS.TRAINING_SESSION_PREFIX;
 const SNAPSHOT_VERSION = 1;
 
 const HOUR_MS = 3_600_000;
@@ -183,11 +184,18 @@ export function formatActiveAge(startedAt: string, nowMs: number): string {
   return `${Math.floor(hours / 24)} jours`;
 }
 
+/**
+ * Séance à reprendre. Déjà dans l'historique (app fermée juste après « Sauver », avant
+ * l'effacement) : elle n'est plus en cours, la reprendre l'enregistrerait deux fois.
+ */
 export async function loadActiveSession(
   storage: StoragePort,
 ): Promise<ActiveSessionSnapshot | null> {
   try {
-    return parseActiveSession(await storage.get<unknown>(ACTIVE_SESSION_KEY));
+    const snap = parseActiveSession(await storage.get<unknown>(ACTIVE_SESSION_KEY));
+    if (!snap || !(await storage.get<unknown>(SAVED_PREFIX + snap.session.id))) return snap;
+    await storage.remove(ACTIVE_SESSION_KEY);
+    return null;
   } catch {
     return null;
   }
