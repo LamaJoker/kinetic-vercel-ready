@@ -106,20 +106,20 @@ const pike = (hips) => {
 };
 
 /** Colonne à poulie sur sa gauche. */
-const sideTower = (y, x) => [
-  pad(METAL, FLOOR, [x, 108, 14], [3.4, 108, 3.4], 1),
-  pad(METAL, FLOOR, [x, 2, 14], [9, 2, 22], 1),
-  tube(PLATE, FLOOR, [x - 6, y, 12.6], [x - 6, y, 15.4], 5),
+const sideTower = (y, x, z = 14) => [
+  pad(METAL, FLOOR, [x, 108, z], [3.4, 108, 3.4], 1),
+  pad(METAL, FLOOR, [x, 2, z], [9, 2, 22], 1),
+  tube(PLATE, FLOOR, [x - 6, y, z - 1.4], [x - 6, y, z + 1.4], 5),
 ];
 export const CORE = {
   plank: {
-    k: hold({ ...board(33.5), a: [2, -4, 90, -16, ...THUMBS_UP] }),
+    k: hold({ ...board(34.6), a: [2, -4, 90, -16, ...THUMBS_UP] }),
     ...FLOORED,
     ...STILL,
   },
   sideplan: {
     k: hold({
-      p: [0, 35.6, 0],
+      p: [0, 36.6, 0],
       r: [0, 0, -74],
       c: [0, -74, 0],
       h: [0, 0],
@@ -328,7 +328,7 @@ export const CORE = {
       const key = { ...sit({}, { top: 46, back: 6, foot: 38 }), c: [c, 0, 0], h: [h, 0] };
       return {
         ...key,
-        a: [...headPoint(key, [16, -1, 8]).map((v) => +v.toFixed(2)), 60, 30, 180, 0],
+        a: [...headPoint(key, [19, 0, 11]).map((v) => +v.toFixed(2)), 60, 30, 180, 0],
       };
     }),
     g: [
@@ -512,11 +512,11 @@ export const CORE = {
       [4, 126, 58],
     ].map(([x, y, z]) => ({
       ...onLegs({ ...stand(), p: [0, 90, 0], l: feet(16, 0, 10) }, 2.4),
-      a: [x, y, z, 10, 56, ...THUMBS_UP],
+      a: [x, y, z, 0, 40, ...THUMBS_UP],
     })),
     g: [
-      ...sideTower(124, 96),
-      rod(METAL, FLOOR, [90, 124, 14], HANDS, [0, 0, 0]),
+      ...sideTower(124, 96, 26),
+      rod(METAL, FLOOR, [90, 124, 26], HANDS, [0, 0, 2]),
       tube(METAL, HANDS, [0, -7, 0], [0, 7, 0], 1.7),
     ],
     v: 30,

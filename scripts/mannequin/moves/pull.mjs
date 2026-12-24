@@ -208,8 +208,8 @@ export const PULL = {
   pullup_neutral: {
     k: pullUp(21, { thumb: FACING, pole: [30, 26], back: 8 }),
     g: [
-      ...highBar(BAR, 62, -17),
-      tube(METAL, FLOOR, [-62, BAR, 17], [62, BAR, 17], 1.7),
+      ...highBar(BAR, 62, -22),
+      tube(METAL, FLOOR, [-62, BAR, 22], [62, BAR, 22], 1.7),
       ...neutralBars,
     ],
     ...HANGING,
@@ -255,7 +255,7 @@ export const PULL = {
   },
   lat: { k: pulldown(38), g: [...station, ...vCable, ...stick(48)], ...DOWN },
   lat_close: {
-    k: pulldown(6, FACING, { pole: [30, 30], z: 17, y: 16 }),
+    k: pulldown(6, FACING, { pole: [30, 30], z: 22, y: 16 }),
     g: [...station, ...vCable, ...vGrip(6)],
     ...DOWN,
   },
@@ -275,7 +275,7 @@ export const PULL = {
     ...DOWN,
   },
   lat_mach: {
-    k: pulldown(34, FACING, { end: 30, z: 10, y: 24, pole: [-20, 60] }),
+    k: pulldown(34, FACING, { end: 32, z: 13, y: 24, pole: [-20, 60] }),
     g: [
       ...station.slice(0, 6),
       pad(METAL, FLOOR, [0, 111, 62], [4, 111, 4], 1),
@@ -387,7 +387,7 @@ export const PULL = {
     ...BENT,
   },
   row_db: {
-    k: bentRow(50, 20, { thumb: AHEAD, end: [23, 0, 7], pole: [-70, 14] }),
+    k: bentRow(50, 25, { thumb: AHEAD, end: [26, 0, 7], pole: [-70, 16] }),
     g: dumbbells(),
     ...BENT,
   },
@@ -529,7 +529,7 @@ export const PULL = {
   band_pull: {
     k: [
       { ...stand({ a: [90, -5, 90, -7, ...THUMBS_UP] }) },
-      { ...stand({ a: [90, 82, 90, 78, ...THUMBS_UP] }), c: [-3, 0, 0] },
+      { ...stand({ a: [90, 76, 90, 72, ...THUMBS_UP] }), c: [-3, 0, 0] },
     ],
     g: [rod(PAD, LEFT, [0, 0, 0], RIGHT, [0, 0, 0], 1.3)],
     v: 128,

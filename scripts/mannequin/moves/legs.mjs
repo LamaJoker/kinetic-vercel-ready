@@ -39,12 +39,12 @@ import {
 
 const D = Math.PI / 180;
 /** Barre sur les trapèzes, dans le repère du buste, et mains qui la tiennent. */
-const REAR = [0, 25.5, -13.5];
-const onBack = [33, 23.8, -13.5, -60, 12, ...OVER];
+const REAR = [0, 29.5, -11.8];
+const onBack = [42, 29.5, -11.8, -20, 20, ...OVER];
 /** Barre posée sur l'avant des épaules, coudes hauts. */
-const FRONT = [0, 28, 10.5];
-const inRack = [23, 31, 5, 62, 8, ...OVER];
-const RACK = [1.5, 2, -88, 0];
+const FRONT = [0, 34.7, 7.3];
+const inRack = [23, 34.7, 7.3, 74, 19, ...OVER];
+const RACK = [-2, 2, -105, 0];
 const rearBar = barbell(CHEST, 22.5, REAR);
 
 /**
@@ -110,7 +110,7 @@ function pressFrame({ d = 45, back = -52, x = 13 } = {}) {
       tube(METAL, FLOOR, rail(14, s * 27, 18), rail(116, s * 27, 18), 2.2),
       tube(METAL, FLOOR, rail(114, s * 27, 18), [s * 27, 0, 116 * w + 24], 2.2),
       tube(METAL, FLOOR, rail(15, s * 27, 18), [s * 24, 3, -44], 2.2),
-      tube(METAL, FLOOR, [s * 31, 34, -7], [s * 31, 34, 15], 1.7),
+      tube(METAL, FLOOR, [s * 31, 34, -1], [s * 31, 34, 17], 1.7),
     ]),
   ];
 }
@@ -129,7 +129,7 @@ function hack(gap, { d = 33, out = 18 } = {}) {
   return {
     p: [0, 30 + gap * u, 34 + gap * w],
     ...lean(-d, -d + 10),
-    a: [21, 31, 15, -14, 34, ...AHEAD],
+    a: [23, 31, 19, -14, 18, ...AHEAD],
     l: [15, 12 + foot[1] * 0.9, 50, 100, out, 112, out],
   };
 }
@@ -137,8 +137,8 @@ function hack(gap, { d = 33, out = 18 } = {}) {
 /** Épaulières d'un hack squat et leurs poignées. */
 const yoke = [1, -1].flatMap((s) => [
   pad(PAD, CHEST, [s * 13.5, 36, 0], [5.5, 3, 11], 2.4),
-  tube(METAL, CHEST, [s * 14, 36, 10], [s * 21, 31, 10], 1.6),
-  tube(METAL, CHEST, [s * 21, 31, 8], [s * 21, 31, 22], 1.6),
+  tube(METAL, CHEST, [s * 14, 36, 10], [s * 23, 31, 13], 1.6),
+  tube(METAL, CHEST, [s * 23, 31, 12], [s * 23, 31, 26], 1.6),
 ]);
 
 /** Fente dynamique : le pied avant (ou arrière) quitte le sol, se pose, puis le bassin descend. */
@@ -173,12 +173,12 @@ function walking() {
 }
 
 /** Assis sur une machine à jambes, assise à 50 cm, mains aux poignées. */
-const seated = (l) =>
-  sit({ ...lean(-8, -2), a: [23, 52.5, 4, -60, 20, ...AHEAD], l }, { top: 50, back: 8 });
-const handles = (top) =>
+const seated = (l, x = 23) =>
+  sit({ ...lean(-8, -2), a: [x, 52.5, 4, -60, 20, ...AHEAD], l }, { top: 50, back: 8 });
+const handles = (top, x = 23) =>
   [1, -1].flatMap((s) => [
-    tube(METAL, FLOOR, [s * 23, top + 2.5, -6], [s * 23, top + 2.5, 14], 1.7),
-    tube(METAL, FLOOR, [s * 23, top + 2.5, 0], [s * 15, top - 4, 0], 1.7),
+    tube(METAL, FLOOR, [s * x, top + 2.5, -6], [s * x, top + 2.5, 14], 1.7),
+    tube(METAL, FLOOR, [s * x, top + 2.5, 0], [s * 15, top - 4, 0], 1.7),
   ]);
 const MACHINE = { v: 62, s: [11, 15] };
 
@@ -341,12 +341,13 @@ export const LEGS = {
       pad(PAD, CHEST, [0, 0, -17], [17, 38, 3], 2.6),
       ...yoke,
       pad(METAL, FLOOR, [0, 7, 54], [30, 2, 22], 1.4, -22),
-      ...[1, -1].map((s) => tube(METAL, FLOOR, [s * 26, 6, 42], [s * 26, 172, -66], 2.4)),
-      tube(METAL, FLOOR, [-26, 171, -66], [26, 171, -66], 2.4),
-      tube(METAL, FLOOR, [-26, 171, -66], [-26, 0, -66], 2.4),
-      tube(METAL, FLOOR, [26, 171, -66], [26, 0, -66], 2.4),
-      tube(PLATE, CHEST, [26, 6, -18], [35, 6, -18], 18),
-      tube(PLATE, CHEST, [-26, 6, -18], [-35, 6, -18], 18),
+      ...[1, -1].flatMap((s) => [
+        tube(METAL, FLOOR, [s * 35, 6, 42], [s * 35, 172, -66], 2.4),
+        tube(METAL, FLOOR, [s * 35, 171, -66], [s * 35, 0, -66], 2.4),
+        tube(PLATE, CHEST, [s * 38, 6, -21], [s * 47, 6, -21], 18),
+      ]),
+      tube(METAL, FLOOR, [-35, 171, -66], [35, 171, -66], 2.4),
+      tube(METAL, CHEST, [-38, 6, -21], [38, 6, -21], 2),
     ],
     v: 66,
     s: [15, 11],
@@ -359,13 +360,13 @@ export const LEGS = {
       ...yoke,
       pad(METAL, FLOOR, [0, 7, 54], [30, 2, 22], 1.4, -22),
       ...[1, -1].flatMap((s) => [
-        rod(METAL, FLOOR, [s * 30, 196, -34], CHEST, [s * 30, 10, -18], 2.2),
-        tube(METAL, FLOOR, [s * 30, 196, -34], [s * 30, 0, -70], 2.4),
-        tube(METAL, FLOOR, [s * 30, 196, -34], [s * 30, 0, 24], 2.4),
-        tube(PLATE, CHEST, [s * 31, 4, -18], [s * 39, 4, -18], 18),
+        rod(METAL, FLOOR, [s * 38, 196, -34], CHEST, [s * 38, 10, -21], 2.2),
+        tube(METAL, FLOOR, [s * 38, 196, -34], [s * 38, 0, -70], 2.4),
+        tube(METAL, FLOOR, [s * 38, 196, -34], [s * 38, 0, 24], 2.4),
+        tube(PLATE, CHEST, [s * 41, 4, -21], [s * 49, 4, -21], 18),
       ]),
-      tube(METAL, FLOOR, [-30, 196, -34], [30, 196, -34], 2.4),
-      tube(METAL, CHEST, [-32, 4, -18], [32, 4, -18], 2),
+      tube(METAL, FLOOR, [-38, 196, -34], [38, 196, -34], 2.4),
+      tube(METAL, CHEST, [-41, 4, -21], [41, 4, -21], 2),
     ],
     v: 66,
     s: [15, 11],
@@ -429,7 +430,8 @@ export const LEGS = {
         l: feet(10, 22, 4, 40),
         L: feet(-10, -22, 4),
       }),
-      { p: [2, 106, 2], ...lean(20, 8), L: tiptoe(-10, -10, 40, { y: 8, out: 4 }) },
+      { p: [2, 104, 0], ...lean(20, 8), L: tiptoe(-10, -11, 40, { y: 8, out: 4 }) },
+      { p: [3, 124, 14], ...lean(12, 5), L: [-10, 60, -14, 80, 4, 66, 4] },
       { p: [3, 132, 20], ...lean(4, 2), L: feet(-10, 18, 4, 40) },
     ],
     g: [...crate(24, 20, 40, 30), ...dumbbells()],
@@ -466,7 +468,7 @@ export const LEGS = {
       pad(PAD, FLOOR, [9, 62, 15], [8, 9, 3], 2.4),
       tube(METAL, FLOOR, [0, 0, 40], [0, 126, 40], 3.4),
       pad(METAL, FLOOR, [0, 2, 20], [22, 2, 34], 1),
-      ...[1, -1].map((s) => tube(METAL, FLOOR, [s * 20, 112, 26], [s * 20, 112, 44], 1.7)),
+      ...[1, -1].map((s) => tube(METAL, FLOOR, [s * 20, 112, 31], [s * 20, 112, 44], 1.7)),
       tube(METAL, FLOOR, [-20, 112, 42], [20, 112, 42], 1.7),
       tube(PAD, LFOOT, [-7, 6, -7.6], [7, 6, -7.6], 4.2),
       rod(METAL, FLOOR, [20, 51, 4], LFOOT, [9, 6, -7.6], 1.8),
@@ -539,10 +541,10 @@ export const LEGS = {
     s: [8, 10],
   },
   abductor: {
-    k: [6, 32].map((b) => seated([88, b, 0, 3, 90, b])),
+    k: [6, 32].map((b) => seated([88, b, 0, 3, 90, b], 28)),
     g: [
       ...seat(10, { top: 50 }),
-      ...handles(50),
+      ...handles(50, 28),
       pad(PAD, LTHIGH, [11, -34, 0], [2.8, 8, 7], 2.4),
       pad(PAD, RTHIGH, [-11, -34, 0], [2.8, 8, 7], 2.4),
       rod(METAL, FLOOR, [10, 46, 6], LTHIGH, [15, -34, 0], 1.8),
@@ -552,10 +554,10 @@ export const LEGS = {
     s: [10, 13],
   },
   adductor: {
-    k: [34, 7].map((b) => seated([88, b, 0, 3, 90, b])),
+    k: [34, 7].map((b) => seated([88, b, 0, 3, 90, b], 28)),
     g: [
       ...seat(10, { top: 50 }),
-      ...handles(50),
+      ...handles(50, 28),
       pad(PAD, LTHIGH, [-8, -35, 0], [2.4, 8, 7], 2.2),
       pad(PAD, RTHIGH, [8, -35, 0], [2.4, 8, 7], 2.2),
       rod(METAL, FLOOR, [4, 40, 8], LTHIGH, [-9, -35, -7], 1.8),

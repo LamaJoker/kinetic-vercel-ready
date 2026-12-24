@@ -158,6 +158,7 @@ function vertical(key, x, thumb = OVER, end = x, z = 11) {
   const high = up(key, end, thumb);
   const mid = high.a.map((v, i) => (i < 3 ? (v + low.a[i]) / 2 : i < 5 ? [16, 58][i - 3] : v));
   if (thumb === OVER) mid[0] += 4;
+  if (z) mid[2] += 2.5;
   return [low, { ...key, a: mid }, high];
 }
 const SHOULDER = { v: 40, s: [5.5, 7] };
@@ -230,14 +231,14 @@ export const PUSH = {
   },
   ibp_mach: {
     k: machinePress([34, 24, 13], [22, 50, 46]),
-    g: [...seat(8, { top: 46 }), ...levers([44, 40, -34]), ...frame(40, -34, 44)],
+    g: [...seat(8, { top: 46 }), ...levers([48, 178, -30]), ...frame(178, -30, 48)],
     ...PRESS,
     v: 56,
     u: 9,
   },
   dbp_mach: {
     k: machinePress([35, 10, 12], [24, -12, 50]),
-    g: [...seat(8, { top: 46 }), ...levers([44, 178, -26]), ...frame(178, -26, 44)],
+    g: [...seat(8, { top: 46 }), ...levers([49, 178, -30]), ...frame(178, -30, 49)],
     ...PRESS,
     v: 56,
     u: 9,
@@ -272,7 +273,7 @@ export const PUSH = {
   pushup_inc: { k: pushUp(23, { hand: 45.4, low: 20 }), g: bench(58, 15, 42, 40), ...FLOORED },
   pushup_dec: { k: pushUp(23, { toe: 44 }), g: crate(-88, 18, 42, 26), ...FLOORED },
   hspu: {
-    k: [58, 34].map((y) => ({
+    k: [63, 34].map((y) => ({
       p: [0, y + 52.5, -4],
       ...lean(182, 196),
       a: [25, 3.4, -4, 60, 52, 90, 6],
@@ -294,15 +295,15 @@ export const PUSH = {
     ],
     ...DIP,
   },
-  ring_dip: { k: dips(26, 108, { thumb: [90, 14] }), g: rings(262, 34), ...DIP },
+  ring_dip: { k: dips(29, 108, { thumb: [90, 14] }), g: rings(262, 44), ...DIP },
   dip_bench: {
     k: [
-      [50.4, 5],
-      [23, 8],
+      [49.2, 6],
+      [23, 9],
     ].map(([y, z]) => ({
       p: [0, y, z],
       ...lean(-4, 2),
-      a: [21, 47.4, -13, -90, 10, 90, 0],
+      a: [21, 47.4, -12, -90, 10, 90, 0],
       l: [9, 50, 84, 130, 4, 152, 6],
     })),
     m: 2,
@@ -317,8 +318,8 @@ export const PUSH = {
     ].map(([x, y, z]) => ({ ...chair(4), a: [x, y, z, -90, 22, ...AHEAD] })),
     g: [
       ...seat(4, { top: 46 }),
-      ...levers([32, 74, -44]),
-      ...frame(74, -44, 32),
+      ...levers([34, 46, 66]),
+      ...frame(46, 66, 34),
       tube(PAD, FLOOR, [-20, 69, 26], [20, 69, 26], 4.4),
     ],
     v: 58,
@@ -337,7 +338,7 @@ export const PUSH = {
   },
   machohp: {
     k: vertical(chair(6), 32, AHEAD, 24),
-    g: [...seat(6, { top: 46 }), ...levers([46, 112, -38]), ...frame(112, -38, 46)],
+    g: [...seat(6, { top: 46 }), ...levers([46, 152, -44]), ...frame(152, -44, 46)],
     ...SHOULDER,
   },
   db_ohp: {

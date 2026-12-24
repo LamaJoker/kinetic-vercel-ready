@@ -3,7 +3,7 @@
  * décrits dans apps/web/src/lib/mannequin/pose.ts.
  */
 import { buildTrack, toPose } from '../../apps/web/src/lib/mannequin/move.ts';
-import { place, solve } from '../../apps/web/src/lib/mannequin/pose.ts';
+import { add, dot, place, solve, toward } from '../../apps/web/src/lib/mannequin/pose.ts';
 import { SKELETON as S } from './skeleton.mjs';
 
 /** Matériaux (Palette.colors, apps/web/src/lib/mannequin/stage.ts). */
@@ -63,14 +63,15 @@ export const upright = (on, c, r = 7.5) => [
   tube(PLATE, on, [c[0], c[1] + 8, c[2]], [c[0], c[1] + 17, c[2]], r),
   tube(PLATE, on, [c[0], c[1] - 8, c[2]], [c[0], c[1] - 17, c[2]], r),
 ];
-/** Kettlebell suspendue à la main `on` (« turn » la fait passer derrière l'avant-bras). */
+/** Kettlebell suspendue à la main `on` ; `BACKHAND` la pose sur le dos de l'avant-bras. */
+export const BACKHAND = -126;
 export const kettlebell = (on = LEFT, [x, y, z] = [0, 0, 0], across = false) => {
   const at = (h, w) => (across ? [x + w, y + h, z] : [x, y + h, z + w]);
   return [
     tube(METAL, on, at(0, -6), at(0, 6), 1.6),
-    tube(METAL, on, at(0.4, -6), at(-7, -5), 1.5),
-    tube(METAL, on, at(0.4, 6), at(-7, 5), 1.5),
-    ball(PLATE, on, at(-14, 0), 10),
+    tube(METAL, on, at(0.4, -6), at(-9, -5), 1.5),
+    tube(METAL, on, at(0.4, 6), at(-9, 5), 1.5),
+    ball(PLATE, on, at(-16, 0), 9.4),
   ];
 };
 
@@ -186,6 +187,24 @@ const shift = (key, from, to) => ({
 export const chestPoint = (key, v) => place(joints(key)[0].bones[2], v);
 export const headPoint = (key, v) => place(joints(key)[0].bones[4], v);
 export const pelvisPoint = (key, v) => place(joints(key)[0].bones[0], v);
+/** Mains données dans l'espace, réécrites dans le repère du buste (mouvements `f: 1`). */
+export function inChest(key, opts = {}) {
+  const [x, y, z, o] = joints(key, opts)[0].bones[2];
+  const along = (v) => [x, y, z].map((axis) => dot(v, axis));
+  const aim = (a, b, side) => {
+    const [vx, vy, vz] = along(toward(a, b, side));
+    const deg = 180 / Math.PI;
+    return [Math.atan2(vz, -vy) * deg, Math.asin(Math.max(-1, Math.min(1, side * vx))) * deg];
+  };
+  const turn = (a, side) => {
+    const end = aim(...a.slice(-2), side);
+    if (a.length === 6) return [...a.slice(0, 4), ...end];
+    return [...along(add(a.slice(0, 3), o, -1)), ...aim(a[3], a[4], side), ...end];
+  };
+  const round = (a) => a.map((v) => +v.toFixed(2));
+  // La main droite est le reflet de la gauche : l'écart se compte toujours vers sa gauche.
+  return { ...key, a: round(turn(key.a, 1)), ...(key.A && { A: round(turn(key.A, -1)) }) };
+}
 /** Déplace le corps pour que ce point du buste arrive en `to` (null : coordonnée inchangée). */
 export const chestAt = (key, v, to) => shift(key, chestPoint(key, v), to);
 export const pelvisAt = (key, v, to) => shift(key, pelvisPoint(key, v), to);

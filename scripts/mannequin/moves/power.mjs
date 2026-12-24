@@ -1,6 +1,7 @@
 /** Haltérophilie, kettlebells, objets et strongman. */
 import {
   AHEAD,
+  BACKHAND,
   CHEST,
   FLOOR,
   HANDS,
@@ -23,6 +24,7 @@ import {
   hang,
   hinge,
   hoop,
+  inChest,
   kettlebell,
   lean,
   onLegs,
@@ -34,9 +36,11 @@ import {
 } from '../kit.mjs';
 
 const plates = barbell(HANDS, 22.5);
-const RACK = [23, 31, 5];
+const RACK = [23, 34.7, 7.3];
 /** Barre posée sur l'avant des épaules, poignets cassés, coudes devant. */
-const racked = (key, pole = [62, 8]) => ({ ...atChest(key, RACK, pole), e: [1.5, 2, -88, 0] });
+const racked = (key, pole = [74, 19]) => ({ ...atChest(key, RACK, pole), e: [-2, 2, -105, 0] });
+/** La même prise dans le repère du buste (`f: 1`) : la barre ne quitte pas les épaules. */
+const rack = (key) => ({ ...key, a: [...RACK, 74, 19, ...OVER], e: [-2, 2, -105, 0] });
 const straight = (key) => ({ ...key, e: [0, 0, 0, 0] });
 /** Bras tendus au-dessus de la tête, mains écartées de `x`. */
 const overhead = (key, x = 25, thumb = OVER) => {
@@ -63,13 +67,18 @@ const reach = (x, t = 50, z = 6) =>
 
 /** Du sol aux hanches, barre tenue mains écartées de `x`. */
 const pull = (x, deg = 57) => [
-  straight(fix(hinge({ a: hang(x) }, deg, { over: 5, y: 22.5 }), [-20, 60])),
-  straight(fix(hinge({ a: hang(x) }, deg - 14, { over: 8, y: 54 }), [-20, 60])),
+  straight(fix(hinge({ a: hang(x) }, deg + 3, { over: 7, y: 22.5 }), [-20, 60])),
+  straight(fix(hinge({ a: hang(x) }, deg - 11, { over: 9, y: 54 }), [-20, 60])),
 ];
 const OLYMPIC = { g: plates, v: 58, s: [4.5, 4] };
 
 /** Doigts glissés sous une charge, pouces vers l'extérieur. */
 const UNDERSIDE = [90, 40];
+/** Kettlebell épaulée : paume vers soi ; puis paume devant, bras tendu. */
+const [INWARD, FORWARD] = [
+  [-90, 0],
+  [-90, -90],
+];
 /** Relevé turc : la charge reste à la verticale de l'épaule gauche, bras tendu. */
 const getUp = () => {
   const up = [180, 0, 180, 0, ...OVER];
@@ -102,24 +111,24 @@ const getUp = () => {
       L: long,
     },
     {
-      p: [-4, 42, 2],
-      r: [0, -10, -14],
-      c: [16, -34, 8],
+      p: [-4, 38, 2],
+      r: [0, -10, -22],
+      c: [10, -46, 8],
       h: [10, 40],
       A: [-48, 8, -20, -60, 30, 90, 30],
       L: [-17, 16, 40, 100, 20, 120, 12],
     },
     {
       p: [-6, 47, -6],
-      r: [0, 24, -10],
-      c: [24, -30, 6],
+      r: [0, 24, -16],
+      c: [24, -54, 6],
       h: [14, 34],
       A: [-46, 8, -8, -60, 30, 90, 20],
       L: kneel,
     },
     { p: [0, 50.5, 2], ...lean(2, 0), A: [-24, 50, 4, -80, 10, ...AHEAD], L: kneel },
     { p: [0, 91.6, 34], ...lean(0, 0), A: [-24, 82, 38, -80, 10, ...AHEAD], L: feet(-12, 38, 8) },
-  ].map((k) => ({ ...k, a: up, l: foot, e: [0, 0, 0, -138] }));
+  ].map((k) => ({ ...k, a: up, l: foot, e: [0, 0, 0, BACKHAND] }));
 };
 
 /** Une main lance la charge, l'autre bras équilibre. */
@@ -130,6 +139,7 @@ export const POWER = {
     k: [
       ...pull(25),
       { ...reach(13), e: [6, 0, 0, 0], a: [25, 112, 15, 40, 80, ...OVER] },
+      { ...squatted(85, 4), e: [2, 0, -45, 0], a: [24, 127, 14, 44, 58, ...OVER] },
       racked(squatted(74, 12)),
       racked(tall(18)),
     ],
@@ -139,6 +149,7 @@ export const POWER = {
     k: [
       ...pull(25),
       { ...reach(13), e: [6, 0, 0, 0], a: [25, 112, 15, 40, 80, ...OVER] },
+      { ...squatted(74, 9), e: [2, 0, -45, 0], a: [24, 118, 17, 44, 58, ...OVER] },
       racked(squatted(48, 20)),
       racked(tall(18)),
       racked(squatted(80, 3)),
@@ -151,37 +162,51 @@ export const POWER = {
     k: [
       ...pull(46, 62),
       { ...reach(13), e: [6, 0, 0, 0], a: [46, 124, 17, 40, 80, ...OVER] },
+      { ...squatted(76, 10, 19), e: [2, 0, 0, 0], a: [46, 150, 20, 40, 76, ...OVER] },
       overhead(squatted(46, 32, 20, 24, [0, 28, 0]), 46),
       overhead(tall(20), 46),
     ],
     ...OLYMPIC,
   },
   pushpress: {
-    k: [racked(tall(16)), racked(squatted(78, 3, 16)), brow(tall(16)), overhead(tall(16), 25)],
+    k: [
+      rack(tall(16)),
+      rack(squatted(78, 3, 16)),
+      inChest(brow(tall(16))),
+      inChest(overhead(tall(16), 25)),
+    ],
+    f: 1,
     ...OLYMPIC,
     s: [5, 6],
   },
   thruster_bb: {
     k: [
-      racked(tall(18)),
-      racked(squatted(46, 20)),
-      racked(tall(18)),
-      brow(tall(18)),
-      overhead(tall(18), 25),
+      rack(tall(18)),
+      rack(squatted(46, 20)),
+      rack(tall(18)),
+      inChest(brow(tall(18))),
+      inChest(overhead(tall(18), 25)),
     ],
+    f: 1,
     ...OLYMPIC,
     s: [8, 7],
   },
   log_press: {
     k: [
-      { ...atChest(tall(16), [15, 24, 19], [20, 12], THUMBS_UP) },
-      { ...atChest(squatted(79, -4, 16, 18, [0, 24, 10]), [15, 24, 19], [20, 12], THUMBS_UP) },
-      { ...tall(16), ...lean(-8, -14), a: [15, 176, 26, 30, 24, ...THUMBS_UP] },
-      overhead(tall(16), 15, AHEAD),
+      { ...tall(16), a: [15, 25, 25, 20, 12, ...THUMBS_UP] },
+      { ...squatted(79, -4, 16, 18, [0, 24, 10]), a: [15, 25, 25, 20, 12, ...THUMBS_UP] },
+      { ...tall(16), ...lean(-8, -14), a: [15, 58, 31, 30, 24, ...THUMBS_UP] },
+      inChest(overhead(tall(16), 15, AHEAD)),
     ],
+    f: 1,
     g: [
-      tube(PLATE, HANDS, [-44, 0, 0], [44, 0, 0], 13),
-      tube(METAL, HANDS, [-66, 0, 0], [66, 0, 0], 2.4),
+      tube(PLATE, HANDS, [-9, 0, 0], [9, 0, 0], 13),
+      ...[1, -1].flatMap((s) => [
+        tube(PLATE, HANDS, [s * 21, 0, 0], [s * 45, 0, 0], 13),
+        pad(PLATE, HANDS, [s * 15, 0, 9], [7, 9, 3.4], 2),
+        tube(METAL, s > 0 ? LEFT : RIGHT, [0, 0, -7], [0, 0, 8], 1.7),
+        tube(METAL, HANDS, [s * 44, 0, 0], [s * 66, 0, 0], 2.4),
+      ]),
       ...[1, -1].map((s) => tube(METAL, HANDS, [s * 50, 0, 0], [s * 56, 0, 0], 20)),
     ],
     v: 54,
@@ -189,23 +214,26 @@ export const POWER = {
   },
   kb_thruster: {
     k: [tall(18), squatted(44, 18), tall(18), tall(18)].map((k, i) => ({
-      ...(i === 3 ? overhead(k, 20) : atChest(k, [17, 30, 13], [24, 14], [90, -80])),
-      e: [0, 0, 0, -138],
+      ...(i === 3
+        ? inChest(overhead(k, 20, FORWARD))
+        : { ...k, a: [15, 33, 15, 30, 16, ...INWARD] }),
+      e: [0, 0, 0, BACKHAND],
     })),
+    f: 1,
     g: [...kettlebell(LEFT), ...kettlebell(RIGHT)],
     v: 50,
     s: [8, 7],
   },
   kb_press: {
     k: [
-      atChest(tall(15), [17, 30, 13], [24, 14], [90, -80]),
-      atChest(tall(15), [26, 50, 6], [30, 60], [90, -84]),
-      overhead(tall(15), 19),
+      atChest(tall(15), [15, 33, 15], [30, 16], INWARD),
+      atChest(tall(15), [28, 50, 8], [30, 60], [-90, -50]),
+      overhead(tall(15), 19, FORWARD),
     ].map((k, i) => ({
       ...k,
       A: [-23, 82, 4, -80, 10, ...AHEAD],
       c: [0, -2.5 * i, 0],
-      e: [0, 0, 0, -138],
+      e: [0, 0, 0, BACKHAND],
     })),
     g: kettlebell(LEFT),
     v: 46,
@@ -215,13 +243,13 @@ export const POWER = {
     k: [
       { ...hinge({}, 62, { x: 18, out: 16, over: -4, slack: 9 }), e: [0, 0, 0, 0] },
       { ...hinge({}, 12, { x: 18, out: 16, over: 4, slack: 2 }), e: [0, 0, 0, 0] },
-      { ...tall(18), e: [2, 0, 0, -40] },
-      { ...tall(18), e: [0, 0, 0, -138] },
+      { ...tall(18), e: [2, 0, 0, -60] },
+      { ...tall(18), e: [0, 0, 0, BACKHAND] },
     ].map((k, i) => ({
       ...k,
       a: [
         [-34, -14, -32, -14, ...OVER],
-        [38, -4, 50, -4, 90, -60],
+        [40, -13, 52, -12, 90, -60],
         [120, 24, 158, 0, 60, -50],
         [180, 4, 180, 2, ...OVER],
       ][i],
@@ -239,10 +267,10 @@ export const POWER = {
   tgu: { k: getUp(), g: kettlebell(LEFT), v: 40, s: [9, 7] },
   db_snatch: {
     k: [
-      { ...hinge({}, 56, { x: 17, out: 14, over: 8, y: 14 }), a: [2, -14, 2, -14, ...OVER] },
-      { ...hinge({}, 14, { x: 17, out: 14, over: 8, slack: 2 }), a: [4, 2, 4, -4, ...OVER] },
-      { ...reach(17, 58, 4), a: [40, 74, 118, 0, ...OVER], e: [4, 0, 0, 0] },
-      { ...tall(17), a: [180, 4, 180, 2, ...OVER], e: [0, 0, 0, 0] },
+      { ...hinge({}, 56, { x: 17, out: 14, over: 8, y: 14 }), a: [2, -14, 2, -14, 90, -8] },
+      { ...hinge({}, 14, { x: 17, out: 14, over: 8, slack: 2 }), a: [22, -14, 28, -14, 90, -20] },
+      { ...reach(17, 58, 4), a: [40, 74, 118, 0, 90, -80], e: [4, 0, 0, 0] },
+      { ...tall(17), a: [180, 4, 180, 2, 90, -90], e: [0, 0, 0, 0] },
     ].map((k, i) => ({ ...k, A: [i ? -8 : 6, 16, i ? 6 : 20, 10, ...AHEAD] })),
     g: dumbbell(LEFT, 7.2),
     v: 58,
@@ -250,10 +278,11 @@ export const POWER = {
   },
   wallball: {
     k: [
-      atChest(squatted(42, 22, 19), [15, 18, 22], [10, 34], THUMBS_UP),
-      atChest(tall(19), [15, 24, 22], [30, 24], THUMBS_UP),
-      { ...reach(18, 64, 4), a: [14, 206, 24, 90, 20, 200, 0] },
+      { ...squatted(42, 22, 19), a: [15, 19, 28, 10, 34, ...THUMBS_UP] },
+      { ...tall(19), a: [15, 24, 28, 30, 24, ...THUMBS_UP] },
+      inChest({ ...reach(18, 64, 4), a: [14, 206, 24, 90, 20, 200, 0] }),
     ],
+    f: 1,
     m: 1,
     g: [
       ball(PAD, HANDS, [0, 1, 2], 16.5),
@@ -279,7 +308,7 @@ export const POWER = {
   },
   tire_flip: {
     k: [
-      [hinge({}, 58, { x: 22, out: 14, over: 4, y: 14 }), 24, 13, 5, 0],
+      [hinge({}, 58, { x: 22, out: 14, over: 4, y: 12.6 }), 24, 13, 5, 0],
       [{ ...hinge({}, 30, { x: 20, over: 12, slack: 8 }), p: [0, 74, -2] }, 24, 62, 26, 32],
       [
         { ...tall(12), p: [0, 84, 34], ...lean(18, 8), l: feet(14, 50, 8), L: tiptoe(-12, 8, 52) },
@@ -310,15 +339,15 @@ export const POWER = {
     s: [7, 7],
   },
   yoke_walk: {
-    k: gait({ a: [44, 26, -8, -60, 20, ...THUMBS_UP] }, { up: 4 }),
+    k: gait({ a: [42, 29, -13.4, -20, 20, ...OVER] }, { up: 4 }),
     c: 2,
     f: 1,
     g: [
-      tube(METAL, CHEST, [-58, 25, -13.5], [58, 25, -13.5], 3),
+      tube(METAL, CHEST, [-58, 29, -13.4], [58, 29, -13.4], 3),
       ...[1, -1].flatMap((s) => [
-        tube(METAL, CHEST, [s * 58, 40, -13.5], [s * 58, -104, -13.5], 3),
+        tube(METAL, CHEST, [s * 58, 40, -13.4], [s * 58, -104, -13.4], 3),
         tube(METAL, CHEST, [s * 58, -104, -44], [s * 58, -104, 17], 2.6),
-        tube(METAL, CHEST, [s * 58, 25, -13.5], [s * 58, -104, 14], 1.6),
+        tube(METAL, CHEST, [s * 58, 29, -13.4], [s * 58, -104, 14], 1.6),
         tube(PLATE, CHEST, [s * 61, -84, 4], [s * 67, -84, 4], 18),
         tube(PLATE, CHEST, [s * 61, -84, -32], [s * 67, -84, -32], 18),
       ]),

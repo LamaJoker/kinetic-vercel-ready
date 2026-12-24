@@ -128,7 +128,7 @@ const pedalling = (hub, pose) =>
   }));
 const cranks = ([y, z], r = 11) => [
   tube(PLATE, FLOOR, [-2, y, z], [2, y, z], r),
-  tube(METAL, FLOOR, [-5, y, z], [5, y, z], 2.2),
+  tube(METAL, FLOOR, [-4, y, z], [4, y, z], 2.2),
   ...both((s, _, foot) => [
     pad(PLATE, foot, [0, -9.7, 13], [5, 1.2, 4.5], 0.8),
     rod(METAL, FLOOR, [s * 5, y, z], foot, [-s * 5, -9.7, 13], 1.4),
@@ -185,9 +185,9 @@ const ROPE = [
   [15, -90],
   [0, -93],
 ];
-const skipping = (turn, y, { knees = 0, tip = 0 } = {}) => ({
+const skipping = (turn, y, { knees = 0, tip = 0, hand = 96 } = {}) => ({
   ...onLegs({ ...stand(), p: [0, 90, 3], l: tiptoe(6, 13, 62 - tip, { y }) }, 0.5 + knees),
-  a: [28, 96, 11, -70, 24, 60, 70],
+  a: [28, hand, 11, -70, 24, 60, 70],
   e: [0, 0, 0, turn],
 });
 
@@ -196,7 +196,7 @@ const down = (height) => board(height, { x: 10, z: -100, look: 16 });
 const planted = [21, 3.2, 32, -80, 40, 90, 6];
 const tucked = {
   p: [0, 50, -20],
-  ...lean(68, 40),
+  ...lean(83, 52),
   l: tiptoe(15, 2, 62, { out: 16, pole: [92, 24] }),
   a: planted,
 };
@@ -257,7 +257,7 @@ function boxJump() {
     floor(crouch(66, 34, -46)),
     floor(airborne(0, 70)),
     {
-      ...onBox({ ...crouch(66, 30, 100), l: [12, 20, -6, 110, 10, 74, 8] }),
+      ...onBox({ ...crouch(66, 30, 100), l: [12, 32, -21, 110, 10, 74, 8] }),
       p: [0, 126, -10],
     },
     onBox(crouch(66, 34, 60)),
@@ -434,7 +434,7 @@ export const CARDIO = {
         const [c, s] = [31 * Math.cos(a * D), 31 * Math.sin(a * D)];
         return tube(PLATE, FLOOR, [0, 46 - c, 56 - s], [0, 46 + c, 56 + s], 2.2);
       }),
-      tube(METAL, FLOOR, [-26, 40, 14], [26, 40, 14], 2),
+      ...both((s) => [tube(METAL, FLOOR, [s * 19, 40, 14], [s * 26, 40, 14], 2)]),
       ...both((s, hand) => [
         rod(METAL, FLOOR, [s * 24, 40, 14], hand, [0, 0, -6], 1.9),
         tube(PAD, hand, [0, 0, -7], [0, 0, 8], 2),
@@ -543,7 +543,7 @@ export const CARDIO = {
   },
   jumprope: {
     k: [
-      skipping(0, 5, { tip: 14 }),
+      skipping(0, 9, { tip: 14, hand: 99.4 }),
       skipping(90, 0),
       skipping(180, 0, { knees: 2.6, tip: -6 }),
       skipping(270, 0, { knees: 1 }),
@@ -606,19 +606,23 @@ export const CARDIO = {
   },
   burpee: {
     k: [
-      { ...onLegs(stand(), 0.5), a: [23, 78, 6, -80, 10, 16, 4] },
+      { ...onLegs(stand(), 0.5), a: [22, 90.6, 5, -80, 10, 16, 4] },
       tucked,
       { ...down(57), a: planted },
       { ...down(26), a: planted },
       { ...down(57), a: planted },
       tucked,
+      {
+        ...onLegs({ ...stand(), p: [0, 90, 0], l: tiptoe(14, 9, 44, { out: 12 }) }, 0.5),
+        a: [21, 160, 24, 40, 40, 140, 4],
+      },
       { ...airborne(22, 0), a: [17, 224, 14, 90, 40, 164, 4] },
     ],
     c: 1,
     m: 2,
     v: 62,
     u: 12,
-    s: [3.6, 3.6],
+    s: [3.4, 3.4],
     w: [
       [17, 1],
       [2, 12, 14, 9],

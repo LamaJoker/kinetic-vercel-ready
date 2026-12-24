@@ -41,7 +41,7 @@ const LOWER = { v: 116, s: [16, 12] };
 const plates = barbell(HANDS, 22.5);
 
 /** Départ du sol, barre au genou, debout. */
-const deadlift = (o, { deg = 57, x = 13, out = 10, over = 5, y = 22.5, step = 0 } = {}) => {
+const deadlift = (o, { deg = 60, x = 13, out = 10, over = 7, y = 22.5, step = 0 } = {}) => {
   const from = { x, out, step };
   return [
     hinge(o, deg, { ...from, over, y: y + step }),
@@ -50,8 +50,8 @@ const deadlift = (o, { deg = 57, x = 13, out = 10, over = 5, y = 22.5, step = 0 
   ];
 };
 /** Mains sur une barre fixée au bassin. */
-const onHips = (key, x, z = 16.4) => {
-  const [px, py, pz] = pelvisPoint(key, [x, 3, z]);
+const onHips = (key, x, y = 8.5, z = 13.2) => {
+  const [px, py, pz] = pelvisPoint(key, [x, y, z]);
   return { ...key, a: [px, py, pz, -70, 30, ...OVER] };
 };
 /** Hip thrust : les omoplates pivotent sur le bord du banc. */
@@ -76,18 +76,18 @@ const swing = [
 export const HINGE = {
   dl: { k: deadlift({ a: hang(25) }), g: plates, ...PULL },
   def_dl: {
-    k: deadlift({ a: hang(26) }, { deg: 64, y: 14.5, step: 8 }),
+    k: deadlift({ a: hang(26) }, { deg: 67, y: 14.5, step: 8, over: 8.5 }),
     g: [pad(PLATE, FLOOR, [0, 4, 3], [30, 4, 18], 1.4), ...plates],
     ...PULL,
   },
   sumo: {
-    k: deadlift({ a: hang(14) }, { deg: 42, x: 40, out: 34, over: 3 }),
+    k: deadlift({ a: hang(14) }, { deg: 47, x: 40, out: 50, over: 6.5 }),
     g: plates,
     ...PULL,
     v: 40,
   },
   rack_pull: {
-    k: [hinge({ a: hang(25) }, 44, { over: 9, y: 50 }), lock({ a: hang(25) })],
+    k: [hinge({ a: hang(25) }, 50, { over: 9.5, y: 50 }), lock({ a: hang(25) })],
     g: [
       ...[1, -1].flatMap((s) => [
         tube(METAL, FLOOR, [s * 44, 46.6, -16], [s * 44, 46.6, 30], 2),
@@ -161,15 +161,15 @@ export const HINGE = {
     k: [6, 76].map((d) =>
       onLegs(
         chestAt(
-          { ...stand(), ...lean(d, d * 0.5), a: [33, 23.8, -13.5, -60, 12, ...OVER], l: feet(15) },
-          [0, 25.5, -13.5],
+          { ...stand(), ...lean(d, d * 0.5), a: [42, 29.5, -11.8, -20, 20, ...OVER], l: feet(15) },
+          [0, 29.5, -11.8],
           [null, null, 5],
         ),
         d > 10 ? 3 : 0.6,
       ),
     ),
     f: 1,
-    g: barbell(CHEST, 19, [0, 25.5, -13.5]),
+    g: barbell(CHEST, 19, [0, 29.5, -11.8]),
     ...LOWER,
   },
   pull_through: {
@@ -190,33 +190,33 @@ export const HINGE = {
     k: thrust((k) => onHips(k, 32)),
     g: [
       ...bench(-58, 14, 40),
-      ...barbell(PELVIS, 22.5, [0, 3, 16.4]),
-      tube(PAD, PELVIS, [-19, 3, 16.4], [19, 3, 16.4], 4.4),
+      ...barbell(PELVIS, 22.5, [0, 8.5, 13.2]),
+      tube(PAD, PELVIS, [-19, 8.5, 13.2], [19, 8.5, 13.2], 4.4),
     ],
     ...THRUST,
   },
   hipthrust_db: {
-    k: thrust((k) => onHips(k, 15, 20)),
+    k: thrust((k) => onHips(k, 15, 11.5, 16)),
     g: [
       ...bench(-58, 14, 40),
-      tube(METAL, PELVIS, [-9, 3, 20.5], [9, 3, 20.5], 1.8),
-      ...[1, -1].map((s) => tube(PLATE, PELVIS, [s * 7, 3, 20.5], [s * 17, 3, 20.5], 7.6)),
+      tube(METAL, PELVIS, [-9, 11.5, 16.5], [9, 11.5, 16.5], 1.8),
+      ...[1, -1].map((s) => tube(PLATE, PELVIS, [s * 7, 11.5, 16.5], [s * 17, 11.5, 16.5], 7.6)),
     ],
     ...THRUST,
   },
   hipthrust_m: {
-    k: thrust((k) => onHips(k, 30, 19)),
+    k: thrust((k) => onHips(k, 24, 9.5, 14)),
     g: [
       ...bench(-58, 14, 40),
-      tube(PAD, PELVIS, [-24, 3, 19], [24, 3, 19], 5.6),
-      tube(METAL, PELVIS, [-34, 3, 19], [34, 3, 19], 1.7),
+      tube(PAD, PELVIS, [-24, 9.5, 14], [24, 9.5, 14], 5.6),
+      tube(METAL, PELVIS, [-44, 9.5, 14], [44, 9.5, 14], 1.7),
       ...[1, -1].flatMap((s) => [
-        rod(METAL, FLOOR, [s * 40, 32, -66], PELVIS, [s * 34, 3, 19], 2.2),
-        tube(METAL, FLOOR, [s * 40, 0, -66], [s * 40, 34, -66], 2.6),
-        tube(PLATE, PELVIS, [s * 35, 3, 19], [s * 42, 3, 19], 15),
+        rod(METAL, FLOOR, [s * 48, 32, -66], PELVIS, [s * 44, 9.5, 14], 2.2),
+        tube(METAL, FLOOR, [s * 48, 0, -66], [s * 48, 34, -66], 2.6),
+        tube(PLATE, PELVIS, [s * 46, 9.5, 14], [s * 53, 9.5, 14], 15),
       ]),
       pad(METAL, FLOOR, [0, 1.6, 48], [34, 1.6, 18], 1),
-      tube(METAL, FLOOR, [-40, 3, -66], [40, 3, -66], 2.4),
+      tube(METAL, FLOOR, [-48, 3, -66], [48, 3, -66], 2.4),
     ],
     ...THRUST,
   },
@@ -226,7 +226,7 @@ export const HINGE = {
       { ...lean(-112, -76), r: [0, -118, 0], p: [0, 33, 2] },
     ].map((k) => ({
       ...k,
-      a: [25, 4, 4, 180, 60, 90, 6],
+      a: [25, 4, 1, 180, 60, 90, 6],
       l: feet(14, 38, 8),
     })),
     m: 2,
@@ -243,9 +243,9 @@ export const HINGE = {
       l: [9, 84, -82, 0, 6, 0, 4],
     })),
     g: [
-      pad(PAD, FLOOR, [0, 68, 4], [16, 5, 13], 3.4),
-      tube(METAL, FLOOR, [0, 0, -30], [0, 66, 2], 3),
-      tube(METAL, FLOOR, [0, 66, 2], [0, 70, -84], 2.4),
+      pad(PAD, FLOOR, [0, 70, -9], [16, 5, 13], 3.4),
+      tube(METAL, FLOOR, [0, 0, -30], [0, 66, -9], 3),
+      tube(METAL, FLOOR, [0, 64, -9], [0, 68, -84], 2.4),
       tube(METAL, FLOOR, [0, 0, -84], [0, 98, -84], 2.4),
       tube(PAD, FLOOR, [-17, 95, -76], [17, 95, -76], 4.6),
       tube(PAD, FLOOR, [-17, 73, -76], [17, 73, -76], 4.6),

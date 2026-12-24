@@ -142,7 +142,7 @@ function cableRaise(tilt) {
 /** Allongé sur le côté droit, coude gauche contre la hanche : l'avant-bras monte. */
 const sideLying = (angles) =>
   angles.map((f) => ({
-    p: [0, 21, 0],
+    p: [0, 22, 0],
     r: [0, 0, -90],
     c: [0, -86, 0],
     h: [0, 0],
@@ -224,7 +224,7 @@ export const ARMS = {
   },
   frontraise_c: {
     k: [
-      { ...braced(8), a: [2, 2, 6, 0, ...OVER] },
+      { ...braced(8), a: [14, 3, 24, 1, ...OVER] },
       { ...braced(6), a: [88, 4, 92, 2, ...OVER] },
     ].map((k) => ({ ...k, A: [-23, 82, 4, -80, 10, ...AHEAD] })),
     g: [
@@ -273,10 +273,10 @@ export const ARMS = {
   },
   zottman: {
     k: [
-      { a: [4, 7, 23, 2, ...UNDER] },
+      { a: [4, 9, 23, 6, ...UNDER] },
       { a: [10, 5, 148, -2, ...UNDER] },
       { a: [10, 5, 146, -2, 0, -90] },
-      { a: [4, 7, 23, 2, 0, -90] },
+      { a: [4, 9, 23, 6, 0, -90] },
     ].map((k) => stand(k)),
     c: 1,
     g: dumbbells(),
@@ -289,7 +289,7 @@ export const ARMS = {
   curl_ez: { k: curl(18, UNDER, { wide: -3 }), g: ez(), ...CURL },
   curl_rev_bb: { k: curl(23, OVER, { top: 138 }), g: shortBar(), ...CURL },
   inclinecurl: {
-    k: curl(25, UNDER, {
+    k: curl(29, UNDER, {
       arm: -2,
       top: 142,
       base: sit({ ...lean(-42, -34), l: feet(19, 44, 12) }, { top: 42, back: 42 }),
@@ -348,9 +348,9 @@ export const ARMS = {
       ...desk,
       ...stick(26),
       ...[1, -1].flatMap((s) => [
-        rod(METAL, FLOOR, [s * 30, 90, 30], HANDS, [s * 26, 0, 0], 2.2),
-        tube(METAL, FLOOR, [s * 30, 0, 36], [s * 30, 90, 30], 2.4),
-        tube(PLATE, FLOOR, [s * 32, 90, 30], [s * 36, 90, 30], 8),
+        rod(METAL, FLOOR, [s * 33, 90, 30], HANDS, [s * 26, 0, 0], 2.2),
+        tube(METAL, FLOOR, [s * 33, 0, 33], [s * 33, 90, 30], 2.4),
+        tube(PLATE, FLOOR, [s * 35, 90, 30], [s * 39, 90, 30], 8),
       ]),
     ],
     ...DESK(),
@@ -453,9 +453,9 @@ export const ARMS = {
         [-1, RIGHT],
       ].flatMap(([s, on]) => [
         tube(METAL, on, [0, 0, -7], [0, 0, 7], 1.7),
-        rod(METAL, FLOOR, [s * 29, 90, 30], on, [s * 8, 0, 0], 2.2),
+        rod(METAL, FLOOR, [s * 33, 90, 30], on, [s * 8, 0, 0], 2.2),
         tube(METAL, on, [0, 0, 0], [s * 8, 0, 0], 1.6),
-        tube(METAL, FLOOR, [s * 29, 0, 36], [s * 29, 90, 30], 2.4),
+        tube(METAL, FLOOR, [s * 33, 0, 33], [s * 33, 90, 30], 2.4),
       ]),
     ],
     ...DESK(),
