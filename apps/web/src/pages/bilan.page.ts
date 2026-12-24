@@ -13,6 +13,7 @@ import {
   STORAGE_KEYS,
   buildRecap,
   currentRecapPeriod,
+  effectiveSessionTarget,
   formatRecapHours,
   goalLabel,
   isFutureRecap,
@@ -139,12 +140,16 @@ export function bilan() {
           deps.storage.get<Record<string, never>>(STORAGE_KEYS.WELLNESS_CHECKINS),
           deps.storage.get(STORAGE_KEYS.STRENGTH_GOALS),
           deps.storage.get(STORAGE_KEYS.CHALLENGES),
-          deps.storage.get<{ targetSessions?: number }>(STORAGE_KEYS.GOALS),
+          deps.storage.get<{ targetSessions: number; planTarget?: number }>(
+            STORAGE_KEYS.GOALS_WEEKLY,
+          ),
         ]);
         this.sessions = sessions;
         this.exercises = exercises;
         this.checkins = checkins && typeof checkins === 'object' ? checkins : {};
-        this.weeklyTarget = Number(weekly?.targetSessions) || 0;
+        this.weeklyTarget = weekly
+          ? effectiveSessionTarget(weekly.targetSessions, weekly.planTarget ?? 0)
+          : 0;
         const goalsDone = normalizeGoals(goals)
           .filter((g) => g.achievedAt)
           .map((g) => ({ title: goalLabel(g, this.name(g.exerciseId)), at: g.achievedAt! }));

@@ -164,10 +164,11 @@ describe('buildRecap', () => {
   });
 
   it('régularité, forme, objectifs et comparaison', () => {
-    // Semaines du 26 oct., 2, 9, 16, 23 et 30 nov. : 3 actives sur 6.
-    expect(r.totalWeeks).toBe(6);
+    // Semaines du 2, 9, 16 et 23 nov. : 3 actives sur 4. Celles du 26 oct. et du 30 nov., à
+    // cheval, comptent en octobre et en décembre (leur jeudi), avec leurs 7 jours.
+    expect(r.totalWeeks).toBe(4);
     expect(r.activeWeeks).toBe(3);
-    expect(r.regularityPct).toBe(50);
+    expect(r.regularityPct).toBe(75);
     expect(r.weeklyGoalsHit).toBe(1);
     expect(r.form?.count).toBe(2);
     expect(r.milestones.map((m) => m.title)).toEqual(['Défi : 4 séances']);
@@ -178,7 +179,10 @@ describe('buildRecap', () => {
     const cur = buildRecap(input, { kind: 'month', key: '2026-11' }, at('2026-11-20'));
     expect(cur.ongoing).toBe(true);
     expect(cur.sessions).toBe(4);
-    expect(cur.totalWeeks).toBe(4);
+    // Semaines du 2, 9 et 16 nov. ; celle du 23 s'ajoute le lundi venu.
+    expect(cur.totalWeeks).toBe(3);
+    const monday = buildRecap(input, { kind: 'month', key: '2026-11' }, at('2026-11-23'));
+    expect(monday.totalWeeks).toBe(4);
     const empty = buildRecap(input, { kind: 'month', key: '2026-06' }, at('2026-12-02'));
     expect(empty.empty).toBe(true);
     expect(empty.favorite).toBeNull();
