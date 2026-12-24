@@ -3,9 +3,9 @@
  * il ferme la superposition au lieu de quitter la page et de perdre la saisie.
  *
  * Chaque superposition se ferme par son propre code : le fond des feuilles réagit au
- * clic (`@click.self`), la visite guidée, le menu contextuel et la visionneuse de photos
- * à Échap. Le lecteur de mobilité, plein écran mais sans fermeture, n'est pas concerné :
- * le retour y garde son comportement.
+ * clic (`@click.self`), la visite guidée, le menu contextuel, la visionneuse de photos et
+ * l'histoire du Bilan à Échap. Le lecteur de mobilité, plein écran mais sans fermeture,
+ * n'est pas concerné : le retour y garde son comportement.
  */
 const SHEET = '.k-backdrop';
 const ESCAPABLE = '.k-tour:not(.is-leaving), .k-cm:not(.is-closing), [data-k-escape]';

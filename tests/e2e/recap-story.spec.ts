@@ -113,6 +113,24 @@ test('lien de l’accueil : l’histoire s’ouvre, avance seule, se met en paus
   expect(errors).toEqual([]);
 });
 
+test('retour pendant l’histoire : elle se ferme, le Bilan reste ; puis l’accueil', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.clock.install({ time: new Date('2026-12-22T12:00:00') });
+  await page.goto('/onboarding');
+  await clickDemoAndWaitForReload(page, { ownClock: true });
+  await page.getByRole('link', { name: /Ton année 2026 en mouvement/ }).click();
+  const story = page.getByRole('dialog', { name: 'Ton bilan en histoire' });
+  await expect(story).toBeVisible();
+  await page.evaluate(() => window.history.back());
+  await expect(story).toHaveCount(0);
+  await expect(page).toHaveURL(/\/bilan\?periode=2026$/);
+  await expect(page.getByRole('button', { name: 'Voir en histoire' })).toBeVisible();
+  await page.evaluate(() => window.history.back());
+  await expect(page).toHaveURL(/:3000\/$/);
+});
+
 test('dernière page : l’athlète soulève la barre, la pause l’arrête', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   const errors = await openYear(page, '&histoire=1');
