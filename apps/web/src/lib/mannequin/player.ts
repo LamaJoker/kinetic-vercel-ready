@@ -108,6 +108,8 @@ export class Figure {
       },
       { signal },
     );
+    // Retour d'arrière-plan : le téléphone a pu effacer l'image, même d'une figure en pause.
+    document.addEventListener('visibilitychange', () => this.wake(), { signal });
     this.watcher = new IntersectionObserver((entries) => {
       this.seen = entries.at(-1)!.isIntersecting;
       this.wake();
@@ -154,6 +156,8 @@ export class Figure {
 
   private tick = (now: number): void => {
     this.request = 0;
+    // Écran à 120 images par seconde : une sur deux suffit, la batterie y gagne.
+    if (now - this.last < 10) return this.wake();
     // Retour d'arrière-plan : le mouvement reprend où il en était, sans saut.
     const dt = Math.min(now - this.last, 100) / 1000;
     this.last = now;

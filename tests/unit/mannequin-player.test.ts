@@ -73,7 +73,10 @@ beforeEach(() => {
   vi.resetModules();
   [cards, refused, pending, now, reduced] = [[], false, null, 1000, false];
   const canvas = () => new FakeCanvas();
-  vi.stubGlobal('document', { createElement: canvas, documentElement: {} });
+  vi.stubGlobal(
+    'document',
+    Object.assign(new EventTarget(), { createElement: canvas, documentElement: {} }),
+  );
   vi.stubGlobal('window', { matchMedia: () => ({ matches: reduced }) });
   vi.stubGlobal('devicePixelRatio', 3);
   vi.stubGlobal('getComputedStyle', () => ({
@@ -179,6 +182,27 @@ describe('lecteur 3D', () => {
     expect(frames(5)).toBe(0);
     watch(true);
     expect(frames(5)).toBe(5);
+  });
+
+  it('retour d’arrière-plan : une figure en pause est redessinée, une fois', async () => {
+    const { figure } = await open();
+    figure.toggle();
+    frames(90);
+    expect(frames(5)).toBe(0);
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(frames(5)).toBe(1);
+    figure.stop();
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(frames(5)).toBe(0);
+  });
+
+  it('écran à 120 images par seconde : une sur deux, au même rythme', async () => {
+    const { draw, last } = await open();
+    frames(1);
+    const [images, { time }] = [draw.mock.calls.length, last()];
+    frames(120, 1000 / 120);
+    expect(draw.mock.calls.length - images).toBe(60);
+    expect(last().time - time).toBeCloseTo(1);
   });
 
   it('mouvement réduit : pose d’arrivée immobile ; on peut quand même lancer', async () => {
