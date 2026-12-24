@@ -26,7 +26,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     date: '2026-12-24',
     items: [
       "Sur le site, toute l'app s'ouvre sans réseau dès ta première visite, et une mise à jour coupée en route ne casse plus rien.",
-      'Séances, Progression et le bilan se calculent plus vite avec un long historique.',
       'Progression : la régularité compte à partir de ta première séance.',
     ],
   },
