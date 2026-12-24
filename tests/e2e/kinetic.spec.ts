@@ -230,7 +230,11 @@ test.describe('Kinetic App — PWA & Offline', () => {
     console.log(`[e2e] SW enregistré : ${swRegistered} (attendu: true seulement en PROD)`);
   });
 
-  test("l'app se charge en mode offline (assets cachés)", async ({ page, context }) => {
+  test("l'app se charge en mode offline (assets cachés)", async ({
+    page,
+    context,
+    browserName,
+  }) => {
     // Ce test nécessite le build de production (Service Worker enregistré).
     // playwright.config.ts utilise désormais `preview:ci` en local ET en CI
     // → ce test est valide dans les deux contextes.
@@ -286,7 +290,11 @@ test.describe('Kinetic App — PWA & Offline', () => {
             // qu'une vraie requête de la page soit passée par le SW (workerStart > 0).
             const probe = new URL(`/manifest.json?sw-probe=${Date.now()}`, location.href).href;
             performance.clearResourceTimings();
-            await fetch(probe).catch(() => null);
+            // Mesure inscrite une fois la réponse lue en entier.
+            await fetch(probe)
+              .then((r) => r.text())
+              .catch(() => null);
+            await new Promise((done) => setTimeout(done, 100));
             const entry = performance.getEntriesByName(probe)[0] as
               | PerformanceResourceTiming
               | undefined;
@@ -302,20 +310,23 @@ test.describe('Kinetic App — PWA & Offline', () => {
     // cache de « / ») : on attend qu'il réponde avant de naviguer. Sur CI (Chromium), la
     // première navigation juste après la coupure partait parfois sans lui
     // (ERR_INTERNET_DISCONNECTED) alors que la page était bien contrôlée.
-    await expect
-      .poll(
-        () =>
-          page.evaluate(async () => {
-            if (!('serviceWorker' in navigator)) return true;
-            try {
-              return (await fetch('/', { cache: 'no-store' })).ok;
-            } catch {
-              return false;
-            }
-          }),
-        { timeout: 10_000 },
-      )
-      .toBe(true);
+    // WebKit : `setOffline` coupe aussi les réponses du SW ; vraie coupure testée dans
+    // offline-first-visit.spec.ts.
+    if (browserName !== 'webkit')
+      await expect
+        .poll(
+          () =>
+            page.evaluate(async () => {
+              if (!('serviceWorker' in navigator)) return true;
+              try {
+                return (await fetch('/', { cache: 'no-store' })).ok;
+              } catch {
+                return false;
+              }
+            }),
+          { timeout: 10_000 },
+        )
+        .toBe(true);
 
     // Naviguer (pas reload) vers la même URL : page.reload() peut contourner
     // le SW sur Firefox en mode offline. page.goto() force une nouvelle requête

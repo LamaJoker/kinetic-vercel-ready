@@ -11,7 +11,7 @@ test.beforeEach(async () => {
 });
 test.afterEach(() => site.close());
 
-const title = (page: Page, name: string) =>
+const title = (page: Page, name: string | RegExp) =>
   page.getByRole('heading', { name, exact: true }).first();
 
 /** Version active dans le navigateur : nom du cache de sa page. */
@@ -86,7 +86,7 @@ test('mise à jour coupée en route : l’ancienne version reste entière, la su
 
   site.publish({ cut: true });
   await page.goto(site.url);
-  await expect(title(page, 'Bonjour')).toBeVisible();
+  await expect(title(page, /^(Bonjour|Bon après-midi|Bonsoir)$/)).toBeVisible();
   expect(await mainScript(page)).toContain('-suite.js'); // en ligne : la nouvelle version
   await expect.poll(() => updateOutcome(page), { timeout: 20_000 }).toBe('redundant');
   site.stop();
