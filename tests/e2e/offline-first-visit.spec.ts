@@ -118,6 +118,7 @@ test('mise à jour coupée en route : l’ancienne version reste entière, la su
   page,
   context,
 }) => {
+  test.slow();
   await firstVisit(page);
 
   site.refuse(/\/kinetic-v[^/]+\.json$/);
@@ -131,12 +132,15 @@ test('mise à jour coupée en route : l’ancienne version reste entière, la su
   await expect(title(page, 'Programmes')).toBeVisible();
   expect(await mainScript(page)).not.toContain('-suite.js');
 
+  // Page au repos : si l'ancien service worker travaille encore quand le suivant est prêt, Chrome
+  // ne fait la relève que 30 s plus tard. Sur un vrai réseau, la copie prend plus d'une seconde.
+  await page.waitForTimeout(1500);
   site.start();
   site.refuse(null);
   await expect.poll(() => installOutcome(page), { timeout: 20_000 }).toBe('installed');
-  // Il prend la main dès que l'ancien n'a plus rien en cours. L'attendre : sous Playwright, une
-  // page ouverte pendant la relève reste parfois bloquée (jamais dans un Chrome sans outil).
-  await expect.poll(() => activeVersion(page), { timeout: 20_000 }).toMatch(/-suite-static$/);
+  // Attendre la relève : sous Playwright, une page ouverte pendant qu'elle a lieu reste parfois
+  // bloquée (jamais dans un Chrome sans outil attaché).
+  await expect.poll(() => activeVersion(page), { timeout: 40_000 }).toMatch(/-suite-static$/);
   await page.close();
   site.stop();
   const later = await context.newPage();
