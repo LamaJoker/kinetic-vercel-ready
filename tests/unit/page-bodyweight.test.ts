@@ -552,3 +552,22 @@ describe('bodyweight : courbe après une correction au milieu de la série', () 
     expect(store.chartSvg()).not.toBe(moved);
   });
 });
+
+describe('bodyweight : écart plus petit que ce qui s’affiche', () => {
+  it('30 g d’écart : « 0,0 » gris, sans signe ; dès 100 g le signe revient', () => {
+    const store = makeStore([
+      { date: daysAgo(2), weight: 72.55 },
+      { date: daysAgo(1), weight: 72.58 },
+    ]);
+    const delta = store.entryDelta(store.entries[1]!, 0);
+    expect(store.signed(delta)).toBe('0,0');
+    expect(store.toneClass(delta)).toBe('text-gray-500');
+    expect(store.signed(-0.04)).toBe('0,0');
+    expect([
+      store.signed(0.1),
+      store.signed(-0.1),
+      store.signed(-1.25),
+      store.signed(null),
+    ]).toEqual(['+0,1', '−0,1', '−1,3', '0,0']);
+  });
+});

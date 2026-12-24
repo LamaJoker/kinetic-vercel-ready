@@ -669,12 +669,12 @@ export function bodyweight() {
       return d > 0 ? '-rotate-45' : 'rotate-45';
     },
 
-    /** Variation signée formatée : « +0.4 », « −0.3 », « 0.0 ». */
+    /** Variation signée formatée : « +0,4 », « −0,3 », « 0,0 » (jamais « +0,0 »). */
     signed(d: number | null | undefined): string {
       const v = d ?? 0;
-      if (v > 0) return '+' + loc(v.toFixed(1));
-      if (v < 0) return '\u2212' + loc(Math.abs(v).toFixed(1));
-      return loc(v.toFixed(1));
+      const abs = Math.abs(v).toFixed(1);
+      if (abs === '0.0') return loc(abs);
+      return (v > 0 ? '+' : '\u2212') + loc(abs);
     },
 
     /** Parcours au doigt de la courbe (directive x-scrub) : un point par pesée. */
