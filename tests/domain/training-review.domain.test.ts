@@ -85,6 +85,28 @@ describe('tendance sur 16 semaines', () => {
     expect(advanced.trends.find((t) => t.exerciseId === 'bench')!.status).toBe('maintien');
   });
 
+  it('noter la RPE, ou arrêter de la noter, ne change pas la tendance', () => {
+    const unrated = (x: TrendSession): TrendSession => ({
+      ...x,
+      entries: x.entries.map((e) => ({ ...e, sets: e.sets.map(({ rpe: _r, ...set }) => set) })),
+    });
+    const at10 = (x: TrendSession): TrendSession => ({
+      ...x,
+      entries: x.entries.map((e) => ({ ...e, sets: e.sets.map((set) => ({ ...set, rpe: 10 })) })),
+    });
+    // 80 kg × 8 à chaque séance : la RPE 10 des 4 dernières semaines faisait « En baisse (-6 %) ».
+    const flat = series('bench', Array(12).fill(80), 12);
+    const status = (sessions: TrendSession[]) =>
+      trainingReview({ now: NOW, sessions: [old, ...sessions], exerciseMuscles: {}, volume: [] })
+        .trends[0]!;
+    const never = status(flat.map(unrated));
+    expect(never).toMatchObject({ status: 'stagnation', gainPct: 0 });
+    expect(status(flat.map((x, i) => (i < 8 ? unrated(x) : at10(x))))).toEqual(never);
+    expect(status(flat.map((x, i) => (i < 8 ? at10(x) : unrated(x))))).toEqual(never);
+    // Notée partout, elle compte : même série à RPE 8 puis 10, la force baisse vraiment.
+    expect(status(flat.map((x, i) => (i < 8 ? x : at10(x)))).status).toBe('regression');
+  });
+
   it('séances allégées ignorées (pas de fausse régression)', () => {
     const sessions = [
       ...series('squat', [100, 102.5, 105, 107.5, 110, 112.5], 8),

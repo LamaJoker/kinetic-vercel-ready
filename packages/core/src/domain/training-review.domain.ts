@@ -32,7 +32,7 @@ const DAY_MS = 86_400_000;
 
 /**
  * Série de tête : la plus lourde, puis le plus de reps (même règle que planNextLoad et le
- * coach) ; RPE absente : 8. Copie locale pour ne pas charger le lot du coach ici.
+ * coach) ; RPE absente : 8 (`rated` faux). Copie locale pour ne pas charger le lot du coach ici.
  */
 function headSetOf(
   sets: ReadonlyArray<{
@@ -41,7 +41,7 @@ function headSetOf(
     rpe?: number | undefined;
     kind?: string | undefined;
   }>,
-): { weightKg: number; reps: number; rpe: number } | null {
+): { weightKg: number; reps: number; rpe: number; rated: boolean } | null {
   let head: { weightKg: number; reps: number; rpe?: number | undefined } | null = null;
   for (const x of loadSetsOf(sets)) {
     if (!(x.weightKg > 0) || !Number.isFinite(x.weightKg)) continue;
@@ -50,11 +50,8 @@ function headSetOf(
   }
   if (!head) return null;
   const rpe = Number(head.rpe);
-  return {
-    weightKg: head.weightKg,
-    reps: head.reps,
-    rpe: rpe > 0 && Number.isFinite(rpe) ? rpe : 8,
-  };
+  const rated = rpe > 0 && Number.isFinite(rpe);
+  return { weightKg: head.weightKg, reps: head.reps, rpe: rated ? rpe : 8, rated };
 }
 const WEEK_MS = 7 * DAY_MS;
 
@@ -141,6 +138,9 @@ export interface TrendSession {
 interface Pt {
   ms: number;
   e1: number;
+  /** Même calcul sans l'effort (charge et reps) : sert dès qu'une RPE manque. */
+  raw: number;
+  rated: boolean;
 }
 
 /** Séries de tête par exercice (séances allégées exclues), chronologiques. */
@@ -162,7 +162,9 @@ function pointsByExercise(sessions: readonly TrendSession[], from: number, to: n
       if (!head) continue;
       const pts = byEx.get(ex) ?? [];
       byEx.set(ex, pts);
-      pts.push({ ms, e1: estimatedE1rmFromRpe(head.weightKg, head.reps, head.rpe) });
+      const { weightKg, reps, rpe, rated } = head;
+      const e1 = estimatedE1rmFromRpe(weightKg, reps, rpe);
+      pts.push({ ms, e1, raw: estimatedE1rmFromRpe(weightKg, reps, 8), rated });
     }
   }
   return byEx;
@@ -178,16 +180,20 @@ function trendOf(
   const base = { exerciseId, sessions: pts.length };
   if (pts.length < R.minSessions || pts.at(-1)!.ms - pts[0]!.ms < R.minSpanWeeks * WEEK_MS)
     return { ...base, status: 'insuffisant', gainPct: null, weeksFlat: 0 };
+  // L'effort ne compte que s'il est noté partout (comme le coach) : commencer ou arrêter de
+  // le noter ne doit jamais ressembler à une baisse ou à une hausse de force.
+  const rated = pts.every((p) => p.rated);
+  const e1Of = (p: Pt) => (rated ? p.e1 : p.raw);
   let best = 0;
   let lastImprove = pts[0]!.ms;
   for (const p of pts) {
-    if (p.e1 >= best * R.improveRatio) lastImprove = p.ms;
-    best = Math.max(best, p.e1);
+    if (e1Of(p) >= best * R.improveRatio) lastImprove = p.ms;
+    best = Math.max(best, e1Of(p));
   }
   const first = pts[0]!.ms;
-  const early = Math.max(...pts.filter((p) => p.ms < first + 4 * WEEK_MS).map((p) => p.e1));
+  const early = Math.max(...pts.filter((p) => p.ms < first + 4 * WEEK_MS).map(e1Of));
   const recentPts = pts.filter((p) => p.ms > now - 4 * WEEK_MS);
-  const recent = recentPts.length ? Math.max(...recentPts.map((p) => p.e1)) : null;
+  const recent = recentPts.length ? Math.max(...recentPts.map(e1Of)) : null;
   const gainPct = recent === null ? null : Math.round(((recent - early) / early) * 1000) / 10;
   const weeksFlat = Math.floor((now - lastImprove) / WEEK_MS);
   let status: TrendStatus;
