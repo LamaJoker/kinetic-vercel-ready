@@ -40,17 +40,21 @@ function automated(): boolean {
   );
 }
 
-/** Montre les nouveautés si l'app vient d'être mise à jour. Vrai si la feuille s'ouvre. */
+/**
+ * Montre les nouveautés si l'app vient d'être mise à jour. Vrai si la feuille s'ouvre.
+ * `tourQueued` : visite guidée en attente, lue par l'accueil AVANT de la charger (elle se
+ * marque « faite » dès son ouverture : lue ici, une nouvelle personne voyait les nouveautés).
+ */
 export async function showWhatsNewIfNeeded(
+  tourQueued: boolean,
   current = import.meta.env.VITE_APP_VERSION,
   delayMs = START_DELAY_MS,
 ): Promise<boolean> {
   if (open || typeof current !== 'string') return false;
-  const tour = read(STORAGE_KEYS.FIRST_RUN_TOUR);
   const ctx = {
     seen: read(STORAGE_KEYS.WHATS_NEW_SEEN),
     current,
-    tourQueued: tour === 'pending' || tour === 'replay',
+    tourQueued,
     automated: automated(),
   };
   const decision = whatsNewDecision(ctx);

@@ -401,7 +401,8 @@ export function dashboard() {
         console.error('[dashboard] init failed:', err);
       }
       // Visite guidée après l'onboarding ou « Revoir la visite » (module chargé seulement alors).
-      if (firstRunTourQueued()) {
+      const tour = firstRunTourQueued();
+      if (tour) {
         void import('../lib/first-run-tour')
           .then((m) => m.startFirstRunTourIfQueued())
           .catch((err: unknown) => console.warn('[dashboard] visite indisponible :', err));
@@ -418,7 +419,7 @@ export function dashboard() {
       // Nouveautés après une mise à jour (module chargé seulement si la version a changé).
       if (whatsNewPending()) {
         void import('../lib/whats-new')
-          .then((m) => m.showWhatsNewIfNeeded())
+          .then((m) => m.showWhatsNewIfNeeded(tour))
           .catch((err: unknown) => console.warn('[dashboard] nouveautés indisponibles :', err));
       }
     },
