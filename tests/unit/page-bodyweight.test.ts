@@ -530,3 +530,25 @@ describe('bodyweight : gabarit de l’historique', () => {
     expect(history).not.toContain('x-show="entries.length > 0"');
   });
 });
+
+describe('bodyweight : courbe après une correction au milieu de la série', () => {
+  it('date corrigée (même poids), puis deux pesées corrigées qui se compensent : redessinée', () => {
+    const store = makeStore([
+      { date: daysAgo(12), weight: 80 },
+      { date: daysAgo(8), weight: 79 },
+      { date: daysAgo(4), weight: 78.5 },
+      { date: daysAgo(1), weight: 78 },
+    ]);
+    const before = store.chartSvg();
+    expect(store.chartSvg()).toBe(before);
+    store.entries = store.entries.map((e) =>
+      e.date === daysAgo(8) ? { ...e, date: daysAgo(10) } : e,
+    );
+    const moved = store.chartSvg();
+    expect(moved).not.toBe(before);
+    store.entries = store.entries.map((e, i) =>
+      i === 1 ? { ...e, weight: 78.5 } : i === 2 ? { ...e, weight: 79 } : e,
+    );
+    expect(store.chartSvg()).not.toBe(moved);
+  });
+});

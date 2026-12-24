@@ -707,8 +707,8 @@ export function bodyweight() {
         typeof document !== 'undefined' &&
         document.documentElement.getAttribute('data-mode') === 'light';
       const areaTop = isLight ? '0.2' : '0.3';
-      const sum = pts.reduce((a, e) => a + e.weight, 0);
-      const version = `${isLight ? 'l' : 'd'}:${sum}:${pts.length}:${pts[0]?.date ?? ''}:${pts.at(-1)?.date ?? ''}:${pts.at(-1)?.weight ?? ''}:${this.goalWeight ?? ''}:${this.period}`;
+      // Chaque pesée compte : une date corrigée au milieu de la série redessine la courbe.
+      const version = `${isLight ? 'l' : 'd'}:${this.goalWeight ?? ''}:${pts.map((e) => `${e.date}=${e.weight}`).join()}`;
       if (this._chartSvgVersion === version && this._chartSvgCache) return this._chartSvgCache;
 
       const { W, H, plotL, plotR, plotB, lo, hi, goal, showGoal, sy, coords } =
