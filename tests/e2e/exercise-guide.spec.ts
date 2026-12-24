@@ -140,8 +140,7 @@ test('appareil sans 3D : le schéma prend sa place', async ({ page }) => {
   const frame = await openInSession(page);
   await expect(frame.locator('.k-ill svg title')).toHaveText(/./);
   await expect(frame.locator('canvas')).toBeHidden();
-  await expect(frame.getByRole('button')).toHaveCount(2); // présents, mais masqués
-  await expect(frame.getByRole('button').filter({ visible: true })).toHaveCount(0);
+  await expect(frame.getByRole('button')).toHaveCount(0); // rien à lancer ni à tourner
   await expect(frame.getByText('Muscle principal en couleur')).toBeVisible();
   expect(errors).toEqual([]);
 });
