@@ -638,8 +638,7 @@ export function seances() {
           notify('info', 'Séance en cours reprise.');
         } else if (autoTemplateId) {
           const t = this.templates.find((x) => x.id === autoTemplateId);
-          if (t) {
-            this.startFromTemplate(t.id);
+          if (t && this.startFromTemplate(t.id)) {
             notify('info', `Séance « ${t.name} » prête`);
             if (dayChoice) this.applyDayChoice(dayChoice);
           }
@@ -985,7 +984,19 @@ export function seances() {
       }
     },
 
+    /**
+     * Une séance avec des séries est en cours, ou attend « Reprendre » : une nouvelle ne la
+     * remplace jamais (ses séries seraient perdues).
+     */
+    _sessionKept(): boolean {
+      const s = this.currentSession ?? this.resumePrompt?.session;
+      const kept = !!s?.entries.some((e) => e.sets.length);
+      if (kept) notify('info', "Termine d'abord la séance en cours.");
+      return kept;
+    },
+
     startFreeSession(): void {
+      if (this._sessionKept()) return;
       this.currentSession = {
         id: newId(),
         name: defaultSessionName(),
@@ -1004,6 +1015,7 @@ export function seances() {
      * l'objectif du coach.
      */
     startAutoWorkout(focus: WorkoutFocus): void {
+      if (this._sessionKept()) return;
       const uses = new Map<string, number>();
       for (const { entries } of this.sessions)
         for (const { exerciseId: id } of entries) uses.set(id, (uses.get(id) ?? 0) + 1);
@@ -1037,6 +1049,7 @@ export function seances() {
      * temps réel) — il a juste à pas se reposer la question "quels exos ?".
      */
     quickRestartLast(): void {
+      if (this._sessionKept()) return;
       const lastFinished = [...this.sessions]
         .filter((s) => s.endedAt)
         .sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
@@ -1109,10 +1122,13 @@ export function seances() {
       }
     },
 
-    /** force : démarrage depuis une feuille (aperçu) dont la fermeture déplace le focus. */
-    startFromTemplate(templateId: string, force = false): void {
+    /**
+     * Faux si rien n'a démarré. `force` : démarrage depuis une feuille (aperçu) dont la
+     * fermeture déplace le focus.
+     */
+    startFromTemplate(templateId: string, force = false): boolean {
       const t = this.templates.find((x) => x.id === templateId);
-      if (!t) return;
+      if (!t || this._sessionKept()) return false;
       this.currentSession = {
         id: newId(),
         name: t.name,
@@ -1128,6 +1144,7 @@ export function seances() {
         ),
       };
       this._revealCurrentSession(force);
+      return true;
     },
 
     /** Objectifs du modèle d'origine (séance relancée / dupliquée) sur les exercices sans objectif. */

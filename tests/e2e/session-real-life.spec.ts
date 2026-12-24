@@ -160,3 +160,20 @@ test('téléphone verrouillé pendant le repos : le minuteur suit l’heure, pas
   await expect(active(page).getByText('1 série', { exact: false }).first()).toBeVisible();
   await expect.poll(() => reachable(page)).toBe(true);
 });
+
+test('une autre séance lancée par erreur ne remplace pas celle en cours', async ({ page }) => {
+  await startPushA(page);
+  await addSet(page).click();
+  await expect(active(page).getByText('1 série', { exact: false }).first()).toBeVisible();
+  const kept = page.getByText("Termine d'abord la séance en cours.").first();
+  await page.getByRole('button', { name: /^Séance libre/ }).click();
+  await expect(kept).toBeVisible();
+  await page.getByRole('button', { name: /^Générer une séance/ }).click();
+  await page.getByRole('button', { name: 'Jambes', exact: true }).click();
+  await expect(active(page).getByText('1 série', { exact: false }).first()).toBeVisible();
+  // App rouverte : la série est toujours là.
+  await page.waitForTimeout(600); // écriture regroupée (400 ms)
+  await page.reload();
+  await waitForApp(page);
+  await expect(active(page).getByText('1 série', { exact: false }).first()).toBeVisible();
+});

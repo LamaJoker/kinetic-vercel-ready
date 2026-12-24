@@ -1,0 +1,180 @@
+/**
+ * Séances : enchaînements d'une vraie séance à la salle, là où des séries se perdaient.
+ */
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { STORAGE_KEYS } from '@kinetic/core';
+
+vi.mock('../../apps/web/src/lib/training/template-editor-nav.js', () => ({
+  openTemplateEditor: vi.fn(),
+}));
+vi.mock('../../apps/web/src/lib/training/rest-alert.js', () => ({
+  scheduleRestAlert: vi.fn(async () => {}),
+  cancelRestAlert: vi.fn(async () => {}),
+}));
+const store = new Map<string, unknown>();
+vi.mock('../../apps/web/src/deps.js', () => {
+  const storage = {
+    set: vi.fn(async (k: string, v: unknown) => void store.set(k, v)),
+    get: vi.fn(async (k: string) => store.get(k) ?? null),
+    remove: vi.fn(async (k: string) => void store.delete(k)),
+    keys: vi.fn(async () => [...store.keys()]),
+  };
+  return { getDeps: vi.fn(async () => ({ storage })) };
+});
+
+import { seances } from '../../apps/web/src/pages/seances.page.js';
+import { ACTIVE_SESSION_KEY } from '../../apps/web/src/lib/training/active-session.js';
+import type { WorkoutSession, WorkoutTemplate } from '../../apps/web/src/lib/training/types.js';
+
+const NOW = '2026-11-14T10:00:00.000Z';
+
+const TEMPLATES: WorkoutTemplate[] = [
+  {
+    id: 'push',
+    name: 'Push A',
+    createdAt: '2026-01-01T00:00:00Z',
+    exercises: [
+      { exerciseId: 'bench', sets: 3, targetReps: 8, targetRpe: 8 },
+      { exerciseId: 'plank', sets: 3, targetReps: 8, targetRpe: 8 },
+    ],
+  },
+];
+
+const set = (setIndex: number, weightKg: number, reps: number, performedAt = NOW) => ({
+  setIndex,
+  weightKg,
+  reps,
+  rpe: 8,
+  performedAt,
+});
+
+const session = (over: Partial<WorkoutSession> = {}): WorkoutSession => ({
+  id: 'now',
+  name: 'Jambes',
+  startedAt: NOW,
+  entries: [{ exerciseId: 'bench', sets: [set(0, 60, 8), set(1, 60, 7)] }],
+  ...over,
+});
+
+function makePage() {
+  const p = seances();
+  p.exercises = [
+    {
+      id: 'bench',
+      name: 'Développé couché',
+      muscles: ['chest'],
+      equipment: 'barbell',
+      incrementKg: 2.5,
+    },
+    {
+      id: 'plank',
+      name: 'Gainage',
+      muscles: ['abs'],
+      equipment: 'bodyweight',
+      incrementKg: 1,
+      measure: 'time',
+    },
+  ];
+  p.templates = TEMPLATES;
+  p.sessions = [
+    session({
+      id: 'old',
+      name: 'Push A',
+      templateId: 'push',
+      startedAt: '2026-11-10T10:00:00.000Z',
+      endedAt: '2026-11-10T11:00:00.000Z',
+      durationMin: 60,
+    }),
+  ];
+  p.todayId = 'push';
+  return p;
+}
+type Page = ReturnType<typeof makePage>;
+
+const dispatch = vi.fn();
+const messages = () =>
+  dispatch.mock.calls
+    .map((c) => c[0] as CustomEvent<{ message: string }>)
+    .filter((e) => e.type === STORAGE_KEYS.EVENT_NOTIFY)
+    .map((e) => e.detail.message);
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date(NOW));
+  store.clear();
+  dispatch.mockClear();
+  vi.stubGlobal('window', {
+    dispatchEvent: dispatch,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    setInterval: vi.fn(() => 1),
+    clearInterval: vi.fn(),
+  });
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe('séance commencée : jamais remplacée par une autre', () => {
+  const STARTS: Array<[string, (p: Page) => void]> = [
+    ['séance libre', (p) => p.startFreeSession()],
+    ['modèle', (p) => p.startFromTemplate('push')],
+    ['séance générée', (p) => p.startAutoWorkout('push')],
+    ['reprise de la dernière', (p) => p.quickRestartLast()],
+    ['séance dupliquée', (p) => p.duplicateSession('old')],
+    ['séance du jour', (p) => p.startTodaySession(true)],
+  ];
+
+  it.each(STARTS)('%s : les séries faites restent', (_, start) => {
+    const p = makePage();
+    p.currentSession = session();
+    start(p);
+    expect(p.currentSession).toEqual(session());
+    expect(messages()).toEqual(["Termine d'abord la séance en cours."]);
+  });
+
+  it.each(STARTS)('%s : la séance d’hier en attente de « Reprendre » aussi', (_, start) => {
+    const p = makePage();
+    const snapshot = {
+      session: session({ startedAt: '2026-11-13T17:00:00.000Z' }),
+    } as unknown as Page['resumePrompt'];
+    p.resumePrompt = snapshot;
+    start(p);
+    expect(p.currentSession).toBeNull();
+    expect(p.resumePrompt).toBe(snapshot);
+    expect(messages()).toEqual(["Termine d'abord la séance en cours."]);
+  });
+
+  it.each(STARTS)('%s : démarre si rien n’a encore été fait (mauvais modèle)', (_, start) => {
+    const p = makePage();
+    p.currentSession = session({ entries: [{ exerciseId: 'bench', sets: [] }] });
+    start(p);
+    expect(p.currentSession?.id).not.toBe('now');
+  });
+
+  it('« Programme » le lendemain d’une séance non terminée : elle attend toujours', async () => {
+    store.set(ACTIVE_SESSION_KEY, {
+      v: 1,
+      session: session({ startedAt: '2026-11-13T17:00:00.000Z' }),
+      restEndsAtMs: 0,
+      restTotalSec: 90,
+      restPresetSec: 90,
+      savedAtMs: Date.parse('2026-11-13T17:20:00.000Z'),
+    });
+    store.set(STORAGE_KEYS.TRAINING_TEMPLATES, TEMPLATES);
+    vi.stubGlobal('document', { addEventListener: vi.fn(), getElementById: () => null });
+    const wanted = new Map([[STORAGE_KEYS.PROGRAM_AUTO_TEMPLATE as string, 'push']]);
+    vi.stubGlobal('sessionStorage', {
+      getItem: (k: string) => wanted.get(k) ?? null,
+      removeItem: (k: string) => void wanted.delete(k),
+    });
+    const p = seances();
+    (p as unknown as { $watch: () => void }).$watch = () => {};
+    await p.init();
+    expect(p.templates.map((t) => t.id)).toContain('push');
+    expect(p.currentSession).toBeNull();
+    expect(p.resumePrompt?.session.entries[0]!.sets).toHaveLength(2);
+    expect(messages()).toEqual(["Termine d'abord la séance en cours."]);
+  });
+});

@@ -75,11 +75,7 @@ export function contextMenuSlice(): ContextMenuSlice {
     /** Relance une séance passée (mêmes exercices, séries vides). */
     duplicateSession(id: string): void {
       const past = this.sessions.find((s) => s.id === id);
-      if (!past) return;
-      if (this.currentSession) {
-        notify('info', "Termine d'abord la séance en cours.");
-        return;
-      }
+      if (!past || this._sessionKept()) return;
       this.currentSession = this._withTargets(sessionFromPast(past, newId(), nowIso()));
       this.expandedSessionId = null;
       this._revealCurrentSession();

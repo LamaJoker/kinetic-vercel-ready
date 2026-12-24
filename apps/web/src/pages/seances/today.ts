@@ -73,8 +73,7 @@ export function todaySlice(): TodaySlice {
     startTodaySession(this: SeancesPage, follow: boolean): void {
       const d = this.todayDay;
       const lighter = follow && this.todayLighter();
-      if (!this.todayId) return;
-      this.startFromTemplate(this.todayId);
+      if (!this.startFromTemplate(this.todayId)) return;
       if (lighter && d) this.applyDayChoice(d.semaine ? 'semaine' : d.choix);
       else if (d?.conseil) this.applyDayChoice('normal');
     },
