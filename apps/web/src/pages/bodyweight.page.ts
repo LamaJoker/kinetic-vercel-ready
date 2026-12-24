@@ -280,15 +280,18 @@ export function bodyweight() {
     },
     /**
      * Fin de saisie (sortie du champ / validation) : l'erreur éventuelle s'affiche ; un
-     * objectif plausible est enregistré tout de suite, sans attendre une pesée.
+     * objectif plausible est enregistré tout de suite, sans attendre une pesée ; champ vidé :
+     * objectif retiré (une frappe illisible, lue comme vide, ne retire rien).
      */
-    async onGoalChange(): Promise<void> {
+    async onGoalChange(ev?: Event): Promise<void> {
       this.goalChecked = this.goalWeight;
+      if (!this.goalDirty || goalWeightIssue(this.goalWeight)) return;
+      if ((ev?.target as HTMLInputElement | undefined)?.validity?.badInput) return;
       const goal = goalWeightValue(this.goalWeight);
-      if (!this.goalDirty || goal === null || goalWeightIssue(goal)) return;
       try {
-        const deps = await getDeps();
-        await deps.storage.set(STORAGE_KEY_GOAL, goal);
+        const { storage } = await getDeps();
+        if (goal === null) await storage.remove(STORAGE_KEY_GOAL);
+        else await storage.set(STORAGE_KEY_GOAL, goal);
       } catch (err) {
         notifyWriteFailed("l'objectif", err);
       }

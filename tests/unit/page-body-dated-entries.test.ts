@@ -9,7 +9,7 @@ const stored = new Map<string, unknown>();
 const storage = {
   get: vi.fn(async (k: string) => stored.get(k) ?? null),
   set: vi.fn(async (k: string, v: unknown) => void stored.set(k, v)),
-  remove: vi.fn(),
+  remove: vi.fn(async (k: string) => void stored.delete(k)),
   keys: vi.fn(async () => [...stored.keys()]),
   clear: vi.fn(),
 };
@@ -333,6 +333,38 @@ describe('objectif de poids peu plausible (garde-fou)', () => {
     s.onGoalInput();
     s.onGoalChange();
     await s.addEntry();
+    expect(stored.get(GOAL)).toBe(70);
+  });
+});
+
+describe('objectif de poids retiré', () => {
+  const GOAL = STORAGE_KEYS.BODYWEIGHT_GOAL;
+
+  it('champ « Objectif » vidé : retiré, il ne revient pas à la visite suivante', async () => {
+    stored.set(GOAL, 70);
+    const s = bodyweight();
+    await s.init();
+    expect(s.hasGoal).toBe(true);
+    s.goalWeight = null; // champ vidé (x-model.number)
+    s.onGoalInput();
+    await s.onGoalChange();
+    expect(stored.has(GOAL)).toBe(false);
+    const next = bodyweight();
+    await next.init();
+    expect(next.goalWeight).toBeNull();
+    // Rien n'était enregistré : rien à retirer.
+    storage.remove.mockClear();
+    await next.onGoalChange();
+    expect(storage.remove).not.toHaveBeenCalled();
+  });
+
+  it('frappe illisible (« 7, » : champ lu vide) : l’objectif enregistré reste', async () => {
+    stored.set(GOAL, 70);
+    const s = bodyweight();
+    await s.init();
+    s.goalWeight = null;
+    s.onGoalInput();
+    await s.onGoalChange({ target: { validity: { badInput: true } } } as unknown as Event);
     expect(stored.get(GOAL)).toBe(70);
   });
 });
