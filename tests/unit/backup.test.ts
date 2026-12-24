@@ -184,6 +184,28 @@ describe('F5 : restauration avec aperçu et annulation', () => {
     expect(await lastRestoreUndo(s)).toBeNull();
   });
 
+  it('app tuée pendant la restauration : jamais une partie des données (un seul lot, copie de secours comprise)', async () => {
+    const s = await device();
+    const before = s.snapshot();
+    const lots: string[][] = [];
+    // Toute écriture isolée serait un moment où l'app peut mourir avec des données à moitié là.
+    s.set = async (key: string) => Promise.reject(new Error(`écriture isolée : ${key}`));
+    s.remove = async (key: string) => Promise.reject(new Error(`suppression isolée : ${key}`));
+    s.setMany = async (writes) => {
+      expect(s.snapshot()).toEqual(before);
+      lots.push(writes.map((w) => w.key));
+    };
+    await restoreBackup(s, backup, (j) => mergeIntoStorage(j, backup as never, 'kinetic-json'));
+    expect(lots).toHaveLength(1);
+    expect(lots[0]).toEqual(
+      expect.arrayContaining([
+        STORAGE_KEYS.TRAINING_CUSTOM_EXERCISES,
+        'kinetic:training:session:from-backup',
+        STORAGE_KEYS.BACKUP_RESTORE_UNDO,
+      ]),
+    );
+  });
+
   it('copie de secours impossible à enregistrer (stockage plein) : restauration annulée', async () => {
     const s = await device();
     const before = s.snapshot();

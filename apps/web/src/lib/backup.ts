@@ -20,7 +20,7 @@ import {
 } from '@kinetic/core';
 import type { StoragePort } from '@kinetic/core';
 import { LOCAL_SCHEMA_VERSION } from './schema-version';
-import { journalWrites, undoJournal, type JournalEntry } from './write-journal';
+import { batchWrites, undoJournal, type JournalEntry } from './write-journal';
 import { invalidateSessionsCache } from './training/storage';
 
 const SKIP_KEYS = new Set<string>([
@@ -240,9 +240,10 @@ function readUndo(raw: unknown): RestoreUndo | null {
 
 /**
  * Restaure une sauvegarde complète (données + séances via `mergeSessions`) en gardant
- * de quoi l'annuler. Refuse une sauvegarde d'une version plus récente. Si la copie de
- * secours ne peut pas être enregistrée (stockage plein), la restauration est annulée :
- * jamais de remplacement sans retour possible. Renvoie le nombre de clés restaurées.
+ * de quoi l'annuler. Refuse une sauvegarde d'une version plus récente. Tout est écrit en
+ * une fois, copie de secours comprise : app fermée au milieu ou stockage plein, l'appareil
+ * reste comme avant, jamais avec une partie des séances ni sans retour possible. Renvoie
+ * le nombre de clés restaurées.
  */
 export async function restoreBackup(
   storage: StoragePort,
@@ -255,15 +256,19 @@ export async function restoreBackup(
       'Cette sauvegarde vient d’une version plus récente de Kinetic : mets l’app à jour pour la restaurer.',
     );
   }
-  const journal = journalWrites(storage);
+  const batch = batchWrites(storage);
   let count = 0;
   try {
-    count = await restoreStorage(journal.storage, bundle.data ?? {});
-    if (bundle.sessions.length > 0) await mergeSessions(journal.storage);
-    const undo: RestoreUndo = { at: now.toISOString(), entries: journal.entries() };
-    await storage.set(STORAGE_KEYS.BACKUP_RESTORE_UNDO, undo);
+    count = await restoreStorage(batch.storage, bundle.data ?? {});
+    if (bundle.sessions.length > 0) await mergeSessions(batch.storage);
+    const undo: RestoreUndo = { at: now.toISOString(), entries: batch.entries() };
+    await batch.commit([{ key: STORAGE_KEYS.BACKUP_RESTORE_UNDO, value: undo }]);
   } catch (err) {
-    await undoJournal(storage, journal.entries());
+    // Ancienne base (repli), qui écrit clé par clé : ce qui l'a été est remis comme avant.
+    const written: JournalEntry[] = [];
+    for (const e of batch.entries())
+      if (!jsonEqual(await storage.get<unknown>(e.key), e.value)) written.push(e);
+    await undoJournal(storage, written);
     throw err;
   } finally {
     // PERF-11 : la fusion réécrit des séances existantes sans changer leurs clés.

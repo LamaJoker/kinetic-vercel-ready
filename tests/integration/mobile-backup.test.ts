@@ -159,6 +159,48 @@ describe('Mobile — sauvegarde complète et restauration', () => {
     phone.dispose();
   });
 
+  it('app tuée ou téléphone plein au milieu de la restauration : au lancement suivant, tout est comme avant', async () => {
+    const server = new FakeSyncServer();
+    const source = await phoneOf(server, 'user-source');
+    await fillDevice(source.storage);
+    const bundle = parseKineticJson(await buildFullBackup(source.storage));
+    source.dispose();
+
+    const phone = await phoneOf(server, ALICE);
+    await saveSession(phone.storage, workout('ici', 'Déjà là', 5, 1));
+    await phone.storage.flushPendingWrites();
+    const before = await snapshotStorage(phone.storage);
+    const restore = (s: StoragePort) =>
+      restoreBackup(s, bundle, (j) => mergeIntoStorage(j, bundle, 'kinetic-json'));
+
+    // À la troisième séance, plus aucune écriture n'aboutit, retour arrière compris.
+    let dead = false;
+    let armed = true;
+    phone.fake.failNext(
+      (op) => {
+        if (op.kind === 'put' && String(op.key).endsWith(':w2')) dead = armed;
+        return dead && (op.kind === 'put' || op.kind === 'delete');
+      },
+      'QuotaExceededError',
+      Infinity,
+    );
+    await expect(restore(phone.storage)).rejects.toThrow();
+    expect(dead).toBe(true);
+    phone.kill();
+    dead = armed = false;
+
+    const s = await phone.boot();
+    expect((await loadSessions(s)).map((x) => x.id)).toEqual(['ici']);
+    expect(await snapshotStorage(s)).toEqual(before);
+    await s.flushPendingWrites();
+    expect(Object.keys(cloudSessions(server, ALICE))).toEqual(['ici']);
+
+    await restore(s);
+    const ids = (await loadSessions(s)).map((x) => x.id).sort();
+    expect(ids).toEqual(['ici', 'w0', 'w1', 'w2', 'w3', 'w4']);
+    phone.dispose();
+  });
+
   it('restauration d une vieille sauvegarde par erreur : « Annuler » remet exactement l état d avant (séances et pesées comprises)', async () => {
     const server = new FakeSyncServer();
     const phone = await phoneOf(server, ALICE);

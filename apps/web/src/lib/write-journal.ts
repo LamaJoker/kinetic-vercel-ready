@@ -27,7 +27,14 @@ export interface WriteJournal {
   entries(): JournalEntry[];
 }
 
+export interface WriteBatch extends WriteJournal {
+  /** Fait toutes les écritures retenues, et `also`, en un seul lot. */
+  commit(also: readonly StorageWrite[]): Promise<void>;
+}
+
 const bases = new WeakMap<StoragePort, StoragePort>();
+const noClear = (): Promise<void> =>
+  Promise.reject(new Error('[journal] clear() interdit dans une opération annulable'));
 
 /** Stockage réel derrière un journal (le stockage lui-même sinon). */
 export function underlyingStorage(storage: StoragePort): StoragePort {
@@ -58,13 +65,50 @@ export function journalWrites(storage: StoragePort): WriteJournal {
       for (const w of writes) await note(w.key);
       await storage.setMany(writes);
     },
-    clear() {
-      return Promise.reject(new Error('[journal] clear() interdit dans une opération annulable'));
-    },
+    clear: noClear,
   };
 
   bases.set(journaled, underlyingStorage(storage));
   return { storage: journaled, entries: () => [...before.values()] };
+}
+
+/**
+ * Comme `journalWrites`, mais rien n'est écrit avant `commit` : tout part alors en UN lot
+ * (`setMany`, une seule transaction de la base par compte). App tuée ou stockage plein au
+ * milieu : rien n'a changé, au lieu d'une partie des données.
+ */
+export function batchWrites(storage: StoragePort): WriteBatch {
+  const held = new Map<StorageKey, StorageWrite>();
+  const buffer: StoragePort = {
+    async get<T>(key: StorageKey): Promise<T | null> {
+      const w = held.get(key);
+      if (!w) return storage.get<T>(key);
+      return w.remove ? null : (w.value as T);
+    },
+    async keys() {
+      const keys = new Set(await storage.keys());
+      for (const w of held.values()) {
+        if (w.remove) keys.delete(w.key);
+        else keys.add(w.key);
+      }
+      return [...keys];
+    },
+    async set(key, value) {
+      held.set(key, { key, value });
+    },
+    async remove(key) {
+      held.set(key, { key, remove: true });
+    },
+    async setMany(writes) {
+      for (const w of writes) held.set(w.key, w);
+    },
+    clear: noClear,
+  };
+  bases.set(buffer, underlyingStorage(storage));
+  return {
+    ...journalWrites(buffer),
+    commit: (also) => storage.setMany([...held.values(), ...also]),
+  };
 }
 
 /**
