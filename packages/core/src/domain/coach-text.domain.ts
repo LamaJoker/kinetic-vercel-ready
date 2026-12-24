@@ -346,6 +346,12 @@ export const ADAPT_DETAIL: Readonly<Record<Exclude<AdaptationChoix, 'normal'>, s
   alleger_10: 'Séance adaptée à ta demande : −10 % et une série de moins.',
 };
 
+/** Charge déjà réduite par le plan (décharge, reprise) : pas « la même que la dernière fois ». */
+export const ADAPT_REDUCED: Readonly<Partial<Record<AdaptationChoix, string>>> = {
+  garder: 'Séance adaptée à ta demande : la charge est déjà réduite, rien à ajouter.',
+  moins_de_series: 'Semaine allégée : un tiers à la moitié des séries en moins.',
+};
+
 /** −10 % impossible au pas de l'exercice (lightenWeight) : seule une série saute. */
 export const ADAPT_KEPT =
   'Séance adaptée à ta demande : une série de moins. Le cran en dessous serait trop léger : on garde la charge.';

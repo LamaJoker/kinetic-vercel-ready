@@ -292,6 +292,16 @@ describe('plan adapté par-dessus planNextLoad', () => {
     expect(page.sameAsLastLabel(page.currentEntries[0]!)).toBe('90×8');
   });
 
+  it('raison affichée : celle de la charge adaptée, pas « on ajoute du poids »', () => {
+    const page = pageWith();
+    expect(page.planReason('bench')).toMatch(/on ajoute/);
+    page._adapt = { sessionId: 'now', choice: 'garder', from: 'convergence' };
+    expect(page.planReason('bench')).toMatch(/^Séance adaptée : 60 kg × 12 au lieu de /);
+    const message = page.coachAdvice('bench')!.message;
+    expect(message).not.toMatch(/on ajoute/);
+    expect(message).toMatch(/^Séance adaptée : .* Vise 60 kg × 12 @ RPE /);
+  });
+
   it('alleger_10 sur une petite charge : même charge, une série de moins, étiquette juste', () => {
     const page = pageWith([set(5, 8), set(5, 8)]);
     page.currentSession!.entries[0]!.target = { sets: 3, reps: 10, rpe: 8 };

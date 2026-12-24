@@ -114,7 +114,7 @@ export function progressSlice(records: DerivedCache): ProgressSlice {
       goalLabel: string;
       science: string;
     } | null {
-      const plan = this._planFor(exerciseId);
+      const plan = this._adaptedPlan(exerciseId);
       if (!plan) return null;
       const preset = COACH_GOALS[this.coachGoal as CoachGoal];
       const now = this._planNow(exerciseId);
@@ -138,8 +138,7 @@ export function progressSlice(records: DerivedCache): ProgressSlice {
       const zone = fromTemplate
         ? `fourchette de ton modèle : ${plan.minReps}–${plan.maxReps} reps`
         : preset.rpeZone;
-      const lightNote = this.adaptChoice() === 'normal' ? '' : ' Séance adaptée à ta demande.';
-      const message = `${plan.reason.replace(/\.?$/, '.')}${lightNote} Vise ${aim} @ RPE ${loc(now.rpe)} (${zone}).`;
+      const message = `${plan.reason.replace(/\.?$/, '.')} Vise ${aim} @ RPE ${loc(now.rpe)} (${zone}).`;
 
       return { ...base, ...now, message };
     },

@@ -734,6 +734,29 @@ describe('adaptPlan (par-dessus planNextLoad, inchangé)', () => {
     expect(adaptPlan(base(), 'moins_une_serie')).toMatchObject({ weightKg: 102.5, reps: 8 });
   });
 
+  it('la raison dit ce qui change : jamais « on ajoute 2,5 kg » sur une charge allégée', () => {
+    const up = base({ reason: 'Fourchette 8-12 remplie : on ajoute 2,5 kg.' });
+    expect(adaptPlan(up, 'alleger_10', { incrementKg: 2.5 }).reason).toBe(
+      'Séance adaptée : 90 kg × 8 au lieu de 102,5 kg × 8.',
+    );
+    expect(adaptPlan(up, 'garder', { referenceReps: 12 }).reason).toBe(
+      'Séance adaptée : 100 kg × 12 au lieu de 102,5 kg × 8.',
+    );
+    const bodyweight = base({ action: 'add_reps', weightKg: 0, referenceWeightKg: 0, reps: 11 });
+    expect(adaptPlan(bodyweight, 'garder', { referenceReps: 10 }).reason).toBe(
+      'Séance adaptée : 10 reps au lieu de 11 reps.',
+    );
+    // Rien ne change dans la charge ni les reps : la raison du plan reste.
+    expect(adaptPlan(up, 'moins_une_serie').reason).toBe(up.reason);
+    // Charge déjà réduite par le coach : pas « même charge que la dernière fois ».
+    const light = base({ action: 'deload', weightKg: 90, reason: 'Décharge' });
+    for (const choix of ['garder', 'moins_de_series'] as const) {
+      const p = adaptPlan(light, choix);
+      expect(p).toMatchObject({ weightKg: 90, reason: 'Décharge' });
+      expect(p.details.at(-1), choix).not.toContain('même charge');
+    }
+  });
+
   it('alleger_10 sur une petite charge : charge gardée, et la puce le dit', () => {
     const small = base({ action: 'hold', weightKg: 5, referenceWeightKg: 5 });
     const kept = adaptPlan(small, 'alleger_10', { incrementKg: 2.5 });

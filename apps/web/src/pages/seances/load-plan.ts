@@ -302,8 +302,9 @@ export function loadPlanSlice(): LoadPlanSlice {
       return this.draftWarmup ? '' : (this._planFor(exerciseId)?.reserve ?? '');
     },
 
+    /** Raison de la charge proposée, adaptation du jour comprise. */
     planReason(exerciseId: string): string {
-      return this._planFor(exerciseId)?.reason ?? '';
+      return this._adaptedPlan(exerciseId)?.reason ?? '';
     },
 
     planDetails(exerciseId: string): string[] {
