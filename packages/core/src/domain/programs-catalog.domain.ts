@@ -58,7 +58,7 @@ export interface ProgramCatalogEntry {
   level: 'beginner' | 'intermediate' | 'advanced';
   /**
    * Coefficient training-max : 5/3/1 utilise 0.9 × 1RM "vrai" comme base.
-   * SS / GZCLP utilisent le 1RM direct (1.0).
+   * Starting Strength part du 1RM direct (1.0), Madcow du 5RM (0.86).
    */
   trainingMaxFactor: number;
   description: string;
@@ -312,6 +312,9 @@ function makeGzclpWeeks(): ProgramWeekSpec[] {
 
 /**
  * Madcow 5x5 — Bill Starr (variante intermédiaire).
+ *
+ * Ses pourcentages portent sur le 5RM (série lourde = 100 % du 5RM), pas sur le 1RM :
+ * 5 reps à 100 % du 1RM sont impossibles. 5RM ≈ 86 % du 1RM (charte RTS).
  */
 const MADCOW: ProgramCatalogEntry = {
   id: 'madcow-5x5',
@@ -320,9 +323,9 @@ const MADCOW: ProgramCatalogEntry = {
   daysPerWeek: 3,
   goal: 'strength',
   level: 'intermediate',
-  trainingMaxFactor: 1.0,
+  trainingMaxFactor: 0.86,
   description:
-    'Variante intermédiaire de la méthode Bill Starr : 3 séances/sem, ramp-up à 5×5 lourd lundi, light mercredi, médium vendredi avec PR optionnel. Progression : +2.5 kg/sem.',
+    'Variante intermédiaire de la méthode Bill Starr : 3 séances/sem, ramp-up à 5×5 lourd lundi, light mercredi, médium vendredi avec PR optionnel. Progression : +2.5 kg/sem. Charges calées sur ton 5RM estimé (86 % du 1RM).',
   citation: 'Bill Starr — Strongest Shall Survive (1976) / Glenn Pendlay (madcow.com)',
   weeks: /* @__PURE__ */ makeMadcowWeeks(),
 };

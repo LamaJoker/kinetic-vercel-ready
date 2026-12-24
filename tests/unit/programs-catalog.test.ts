@@ -4,6 +4,7 @@ import {
   findProgram,
   resolveProgramSession,
 } from '../../packages/core/src/domain/programs-catalog.domain.js';
+import { percentOf1RM } from '../../packages/core/src/domain/rpe-chart.domain.js';
 
 describe('PROGRAMS_CATALOG', () => {
   it('contient les 5 programmes attendus', () => {
@@ -22,6 +23,19 @@ describe('PROGRAMS_CATALOG', () => {
       expect(p.trainingMaxFactor).toBeGreaterThan(0);
       expect(p.trainingMaxFactor).toBeLessThanOrEqual(1);
     }
+  });
+
+  it('aucune série ne demande plus que ce qui est faisable à l’échec (charte RTS)', () => {
+    // Madcow demandait 5 reps ou plus à 100 % du 1RM : ses pourcentages portent sur le 5RM.
+    for (const p of PROGRAMS_CATALOG)
+      for (const w of p.weeks)
+        for (const s of w.sessions)
+          for (const e of s.exercises)
+            for (const set of e.sets)
+              expect(
+                set.intensity * p.trainingMaxFactor,
+                `${p.id} ${w.label} ${s.name} : ${set.reps} reps`,
+              ).toBeLessThanOrEqual(percentOf1RM(set.reps, 10));
   });
 
   it('5/3/1 deload semaine 4 est strictement plus léger que semaine 3', () => {
