@@ -28,6 +28,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       'Les 244 exercices sont montrés en 3D : un mannequin fait le geste avec son matériel, les muscles travaillés en couleur.',
       'Fais glisser le doigt pour tourner le mannequin, ou mets-le en pause pour regarder une position.',
       "Il est dans chaque fiche d'exercice : pendant la recherche, avant d'ajouter, et en séance. Il marche aussi sans réseau.",
+      'Mode salle : une charge comme 102,5 kg ne cache plus le bouton +. En grand texte, plus rien ne dépasse pendant une séance.',
     ],
   },
   {
