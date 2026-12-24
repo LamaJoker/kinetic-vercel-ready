@@ -268,7 +268,7 @@
   .k-story-page > :nth-child(n + 5) {
     animation-delay: 620ms;
   }
-  .k-story-page > .k-story-month {
+  .k-story-page .k-story-month {
     animation: k-story-grow 900ms var(--k-ease) 700ms backwards;
   }
 }

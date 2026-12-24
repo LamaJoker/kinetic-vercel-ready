@@ -138,7 +138,10 @@ test('dernière page : l’athlète soulève la barre, la pause l’arrête', as
   const story = page.getByRole('dialog', { name: 'Ton bilan en histoire' });
   await expect(story).toBeVisible();
   const total = Number(/sur (\d+)/.exec(await story.innerText())![1]);
-  for (let i = 2; i <= total; i++) await page.keyboard.press('ArrowRight');
+  for (let i = 2; i <= 3; i++) await page.keyboard.press('ArrowRight');
+  // Page des mois : les barres poussent.
+  await expect(page.locator('.k-story-month.is-top')).toHaveCSS('animation-name', 'k-story-grow');
+  for (let i = 4; i <= total; i++) await page.keyboard.press('ArrowRight');
   await expect(story).toContainText(`Page ${total} sur ${total}`);
   await story.getByRole('button', { name: 'Mettre en pause' }).click();
   const pose = (): Promise<string | null> => page.locator('.ks-bar').getAttribute('transform');
