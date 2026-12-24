@@ -11,7 +11,7 @@
  *    (« 12 semaines · −3,2 kg »).
  */
 import { localIsoDay } from './dated-log.domain.js';
-import { byTakenAt, defaultComparePose, photosOfPose } from './progress-photos.domain.js';
+import { byTakenAt, defaultComparePose, photoDay, photosOfPose } from './progress-photos.domain.js';
 
 export type BodySex = 'male' | 'female';
 
@@ -254,9 +254,9 @@ export function photoGapLabel(
   after: ComparablePhoto,
   weights: readonly BodyWeightPoint[] = [],
 ): string {
-  const parts = [durationLabel(before.takenAt, after.takenAt)];
+  const parts = [durationLabel(photoDay(before.takenAt), photoDay(after.takenAt))];
   const wOf = (p: ComparablePhoto) =>
-    ok(p.bodyweightKg) ? p.bodyweightKg : nearestWeight(weights, p.takenAt, 4);
+    ok(p.bodyweightKg) ? p.bodyweightKg : nearestWeight(weights, photoDay(p.takenAt), 4);
   const wb = wOf(before);
   const wa = wOf(after);
   if (wb !== null && wa !== null) parts.push(signedKg(wa - wb));

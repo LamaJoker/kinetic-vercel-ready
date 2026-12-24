@@ -162,6 +162,26 @@ describe('comparateur de photos', () => {
     );
   });
 
+  it('photo prise après minuit : comptée à son jour local, comme la date affichée', () => {
+    const tz = process.env['TZ'];
+    process.env['TZ'] = 'Europe/Paris';
+    try {
+      const at = (d: number, h: number, m = 0) => new Date(2026, 10, d, h, m).toISOString();
+      const before = { id: 'a', takenAt: at(20, 12) };
+      const after = { id: 'b', takenAt: at(22, 0, 30) }; // 21 novembre en temps universel
+      expect(photoGapLabel(before, after)).toBe('2 jours');
+      const weights = [
+        { date: '2026-11-20', weight: 80 },
+        { date: '2026-11-21', weight: 79 },
+        { date: '2026-11-22', weight: 78 },
+      ];
+      expect(photoGapLabel(before, after, weights)).toBe('2 jours · −2,0 kg');
+    } finally {
+      if (tz === undefined) delete process.env['TZ'];
+      else process.env['TZ'] = tz;
+    }
+  });
+
   it('signedKg et splitPercent', () => {
     expect(signedKg(0.42)).toBe('+0,4 kg');
     expect(signedKg(-0.01)).toBe('0,0 kg');
