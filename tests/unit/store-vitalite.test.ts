@@ -58,7 +58,7 @@ describe('vitaliteStore.init', () => {
   });
 
   it('marks tasks as done based on stored done-IDs', async () => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = kineticCore.localIsoDay(new Date());
     await storage.set(`kinetic:vitalite:done:${today}`, ['morning-stretch', 'protein-target']);
     const store = vitaliteStore();
     await store.init();
@@ -361,7 +361,7 @@ describe('vitaliteStore.hideTask / unhideTask', () => {
   });
 
   it('unhideTask preserves the done state of the restored task', async () => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = kineticCore.localIsoDay(new Date());
     await storage.set(`kinetic:vitalite:done:${today}`, ['morning-stretch']);
     const store = vitaliteStore();
     await store.init();
@@ -474,7 +474,7 @@ describe('vitaliteStore.complete (success path)', () => {
     const updated = store.tasks.find((t) => t.id === task.id);
     expect(updated?.done).toBe(true);
 
-    const today = new Date().toISOString().slice(0, 10);
+    const today = kineticCore.localIsoDay(new Date());
     const doneIds = await storage.get<string[]>(`kinetic:vitalite:done:${today}`);
     expect(doneIds).toContain(task.id);
   });
@@ -1076,7 +1076,7 @@ describe('vitaliteStore : modifier une tâche (fiche « Modifier la tâche »)',
   });
 
   it('état coché conservé après modification', async () => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = kineticCore.localIsoDay(new Date());
     await storage.set(`kinetic:vitalite:done:${today}`, ['screen-off']);
     const store = vitaliteStore();
     await store.init(false);

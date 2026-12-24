@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '10.7.1',
+    date: '2026-12-24',
+    items: [
+      "Sur le site, toute l'app s'ouvre sans réseau dès ta première visite, et une mise à jour coupée en route ne casse plus rien.",
+      'Séances, Progression et le bilan se calculent plus vite avec un long historique.',
+      'Progression : la régularité compte à partir de ta première séance.',
+    ],
+  },
+  {
     version: '10.7.0',
     date: '2026-12-23',
     items: [
@@ -56,15 +65,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "Bilan de l'année : à chaque page, un disque tombe avec ta statistique écrite dessus, puis se charge sur la barre.",
       'À la fin, un athlète soulève la barre et chaque disque est rappelé avec son chiffre : séances, tonnage, records.',
       'Pareil pour le bilan du mois : Bilan, puis « Voir en histoire ».',
-    ],
-  },
-  {
-    version: '10.3.0',
-    date: '2026-12-23',
-    items: [
-      "Séance : la série que tu viens de faire est reproposée, une rep de moins si tu étais à l'échec. Souvent, un seul appui suffit.",
-      'Exercice terminé ? « Suivant : … » ouvre le prochain, et « + Série » reste toujours au même endroit, au-dessus du minuteur.',
-      "Sur le site, la proposition d'installer Kinetic ne recouvre plus la séance en cours.",
     ],
   },
 ];
