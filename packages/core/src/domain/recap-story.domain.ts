@@ -134,7 +134,7 @@ function records(r: RecapSummary, nameOf: (id: string) => string): Part | null {
     rows: r.records.slice(0, 3).map((x) => ({
       key: x.exerciseId,
       label: nameOf(x.exerciseId),
-      value: `${fmt(x.weightKg, 1)} kg × ${x.reps}`,
+      value: `${fmt(x.weightKg, 2)} kg × ${x.reps}`,
     })),
   };
 }
@@ -185,11 +185,11 @@ export function recapStory(r: RecapSummary, nameOf: (exerciseId: string) => stri
     r.heaviest
       ? {
           key: 'charge',
-          plate: `${fmt(r.heaviest.weightKg, 1)} kg max`,
+          plate: `${fmt(r.heaviest.weightKg, 2)} kg max`,
           tone: 'amber',
           emoji: '🏋️',
           kicker: 'Ta charge la plus lourde',
-          big: fmt(r.heaviest.weightKg, 1),
+          big: fmt(r.heaviest.weightKg, 2),
           unit: 'kg',
           text: `${nameOf(r.heaviest.exerciseId)}, ${r.heaviest.reps} rep${s(r.heaviest.reps)}.`,
         }

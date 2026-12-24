@@ -117,8 +117,7 @@ function formatDateLabel(iso: string, now: number): string {
 }
 
 function formatWeight(weightKg: number): string {
-  if (weightKg === 0) return 'PC';
-  return weightKg % 1 === 0 ? `${weightKg} kg` : `${loc(weightKg.toFixed(1))} kg`;
+  return weightKg === 0 ? 'PC' : `${loc(Math.round(weightKg * 100) / 100)} kg`;
 }
 
 const TIER_LABELS_FR: Record<StrengthTier, string> = {

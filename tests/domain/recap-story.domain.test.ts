@@ -107,6 +107,13 @@ describe('recapStory', () => {
     const one = recapStory(recap(sessions.slice(0, 2)), nameOf);
     expect(one.find((x) => x.key === 'mois')!.text).toBe('1 séance en un mois.');
   });
+  it('charges au quart de kilo : jamais arrondies à une charge non soulevée', () => {
+    const list = [session('2026-10-05', 'Push', 60), session('2026-10-12', 'Push', 61.25)];
+    const quarter = recapStory(recap(list), nameOf);
+    const get = (key: string) => quarter.find((x) => x.key === key)!;
+    expect(get('charge')).toMatchObject({ big: '61,25', plate: '61,25 kg max' });
+    expect(get('records').rows[0]!.value).toBe('61,25 kg × 10');
+  });
   it('profil d’après l’heure habituelle', () => {
     expect([6, 10, 13, 15, 18, 22, 2].map((h) => hourProfile(h).title)).toEqual([
       'Lève-tôt',
