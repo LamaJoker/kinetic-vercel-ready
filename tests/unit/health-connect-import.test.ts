@@ -379,6 +379,55 @@ describe('importHealthConnect', () => {
   });
 });
 
+describe('montre qui écrit une mesure toutes les 5 minutes', () => {
+  /**
+   * Lecture du plugin (HealthManager.kt, readRecords) : pages de Health Connect du plus ANCIEN
+   * au plus récent, arrêt dès `limit` éléments lus ; le tri (récent d'abord) ne vient qu'après.
+   */
+  const pluginRead = (
+    all: ReadonlyArray<{ startDate: string }>,
+    q: { startDate: string; endDate: string; limit?: number },
+  ) => {
+    const limit = q.limit ?? 100;
+    const inRange = all
+      .filter((s) => s.startDate >= q.startDate && s.startDate < q.endDate)
+      .sort((a, b) => (a.startDate < b.startDate ? -1 : 1));
+    return (limit > 0 ? inRange.slice(0, limit) : inRange).reverse();
+  };
+
+  it('la VFC de chaque nuit est lue, la dernière comprise', async () => {
+    // 28 nuits de 0 h à 8 h : 96 valeurs par nuit, 40 ms la première nuit, 67 la dernière.
+    const hrv = Array.from({ length: 28 }, (_, n) =>
+      Array.from({ length: 96 }, (_, i) => {
+        const at = new Date(2026, 10, 10 + n, 0, i * 5).toISOString();
+        return { startDate: at, endDate: at, value: 40 + n };
+      }),
+    ).flat();
+    // Et des marches repérées toutes seules par le téléphone : 3 par jour.
+    const walks = Array.from({ length: 84 }, (_, i) => ({
+      workoutType: 'walking',
+      startDate: new Date(2026, 10, 10 + Math.floor(i / 3), 9 + (i % 3) * 4).toISOString(),
+      endDate: new Date(2026, 10, 10 + Math.floor(i / 3), 9 + (i % 3) * 4, 20).toISOString(),
+      platformId: `marche-${i}`,
+    }));
+    fakeHealthConnect();
+    health.readSamples.mockImplementation(async (q: Parameters<typeof pluginRead>[1]) => ({
+      samples:
+        (q as { dataType?: string }).dataType === 'heartRateVariability' ? pluginRead(hrv, q) : [],
+    }));
+    health.queryWorkouts.mockImplementation(async (q: Parameters<typeof pluginRead>[1]) => ({
+      workouts: pluginRead(walks, q),
+    }));
+    await importHealthConnect(NOW);
+    const days = await storage.get<Record<string, { hrv?: number }>>(STORAGE_KEYS.HEALTH_DAYS);
+    expect(days!['2026-12-07']!.hrv).toBe(67);
+    expect(days!['2026-12-04']!.hrv).toBe(64);
+    expect(days!['2026-11-10']!.hrv).toBe(40);
+    const activities = await storage.get<Array<{ id: string }>>(STORAGE_KEYS.HEALTH_ACTIVITIES);
+    expect(activities!.map((a) => a.id)).toContain('hc:marche-83');
+  });
+});
+
 describe('dayRanges : tranches de 24 h qui commencent à minuit local', () => {
   const tz = process.env.TZ;
   afterEach(() => {

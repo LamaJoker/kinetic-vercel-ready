@@ -31,8 +31,11 @@ import {
 /** Identifiant Android de Kinetic (capacitor.config.ts, appId). */
 export const KINETIC_APP_ID = 'com.lamajoker.kinetic';
 
-/** Éléments lus au plus par type (au-delà : ignorés et comptés comme rejetés). */
-export const HC_MAX_ITEMS = { days: 62, samples: 300, sleep: 400, weights: 100, workouts: 100 };
+/**
+ * Éléments lus au plus par type, les plus récents d'abord (au-delà : ignorés et comptés comme
+ * rejetés). `hrv` : une montre peut écrire une VFC toutes les 5 minutes de la nuit.
+ */
+export const HC_MAX_ITEMS = { days: 62, samples: 300, hrv: 10_000, sleep: 400, workouts: 100 };
 
 /** Réponses brutes du plugin (formes de @capgo/capacitor-health, non vérifiées). */
 export interface HcRawInput {
@@ -135,8 +138,9 @@ export function hcToPayload(raw: HcRawInput, now: Date): HcImportResult {
     accept: (n: number) => number | null,
     out: HealthInstantValue[],
     skipKinetic = false,
+    max = HC_MAX_ITEMS.samples,
   ) => {
-    for (const s of items(list, HC_MAX_ITEMS.samples)) {
+    for (const s of items(list, max)) {
       if (skipKinetic && s.sourceId === KINETIC_APP_ID) continue;
       const at = instantToLocal(ms(s.startDate), now);
       const n = num(s.value);
@@ -148,7 +152,7 @@ export function hcToPayload(raw: HcRawInput, now: Date): HcImportResult {
   const rounded = (b: { min: number; max: number }) => (n: number) =>
     within(n, b) ? Math.round(n) : null;
   instants(input.restingHr, rounded(HEALTH_LIMITS.restingHr), data.restingHr);
-  instants(input.hrv, rounded(HEALTH_LIMITS.hrv), data.hrv);
+  instants(input.hrv, rounded(HEALTH_LIMITS.hrv), data.hrv, false, HC_MAX_ITEMS.hrv);
   instants(input.weight, (n) => (bodyweightIssue(n) ? null : round1(n)), data.weight, true);
   // Health Connect donne toujours un pourcentage (BodyFatRecord.percentage), jamais une fraction.
   instants(input.bodyFat, (n) => (bodyFatPctIssue(n) ? null : round1(n)), data.bodyFat, true);

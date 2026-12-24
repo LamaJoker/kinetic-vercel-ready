@@ -28,6 +28,11 @@ import { healthImported, importParts, storeHealthImport } from './health-store';
 /** Jours relus à chaque import (30 au premier : Health Connect garde ~30 jours sans l'historique). */
 export const HC_IMPORT_DAYS = 14;
 export const HC_FIRST_IMPORT_DAYS = 30;
+/**
+ * Mesures lues au plus par type. Le plugin lit du plus ANCIEN au plus récent et s'arrête à cette
+ * limite : trop basse, ce sont les derniers jours qui manquent (VFC écrite toutes les 5 min).
+ */
+const READ_LIMIT = 10_000;
 
 export interface HcState {
   lastImport?: string | undefined;
@@ -159,8 +164,8 @@ export async function readHcRaw(
       return []; // permission refusée (SecurityException), type absent : vide
     }
   };
-  const samples = (dataType: HealthDataType, limit: number) =>
-    safe(() => health.readSamples({ dataType, ...range, limit }));
+  const samples = (dataType: HealthDataType) =>
+    safe(() => health.readSamples({ dataType, ...range, limit: READ_LIMIT }));
   const aggregated = (dataType: HealthDataType, aggregation: 'sum' | 'average', r: Range) =>
     safe(() => health.queryAggregated({ dataType, ...r, bucket: 'day', aggregation }));
   const daily = async (dataType: HealthDataType) =>
@@ -190,13 +195,13 @@ export async function readHcRaw(
   const [steps, calories, restingHr, hrv, sleep, weight, bodyFat, workouts] = await Promise.all([
     daily('steps'),
     daily('calories'),
-    samples('restingHeartRate', 200),
-    samples('heartRateVariability', 300),
-    samples('sleep', 200),
-    samples('weight', 100),
-    samples('bodyFat', 100),
+    samples('restingHeartRate'),
+    samples('heartRateVariability'),
+    samples('sleep'),
+    samples('weight'),
+    samples('bodyFat'),
     safe(async () => ({
-      samples: (await health.queryWorkouts({ ...range, limit: 50 })).workouts,
+      samples: (await health.queryWorkouts({ ...range, limit: 500 })).workouts,
     })),
   ]);
   return {
