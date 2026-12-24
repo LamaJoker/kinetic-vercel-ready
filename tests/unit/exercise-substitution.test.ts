@@ -8,6 +8,7 @@ import {
   otherSidesId,
   replaceExercise,
   suggestSubstitutions,
+  supersetBlocks,
   type ExerciseLike,
 } from '@kinetic/core';
 
@@ -119,6 +120,23 @@ describe('replaceExercise', () => {
       { exerciseId: 'bp', sets, target: { ...target, sets: 2 } },
       { exerciseId: 'dbbp', sets: [], target: { sets: 2, reps: 8, rpe: 8 }, group: 'g1' },
     ]);
+  });
+
+  it('superset : il continue avec le nouvel exercice, quelle que soit sa place', () => {
+    const trio = ['bp', 'row', 'curl'].map((exerciseId) => ({
+      exerciseId,
+      sets: [set()],
+      group: 'g1',
+    }));
+    for (const old of ['bp', 'row', 'curl']) {
+      const out = replaceExercise([{ exerciseId: 'sq', sets: [set()] }, ...trio], old, 'dbbp');
+      const blocks = supersetBlocks(out).filter((b) => b.group);
+      expect(
+        blocks.map((b) => b.items.map((e) => e.exerciseId)),
+        old,
+      ).toEqual([['bp', 'row', 'curl'].map((id) => (id === old ? 'dbbp' : id))]);
+      expect(out.map((e) => e.exerciseId).slice(0, 2), old).toEqual(['sq', old]);
+    }
   });
 
   it('toutes les séries faites : il en reste au moins une ; échauffement seul : il suit', () => {

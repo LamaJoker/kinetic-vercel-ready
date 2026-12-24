@@ -124,27 +124,32 @@ interface SwappableEntry {
 /**
  * Remplace un exercice de la séance. Les séries déjà faites restent sur l'exercice avec
  * lequel elles ont été faites (sinon son historique et ses records seraient faux) : le nouveau
- * vient juste après, avec les séries qui restent à faire. Le poids visé ne suit jamais : il
- * valait pour l'autre exercice.
+ * le suit, avec les séries qui restent à faire. Le poids visé ne suit jamais : il valait pour
+ * l'autre exercice.
  */
 export function replaceExercise<E extends SwappableEntry>(
   entries: readonly E[],
   oldId: string,
   newId: string,
 ): E[] {
-  return entries.flatMap((e) => {
-    if (e.exerciseId !== oldId) return [e];
-    const work = e.sets.filter((s) => s.kind !== 'warmup').length;
-    const next: E = { ...e, exerciseId: newId, sets: work === 0 ? e.sets : [] };
-    if (e.target) {
-      next.target = { ...e.target, sets: Math.max(1, e.target.sets - work) };
-      delete next.target.weightKg;
-    }
-    // Rien de fait, ou seulement l'échauffement : le nouveau prend simplement la place.
-    if (work === 0) return [next];
-    const kept: E = { ...e };
-    if (e.target) kept.target = { ...e.target, sets: work };
-    delete kept.group; // le superset continue avec le nouvel exercice
-    return [kept, next];
-  });
+  const at = entries.findIndex((e) => e.exerciseId === oldId);
+  const old = entries[at];
+  if (!old) return [...entries];
+  const { group, target } = old;
+  const work = old.sets.filter((s) => s.kind !== 'warmup').length;
+  // Rien de fait, ou seulement l'échauffement : le nouveau prend simplement la place.
+  const next: E = { ...old, exerciseId: newId, sets: work === 0 ? old.sets : [] };
+  if (target) {
+    next.target = { ...target, sets: Math.max(1, target.sets - work) };
+    delete next.target.weightKg;
+  }
+  const out = entries.map((e, i) => (i === at ? next : e));
+  if (work > 0) {
+    const kept: E = { ...old };
+    if (target) kept.target = { ...target, sets: work };
+    delete kept.group;
+    // Avant tout le superset, qui continue avec le nouveau : au milieu, il le couperait en deux.
+    out.splice(group ? entries.findIndex((e) => e.group === group) : at, 0, kept);
+  }
+  return out;
 }
