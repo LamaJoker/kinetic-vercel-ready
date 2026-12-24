@@ -51,7 +51,7 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
       const shell = await caches.open(STATIC_CACHE);
-      await each(SHELL_URLS, async (url) => shell.put(url, await download(url, 'no-cache')));
+      await each(SHELL_URLS, async (url) => save(shell, url, await download(url, 'no-cache')));
       const files = await downloadList();
       // Page d'un autre déploiement que ce sw.js (publié entre-temps) : incomplète hors ligne.
       const html = await (await shell.match('/')).text();
@@ -60,13 +60,13 @@ self.addEventListener('install', (event) => {
       // Déjà là (version précédente, installation interrompue) : pas retéléchargé.
       const assets = await caches.open(ASSETS_CACHE);
       await each(files, async (url) => {
-        if (!(await assets.match(url))) await assets.put(url, await download(url));
+        if (!(await assets.match(url))) await save(assets, url, await download(url));
       });
       // Schémas : nouvelle copie à chaque version (non bloquant si l'un manque).
       const exercises = await caches.open(EXERCISES_CACHE);
       await each(EXERCISE_URLS, async (url) => {
         try {
-          await exercises.put(url, await download(url, 'no-cache'));
+          await save(exercises, url, await download(url, 'no-cache'));
         } catch {
           /* mis en cache au premier usage */
         }
@@ -91,11 +91,20 @@ async function download(url, cache = 'default') {
   throw new Error(`[SW] ${url} : ${resp.status}`);
 }
 
+/**
+ * Écrit une copie. Sous WebKit, celle d'une installation coupée reste illisible, même
+ * réécrite : on l'efface d'abord, sinon la mise à jour suivante échoue ou se croit complète.
+ */
+async function save(cache, req, resp) {
+  if (!(await cache.match(req))) await cache.delete(req);
+  await cache.put(req, resp);
+}
+
 /** Liste des fichiers /static/ de la version, gardée avec elle pour l'activation. */
 async function downloadList() {
   if (FILE_LIST.startsWith('__')) return [];
   const shell = await caches.open(STATIC_CACHE);
-  await shell.put(FILE_LIST, await download(FILE_LIST));
+  await save(shell, FILE_LIST, await download(FILE_LIST));
   return versionFiles();
 }
 
@@ -188,7 +197,7 @@ async function cacheFirst(req, cacheName) {
     const resp = await fetch(req);
     if (isFile(resp)) {
       const copy = resp.clone();
-      caches.open(cacheName).then((c) => c.put(req, copy)).catch(() => {});
+      caches.open(cacheName).then((c) => save(c, req, copy)).catch(() => {});
     }
     return resp;
   } catch {
@@ -210,7 +219,7 @@ async function exerciseSvg(req) {
   const cached = await cache.match(req, { ignoreSearch: true });
   const network = fetch(req)
     .then((resp) => {
-      if (isFile(resp)) cache.put(req, resp.clone()).catch(() => {});
+      if (isFile(resp)) save(cache, req, resp.clone()).catch(() => {});
       return resp;
     })
     .catch(() => null);

@@ -30,16 +30,15 @@ export interface OwnSite {
   start(): void;
   /** « Connecté sans Internet » : les demandes partent, rien ne revient. */
   mute(): void;
-  /**
-   * Publie une autre version : service worker, liste et script principal changent de nom.
-   * `cut` : son installation ne peut pas aller au bout (liste des fichiers en erreur).
-   */
-  publish(options?: { cut: boolean }): void;
+  /** Ces fichiers répondent en erreur : l'installation qui les demande s'arrête là. */
+  refuse(files: RegExp | null): void;
+  /** Publie une autre version : service worker, liste et script principal changent de nom. */
+  publish(): void;
   close(): Promise<void>;
 }
 
 export async function ownSite(): Promise<OwnSite> {
-  const state = { stopped: false, muted: false, next: false, cut: false };
+  const state = { stopped: false, muted: false, next: false, refused: null as RegExp | null };
   const sockets = new Set<Socket>();
 
   /** Contenu à une adresse ; inconnue : la page de l'app, comme sur Vercel. */
@@ -63,7 +62,7 @@ export async function ownSite(): Promise<OwnSite> {
 
   function answer(path: string, res: ServerResponse): void {
     if (state.muted) return;
-    if (state.cut && /kinetic-v[^/]+\.json$/.test(path)) {
+    if (state.refused?.test(path)) {
       res.statusCode = 503;
       res.end();
       return;
@@ -100,9 +99,11 @@ export async function ownSite(): Promise<OwnSite> {
     mute() {
       state.muted = true;
     },
-    publish(options = { cut: false }) {
+    refuse(files) {
+      state.refused = files;
+    },
+    publish() {
       state.next = true;
-      state.cut = options.cut;
     },
     close() {
       cutAll();

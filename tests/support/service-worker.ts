@@ -12,19 +12,26 @@ const href = (key: Key) => new URL(typeof key === 'string' ? key : key.url, ORIG
 
 export class FakeCache {
   store = new Map<string, Response>();
+  private lost = new Set<string>();
+  /** WebKit : les copies d'une installation coupée ne se relisent plus, tant qu'on ne les efface pas. */
+  lose() {
+    this.lost = new Set(this.store.keys());
+  }
   async put(key: Key, resp: Response) {
     if (resp.bodyUsed) throw new TypeError('réponse déjà lue');
     this.store.set(href(key).pathname, resp);
   }
   async match(key: Key, opts?: { ignoreSearch?: boolean }) {
     const url = href(key);
-    if (url.search && !opts?.ignoreSearch) return undefined;
+    if (this.lost.has(url.pathname) || (url.search && !opts?.ignoreSearch)) return undefined;
     return this.store.get(url.pathname)?.clone();
   }
   async keys() {
-    return [...this.store.keys()].map((path) => ({ url: ORIGIN + path }));
+    const paths = [...this.store.keys()].filter((path) => !this.lost.has(path));
+    return paths.map((path) => ({ url: ORIGIN + path }));
   }
   async delete(key: Key) {
+    this.lost.delete(href(key).pathname);
     return this.store.delete(href(key).pathname);
   }
 }

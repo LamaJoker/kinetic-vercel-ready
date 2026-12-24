@@ -102,6 +102,24 @@ describe('mise à jour', () => {
     expect(V2.asked).not.toContain('/static/chunks/commun.js'); // inchangé depuis la v1
   });
 
+  it('copies illisibles d’une installation coupée (WebKit) : la suivante les remplace', async () => {
+    const net = network(async (path) => {
+      if (path === '/static/chunks/seance-1.js') throw new TypeError('coupure');
+      return V1.fetch(path);
+    });
+    const first = bootSw(V1.src, net.fetch);
+    await expect(first.install()).rejects.toThrow('coupure');
+    first.caches.forEach((cache) => cache.lose());
+
+    net.now = V1.fetch;
+    const sw = bootSw(V1.src, net.fetch, first.caches);
+    await sw.install();
+    net.now = offline;
+    for (const path of ['/static/main-v1.js', '/static/chunks/commun.js', '/foods.fr.json']) {
+      expect((await sw.request(path))!.status, path).toBe(200);
+    }
+  });
+
   it('nouvelle page vue en ligne : la copie hors ligne reste celle dont on a les fichiers', async () => {
     const { net, sw } = await installed();
     net.now = V2.fetch;

@@ -22,11 +22,15 @@ const activeVersion = (page: Page) =>
     return (await caches.keys()).find((k) => k.endsWith('-static')) ?? null;
   });
 
-/** Première visite : profil créé, service worker installé. */
-async function firstVisit(page: Page): Promise<void> {
+async function createProfile(page: Page): Promise<void> {
   await page.goto(site.url);
   await page.getByRole('button', { name: 'Créer mon profil' }).click();
   await expect(page).toHaveURL(`${site.url}/`);
+}
+
+/** Première visite : profil créé, service worker installé. */
+async function firstVisit(page: Page): Promise<void> {
+  await createProfile(page);
   await expect
     .poll(() => activeVersion(page), { timeout: 20_000 })
     .toMatch(/^kinetic-v\d+-static$/);
@@ -37,18 +41,29 @@ const mainScript = (page: Page) =>
   page.locator('script[type="module"][src*="/static/main-"]').getAttribute('src');
 
 /**
- * Vérification que le navigateur fait seul, quelques secondes après l'ouverture d'une page.
+ * Ce que l'app (première installation) et le navigateur (mise à jour) font seuls à l'ouverture.
  * Rend l'issue de l'installation : `installed`, ou `redundant` si elle a échoué.
  */
-const updateOutcome = (page: Page) =>
+const installOutcome = (page: Page) =>
   page.evaluate(async () => {
-    const reg = await navigator.serviceWorker.getRegistration('/');
-    await reg?.update();
-    const next = reg?.installing;
+    const reg = await navigator.serviceWorker.register('/sw.js');
+    if (reg.active) await reg.update();
+    const next = reg.installing;
     if (!next) return 'aucune';
     return new Promise<string>((done) => {
       next.addEventListener('statechange', () => done(next.state), { once: true });
     });
+  });
+
+/** Fichiers de la version que la copie hors ligne ne sait pas rendre. */
+const unreadableFiles = (page: Page) =>
+  page.evaluate(async () => {
+    const shell = (await caches.keys()).find((k) => k.endsWith('-static'));
+    const copy = await caches.open(shell ?? '');
+    const list = (await copy.keys()).find((r) => /\/kinetic-v\d+\.json$/.test(r.url));
+    const files: string[] = await (await copy.match(list ?? ''))?.json();
+    const found = await Promise.all(files.map((f) => caches.match(f)));
+    return files.filter((_, i) => !found[i]);
   });
 
 test('une visite, puis plus de réseau : pages jamais ouvertes et base d’aliments', async ({
@@ -78,25 +93,39 @@ test('connecté sans Internet : l’app s’ouvre quand même, en quelques secon
   await expect(title(page, 'Programmes')).toBeVisible({ timeout: 10_000 });
 });
 
+test('première visite coupée en route : la suivante copie l’app entière', async ({ page }) => {
+  site.refuse(/\/tools\.page-/); // vers la fin de la liste : le reste est déjà copié
+  await createProfile(page);
+  await expect.poll(() => installOutcome(page), { timeout: 20_000 }).toBe('redundant');
+
+  site.refuse(null);
+  await expect.poll(() => installOutcome(page), { timeout: 20_000 }).toBe('installed');
+  expect(await unreadableFiles(page)).toEqual([]);
+  site.stop();
+  await page.goto(`${site.url}/outils`);
+  await expect(title(page, 'Outils')).toBeVisible();
+});
+
 test('mise à jour coupée en route : l’ancienne version reste entière, la suite passe ensuite', async ({
   page,
   context,
 }) => {
   await firstVisit(page);
 
-  site.publish({ cut: true });
+  site.refuse(/\/kinetic-v[^/]+\.json$/);
+  site.publish();
   await page.goto(site.url);
   await expect(title(page, /^(Bonjour|Bon après-midi|Bonsoir)$/)).toBeVisible();
   expect(await mainScript(page)).toContain('-suite.js'); // en ligne : la nouvelle version
-  await expect.poll(() => updateOutcome(page), { timeout: 20_000 }).toBe('redundant');
+  await expect.poll(() => installOutcome(page), { timeout: 20_000 }).toBe('redundant');
   site.stop();
   await page.goto(`${site.url}/programs`);
   await expect(title(page, 'Programmes')).toBeVisible();
   expect(await mainScript(page)).not.toContain('-suite.js');
 
   site.start();
-  site.publish();
-  await expect.poll(() => updateOutcome(page), { timeout: 20_000 }).toBe('installed');
+  site.refuse(null);
+  await expect.poll(() => installOutcome(page), { timeout: 20_000 }).toBe('installed');
   // Le service worker suivant prend la main dès que plus aucune page n'occupe l'ancien.
   await page.close();
   site.stop();
