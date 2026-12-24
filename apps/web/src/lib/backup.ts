@@ -14,6 +14,7 @@ import {
   UNKNOWN_ANCESTOR,
   asItemTombstones,
   itemTombstoneKey,
+  jsonEqual,
   mergeSpecForKey,
   mergeValues,
 } from '@kinetic/core';
@@ -89,8 +90,12 @@ function unionById(backup: unknown, current: unknown): unknown {
  * mensurations, photos, journal nutrition…) gardent les éléments ajoutés sur l'appareil
  * depuis la sauvegarde, et un élément supprimé sur l'appareil n'est pas ressuscité.
  */
-async function restoredValue(storage: StoragePort, key: string, backup: unknown): Promise<unknown> {
-  const current = await storage.get<unknown>(key);
+async function restoredValue(
+  storage: StoragePort,
+  key: string,
+  backup: unknown,
+  current: unknown,
+): Promise<unknown> {
   if (current === null || current === undefined) return backup;
   if (key === STORAGE_KEYS.TRAINING_CUSTOM_EXERCISES) return unionById(backup, current);
   const tombstones = asItemTombstones(await storage.get<unknown>(itemTombstoneKey(key)));
@@ -112,8 +117,11 @@ export async function restoreStorage(
     ([key, value]) => isBackedUpKey(key) && value !== null && value !== undefined,
   );
   for (const [key, value] of entries) {
-    const next = await restoredValue(storage, key, value);
-    await storage.set(key, next);
+    const current = await storage.get<unknown>(key);
+    const next = await restoredValue(storage, key, value, current);
+    // Déjà identique : ni écriture, ni envoi au cloud, ni place prise dans la copie de
+    // secours (1 Mo au plus, dépassé par un an de repas notés : restauration refusée).
+    if (!jsonEqual(next, current)) await storage.set(key, next);
   }
   return entries.length;
 }
