@@ -734,6 +734,21 @@ describe('adaptPlan (par-dessus planNextLoad, inchangé)', () => {
     expect(adaptPlan(base(), 'moins_une_serie')).toMatchObject({ weightKg: 102.5, reps: 8 });
   });
 
+  it('alleger_10 sur une petite charge : charge gardée, et la puce le dit', () => {
+    const small = base({ action: 'hold', weightKg: 5, referenceWeightKg: 5 });
+    const kept = adaptPlan(small, 'alleger_10', { incrementKg: 2.5 });
+    expect(kept.weightKg).toBe(5); // plus jamais 2,5 kg (−50 %) annoncé « −10 % »
+    expect(kept.details.at(-1)).toContain('on garde la charge');
+    expect(kept.details.join(' ')).not.toContain('−10 %');
+    // Une hausse prévue ne survit pas à l'allègement : au plus la charge de la dernière fois.
+    const up = base({ action: 'add_load', weightKg: 7.5, referenceWeightKg: 5 });
+    expect(adaptPlan(up, 'alleger_10', { incrementKg: 2.5 }).weightKg).toBe(5);
+    // Assez lourd : −10 % comme avant.
+    const heavy = adaptPlan(base(), 'alleger_10', { incrementKg: 2.5 });
+    expect(heavy.weightKg).toBe(90);
+    expect(heavy.details.at(-1)).toContain('−10 %');
+  });
+
   it('adaptSetCount : une série de moins (au moins une) pour moins_une_serie et alleger_10', () => {
     expect(adaptSetCount(4, 'moins_une_serie')).toBe(3);
     expect(adaptSetCount(4, 'alleger_10')).toBe(3);

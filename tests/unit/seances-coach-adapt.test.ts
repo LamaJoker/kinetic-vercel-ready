@@ -292,6 +292,15 @@ describe('plan adapté par-dessus planNextLoad', () => {
     expect(page.sameAsLastLabel(page.currentEntries[0]!)).toBe('90×8');
   });
 
+  it('alleger_10 sur une petite charge : même charge, une série de moins, étiquette juste', () => {
+    const page = pageWith([set(5, 8), set(5, 8)]);
+    page.currentSession!.entries[0]!.target = { sets: 3, reps: 10, rpe: 8 };
+    page._adapt = { sessionId: 'now', choice: 'alleger_10', from: 'declaration' };
+    expect(page._planNow('bench')?.weightKg).toBe(5);
+    expect(page.sameAsLastLabel(page.currentEntries[0]!)).toBe('5×8');
+    expect(page.adaptedSetsLabel(page.currentEntries[0]!)).toBe('0/2 séries · une série de moins');
+  });
+
   it('nombre de séries prévues : une de moins pour moins_une_serie et alleger_10', () => {
     const page = pageWith();
     page.currentSession!.entries[0]!.target = { sets: 3, reps: 10, rpe: 8 };

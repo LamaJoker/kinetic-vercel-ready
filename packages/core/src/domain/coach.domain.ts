@@ -57,6 +57,7 @@ import { recentWeeklyTrend } from './body-trend.domain.js';
 import type { HealthSource } from './health-import.domain.js';
 import {
   ADAPT_DETAIL,
+  ADAPT_KEPT,
   COURT,
   COACH_FOOTER,
   COACH_LIMITES,
@@ -1413,6 +1414,9 @@ export function adaptPlan(
     // Charge déjà réduite (décharge, reprise) : −10 % de la référence, jamais deux fois.
     const base = ref !== null && ref > plan.weightKg ? ref : plan.weightKg;
     out.weightKg = Math.min(plan.weightKg, lightenWeight(base, opts.incrementKg));
+    // Pas de charge trop gros pour −10 % : au plus la charge de la dernière fois.
+    if (ref !== null && ref > 0) out.weightKg = Math.min(out.weightKg, ref);
+    if (out.weightKg > 0 && out.weightKg >= (ref ?? base)) out.details.splice(-1, 1, ADAPT_KEPT);
   }
   return out;
 }

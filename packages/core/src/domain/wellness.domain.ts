@@ -190,13 +190,19 @@ export function averageForm(points: readonly FormPoint[]): number | null {
 
 // ─── Allègement de séance ────────────────────────────────────────────────────
 
-/** Charge allégée de 10 %, arrondie vers le bas au pas de l'exercice. */
+/** Baisse maximale au nom de « −10 % », comme la décharge (load-progression.domain). */
+const LIGHTEN_MIN_RATIO = 0.8;
+
+/**
+ * Charge allégée de 10 %, arrondie vers le bas au pas de l'exercice. Pas trop gros pour
+ * −10 % (haltère de 4 kg par 2 kg, kettlebell de 8 kg par 4 kg) : même charge.
+ */
 export function lightenWeight(weightKg: number, incrementKg = 2.5): number {
   const w = Number(weightKg);
   if (!Number.isFinite(w) || w <= 0) return 0;
   const step = Number(incrementKg) > 0 ? Number(incrementKg) : 2.5;
   const out = Math.floor((w * 0.9 + 1e-9) / step) * step;
-  return Math.round(out * 100) / 100;
+  return out < w * LIGHTEN_MIN_RATIO - 1e-9 ? w : Math.round(out * 100) / 100;
 }
 
 /** La même série, charge allégée de 10 % (séance « Forme basse »). */

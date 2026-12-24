@@ -140,6 +140,20 @@ describe('allègement', () => {
     expect(lightenWeight(22, 2)).toBe(18);
     expect(lightenWeight(0, 2.5)).toBe(0);
   });
+  it('pas trop gros pour −10 % : même charge, jamais −25 %, −50 % ni 0 kg', () => {
+    expect(lightenWeight(2.5, 2.5)).toBe(2.5);
+    expect(lightenWeight(5, 2.5)).toBe(5);
+    expect(lightenWeight(4, 2)).toBe(4);
+    expect(lightenWeight(8, 4)).toBe(8);
+    expect(lightenWeight(10, 2.5)).toBe(10);
+    expect(lightenWeight(10, 2)).toBe(8); // −20 %, encore accepté
+    for (const step of [1, 1.25, 2, 2.5, 4, 5, 10])
+      for (let w = step; w <= 200; w += step) {
+        const light = lightenWeight(w, step);
+        expect(light, `${w} kg par ${step}`).toBeGreaterThanOrEqual(w * 0.8 - 1e-6);
+        expect(light).toBeLessThanOrEqual(w);
+      }
+  });
   it('une série de moins, jamais zéro', () => {
     expect(lightenSetCount(4)).toBe(3);
     expect(lightenSetCount(1)).toBe(1);
