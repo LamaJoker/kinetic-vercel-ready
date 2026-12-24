@@ -116,7 +116,9 @@ jobs:
       # 1080×2400 du pixel_6 : 2,25 fois moins de pixels à composer pour le rendu logiciel
       # (swiftshader), qui perdait l'émulateur sur /achievements. Le mode GPU reste
       # swiftshader_indirect : une seule variable à la fois (piste suivante : swangle_indirect).
-      # La clé du cache change avec la taille : l'instantané doit avoir le même écran.
+      # Caméra arrière simulée : sans aucune caméra, l'Appareil photo de l'émulateur s'arrête
+      # dès l'ouverture et Android referme l'app qui l'a appelé (tests/android/plugins.mjs).
+      # La clé du cache change avec l'écran et la caméra : l'instantané doit avoir les mêmes.
       - name: AVD cache
         uses: actions/cache@v4
         id: avd-cache
@@ -124,7 +126,7 @@ jobs:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
-          key: avd-${{ matrix.api }}-google_apis-x86_64-pixel_6-c3r3g-720x1600
+          key: avd-${{ matrix.api }}-google_apis-x86_64-pixel_6-c3r3g-720x1600-camera
 
       - name: Create AVD snapshot
         if: steps.avd-cache.outputs.cache-hit != 'true'
@@ -139,7 +141,7 @@ jobs:
           heap-size: 512M
           disk-size: 6000M
           force-avd-creation: false
-          emulator-options: -no-window -skin 720x1600 -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -skin 720x1600 -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
           disable-animations: false
           script: echo "Instantané de l'AVD créé pour le cache."
 
@@ -155,7 +157,7 @@ jobs:
           heap-size: 512M
           disk-size: 6000M
           force-avd-creation: false
-          emulator-options: -no-snapshot-save -no-window -skin 720x1600 -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-snapshot-save -no-window -skin 720x1600 -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
           disable-animations: true
           script: KINETIC_REPEAT=2 bash tests/android/run-emulator.sh apps/web/android/app/build/outputs/apk/essai/app-essai.apk android-test
 

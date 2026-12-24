@@ -183,6 +183,9 @@ async function refused(plugin, method, options, message) {
     throw new Error(`${plugin}.${method} : refus attendu, reçu ${JSON.stringify(answer)}`);
 }
 
+/** Heure du téléphone : son horloge diffère un peu de celle de la machine qui le pilote. */
+const phoneTime = () => page.run('Date.now()');
+
 /** Laisse un autre écran s'afficher, puis touche RETOUR jusqu'à revenir à l'app. */
 async function closeScreen() {
   await pause(4000);
@@ -243,7 +246,7 @@ async function reminders() {
         body: 'Quelques minutes suffisent.',
         smallIcon: 'ic_stat_kinetic',
         iconColor: '#FF7A66',
-        schedule: { at: new Date(Date.now() + 5000).toISOString(), allowWhileIdle: true },
+        schedule: { at: new Date((await phoneTime()) + 5000).toISOString(), allowWhileIdle: true },
         extra: { route: '/vitalite' },
       },
     ],
@@ -313,7 +316,8 @@ async function health(api) {
     status.readDenied.length + status.writeDenied.length === 0,
     `autorisations : ${JSON.stringify(status)}`,
   );
-  const now = new Date();
+  // Health Connect refuse une mesure dans le futur, ne serait-ce que d'un dixième de seconde.
+  const now = new Date(await phoneTime());
   const endDate = now.toISOString();
   const startDate = new Date(now.getTime() - 86_400_000).toISOString();
   const weight = { dataType: 'weight', value: 72.5, unit: 'kilogram' };
