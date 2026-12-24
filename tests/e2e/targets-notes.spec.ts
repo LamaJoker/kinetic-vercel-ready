@@ -342,10 +342,10 @@ test.describe('Lien de partage de modèle', () => {
     await page.goto(`${BASE}/seances?import=${token([{ i: 'bp', s: 3, r: 10, p: 7 }])}`);
     await waitForApp(page);
     await openTemplates(page);
-    await page
-      .getByRole('button', { name: /^Lien \(partagé\) \d+ ex$/ })
-      .last()
-      .click();
+    // Le second modèle arrive après la lecture des données : attendu, sinon `.last()` est le premier.
+    const links = page.getByRole('button', { name: /^Lien \(partagé\) \d+ ex$/ });
+    await expect(links).toHaveCount(2);
+    await links.last().click();
     await expect(page.getByText('Objectif 3 × 10 · RPE 7')).toBeVisible();
     expect(errors).toEqual([]);
   });
