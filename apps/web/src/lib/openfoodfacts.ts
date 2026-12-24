@@ -25,9 +25,10 @@ export function normalizeBarcode(raw: string): string {
 
 /**
  * fetchFoodByBarcode — interroge OpenFoodFacts et renvoie un `ScannedFood`
- * normalisé, ou `null` si introuvable / code invalide / erreur réseau.
+ * normalisé, `null` si le produit est inconnu ou le code invalide, `'offline'` si le
+ * service ne répond pas.
  */
-export async function fetchFoodByBarcode(barcode: string): Promise<ScannedFood | null> {
+export async function fetchFoodByBarcode(barcode: string): Promise<ScannedFood | 'offline' | null> {
   const code = normalizeBarcode(barcode);
   if (code.length < 8) return null; // EAN-8 = 8 chiffres minimum
 
@@ -38,11 +39,12 @@ export async function fetchFoodByBarcode(barcode: string): Promise<ScannedFood |
       signal: controller.signal,
       headers: { Accept: 'application/json' },
     });
-    if (!res.ok) return null;
+    if (res.status === 404) return null;
+    if (!res.ok) return 'offline';
     const json: unknown = await res.json();
     return parseOpenFoodFactsProduct(code, json);
   } catch {
-    return null; // abort / réseau / JSON invalide
+    return 'offline'; // abort / réseau / JSON invalide
   } finally {
     clearTimeout(timer);
   }

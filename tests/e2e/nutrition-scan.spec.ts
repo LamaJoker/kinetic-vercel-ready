@@ -136,7 +136,10 @@ test.describe('Scan alimentaire (code-barres → Open Food Facts)', () => {
     await field.fill('5449000000996');
     await field.press('Enter');
     await expect.poll(() => calls).toBe(2);
-    await expect(notFound.first()).toBeVisible();
+    // Une panne ne fait pas croire que le produit est inconnu.
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Open Food Facts ne répond pas.' }).first(),
+    ).toBeVisible();
     // Le bouton redevient utilisable après l'échec (pas bloqué sur « … »).
     await expect(sheet.getByRole('button', { name: 'Chercher ce code-barres' })).toBeEnabled();
     // Un seul bouton « Chercher » (l'onglet) : le bouton du code-barres a son propre nom,

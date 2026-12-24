@@ -74,8 +74,11 @@ export function parseOpenFoodFactsProduct(barcode: string, payload: unknown): Sc
   const carbs = num(nutr['carbohydrates_100g']);
   const fat = num(nutr['fat_100g']);
 
-  // Énergie : kcal direct > kJ converti > Atwater à partir des macros
-  let kcal = num(nutr['energy-kcal_100g']) || num(nutr['energy-kcal']);
+  // Énergie : kcal direct > kJ converti > Atwater à partir des macros. « energy-kcal » seul
+  // n'est pas lu : sans poids de portion connu, c'est la valeur d'une portion.
+  let kcal = num(nutr['energy-kcal_100g']);
+  // Bien plus que du gras pur : des kJ recopiés dans la case des kcal.
+  if (kcal > 950) kcal /= KJ_PER_KCAL;
   if (kcal === 0) {
     const kj = num(nutr['energy_100g']) || num(nutr['energy-kj_100g']);
     if (kj > 0) kcal = kj / KJ_PER_KCAL;
@@ -110,6 +113,15 @@ export function parseOpenFoodFactsProduct(barcode: string, payload: unknown): Sc
   };
 }
 
+/** Valeurs connues et possibles pour 100 g (une fiche est écrite par n'importe qui). */
+export function plausibleScan(
+  f: Pick<ScannedFood, 'kcalPer100' | 'proteinPer100' | 'carbsPer100' | 'fatPer100'>,
+): boolean {
+  return (
+    f.kcalPer100 > 0 && f.kcalPer100 <= 900 && f.proteinPer100 + f.carbsPer100 + f.fatPer100 <= 105
+  );
+}
+
 /**
  * Résultats d'une recherche par nom (search.openfoodfacts.org) : seulement les produits
  * nommés dont les valeurs sont connues et plausibles, un seul par nom et marque.
@@ -126,8 +138,7 @@ export function parseOpenFoodFactsSearch(payload: unknown, limit = 12): ScannedF
     const food = parseOpenFoodFactsProduct(String(hit['code'] ?? ''), {
       product: { ...hit, product_name: name },
     });
-    if (!food || food.kcalPer100 <= 0 || food.kcalPer100 > 900) continue;
-    if (food.proteinPer100 + food.carbsPer100 + food.fatPer100 > 105) continue;
+    if (!food || !plausibleScan(food)) continue;
     const key = `${food.name}|${food.brand ?? ''}`.toLocaleLowerCase('fr-FR');
     if (seen.has(key)) continue;
     seen.add(key);

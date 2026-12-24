@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseOpenFoodFactsProduct } from '@kinetic/core';
+import { parseOpenFoodFactsProduct, plausibleScan } from '@kinetic/core';
 
 describe('parseOpenFoodFactsProduct', () => {
   it('mappe un produit complet (kcal direct)', () => {
@@ -50,6 +50,36 @@ describe('parseOpenFoodFactsProduct', () => {
     });
     // 4*25 + 4*0 + 9*3 = 127
     expect(f!.kcalPer100).toBe(127);
+  });
+
+  it('valeur d’une portion, sans son poids : jamais prise pour 100 g', () => {
+    // Fiche saisie « par portion » : sans poids de portion, aucune valeur « _100g ».
+    const f = parseOpenFoodFactsProduct('223', {
+      status: 1,
+      product: {
+        product_name: 'Barre',
+        nutriments: { 'energy-kcal': 95, 'energy-kcal_serving': 95, proteins: 2 },
+      },
+    });
+    expect(f!.kcalPer100).toBe(0);
+    expect(plausibleScan(f!)).toBe(false);
+  });
+
+  it('kJ recopiés dans la case des kcal : convertis ; huile intacte', () => {
+    const kcal = (v: number) =>
+      parseOpenFoodFactsProduct('224', {
+        status: 1,
+        product: { product_name: 'Biscuit', nutriments: { 'energy-kcal_100g': v } },
+      })!.kcalPer100;
+    expect(kcal(2010)).toBe(480);
+    expect(kcal(900)).toBe(900);
+  });
+
+  it('fiche impossible ou vide : signalée', () => {
+    const f = { kcalPer100: 480, proteinPer100: 6, carbsPer100: 65, fatPer100: 22 };
+    expect(plausibleScan(f)).toBe(true);
+    expect(plausibleScan({ ...f, carbsPer100: 95 })).toBe(false); // 123 g de macros pour 100 g
+    expect(plausibleScan({ ...f, kcalPer100: 0 })).toBe(false);
   });
 
   it('retourne null si status 0 (produit introuvable)', () => {

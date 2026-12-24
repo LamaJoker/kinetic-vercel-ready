@@ -49,6 +49,7 @@ import {
   matchServing,
   sanitizeFood,
   sanitizeServings,
+  plausibleScan,
   scannedServings,
   servingsToGrams,
   servingSummary,
@@ -1994,11 +1995,18 @@ export function nutrition() {
         const food = await store.scanBarcode(code);
         if (!food) return;
         const servings = scannedServings(food.servingSizeG);
+        const told = (text: string): void =>
+          plausibleScan(food)
+            ? notify('success', `${food.name} ${text}`)
+            : notify(
+                'warning',
+                `${food.name} : valeurs absentes ou douteuses sur la fiche, compare avec l’emballage.`,
+              );
         // Éditeur de recette : le produit devient un ingrédient (1 portion ou 100 g, à ajuster).
         if (this.sheetMode === 'recipe') {
           this.addIngredient({ ...food, servings }, servings[0]?.g ?? 100);
           this.barcode = '';
-          notify('success', `${food.name} ajouté à la recette — ajuste la quantité`);
+          told('ajouté à la recette — ajuste la quantité');
           return;
         }
         this.selectedFood = null;
@@ -2018,7 +2026,7 @@ export function nutrition() {
         );
         this.foodQuery = food.name;
         this._closeResults();
-        notify('success', `${food.name} trouvé — vérifie la quantité ✓`);
+        told('trouvé — vérifie la quantité ✓');
       } finally {
         this.scanning = false;
       }

@@ -604,6 +604,16 @@ describe('nutritionStore.scanBarcode', () => {
     expect(dispatchFn).toHaveBeenCalledTimes(1);
   });
 
+  it('sans réseau : ne dit pas que le produit est introuvable', async () => {
+    const told = () => (dispatchFn.mock.calls.at(-1)![0] as CustomEvent).detail.message;
+    mockFetch.mockResolvedValueOnce('offline');
+    expect(await store.scanBarcode('3017620422003')).toBeNull();
+    expect(told()).toMatch(/ne répond pas/);
+    mockFetch.mockResolvedValueOnce(null);
+    await store.scanBarcode('3017620422003');
+    expect(told()).toMatch(/introuvable/);
+  });
+
   it('maps a found product to a FoodEntry with the brand appended to the name', async () => {
     mockFetch.mockResolvedValueOnce({
       barcode: '3017620422003',

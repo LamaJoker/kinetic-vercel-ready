@@ -369,8 +369,13 @@ export function nutritionStore() {
         return null;
       }
       const scanned = await fetchFoodByBarcode(code);
-      if (!scanned) {
-        notify('warning', 'Produit introuvable dans OpenFoodFacts.');
+      if (!scanned || scanned === 'offline') {
+        notify(
+          'warning',
+          scanned
+            ? 'Open Food Facts ne répond pas. Réessaie avec du réseau.'
+            : 'Produit introuvable dans OpenFoodFacts.',
+        );
         return null;
       }
       return {

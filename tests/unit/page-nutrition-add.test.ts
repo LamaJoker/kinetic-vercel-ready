@@ -40,6 +40,7 @@ vi.mock('alpinejs', () => ({ default: { store: () => store } }));
 
 import { STORAGE_KEYS } from '@kinetic/core';
 import { nutrition } from '../../apps/web/src/pages/nutrition.page.js';
+import { fetchFoodByBarcode } from '../../apps/web/src/lib/openfoodfacts.js';
 
 const PLAN = {
   bmrKcal: 1800,
@@ -179,6 +180,30 @@ describe('chercher un aliment', () => {
     await pending;
     expect(p.brandMode).toBe(false);
     expect(p.foodResults.every((f) => f.name.startsWith('Pain'))).toBe(true);
+  });
+});
+
+describe('produit scanné', () => {
+  it('fiche vide ou fausse : dit de comparer avec l’emballage au lieu de « trouvé »', async () => {
+    const p = await openSheet();
+    const scan = async (food: object) => {
+      vi.mocked(fetchFoodByBarcode).mockResolvedValueOnce({
+        barcode: '3017620422003',
+        name: 'Barre',
+        kcalPer100: 0,
+        proteinPer100: 0,
+        carbsPer100: 0,
+        fatPer100: 0,
+        ...food,
+      });
+      p.barcode = '3017620422003';
+      await p.scanProduct();
+      return notifySpy.mock.calls.at(-1);
+    };
+    expect(await scan({})).toEqual(['warning', expect.stringMatching(/^Barre : valeurs absentes/)]);
+    expect(p.newMeal.name).toBe('Barre'); // prérempli quand même : il reste les valeurs à taper
+    const good = { kcalPer100: 480, proteinPer100: 6, carbsPer100: 65, fatPer100: 22 };
+    expect(await scan(good)).toEqual(['success', expect.stringMatching(/^Barre trouvé/)]);
   });
 });
 

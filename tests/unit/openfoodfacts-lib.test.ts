@@ -57,18 +57,21 @@ describe('fetchFoodByBarcode', () => {
     );
     const r = await fetchFoodByBarcode('3017620422003');
     expect(r).not.toBeNull();
-    expect(r!.name).toBe('Nutella');
-    expect(r!.kcalPer100).toBe(539);
+    expect(r).toMatchObject({ name: 'Nutella', kcalPer100: 539 });
   });
 
-  it('retourne null si la réponse HTTP n est pas ok', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, json: async () => ({}) }));
+  it('produit inconnu (404) : null', async () => {
+    const res = { ok: false, status: 404, json: async () => ({}) };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(res));
     expect(await fetchFoodByBarcode('3017620422003')).toBeNull();
   });
 
-  it('retourne null en cas d erreur réseau (catch)', async () => {
+  it('service en panne ou réseau absent : « offline », pas « inconnu »', async () => {
+    const res = { ok: false, status: 503, json: async () => ({}) };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(res));
+    expect(await fetchFoodByBarcode('3017620422003')).toBe('offline');
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('network down')));
-    expect(await fetchFoodByBarcode('3017620422003')).toBeNull();
+    expect(await fetchFoodByBarcode('3017620422003')).toBe('offline');
   });
 });
 
