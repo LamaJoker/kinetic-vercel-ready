@@ -742,6 +742,11 @@ export default defineConfig({
         assetFileNames: 'static/assets/[name]-[hash][extname]',
         chunkFileNames: 'static/chunks/[name]-[hash].js',
         entryFileNames: 'static/[name]-[hash].js',
+        // Rollup recopiait dans chaque lot un `import"…"` vide par dépendance indirecte (jusqu'à
+        // vingt par lot) pour les télécharger plus tôt. Vite le fait déjà : `modulepreload` dans
+        // index.html, puis `__vitePreload` avec la liste complète à chaque import().
+        // 7,6 KiB gzip de moins, mêmes fichiers préchargés.
+        hoistTransitiveImports: false,
       },
     },
   },
