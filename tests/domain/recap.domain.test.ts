@@ -192,6 +192,48 @@ describe('buildRecap', () => {
     expect(y.label).toBe('2026');
   });
 
+  it('période en cours : comparée à la précédente au même jour, pas à la période entière', () => {
+    const one = (day: string) => sess(day, [{ exerciseId: 'bp', sets: [set(5, 80)] }]);
+    // 2026 : 5 séances par semaine, du 1er janvier au 31 décembre ; 2027 : 1er et 2 janvier.
+    const long: RecapSession[] = [];
+    for (let i = 0; i < 365; i++) {
+      const d = at('2026-01-01');
+      d.setDate(d.getDate() + i);
+      if (i % 7 < 5)
+        long.push(
+          one(
+            `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`,
+          ),
+        );
+    }
+    const all = { sessions: [...long, one('2027-01-01'), one('2027-01-02')] };
+    // 3 janvier 2027 : 2 séances contre 3 du 1er au 3 janvier 2026 (et non contre les 261 de l'année).
+    const year = buildRecap(all, { kind: 'year', key: '2027' }, at('2027-01-03'));
+    expect(year.vsPrevious).toEqual({ sessionsPct: -33, tonnagePct: -33 });
+    // Janvier en cours : contre le 1er–3 décembre (mardi à jeudi, 2 séances sur 3 jours ici).
+    const month = buildRecap(all, { kind: 'month', key: '2027-01' }, at('2027-01-03'));
+    const early = all.sessions.filter((s) => /^2026-12-0[123]/.test(s.startedAt)).length;
+    expect(early).toBeGreaterThan(0);
+    expect(month.vsPrevious.sessionsPct).toBe(Math.round(((2 - early) / early) * 100));
+    // Mois plus court avant (31 mars, 29 février) : tout le mois d'avant, sans date impossible.
+    const feb = { sessions: [one('2027-02-01'), one('2027-02-28'), one('2027-03-30')] };
+    expect(
+      buildRecap(feb, { kind: 'month', key: '2027-03' }, at('2027-03-31')).vsPrevious.sessionsPct,
+    ).toBe(-50);
+    const leap = { sessions: [one('2027-02-28'), one('2027-03-01'), one('2028-02-29')] };
+    expect(
+      buildRecap(leap, { kind: 'year', key: '2028' }, at('2028-02-29')).vsPrevious.sessionsPct,
+    ).toBe(0);
+    // Période terminée : toujours la période précédente entière.
+    expect(
+      buildRecap(feb, { kind: 'month', key: '2027-03' }, at('2027-04-02')).vsPrevious.sessionsPct,
+    ).toBe(-50);
+    expect(recapTrendLabel(-33, { kind: 'year', key: '2027' }, true)).toBe('−33 % vs même période');
+    expect(recapTrendLabel(150, { kind: 'month', key: '2027-01' }, true)).toBe(
+      '×2,5 vs même période',
+    );
+  });
+
   it('textes et carte à partager', () => {
     expect(formatRecapHours(190)).toBe('3 h 10');
     expect(formatRecapHours(45)).toBe('45 min');

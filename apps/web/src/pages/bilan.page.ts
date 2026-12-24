@@ -273,7 +273,8 @@ export function bilan() {
       return fmt(this.recap?.sessions ?? 0);
     },
     get sessionsTrend(): string {
-      return this.recap ? recapTrendLabel(this.recap.vsPrevious.sessionsPct, this.period) : '';
+      const r = this.recap;
+      return r ? recapTrendLabel(r.vsPrevious.sessionsPct, this.period, r.ongoing) : '';
     },
     get sessionsTrendClass(): string {
       const p = this.recap?.vsPrevious.sessionsPct ?? 0;
@@ -303,7 +304,8 @@ export function bilan() {
       return c ? `Soit ${c.text}.` : 'Charges soulevées sur toutes tes séries de travail.';
     },
     get tonnageTrend(): string {
-      return this.recap ? recapTrendLabel(this.recap.vsPrevious.tonnagePct, this.period) : '';
+      const r = this.recap;
+      return r ? recapTrendLabel(r.vsPrevious.tonnagePct, this.period, r.ongoing) : '';
     },
 
     // Records

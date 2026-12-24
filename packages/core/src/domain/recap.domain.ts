@@ -122,7 +122,7 @@ export interface RecapSummary {
   form: { avg: number; count: number; level: FormLevel } | null;
   milestones: RecapMilestone[];
   weeklyGoalsHit: number;
-  /** Écart avec la période précédente (%), null sans référence. */
+  /** Écart avec la période précédente (%, au même jour si elle est en cours), null sans référence. */
   vsPrevious: { sessionsPct: number | null; tonnagePct: number | null };
 }
 
@@ -324,6 +324,21 @@ function basics(sessions: readonly RecapSession[], start: string, end: string): 
           tonnage += (Number(set.reps) || 0) * (Number(set.weightKg) || 0) * sidesOf(e.exerciseId);
   }
   return { sessions: n, tonnage };
+}
+
+/**
+ * Période d'avant. `period` en cours : seulement jusqu'au même jour (3 janvier : du 1er au 3),
+ * sinon trois jours se mesuraient à une année entière (« −99 % »).
+ */
+function previousBasics(
+  sessions: readonly RecapSession[],
+  period: RecapPeriod,
+  today: string,
+): Basic {
+  const prev = shiftRecapPeriod(period, -1);
+  const { start, end } = recapRange(prev);
+  const ongoing = today <= recapRange(period).end;
+  return basics(sessions, start, ongoing ? prev.key + today.slice(prev.key.length) : end);
 }
 
 /** Jour de la semaine le plus fréquent (lundi d'abord en cas d'égalité). */
@@ -591,9 +606,7 @@ export function buildRecap(input: RecapInput, period: RecapPeriod, now: Date): R
   const form = formSummary(input.checkins, start, end);
   const milestones = milestonesIn(input.milestones, start, end);
 
-  const prev = shiftRecapPeriod(period, -1);
-  const prevRange = recapRange(prev);
-  const before = basics(input.sessions, prevRange.start, prevRange.end);
+  const before = previousBasics(input.sessions, period, today);
 
   return {
     period,
@@ -657,15 +670,20 @@ export function recapTonnageParts(kg: number): { value: string; unit: string } {
 
 /**
  * « +12 % vs octobre », « −5 % vs 2025 » ; au-delà du double, « ×2,5 vs
- * octobre » (plus parlant que « +1598 % ») ; '' sans référence.
+ * octobre » (plus parlant que « +1598 % ») ; '' sans référence. Période en cours :
+ * « vs même période » (du début au même jour).
  */
-export function recapTrendLabel(pctValue: number | null, period: RecapPeriod): string {
+export function recapTrendLabel(
+  pctValue: number | null,
+  period: RecapPeriod,
+  ongoing = false,
+): string {
   if (pctValue === null) return '';
-  const prev = shiftRecapPeriod(period, -1);
+  const vs = ongoing ? 'même période' : recapMonthName(shiftRecapPeriod(period, -1));
   const ratio = 1 + pctValue / 100;
-  if (ratio >= 2) return `×${fmt(ratio, ratio < 10 ? 1 : 0)} vs ${recapMonthName(prev)}`;
+  if (ratio >= 2) return `×${fmt(ratio, ratio < 10 ? 1 : 0)} vs ${vs}`;
   const sign = pctValue > 0 ? '+' : pctValue < 0 ? '−' : '±';
-  return `${sign}${Math.abs(pctValue)} % vs ${recapMonthName(prev)}`;
+  return `${sign}${Math.abs(pctValue)} % vs ${vs}`;
 }
 
 export interface RecapShareCard {
