@@ -352,13 +352,14 @@ function favoriteWeekday(counts: readonly number[]): RecapSummary['weekday'] {
  * Semaines de la période (commencées au plus tard à `lastDay`), celles avec une séance et
  * celles à l'objectif. Une semaine à cheval va, avec ses 7 jours, à la période de son jeudi
  * (la 53e de 2026, du 28 décembre au 3 janvier, à décembre) : coupée en deux, elle manquait
- * des deux côtés.
+ * des deux côtés. `since` : arrivé en cours de période, les semaines d'avant ne comptent pas.
  */
 function countWeeks(
   sessions: readonly RecapSession[],
   { start, end }: { start: string; end: string },
   lastDay: string,
   target: number | undefined,
+  since: string,
 ): { total: number; active: number; goalsHit: number } {
   const counts = new Map<string, number>();
   for (const s of sessions) {
@@ -369,6 +370,7 @@ function countWeeks(
   let mon = mondayOf(addDayKey(start, 3));
   // Tout début de période (vendredi 1er janvier 2027) : la semaine en cours.
   if (mon > lastDay) mon = mondayOf(start);
+  if (since > mon) mon = mondayOf(since);
   for (; mon <= lastDay && addDayKey(mon, 3) <= end; mon = addDayKey(mon, 7)) {
     const n = counts.get(mon) ?? 0;
     out.total += 1;
@@ -377,6 +379,10 @@ function countWeeks(
   }
   return out;
 }
+
+/** Début utile de la période : la toute première séance, si elle est venue après `start`. */
+const startedOn = (first: { day: string } | undefined, start: string): string =>
+  first && first.day > start ? first.day : start;
 
 /** Paliers de la mini carte (séries / semaine) et muscle le plus travaillé. */
 function muscleSummary(
@@ -611,8 +617,9 @@ export function buildRecap(input: RecapInput, period: RecapPeriod, now: Date): R
   }
 
   const favorite = favoriteOf(exercises);
-  const weeks = countWeeks(input.sessions, range, lastDay, input.weeklyTarget);
-  const muscles = muscleSummary(regions, Math.max(1, (dayDiff(start, lastDay) + 1) / 7));
+  const since = startedOn(ordered[0], start);
+  const weeks = countWeeks(input.sessions, range, lastDay, input.weeklyTarget, since);
+  const muscles = muscleSummary(regions, Math.max(1, (dayDiff(since, lastDay) + 1) / 7));
   const form = formSummary(input.checkins, start, end);
   const milestones = milestonesIn(input.milestones, start, end);
 

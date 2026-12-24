@@ -175,6 +175,27 @@ describe('buildRecap', () => {
     expect(r.vsPrevious.sessionsPct).toBe(300);
   });
 
+  it('arrivé en cours de période : la régularité compte depuis la toute première séance', () => {
+    const bench = [{ exerciseId: 'bp', sets: [set(8, 25)] }];
+    // Première séance le lundi 28 décembre : pas « 1 semaine active sur 53 ».
+    const late = { sessions: [sess('2026-12-28', bench), sess('2026-12-29', bench)] };
+    const now = at('2027-01-01');
+    for (const period of [
+      { kind: 'year', key: '2026' } as const,
+      { kind: 'month', key: '2026-12' } as const,
+    ]) {
+      const { activeWeeks, totalWeeks, regularityPct } = buildRecap(late, period, now);
+      expect([activeWeeks, totalWeeks, regularityPct]).toEqual([1, 1, 100]);
+    }
+    // Première séance un samedi de novembre, puis une semaine sur deux : 16 nov. → 20 déc.
+    const mid = { sessions: ['2026-11-21', '2026-12-05', '2026-12-19'].map((d) => sess(d, bench)) };
+    const year = buildRecap(mid, { kind: 'year', key: '2026' }, at('2026-12-20'));
+    expect([year.activeWeeks, year.totalWeeks, year.regularityPct]).toEqual([3, 5, 60]);
+    // Déjà là avant la période : les semaines sans séance comptent toutes.
+    const december = buildRecap(mid, { kind: 'month', key: '2026-12' }, at('2027-01-02'));
+    expect([december.activeWeeks, december.totalWeeks]).toEqual([2, 5]);
+  });
+
   it('période en cours : régularité jusqu’à aujourd’hui ; période vide', () => {
     const cur = buildRecap(input, { kind: 'month', key: '2026-11' }, at('2026-11-20'));
     expect(cur.ongoing).toBe(true);
