@@ -225,6 +225,26 @@ describe('SyncedStorage — push', () => {
     expect(server.live(U1)['kinetic:a']).toEqual({ text: 'ok' });
   });
 
+  it('texte refusé par Postgres (demi-emoji, caractère nul) : nettoyé à l envoi, rien n est bloqué', async () => {
+    const server = new FakeSyncServer();
+    const dev = createDevice(server);
+    const s = await dev.open(U1);
+    await s.set(SESSION('s1'), { name: 'Push' });
+    // Nom coupé au milieu d'un emoji ; caractère nul venu d'un fichier importé.
+    await s.set('kinetic:meals', ['Collation \ud83d', 'Goûter 😀']);
+    await s.set('kinetic:note', { 'a\ude00': 'b\u0000c', texte: 'C:\\ud83d \\u0000' });
+    await s.set(SESSION('s2'), { name: 'Pull' });
+    await s.flushPendingWrites();
+    expect((await s.getStatus()).blocked).toEqual([]);
+    expect(await s.pendingCount()).toBe(0);
+    expect(server.live(U1)).toEqual({
+      [SESSION('s1')]: { name: 'Push' },
+      [SESSION('s2')]: { name: 'Pull' },
+      'kinetic:meals': ['Collation ', 'Goûter 😀'],
+      'kinetic:note': { a: 'bc', texte: 'C:\\ud83d \\u0000' },
+    });
+  });
+
   it('valeur > 1 Mo × 1,1 : bloquée localement sans être envoyée', async () => {
     const server = new FakeSyncServer();
     const dev = createDevice(server);

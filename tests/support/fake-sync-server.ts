@@ -99,6 +99,17 @@ function jsonbEqual(a: unknown, b: unknown): boolean {
   return jsonbText(a) === jsonbText(b);
 }
 
+/**
+ * Texte qu'un jsonb refuse (vérifié sur Postgres 16) : l'appel ENTIER échoue, avant toute
+ * fonction. JSON.stringify écrit ces caractères `\u0000` et `\ud83d` (pas un emoji complet).
+ */
+function jsonbRefusal(params: Record<string, unknown>): PgError | null {
+  const text = JSON.stringify(params).replace(/\\\\/g, '');
+  if (/\\u0000/.test(text)) return pgError('22P05', 'unsupported Unicode escape sequence');
+  if (/\\ud[89a-f]/.test(text)) return pgError('22P02', 'invalid input syntax for type json');
+  return null;
+}
+
 function cloneJson<T>(v: T): T {
   return v === undefined ? (null as T) : (JSON.parse(JSON.stringify(v)) as T);
 }
@@ -780,6 +791,8 @@ export class FakeSupabaseClient {
         throw pgError('PGRST301', 'JWT expired', 401);
       }
       const uid = this.uid!;
+      const refused = jsonbRefusal(params);
+      if (refused) throw refused;
       switch (name) {
         case 'sync_push':
           return s.syncPush(uid, params['p_items']);
