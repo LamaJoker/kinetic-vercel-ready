@@ -271,12 +271,8 @@ export function pastSessionsSlice(): PastSessionsSlice {
       this.setEditor = null;
       hapticMedium();
       if (!set || ed.isNew) return;
-      this._offerUndoSet({
-        scope: ed.scope,
-        sessionId: session.id,
-        exerciseId: ed.exerciseId,
-        set: { ...set },
-      });
+      const { scope, exerciseId } = ed;
+      this._offerUndoSet({ scope, sessionId: session.id, exerciseId, set: { ...set } });
     },
 
     undoLabel(): string {
@@ -303,12 +299,7 @@ export function pastSessionsSlice(): PastSessionsSlice {
       if (this.setEditor) this.setEditor = null;
       this._setScopeSession('current', removeSessionSet(session, exerciseId, setIndex));
       hapticMedium();
-      this._offerUndoSet({
-        scope: 'current',
-        sessionId: session.id,
-        exerciseId,
-        set: { ...set },
-      });
+      this._offerUndoSet({ scope: 'current', sessionId: session.id, exerciseId, set: { ...set } });
     },
 
     /** « Annuler » : la série, ou l'exercice avec ses séries et son superset, revient à sa place. */
