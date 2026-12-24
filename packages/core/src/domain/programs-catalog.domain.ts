@@ -504,8 +504,11 @@ function oneLiftDay(name: string, liftRef: LiftKey, sets: ProgramSetSpec[]): Pro
   return { name, exercises: [{ liftRef, sets }] };
 }
 
-/** Jour « Boring But Big » : les séries principales, puis 5×10 léger sur le même mouvement. */
+/**
+ * Jour « Boring But Big » : les séries principales, puis 5×10 léger sur le même mouvement.
+ * Pas d'`Array.from` : appelé au chargement du module, il ferait partir le catalogue au démarrage.
+ */
 function bbbDay(name: string, liftRef: LiftKey, sets: ProgramSetSpec[]): ProgramSessionSpec {
-  const light = Array.from({ length: 5 }, () => ({ intensity: 0.5, reps: 10 }));
-  return { name, exercises: [oneLift(liftRef, sets), oneLift(liftRef, light)] };
+  const set = { intensity: 0.5, reps: 10 };
+  return { name, exercises: [oneLift(liftRef, sets), oneLift(liftRef, [set, set, set, set, set])] };
 }

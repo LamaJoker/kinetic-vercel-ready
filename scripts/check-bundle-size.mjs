@@ -316,6 +316,34 @@ export function initialJsFiles(indexHtml) {
   return [...files];
 }
 
+/** Lots attendus avant le premier écran : tout autre lot doit rester à la demande. */
+const INITIAL_CHUNKS = new Set([
+  'main',
+  'alpine',
+  'capacitor',
+  'core-superset',
+  'core-text-search',
+  'kinetic-adapters',
+  'kinetic-core',
+  'lib-training',
+  'stores',
+  'supabase',
+  'vendor',
+]);
+
+/**
+ * Lots chargés au démarrage sans y être attendus. Cause habituelle : un calcul au niveau d'un
+ * module à la demande (`Array.from`, `new Set(….split(' '))`…), que Rollup doit alors exécuter
+ * partout où le paquet est importé. Le budget seul ne le voit pas tant qu'il reste de la marge.
+ * @param {string[]} files sortie d'initialJsFiles
+ * @returns {string[]}
+ */
+export function unexpectedInitial(files) {
+  return files.filter(
+    (f) => !INITIAL_CHUNKS.has(f.replace(/^.*\//, '').replace(/-[\w-]{8}\.js$/, '')),
+  );
+}
+
 /**
  * Sorties du compilateur TypeScript égarées dans dist (QA-05) : déclarations, sourcemaps,
  * tsbuildinfo ou le dossier `src/` qu'émettait `tsc --build`. dist est copié tel quel
@@ -460,6 +488,13 @@ function main() {
     console.error(
       `${PALETTE.err}✗ Sorties de tsc dans dist (à ne pas livrer) : ${leftovers.slice(0, 5).join(', ')}` +
         `${leftovers.length > 5 ? '…' : ''}${PALETTE.reset}`,
+    );
+    allOk = false;
+  }
+
+  for (const rel of unexpectedInitial([...initial])) {
+    console.error(
+      `${PALETTE.err}✗ Lot chargé au démarrage : ${rel} (calcul au chargement d'un module ?)${PALETTE.reset}`,
     );
     allOk = false;
   }

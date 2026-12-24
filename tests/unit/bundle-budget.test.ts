@@ -7,6 +7,7 @@ import {
   BUDGETS,
   largestJs,
   isContentChunk,
+  unexpectedInitial,
 } from '../../scripts/check-bundle-size.mjs';
 import viteConfig, {
   CONTENT_CORE_CHUNKS,
@@ -29,6 +30,14 @@ describe('check-bundle-size : JS du chargement initial', () => {
       'static/chunks/alpine-1.js',
       'static/main-abc.js',
     ]);
+  });
+
+  it('signale un lot à la demande parti au démarrage', () => {
+    // Vu en 10.7 : un `Array.from` au chargement de programs-catalog l'envoyait au démarrage.
+    const expected = ['static/main-DSoz8ZvU.js', 'static/chunks/kinetic-core-DtsD_-_y.js'];
+    expect(unexpectedInitial(expected)).toEqual([]);
+    const late = 'static/chunks/core-programs-catalog-CeaHWvQY.js';
+    expect(unexpectedInitial([...expected, late])).toEqual([late]);
   });
 
   it('classe les plus gros fichiers JS (gzip décroissant, n premiers)', () => {
