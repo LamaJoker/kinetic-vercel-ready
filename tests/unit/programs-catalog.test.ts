@@ -38,6 +38,18 @@ describe('PROGRAMS_CATALOG', () => {
               ).toBeLessThanOrEqual(percentOf1RM(set.reps, 10));
   });
 
+  it('5/3/1 BBB : 5×10 à 50 % du training max après les séries principales, sauf en deload', () => {
+    const weeks = findProgram('531-bbb')!.weeks;
+    for (const w of weeks.slice(0, 3))
+      for (const s of w.sessions) {
+        expect(s.exercises).toHaveLength(2);
+        const [main, bbb] = s.exercises;
+        expect(bbb!.liftRef).toBe(main!.liftRef);
+        expect(bbb!.sets.map((x) => [x.intensity, x.reps])).toEqual(Array(5).fill([0.5, 10]));
+      }
+    for (const s of weeks[3]!.sessions) expect(s.exercises).toHaveLength(1);
+  });
+
   it('5/3/1 deload semaine 4 est strictement plus léger que semaine 3', () => {
     const program = findProgram('531-bbb')!;
     const week3 = program.weeks[2]!;

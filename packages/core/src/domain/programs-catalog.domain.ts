@@ -80,7 +80,7 @@ export interface OneRepMaxes {
  * 5/3/1 BBB (Boring But Big) — Jim Wendler, 4 semaines.
  *
  * Cycle : 65/75/85 → 70/80/90 → 75/85/95 → deload.
- * BBB : 5x10 @ 50% TM en accessoire après les sets principaux.
+ * BBB : 5x10 @ 50% TM en accessoire après les sets principaux (pas en semaine de deload).
  */
 const FIVE_THREE_ONE: ProgramCatalogEntry = {
   id: '531-bbb',
@@ -98,22 +98,22 @@ const FIVE_THREE_ONE: ProgramCatalogEntry = {
       index: 1,
       label: 'Semaine 1 — 5/5/5+',
       sessions: [
-        oneLiftDay('Press Day', 'overhead_press', [
+        bbbDay('Press Day', 'overhead_press', [
           { intensity: 0.65, reps: 5 },
           { intensity: 0.75, reps: 5 },
           { intensity: 0.85, reps: 5, amrap: true, note: 'Pousse au max — minimum 5' },
         ]),
-        oneLiftDay('Deadlift Day', 'deadlift', [
+        bbbDay('Deadlift Day', 'deadlift', [
           { intensity: 0.65, reps: 5 },
           { intensity: 0.75, reps: 5 },
           { intensity: 0.85, reps: 5, amrap: true },
         ]),
-        oneLiftDay('Bench Day', 'bench', [
+        bbbDay('Bench Day', 'bench', [
           { intensity: 0.65, reps: 5 },
           { intensity: 0.75, reps: 5 },
           { intensity: 0.85, reps: 5, amrap: true },
         ]),
-        oneLiftDay('Squat Day', 'squat', [
+        bbbDay('Squat Day', 'squat', [
           { intensity: 0.65, reps: 5 },
           { intensity: 0.75, reps: 5 },
           { intensity: 0.85, reps: 5, amrap: true },
@@ -124,22 +124,22 @@ const FIVE_THREE_ONE: ProgramCatalogEntry = {
       index: 2,
       label: 'Semaine 2 — 3/3/3+',
       sessions: [
-        oneLiftDay('Press Day', 'overhead_press', [
+        bbbDay('Press Day', 'overhead_press', [
           { intensity: 0.7, reps: 3 },
           { intensity: 0.8, reps: 3 },
           { intensity: 0.9, reps: 3, amrap: true },
         ]),
-        oneLiftDay('Deadlift Day', 'deadlift', [
+        bbbDay('Deadlift Day', 'deadlift', [
           { intensity: 0.7, reps: 3 },
           { intensity: 0.8, reps: 3 },
           { intensity: 0.9, reps: 3, amrap: true },
         ]),
-        oneLiftDay('Bench Day', 'bench', [
+        bbbDay('Bench Day', 'bench', [
           { intensity: 0.7, reps: 3 },
           { intensity: 0.8, reps: 3 },
           { intensity: 0.9, reps: 3, amrap: true },
         ]),
-        oneLiftDay('Squat Day', 'squat', [
+        bbbDay('Squat Day', 'squat', [
           { intensity: 0.7, reps: 3 },
           { intensity: 0.8, reps: 3 },
           { intensity: 0.9, reps: 3, amrap: true },
@@ -150,22 +150,22 @@ const FIVE_THREE_ONE: ProgramCatalogEntry = {
       index: 3,
       label: 'Semaine 3 — 5/3/1+',
       sessions: [
-        oneLiftDay('Press Day', 'overhead_press', [
+        bbbDay('Press Day', 'overhead_press', [
           { intensity: 0.75, reps: 5 },
           { intensity: 0.85, reps: 3 },
           { intensity: 0.95, reps: 1, amrap: true, note: 'Top set : pousse pour 3+ reps' },
         ]),
-        oneLiftDay('Deadlift Day', 'deadlift', [
+        bbbDay('Deadlift Day', 'deadlift', [
           { intensity: 0.75, reps: 5 },
           { intensity: 0.85, reps: 3 },
           { intensity: 0.95, reps: 1, amrap: true },
         ]),
-        oneLiftDay('Bench Day', 'bench', [
+        bbbDay('Bench Day', 'bench', [
           { intensity: 0.75, reps: 5 },
           { intensity: 0.85, reps: 3 },
           { intensity: 0.95, reps: 1, amrap: true },
         ]),
-        oneLiftDay('Squat Day', 'squat', [
+        bbbDay('Squat Day', 'squat', [
           { intensity: 0.75, reps: 5 },
           { intensity: 0.85, reps: 3 },
           { intensity: 0.95, reps: 1, amrap: true },
@@ -502,4 +502,10 @@ function oneLift(liftRef: LiftKey, sets: ProgramSetSpec[]): ProgramExerciseSpec 
 
 function oneLiftDay(name: string, liftRef: LiftKey, sets: ProgramSetSpec[]): ProgramSessionSpec {
   return { name, exercises: [{ liftRef, sets }] };
+}
+
+/** Jour « Boring But Big » : les séries principales, puis 5×10 léger sur le même mouvement. */
+function bbbDay(name: string, liftRef: LiftKey, sets: ProgramSetSpec[]): ProgramSessionSpec {
+  const light = Array.from({ length: 5 }, () => ({ intensity: 0.5, reps: 10 }));
+  return { name, exercises: [oneLift(liftRef, sets), oneLift(liftRef, light)] };
 }
