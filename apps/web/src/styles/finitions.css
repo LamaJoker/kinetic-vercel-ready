@@ -376,7 +376,7 @@
   height: 1.5rem;
 }
 .k-tile-mini .k-tile-label {
-  font-size: 0.75rem;
+  font-size: min(0.75rem, max(11px, 3.2vw));
 }
 .k-tile-ico {
   --k-tone: var(--kinetic-neon);

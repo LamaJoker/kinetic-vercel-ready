@@ -71,48 +71,52 @@
       </p>
       <div class="mt-4 space-y-2">
         <template x-for="f in fields()" :key="f.key">
-          <div class="flex items-center gap-2 rounded-2xl bg-kinetic-elevated py-2 pl-4 pr-2">
-            <span class="min-w-0 flex-1 text-base text-white" x-text="f.label"></span>
-            <button
-              type="button"
-              x-hold="bump(f, -1)"
-              :aria-label="decLabel(f)"
-              class="k-step-btn h-11 w-11 flex-shrink-0 rounded-xl bg-kinetic-raised"
-            >
-              <svg
-                class="h-5 w-5"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.4"
-                stroke-linecap="round"
-                aria-hidden="true"
+          <div
+            class="flex flex-wrap items-center gap-2 rounded-2xl bg-kinetic-elevated py-2 pl-4 pr-2"
+          >
+            <span class="flex-auto text-base text-white" x-text="f.label"></span>
+            <div class="ml-auto flex max-w-full items-center gap-2">
+              <button
+                type="button"
+                x-hold="bump(f, -1)"
+                :aria-label="decLabel(f)"
+                class="k-step-btn k-step-btn-sm flex-shrink-0"
               >
-                <path d="M5 12h14" />
-              </svg>
-            </button>
-            <span
-              class="w-24 text-center font-display text-xl font-bold tabular-nums text-white"
-              x-text="$num.loc(fieldValue(f))"
-            ></span>
-            <button
-              type="button"
-              x-hold="bump(f, 1)"
-              :aria-label="incLabel(f)"
-              class="k-step-btn h-11 w-11 flex-shrink-0 rounded-xl bg-kinetic-raised"
-            >
-              <svg
-                class="h-5 w-5"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.4"
-                stroke-linecap="round"
-                aria-hidden="true"
+                <svg
+                  class="h-5 w-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.4"
+                  stroke-linecap="round"
+                  aria-hidden="true"
+                >
+                  <path d="M5 12h14" />
+                </svg>
+              </button>
+              <span
+                class="w-24 min-w-0 text-center font-display text-xl font-bold tabular-nums text-white"
+                x-text="$num.loc(fieldValue(f))"
+              ></span>
+              <button
+                type="button"
+                x-hold="bump(f, 1)"
+                :aria-label="incLabel(f)"
+                class="k-step-btn k-step-btn-sm flex-shrink-0"
               >
-                <path d="M12 5v14M5 12h14" />
-              </svg>
-            </button>
+                <svg
+                  class="h-5 w-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.4"
+                  stroke-linecap="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+              </button>
+            </div>
           </div>
         </template>
       </div>
@@ -130,7 +134,7 @@
       <template x-for="p in presets" :key="p.id">
         <div class="k-row">
           <button type="button" class="min-w-0 flex-1 text-left" @click="usePreset(p)">
-            <span class="block truncate text-base text-white" x-text="$num.loc(p.name)"></span>
+            <span class="line-clamp-2 text-base text-white" x-text="$num.loc(p.name)"></span>
             <span
               class="block text-xs text-gray-500 tabular-nums"
               x-text="$num.loc(presetTotal(p))"

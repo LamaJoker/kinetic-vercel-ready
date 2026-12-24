@@ -122,12 +122,22 @@ html[data-text-size='xl'] .k-seg-item {
   flex: 1 1 auto;
   padding-inline: 0.375rem;
 }
+/* La pastille glissante suppose des segments égaux : ici, l'option choisie se colore. */
+.k-seg.k-seg-fit::before {
+  content: none;
+}
+.k-seg.k-seg-fit > .k-seg-item[aria-pressed='true'] {
+  background: rgb(var(--kinetic-neon));
+}
 /* Tuiles de raccourcis (3 par ligne) : libellé à sa taille normale, marges réduites. */
 html[data-text-size='xl'] .k-tile {
   padding-inline: 0.25rem;
 }
 html[data-text-size='xl'] .k-tile-label {
   font-size: 13px;
+}
+html[data-text-size='xl'] .k-tile-mini .k-tile-label {
+  font-size: 11px;
 }
 
 /* Bouton principal : libellé sur une ligne (« Commencer la séance » passait sur

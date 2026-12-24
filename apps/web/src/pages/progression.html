@@ -80,7 +80,7 @@
         >
           <path d="M7 7l10 10M17 9v8H9" />
         </svg>
-        <span class="line-clamp-2" x-text="$num.loc(weeklyTrendLabel())"></span>
+        <span x-text="$num.loc(weeklyTrendLabel())"></span>
       </span>
     </div>
 
@@ -1089,7 +1089,7 @@
                 ></p>
               </div>
               <div class="text-right flex-shrink-0">
-                <p class="k-stat text-[1.375rem]">
+                <p class="k-stat text-[min(1.375rem,5.75vw)]">
                   <span x-text="$num.loc(formatNumber(pr.e1rmKg, 1))"></span
                   ><span class="k-unit">kg</span>
                 </p>

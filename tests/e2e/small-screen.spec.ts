@@ -52,6 +52,47 @@ for (const [label, width, fontSize] of [
   });
 }
 
+/** Libellés trop larges pour leur boîte : coupés, ou recouverts par ce qui suit. */
+const squeezed = (page: Page, selector: string) =>
+  page.locator(selector).evaluateAll((els) =>
+    els
+      .filter((el) => {
+        const card = el.closest('.k-hero, .k-card')?.getBoundingClientRect();
+        const row = el.parentElement?.lastElementChild?.getBoundingClientRect();
+        const out = !!card && !!row && row.right > card.right + 1;
+        return el.getClientRects().length > 0 && (out || el.scrollWidth > el.clientWidth + 1);
+      })
+      .map((el) => el.textContent?.trim()),
+  );
+
+for (const mode of ['taille normale', 'réglage « Très grand »', 'texte du téléphone à 130 %']) {
+  test(`360 px, ${mode} : titres, minuteurs, tuiles et records lisibles`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto(`${BASE}/onboarding`);
+    await ready(page);
+    await clickDemoAndWaitForReload(page);
+    if (mode.startsWith('réglage'))
+      await page.evaluate(() => localStorage.setItem('kinetic:text-size', 'xlarge'));
+    for (const [path, selector] of [
+      ['/', 'h1, .k-tile-label'],
+      ['/minuteurs', '.k-hero .rounded-2xl > span'],
+      ['/mobilite', '.k-seg-item'],
+      ['/records', 'p.line-clamp-3'],
+      ['/profile?vue=reglages', '.k-seg-item'],
+    ] as const) {
+      await page.goto(BASE + path);
+      await ready(page);
+      if (mode.startsWith('texte'))
+        await page.evaluate(() => {
+          document.documentElement.style.fontSize = '130%';
+        });
+      await expect(page.locator(selector).filter({ visible: true }).first()).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      await expect.poll(() => squeezed(page, selector), { message: path }).toEqual([]);
+    }
+  });
+}
+
 /** Chiffre saisi plus large que son champ : « 102,5 » se lirait « 02,5 ». */
 const cutNumber = (page: Page, id: string) =>
   page.locator(id).evaluate((el) => {

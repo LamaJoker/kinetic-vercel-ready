@@ -193,7 +193,7 @@ function isValidExercise(value: unknown): value is Exercise {
 /**
  * parseCsv — parseur RFC 4180 minimaliste mais correct.
  * Gère : guillemets, virgules échappées (""), retours à la ligne CRLF/LF.
- * Ne supporte pas les délimiteurs custom (tab, point-virgule) — Strong/Hevy = `,`.
+ * Séparateur lu dans l'en-tête : `,`, ou `;` (Strong sur les téléphones réglés en français).
  */
 export function parseCsv(content: string): string[][] {
   const rows: string[][] = [];
@@ -202,6 +202,8 @@ export function parseCsv(content: string): string[][] {
   let inQuotes = false;
   // Retire le BOM UTF-8 éventuel (présent dans nos propres exports CSV)
   const text = content.replace(/^\uFEFF/, '');
+  const header = text.split('\n', 1)[0]!;
+  const separator = header.split(';').length > header.split(',').length ? ';' : ',';
 
   for (let i = 0; i < text.length; i++) {
     const ch = text[i]!;
@@ -222,7 +224,7 @@ export function parseCsv(content: string): string[][] {
       inQuotes = true;
       continue;
     }
-    if (ch === ',') {
+    if (ch === separator) {
       row.push(cell);
       cell = '';
       continue;
@@ -264,20 +266,18 @@ export function parseStrongCsv(content: string): { bundle: ImportBundle; skipped
     exerciseName: header.indexOf('exercise name'),
     setOrder: header.indexOf('set order'),
     weight: findColumn(header, 'weight'),
+    weightUnit: header.indexOf('weight unit'),
     reps: header.indexOf('reps'),
     rpe: header.indexOf('rpe'),
-    duration: header.indexOf('workout duration'),
+    duration: Math.max(header.indexOf('workout duration'), findColumn(header, 'duration')),
     seconds: findColumn(header, 'seconds'),
     distance: findColumn(header, 'distance'),
+    distanceUnit: header.indexOf('distance unit'),
   };
   // Unités d'après l'en-tête (« Weight (lbs) », « Distance (mi) ») ; Strong
   // exporte sinon dans les unités métriques : kg et km.
-  const weightFactor = unitFactor(header[idx.weight] ?? '', { lbs: LB_TO_KG, lb: LB_TO_KG }, 1);
-  const distanceFactor = unitFactor(
-    header[idx.distance] ?? '',
-    { mi: MI_TO_M, km: 1000, m: 1 },
-    1000,
-  );
+  const weightFactor = unitFactor(header[idx.weight] ?? '', WEIGHT_UNITS, 1);
+  const distanceFactor = unitFactor(header[idx.distance] ?? '', DISTANCE_UNITS, 1000);
 
   // sessionKey = `${date} ${workoutName}` → regroupe sets en sessions
   const sessionMap = new Map<string, MutableSession>();
@@ -288,26 +288,30 @@ export function parseStrongCsv(content: string): { bundle: ImportBundle; skipped
     const date = pick(r, idx.date);
     const workoutName = pick(r, idx.workoutName) || 'Strong session';
     const exerciseName = pick(r, idx.exerciseName);
-    const weight = Number(pick(r, idx.weight)) * weightFactor;
-    const rpeRaw = Number(pick(r, idx.rpe));
+    // Unité écrite sur chaque ligne (« Weight Unit ») : prioritaire sur l'en-tête.
+    const weight =
+      num(pick(r, idx.weight)) * (WEIGHT_UNITS[pick(r, idx.weightUnit)] ?? weightFactor);
+    const rpeRaw = num(pick(r, idx.rpe));
     const setOrderRaw = pick(r, idx.setOrder);
     const setOrder = Math.max(0, Number(setOrderRaw) - 1);
     const measured = measuredSet(
       pick(r, idx.reps),
       pick(r, idx.seconds),
       pick(r, idx.distance),
-      distanceFactor,
+      DISTANCE_UNITS[pick(r, idx.distanceUnit)] ?? distanceFactor,
     );
 
     // Lignes « Rest Timer » des exports Strong récents : pas une série.
-    if (!date || !exerciseName || !measured || /rest/i.test(setOrderRaw)) {
+    const performedAt = readLocalDateTime(date);
+    if (!performedAt || !exerciseName || !measured || /rest/i.test(setOrderRaw)) {
       skipped++;
       continue;
     }
 
-    const performedAt = parseLocalDateTime(date);
     const sessionKey = `${date}|${workoutName}`;
-    const session = sessionMap.get(sessionKey) ?? createMutableSession(performedAt, workoutName);
+    const session =
+      sessionMap.get(sessionKey) ??
+      createMutableSession(performedAt, workoutName, minutesOf(pick(r, idx.duration)));
     sessionMap.set(sessionKey, session);
 
     const exId = slugify(exerciseName);
@@ -341,6 +345,7 @@ export function parseHevyCsv(content: string): { bundle: ImportBundle; skipped: 
   const idx = {
     title: header.indexOf('title'),
     startTime: header.indexOf('start_time'),
+    endTime: header.indexOf('end_time'),
     exerciseTitle: header.indexOf('exercise_title'),
     setIndex: header.indexOf('set_index'),
     weight: header.indexOf('weight_kg'),
@@ -362,22 +367,29 @@ export function parseHevyCsv(content: string): { bundle: ImportBundle; skipped: 
     const start = pick(r, idx.startTime);
     const exerciseName = pick(r, idx.exerciseTitle);
     const weight =
-      idx.weight >= 0 ? Number(pick(r, idx.weight)) : Number(pick(r, idx.weightLbs)) * LB_TO_KG;
-    const rpeRaw = Number(pick(r, idx.rpe));
+      idx.weight >= 0 ? num(pick(r, idx.weight)) : num(pick(r, idx.weightLbs)) * LB_TO_KG;
+    const rpeRaw = num(pick(r, idx.rpe));
     const setIdx = Number(pick(r, idx.setIndex));
     const measured =
       idx.distanceKm >= 0 || idx.distanceMi < 0
         ? measuredSet(pick(r, idx.reps), pick(r, idx.seconds), pick(r, idx.distanceKm), 1000)
         : measuredSet(pick(r, idx.reps), pick(r, idx.seconds), pick(r, idx.distanceMi), MI_TO_M);
 
-    if (!start || !exerciseName || !measured) {
+    const performedAt = readLocalDateTime(start);
+    if (!performedAt || !exerciseName || !measured) {
       skipped++;
       continue;
     }
 
-    const performedAt = parseLocalDateTime(start);
     const sessionKey = `${start}|${title}`;
-    const session = sessionMap.get(sessionKey) ?? createMutableSession(performedAt, title);
+    const end = readLocalDateTime(pick(r, idx.endTime));
+    const session =
+      sessionMap.get(sessionKey) ??
+      createMutableSession(
+        performedAt,
+        title,
+        end ? boundedMinutes((Date.parse(end) - Date.parse(performedAt)) / 60_000) : undefined,
+      );
     sessionMap.set(sessionKey, session);
 
     const exId = slugify(exerciseName);
@@ -484,17 +496,22 @@ interface MutableSession {
   id: string;
   name: string;
   startedAt: string;
-  endedAt?: string;
+  durationMin?: number;
   entries: Array<{ exerciseId: string; sets: SetEntry[] }>;
   exerciseNames: Map<string, string>;
 }
 
-function createMutableSession(startedAt: string, name: string): MutableSession {
+function createMutableSession(
+  startedAt: string,
+  name: string,
+  durationMin?: number,
+): MutableSession {
   return {
     // id déterministe : permet la déduplication entre imports répétés du même CSV
     id: `import-${hash(startedAt + '|' + name)}`,
     name,
     startedAt,
+    ...(durationMin ? { durationMin } : {}),
     entries: [],
     exerciseNames: new Map(),
   };
@@ -509,14 +526,17 @@ function finalizeMutableSessions(
 
   for (const s of map.values()) {
     if (s.entries.length === 0) continue;
-    // endedAt = max performedAt
+    // Fin : début + durée de l'export ; à défaut, la dernière série.
     const allPerformedAt = s.entries.flatMap((e) => e.sets.map((set) => set.performedAt)).sort();
-    const endedAt = allPerformedAt[allPerformedAt.length - 1] ?? s.startedAt;
+    const endedAt = s.durationMin
+      ? new Date(Date.parse(s.startedAt) + s.durationMin * 60_000).toISOString()
+      : (allPerformedAt[allPerformedAt.length - 1] ?? s.startedAt);
     sessions.push({
       id: s.id,
       name: s.name,
       startedAt: s.startedAt,
       endedAt,
+      ...(s.durationMin ? { durationMin: s.durationMin } : {}),
       entries: s.entries.map(
         (e): SessionExerciseEntry => ({
           exerciseId: e.exerciseId,
@@ -554,6 +574,26 @@ function finalizeMutableSessions(
 
 const LB_TO_KG = 0.45359237;
 const MI_TO_M = 1609.344;
+const WEIGHT_UNITS: Record<string, number> = { kg: 1, kgs: 1, lbs: LB_TO_KG, lb: LB_TO_KG };
+const DISTANCE_UNITS: Record<string, number> = { mi: MI_TO_M, km: 1000, m: 1, meters: 1 };
+
+/** Nombre d'un export, virgule décimale acceptée (« 62,5 »). */
+function num(raw: string): number {
+  return Number(raw.includes('.') ? raw : raw.replace(',', '.'));
+}
+
+/** Durée d'une séance en minutes : entre 1 minute et 24 heures, sinon ignorée. */
+function boundedMinutes(minutes: number): number | undefined {
+  const n = Math.round(minutes);
+  return n >= 1 && n <= 1440 ? n : undefined;
+}
+
+/** Durée d'un export Strong : « 1h 5m », « 52m », « 45s », ou des secondes (« 3900 »). */
+export function minutesOf(raw: string): number | undefined {
+  if (/^\d+$/.test(raw)) return boundedMinutes(Number(raw) / 60);
+  const part = (unit: string) => Number(new RegExp(`(\\d+)\\s*${unit}`, 'i').exec(raw)?.[1] ?? 0);
+  return boundedMinutes(part('h') * 60 + part('m') + part('s') / 60);
+}
 
 /** Colonne « name » ou « name (unité) » (en-têtes Strong récents). */
 function findColumn(header: readonly string[], name: string): number {
@@ -583,10 +623,10 @@ export function measuredSet(
   distanceRaw: string,
   distanceFactor: number,
 ): { reps: number; durationSec?: number; distanceM?: number } | null {
-  const reps = Number(repsRaw);
+  const reps = num(repsRaw);
   if (repsRaw !== '' && Number.isFinite(reps) && reps > 0) return { reps };
-  const seconds = Number(secondsRaw);
-  const distance = Number(distanceRaw) * distanceFactor;
+  const seconds = num(secondsRaw);
+  const distance = num(distanceRaw) * distanceFactor;
   const hasTime = secondsRaw !== '' && Number.isFinite(seconds) && seconds > 0;
   const hasDistance = distanceRaw !== '' && Number.isFinite(distance) && distance > 0;
   if (!hasTime && !hasDistance) return null;
@@ -618,11 +658,30 @@ function clamp(n: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, n));
 }
 
-/**
- * parseLocalDateTime — "2025-12-01 18:32:48" → ISO en assumant le fuseau local.
- * Strong et Hevy exportent en heure locale sans timezone.
- */
+/** Mois écrits en lettres (français, anglais) : trois premières lettres sans accent. */
+const MONTHS = 'jan fev mar avr mai jun jul aou sep oct nov dec'.split(' ');
+const ENGLISH_MONTHS: Record<string, string> = { feb: 'fev', apr: 'avr', may: 'mai', aug: 'aou' };
+
+function monthIndex(word: string): number {
+  const w = word
+    .normalize('NFD')
+    .replace(/[^a-z]/gi, '')
+    .toLowerCase();
+  const key = w.startsWith('juin') ? 'jun' : w.startsWith('juil') ? 'jul' : w.slice(0, 3);
+  return MONTHS.indexOf(ENGLISH_MONTHS[key] ?? key);
+}
+
+/** Comme `readLocalDateTime`, date illisible → maintenant. */
 export function parseLocalDateTime(text: string): string {
+  return readLocalDateTime(text) ?? new Date().toISOString();
+}
+
+/**
+ * readLocalDateTime — "2025-12-01 18:32:48" → ISO en assumant le fuseau local.
+ * Strong et Hevy exportent en heure locale sans timezone. Illisible → null : la ligne est
+ * ignorée, jamais rangée à la date du jour.
+ */
+export function readLocalDateTime(text: string): string | null {
   // Format ISO-like avec espace : "YYYY-MM-DD HH:MM:SS"
   const m = text.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/);
   if (m) {
@@ -636,9 +695,14 @@ export function parseLocalDateTime(text: string): string {
     const date = new Date(Number(d[1]), Number(d[2]) - 1, Number(d[3]));
     return date.toISOString();
   }
+  // Hevy : « 28 Mar 2025, 17:29 », « 5 févr. 2025, 07:05 »
+  const w = text.match(/^(\d{1,2}) (\D+?) (\d{4}),? (?:à )?(\d{1,2}):(\d{2})(?::\d{2})?$/);
+  const month = w ? monthIndex(w[2]!) : -1;
+  if (w && month >= 0)
+    return new Date(+w[3]!, month, +w[1]!, Number(w[4]), Number(w[5])).toISOString();
   // Fallback : laisser Date deviner (ISO complet, etc.)
   const parsed = Date.parse(text);
-  return Number.isFinite(parsed) ? new Date(parsed).toISOString() : new Date().toISOString();
+  return Number.isFinite(parsed) ? new Date(parsed).toISOString() : null;
 }
 
 export function slugify(text: string): string {
