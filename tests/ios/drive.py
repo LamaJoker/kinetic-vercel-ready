@@ -94,6 +94,10 @@ def run_once(it):
             if diag.get("reloads"):
                 print(f"  rechargements pendant le parcours : {diag['reloads']} (auto il y a {diag.get('rechargementAuto')} ms)", flush=True)
             if step["route"] == "fin":
+                # Fiche d'exercice en 3D : dessinée par la vue web de l'iPhone.
+                print(f"mannequin 3D : {diag.get('mannequin')}", flush=True)
+                if not str(diag.get("mannequin")).startswith("dessiné"):
+                    problems.append(f"mannequin 3D non dessiné : {diag.get('mannequin')}")
                 break
             time.sleep(0.8)
             name = step["route"].strip("/") or "accueil"
@@ -102,7 +106,7 @@ def run_once(it):
                 json.dump({"step": seen}, fh)
         time.sleep(0.3)
     else:
-        problems.append(f"parcours incomplet : dernière étape {seen}/{len(ROUTES)}")
+        problems.append(f"parcours incomplet : dernière étape {seen}/{len(ROUTES) + 1}")
 
     if not scanner_seen:
         problems.append("scanner de codes-barres : aucun diagnostic reçu (plugin KineticBarcode)")

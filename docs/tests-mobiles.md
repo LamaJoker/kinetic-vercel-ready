@@ -18,6 +18,9 @@ neuve, puis affiche chaque route. Avant chaque capture, l'app écrit
 stockage, message de secours, rechargements) et attend `kinetic-autotest-ack.json`.
 Le plan survit aux rechargements de la page. Sans plan, rien ne se passe.
 
+Dernière étape, « fiche » : l'app ouvre un exercice depuis la recherche et dit si son
+mannequin 3D est dessiné (`mannequin`) ; c'est la vue web du téléphone qui le dessine.
+
 Dossier du plan (`autotestDirectory`) :
 
 - **iPhone** : `Documents` de l'app (conteneur obtenu par `simctl get_app_container`) ;
@@ -37,6 +40,7 @@ iPhone, 3 sur Android) et termine par la ligne `PROBLÈMES: [...]`, reprise dans
 - message de secours « stockage ne répond pas » affiché ;
 - parcours incomplet (plus de 7 min) ou abandonné (rechargements répétés) ;
 - application arrêtée pendant ou à la fin du parcours ;
+- mannequin 3D d'une fiche d'exercice non dessiné ;
 - iPhone seulement : scanner de codes-barres (plugin natif `KineticBarcode`) non enregistré
   — la sonde `scanner` de l'étape doit valoir « enregistré (caméra absente) » dans le
   simulateur ;

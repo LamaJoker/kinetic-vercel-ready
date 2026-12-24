@@ -16,7 +16,9 @@ import { finishCountUps } from './count-up';
  *      (capture prise) avant de passer à la suivante ;
  *   3. le plan est réécrit avant chaque étape (`next` : étape à refaire) : un
  *      rechargement de la page (stockage bloqué, sync.md § 4.11) reprend le parcours à
- *      cette étape et le compte (`reloads`) ; le plan n'est supprimé qu'à la fin.
+ *      cette étape et le compte (`reloads`) ; le plan n'est supprimé qu'à la fin ;
+ *   4. dernière étape, « fiche » : un exercice ouvert depuis la recherche. Son mannequin 3D
+ *      dépend de la vue web du téléphone (`mannequin` : dessiné, ou ce qui a manqué).
  */
 export interface AutotestPlan {
   demo?: boolean;
@@ -187,6 +189,40 @@ export function resumeStep(plan: AutotestPlan): { start: number; reloads: number
   return { start: Math.min(plan.next, plan.routes?.length ?? 0), reloads };
 }
 
+const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+/** Attend (10 s) un élément affiché, qui contient `text`. */
+async function shown<T extends HTMLElement>(selector: string, text = ''): Promise<T> {
+  for (let i = 0; i < 100; i++) {
+    const found = [...document.querySelectorAll<T>(selector)].find(
+      (el) => el.offsetParent && el.textContent!.includes(text),
+    );
+    if (found) return found;
+    await pause(100);
+  }
+  throw new Error(`absent de l'écran : ${selector} ${text}`);
+}
+
+/** Ouvre la fiche du squat depuis la recherche, comme au doigt, et regarde le mannequin. */
+export async function openGuide(openRoute: (route: string) => void): Promise<string> {
+  openRoute('/seances');
+  (await shown('button', 'Séance libre')).click();
+  const search = await shown<HTMLInputElement>('[name=exerciseQuery]');
+  search.value = 'squat barre';
+  search.dispatchEvent(new Event('input'));
+  (await shown('[aria-label="Voir le geste : Squat barre"]')).click();
+  const canvas = await shown<HTMLCanvasElement>('.k-ill canvas');
+  canvas.scrollIntoView({ block: 'center' });
+  for (let i = 0; i < 50 && canvas.offsetParent; i++) {
+    const { width, height } = canvas;
+    const { data } = canvas.getContext('2d')!.getImageData(0, 0, width || 1, height || 1);
+    const painted = data.filter((v, k) => k % 4 === 3 && v > 200).length / (width * height);
+    if (painted > 0.03) return `dessiné, ${Math.round(painted * 100)} % du cadre`;
+    await pause(200);
+  }
+  return canvas.offsetParent ? 'cadre vide' : 'schéma à la place (3D refusée)';
+}
+
 export async function runAutotest(openRoute: (route: string) => void): Promise<void> {
   const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem');
   const directory = autotestDirectory(Capacitor.getPlatform(), Directory);
@@ -278,11 +314,13 @@ export async function runAutotest(openRoute: (route: string) => void): Promise<v
   // iPhone : le plugin natif du scanner de codes-barres (KineticBarcodePlugin.swift) est-il
   // enregistré ? Dans le simulateur (sans caméra) : « enregistré (caméra absente) ».
   let scanner: string | null = null;
+  let mannequin: string | undefined;
   const writeStep = async (step: number, route: string) => {
     const diag = {
       ...snapshot(),
       storage: await storageProbe(),
       ...(scanner === null ? {} : { scanner }),
+      mannequin,
     };
     await Filesystem.writeFile({
       path: STEP_FILE,
@@ -370,23 +408,24 @@ export async function runAutotest(openRoute: (route: string) => void): Promise<v
   if (!resume) {
     // Rechargements répétés : parcours abandonné (plan supprimé), dernier état noté.
     await Filesystem.deleteFile({ path: PLAN_FILE, directory });
-    await writeStep(routes.length + 1, 'abandon (rechargements répétés)');
+    await writeStep(routes.length + 2, 'abandon (rechargements répétés)');
     return;
   }
   reloads = resume.reloads;
-  for (let i = resume.start; i < routes.length; i++) {
-    const route = routes[i] as string;
+  for (let i = resume.start; i <= routes.length; i++) {
+    const route = routes[i] ?? 'fiche';
     // État réécrit AVANT l'étape : un rechargement pendant celle-ci la refait.
     await Filesystem.writeFile({
       path: PLAN_FILE,
       data: JSON.stringify({ ...plan, demo: false, next: i, reloads }),
       ...where,
     });
-    openRoute(route);
-    await new Promise((resolve) => setTimeout(resolve, 1200));
+    if (routes[i]) openRoute(route);
+    else mannequin = await openGuide(openRoute).catch((err) => `échec : ${describe(err)}`);
+    await pause(1200);
     await writeStep(i + 1, route);
     await waitForAck(i + 1, plan.stepMs ?? 3500);
   }
   await Filesystem.deleteFile({ path: PLAN_FILE, directory });
-  await writeStep(routes.length + 1, 'fin');
+  await writeStep(routes.length + 2, 'fin');
 }
