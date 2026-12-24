@@ -180,8 +180,11 @@ export async function writeBodyweight(
  * phase utile.
  */
 export function unionSleepMinutes(samples: readonly HealthSample[]): number | null {
-  const phases = samples.flatMap((s) =>
-    s.hasStageData && s.stages ? s.stages : [{ ...s, stage: s.sleepState ?? s.stages?.[0]?.stage }],
+  type Phase = { startDate: string; endDate: string; stage: string | undefined };
+  const phases = samples.flatMap((s): Phase[] =>
+    s.hasStageData && s.stages?.length
+      ? s.stages
+      : [{ ...s, stage: s.sleepState ?? s.stages?.[0]?.stage }],
   );
   const asleep = phases.filter((p) => p.stage !== 'awake' && p.stage !== 'inBed');
   const kept = asleep.length > 0 ? asleep : phases.filter((p) => p.stage === 'inBed');

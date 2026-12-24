@@ -117,7 +117,8 @@ test('retour pendant l’histoire : elle se ferme, le Bilan reste ; puis l’acc
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.clock.install({ time: new Date('2026-12-22T12:00:00') });
+  const now = new Date('2026-12-22T12:00:00');
+  await page.clock.install({ time: now });
   await page.goto('/onboarding');
   await clickDemoAndWaitForReload(page, { ownClock: true });
   await page.getByRole('link', { name: /Ton année 2026 en mouvement/ }).click();

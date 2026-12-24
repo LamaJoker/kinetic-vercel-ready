@@ -348,7 +348,7 @@ export const ADAPT_DETAIL: Readonly<Record<Exclude<AdaptationChoix, 'normal'>, s
 
 /** −10 % impossible au pas de l'exercice (lightenWeight) : seule une série saute. */
 export const ADAPT_KEPT =
-  'Séance adaptée à ta demande : une série de moins. Un pas de charge ferait baisser de plus de 20 % : on garde la charge.';
+  'Séance adaptée à ta demande : une série de moins. Le cran en dessous serait trop léger : on garde la charge.';
 
 // ─── Libellés des données (« Pourquoi ? ») ───────────────────────────────────
 

@@ -12,7 +12,6 @@ import { bilan } from '../../apps/web/src/pages/bilan.page.js';
 const ORIGINAL_TZ = process.env['TZ'];
 const ZONES = ['Europe/Paris', 'America/Montreal', 'Pacific/Auckland'] as const;
 
-const pad = (n: number): string => String(n).padStart(2, '0');
 /** Horodatage enregistré (UTC) d'une heure locale. */
 const at = (day: string, h = 12, min = 0): Date => {
   const [y, m, d] = day.split('-').map(Number) as [number, number, number];
