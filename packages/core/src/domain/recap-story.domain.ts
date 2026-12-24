@@ -245,7 +245,7 @@ export function recapStory(r: RecapSummary, nameOf: (exerciseId: string) => stri
       emoji: '🎉',
       kicker: r.ongoing ? 'Et ce n’est pas fini' : 'Bravo',
       title: year ? `Cap sur ${Number(r.period.key) + 1}` : `Voilà ton mois ${recapOf(r.period)}`,
-      text: 'Ton année, à bout de bras.',
+      text: `Ton ${year ? 'année' : 'mois'}, à bout de bras.`,
       end: true,
     },
   ];

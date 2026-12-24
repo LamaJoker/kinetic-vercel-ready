@@ -100,6 +100,8 @@ describe('recapStory', () => {
     expect(month.some((x) => x.key === 'mois')).toBe(false);
     expect(month.at(-1)!.title).toBe('Voilà ton mois de novembre');
     expect(month.at(-1)!.kicker).toBe('Bravo');
+    expect(month.at(-1)!.text).toBe('Ton mois, à bout de bras.');
+    expect(story.at(-1)!.text).toBe('Ton année, à bout de bras.');
   });
   it('profil d’après l’heure habituelle', () => {
     expect([6, 10, 13, 15, 18, 22, 2].map((h) => hourProfile(h).title)).toEqual([
