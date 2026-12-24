@@ -1811,7 +1811,7 @@ export function nutrition() {
       const eaten = new Set(this.recents.map((r) => foodKey(r.food)));
       const lines = parseMealText(
         q,
-        (part) => searchFoodDb(list, part, 60),
+        (part, exact) => searchFoodDb(list, part, 60, !exact),
         (f) => eaten.has(foodKey(f)),
       );
       return (lines ?? []).map((l) => ({

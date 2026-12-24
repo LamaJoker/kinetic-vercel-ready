@@ -747,10 +747,13 @@ export function searchFoodDb<T extends SearchableFood>(
   db: readonly T[],
   query: string,
   limit = 8,
+  typos = true,
 ): T[] {
   if (foldText(query).length < 2) return [];
-  return searchByText(db, query, (f) => ({
-    name: f.name,
-    extra: [...words(f.aliases), ...words(f.keywords)],
-  })).slice(0, limit);
+  return searchByText(
+    db,
+    query,
+    (f) => ({ name: f.name, extra: [...words(f.aliases), ...words(f.keywords)] }),
+    typos,
+  ).slice(0, limit);
 }

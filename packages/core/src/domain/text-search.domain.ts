@@ -18,6 +18,14 @@ export function foldText(s: string): string {
     .trim();
 }
 
+/** Textes d'un catalogue déjà repliés : la même liste est relue à chaque lettre tapée. */
+const folded = new Map<string, string>();
+function foldOnce(s: string): string {
+  let f = folded.get(s);
+  if (f === undefined) folded.set(s, (f = foldText(s)));
+  return f;
+}
+
 const SMALL_WORDS = new Set(
   'a au aux avec d de des du en et l la le les ou par pour sans sur un une'.split(' '),
 );
@@ -58,24 +66,26 @@ export interface SearchEntry {
 
 /** 0 : début du nom ; puis mot du nom, morceau du nom, autre nom ; null : pas trouvé. */
 function rankOf(q: string, terms: readonly string[], entry: SearchEntry, fuzzy: boolean) {
-  const name = foldText(entry.name);
-  const nameWords = name.split(' ');
-  const extra = foldText((entry.extra ?? []).join(' '));
-  const words = extra ? [...nameWords, ...extra.split(' ')] : nameWords;
+  const name = foldOnce(entry.name);
+  const extra = foldOnce((entry.extra ?? []).join(' '));
   let rank = 0;
   for (const t of terms) {
-    if (nameWords.some((w) => w.startsWith(t))) continue;
-    if (name.includes(t)) rank += 1;
-    else if (extra.includes(t)) rank += 2;
+    const start = ` ${t}`;
+    if (` ${name}`.includes(start)) continue;
+    // Un nombre commence un mot : « 5% » n'est pas dans « 15% ».
+    const part = /^\d/.test(t) ? start : t;
+    if (name.includes(part)) rank += 1;
+    else if (` ${extra}`.includes(part)) rank += 2;
     else if (
       fuzzy &&
       t.length > 3 &&
-      words.some((w) => w.length > 3 && closeTo(t, w, t.length > 7 ? 2 : 1))
+      `${name} ${extra}`.split(' ').some((w) => w.length > 3 && closeTo(t, w, t.length > 7 ? 2 : 1))
     )
       rank += 4;
     else return null;
   }
-  if (name === q) return -1;
+  // « pommes » est la pomme, avant les pommes de terre.
+  if (name.replace(/s$/, '') === q.replace(/s$/, '')) return -1;
   return name.startsWith(q) ? 0 : rank + 1;
 }
 
@@ -88,6 +98,7 @@ export function searchByText<T>(
   list: readonly T[],
   query: string,
   entryOf: (item: T) => SearchEntry,
+  typos = true,
 ): T[] {
   const q = foldText(query);
   if (!q) return [...list];
@@ -101,5 +112,6 @@ export function searchByText<T>(
     return found.sort((a, b) => a.rank - b.rank).map((f) => f.item);
   };
   const exact = run(false);
-  return exact.length > 0 ? exact : run(true);
+  // Pas de faute possible dans un mot de moins de quatre lettres.
+  return exact.length > 0 || !typos || !terms.some((t) => t.length > 3) ? exact : run(true);
 }

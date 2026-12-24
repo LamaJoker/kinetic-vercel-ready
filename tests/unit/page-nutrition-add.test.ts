@@ -128,6 +128,27 @@ describe('chercher un aliment', () => {
     expect(p.newMeal.grams).toBe(250);
   });
 
+  it('un repas en une phrase, sans virgules : chaque quantité à son aliment', async () => {
+    const p = await openSheet();
+    await type(p, 'skyr 150g pain 60g truc');
+    expect(p.mealLines.map((l) => [l.choices[l.pick]?.name, l.grams])).toEqual([
+      ['Skyr nature', 150],
+      ['Pain 0', 60],
+      [undefined, 100],
+    ]);
+    expect(p.foodResults).toEqual([]);
+    await p.addMealLines();
+    expect(store.dayLog.at(-1)!.items.map((i) => [i.food.name, i.grams])).toEqual([
+      ['Skyr nature', 150],
+      ['Pain 0', 60],
+    ]);
+    // Un seul aliment, sans quantité : la recherche habituelle.
+    p.openAdd('Midi');
+    await type(p, 'skyr nature');
+    expect(p.mealLines).toEqual([]);
+    expect(p.foodResults[0]?.name).toBe('Skyr nature');
+  });
+
   it('marques : à la demande, avec la marque dans le nom ; panne expliquée', async () => {
     const p = await openSheet();
     await type(p, 'skyr');
