@@ -23,6 +23,7 @@ import {
   isTimedSet,
   lightenSet,
   matchingLastSet,
+  otherSidesId,
   referencePerformance,
   resolveSessionFilter,
   sessionRefLabel,
@@ -329,9 +330,12 @@ export function exerciseHistorySlice(records: DerivedCache): ExerciseHistorySlic
      */
     _firstDraft(entry: SessionExerciseEntry): { weightKg: number; reps: number } {
       const ex = this.exercises.find((e) => e.id === entry.exerciseId);
-      const kg = firstLoadKg(ex?.equipment);
+      const light = firstLoadKg(ex?.equipment);
+      const oneSided = isOneSided(entry.exerciseId);
+      // Un côté à la fois : la moitié de la charge des deux côtés, si elle est connue.
+      const both = oneSided ? this._draftNow(otherSidesId(entry.exerciseId))?.weightKg : 0;
       return {
-        weightKg: isOneSided(entry.exerciseId) ? firstSideLoad(ex, kg) : kg,
+        weightKg: oneSided ? firstSideLoad(ex, both || light) : light,
         reps: entry.target?.reps ?? 8,
       };
     },

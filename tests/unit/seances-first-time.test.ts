@@ -62,6 +62,31 @@ describe('première fois sur un exercice', () => {
     expect(open('lat')).toBe('10 × 8');
   });
 
+  it('un côté à la fois : la moitié de la charge des deux bras, pas la moitié d’une charge de débutant', async () => {
+    const { p, open } = page([{ exerciseId: 'lat', reps: 10 }]);
+    const at = '2026-12-21T17:00:00Z';
+    const sets = [{ setIndex: 0, weightKg: 60, reps: 8, rpe: 8, performedAt: at }];
+    p.sessions = [
+      {
+        id: 'avant',
+        name: 'Pull',
+        startedAt: at,
+        endedAt: at,
+        entries: [{ exerciseId: 'lat', sets }],
+      },
+    ] as unknown as WorkoutSession[];
+    open('lat');
+    p.draft.weightKg = 60;
+    await p.toggleSides('lat');
+    expect(p.draft.weightKg).toBe(30);
+    // Le rendu qui suit ne la remplace pas ; page rechargée : toujours la moitié.
+    p._syncDraft();
+    expect(p.draft.weightKg).toBe(30);
+    p._draftKey = '';
+    p._syncDraft();
+    expect(p.draft.weightKg).toBe(30);
+  });
+
   it('jamais la charge de l’exercice d’avant ; la série du jour, elle, se refait', () => {
     const { p, open } = page([{ exerciseId: 'sq', reps: 5 }, { exerciseId: 'curl' }]);
     open('sq');

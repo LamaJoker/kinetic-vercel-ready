@@ -408,13 +408,17 @@ export function seances() {
           return swapped;
         }),
       };
+      // Lue avant : changer d'exercice pré-remplit déjà la saisie.
+      const both = Number(this.draft.weightKg);
       this.setActiveEntry(next);
+      this._syncDraft();
       // Jamais fait d'un côté : la charge des deux côtés serait bien trop lourde.
       if (isOneSided(next) && !this._draftNow(next)) {
         this.draft.weightKg = firstSideLoad(
           this.exercises.find((e) => e.id === next),
-          Number(this.draft.weightKg),
+          both,
         );
+        this._draftFill = `${this.draft.weightKg}:${this.draft.reps}`;
       }
     },
     // Plans de charge (_planFor) : par exercice, objectif et séance en cours ; vidés
