@@ -282,11 +282,15 @@ export function formCheckin() {
     },
     toggleHours(): void {
       this.showHours = !this.showHours;
-      if (this.showHours && this.hours === null) {
-        this.hours = 7;
+      if (!this.showHours) return;
+      if (this.hours === null) {
+        // Proposées d'après la réponse déjà donnée : ouvrir les heures ne la change pas.
+        this.hours = this.sleep === 'bad' ? 5 : this.sleep === 'ok' ? 6.5 : 7;
         this.watchHours = null;
       }
-      if (this.showHours) this.sleep = sleepQualityFromHours(this.hours ?? 7);
+      this.sleep = sleepQualityFromHours(this.hours);
+      // « Modifier » : les heures affichées sont enregistrées, comme les autres réponses.
+      void this._maybeSave();
     },
     bumpHours(delta: number): void {
       const next = Math.max(0, Math.min(14, (this.hours ?? 7) + delta));

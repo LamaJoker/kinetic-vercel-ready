@@ -132,6 +132,32 @@ describe('check-in du matin', () => {
     expect(f.sleep).toBe('good');
   });
 
+  it('« Modifier » puis « Préciser les heures » : réponse gardée, heures affichées enregistrées', async () => {
+    const f = formCheckin();
+    await f.init();
+    f.pickSleep('bad');
+    f.pickEnergy(3);
+    f.pickSoreness('none');
+    await vi.waitFor(() => expect(f.done).toBe(true));
+    f.edit();
+    f.toggleHours();
+    // Ouvrir les heures ne transforme pas « Mauvais » en « Bon ».
+    expect(f.sleep).toBe('bad');
+    expect(f.hours).toBeLessThan(6);
+    const shown = f.hours;
+    f.finish();
+    // « OK » sans autre touche : le résultat est bien ce qui était affiché.
+    await vi.waitFor(() => expect(f.current).toMatchObject({ sleep: 'bad', sleepHours: shown }));
+    const log = await storage.get<Record<string, unknown>>(STORAGE_KEYS.WELLNESS_CHECKINS);
+    expect(log![localDay(new Date())]).toMatchObject({ sleep: 'bad', sleepHours: shown });
+
+    f.edit();
+    f.pickSleep('ok'); // incohérent avec les heures : elles s'effacent
+    f.toggleHours();
+    f.toggleHours();
+    expect(f.sleep).toBe('ok');
+  });
+
   it('modifiable dans la journée ; sommeil court : pas de tâche sommeil', async () => {
     const f = formCheckin();
     await f.init();
