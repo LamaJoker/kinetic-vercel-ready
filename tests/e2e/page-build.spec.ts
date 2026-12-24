@@ -2,7 +2,7 @@
  * Les gabarits sont réécrits au build (compactHtml : commentaires, espaces, ordre des
  * attributs) : pour le navigateur, chaque page doit rester la même que son source.
  */
-import { readdirSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { compactHtml, readPageHtml } from '../../apps/web/page-includes';
@@ -16,12 +16,17 @@ test('pages livrées identiques à leur source, balises, attributs et textes', a
       const source = readPageHtml(join(DIR, f));
       return { name: f, source, built: compactHtml(source) };
     });
-  expect(pairs.length).toBeGreaterThan(25);
+  const shell = readFileSync(resolve(DIR, '../../index.html'), 'utf8');
+  pairs.push({ name: 'index.html', source: shell, built: compactHtml(shell) });
+  expect(pairs.length).toBeGreaterThan(26);
   const results = await page.evaluate((all) => {
     /** Une ligne par nœud ; attributs triés, suites d'espaces réduites (hors pre/textarea). */
     const describe = (html: string): { tags: number; text: string } => {
       const box = document.createElement('template');
       box.innerHTML = html;
+      // Page de démarrage : document entier, avec <html>, <head> et <body>.
+      const whole = /^<!doctype/i.test(html);
+      const root = whole ? new DOMParser().parseFromString(html, 'text/html') : box.content;
       let tags = 0;
       const walk = (parent: Node): string => {
         let out = '';
@@ -46,7 +51,7 @@ test('pages livrées identiques à leur source, balises, attributs et textes', a
         flush();
         return out;
       };
-      return { text: walk(box.content), tags };
+      return { text: walk(root), tags };
     };
     return all.map(({ name, source, built }) => {
       const a = describe(source);

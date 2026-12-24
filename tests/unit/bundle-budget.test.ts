@@ -7,6 +7,7 @@ import {
   BUDGETS,
   largestJs,
   isContentChunk,
+  serverSettingsShare,
   unexpectedInitial,
 } from '../../scripts/check-bundle-size.mjs';
 import viteConfig, {
@@ -30,6 +31,12 @@ describe('check-bundle-size : JS du chargement initial', () => {
       'static/chunks/alpine-1.js',
       'static/main-abc.js',
     ]);
+  });
+
+  it('compte l’adresse du serveur, absente d’un build de travail', () => {
+    // 10.7.2 : 86 octets de marge ici, 592 de trop sur GitHub.
+    expect(serverSettingsShare("connect-src 'self' https://api.github.com")).toBeGreaterThan(678);
+    expect(serverSettingsShare("connect-src 'self' https://abcd1234.supabase.co")).toBe(0);
   });
 
   it('signale un lot à la demande parti au démarrage', () => {

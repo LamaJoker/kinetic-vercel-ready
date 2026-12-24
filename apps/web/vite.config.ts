@@ -37,9 +37,15 @@ export function staticUrls(outDir: string): string[] {
     .sort();
 }
 
-/** Catalogues (aliments, exercices) : lisibles dans le dépôt, sans espaces dans l'app. */
+/** Catalogues (aliments, exercices) et manifeste : lisibles dans le dépôt, compacts dans l'app. */
+const COMPACT_JSON = [
+  'foods.fr.json',
+  'exercises.v1.json',
+  'exercise-cues.fr.json',
+  'manifest.json',
+];
 function compactJsonData(outDir: string): void {
-  for (const name of ['foods.fr.json', 'exercises.v1.json', 'exercise-cues.fr.json']) {
+  for (const name of COMPACT_JSON) {
     const file = resolve(outDir, name);
     if (existsSync(file))
       writeFileSync(file, JSON.stringify(JSON.parse(readFileSync(file, 'utf8'))));
@@ -724,6 +730,18 @@ function stylesheetFirstPlugin(): Plugin {
 }
 
 /**
+ * Page de démarrage : même nettoyage que les autres pages (commentaires, indentation), après
+ * toutes les autres réécritures. ~5 Ko de moins dans l'app et dans chaque copie du site.
+ */
+function compactShell(): Plugin {
+  return {
+    name: 'kinetic-compact-shell',
+    apply: 'build',
+    transformIndexHtml: { order: 'post', handler: (html) => compactHtml(html) },
+  };
+}
+
+/**
  * `pnpm size:why` (KINETIC_BUNDLE_WHY=1) : poids de chaque fichier source dans les lots JS,
  * écrit dans dist/bundle-why.json puis lu par scripts/bundle-why.mjs. Inactif sinon.
  * Tailles « rendues » par Rollup (minifiées, avant gzip) : le script les ramène au gzip
@@ -766,6 +784,7 @@ export default defineConfig({
     injectSwVersion(),
     stylesheetFirstPlugin(),
     pageCspPlugin(),
+    compactShell(), // après la politique de sécurité, qui repère sa place dans la page
     bundleWhyReport(),
   ],
 

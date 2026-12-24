@@ -4,7 +4,10 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { skipDeprecatedAlpineGlobals, stylesheetFirst } from '../../apps/web/vite.config';
+import viteConfig, {
+  skipDeprecatedAlpineGlobals,
+  stylesheetFirst,
+} from '../../apps/web/vite.config';
 import capacitorConfig from '../../apps/web/capacitor.config';
 
 const web = (f: string): string => readFileSync(resolve(__dirname, '../../apps/web', f), 'utf8');
@@ -31,6 +34,28 @@ describe('stylesheetFirst : la feuille bloquante passe devant les scripts', () =
     expect(stylesheetFirst(once)).toBe(once);
     const noCss = BUILT_HEAD.replace(/\s*<link rel="stylesheet"[^>]*>/, '');
     expect(stylesheetFirst(noCss)).toBe(noCss);
+  });
+});
+
+describe('page de démarrage livrée', () => {
+  type Hook = { order?: string; handler: (html: string) => string };
+  const hooks = (viteConfig.plugins as { transformIndexHtml?: Hook }[])
+    .map((p) => p.transformIndexHtml)
+    .filter((h): h is Hook => h?.order === 'post');
+  // Les réécritures du build, dans l'ordre de la configuration, sur la vraie page.
+  const source = web('index.html');
+  const out = hooks.reduce((html, h) => h.handler(html), source);
+
+  it('sans commentaires ni indentation, politique de sécurité comprise', () => {
+    expect(out).toContain('http-equiv="Content-Security-Policy"');
+    expect(out).not.toContain('<!--');
+    expect(out).not.toMatch(/\n[ \t]/);
+    expect(out.length).toBeLessThan(source.length);
+  });
+
+  it('balise <head> intacte : l’app Android y insère le code de Capacitor', () => {
+    expect(out.match(/<head>/g)).toHaveLength(1);
+    expect(out).toMatch(/^<!doctype html>/i);
   });
 });
 

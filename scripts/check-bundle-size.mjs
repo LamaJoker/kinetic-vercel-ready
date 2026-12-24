@@ -400,6 +400,17 @@ function check(label, actual, budget) {
   return within;
 }
 
+/**
+ * Adresse et clé publique du serveur : le build de GitHub les inscrit dans la page et dans le
+ * code (~0,7 Ko). Un build de travail ne les a pas ; leur poids est compté quand même, sinon
+ * le contrôle passe ici et échoue là-bas (vu en 10.7.2, à 86 octets de la limite).
+ *
+ * @param {string} indexHtml contenu de dist/index.html
+ */
+export function serverSettingsShare(indexHtml) {
+  return /https:\/\/[\w-]+\.supabase\.co/.test(indexHtml) ? 0 : 1024;
+}
+
 function main() {
   try {
     statSync(DIST);
@@ -411,8 +422,9 @@ function main() {
   }
 
   const files = walk(DIST);
-  const initial = new Set(initialJsFiles(readFileSync(join(DIST, 'index.html'), 'utf8')));
-  let totalSize = 0;
+  const indexHtml = readFileSync(join(DIST, 'index.html'), 'utf8');
+  const initial = new Set(initialJsFiles(indexHtml));
+  let totalSize = serverSettingsShare(indexHtml);
   // Copies de index.html pour Vercel : absentes de l'app installée (native-prune.mjs).
   const siteOnly = new Set(entryCopies(DIST));
   let totalJsGzip = 0;
