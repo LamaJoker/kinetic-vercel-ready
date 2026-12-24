@@ -260,6 +260,8 @@ export function seances() {
     draftIntensity: null as IntensityKind | null,
     /** Exercice + nombre de séries de travail pour lequel le brouillon a été pré-rempli. */
     _draftKey: '',
+    /** Charge et reps tapées mais pas validées, par série : retrouvées en y revenant. */
+    _draftTyped: {} as Record<string, { weightKg: number; reps: number }>,
     /** Lecture du coach transversal (null : pas de séance en cours, ou pas encore lue). */
     coach: null as Synthese | null,
     _coachLib: null as CoachLib | null,
@@ -311,8 +313,8 @@ export function seances() {
       rpeShown: number;
       keep: boolean;
     } | null,
-    /** Charge × reps pré-remplies (« 80:8 ») : un objectif changé ne remplace que ça. */
-    _draftFill: '',
+    /** Charge × reps pré-remplies (« 80:8 », au départ celles de `draft`) : seules remplacées d'office. */
+    _draftFill: '40:8',
 
     /** Ouvre/ferme le panneau de consignes d'un exercice. */
     toggleCues(exerciseId: string): void {
@@ -949,13 +951,13 @@ export function seances() {
       return records.get('e1rm', [history], () => bestE1rmByExercise(history)).get(exerciseId);
     },
 
-    /** True si la série en cours serait un nouveau PR */
+    /** La série en cours battrait le record ; sans record, c'est une première référence. */
     isNewPr(exerciseId: string, weightKg: number, reps: number): boolean {
       if (exerciseId && this.isTimed(exerciseId)) return this.isNewTimedPr(exerciseId);
       if (!exerciseId || !weightKg || !reps) return false;
       const current = estimateE1rmKg(weightKg, reps);
       const best = this.pr(exerciseId);
-      return best === null ? current > 0 : current > best;
+      return best !== null && current > best;
     },
 
     /**

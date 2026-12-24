@@ -874,6 +874,16 @@ export function planForSetIndex(
   return { weightKg: plan.weightKg, reps: plan.reps };
 }
 
+/**
+ * Première fois sur un exercice, rien à reprendre : charge légère selon le matériel, pour
+ * « trouver ta charge » (poids du corps sans lest, barre à vide, petits haltères).
+ */
+export function firstLoadKg(equipment: string | undefined): number {
+  if (equipment === 'bodyweight') return 0;
+  if (equipment === 'dumbbell') return 6;
+  return equipment === 'barbell' || equipment === 'machine' ? 20 : 10;
+}
+
 /** Effort à partir duquel une série est à l'échec : la suivante perd en général une rep. */
 const FAILURE_RPE = 9.5;
 
