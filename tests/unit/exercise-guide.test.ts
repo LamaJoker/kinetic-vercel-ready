@@ -65,6 +65,7 @@ describe('exerciseGuide', () => {
     await a.load('bp');
     expect(a.cues?.execution).toEqual(['Allonge-toi']);
     expect(a.svg).toMatch(/^<svg/);
+    expect(a.drawingLabel).toBe('Schéma : Développé couché');
     await exerciseGuide().load('sq');
     expect(fetcher.mock.calls.filter(([u]) => u === '/exercise-cues.fr.json')).toHaveLength(1);
   });

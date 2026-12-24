@@ -52,6 +52,7 @@ export function exerciseGuide() {
       const current = () => this._id === id;
       const drawing = async () => {
         this.is3d = false;
+        this.drawingLabel = this.drawingLabel.replace('Mouvement', 'Schéma');
         try {
           const svg = await loadIllustration(name);
           if (current()) this.svg = svg;
