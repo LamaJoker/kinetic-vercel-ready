@@ -28,6 +28,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "Nutrition : écris ton repas en une phrase, « 2 œufs, 150 g de riz, une banane ». Kinetic propose les aliments et les poids, tu corriges, puis tu ajoutes tout d'un coup.",
       "Les 244 exercices ont leur fiche : placement, geste, erreurs à éviter. Tu peux la lire avant de choisir l'exercice.",
       "Remplacer un exercice propose d'abord le même geste, et garde tes séries déjà faites. La séance générée est mieux équilibrée.",
+      "Beaucoup de corrections : records de la semaine, jours d'affilée, poids tapés avec un point, restauration d'une sauvegarde. L'app est plus fluide avec un long historique.",
     ],
   },
   {
