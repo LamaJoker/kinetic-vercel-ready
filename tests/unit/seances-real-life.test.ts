@@ -178,3 +178,61 @@ describe('séance commencée : jamais remplacée par une autre', () => {
     expect(messages()).toEqual(["Termine d'abord la séance en cours."]);
   });
 });
+
+describe('« Sauver » oublié en partant', () => {
+  const at = (min: number, day = 13): string =>
+    new Date(Date.UTC(2026, 10, day, 17, min)).toISOString();
+  const trained = () =>
+    session({
+      startedAt: at(0),
+      entries: [
+        { exerciseId: 'bench', sets: [set(0, 60, 8, at(10)), set(1, 60, 7, at(14))] },
+        { exerciseId: 'plank', sets: [{ ...set(0, 0, 0, at(52)), durationSec: 60 }] },
+      ],
+    });
+
+  it('terminée le lendemain : la séance s’arrête à la dernière série, durée et calories justes', async () => {
+    const p = makePage();
+    p.userProfile = { weightKg: 80 } as Page['userProfile'];
+    p.currentSession = trained(); // 17 h → dernière série 17 h 52, « Sauver » à 11 h le lendemain
+    await p.saveCurrentSession();
+    const saved = p.sessions.at(-1)!;
+    expect(saved).toMatchObject({ startedAt: at(0), endedAt: at(52), durationMin: 52 });
+    // 52 min d'effort modéré à 80 kg : quelques centaines de kcal, pas des milliers.
+    expect(saved.caloriesKcal).toBeGreaterThan(200);
+    expect(saved.caloriesKcal).toBeLessThan(450);
+    expect(messages().at(-1)).toMatch(/^Séance sauvegardée — 52 min/);
+  });
+
+  it('terminée après les étirements : l’heure du bouton compte, comme avant', async () => {
+    vi.setSystemTime(new Date(at(92)));
+    const p = makePage();
+    p.currentSession = trained();
+    await p.saveCurrentSession();
+    expect(p.sessions.at(-1)).toMatchObject({ endedAt: at(92), durationMin: 92 });
+  });
+
+  it('reprise le lendemain : la nuit ne compte pas dans la durée', async () => {
+    vi.setSystemTime(new Date(at(20, 14)));
+    const p = makePage();
+    const s = trained();
+    p.currentSession = {
+      ...s,
+      entries: [...s.entries, { exerciseId: 'row', sets: [set(0, 50, 8, at(5, 14))] }],
+    };
+    await p.saveCurrentSession();
+    // 52 min la veille, puis 15 min depuis la série du jour.
+    expect(p.sessions.at(-1)).toMatchObject({ endedAt: at(20, 14), durationMin: 67 });
+  });
+
+  it('séries notées d’un coup à la fin : toute la séance compte', async () => {
+    vi.setSystemTime(new Date(at(80)));
+    const p = makePage();
+    p.currentSession = session({
+      startedAt: at(0),
+      entries: [{ exerciseId: 'bench', sets: [set(0, 60, 8, at(79)), set(1, 60, 7, at(79))] }],
+    });
+    await p.saveCurrentSession();
+    expect(p.sessions.at(-1)).toMatchObject({ endedAt: at(80), durationMin: 80 });
+  });
+});

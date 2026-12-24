@@ -17,8 +17,9 @@ import { plain } from '../plain';
 export const ACTIVE_SESSION_KEY = STORAGE_KEYS.TRAINING_ACTIVE_SESSION;
 const SNAPSHOT_VERSION = 1;
 
+const HOUR_MS = 3_600_000;
 /** Au-delà, on ne reprend pas sans demander (« Reprendre » ou « Abandonner »). */
-export const ACTIVE_SESSION_MAX_AGE_MS = 12 * 60 * 60 * 1000;
+export const ACTIVE_SESSION_MAX_AGE_MS = 12 * HOUR_MS;
 
 export interface ActiveSessionSnapshot {
   v: typeof SNAPSHOT_VERSION;
@@ -114,6 +115,29 @@ export function isActiveSessionStale(
   return !Number.isFinite(started) || nowMs - started > maxAgeMs;
 }
 
+/**
+ * Fin et durée réelles de la séance. « Sauver » oublié (aucune série depuis plus d'une
+ * heure) : elle s'est finie à la dernière série. Reprise bien plus tard (plus de 3 h sans
+ * série) : l'absence ne compte pas dans la durée.
+ */
+export function sessionSpan(
+  session: WorkoutSession,
+  nowMs: number,
+): { endMs: number; minutes: number } {
+  const times = session.entries
+    .flatMap((e) => e.sets.map((s) => Date.parse(s.performedAt)))
+    .filter(Number.isFinite)
+    .sort((a, b) => a - b);
+  const endMs = nowMs - (times.at(-1) ?? nowMs) > HOUR_MS ? times.at(-1)! : nowMs;
+  let at = Date.parse(session.startedAt);
+  let ms = 0;
+  for (const t of [...times, endMs]) {
+    if (t - at <= 3 * HOUR_MS) ms += t - at;
+    at = t;
+  }
+  return { endMs, minutes: Math.max(0, Math.round(ms / 60_000)) };
+}
+
 /** Secondes de repos restantes à l'instant `nowMs` (0 si le repos est fini). */
 export function restRemainingAt(snap: ActiveSessionSnapshot, nowMs: number): number {
   return snap.restEndsAtMs > nowMs ? Math.ceil((snap.restEndsAtMs - nowMs) / 1000) : 0;
@@ -154,7 +178,7 @@ export function formatActiveDuration(startedAt: string, nowMs: number): string {
 /** Âge lisible d'une séance ancienne : « 13 h », « 3 jours ». */
 export function formatActiveAge(startedAt: string, nowMs: number): string {
   const start = Date.parse(startedAt);
-  const hours = Number.isFinite(start) ? Math.max(0, Math.floor((nowMs - start) / 3_600_000)) : 0;
+  const hours = Number.isFinite(start) ? Math.max(0, Math.floor((nowMs - start) / HOUR_MS)) : 0;
   if (hours < 48) return `${hours} h`;
   return `${Math.floor(hours / 24)} jours`;
 }

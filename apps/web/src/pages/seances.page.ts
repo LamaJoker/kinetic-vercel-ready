@@ -87,6 +87,7 @@ import {
   isActiveSessionStale,
   loadActiveSession,
   restoreActiveSession,
+  sessionSpan,
   snapshotActiveSession,
   summarizeActiveSession,
   writeActiveSession,
@@ -1436,11 +1437,7 @@ export function seances() {
       this.savingSession = true;
       try {
         const deps = await getDeps();
-        const endedAt = nowIso();
-        const durationMin = Math.max(
-          0,
-          Math.round((Date.parse(endedAt) - Date.parse(current.startedAt)) / 60000),
-        );
+        const { endMs, minutes: durationMin } = sessionSpan(current, Date.now());
         const avgRpe = this.avgRpeOf(current);
         const caloriesKcal = estimateStrengthWorkoutCaloriesKcal({
           durationMin,
@@ -1450,7 +1447,7 @@ export function seances() {
 
         const finalized: WorkoutSession = {
           ...current,
-          endedAt,
+          endedAt: new Date(endMs).toISOString(),
           durationMin,
           ...(avgRpe != null ? { avgRpe } : {}),
           ...(caloriesKcal != null ? { caloriesKcal } : {}),
