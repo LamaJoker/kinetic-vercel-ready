@@ -1,11 +1,13 @@
 /**
- * tests/e2e/exercise-drawings.spec.ts — schémas des exercices dans une séance.
+ * tests/e2e/exercise-drawings.spec.ts — schémas des exercices dans une séance, montrés à la
+ * place du mannequin quand l'appareil refuse la 3D (exercise-guide.spec.ts pour le mannequin).
  *
  *   1. fiche « Comment exécuter » : départ et arrivée en fondu alterné, bon exercice ;
  *   2. mouvement réduit : pose d'arrivée seule, immobile.
  */
 import { test, expect, type Page } from '@playwright/test';
 import { clickDemoAndWaitForReload, isIgnorablePageError } from './support/demo';
+import { refuse3d } from './support/figure';
 import { pickExercise } from './support/pick-exercise';
 
 const BASE = 'http://localhost:3000';
@@ -23,6 +25,7 @@ async function waitForApp(page: Page): Promise<void> {
 
 /** Séance de la démo, exercice ajouté, fiche ouverte. */
 async function openGuide(page: Page, name: string, id: string) {
+  await refuse3d(page);
   await page.goto(`${BASE}/onboarding`);
   await waitForApp(page);
   await clickDemoAndWaitForReload(page);
@@ -36,7 +39,7 @@ async function openGuide(page: Page, name: string, id: string) {
     .filter({ visible: true })
     .last()
     .click();
-  const guide = page.locator('.k-ill-frame .k-ill').filter({ visible: true });
+  const guide = page.locator('.k-ill-frame .k-ill > div').filter({ visible: true });
   await expect(guide).toHaveCount(1);
   await expect(guide.locator('svg')).toBeVisible();
   await guide.scrollIntoViewIfNeeded();

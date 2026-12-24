@@ -8,7 +8,7 @@
  */
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { clickDemoAndWaitForReload, isIgnorablePageError } from './support/demo';
-import { expectFigure, picture } from './support/figure';
+import { expectFigure, picture, refuse3d } from './support/figure';
 import { exerciseSearch, pickExercise } from './support/pick-exercise';
 
 const BASE = 'http://localhost:3000';
@@ -108,12 +108,7 @@ test('mouvement réduit : le mannequin garde la pose, sans bouger', async ({ pag
 });
 
 test('appareil sans 3D : le schéma prend sa place', async ({ page }) => {
-  await page.addInitScript(() => {
-    const real = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...args: never[]) {
-      return /webgl/.test(args[0]!) ? null : Reflect.apply(real, this, args);
-    } as typeof real;
-  });
+  await refuse3d(page);
   const errors = await freeSession(page);
   const frame = await openInSession(page);
   await expect(frame.locator('.k-ill svg title')).toHaveText(/./);

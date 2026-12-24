@@ -4,7 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Figure as FigureType } from '../../apps/web/src/lib/mannequin/player';
 
 const DIR = resolve(__dirname, '../../apps/web/src/lib/mannequin');
@@ -67,6 +67,8 @@ let watch: (seen: boolean) => void;
 let reduced: boolean;
 let fetcher: ReturnType<typeof vi.fn>;
 
+// Code préparé une fois, hors du temps accordé au premier test (machine chargée).
+beforeAll(() => import('../../apps/web/src/lib/mannequin/player'), 30_000);
 beforeEach(() => {
   vi.resetModules();
   [cards, refused, pending, now, reduced] = [[], false, null, 1000, false];

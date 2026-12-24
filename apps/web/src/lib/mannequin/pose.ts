@@ -216,8 +216,12 @@ export function solve(p: Pose, S: Skeleton): readonly [Side, Side] {
     );
     const elbow = add(shoulder, u, S.upperArm);
     const wrist = add(elbow, f, S.forearm);
+    // Bras presque tendu : le biceps suit le bras de profil ; écarté, il regarde devant le buste.
     const a = a0 * RAD;
-    const straight: Vec = touch ? scale(elbowTo, -1) : [-0.3 * side, Math.sin(a), Math.cos(a)];
+    const aside2 = Math.sin(a1 * RAD) ** 2;
+    const straight: Vec = touch
+      ? scale(elbowTo, -1)
+      : add([-0.3 * side, Math.sin(a) * (1 - aside2), Math.cos(a) * (1 - aside2)], C[2], aside2);
     const biceps = unit(add(across(f, u), across(straight, u), 0.15));
     const inner = unit(add(across(scale(u, -1), f), across(biceps, f), 0.15));
     const thumb = unit(across(thumbTo, f));

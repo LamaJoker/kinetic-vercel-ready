@@ -1,5 +1,15 @@
 /** Mannequin 3D d'une fiche d'exercice : est-il dessiné, a-t-il bougé ? */
-import { expect, type Locator } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
+
+/** Appareil sans 3D (très vieux téléphone, 3D coupée) : à appeler avant d'ouvrir l'app. */
+export async function refuse3d(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const real = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...args: never[]) {
+      return /webgl/.test(args[0]!) ? null : Reflect.apply(real, this, args);
+    } as typeof real;
+  });
+}
 
 /** Image réduite : points peints, et une empreinte qui change dès que la pose ou la vue change. */
 export function picture(canvas: Locator): Promise<{ painted: number; print: number }> {

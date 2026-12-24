@@ -485,8 +485,8 @@ export const PULL = {
   },
   rear_mach: {
     k: [
-      [90, 4, 90, -4],
-      [90, 84, 90, 80],
+      [90, 5, 90, -7],
+      [90, 85, 90, 75],
     ].map((v) => ({
       ...sit({ ...lean(4, 0) }, { top: 46, back: -4, foot: 30 }),
       a: [...v, ...THUMBS_UP],
@@ -511,8 +511,8 @@ export const PULL = {
   },
   rear_cable: {
     k: [
-      { ...stand({ a: [96, -18, 98, -24, ...THUMBS_UP] }), ...lean(4, 0) },
-      { ...stand({ a: [94, 82, 96, 74, ...THUMBS_UP] }), ...lean(0, 0) },
+      { ...stand({ a: [96, -14, 98, -30, ...THUMBS_UP] }), ...lean(4, 0) },
+      { ...stand({ a: [94, 84, 96, 66, ...THUMBS_UP] }), ...lean(0, 0) },
     ],
     g: [
       ...[1, -1].flatMap((s) => [
@@ -528,8 +528,8 @@ export const PULL = {
   },
   band_pull: {
     k: [
-      { ...stand({ a: [90, -5, 90, -7, ...THUMBS_UP] }) },
-      { ...stand({ a: [90, 76, 90, 72, ...THUMBS_UP] }), c: [-3, 0, 0] },
+      { ...stand({ a: [90, 0, 90, -10, ...THUMBS_UP] }) },
+      { ...stand({ a: [90, 78, 90, 68, ...THUMBS_UP] }), c: [-3, 0, 0] },
     ],
     g: [rod(PAD, LEFT, [0, 0, 0], RIGHT, [0, 0, 0], 1.3)],
     v: 154,
