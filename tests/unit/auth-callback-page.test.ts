@@ -6,6 +6,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const exchangeCodeForSession = vi.fn(async (_code: string) => ({ error: null }));
+const setSession = vi.fn(async (_tokens: unknown) => ({ error: null }));
+type Session = { access_token: string; refresh_token: string; user: { id: string } };
+/** Session du site dans ce navigateur (null : déconnecté). */
+let webSession: Session | null = null;
+/** Écouteurs posés par la page (connexion reçue pendant l'attente). */
+let authListeners: Array<(event: string, session: Session | null) => void> = [];
 
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: vi.fn(() => false) } }));
 vi.mock('@kinetic/adapters-web', () => ({
@@ -13,9 +19,12 @@ vi.mock('@kinetic/adapters-web', () => ({
   supabase: {
     auth: {
       exchangeCodeForSession: (code: string) => exchangeCodeForSession(code),
-      getSession: vi.fn(async () => ({ data: { session: null }, error: null })),
-      setSession: vi.fn(async () => ({ error: null })),
-      onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe: vi.fn() } } })),
+      getSession: async () => ({ data: { session: webSession }, error: null }),
+      setSession: (tokens: unknown) => setSession(tokens),
+      onAuthStateChange: (listener: (typeof authListeners)[number]) => {
+        authListeners.push(listener);
+        return { data: { subscription: { unsubscribe: vi.fn() } } };
+      },
     },
   },
 }));
@@ -86,8 +95,9 @@ async function runPage(): Promise<
 > {
   const { authCallback } = await import('../../apps/web/src/pages/auth-callback.page');
   const page = authCallback();
-  await page.init();
-  await vi.advanceTimersByTimeAsync(500);
+  const ready = page.init();
+  await vi.advanceTimersByTimeAsync(1_000);
+  await ready;
   return page;
 }
 
@@ -95,6 +105,9 @@ describe('page /auth-callback', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     exchangeCodeForSession.mockClear();
+    setSession.mockClear();
+    webSession = null;
+    authListeners = [];
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -157,5 +170,48 @@ describe('page /auth-callback', () => {
     expect(page.retryLabel).toBe('Revenir dans Kinetic');
     // Tentative d'ouverture automatique : l'app affiche le message et ferme le navigateur.
     expect(clicked).toEqual([back]);
+  });
+
+  // Lien envoyé par quelqu'un d'autre : accepter ses jetons connecterait l'app à SON compte,
+  // où partiraient ensuite les séances, repas et pesées.
+  it.each([
+    'https://kinetic.example.com/auth-callback#access_token=eyJ.autre.compte&refresh_token=refr3sh&token_type=bearer',
+    'https://kinetic.example.com/auth-callback?access_token=eyJ.autre.compte&refresh_token=refr3sh',
+    'https://kinetic.example.com/auth-callback?from=apk#access_token=eyJ.autre.compte&refresh_token=refr3sh',
+  ])('jetons dans l’adresse : jamais acceptés ni relayés à l’app (%s)', async (url) => {
+    setup(url, ANDROID_UA);
+    const page = await runPage();
+    expect(setSession).not.toHaveBeenCalled();
+    expect(page.apkDeepLink).toBe('');
+    expect(clicked).toEqual([]);
+    expect(navigations).toEqual([]);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(page.error).toMatch(/aucun code de connexion reçu/);
+  });
+
+  // com.lamajoker.kinetic:// peut être déclaré par une autre app Android : la session du site
+  // ne doit jamais y être écrite.
+  it('relais sans code, déjà connecté sur le site : aucun jeton dans un lien vers l’app', async () => {
+    webSession = { access_token: 'eyJ.ma.session', refresh_token: 'refr3sh', user: { id: 'moi' } };
+    setup('https://kinetic.example.com/auth-callback?from=apk', ANDROID_UA);
+    const page = await runPage();
+    expect(page.apkDeepLink).toBe('');
+    expect([...clicked, ...navigations]).toEqual([]);
+    expect(replaceState).toHaveBeenLastCalledWith({}, '', '/');
+  });
+
+  it('relais sans code, connexion au site pendant l’attente : toujours aucun jeton dans un lien', async () => {
+    setup('https://kinetic.example.com/auth-callback?from=apk', ANDROID_UA);
+    const page = await runPage();
+    const session = {
+      access_token: 'eyJ.ma.session',
+      refresh_token: 'refr3sh',
+      user: { id: 'moi' },
+    };
+    authListeners.forEach((listener) => listener('SIGNED_IN', session));
+    await vi.advanceTimersByTimeAsync(500);
+    expect(page.apkDeepLink).toBe('');
+    expect([...clicked, ...navigations]).toEqual([]);
+    expect(replaceState).toHaveBeenLastCalledWith({}, '', '/');
   });
 });

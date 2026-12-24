@@ -20,10 +20,6 @@ import {
 // supabase-js adds new class generics (e.g. ClientOptions in 2.105+).
 interface SupabaseAuthLike {
   auth: {
-    setSession(tokens: { access_token: string; refresh_token: string }): Promise<{
-      data: { user?: { id: string } | null; session?: unknown | null };
-      error: { message: string } | null;
-    }>;
     getSession(): Promise<{ data: { session: { user: { id: string } } | null }; error?: unknown }>;
     exchangeCodeForSession(codeOrUrl: string): Promise<{ error: { message: string } | null }>;
   };
@@ -223,11 +219,11 @@ export async function initMobile(): Promise<void> {
 }
 
 /**
- * Liens de retour avec code ou jetons déjà pris en charge dans ce contexte JS :
- * sur iOS, le même lien arrive à froid par getLaunchUrl ET par appUrlOpen, et
- * la page /auth-callback?from=apk peut l'envoyer deux fois (ouverture
- * automatique puis bouton). Un code PKCE ne s'échange qu'une fois — le second
- * échange échouerait et afficherait une erreur alors que la connexion a réussi.
+ * Liens de retour avec code déjà pris en charge dans ce contexte JS : sur iOS, le même
+ * lien arrive à froid par getLaunchUrl ET par appUrlOpen, et la page
+ * /auth-callback?from=apk peut l'envoyer deux fois (ouverture automatique puis bouton).
+ * Un code PKCE ne s'échange qu'une fois — le second échange échouerait et afficherait
+ * une erreur alors que la connexion a réussi.
  */
 const handledCallbacks = new Set<string>();
 
@@ -238,9 +234,9 @@ const handledCallbacks = new Set<string>();
  */
 const errorCallbackGate = createDeepLinkGate(5000, () => Date.now());
 
-/** Retour avec code PKCE ou jetons : à ne jamais traiter deux fois. */
-function carriesCredential(url: string): boolean {
-  return /[?#&](?:code|access_token)=/.test(url);
+/** Retour avec code PKCE : à ne jamais traiter deux fois. */
+function carriesCode(url: string): boolean {
+  return /[?&]code=/.test(url);
 }
 
 /** Ferme la vue navigateur (SFSafariViewController, Custom Tab) ; sans effet si déjà fermée. */
@@ -266,20 +262,22 @@ async function reportOAuthFailure(detail: string): Promise<void> {
 
 /**
  * handleOAuthCallback — établit la session à partir du lien de retour
- * (com.lamajoker.kinetic://auth-callback?code=… ou #access_token=…).
+ * (com.lamajoker.kinetic://auth-callback?code=…).
  * PKCE : ?code= → exchangeCodeForSession(code), UNE seule fois : auth-js
  *   efface le verifier après toute tentative, même ratée (un 2e essai
  *   échouerait toujours avec « code verifier not found »).
- * Jetons dans le hash (relais de la page /auth-callback) → setSession().
+ * Jetons dans le lien (#access_token=…) : JAMAIS acceptés. Une page web ou une autre app
+ *   peut ouvrir ce lien avec les jetons de quelqu'un d'autre : l'app passerait sur SON
+ *   compte et y enverrait les données. Un code, lui, ne vaut rien sans notre verifier.
  * Erreur (?error_description=) → message clair, retour à l'écran de connexion.
  */
 export async function handleOAuthCallback(supabase: SupabaseAuthLike, url: string): Promise<void> {
-  if (carriesCredential(url) ? handledCallbacks.has(url) : !errorCallbackGate(url)) {
+  if (carriesCode(url) ? handledCallbacks.has(url) : !errorCallbackGate(url)) {
     debugLog('callback déjà traité — ignoré');
     await closeAuthBrowser();
     return;
   }
-  if (carriesCredential(url)) handledCallbacks.add(url);
+  if (carriesCode(url)) handledCallbacks.add(url);
   let failed = false;
   /** Lien déjà utilisé, session déjà ouverte : rien à faire (voir sessionAlreadyOpen). */
   let replayed = false;
@@ -299,11 +297,8 @@ export async function handleOAuthCallback(supabase: SupabaseAuthLike, url: strin
     const normalized = url.replace(/^com\.lamajoker\.kinetic:\/\//, 'https://app/');
     const parsed = new URL(normalized);
 
-    // Hash params : #access_token=XXX (relais de /auth-callback)
+    // Supabase écrit l'erreur dans la requête ou dans le fragment.
     const hashParams = new URLSearchParams(parsed.hash.replace(/^#/, ''));
-    const accessToken = hashParams.get('access_token') ?? parsed.searchParams.get('access_token');
-    const refreshToken =
-      hashParams.get('refresh_token') ?? parsed.searchParams.get('refresh_token');
 
     // Query params : ?code=XXX (PKCE flow)
     const code = parsed.searchParams.get('code');
@@ -320,26 +315,6 @@ export async function handleOAuthCallback(supabase: SupabaseAuthLike, url: strin
       debugLog(`OAuth error from provider: ${decoded.slice(0, 200)}`);
       failed = true;
       await reportOAuthFailure(decoded);
-    } else if (accessToken && refreshToken) {
-      debugLog(`setSession (tokenLen=${accessToken.length}/${refreshToken.length})`);
-      const { data, error } = await supabase.auth.setSession({
-        access_token: accessToken,
-        refresh_token: refreshToken,
-      });
-      if (error) {
-        debugLog(`setSession err: ${error.message}`);
-        await failOrReplay(error.message);
-      } else debugLog(`setSession OK uid=${data?.user?.id?.slice(0, 8) ?? 'none'}`);
-
-      // Vérification : la session est-elle bien persistée et lisible immédiatement ?
-      try {
-        const {
-          data: { session: verify },
-        } = await supabase.auth.getSession();
-        debugLog(`verify session: ${verify ? `uid=${verify.user.id.slice(0, 8)}` : 'NULL!'}`);
-      } catch (e) {
-        debugLog(`verify err: ${String(e).slice(0, 100)}`);
-      }
     } else if (code) {
       debugLog(`exchangeCodeForSession`);
       const { error } = await supabase.auth.exchangeCodeForSession(code);
@@ -348,7 +323,7 @@ export async function handleOAuthCallback(supabase: SupabaseAuthLike, url: strin
         await failOrReplay(error.message);
       } else debugLog(`exchange OK`);
     } else {
-      debugLog(`no token/code in URL`);
+      debugLog(`no code in URL`);
     }
   } catch (err) {
     debugLog(`callback exception: ${String(err).slice(0, 200)}`);

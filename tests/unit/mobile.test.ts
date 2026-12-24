@@ -439,19 +439,34 @@ describe('handleOAuthCallback', () => {
     });
   });
 
-  it('calls setSession for implicit flow URL (#access_token)', async () => {
+  // Une page web ou une autre app peut ouvrir ce lien avec les jetons de quelqu'un d'autre :
+  // les accepter connecterait l'app à SON compte, où partiraient séances, repas et pesées.
+  it.each([
+    'com.lamajoker.kinetic://callback#access_token=tok123&refresh_token=ref456',
+    'com.lamajoker.kinetic://callback?access_token=tok123&refresh_token=ref456',
+  ])('jetons dans le lien : jamais acceptés (%s)', async (url) => {
     const { Browser } = await import('@capacitor/browser');
     const { handleOAuthCallback } = await import('../../apps/web/src/lib/mobile.js');
     const supabase = makeSupabaseMock();
-    const url = 'com.lamajoker.kinetic://callback#access_token=tok123&refresh_token=ref456';
 
     await handleOAuthCallback(supabase as any, url);
 
-    expect(supabase.auth.setSession).toHaveBeenCalledWith({
-      access_token: 'tok123',
-      refresh_token: 'ref456',
-    });
+    expect(supabase.auth.setSession).not.toHaveBeenCalled();
+    expect(supabase.auth.exchangeCodeForSession).not.toHaveBeenCalled();
     expect(vi.mocked(Browser.close)).toHaveBeenCalled();
+  });
+
+  it('jetons ajoutés à un vrai code : seul le code est échangé', async () => {
+    const { handleOAuthCallback } = await import('../../apps/web/src/lib/mobile.js');
+    const supabase = makeSupabaseMock();
+
+    await handleOAuthCallback(
+      supabase as any,
+      'com.lamajoker.kinetic://callback?code=pkce-9#access_token=tok123&refresh_token=ref456',
+    );
+
+    expect(supabase.auth.exchangeCodeForSession).toHaveBeenCalledWith('pkce-9');
+    expect(supabase.auth.setSession).not.toHaveBeenCalled();
   });
 
   it('calls exchangeCodeForSession for PKCE flow URL (?code=)', async () => {
@@ -509,38 +524,23 @@ describe('handleOAuthCallback', () => {
     expect(supabase.auth.exchangeCodeForSession).not.toHaveBeenCalled();
   });
 
-  it('logs setSession error when setSession returns an error', async () => {
+  it('échange refusé et session illisible : échec signalé, aucune exception', async () => {
     const fakeLS = makeFakeLocalStorage();
     vi.stubGlobal('localStorage', fakeLS);
 
     const { handleOAuthCallback } = await import('../../apps/web/src/lib/mobile.js');
     const supabase = makeSupabaseMock();
-    supabase.auth.setSession.mockResolvedValue({
-      data: { user: null },
-      error: { message: 'invalid token format' },
+    supabase.auth.exchangeCodeForSession.mockResolvedValue({
+      error: { message: 'invalid flow state' },
     });
-
-    const url = 'com.lamajoker.kinetic://callback#access_token=tok123&refresh_token=ref456';
-    await handleOAuthCallback(supabase as any, url);
-
-    const log = fakeLS.getItem('kinetic:auth-debug') ?? '';
-    expect(log).toContain('setSession err: invalid token format');
-  });
-
-  it('handles getSession throwing during setSession verification', async () => {
-    const fakeLS = makeFakeLocalStorage();
-    vi.stubGlobal('localStorage', fakeLS);
-
-    const { handleOAuthCallback } = await import('../../apps/web/src/lib/mobile.js');
-    const supabase = makeSupabaseMock();
     supabase.auth.getSession.mockRejectedValue(new Error('session unavailable'));
 
-    const url = 'com.lamajoker.kinetic://callback#access_token=tok123&refresh_token=ref456';
-    // Should not propagate — inner catch swallows getSession errors
+    const url = 'com.lamajoker.kinetic://callback?code=pkce-code-456';
     await expect(handleOAuthCallback(supabase as any, url)).resolves.toBeUndefined();
 
     const log = fakeLS.getItem('kinetic:auth-debug') ?? '';
-    expect(log).toContain('verify err');
+    expect(log).toContain('exchange err final: invalid flow state');
+    expect(vi.mocked(window.history.replaceState)).toHaveBeenLastCalledWith({}, '', '/login');
   });
 
   it('exchanges the bare code exactly once (auth-js wipes the verifier after any attempt)', async () => {
@@ -579,13 +579,12 @@ describe('handleOAuthCallback', () => {
     const { handleOAuthCallback } = await import('../../apps/web/src/lib/mobile.js');
     const supabase = {
       auth: {
-        setSession: vi.fn().mockRejectedValue(new Error('catastrophic failure')),
         getSession: vi.fn(),
-        exchangeCodeForSession: vi.fn(),
+        exchangeCodeForSession: vi.fn().mockRejectedValue(new Error('catastrophic failure')),
       },
     };
 
-    const url = 'com.lamajoker.kinetic://callback#access_token=tok&refresh_token=ref';
+    const url = 'com.lamajoker.kinetic://callback?code=pkce-code-789';
     await expect(handleOAuthCallback(supabase as any, url)).resolves.toBeUndefined();
 
     const log = fakeLS.getItem('kinetic:auth-debug') ?? '';

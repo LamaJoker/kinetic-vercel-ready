@@ -1,10 +1,12 @@
 /**
  * auth-callback.page.ts
  *
- * FIX #3 : Le hash (#access_token=...) est lu ici AVANT que le router ne navigue.
- *   Supabase Auth JS détecte automatiquement les tokens dans window.location.hash
- *   via detectSessionInUrl: true dans le client. On doit juste attendre getSession()
- *   ou onAuthStateChange — pas besoin de parser manuellement le hash.
+ * Seul un code PKCE (`?code=…`) ouvre une session : il ne vaut rien sans le verifier gardé
+ * par l'app ou le navigateur qui a demandé la connexion. Des jetons dans l'adresse
+ * (`#access_token=…`) ne sont JAMAIS acceptés : n'importe qui peut envoyer un lien portant
+ * les siens, et les données de l'utilisateur partiraient dans ce compte. Pour la même
+ * raison, aucun jeton n'est jamais écrit dans un lien `com.lamajoker.kinetic://` (schéma
+ * qu'une autre app Android peut déclarer) : seul le code y passe.
  *
  * FIX #7 : Le timer de 10s est stocké et annulé (destroy()) pour éviter les
  *   mutations de state sur un composant démonté.
@@ -13,12 +15,11 @@
  *   pointe vers <site>/auth-callback?from=apk ; sinon directement vers le lien
  *   profond com.lamajoker.kinetic://auth-callback (cette page n'intervient pas).
  *   Le flow via cette page :
- *     1. Google/Supabase redirige vers https://…/auth-callback (HTTPS, OK dans CTab)
- *     2. Cette page parse les tokens
- *     3. Si on est dans un WebView Capacitor → hand-off vers le deep link APK
- *        via window.location.href = 'com.lamajoker.kinetic://auth-callback#tokens'
- *        afin que l'APK prenne la main (Intent filter Android)
- *     4. Sinon (web) → naviguer vers /
+ *     1. Google/Supabase redirige vers https://…/auth-callback?from=apk&code=…
+ *        (HTTPS, OK dans CTab)
+ *     2. Cette page relaie le code à l'app par le lien profond ; l'app l'échange avec
+ *        son verifier
+ *     3. Sans `from=apk` (web) → échange ici, puis naviguer vers /
  */
 import { STORAGE_KEYS } from '@kinetic/core';
 import { Capacitor } from '@capacitor/core';
@@ -82,45 +83,11 @@ function _shouldHandoffToApk(): boolean {
   }
 }
 
-async function waitForSessionTokens(
-  attempts = 5,
-  delayMs = 150,
-): Promise<{
-  accessToken: string;
-  refreshToken: string;
-} | null> {
-  if (!supabase) return null;
-
-  for (let i = 0; i < attempts; i++) {
-    try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (session?.access_token && session?.refresh_token) {
-        return {
-          accessToken: session.access_token,
-          refreshToken: session.refresh_token,
-        };
-      }
-    } catch {
-      return null;
-    }
-
-    if (i < attempts - 1) {
-      await new Promise((resolve) => setTimeout(resolve, delayMs));
-    }
-  }
-
-  return null;
-}
-
 export function authCallback() {
   return {
     error: null as string | null,
     /** Deep link à afficher au cas où le redirect automatique est bloqué */
     apkDeepLink: '' as string,
-    /** Tokens implicit flow gardés pour le fallback "Continuer sur le web" */
-    _pendingTokens: null as { accessToken: string; refreshToken: string } | null,
     /** Code PKCE gardé pour le fallback "Continuer sur le web" */
     _pendingCode: '' as string,
     /** Bouton de l'écran d'erreur : /login sur le web, retour dans l'app en relais. */
@@ -138,9 +105,7 @@ export function authCallback() {
           return;
         }
 
-        // ─── Parse manuel des tokens dans l'URL ────────────────────────────
-        const hashStr = window.location.hash.replace(/^#/, '');
-        const hashParams = new URLSearchParams(hashStr);
+        const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
         const queryParams = new URLSearchParams(window.location.search);
 
         // Erreur explicite renvoyée par Supabase ou le provider OAuth
@@ -166,52 +131,10 @@ export function authCallback() {
           return;
         }
 
-        let accessToken = hashParams.get('access_token') ?? queryParams.get('access_token');
-        let refreshToken = hashParams.get('refresh_token') ?? queryParams.get('refresh_token');
-        const code = queryParams.get('code');
-        const handoffApk = _shouldHandoffToApk();
-
-        // ─── BUG FIX critique (8 mai 2026) ─────────────────────────────────
-        // Supabase est configuré avec `detectSessionInUrl: true`. Il consomme
-        // automatiquement les tokens du hash AU CHARGEMENT de la page, AVANT
-        // que ce code ne s'exécute → tokens null dans l'URL → on aurait raté
-        // le handoff APK et navigué directement vers / dans le navigateur.
-        //
-        // Solution : si on est sur /auth-callback?from=apk et que les tokens
-        // ne sont plus dans l'URL, on récupère la session que Supabase vient
-        // de poser et on extrait les tokens pour le deep link.
-        if (handoffApk && (!accessToken || !refreshToken) && !code) {
-          const sessionTokens = await waitForSessionTokens();
-          if (sessionTokens) {
-            accessToken = sessionTokens.accessToken;
-            refreshToken = sessionTokens.refreshToken;
-          }
-        }
-
-        // Implicit flow : tokens directs (URL ou session déjà posée)
-        if (accessToken && refreshToken) {
-          // Si la requête vient de l'APK, on NE fait PAS de fallback web :
-          // sinon le user se retrouve connecté dans Chrome/Brave au lieu de
-          // l'APK. Le bouton manuel est l'unique chemin fiable. Escape hatch
-          // "Continuer sur le web" disponible pour les cas PC sans APK.
-          if (handoffApk) {
-            const deepLink =
-              `com.lamajoker.kinetic://auth-callback` +
-              `#access_token=${encodeURIComponent(accessToken)}` +
-              `&refresh_token=${encodeURIComponent(refreshToken)}` +
-              `&token_type=bearer`;
-            this.apkDeepLink = deepLink;
-            this._pendingTokens = { accessToken, refreshToken };
-            this._tryAutoOpenApk(deepLink);
-            return;
-          }
-          await this._setSessionAndNavigate(accessToken, refreshToken);
-          return;
-        }
-
         // PKCE flow : ?code= → échange contre une session
+        const code = queryParams.get('code');
         if (code) {
-          if (handoffApk && !_isNativeApp()) {
+          if (_shouldHandoffToApk() && !_isNativeApp()) {
             // On est dans Chrome Custom Tabs (pas dans la WebView APK).
             // Le verifier PKCE est dans la WebView APK, pas ici → on NE peut PAS
             // appeler exchangeCodeForSession ici (→ "PKCE code verifier not found").
@@ -241,7 +164,7 @@ export function authCallback() {
           return;
         }
 
-        // ─── Pas de tokens NI de session : web flow normal sans tokens ─────
+        // ─── Pas de code ───────────────────────────────────────────────────
         // Force un getSession() pour récupérer la session si elle existe (cas
         // d'un re-load de la page après auth réussie).
         const {
@@ -251,32 +174,17 @@ export function authCallback() {
         if (error) throw error;
 
         if (session) {
-          // Si on arrive ici avec une session ET handoffApk, on a essayé plus
-          // haut et n'a pas pu extraire les tokens — on tombe en navigation
-          // web (pas idéal mais évite un blocage).
           this._navigateHome();
           return;
         }
 
-        // ─── Attendre SIGNED_IN au cas où le SDK traite le hash en async ──
+        // ─── Attendre SIGNED_IN (connexion terminée dans un autre onglet) ──
         const {
           data: { subscription },
         } = supabase.auth.onAuthStateChange((event, s) => {
           if (event === 'SIGNED_IN' && s) {
             this._cleanup();
-            // Si APK demandé, retenter le handoff avec la session fraîche
-            if (handoffApk && s.access_token && s.refresh_token) {
-              const deepLink =
-                `com.lamajoker.kinetic://auth-callback` +
-                `#access_token=${encodeURIComponent(s.access_token)}` +
-                `&refresh_token=${encodeURIComponent(s.refresh_token)}` +
-                `&token_type=bearer`;
-              this.apkDeepLink = deepLink;
-              this._pendingTokens = { accessToken: s.access_token, refreshToken: s.refresh_token };
-              this._tryAutoOpenApk(deepLink);
-            } else {
-              this._navigateHome();
-            }
+            this._navigateHome();
           }
         });
         this._subscription = subscription;
@@ -330,12 +238,12 @@ export function authCallback() {
       // Android seulement : sur iPhone, Safari refuse `intent://`.
       if (!_isAndroidBrowser()) return;
       try {
-        // deepLink = "com.lamajoker.kinetic://auth-callback#access_token=..."
+        // deepLink = "com.lamajoker.kinetic://auth-callback?code=..."
         const match = deepLink.match(/^com\.lamajoker\.kinetic:\/\/(.+)$/);
         if (match) {
-          const pathAndHash = match[1] ?? '';
+          const pathAndQuery = match[1] ?? '';
           const intentUrl =
-            `intent://${pathAndHash}` +
+            `intent://${pathAndQuery}` +
             `#Intent;scheme=com.lamajoker.kinetic;` +
             `package=com.lamajoker.kinetic;` +
             `end`;
@@ -360,34 +268,14 @@ export function authCallback() {
      */
     async continueOnWeb(): Promise<void> {
       try {
-        if (this._pendingTokens) {
-          await this._setSessionAndNavigate(
-            this._pendingTokens.accessToken,
-            this._pendingTokens.refreshToken,
-          );
-        } else if (this._pendingCode && supabase) {
+        if (this._pendingCode && supabase) {
           const { error } = await supabase.auth.exchangeCodeForSession(this._pendingCode);
           if (error) throw error;
-          this._navigateHome();
-        } else {
-          this._navigateHome();
         }
+        this._navigateHome();
       } catch (err) {
         this.error = _failure(err instanceof Error ? err.message : 'erreur de session');
       }
-    },
-
-    async _setSessionAndNavigate(accessToken: string, refreshToken: string): Promise<void> {
-      if (!supabase) {
-        this._navigateHome();
-        return;
-      }
-      const { error } = await supabase.auth.setSession({
-        access_token: accessToken,
-        refresh_token: refreshToken,
-      });
-      if (error) throw error;
-      this._navigateHome();
     },
 
     _navigateHome(): void {

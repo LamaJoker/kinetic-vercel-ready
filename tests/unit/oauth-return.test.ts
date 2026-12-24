@@ -357,18 +357,16 @@ describe('handleOAuthCallback (lien profond)', () => {
     expect(recall()).toBeNull();
   });
 
-  it('jetons dans le hash : jamais écrits dans le journal', async () => {
+  it('jetons dans le hash : jamais acceptés, jamais écrits dans le journal', async () => {
     const { handleOAuthCallback } = await import('../../apps/web/src/lib/mobile.js');
     const supabase = makeSupabase();
     await handleOAuthCallback(
       supabase,
       `${APP_AUTH_CALLBACK_DEEP_LINK}#access_token=eyJ.secret.sig&refresh_token=refr3sh&token_type=bearer`,
     );
-    expect(supabase.auth.setSession).toHaveBeenCalledWith({
-      access_token: 'eyJ.secret.sig',
-      refresh_token: 'refr3sh',
-    });
+    expect(supabase.auth.setSession).not.toHaveBeenCalled();
     const log = localStorage.getItem('kinetic:auth-debug') ?? '';
+    expect(log).toContain('no code in URL');
     expect(log).not.toMatch(/eyJ\.secret|refr3sh/);
   });
   it('lien rejoué au relancement (code déjà utilisé) avec une session ouverte : pas de déconnexion, pas d’erreur', async () => {
