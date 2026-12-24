@@ -286,6 +286,8 @@ export function vitaliteStore() {
           p.then((v) => v ?? null),
           new Promise<null>((resolve) => setTimeout(() => resolve(null), 3000)),
         ]);
+      // Nouveau jour, app restée ouverte : la nuit et les pas de la veille ne valent plus.
+      if (withHealth) this.healthSteps = this.healthSleep = null;
       try {
         const deps = await getDeps();
         const today = todayIso();

@@ -44,6 +44,7 @@ import { readHealthToday } from '../../apps/web/src/lib/health.js';
 import { shortcutHealthToday } from '../../apps/web/src/lib/health-shortcut.js';
 import { vitaliteStore } from '../../apps/web/src/stores/vitalite.js';
 import { STORAGE_KEYS, type Task } from '@kinetic/core';
+import { InMemoryStorage } from '../helpers/stubs.js';
 
 function task(id: string, done = false): Task {
   return { id, title: id, xp: 40, priority: 'med', done } as unknown as Task;
@@ -81,6 +82,25 @@ describe('vitalité × Health Connect', () => {
     await store.syncHealth();
     expect(complete).toHaveBeenLastCalledWith('sleep-routine', false);
     expect(complete).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('vitalité × nouveau jour, app restée ouverte', () => {
+  it('la nuit et les pas de la veille s’effacent avant la nouvelle lecture', async () => {
+    vi.mocked(getDeps).mockResolvedValue({ storage: new InMemoryStorage() } as never);
+    let read!: (v: { steps: number | null; sleepMinutes: number | null }) => void;
+    vi.mocked(readHealthToday).mockReturnValue(new Promise((ok) => (read = ok)));
+    const store = vitaliteStore();
+    store.healthSteps = 9100;
+    store.healthSleep = 450;
+    // Relu après une synchro (sans lecture Santé) : les mesures du jour restent.
+    await store.init(false);
+    expect(store.healthSleep).toBe(450);
+    await store.init();
+    expect(store.healthSteps).toBeNull();
+    expect(store.healthSleep).toBeNull();
+    read({ steps: 120, sleepMinutes: 315 });
+    await vi.waitFor(() => expect(store.healthSleep).toBe(315));
   });
 });
 

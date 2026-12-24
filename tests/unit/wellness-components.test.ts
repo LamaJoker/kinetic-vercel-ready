@@ -193,6 +193,70 @@ describe('check-in du matin', () => {
     expect(f.sleep).toBe('good');
   });
 
+  describe('nuit mesurée reçue après l’affichage de la carte (démarrage à froid)', () => {
+    /** Carte affichée avant la fin de la lecture Santé ; `arrive` : la mesure arrive ensuite. */
+    async function shown() {
+      const f = formCheckin();
+      const watched = new Map<string, () => void>();
+      f.$watch = (path, cb) => void watched.set(path, cb);
+      const init = f.init();
+      const arrive = (min: number | null) => {
+        vitalite.healthSleep = min;
+        watched.get('$store.vitalite.healthSleep')!();
+      };
+      return { f, init, arrive };
+    }
+
+    it('pré-remplit les heures sans changer de question sous le doigt', async () => {
+      const { f, init, arrive } = await shown();
+      await init;
+      expect(f.hours).toBeNull();
+      arrive(450);
+      expect(f.hours).toBe(7.5);
+      expect(f.sleep).toBe('good');
+      expect(f.showHours).toBe(true);
+      expect(f.asks(0)).toBe(true);
+      // La montre finit de se synchroniser : la valeur non retouchée suit.
+      arrive(480);
+      expect(f.hours).toBe(8);
+      f.next();
+      f.pickEnergy(4);
+      f.pickSoreness('none');
+      await vi.waitFor(() =>
+        expect(f.current).toMatchObject({ sleepHours: 8, sleepFrom: 'montre' }),
+      );
+      // Check-in enregistré : une mesure tardive ne le modifie plus.
+      arrive(300);
+      expect(f.hours).toBe(8);
+    });
+
+    it('réponse déjà donnée au doigt : gardée', async () => {
+      const { f, init, arrive } = await shown();
+      await init;
+      f.pickSleep('bad');
+      arrive(450);
+      expect(f.sleep).toBe('bad');
+      expect(f.hours).toBeNull();
+    });
+
+    it('arrivée pendant la lecture du stockage : le check-in du jour déjà fait est gardé', async () => {
+      await storage.set(STORAGE_KEYS.WELLNESS_CHECKINS, {
+        [localDay(new Date())]: {
+          date: localDay(new Date()),
+          sleep: 'bad',
+          energy: 2,
+          soreness: 'light',
+        },
+      });
+      const { f, init, arrive } = await shown();
+      arrive(450);
+      await init;
+      expect(f.sleep).toBe('bad');
+      expect(f.hours).toBeNull();
+      expect(f.done).toBe(true);
+    });
+  });
+
   it('heures de la montre gardées telles quelles : marquées « montre » ; corrigées : déclarées', async () => {
     vitalite.healthSleep = 450;
     const f = formCheckin();

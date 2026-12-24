@@ -139,6 +139,8 @@ export function formCheckin() {
     hours: null as number | null,
     /** Heures pré-remplies par la nuit mesurée (null : aucune) ; gardées telles quelles = « montre ». */
     watchHours: null as number | null,
+    // Alpine attache $watch dynamiquement — typage minimal
+    $watch: undefined as ((path: string, cb: () => void) => void) | undefined,
 
     sleepOptions: (['bad', 'ok', 'good'] as const).map((value) => ({
       value,
@@ -152,6 +154,11 @@ export function formCheckin() {
 
     async init(): Promise<void> {
       this.date = localDay(new Date());
+      // Démarrage à froid : la nuit mesurée arrive après l'affichage de la carte. La question
+      // en cours ne change pas (une touche déjà partie viserait la suivante).
+      this.$watch?.('$store.vitalite.healthSleep', () => {
+        if (this.ready) this._prefill();
+      });
       try {
         const deps = await getDeps();
         const log = await deps.storage.get<CheckInLog>(STORAGE_KEYS.WELLNESS_CHECKINS);
@@ -160,19 +167,20 @@ export function formCheckin() {
         console.warn('[forme] lecture impossible :', err);
       }
       this._fillFromCurrent();
-      if (!this.current) {
-        // Health Connect (Android) : la nuit mesurée pré-remplit les heures.
-        const v = Alpine.store('vitalite') as { healthSleep?: number | null } | undefined;
-        const min = Number(v?.healthSleep);
-        if (Number.isFinite(min) && min > 0) {
-          this.hours = Math.round((min / 60) * 4) / 4;
-          this.watchHours = this.hours;
-          this.sleep = sleepQualityFromHours(this.hours);
-          this.showHours = true;
-          this.step = 1;
-        }
-      }
+      this._prefill();
+      if (!this.current && this.sleep) this.step = 1;
       this.ready = true;
+    },
+
+    /** La nuit mesurée (Santé, Health Connect, Garmin) pré-remplit les heures, sauf réponse donnée. */
+    _prefill(): void {
+      const v = Alpine.store('vitalite') as { healthSleep?: number | null } | undefined;
+      const min = Number(v?.healthSleep);
+      if (this.current || (this.sleep && this.watchHours === null) || !(min > 0)) return;
+      this.hours = Math.round((min / 60) * 4) / 4;
+      this.watchHours = this.hours;
+      this.sleep = sleepQualityFromHours(this.hours);
+      this.showHours = true;
     },
 
     _fillFromCurrent(): void {
