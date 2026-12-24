@@ -14,15 +14,17 @@ const served = {
 };
 
 /** Carte 3D factice : tout répond, rien n'est dessiné. */
-let cards: { lost: boolean }[];
+let cards: { lost: boolean; bound: unknown[] }[];
 let refused: boolean;
 function fakeCard() {
-  const card = { lost: false };
+  /** `bound` : images branchées, dans l'ordre. */
+  const card = { lost: false, bound: [] as unknown[] };
   cards.push(card);
   return new Proxy(card, {
     get: (_, name) => {
       if (name === 'isContextLost') return () => card.lost;
       if (name === 'getAttribLocation') return () => 0;
+      if (name === 'bindTexture') return (_target: number, t: unknown) => void card.bound.push(t);
       if (/^[A-Z_0-9]+$/.test(String(name))) return 1;
       return () => ({});
     },
@@ -302,5 +304,22 @@ describe('dessin', () => {
     expect(colored('sq')).toEqual([true, true]);
     expect(colored('pistol')).toEqual([true, false]);
     expect(colored('side_bend')).toEqual([false, true]);
+  });
+
+  it('ombre : jamais lue pendant qu’elle est dessinée, et jamais rien de débranché', async () => {
+    const { last } = await open();
+    const { scene, time, yaw, pitch, px, palette } = last();
+    vi.restoreAllMocks();
+    const { Stage } = await import('../../apps/web/src/lib/mannequin/stage');
+    const { loadFigures } = await import('../../apps/web/src/lib/mannequin/player');
+    const stage = new Stage((await loadFigures()).body);
+    const { bound } = cards.at(-1)!;
+    const shadow = bound.at(-1);
+    bound.length = 0;
+    stage.draw(scene, time, yaw, pitch, px, palette);
+    expect(bound).toHaveLength(2);
+    expect(bound[0]).toBeTruthy();
+    expect(bound[0]).not.toBe(shadow);
+    expect(bound[1]).toBe(shadow);
   });
 });

@@ -111,6 +111,8 @@ export class Stage {
   private quad: Buffers;
   private none: WebGLBuffer;
   private shadow: { frame: WebGLFramebuffer; map: WebGLTexture };
+  /** Branché à la place de l'ombre pendant qu'on la dessine : sans rien, la carte se plaint. */
+  private blank: WebGLTexture;
   private bones = new Float32Array(240);
 
   constructor(private body: Body) {
@@ -152,15 +154,20 @@ export class Stage {
       muscles: [],
     });
     this.none = this.store(gl.ARRAY_BUFFER, new Float32Array(20000).fill(-9));
-    const map = gl.createTexture()!;
-    gl.bindTexture(gl.TEXTURE_2D, map);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-    for (const [k, v] of [
-      [gl.TEXTURE_MIN_FILTER, gl.LINEAR],
-      [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
-      [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
-    ] as const)
-      gl.texParameteri(gl.TEXTURE_2D, k, v);
+    const texture = (size: number): WebGLTexture => {
+      const t = gl.createTexture()!;
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      for (const [k, v] of [
+        [gl.TEXTURE_MIN_FILTER, gl.LINEAR],
+        [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
+        [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
+      ] as const)
+        gl.texParameteri(gl.TEXTURE_2D, k, v);
+      return t;
+    };
+    this.blank = texture(1);
+    const map = texture(256);
     const frame = gl.createFramebuffer()!;
     gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, map, 0);
@@ -328,7 +335,7 @@ export class Stage {
     const [ox, oz] = [s.cloud[0]![0], s.cloud[0]![2]];
     gl.disable(gl.BLEND);
     gl.uniform1i(this.at.uT!, 0);
-    gl.bindTexture(gl.TEXTURE_2D, null);
+    gl.bindTexture(gl.TEXTURE_2D, this.blank);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadow.frame);
     gl.viewport(0, 0, 256, 256);
     gl.clearColor(0, 0, 0, 0);
