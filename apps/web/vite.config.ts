@@ -171,10 +171,9 @@ export const SUPABASE_AUTH_UNUSED_STUBS: Record<string, string> = {
  * ou verifyOtp avec le code du même mail)
  * ou OAuth (signInWithOAuth) : mot de passe, inscription, MFA, passkeys, SSO,
  * Web3, serveur OAuth, liaison d'identités, vérification locale des JWT…
- * Une classe n'est pas élaguée par Rollup : au build, le corps de chacune est
- * remplacé par une erreur explicite (~6 KiB gzip de moins), et les fonctions
- * d'aide qu'elles seules utilisaient disparaissent avec. Le nom reste : les
- * `this._verify.bind(this)` du constructeur fonctionnent toujours.
+ * Une classe n'est pas élaguée par Rollup : au build, elles sont retirées avec les
+ * champs du constructeur qui les exposaient (GOTRUE_UNUSED_FIELDS), et les fonctions
+ * d'aide qu'elles seules utilisaient disparaissent avec (~7 KiB gzip de moins).
  * Pour en réactiver une : la retirer de cette liste.
  * tests/unit/supabase-auth-stubs.test.ts vérifie que Kinetic ne les appelle pas.
  */
@@ -229,6 +228,105 @@ export const GOTRUE_UNUSED_METHODS = [
   '_deletePasskey',
 ] as const;
 
+/** `supabase.auth.mfa`, `.oauth` et `.passkey` : faits des seules méthodes ci-dessus. */
+export const GOTRUE_UNUSED_FIELDS = ['mfa', 'oauth', 'passkey'] as const;
+
+/**
+ * Méthodes de PostgREST (`supabase.from(…)`, `.rpc(…)`) jamais appelées par Kinetic, qui
+ * ne se sert que de select, upsert, delete, eq, gte, order, range, maybeSingle et rpc.
+ * Même principe et même test que GOTRUE_UNUSED_METHODS.
+ */
+export const POSTGREST_UNUSED_METHODS = [
+  'throwOnError',
+  'stripNulls',
+  'setHeader',
+  'retry',
+  'returns',
+  'overrideTypes',
+  'limit',
+  'abortSignal',
+  'single',
+  'csv',
+  'geojson',
+  'explain',
+  'rollback',
+  'maxAffected',
+  'neq',
+  'gt',
+  'lt',
+  'lte',
+  'like',
+  'likeAllOf',
+  'likeAnyOf',
+  'ilike',
+  'ilikeAllOf',
+  'ilikeAnyOf',
+  'regexMatch',
+  'regexIMatch',
+  'is',
+  'isDistinct',
+  'in',
+  'notIn',
+  'contains',
+  'containedBy',
+  'rangeGt',
+  'rangeGte',
+  'rangeLt',
+  'rangeLte',
+  'rangeAdjacent',
+  'overlaps',
+  'textSearch',
+  'match',
+  'not',
+  'or',
+  'filter',
+  'insert',
+  'update',
+  'schema',
+] as const;
+
+/** Ce que le build retire d'un fichier de `@supabase/*` (voir cutLibraryCode). */
+interface LibraryCut {
+  /** Fichier de la bibliothèque, à partir de `@supabase/`. */
+  file: string;
+  /** Méthodes de classe retirées. */
+  methods?: readonly string[];
+  /** Champs dont l'affectation `this.<champ> = …` est retirée. */
+  fields?: readonly string[];
+  /** Fonctions du module → nouveau corps. */
+  functions?: Readonly<Record<string, string>>;
+}
+
+/**
+ * Copie d'objet ajoutée par le compilateur de supabase-js pour d'anciens navigateurs (cinq
+ * fonctions par fichier) : `Object.assign` fait la même chose sur ces objets simples.
+ */
+const NATIVE_SPREAD = { _objectSpread2: '{ return Object.assign(...arguments); }' };
+
+export const SUPABASE_CUTS: readonly LibraryCut[] = [
+  {
+    file: 'auth-js/dist/module/GoTrueClient.js',
+    methods: GOTRUE_UNUSED_METHODS,
+    fields: GOTRUE_UNUSED_FIELDS,
+  },
+  {
+    file: 'postgrest-js/dist/index.mjs',
+    methods: POSTGREST_UNUSED_METHODS,
+    functions: NATIVE_SPREAD,
+  },
+  {
+    file: 'supabase-js/dist/index.mjs',
+    // Realtime (voir SUPABASE_UNUSED_STUBS) et autre schéma que `public` : jamais appelés.
+    methods: ['channel', 'getChannels', 'removeChannel', 'removeAllChannels', 'schema'],
+    functions: {
+      ...NATIVE_SPREAD,
+      // Traces OpenTelemetry (option `tracePropagation`, désactivée par défaut).
+      getDefaultPropagationTargets: '{ return null; }',
+      getTraceHeaders: '{ return null; }',
+    },
+  },
+];
+
 /** Nœud ESTree tel que le rend `parseAst` (positions `start` / `end` dans le source). */
 interface AstNode {
   type: string;
@@ -242,40 +340,46 @@ function isAstNode(value: unknown): value is AstNode {
 }
 
 /**
- * Remplace le corps des méthodes de classe nommées `names` par
- * `{ throw new Error(…) }`. `missing` liste celles qui n'ont pas été trouvées
- * (nouvelle version de la bibliothèque : le build échoue plutôt que d'élaguer
- * en aveugle).
+ * Applique `cut` au source d'une bibliothèque : méthodes et champs retirés, corps de
+ * fonctions remplacés. `missing` liste ce qui n'a pas été trouvé (nouvelle version de la
+ * bibliothèque : le build échoue plutôt que d'élaguer en aveugle).
  */
-export function stubClassMethods(
+export function cutLibraryCode(
   code: string,
   ast: unknown,
-  names: readonly string[],
-  label: string,
+  cut: Omit<LibraryCut, 'file'>,
 ): { code: string; missing: string[] } {
-  const wanted = new Set(names);
-  const bodies: { name: string; start: number; end: number }[] = [];
+  const edits: { start: number; end: number; text: string }[] = [];
+  const found = new Set<string>();
+  const nameOf = (node: unknown): string => {
+    const id = isAstNode(node) && node.type === 'Identifier' ? node['name'] : null;
+    return typeof id === 'string' ? id : '';
+  };
+  const edit = (name: string, node: AstNode, text: string): void => {
+    found.add(name);
+    edits.push({ start: node.start, end: node.end, text });
+  };
   const visit = (node: unknown): void => {
     if (Array.isArray(node)) {
       for (const child of node) visit(child);
       return;
     }
     if (!isAstNode(node)) return;
-    const key = node['key'];
-    const value = node['value'];
-    if (
-      node.type === 'MethodDefinition' &&
-      node['kind'] === 'method' &&
-      isAstNode(key) &&
-      key.type === 'Identifier' &&
-      typeof key['name'] === 'string' &&
-      wanted.has(key['name']) &&
-      isAstNode(value) &&
-      isAstNode(value['body'])
-    ) {
-      const body = value['body'];
-      bodies.push({ name: key['name'], start: body.start, end: body.end });
-      return;
+    if (node.type === 'MethodDefinition' && node['kind'] === 'method') {
+      const name = nameOf(node['key']);
+      if (cut.methods?.includes(name)) return edit(name, node, '');
+    }
+    if (node.type === 'ExpressionStatement') {
+      const left = (node['expression'] as AstNode)['left'];
+      if (isAstNode(left) && isAstNode(left['object'])) {
+        const name = left['object'].type === 'ThisExpression' ? nameOf(left['property']) : '';
+        if (cut.fields?.includes(name)) return edit(name, node, '');
+      }
+    }
+    if (node.type === 'FunctionDeclaration' && isAstNode(node['body'])) {
+      const name = nameOf(node['id']);
+      const body = cut.functions?.[name];
+      if (body) return edit(name, node['body'], body);
     }
     for (const [k, child] of Object.entries(node)) {
       if (k !== 'type' && typeof child === 'object') visit(child);
@@ -283,17 +387,20 @@ export function stubClassMethods(
   };
   visit(ast);
   let out = code;
-  for (const b of [...bodies].sort((x, y) => y.start - x.start)) {
-    const message = JSON.stringify(`${label}.${b.name} n'est pas inclus dans Kinetic`);
-    out = `${out.slice(0, b.start)}{ throw new Error(${message}); }${out.slice(b.end)}`;
+  for (const e of edits.sort((x, y) => y.start - x.start)) {
+    out = out.slice(0, e.start) + e.text + out.slice(e.end);
   }
-  const found = new Set(bodies.map((b) => b.name));
-  return { code: out, missing: names.filter((n) => !found.has(n)) };
+  const wanted = [
+    ...(cut.methods ?? []),
+    ...(cut.fields ?? []),
+    ...Object.keys(cut.functions ?? {}),
+  ];
+  return { code: out, missing: wanted.filter((n) => !found.has(n)) };
 }
 
-function stubUnusedSupabaseAuth(): Plugin {
+function cutUnusedSupabase(): Plugin {
   return {
-    name: 'stub-unused-supabase-auth',
+    name: 'cut-unused-supabase',
     apply: 'build',
     enforce: 'pre',
     resolveId(source, importer) {
@@ -301,14 +408,14 @@ function stubUnusedSupabaseAuth(): Plugin {
       return SUPABASE_AUTH_UNUSED_STUBS[source.replace(/\.js$/, '')] ?? null;
     },
     transform(code, id) {
-      if (!/[\\/]@supabase[\\/]auth-js[\\/]dist[\\/]module[\\/]GoTrueClient\.js$/.test(id)) {
-        return null;
-      }
-      const result = stubClassMethods(code, this.parse(code), GOTRUE_UNUSED_METHODS, 'auth');
+      const path = id.replace(/\\/g, '/');
+      const cut = SUPABASE_CUTS.find((c) => path.endsWith(`/@supabase/${c.file}`));
+      if (!cut) return null;
+      const result = cutLibraryCode(code, this.parse(code), cut);
       if (result.missing.length > 0) {
         this.error(
-          `GoTrueClient : méthodes introuvables (${result.missing.join(', ')}). ` +
-            'Mettre à jour GOTRUE_UNUSED_METHODS (vite.config.ts).',
+          `@supabase/${cut.file} : introuvable (${result.missing.join(', ')}). ` +
+            'Mettre à jour SUPABASE_CUTS (vite.config.ts).',
         );
       }
       return { code: result.code, map: null };
@@ -633,7 +740,7 @@ export default defineConfig({
   plugins: [
     compactPageHtml(),
     pageIncludesDev(),
-    stubUnusedSupabaseAuth(),
+    cutUnusedSupabase(),
     stubNativeOnlyCapacitorWeb(),
     alpineSkipFenceGlobal(),
     injectSwVersion(),
