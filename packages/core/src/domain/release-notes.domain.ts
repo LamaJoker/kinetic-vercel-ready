@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '10.8.0',
+    date: '2026-12-24',
+    items: [
+      'Les 244 exercices sont montrés en 3D : un mannequin fait le geste avec son matériel, les muscles travaillés en couleur.',
+      'Fais glisser le doigt pour tourner le mannequin, ou mets-le en pause pour regarder une position.',
+      "Il est dans chaque fiche d'exercice : pendant la recherche, avant d'ajouter, et en séance. Il marche aussi sans réseau.",
+    ],
+  },
+  {
     version: '10.7.3',
     date: '2026-12-24',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "Les 244 exercices ont leur fiche : placement, geste, erreurs à éviter. Tu peux la lire avant de choisir l'exercice.",
       "Remplacer un exercice propose d'abord le même geste, et garde tes séries déjà faites. La séance générée est mieux équilibrée.",
       "Beaucoup de corrections : records de la semaine, jours d'affilée, poids tapés avec un point, restauration d'une sauvegarde. L'app est plus fluide avec un long historique.",
-    ],
-  },
-  {
-    version: '10.6.0',
-    date: '2026-12-23',
-    items: [
-      'Exercices : 244 au catalogue, tous avec leur schéma. Cherche par nom, muscle ou matériel, même avec une faute, et ajoute en une touche.',
-      "Exercice absent ? Crée-le sans quitter ta séance : Kinetic propose le muscle et le matériel d'après le nom.",
-      'Nutrition : 578 aliments, les tiens compris dans la recherche, les produits de marque à la demande, et la saisie « Pour ce que je mange ».',
     ],
   },
 ];

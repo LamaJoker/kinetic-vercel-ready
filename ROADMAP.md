@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-17** (v10.7.3).
+> livrées et dépassées). Dernière vérification : **2026-12-17** (v10.8.0).
 
 ## Livré de v9.28 à v9.37
 
@@ -264,6 +264,7 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
 - ✅ v10.7.1 — Site : app entière disponible hors ligne dès la première visite, mise à jour tout ou rien ; régularité comptée depuis la première séance.
 - ✅ v10.7.2 — Import Strong et Hevy fidèle (durées, exports français, dates en lettres) ; petits écrans et grand texte ; textes relus.
 - ✅ v10.7.3 — App allégée sans changement visible : site −200 Ko (206 Ko de marge), Android de 12 à 4 Mo ; copie hors ligne réparée après une coupure (Safari).
+- ✅ v10.8.0 — Exercices en 3D : un mannequin animé fait le geste des 244 exercices, matériel compris, muscles travaillés en couleur ; pause, rotation au doigt, dans la recherche et en séance, hors réseau compris. Corps et mouvements faits pour Kinetic, sans bibliothèque ([`docs/mannequin-3d.md`](docs/mannequin-3d.md)). Appareil sans 3D : le schéma prend sa place.
 
 ## À venir
 
