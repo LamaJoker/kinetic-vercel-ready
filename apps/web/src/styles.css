@@ -402,8 +402,10 @@ h5,
   margin-top: 0.125rem;
 }
 /* Pages racines (onglets) : pas de retour, la date passe au-dessus du titre
-   (:not(h1) : même poids que la règle « à droite » ci-dessus, sinon elle l'emporte) */
-.k-nav:not(:has(.k-back)) > span:not(h1) {
+   (:not(h1) : même poids que la règle « à droite » ci-dessus, sinon elle l'emporte).
+   Jamais `.k-nav:not(:has(.k-back)) > :has(h1)` : sans classe ni balise à droite, Chrome
+   recalculait le style de TOUTE la page au moindre texte modifié (style-has.test.ts). */
+.k-nav > span:not(h1):not(.k-back ~ *) {
   margin-left: 0;
   font-size: 0.8125rem;
   font-weight: 600;
@@ -411,8 +413,8 @@ h5,
   letter-spacing: 0.02em;
   color: var(--tx2);
 }
-.k-nav:not(:has(.k-back)) > h1,
-.k-nav:not(:has(.k-back)) > :has(h1) {
+.k-nav > h1:not(.k-back ~ *),
+.k-nav > :has(h1):not(.k-back ~ *) {
   margin-top: 0.125rem;
 }
 /* Bouton retour : pastille ronde, 44 px de zone tactile */
