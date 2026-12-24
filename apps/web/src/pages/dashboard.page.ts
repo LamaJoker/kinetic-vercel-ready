@@ -22,6 +22,7 @@ import {
   type TrainingSnapshot,
 } from '../lib/training/next-session';
 import { navigate } from '../router';
+import { spokenDay } from '../lib/new-day';
 import { loadActiveSession } from '../lib/training/active-session';
 import { hapticLight } from '../lib/haptics';
 import { ric } from '../lib/performance';
@@ -241,6 +242,11 @@ export function dashboard() {
       return `--p: ${ringPercent(x?.progressPercent ?? 0, 100)}`;
     },
 
+    /** « mardi 15 décembre : entraîné », lu par les lecteurs d'écran. */
+    weekDayLabel(day: { iso: string; trained: boolean }): string {
+      return spokenDay(new Date(`${day.iso}T12:00`)) + (day.trained ? ' : entraîné' : '');
+    },
+
     weekDayClass(day: { trained: boolean; isToday: boolean; isFuture: boolean }): string {
       if (day.trained) return 'bg-kinetic-neon text-kinetic-on-accent font-bold';
       if (day.isToday) return 'ring-2 ring-inset ring-kinetic-neon text-white font-bold';
@@ -310,7 +316,7 @@ export function dashboard() {
         return `Volume "${PATTERN_LABELS[b.underWorked]}" très bas sur 4 semaines — pense à équilibrer.`;
       }
       if (b.overWorked) {
-        return `Volume "${PATTERN_LABELS[b.overWorked]}" dominant — varie les patterns pour éviter les déséquilibres.`;
+        return `Beaucoup de « ${PATTERN_LABELS[b.overWorked]} » : varie les mouvements pour rester équilibré.`;
       }
       return null;
     },

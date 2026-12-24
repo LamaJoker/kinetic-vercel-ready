@@ -61,7 +61,7 @@ describe('XP Engine', () => {
         [200, 'Apprenti'],
         [500, 'Confirmé'],
         [1000, 'Expert'],
-        [2000, 'Elite'],
+        [2000, 'Élite'],
         [3500, 'Champion'],
         [5500, 'Maître'],
         [8000, 'Légende'],

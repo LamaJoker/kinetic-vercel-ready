@@ -422,7 +422,7 @@ export function bilan() {
       const line = coords.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`);
       const area = `${line.join(' ')} L${coords.at(-1)![0].toFixed(1)} ${bottom} L${coords[0]![0].toFixed(1)} ${bottom} Z`;
       const [lx, ly] = coords.at(-1)!;
-      return `<svg width="100%" viewBox="0 0 ${W} ${H}" role="img" aria-label="Courbe de 1RM estimée, ${shortDay(pts[0]!.day)} à ${shortDay(pts.at(-1)!.day)}">
+      return `<svg width="100%" viewBox="0 0 ${W} ${H}" role="img" aria-label="Courbe de 1RM estimée, du ${shortDay(pts[0]!.day)} au ${shortDay(pts.at(-1)!.day)}">
         <defs><linearGradient id="rc-area" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" class="text-kinetic-neon/100" stop-color="currentColor" stop-opacity="0.32"/>
           <stop offset="1" class="text-kinetic-neon/100" stop-color="currentColor" stop-opacity="0"/>

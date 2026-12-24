@@ -186,6 +186,11 @@ export function friendsPage(deps: FriendsPageDeps = defaultDeps) {
 
     emojis: [...SOCIAL_AVATAR_EMOJIS] as string[],
     colors: [...SOCIAL_AVATAR_COLORS] as string[],
+    /** Nom de la couleur, lu par les lecteurs d'écran (même ordre que la palette). */
+    colorLabel(c: string): string {
+      const names = 'indigo,violet,rose,rouge,orange,jaune,vert,turquoise,bleu,gris'.split(',');
+      return names[this.colors.indexOf(c)] ?? 'autre couleur';
+    },
     visibilityOptions: VISIBILITY_OPTIONS,
     neverShared: NEVER_SHARED,
     t: FRIENDS_TEXTS,

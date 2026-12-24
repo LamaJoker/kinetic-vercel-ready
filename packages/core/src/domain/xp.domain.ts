@@ -23,7 +23,7 @@ export const LEVELS: readonly Level[] = [
   { level: 2, title: 'Apprenti', threshold: 200 },
   { level: 3, title: 'Confirmé', threshold: 500 },
   { level: 4, title: 'Expert', threshold: 1_000 },
-  { level: 5, title: 'Elite', threshold: 2_000 },
+  { level: 5, title: 'Élite', threshold: 2_000 },
   { level: 6, title: 'Champion', threshold: 3_500 },
   { level: 7, title: 'Maître', threshold: 5_500 },
   { level: 8, title: 'Légende', threshold: 8_000 },

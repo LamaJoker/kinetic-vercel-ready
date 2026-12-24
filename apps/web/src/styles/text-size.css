@@ -150,3 +150,9 @@ html[data-text-size='xl'] .k-btn-primary {
   font-size: min(1rem, 18px);
   text-align: center;
 }
+/* Noms sur trois lignes au plus : un mot trop long se coupe avec un tiret, jamais caché. */
+.line-clamp-3 {
+  overflow-wrap: break-word;
+  -webkit-hyphens: auto;
+  hyphens: auto;
+}

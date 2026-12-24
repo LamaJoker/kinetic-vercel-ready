@@ -104,7 +104,7 @@
             :class="colorInput === c ? 'ring-2 ring-offset-2 ring-offset-kinetic-surface ring-white' : ''"
             :style="colorStyle(c)"
             :aria-checked="colorInput === c ? 'true' : 'false'"
-            :aria-label="'Couleur ' + c"
+            :aria-label="colorLabel(c)"
             @click="pickColor(c)"
           ></button>
         </template>

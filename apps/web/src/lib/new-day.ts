@@ -14,3 +14,8 @@ export function onNewDay(onChange: (from: string, to: string) => void): () => vo
   window.addEventListener(STORAGE_KEYS.EVENT_NEW_DAY, run);
   return () => window.removeEventListener(STORAGE_KEYS.EVENT_NEW_DAY, run);
 }
+
+/** « mardi 15 décembre » : date dite en entier par les lecteurs d'écran. */
+export function spokenDay(day: Date): string {
+  return day.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+}

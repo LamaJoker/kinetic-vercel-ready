@@ -278,7 +278,7 @@ export function mealTimingPlan(plan: NutritionPlan, training: boolean): MealTimi
       proteinG: Math.round(m.proteinG * 0.3),
       carbsG: Math.round(m.carbsG * 0.25),
       fatG: Math.round(m.fatG * 0.15),
-      notes: 'Fenêtre anabolique : whey + glucides rapides.',
+      notes: 'Protéines et glucides : un repas normal suffit, l’heure exacte compte peu.',
     },
     {
       mealName: 'Dîner',

@@ -125,7 +125,7 @@ const TIER_LABELS_FR: Record<StrengthTier, string> = {
   novice: 'Novice',
   intermediate: 'Intermédiaire',
   advanced: 'Avancé',
-  elite: 'Elite',
+  elite: 'Élite',
 };
 
 interface SbdRecords {

@@ -55,6 +55,7 @@ import {
 import { getDeps } from '../deps';
 import { hapticLight, hapticSuccess } from '../lib/haptics';
 import type { ScrubData } from '../lib/chart-scrub';
+import { spokenDay } from '../lib/new-day';
 import { notify } from '../lib/notify';
 import { loadLazyComponent } from '../lib/lazy-component';
 
@@ -449,13 +450,13 @@ export function waterTracker() {
     get history(): Array<WaterDay & { initial: string; style: string; cls: string; aria: string }> {
       return waterHistory(this.log, new Date(), this.goal, 7).map((d) => {
         const [y, m, day] = d.date.split('-').map(Number);
-        const wd = new Date(y!, m! - 1, day!).getDay();
+        const at = new Date(y!, m! - 1, day!);
         return {
           ...d,
-          initial: WEEKDAY_INITIALS[wd]!,
+          initial: WEEKDAY_INITIALS[at.getDay()]!,
           style: `height: ${Math.max(6, d.percent)}%`,
           cls: d.reached ? 'bg-kinetic-purple' : d.ml > 0 ? 'bg-kinetic-purple/45' : 'bg-white/10',
-          aria: `${d.date} : ${formatWater(d.ml)}${d.reached ? ', objectif atteint' : ''}`,
+          aria: `${spokenDay(at)} : ${formatWater(d.ml)}${d.reached ? ', objectif atteint' : ''}`,
         };
       });
     },

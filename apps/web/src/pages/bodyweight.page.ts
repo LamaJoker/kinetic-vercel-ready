@@ -763,7 +763,7 @@ export function bodyweight() {
       const startLabel = this.formatDate(pts[0]!.date);
       const endLabel = this.formatDate(pts.at(-1)!.date);
 
-      const svg = `<svg width="100%" viewBox="0 0 ${W} ${H}" role="img" aria-label="Courbe de poids, de ${startLabel} à ${endLabel}">
+      const svg = `<svg width="100%" viewBox="0 0 ${W} ${H}" role="img" aria-label="Courbe de poids, du ${startLabel} au ${endLabel}">
         <defs>
           <linearGradient id="bw-area" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" class="text-kinetic-neon/100" stop-color="currentColor" stop-opacity="${areaTop}"/>

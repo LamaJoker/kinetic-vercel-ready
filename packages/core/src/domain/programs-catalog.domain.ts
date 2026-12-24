@@ -91,7 +91,7 @@ const FIVE_THREE_ONE: ProgramCatalogEntry = {
   level: 'intermediate',
   trainingMaxFactor: 0.9,
   description:
-    "4 jours/semaine, basé sur un 'training max' (TM = 0.9 × 1RM vrai). Dernier set en AMRAP — pousse pour battre les reps. BBB ajoute 5x10 léger en hypertrophie après.",
+    '4 jours/semaine, charges calées sur 90 % de ton vrai 1RM (« training max »). Dernière série en AMRAP : fais-en le plus possible. BBB ajoute ensuite 5 × 10 léger, pour le volume.',
   citation: 'Jim Wendler — 5/3/1 for Powerlifting (2009)',
   weeks: [
     {
@@ -215,7 +215,7 @@ const STARTING_STRENGTH: ProgramCatalogEntry = {
   level: 'beginner',
   trainingMaxFactor: 1.0,
   description:
-    '3 jours/sem, full body, progression linéaire. Idéal débutant : +2.5 kg upper / +5 kg lower à chaque séance tant que possible. Dans Kinetic, les charges suggérées sont fixées à 80 % du 1RM courant (zone 5 reps).',
+    '3 jours/semaine, corps entier, charges en hausse à chaque séance tant que c’est possible : +2.5 kg pour le haut du corps, +5 kg pour le bas. Idéal pour débuter. Dans Kinetic, les charges suggérées sont à 80 % du 1RM (environ 5 répétitions).',
   citation: 'Mark Rippetoe — Starting Strength (3rd ed, 2011)',
   weeks: /* @__PURE__ */ makeStartingStrengthWeeks(),
 };
@@ -274,7 +274,7 @@ const GZCLP: ProgramCatalogEntry = {
   level: 'intermediate',
   trainingMaxFactor: 0.85,
   description:
-    'Hybride force/hypertrophie. T1 (gros lifts, 5×3 lourd), T2 (3×10 modéré), T3 (3×15 léger). Progression : +5 kg lower / +2.5 kg upper si tous les sets passent ; descente progressive sinon.',
+    'Force et volume. T1 : mouvement principal, 5 × 3 lourd ; T2 : 3 × 10 modéré ; T3 : 3 × 15 léger. Toutes les séries réussies : +5 kg pour le bas du corps, +2.5 kg pour le haut ; sinon, moins de répétitions par série.',
   citation: 'Cody Lefever — GZCLP (/r/weightroom, 2013)',
   weeks: /* @__PURE__ */ makeGzclpWeeks(),
 };
@@ -325,7 +325,7 @@ const MADCOW: ProgramCatalogEntry = {
   level: 'intermediate',
   trainingMaxFactor: 0.86,
   description:
-    'Variante intermédiaire de la méthode Bill Starr : 3 séances/sem, ramp-up à 5×5 lourd lundi, light mercredi, médium vendredi avec PR optionnel. Progression : +2.5 kg/sem. Charges calées sur ton 5RM estimé (86 % du 1RM).',
+    'Niveau intermédiaire, d’après la méthode de Bill Starr : 3 séances/semaine, lourde le lundi (5 × 5 en montant), légère le mercredi, moyenne le vendredi avec un record à tenter. Progression : +2.5 kg par semaine. Charges calées sur ton 5RM estimé (86 % du 1RM).',
   citation: 'Bill Starr — Strongest Shall Survive (1976) / Glenn Pendlay (madcow.com)',
   weeks: /* @__PURE__ */ makeMadcowWeeks(),
 };
@@ -395,7 +395,7 @@ const NSUNS: ProgramCatalogEntry = {
   level: 'intermediate',
   trainingMaxFactor: 0.9,
   description:
-    'Adaptation Reddit du 5/3/1 avec plus de volume : 9 sets sur le main lift. Top set AMRAP. Progression : +2.5 kg upper / +5 kg lower par semaine si AMRAP ≥ reps cible.',
+    'Version du 5/3/1 avec plus de volume : 9 séries sur le mouvement principal, la plus lourde en AMRAP. Objectif de répétitions atteint : +2.5 kg par semaine pour le haut du corps, +5 kg pour le bas.',
   citation: 'reddit.com/r/nSuns — adapté de Wendler 5/3/1',
   weeks: /* @__PURE__ */ makeNsunsWeeks(),
 };
