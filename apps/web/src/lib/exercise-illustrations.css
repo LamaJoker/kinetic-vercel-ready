@@ -63,7 +63,8 @@
   max-width: 17rem;
 }
 /* Dans la liste de choix : le schéma ET la première étape visibles d'un coup. */
-[data-exercise-results] .k-ill-frame {
+[data-exercise-results] .k-ill {
+  margin: 0 auto;
   max-width: 12rem;
 }
 .k-ill-frame .k-ill {

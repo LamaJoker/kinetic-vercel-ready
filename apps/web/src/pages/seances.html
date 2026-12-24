@@ -38,7 +38,7 @@
         <p class="mb-1.5 pl-1 text-xs font-semibold uppercase tracking-wider text-gray-500">
           Repos
         </p>
-        <div class="flex items-center gap-1.5">
+        <div class="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             @click="addRestSec(-15)"
@@ -58,7 +58,7 @@
           <button
             type="button"
             @click="skipRest()"
-            class="k-press h-12 min-w-0 flex-1 rounded-full bg-white/10 px-3 text-base font-bold text-white"
+            class="k-press h-12 flex-1 rounded-full bg-white/10 text-base font-bold text-white"
           >
             Passer
           </button>
@@ -97,45 +97,53 @@
 
   <!-- ── Séance en cours ─────────────────────────────────────────────────── -->
   <section x-show="currentSession" class="mb-8 k-enter">
-    <div class="mb-2.5 flex items-center gap-2">
-      <h2 id="seances-current" tabindex="-1" class="k-section mr-auto scroll-mt-20 outline-none">
+    <!-- Place comptée (petit écran, grand texte) : les deux boutons passent sous le titre. -->
+    <div class="mb-2.5 flex flex-wrap items-center justify-end gap-2">
+      <h2
+        id="seances-current"
+        tabindex="-1"
+        class="k-section w-20 flex-auto scroll-mt-20 outline-none"
+      >
         Séance en cours
       </h2>
-      <button
-        type="button"
-        @click="askAbandon()"
-        class="k-pill h-9 bg-kinetic-raised text-sm text-kinetic-electric"
-        aria-label="Annuler la séance"
-      >
-        Annuler
-      </button>
-      <button
-        type="button"
-        @click="enterGymMode()"
-        class="k-pill h-9 bg-kinetic-raised text-sm"
-        aria-label="Mode salle : écran grand format"
-      >
-        <svg
-          class="h-4 w-4"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
+      <div class="flex gap-2">
+        <button
+          type="button"
+          @click="askAbandon()"
+          class="k-pill h-9 bg-kinetic-raised text-sm text-kinetic-electric"
+          aria-label="Annuler la séance"
         >
-          <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
-        </svg>
-        Mode salle
-      </button>
+          Annuler
+        </button>
+        <button
+          type="button"
+          @click="enterGymMode()"
+          class="k-pill h-9 bg-kinetic-raised text-sm"
+          aria-label="Mode salle : écran grand format"
+        >
+          <svg
+            class="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+          </svg>
+          Mode salle
+        </button>
+      </div>
     </div>
 
     <div x-show="currentSession" class="space-y-3">
       <!-- Tableau de bord : chrono, totaux, repos, fin de séance -->
       <div class="k-hero">
-        <div class="flex items-start gap-3">
-          <div class="min-w-0 flex-1">
+        <!-- Le chrono n'est jamais recouvert : « Sauver » passe dessous s'il manque de place. -->
+        <div class="flex flex-wrap items-start justify-end gap-3">
+          <div class="flex-1">
             <p class="flex items-center gap-2 text-sm font-semibold text-white">
               <span class="relative flex h-2.5 w-2.5 flex-shrink-0" aria-hidden="true">
                 <span
@@ -143,7 +151,10 @@
                 ></span>
                 <span class="relative h-2.5 w-2.5 rounded-full bg-kinetic-electric"></span>
               </span>
-              <span class="truncate" x-text="currentSession ? currentSession.name : ''"></span>
+              <span
+                class="w-0 flex-1 truncate"
+                x-text="currentSession ? currentSession.name : ''"
+              ></span>
             </p>
             <p class="k-stat mt-2 text-[3.5rem]" x-text="$num.loc(elapsedLabel())"></p>
             <p class="mt-2 text-xs text-gray-400 tabular-nums">
@@ -219,9 +230,9 @@
           class="mt-5 -mx-5 -mb-5 border-t border-white/10 bg-black/[0.06] px-5 py-2.5"
           @click.outside="showRestPresets = false"
         >
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center justify-end gap-2">
             <svg
-              class="h-5 w-5 flex-shrink-0 text-gray-400"
+              class="h-5 w-5 flex-shrink-0 text-gray-400 max-[340px]:hidden"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -233,12 +244,12 @@
               <circle cx="12" cy="13" r="8" />
               <path d="M12 9v4l2.5 2.5M9 2h6" />
             </svg>
-            <span class="text-base text-white">Repos</span>
+            <span class="mr-auto text-base text-white">Repos</span>
             <button
               type="button"
               @click="showRestPresets = !showRestPresets"
               :aria-expanded="showRestPresets ? 'true' : 'false'"
-              class="ml-auto inline-flex h-11 items-center gap-1 rounded-full px-3 text-base tabular-nums text-gray-400 transition active:opacity-60"
+              class="inline-flex h-11 items-center gap-1 whitespace-nowrap rounded-full px-1.5 text-base tabular-nums text-gray-400 transition active:opacity-60"
             >
               <span class="sr-only">Durée du repos :</span>
               <span x-text="restPresetSec + ' s'"></span>

@@ -2,7 +2,7 @@
    Le texte courant grandit pleinement ; les grands chiffres et les grands
    titres grandissent moins (comme Dynamic Type sur iOS), pour tenir sur une
    ligne et garder la mise en page : jamais plus grands qu'en taille normale.
-   Sans effet en taille normale. */
+   Sans effet en taille normale. `$='l'` vise « l » et « xl » d'un coup. */
 html[data-text-size='l'] {
   --k-display-damp: 0.93;
 }
@@ -10,90 +10,69 @@ html[data-text-size='xl'] {
   --k-display-damp: 0.84;
 }
 
-html[data-text-size='l'] .text-\[1\.5rem\],
-html[data-text-size='xl'] .text-\[1\.5rem\] {
+html[data-text-size$='l'] .text-\[1\.5rem\] {
   font-size: min(calc(1.5rem * var(--k-display-damp)), 24px);
 }
-html[data-text-size='l'] .text-\[1\.625rem\],
-html[data-text-size='xl'] .text-\[1\.625rem\] {
+html[data-text-size$='l'] .text-\[1\.625rem\] {
   font-size: min(calc(1.625rem * var(--k-display-damp)), 26px);
 }
-html[data-text-size='l'] .text-\[1\.75rem\],
-html[data-text-size='xl'] .text-\[1\.75rem\] {
+html[data-text-size$='l'] .text-\[1\.75rem\] {
   font-size: min(calc(1.75rem * var(--k-display-damp)), 28px);
 }
-html[data-text-size='l'] .text-\[2rem\],
-html[data-text-size='xl'] .text-\[2rem\] {
+html[data-text-size$='l'] .text-\[2rem\] {
   font-size: min(calc(2rem * var(--k-display-damp)), 32px);
 }
-html[data-text-size='l'] .text-\[2\.125rem\],
-html[data-text-size='xl'] .text-\[2\.125rem\] {
+html[data-text-size$='l'] .text-\[2\.125rem\] {
   font-size: min(calc(2.125rem * var(--k-display-damp)), 34px);
 }
-html[data-text-size='l'] .text-\[2\.25rem\],
-html[data-text-size='xl'] .text-\[2\.25rem\] {
+html[data-text-size$='l'] .text-\[2\.25rem\] {
   font-size: min(calc(2.25rem * var(--k-display-damp)), 36px);
 }
-html[data-text-size='l'] .text-\[2\.375rem\],
-html[data-text-size='xl'] .text-\[2\.375rem\] {
+html[data-text-size$='l'] .text-\[2\.375rem\] {
   font-size: min(calc(2.375rem * var(--k-display-damp)), 38px);
 }
-html[data-text-size='l'] .text-\[2\.5rem\],
-html[data-text-size='xl'] .text-\[2\.5rem\] {
+html[data-text-size$='l'] .text-\[2\.5rem\] {
   font-size: min(calc(2.5rem * var(--k-display-damp)), 40px);
 }
-html[data-text-size='l'] .text-\[2\.75rem\],
-html[data-text-size='xl'] .text-\[2\.75rem\] {
+html[data-text-size$='l'] .text-\[2\.75rem\] {
   font-size: min(calc(2.75rem * var(--k-display-damp)), 44px);
 }
-html[data-text-size='l'] .text-\[3rem\],
-html[data-text-size='xl'] .text-\[3rem\] {
+html[data-text-size$='l'] .text-\[3rem\] {
   font-size: min(calc(3rem * var(--k-display-damp)), 48px);
 }
-html[data-text-size='l'] .text-\[3\.25rem\],
-html[data-text-size='xl'] .text-\[3\.25rem\] {
+html[data-text-size$='l'] .text-\[3\.25rem\] {
   font-size: min(calc(3.25rem * var(--k-display-damp)), 52px);
 }
-html[data-text-size='l'] .text-\[3\.5rem\],
-html[data-text-size='xl'] .text-\[3\.5rem\] {
+html[data-text-size$='l'] .text-\[3\.5rem\] {
   font-size: min(calc(3.5rem * var(--k-display-damp)), 56px);
 }
-html[data-text-size='l'] .text-\[3\.75rem\],
-html[data-text-size='xl'] .text-\[3\.75rem\] {
+html[data-text-size$='l'] .text-\[3\.75rem\] {
   font-size: min(calc(3.75rem * var(--k-display-damp)), 60px);
 }
-html[data-text-size='l'] .text-2xl,
-html[data-text-size='xl'] .text-2xl {
+html[data-text-size$='l'] .text-2xl {
   font-size: min(calc(1.5rem * var(--k-display-damp)), 24px);
 }
-html[data-text-size='l'] .text-3xl,
-html[data-text-size='xl'] .text-3xl {
+html[data-text-size$='l'] .text-3xl {
   font-size: min(calc(1.875rem * var(--k-display-damp)), 30px);
 }
-html[data-text-size='l'] .text-4xl,
-html[data-text-size='xl'] .text-4xl {
+html[data-text-size$='l'] .text-4xl {
   font-size: min(calc(2.25rem * var(--k-display-damp)), 36px);
 }
-html[data-text-size='l'] .text-5xl,
-html[data-text-size='xl'] .text-5xl {
+html[data-text-size$='l'] .text-5xl {
   font-size: min(calc(3rem * var(--k-display-damp)), 48px);
 }
-html[data-text-size='l'] .text-6xl,
-html[data-text-size='xl'] .text-6xl {
+html[data-text-size$='l'] .text-6xl {
   font-size: min(calc(3.75rem * var(--k-display-damp)), 60px);
 }
-html[data-text-size='l'] .text-7xl,
-html[data-text-size='xl'] .text-7xl {
+html[data-text-size$='l'] .text-7xl {
   font-size: min(calc(4.5rem * var(--k-display-damp)), 72px);
 }
 /* Grand chiffre sans taille explicite (34 px par défaut, styles.css). */
-html[data-text-size='l'] .k-stat:not([class*='text-['], [class*='xl']),
-html[data-text-size='xl'] .k-stat:not([class*='text-['], [class*='xl']) {
+html[data-text-size$='l'] .k-stat:not([class*='text-['], [class*='xl'], .text-base, .text-lg) {
   font-size: min(calc(2.125rem * var(--k-display-damp)), 34px);
 }
 /* Titres et lignes de liste coupés (« … ») : en grand, jusqu'à deux lignes. */
-html[data-text-size='l'] :is(h1, h2, h3, p).truncate,
-html[data-text-size='xl'] :is(h1, h2, h3, p).truncate {
+html[data-text-size$='l'] :is(h1, h2, h3, p).truncate {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -101,14 +80,14 @@ html[data-text-size='xl'] :is(h1, h2, h3, p).truncate {
   overflow-wrap: anywhere;
 }
 /* Anneaux de synthèse : pas plus grands qu'en taille normale (un tiers de l'écran),
-   la place libérée revient aux chiffres à côté. */
-html[data-text-size='l'] .k-ring-box,
-html[data-text-size='xl'] .k-ring-box {
+   la place libérée revient aux chiffres à côté. L'anneau géant d'un minuteur
+   (.k-stage-accent) garde sa taille : son compte à rebours est dedans. */
+html[data-text-size$='l'] .k-ring-box:not(.k-stage-accent) {
   max-width: 34vw;
   max-height: 34vw;
 }
 /* Rangées de 3-4 grands chiffres : colonnes plus étroites (marges en rem). */
-html[data-text-size='xl'] :is(.grid-cols-3, .grid-cols-4) .k-stat {
+html[data-text-size='xl'] :is(.grid-cols-3, .grid-cols-4) .k-stat:not(.text-base, .text-lg) {
   font-size: min(1.4rem, 28px);
 }
 /* Commandes segmentées : en très grand, un libellé long passe sur deux lignes
@@ -142,8 +121,7 @@ html[data-text-size='xl'] .k-tile-mini .k-tile-label {
 
 /* Bouton principal : libellé sur une ligne (« Commencer la séance » passait sur
    deux lignes en Très grand) ; s'il passe quand même à la ligne, le bouton grandit. */
-html[data-text-size='l'] .k-btn-primary,
-html[data-text-size='xl'] .k-btn-primary {
+html[data-text-size$='l'] .k-btn-primary {
   height: auto;
   min-height: 3.125rem;
   padding: 0.375rem 0.875rem;

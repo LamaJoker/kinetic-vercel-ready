@@ -115,14 +115,14 @@
           <h3 class="text-sm font-semibold text-gray-400 mb-2 px-1">À relever</h3>
           <div class="k-list">
             <template x-for="d in suggestions" :key="d.id">
-              <div class="k-row">
+              <div class="k-row flex-wrap justify-end">
                 <span
                   class="text-2xl w-12 text-center flex-shrink-0"
                   aria-hidden="true"
                   x-text="suggestionEmoji(d)"
                 ></span>
                 <span
-                  class="min-w-0 flex-1 text-[0.9375rem] leading-snug font-medium text-white"
+                  class="flex-1 text-[0.9375rem] leading-snug font-medium text-white"
                   x-text="suggestionTitle(d)"
                 ></span>
                 <button type="button" class="k-pill-accent" @click="accept(d)">Relever</button>

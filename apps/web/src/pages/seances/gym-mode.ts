@@ -45,6 +45,7 @@ export interface GymModeSlice {
   gymProgress(this: SeancesPage): string;
   gymLastLabel(this: SeancesPage): string;
   gymDurationLabel(this: SeancesPage): string;
+  gymFit(value: string | number): string;
   gymStopwatchRunning(this: SeancesPage): boolean;
   gymToggleStopwatch(this: SeancesPage): void;
   gymValidate(this: SeancesPage): void;
@@ -178,6 +179,12 @@ export function gymModeSlice(): GymModeSlice {
       const id = this.gymExerciseId();
       if (id && this.stopwatchRunning(id)) return this.stopwatchLabel();
       return this.draft.duration || '0:00';
+    },
+
+    /** Place d'un nombre géant, en chiffres (« , » et « : » comptent pour un demi). */
+    gymFit(value): string {
+      const text = String(value);
+      return `--n:${Math.max(1, (text.length + text.replace(/\D/g, '').length) / 2)}`;
     },
 
     gymStopwatchRunning(): boolean {

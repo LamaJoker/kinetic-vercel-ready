@@ -8,13 +8,13 @@
   aria-label="Mode salle"
 >
   <div class="flex items-center gap-2">
-    <button type="button" @click="exitGymMode()" class="k-stage-btn min-h-[3rem] px-4 text-base">
+    <button type="button" @click="exitGymMode()" class="k-stage-btn min-h-[3rem] px-3 text-base">
       Quitter le mode salle
     </button>
     <button
       type="button"
       @click="askAbandon()"
-      class="k-stage-btn min-h-[3rem] px-4 text-base"
+      class="k-stage-btn min-h-[3rem] px-3 text-base"
       aria-label="Annuler la séance"
     >
       Annuler
@@ -105,7 +105,8 @@
     </div>
   </div>
 
-  <!-- Charge × reps : chiffres énormes, gros − / + -->
+  <!-- Charge × reps : chiffres énormes, gros − / + (80 px à toute taille de texte ;
+       un nombre long rétrécit au lieu de recouvrir le +). -->
   <div x-show="gymIs('reps')" class="flex flex-1 flex-col justify-center gap-3">
     <div>
       <p class="k-stage-muted text-center text-lg font-semibold">Charge (kg)</p>
@@ -114,19 +115,20 @@
           type="button"
           x-hold="bumpWeight(-1)"
           aria-label="Diminuer la charge"
-          class="k-stage-btn h-20 w-20 flex-shrink-0 text-4xl"
+          class="k-stage-btn h-[80px] w-[80px] flex-shrink-0 text-4xl"
         >
           −
         </button>
         <p
-          class="k-stage-digits font-display min-w-0 flex-1 text-center text-[clamp(4rem,19vw,6.5rem)]"
+          class="k-stage-digits font-display min-w-0 flex-1 text-center text-[min(6.5rem,19vw,(100vw-160px-3rem)/var(--n)/.63)]"
+          :style="gymFit(draft.weightKg)"
           x-text="$num.loc(draft.weightKg)"
         ></p>
         <button
           type="button"
           x-hold="bumpWeight(1)"
           aria-label="Augmenter la charge"
-          class="k-stage-btn h-20 w-20 flex-shrink-0 text-4xl"
+          class="k-stage-btn h-[80px] w-[80px] flex-shrink-0 text-4xl"
         >
           +
         </button>
@@ -139,19 +141,20 @@
           type="button"
           x-hold="bumpReps(-1)"
           aria-label="Diminuer les reps"
-          class="k-stage-btn h-20 w-20 flex-shrink-0 text-4xl"
+          class="k-stage-btn h-[80px] w-[80px] flex-shrink-0 text-4xl"
         >
           −
         </button>
         <p
-          class="k-stage-digits font-display min-w-0 flex-1 text-center text-[clamp(4rem,19vw,6.5rem)]"
+          class="k-stage-digits font-display min-w-0 flex-1 text-center text-[min(6.5rem,19vw,(100vw-160px-3rem)/var(--n)/.63)]"
+          :style="gymFit(draft.reps)"
           x-text="draft.reps"
         ></p>
         <button
           type="button"
           x-hold="bumpReps(1)"
           aria-label="Augmenter les reps"
-          class="k-stage-btn h-20 w-20 flex-shrink-0 text-4xl"
+          class="k-stage-btn h-[80px] w-[80px] flex-shrink-0 text-4xl"
         >
           +
         </button>
@@ -167,20 +170,21 @@
         type="button"
         x-hold="bumpDuration(-5)"
         aria-label="Retirer 5 secondes"
-        class="k-stage-btn h-20 w-20 flex-shrink-0 text-2xl"
+        class="k-stage-btn h-[80px] w-[80px] flex-shrink-0 text-2xl"
       >
         −5
       </button>
       <p
-        class="k-stage-digits font-display min-w-0 flex-1 text-center text-[clamp(4rem,18vw,6rem)]"
+        class="k-stage-digits font-display min-w-0 flex-1 text-center text-[min(6.5rem,19vw,(100vw-160px-3rem)/var(--n)/.63)]"
         :class="gymStopwatchRunning() ? 'text-kinetic-neon' : ''"
+        :style="gymFit(gymDurationLabel())"
         x-text="gymDurationLabel()"
       ></p>
       <button
         type="button"
         x-hold="bumpDuration(5)"
         aria-label="Ajouter 5 secondes"
-        class="k-stage-btn h-20 w-20 flex-shrink-0 text-2xl"
+        class="k-stage-btn h-[80px] w-[80px] flex-shrink-0 text-2xl"
       >
         +5
       </button>

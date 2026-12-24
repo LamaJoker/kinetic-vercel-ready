@@ -131,6 +131,15 @@ describe('mode salle', () => {
     expect(p.gymSetTitle()).toBe('Série 2');
   });
 
+  it('un nombre long rétrécit : la virgule et « : » comptent pour un demi-chiffre', () => {
+    const p = page(['bench']);
+    expect(p.gymFit(105)).toBe('--n:3');
+    expect(p.gymFit(102.5)).toBe('--n:4.5');
+    expect(p.gymFit('12:30')).toBe('--n:4.5');
+    // Jamais zéro : la taille est une division par ce nombre.
+    expect(p.gymFit('')).toBe('--n:1');
+  });
+
   it('échauffement : pas de repos, titre dédié', () => {
     const p = page(['bench']);
     p.toggleDraftWarmup();
