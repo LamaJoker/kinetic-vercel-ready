@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-17** (v10.7.1).
+> livrées et dépassées). Dernière vérification : **2026-12-17** (v10.7.2).
 
 ## Livré de v9.28 à v9.37
 
@@ -262,6 +262,7 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
 - ✅ v10.6.0 — Tout renseigner facilement : catalogue de 244 exercices (tous avec schéma) et 578 aliments, recherche qui tolère les fautes, création sur place, aliments de marque à la demande
 - ✅ v10.7.0 — Un repas en une phrase, le geste expliqué pour les 244 exercices, remplacement par un exercice du même geste (les séries faites restent sur l'exercice d'origine), séance générée équilibrée, import Strong et Hevy élargi, petits écrans et grand texte. Audit complet : restauration tout ou rien, connexion par lien protégée, séance commencée jamais effacée, records et jours d'affilée justes, poids tapés avec un point, débuts sur l'app, long historique plus fluide.
 - ✅ v10.7.1 — Site : app entière disponible hors ligne dès la première visite, mise à jour tout ou rien ; régularité comptée depuis la première séance.
+- ✅ v10.7.2 — Import Strong et Hevy fidèle (durées, exports français, dates en lettres) ; petits écrans et grand texte ; textes relus.
 
 ## À venir
 

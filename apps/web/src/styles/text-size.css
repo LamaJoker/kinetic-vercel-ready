@@ -156,3 +156,7 @@ html[data-text-size='xl'] .k-btn-primary {
   -webkit-hyphens: auto;
   hyphens: auto;
 }
+/* Accueil : « Bon après-midi » sur une ligne, à côté des deux boutons agrandis. */
+html[data-text-size='xl'] #app-outlet [x-data='dashboard'] h1 {
+  font-size: min(34px, calc(12vw - 18px));
+}

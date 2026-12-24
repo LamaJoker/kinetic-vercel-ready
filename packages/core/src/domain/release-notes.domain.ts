@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '10.7.2',
+    date: '2026-12-24',
+    items: [
+      'Import Strong et Hevy : la durée des séances est gardée, et les fichiers des téléphones en français sont bien lus.',
+      'Minuteurs : « Effort », « Repos » et « Tours » se lisent en entier sur les petits téléphones ; plus de textes coupés en grand texte.',
+      'Programmes : descriptions réécrites en français clair.',
+    ],
+  },
+  {
     version: '10.7.1',
     date: '2026-12-24',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "Un exercice se fait un bras ou une jambe après l'autre ? Touche « Un côté à la fois » pendant la séance ou dans ton modèle.",
       "Tu notes les reps par côté. Le volume compte les deux côtés, et l'historique, les records et le coach restent séparés de la version à deux bras.",
       'La première fois, à la poulie ou à la machine, la charge proposée est divisée par deux.',
-    ],
-  },
-  {
-    version: '10.4.0',
-    date: '2026-12-23',
-    items: [
-      "Bilan de l'année : à chaque page, un disque tombe avec ta statistique écrite dessus, puis se charge sur la barre.",
-      'À la fin, un athlète soulève la barre et chaque disque est rappelé avec son chiffre : séances, tonnage, records.',
-      'Pareil pour le bilan du mois : Bilan, puis « Voir en histoire ».',
     ],
   },
 ];
