@@ -89,6 +89,8 @@ export function onFriendsDomEvent(e?: Event): void {
   if (!e) onFriendsEvent({ kind: 'startup' });
   else if (e.type === STORAGE_KEYS.EVENT_SESSION_SAVED) {
     if (typeof id === 'string') onFriendsEvent({ kind: 'saved', id });
+    // Import en lot (aucune séance jointe) : les plus récentes.
+    else if (!detail) onFriendsEvent({ kind: 'all' });
   } else if (e.type === STORAGE_KEYS.EVENT_SESSION_DELETED) {
     if (typeof id === 'string') onFriendsEvent({ kind: 'deleted', id });
   } else onFriendsEvent({ kind: 'online' });

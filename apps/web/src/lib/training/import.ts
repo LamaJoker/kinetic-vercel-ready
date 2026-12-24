@@ -34,6 +34,7 @@ import {
   saveSessions,
 } from './storage';
 import { remapImportedExercises } from './import-match';
+import { underlyingStorage } from '../write-journal';
 
 /** « W » échauffement, « D » dégressive (colonne « Set Order » de Strong). */
 function strongSetKind(raw: string): Pick<SetEntry, 'kind'> {
@@ -454,13 +455,16 @@ export async function mergeIntoStorage(
     }
   }
 
-  // Notifier les stores réactifs (goals, xp) qu'un batch de sessions a atterri.
-  if (typeof window !== 'undefined' && newSessions.length > 0) {
-    for (const s of newSessions) {
-      window.dispatchEvent(
-        new CustomEvent(STORAGE_KEYS.EVENT_SESSION_SAVED, { detail: { session: s } }),
-      );
-    }
+  // Un seul événement pour tout l'import : un par séance faisait relire et recopier tout
+  // l'historique autant de fois (app figée). Sans séance jointe, chacun se relit.
+  // Restauration (écritures journalisées) : aucun. L'app redémarre, et un objectif encore en
+  // mémoire serait réécrit par-dessus celui de la sauvegarde.
+  if (
+    typeof window !== 'undefined' &&
+    newSessions.length > 0 &&
+    underlyingStorage(storage) === storage
+  ) {
+    window.dispatchEvent(new CustomEvent(STORAGE_KEYS.EVENT_SESSION_SAVED));
   }
 
   return {

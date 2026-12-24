@@ -273,3 +273,29 @@ describe('mergeIntoStorage', () => {
     expect(await storage.get('kinetic:training:session:new')).not.toBeNull();
   });
 });
+
+describe('mergeIntoStorage : pages prévenues une seule fois', () => {
+  it('import de 300 séances : un seul événement, sans séance jointe (chacun se relit)', async () => {
+    const events: unknown[] = [];
+    const win = new EventTarget();
+    win.addEventListener('kinetic:session-saved', (e) => events.push((e as CustomEvent).detail));
+    vi.stubGlobal('window', win);
+    try {
+      const sessions = Array.from({ length: 300 }, (_, i) => ({
+        id: `s${i}`,
+        name: 'Push',
+        startedAt: new Date(Date.UTC(2024, 0, 1 + i)).toISOString(),
+        entries: [],
+      }));
+      const bundle = { sessions, exercises: [], createdExercises: [] };
+      const storage = createMemoryStorage();
+      expect((await mergeIntoStorage(storage, bundle, 'strong-csv')).importedSessions).toBe(300);
+      expect(events).toEqual([null]);
+      // Même fichier une deuxième fois : rien de nouveau, personne à prévenir.
+      expect((await mergeIntoStorage(storage, bundle, 'strong-csv')).duplicateSessions).toBe(300);
+      expect(events).toHaveLength(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});

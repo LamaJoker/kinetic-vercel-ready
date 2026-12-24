@@ -330,6 +330,10 @@ describe('onFriendsDomEvent (relais de main.ts)', () => {
     auto.onFriendsDomEvent(ev(STORAGE_KEYS.EVENT_SESSION_DELETED, { id: 'a' }));
     await auto.flushFriendsPublish();
     expect(server.sessions).toEqual([]);
+    // Import en lot : un seul événement sans séance, les plus récentes sont publiées.
+    auto.onFriendsDomEvent(ev(STORAGE_KEYS.EVENT_SESSION_SAVED));
+    await auto.flushFriendsPublish();
+    expect(server.sessions.map((s) => s.session_id)).toEqual(['a']);
     auto.onFriendsDomEvent(ev(STORAGE_KEYS.EVENT_SESSION_SAVED, { session: { id: 42 } }));
     auto.onFriendsDomEvent(ev(STORAGE_KEYS.EVENT_SESSION_DELETED, {}));
     auto.onFriendsDomEvent(ev('online'));
