@@ -16,6 +16,7 @@ import {
   formatRecapHours,
   goalLabel,
   isFutureRecap,
+  isoLocalDay,
   normalizeChallengeStore,
   normalizeGoals,
   parseRecapPeriod,
@@ -468,7 +469,7 @@ export function bilan() {
       return (this.recap?.milestones ?? []).slice(0, 6).map((m, i) => ({
         key: `${i}-${m.at}`,
         title: m.title,
-        day: shortDay(/^\d{4}-\d{2}-\d{2}/.exec(m.at)?.[0] ?? ''),
+        day: shortDay(isoLocalDay(m.at)),
       }));
     },
     get milestoneCount(): string {
