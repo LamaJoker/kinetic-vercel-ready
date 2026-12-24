@@ -4,8 +4,11 @@ import { resolve } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import {
   EXERCISE_MOVES,
+  exerciseMeasure,
   exerciseMoves,
+  isTimedMeasure,
   otherSidesId,
+  RARE_EXERCISE,
   replaceExercise,
   suggestSubstitutions,
   supersetBlocks,
@@ -24,8 +27,16 @@ describe('gestes du catalogue', () => {
   it('chaque exercice du catalogue a son geste, sans identifiant inconnu', () => {
     const known = new Set(CATALOG.map((e) => e.id));
     expect(CATALOG.map((e) => e.id).filter((id) => exerciseMoves(id).length === 0)).toEqual([]);
-    const listed = Object.values(EXERCISE_MOVES).flatMap((l) => l.split(' '));
-    expect(listed.filter((id) => !known.has(id))).toEqual([]);
+    const lists = Object.values(EXERCISE_MOVES).map((l) => l.split(' '));
+    expect(lists.flat().filter((id) => !known.has(id))).toEqual([]);
+    for (const l of lists) expect(new Set(l).size).toBe(l.length);
+    const rare = RARE_EXERCISE.source.replace('(.b_)?snatch', 'snatch|db_snatch|kb_snatch');
+    expect(
+      rare
+        .slice(2, -2)
+        .split('|')
+        .filter((id) => !known.has(id)),
+    ).toEqual([]);
   });
 
   it('le même exercice d’un côté garde son geste ; un exercice perso n’en a pas', () => {
@@ -35,14 +46,71 @@ describe('gestes du catalogue', () => {
 });
 
 describe('suggestSubstitutions', () => {
-  it('tout le catalogue a une proposition (sauf la chaise, seule tenue des cuisses), jamais lui-même', () => {
+  it('au moins trois propositions sur tout le catalogue, sauf trois exercices sans équivalent', () => {
+    // Adducteurs : seules les fentes latérales. Chaise et pointes relevées : rien de comparable.
+    const least: Record<string, number> = { adductor: 1, wallsit: 0, tibialis: 0 };
     for (const e of CATALOG) {
       const r = ask(e.id);
-      expect(r.length, e.id).toBeGreaterThanOrEqual(e.id === 'wallsit' ? 0 : 1);
+      expect(r.length, e.id).toBeGreaterThanOrEqual(least[e.id] ?? 3);
       expect(r.length).toBeLessThanOrEqual(5);
       expect(r.map((x) => x.exercise.id)).not.toContain(e.id);
       expect(new Set(r.map((x) => x.exercise.id)).size).toBe(r.length);
     }
+  });
+
+  it('en tête, un vrai remplaçant (le bilan le propose dans les modèles)', () => {
+    const first = {
+      sq: 'fsq',
+      dl: 'rack_pull',
+      rdl: 'db_rdl',
+      hipthrust: 'hipthrust_m',
+      hacksquat: 'legpress',
+      pushpress: 'ohp',
+      machohp: 'arnold',
+      ctb: 'pullup',
+      muscleup: 'pullup',
+      jm_press: 'cgbp',
+      curl_rope: 'hammercurl',
+      hammercurl: 'curl_rope',
+      pallof: 'abwheel',
+      walk: 'treadmill',
+      run_out: 'treadmill',
+      stairs: 'elliptical',
+    };
+    for (const [id, want] of Object.entries(first)) expect(ids(id)[0], id).toBe(want);
+  });
+
+  it('les solutions courantes sont là', () => {
+    expect(ids('sq')).toEqual(expect.arrayContaining(['smith_sq', 'legpress', 'db_sq']));
+    expect(ids('dl')).toEqual(expect.arrayContaining(['sumo', 'trap_dl', 'db_rdl']));
+    expect(ids('sumo')).toContain('dl');
+    expect(ids('row')).toContain('sarow');
+    expect(ids('strpulldown')).toContain('lat_mach');
+    expect(ids('shrug')).toEqual(expect.arrayContaining(['shrug_bb', 'uprow_bb']));
+  });
+
+  it('jamais d’absurdité : opposé, bien plus dur, ou sans rapport', () => {
+    const never: Array<[string, string]> = [
+      ['walk', 'sprint'],
+      ['pullover', 'muscleup'],
+      ['tgu', 'snatch'],
+      ['med_slam', 'clean_jerk'],
+      ['pallof', 'dragon_flag'],
+      ['box_jump', 'legext'],
+      ...['calfraise', 'seatedcalf', 'calf_press'].map((id): [string, string] => [id, 'tibialis']),
+    ];
+    for (const [id, bad] of never) expect(ids(id), id).not.toContain(bad);
+    // Flexion et extension des poignets : mêmes muscles pour le catalogue, geste inverse.
+    expect(ask('curl_wrist').find((r) => r.exercise.id === 'ext_wrist')!.rationale).toMatch(
+      /^Mêmes muscles/,
+    );
+  });
+
+  it('rare ou très dur (pendulum, pistol…) : seulement pour qui le fait déjà', () => {
+    expect(ids('sq')).not.toContain('pendulum');
+    expect(ids('hacksquat', { done: ['pendulum'] })[0]).toBe('pendulum');
+    expect(ids('lunges')).not.toContain('pistol');
+    expect(ids('lunges', { done: ['pistol'] })).toContain('pistol');
   });
 
   it('même geste d’abord : un développé n’est pas remplacé par un écarté', () => {
@@ -53,8 +121,7 @@ describe('suggestSubstitutions', () => {
   });
 
   it('les plus proches en tête', () => {
-    expect(ids('bp')[0]).toBe('smith_bp');
-    expect(ids('bp')).toContain('dbbp');
+    expect(ids('bp').slice(0, 2).sort()).toEqual(['dbbp', 'smith_bp']);
     expect(ids('row_db')[0]).toMatch(/^(row_inc|sarow|kettle_row)$/);
     expect(ids('front_lunge')).toContain('rev_lunge');
   });
@@ -81,8 +148,10 @@ describe('suggestSubstitutions', () => {
   });
 
   it('jamais une durée ou une distance à la place de répétitions, ni l’inverse', () => {
-    expect(ids('legext')).not.toContain('wallsit');
-    expect(ids('run_out')).toContain('walk');
+    const timed = (id: string) => isTimedMeasure(exerciseMeasure(byId(id)));
+    for (const e of CATALOG) for (const id of ids(e.id)) expect(timed(id), id).toBe(timed(e.id));
+    // Le stepper se compte en minutes, le tapis en kilomètres : le même effort.
+    expect(ids('stairs')).toContain('treadmill');
   });
 
   it('exercice perso : par ses muscles, le principal devant être le même', () => {

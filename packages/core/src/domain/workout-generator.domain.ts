@@ -81,7 +81,7 @@ const PLACES = {
 type Place = keyof typeof PLACES;
 
 /** Places qui reprennent le geste d'une autre. */
-const SAME_MOVE: Partial<Record<Place, string>> = { press: 'squat', hammer: 'curl' };
+const SAME_MOVE: Partial<Record<Place, string>> = { press: 'squat' };
 
 const PLAN: Readonly<Record<WorkoutFocus, readonly Place[]>> = {
   push: ['bench', 'overhead', 'incline', 'lateral_raise', 'triceps'],
@@ -122,7 +122,10 @@ function scheme(
 
 export function generateWorkout(input: GenerateWorkoutInput): GeneratedWorkout {
   const { goal, focus, uses } = input;
-  const pool = input.exercises.filter((e) => !e.hidden && exerciseMeasure(e) === 'reps');
+  // Ni durée ni cardio (swing kettlebell) : la séance se compte en séries et en reps.
+  const pool = input.exercises.filter(
+    (e) => !e.hidden && exerciseMeasure(e) === 'reps' && !e.muscles.includes('conditioning'),
+  );
   const picked: GeneratorExercise[] = [];
 
   for (const place of PLAN[focus]) {

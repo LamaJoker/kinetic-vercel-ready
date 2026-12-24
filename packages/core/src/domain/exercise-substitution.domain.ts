@@ -7,8 +7,12 @@
  *
  * Pur — aucune dépendance, aucun I/O.
  */
-import { exerciseMeasure, type ExerciseMeasure } from './exercise-measure.domain.js';
-import { exerciseMoves, moveCloseness } from './exercise-moves.domain.js';
+import {
+  exerciseMeasure,
+  isTimedMeasure,
+  type ExerciseMeasure,
+} from './exercise-measure.domain.js';
+import { exerciseMoves, moveCloseness, RARE_EXERCISE } from './exercise-moves.domain.js';
 import { EQUIPMENT_OPTIONS } from './template-editor.domain.js';
 import { bothSidesId } from './workout-sets.domain.js';
 
@@ -42,6 +46,9 @@ export interface SubstitutionResult {
 
 const PER_EQUIPMENT = 2;
 
+/** Muscles d'un exercice ; la « chaîne postérieure », ce sont d'abord les ischios. */
+const musclesOf = (e: ExerciseLike) => e.muscles.map((m) => (m === 'posterior' ? 'hamstrings' : m));
+
 /** Muscles en commun, 0 à 1 : le principal (premier de la liste) compte double. */
 function muscleMatch(a: readonly string[], b: readonly string[]): number {
   const weight = (list: readonly string[], m: string) =>
@@ -59,32 +66,32 @@ function muscleMatch(a: readonly string[], b: readonly string[]): number {
 export function suggestSubstitutions(input: SubstitutionInput): SubstitutionResult[] {
   const { target, candidates, limit = 5 } = input;
   const moves = exerciseMoves(target.id);
-  const measure = exerciseMeasure(target);
+  const timed = isTimedMeasure(exerciseMeasure(target));
   const done = new Set((input.done ?? []).map(bothSidesId));
   // Le même exercice d'un côté ou des deux n'est pas un remplacement.
   const exclude = new Set([target.id, ...(input.exclude ?? [])].map(bothSidesId));
 
   const scored = candidates.flatMap((c) => {
-    if (c.hidden || exclude.has(bothSidesId(c.id)) || exerciseMeasure(c) !== measure) return [];
-    const shared = exerciseMoves(c.id).filter((m) => moves.includes(m));
-    const sameMove = shared.length > 0;
-    const muscles = muscleMatch(target.muscles, c.muscles);
-    // Sans geste commun, il faut au moins le même muscle principal.
-    if (!sameMove && (muscles === 0 || c.muscles[0] !== target.muscles[0])) return [];
-    const mainMove = sameMove && shared[0] === moves[0];
-    const known = done.has(bothSidesId(c.id));
-    const move = sameMove
-      ? (mainMove ? 0.5 : 0.35) + 0.2 * moveCloseness(shared[0]!, target.id, c.id)
+    const id = bothSidesId(c.id);
+    if (c.hidden || exclude.has(id) || isTimedMeasure(exerciseMeasure(c)) !== timed) return [];
+    const others = exerciseMoves(id);
+    const shared = others.find((m) => moves.includes(m));
+    const [main] = target.muscles;
+    const [itsMain] = c.muscles;
+    // Sans geste commun, le muscle principal de l'un travaille au moins dans l'autre.
+    if (!shared && !c.muscles.includes(main!) && !target.muscles.includes(itsMain!)) return [];
+    // Le devant du tibia est rangé avec les mollets, mais fait l'inverse.
+    if (!shared && [...moves, ...others].includes('shin')) return [];
+    const known = done.has(id);
+    const rare = !known && RARE_EXERCISE.test(id);
+    const move = shared
+      ? (shared === moves[0] ? 0.5 : 0.35) + 0.2 * moveCloseness(shared, target.id, id)
       : 0;
-    const score = move + muscles * 0.2 + (known ? 0.1 : 0);
-    return [
-      {
-        sameMove,
-        exercise: c,
-        score: Math.round(score * 100) / 100,
-        rationale: why(c, sameMove, known),
-      },
-    ];
+    const muscles = muscleMatch(musclesOf(target), musclesOf(c));
+    const score = move + muscles * 0.2 + (known ? 0.1 : rare ? -0.1 : 0);
+    // Même geste, puis même muscle principal, puis le reste.
+    const level = shared ? 0 : main === itsMain ? 2 : 4;
+    return [{ exercise: c, score: Math.round(score * 100) / 100, level, known, rare }];
   });
   scored.sort((a, b) => b.score - a.score);
 
@@ -94,14 +101,18 @@ export function suggestSubstitutions(input: SubstitutionInput): SubstitutionResu
     scored.map((s) => {
       const key = s.exercise.equipment ?? '';
       const n = perEquipment.get(key) ?? 0;
-      perEquipment.set(key, n + 1);
-      return [s, (s.sameMove ? 0 : 2) + (n < PER_EQUIPMENT ? 0 : 1)];
+      if (!s.rare) perEquipment.set(key, n + 1);
+      return [s, s.level + (n < PER_EQUIPMENT && !s.rare ? 0 : 1)];
     }),
   );
   return scored
     .sort((a, b) => rank.get(a)! - rank.get(b)!)
     .slice(0, Math.max(1, limit))
-    .map(({ exercise, score, rationale }) => ({ exercise, score, rationale }));
+    .map(({ exercise, score, level, known }) => ({
+      exercise,
+      score,
+      rationale: why(exercise, level === 0, known),
+    }));
 }
 
 function why(c: ExerciseLike, sameMove: boolean, known: boolean): string {
