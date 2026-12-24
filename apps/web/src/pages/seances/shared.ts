@@ -185,6 +185,8 @@ export const ADAPT_TAGS: Readonly<Record<AdaptationChoix, string>> = {
   rpe_moins_1: 'RPE −1',
   alleger_10: '−10 %',
 };
+/** Exercice jamais fait : pas de charge à garder ni à baisser. */
+export const ADAPT_TAG_FIRST = 'commence léger';
 
 /** Lot du coach (lib/coach.ts), chargé par import() avec la séance en cours. */
 export type CoachLib = typeof import('../../lib/coach');

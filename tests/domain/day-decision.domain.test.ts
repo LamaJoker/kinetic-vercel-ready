@@ -67,6 +67,19 @@ describe('decideDay : une seule décision, dans un ordre fixe', () => {
     });
     expect(day({ coach: { ...tired, niveau: 'piste' } }).verdict).toBe('normale');
   });
+  it('forme basse et rien que des exercices jamais faits : pas de « même charge »', () => {
+    const coach = {
+      niveau: 'adaptation',
+      titre: 'Tu as indiqué une forme basse',
+      options: [{ choix: 'garder' as const, libelle: 'Même charge' }],
+    };
+    expect(day({ coach, exercises: ['demarrer', 'demarrer'] }).texte).toBe(
+      'Tu as indiqué une forme basse. Aujourd’hui : des charges légères, le temps de trouver tes repères.',
+    );
+    // Un exercice déjà fait suffit pour garder sa charge ; séance inconnue : inchangé.
+    for (const exercises of [['demarrer', 'monter'] as const, []])
+      expect(day({ coach, exercises }).texte).toMatch(/Aujourd’hui : même charge\.$/);
+  });
   it('cinq jours d’affilée : repos ; quatre : non', () => {
     expect(trainingDaysInARow(daysAgo(1, 2, 3, 5), NOW)).toBe(3);
     expect(day({ sessions: daysAgo(1, 2, 3, 4) }).verdict).toBe('normale');

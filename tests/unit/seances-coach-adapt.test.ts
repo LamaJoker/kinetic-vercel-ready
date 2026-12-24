@@ -31,6 +31,7 @@ import {
   buildCoach,
   forbiddenIn,
   localDay,
+  type AdaptationChoix,
   type Synthese,
 } from '../../packages/core/src/index.js';
 import { lea, marc, nora, sam, tom } from '../fixtures/coach/personas';
@@ -323,6 +324,20 @@ describe('plan adapté par-dessus planNextLoad', () => {
     expect(page.adaptedSetsLabel(entry)).toBe('0/2 séries · −10 %');
     page._adapt = { sessionId: 'now', choice: 'rpe_moins_1', from: 'convergence' };
     expect(page.adaptedSetsLabel(entry)).toBe('0/3 séries · RPE −1');
+  });
+
+  it('exercice jamais fait : « commence léger », pas « même charge » ni « −10 % »', () => {
+    const page = pageWith([]);
+    page.sessions = [];
+    page.currentSession!.entries[0]!.target = { sets: 4, reps: 8, rpe: 8 };
+    const label = (choice: AdaptationChoix) => {
+      page._adapt = { sessionId: 'now', choice, from: 'declaration' };
+      return page.adaptedSetsLabel(page.currentEntries[0]!);
+    };
+    expect(label('garder')).toBe('0/4 séries · commence léger');
+    expect(label('alleger_10')).toBe('0/3 séries · commence léger');
+    expect(label('moins_une_serie')).toBe('0/3 séries · une série de moins');
+    expect(label('rpe_moins_1')).toBe('0/4 séries · RPE −1');
   });
 
   it('lot du coach pas encore chargé : plan d’origine, puis plan adapté au chargement', async () => {

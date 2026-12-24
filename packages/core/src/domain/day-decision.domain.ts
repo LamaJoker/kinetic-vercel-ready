@@ -124,14 +124,21 @@ function decide(input: DayInput): Omit<DayDecision, 'semaine'> & { semaine?: boo
       conseil: true,
     };
   const option = coach?.options.find((o) => o.choix !== 'normal');
-  if (coach?.niveau === 'adaptation' && option)
+  if (coach?.niveau === 'adaptation' && option) {
+    // Rien que des exercices jamais faits : aucune charge à garder ni à baisser.
+    const allNew =
+      input.exercises.length > 0 && input.exercises.every((verdict) => verdict === 'demarrer');
+    const what = allNew
+      ? 'des charges légères, le temps de trouver tes repères'
+      : `${option.libelle.charAt(0).toLowerCase()}${option.libelle.slice(1)}`;
     return {
       verdict: 'allegee',
       titre: 'Séance allégée conseillée',
-      texte: `${coach.titre}. Aujourd’hui : ${option.libelle.charAt(0).toLowerCase()}${option.libelle.slice(1)}.`,
+      texte: `${coach.titre}. Aujourd’hui : ${what}.`,
       choix: option.choix,
       conseil: true,
     };
+  }
   if (deload.offer && deload.fatigue)
     return {
       verdict: 'allegee',
