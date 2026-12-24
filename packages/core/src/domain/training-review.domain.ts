@@ -117,6 +117,8 @@ export interface ExerciseTrend {
   sessions: number;
   /** Meilleure charge estimée des 4 dernières semaines vs des 4 premières (%, null : inconnu). */
   gainPct: number | null;
+  /** Meilleure charge estimée des 4 dernières semaines sous le meilleur (%, 0 : aucune baisse). */
+  dropPct: number;
   /** Semaines depuis le dernier nouveau meilleur (+1 %). */
   weeksFlat: number;
 }
@@ -179,7 +181,7 @@ function trendOf(
   const R = TRAINING_REVIEW_RULES;
   const base = { exerciseId, sessions: pts.length };
   if (pts.length < R.minSessions || pts.at(-1)!.ms - pts[0]!.ms < R.minSpanWeeks * WEEK_MS)
-    return { ...base, status: 'insuffisant', gainPct: null, weeksFlat: 0 };
+    return { ...base, status: 'insuffisant', gainPct: null, dropPct: 0, weeksFlat: 0 };
   // L'effort ne compte que s'il est noté partout (comme le coach) : commencer ou arrêter de
   // le noter ne doit jamais ressembler à une baisse ou à une hausse de force.
   const rated = pts.every((p) => p.rated);
@@ -194,14 +196,16 @@ function trendOf(
   const early = Math.max(...pts.filter((p) => p.ms < first + 4 * WEEK_MS).map(e1Of));
   const recentPts = pts.filter((p) => p.ms > now - 4 * WEEK_MS);
   const recent = recentPts.length ? Math.max(...recentPts.map(e1Of)) : null;
-  const gainPct = recent === null ? null : Math.round(((recent - early) / early) * 1000) / 10;
+  const pct = (v: number, ref: number) => Math.round(((v - ref) / ref) * 1000) / 10;
+  const gainPct = recent === null ? null : pct(recent, early);
+  const dropPct = recent === null ? 0 : -pct(recent, best);
   const weeksFlat = Math.floor((now - lastImprove) / WEEK_MS);
   let status: TrendStatus;
   if (recent !== null && recent < best * R.regressionRatio) status = 'regression';
   else if (weeksFlat >= R.stagnationWeeks[age]) status = 'stagnation';
   else if (gainPct !== null && gainPct >= 1) status = 'progression';
   else status = 'maintien';
-  return { ...base, status, gainPct, weeksFlat };
+  return { ...base, status, gainPct, dropPct, weeksFlat };
 }
 
 // ─── 3. Charges proposées rejouées ───────────────────────────────────────────
@@ -392,15 +396,17 @@ export function proposalsSummary(p: TrainingReview['proposals']): string {
   return `${p.atteintes + p.depassees} sur ${p.compared} atteintes ou dépassées (${pct} %) · ${p.manquees} manquée${p.manquees > 1 ? 's' : ''}`;
 }
 
+const fr = (n: number): string => String(n).replace('.', ',');
+
 /** Phrase de statut d'un exercice (« Stagne depuis 9 semaines »). */
 export function trendLabel(t: ExerciseTrend): string {
   switch (t.status) {
     case 'regression':
-      return `En baisse (${t.gainPct ?? 0} % sur 16 semaines)`;
+      return `En baisse (−${fr(t.dropPct)} % depuis ton meilleur)`;
     case 'stagnation':
       return `Stagne depuis ${t.weeksFlat} semaines`;
     case 'progression':
-      return `En progrès (+${t.gainPct} %)`;
+      return `En progrès (+${fr(t.gainPct ?? 0)} %)`;
     case 'maintien':
       return 'Stable';
     default:

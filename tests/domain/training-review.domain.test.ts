@@ -85,6 +85,18 @@ describe('tendance sur 16 semaines', () => {
     expect(advanced.trends.find((t) => t.exerciseId === 'bench')!.status).toBe('maintien');
   });
 
+  it('une baisse se dit par rapport au meilleur, même au-dessus du départ', () => {
+    // 80 → 95 → 87,5 kg : encore au-dessus du départ, « En baisse (6.1 % sur 16 semaines) ».
+    const sessions = [
+      old,
+      ...series('bench', [80, 80, 82.5, 82.5, 90, 95, 95, 87.5, 87.5, 87.5], 10),
+    ];
+    const t = trainingReview({ now: NOW, sessions, exerciseMuscles: {}, volume: [] }).trends[0]!;
+    expect(t).toMatchObject({ exerciseId: 'bench', status: 'regression', dropPct: 7.9 });
+    expect(t.gainPct!).toBeGreaterThan(0);
+    expect(trendLabel(t)).toBe('En baisse (−7,9 % depuis ton meilleur)');
+  });
+
   it('noter la RPE, ou arrêter de la noter, ne change pas la tendance', () => {
     const unrated = (x: TrendSession): TrendSession => ({
       ...x,
