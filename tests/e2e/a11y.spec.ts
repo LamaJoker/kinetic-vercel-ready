@@ -62,8 +62,7 @@ async function runAxe(page: Page, name: string): Promise<void> {
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .disableRules([
-      // Tailwind utility classes peuvent générer des color-contrast borderlines
-      // qu'on traite via Lighthouse plutôt qu'ici.
+      // Sans avis sur un texte posé sur un dégradé : mesuré dans contrast.spec.ts.
       'color-contrast',
     ])
     .analyze();

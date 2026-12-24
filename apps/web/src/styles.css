@@ -945,6 +945,11 @@ button.k-row:active {
    posée sur le même élément l'emporte toujours.
    ═══════════════════════════════════════════════════════════════════════ */
 @layer components {
+  /* Cartes teintées, en sombre : gris secondaire éclairci (3,9:1 à 4,4:1 sinon), celui du mode salle. */
+  [data-mode='dark'] :is(.k-hero, .k-recap-slide) {
+    --tx2-rgb: 190 195 215;
+    --tx2: rgb(190 195 215);
+  }
   /* Carte héros : <section class="k-hero"> … <button class="k-btn-primary"> */
   .k-hero {
     position: relative;

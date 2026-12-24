@@ -78,7 +78,7 @@ pnpm e2e:a11y          # smoke a11y (axe-core)
 
 - **Toute fonction de domain** doit avoir un test unitaire.
 - **Tout nouveau parcours utilisateur critique** doit avoir un test E2E.
-- Les tests d'a11y axe sont des smoke tests — `color-contrast` est désactivé (testé via Lighthouse).
+- Les tests d'a11y axe sont des smoke tests — `color-contrast` y est désactivé : le contraste des textes est mesuré sur les pixels, en sombre et en clair (`tests/e2e/contrast.spec.ts`).
 
 ## Commit messages
 
