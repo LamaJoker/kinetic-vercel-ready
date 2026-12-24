@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '10.7.3',
+    date: '2026-12-24',
+    items: [
+      "Android : l'app pèse 4 Mo au lieu de 12, avec les mêmes fonctions.",
+      "Moins de données à télécharger : dessins d'exercices et lettres rares allégés.",
+      "Site sur Safari : si le réseau coupe pendant une mise à jour, la visite suivante recopie l'app entière pour le mode hors ligne.",
+    ],
+  },
+  {
     version: '10.7.2',
     date: '2026-12-24',
     items: [
@@ -55,15 +64,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       'Exercices : 244 au catalogue, tous avec leur schéma. Cherche par nom, muscle ou matériel, même avec une faute, et ajoute en une touche.',
       "Exercice absent ? Crée-le sans quitter ta séance : Kinetic propose le muscle et le matériel d'après le nom.",
       'Nutrition : 578 aliments, les tiens compris dans la recherche, les produits de marque à la demande, et la saisie « Pour ce que je mange ».',
-    ],
-  },
-  {
-    version: '10.5.0',
-    date: '2026-12-23',
-    items: [
-      "Un exercice se fait un bras ou une jambe après l'autre ? Touche « Un côté à la fois » pendant la séance ou dans ton modèle.",
-      "Tu notes les reps par côté. Le volume compte les deux côtés, et l'historique, les records et le coach restent séparés de la version à deux bras.",
-      'La première fois, à la poulie ou à la machine, la charge proposée est divisée par deux.',
     ],
   },
 ];

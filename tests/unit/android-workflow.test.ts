@@ -34,11 +34,15 @@ describe('android-test.yml', () => {
     expect(step).toMatch(/cp \/tmp\/android-runner\/emu-crash-\*\.db android-test\//);
   });
 
-  it('écran 720×1600 sur la création de l’instantané comme sur le parcours, cache distinct', () => {
+  it('écran 720×1600 et caméra simulée : instantané comme parcours, cache distinct', () => {
     const options = [...yml.matchAll(/emulator-options: (.*)/g)].map((m) => m[1]!);
     expect(options).toHaveLength(2);
-    for (const o of options) expect(o).toContain('-skin 720x1600');
-    expect(yml).toMatch(/key: avd-.*-720x1600\n/);
+    for (const o of options) {
+      expect(o).toContain('-skin 720x1600');
+      // Sans caméra, l'Appareil photo s'arrête à l'ouverture et l'app avec lui (plugins.mjs).
+      expect(o).toContain('-camera-back emulated');
+    }
+    expect(yml).toMatch(/key: avd-.*-720x1600-camera\n/);
   });
 
   it('mode GPU inchangé dans ce lot (une seule variable à la fois)', () => {
