@@ -236,3 +236,49 @@ describe('« Sauver » oublié en partant', () => {
     expect(p.sessions.at(-1)).toMatchObject({ endedAt: at(80), durationMin: 80 });
   });
 });
+
+describe('exercice retiré par erreur (corbeille à côté du menu)', () => {
+  const superset = () =>
+    session({
+      entries: [
+        { exerciseId: 'bench', group: 'ss1', sets: [set(0, 60, 8), set(1, 60, 7)] },
+        { exerciseId: 'row', group: 'ss1', sets: [set(0, 50, 10)] },
+        { exerciseId: 'plank', sets: [] },
+      ],
+    });
+
+  it('« Annuler » le remet à sa place avec ses séries et son superset', () => {
+    const p = makePage();
+    p.currentSession = superset();
+    p.removeExercise('bench');
+    expect(p.currentExerciseIds()).toEqual(['row', 'plank']);
+    expect(p.undoLabel()).toBe('Exercice retiré');
+    p.undoDeleteSet();
+    expect(p.currentSession).toEqual(superset());
+    expect(p.undoSet).toBeNull();
+  });
+
+  it('ce qui a été fait entre-temps reste', () => {
+    const p = makePage();
+    p.currentSession = superset();
+    p.removeExercise('row');
+    p.selectedExerciseId = 'curl';
+    p.addExerciseToSession();
+    p.draft = { ...p.draft, weightKg: 62.5, reps: 6, rpe: 9 };
+    p.addSet('bench');
+    p.undoDeleteSet();
+    expect(p.currentExerciseIds()).toEqual(['bench', 'row', 'plank', 'curl']);
+    expect(p.currentEntries.map((e) => e.sets.length)).toEqual([3, 1, 0, 0]);
+    expect(p.currentEntries.map((e) => e.group)).toEqual(['ss1', 'ss1', undefined, undefined]);
+  });
+
+  it('dernière série supprimée puis exercice retiré : « Annuler » ramène l’exercice', () => {
+    const p = makePage();
+    p.currentSession = superset();
+    p.swipeDeleteSet('row', 0);
+    expect(p.undoLabel()).toBe('Série supprimée');
+    p.removeExercise('row');
+    p.undoDeleteSet();
+    expect(p.currentExerciseIds()).toEqual(['bench', 'row', 'plank']);
+  });
+});

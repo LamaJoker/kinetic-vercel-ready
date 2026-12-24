@@ -103,14 +103,15 @@ export function draftSteppersSlice(): DraftSteppersSlice {
       this.selectedExerciseId = '';
     },
 
+    /** Retiré avec ses séries : « Annuler » proposé (bouton voisin du menu, vite touché). */
     removeExercise(exerciseId: string): void {
       if (!this.currentSession) return;
+      const { id: sessionId, entries: before } = this.currentSession;
       this.currentSession = {
         ...this.currentSession,
-        entries: normalizeSupersets(
-          this.currentSession.entries.filter((e) => e.exerciseId !== exerciseId),
-        ),
+        entries: normalizeSupersets(before.filter((e) => e.exerciseId !== exerciseId)),
       };
+      this._offerUndoSet({ scope: 'current', sessionId, exerciseId, before });
       if (this.stopwatch?.exerciseId === exerciseId) this.stopwatch = null;
       if (this.menuFor === exerciseId) this.menuFor = null;
     },

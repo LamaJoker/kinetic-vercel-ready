@@ -48,6 +48,15 @@ import { saveSession } from '../../lib/training/storage';
 import { plain } from '../../lib/plain';
 import type { ExercisePick } from '../../components/exercise-picker';
 
+/** Suppression annulable : une série, ou un exercice (`before` : exercices d'avant le retrait). */
+export interface Undo {
+  scope: 'current' | 'history';
+  sessionId: string;
+  exerciseId: string;
+  set?: SetEntry;
+  before?: readonly SessionExerciseEntry[];
+}
+
 export interface PastSessionsSlice {
   _scopeSession(this: SeancesPage, scope: 'current' | 'history'): WorkoutSession | null;
   _setScopeSession(this: SeancesPage, scope: 'current' | 'history', session: WorkoutSession): void;
@@ -73,13 +82,8 @@ export interface PastSessionsSlice {
   closeSetEditor(this: SeancesPage): void;
   saveSetEditor(this: SeancesPage): void;
   deleteEditedSet(this: SeancesPage): void;
-  _offerUndoSet(
-    this: SeancesPage,
-    scope: 'current' | 'history',
-    sessionId: string,
-    exerciseId: string,
-    set: SetEntry,
-  ): void;
+  _offerUndoSet(this: SeancesPage, undo: Undo): void;
+  undoLabel(this: SeancesPage): string;
   swipeDeleteSet(this: SeancesPage, exerciseId: string, setIndex: number): void;
   undoDeleteSet(this: SeancesPage): void;
   isEditingSession(this: SeancesPage, id: string): boolean;
@@ -267,17 +271,21 @@ export function pastSessionsSlice(): PastSessionsSlice {
       this.setEditor = null;
       hapticMedium();
       if (!set || ed.isNew) return;
-      this._offerUndoSet(ed.scope, session.id, ed.exerciseId, set);
+      this._offerUndoSet({
+        scope: ed.scope,
+        sessionId: session.id,
+        exerciseId: ed.exerciseId,
+        set: { ...set },
+      });
     },
 
-    /** « Série supprimée · Annuler » pendant 6 s. */
-    _offerUndoSet(
-      scope: 'current' | 'history',
-      sessionId: string,
-      exerciseId: string,
-      set: SetEntry,
-    ): void {
-      this.undoSet = { scope, sessionId, exerciseId, set: { ...set } };
+    undoLabel(): string {
+      return this.undoSet?.before ? 'Exercice retiré' : 'Série supprimée';
+    },
+
+    /** « Série supprimée · Annuler » (ou « Exercice retiré ») pendant 6 s. */
+    _offerUndoSet(undo: Undo): void {
+      this.undoSet = undo;
       if (this._undoTimer) clearTimeout(this._undoTimer);
       this._undoTimer = setTimeout(() => {
         this.undoSet = null;
@@ -295,10 +303,15 @@ export function pastSessionsSlice(): PastSessionsSlice {
       if (this.setEditor) this.setEditor = null;
       this._setScopeSession('current', removeSessionSet(session, exerciseId, setIndex));
       hapticMedium();
-      this._offerUndoSet('current', session.id, exerciseId, set);
+      this._offerUndoSet({
+        scope: 'current',
+        sessionId: session.id,
+        exerciseId,
+        set: { ...set },
+      });
     },
 
-    /** « Série supprimée · Annuler » : la série revient à sa place. */
+    /** « Annuler » : la série, ou l'exercice avec ses séries et son superset, revient à sa place. */
     undoDeleteSet(): void {
       const u = this.undoSet;
       this.undoSet = null;
@@ -306,8 +319,23 @@ export function pastSessionsSlice(): PastSessionsSlice {
       this._undoTimer = null;
       const session = u ? this._scopeSession(u.scope) : null;
       if (!u || !session || session.id !== u.sessionId) return;
-      if (!session.entries.some((e) => e.exerciseId === u.exerciseId)) return;
-      this._setScopeSession(u.scope, insertSessionSet(session, u.exerciseId, u.set));
+      const { exerciseId, set, before } = u;
+      const now = (id: string) => session.entries.find((e) => e.exerciseId === id);
+      if (before) {
+        const entries = before.flatMap((b) => {
+          const e = b.exerciseId === exerciseId ? b : now(b.exerciseId);
+          return e ? [b.group ? { ...e, group: b.group } : e] : [];
+        });
+        const added = session.entries.filter(
+          (e) => !before.some((b) => b.exerciseId === e.exerciseId),
+        );
+        this._setScopeSession(u.scope, {
+          ...session,
+          entries: normalizeSupersets([...entries, ...added]),
+        });
+      } else if (set && now(exerciseId)) {
+        this._setScopeSession(u.scope, insertSessionSet(session, exerciseId, set));
+      } else return;
       hapticLight();
     },
 

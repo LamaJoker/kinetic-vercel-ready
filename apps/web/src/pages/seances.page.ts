@@ -104,7 +104,7 @@ import { historySlice, initialHistoryShown } from './seances/history';
 import { lastTimeSlice } from './seances/last-time';
 import { loadPlanSlice, normalizeLoadCaps } from './seances/load-plan';
 import { measureTimerSlice } from './seances/measure-timer';
-import { pastSessionsSlice } from './seances/past-sessions';
+import { pastSessionsSlice, type Undo } from './seances/past-sessions';
 import { progressSlice } from './seances/progress';
 import { targetsSlice } from './seances/targets';
 import { todaySlice } from './seances/today';
@@ -1374,13 +1374,8 @@ export function seances() {
       distance: string;
     },
     setFormError: '',
-    /** Dernière série supprimée, pour « Annuler » (toast de la page). */
-    undoSet: null as {
-      scope: 'current' | 'history';
-      sessionId: string;
-      exerciseId: string;
-      set: SetEntry;
-    } | null,
+    /** Dernière série supprimée ou exercice retiré, pour « Annuler » (toast de la page). */
+    undoSet: null as Undo | null,
     _undoTimer: null as ReturnType<typeof setTimeout> | null,
     /** Brouillon de la séance passée en cours de modification. */
     editingSession: null as WorkoutSession | null,

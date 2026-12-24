@@ -177,3 +177,18 @@ test('une autre séance lancée par erreur ne remplace pas celle en cours', asyn
   await waitForApp(page);
   await expect(active(page).getByText('1 série', { exact: false }).first()).toBeVisible();
 });
+
+test('exercice retiré par erreur : « Annuler » rend ses séries', async ({ page }) => {
+  await startPushA(page);
+  await addSet(page).click();
+  const cards = page.locator('article:has(button[aria-label="Retirer cet exercice"])');
+  const count = await cards.count();
+  const first = (await cards.first().locator('h3').innerText()).split('\n')[0]!;
+  await cards.first().getByRole('button', { name: 'Retirer cet exercice' }).click();
+  await expect(cards).toHaveCount(count - 1);
+  const bar = page.getByRole('status').filter({ hasText: 'Exercice retiré' });
+  await bar.getByRole('button', { name: 'Annuler' }).click();
+  await expect(cards).toHaveCount(count);
+  await expect(cards.first().locator('h3')).toContainText(first);
+  await expect(cards.first().getByText('1 série', { exact: false }).first()).toBeVisible();
+});
