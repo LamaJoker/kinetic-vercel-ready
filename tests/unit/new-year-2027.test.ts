@@ -90,6 +90,19 @@ describe.each(ZONES)('passage à 2027 (%s)', (tz) => {
     expect(weeksOf([1, 3, 5], '2027', at('2027-01-11', 21))).toBe('2/2 · 100 % · objectif 1');
   });
 
+  it('Bilan : un mois dont la seule séance tombe dans une semaine à cheval le dit', () => {
+    const page = bilan();
+    // Lundi 30 novembre 2026 : sa semaine (jeudi 3 décembre) va à décembre.
+    const sessions = [{ startedAt: at('2026-11-30', 18).toISOString(), entries: [] }];
+    const show = (key: string) => {
+      page.recap = buildRecap({ sessions }, { kind: 'month', key }, at('2027-01-04', 9));
+      return page.regularityDetail;
+    };
+    expect(show('2026-11')).toBe('Semaine à cheval, comptée avec le mois voisin.');
+    expect(show('2026-12')).toBe('1 semaine active sur 5.');
+    expect(show('2026-10')).toBe('0 semaine active sur 5.');
+  });
+
   it('Bilan : l’objectif de la semaine est celui réglé sur l’accueil', async () => {
     const days = ['2026-12-28', '2026-12-30', '2027-01-02', '2027-01-05'];
     await storage.set(

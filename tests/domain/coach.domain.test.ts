@@ -476,6 +476,23 @@ describe('contexte (jamais compté)', () => {
     );
   });
 
+  it('protéines : jamais « autour de 1,6 g par kg, sous le repère de 1,6 g »', () => {
+    const at = (proteinG: number) =>
+      constatsContexte(
+        input({
+          intakes: Array.from({ length: 7 }, (_, i) => ({
+            date: day(i + 1),
+            logged: true,
+            kcal: 2000,
+            proteinG,
+          })),
+          weights: [{ date: day(1), weight: 80 }],
+        }),
+      );
+    expect(at(126)).toEqual([]); // 1,575 g/kg : affiché 1,6
+    expect(at(120)[0]?.texte).toContain('autour de 1,5 g par kg');
+  });
+
   it('jours trop peu renseignés : rien', () => {
     const intakes = [{ date: day(1), logged: true, kcal: 900, proteinG: 20 }];
     expect(

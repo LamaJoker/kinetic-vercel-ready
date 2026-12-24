@@ -1143,7 +1143,8 @@ export function constatsContexte(input: CoachInput): Constat[] {
     bw && d7.length >= R.proteinMinLogged
       ? mean(d7.map((i) => Number(i.proteinG) || 0)) / bw
       : null;
-  if (g !== null && g < R.proteinGPerKg)
+  // Arrondi comme à l'écran : « autour de 1,6 g, sous le repère de 1,6 g » n'aurait aucun sens.
+  if (g !== null && r1(g) < R.proteinGPerKg)
     ctx({
       id: 'proteines_basses',
       nature: 'declaration',
