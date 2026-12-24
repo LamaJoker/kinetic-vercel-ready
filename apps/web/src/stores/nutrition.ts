@@ -328,7 +328,7 @@ export function nutritionStore() {
       }
     },
 
-    async removeMealItem(mealName: string, idx: number, day?: string): Promise<void> {
+    async removeMealItem(mealName: string, idx: number, day?: string): Promise<boolean> {
       const date = day || this.day || todayIso();
       try {
         const deps = await getDeps();
@@ -348,9 +348,11 @@ export function nutritionStore() {
         await deps.storage.set(KEY_LOG(date), nextLog);
         // Mutate in-memory only after storage succeeds
         this._put(date, nextLog);
+        return true;
       } catch (err) {
         console.error('[nutrition] removeMealItem failed:', err);
         notify('error', 'Impossible de retirer cet aliment. Réessaie.');
+        return false;
       }
     },
 

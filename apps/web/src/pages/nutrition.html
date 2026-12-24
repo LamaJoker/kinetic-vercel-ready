@@ -347,7 +347,7 @@
                 ></span>
                 <button
                   type="button"
-                  @click="$store.nutrition.removeMealItem(meal.mealName, item.idx)"
+                  @click="removeItem(meal.mealName, item.idx)"
                   class="k-icon-btn bg-transparent hover:text-kinetic-electric active:text-kinetic-electric"
                   :aria-label="'Retirer ' + item.food.name"
                 >

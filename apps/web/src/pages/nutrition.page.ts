@@ -118,7 +118,7 @@ interface NutritionStoreShape {
   recalculatePlan(): Promise<void>;
   addMealItem(mealName: string, food: unknown, grams: number, date?: string): Promise<boolean>;
   applyDayLog(next: MealLog[], date?: string): Promise<boolean>;
-  removeMealItem(mealName: string, idx: number, date?: string): Promise<void>;
+  removeMealItem(mealName: string, idx: number, date?: string): Promise<boolean>;
   scanBarcode(barcode: string): Promise<ScannedFoodEntry | null>;
 }
 
@@ -1062,8 +1062,8 @@ export function nutrition() {
         });
         if (!(await store.applyDayLog(next, day))) return false;
         hapticLight();
-        this._offerUndo(before, label, day);
         this._afterLogChange(day);
+        this._offerUndo(before, label, day);
         void this._favoritesUsedIn(
           mealName,
           portions.map((p) => p.food),
@@ -1074,6 +1074,17 @@ export function nutrition() {
         notify('error', "Impossible d'ajouter. Réessaie.");
         return false;
       }
+    },
+
+    /** Retire un aliment du journal ; « Annuler » le remet à sa place. */
+    async removeItem(mealName: string, idx: number, dayArg?: string): Promise<void> {
+      const store = Alpine.store('nutrition') as NutritionStoreShape;
+      const day = dayArg || this.shownDay;
+      const before = await this._readDayLog(day);
+      const item = mealPortions(before, mealName)[idx];
+      if (!item || !(await store.removeMealItem(mealName, idx, day))) return;
+      this._afterLogChange(day);
+      this._offerUndo(before, `${item.food.name} retiré`, day);
     },
 
     /** « Annuler » ; hors d'aujourd'hui, le jour visé est dit (« … copié · Hier »). */
@@ -1103,6 +1114,7 @@ export function nutrition() {
      * d'aujourd'hui, inutile après une saisie sur un autre jour.
      */
     _afterLogChange(day?: string): void {
+      this.undoLog = null; // l'« Annuler » d'avant effacerait aussi ce changement
       if ((day && day !== isoDay()) || !Capacitor.isNativePlatform()) return;
       void import('../lib/protein-reminder').then((m) => m.syncProteinReminder());
     },
@@ -1268,7 +1280,7 @@ export function nutrition() {
           label: 'Retirer du repas',
           icon: 'trash',
           danger: true,
-          run: () => store.removeMealItem(mealName, idx, day),
+          run: () => this.removeItem(mealName, idx, day),
         },
       ]);
     },

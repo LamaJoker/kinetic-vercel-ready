@@ -280,6 +280,36 @@ describe('écritures sur le jour affiché', () => {
     expect(names(stored.get(LOG(TODAY)))).toEqual(['Midi']);
   });
 
+  it('corbeille : « Annuler » remet l’aliment à sa place', async () => {
+    const p = await openPage();
+    p.newMeal.mealName = 'Midi';
+    p.favorites = [egg];
+    await p.quickAddFavorite(0);
+    const before = structuredClone(stored.get(LOG(TODAY)));
+    await p.removeItem('Midi', 0);
+    expect((stored.get(LOG(TODAY)) as LoggedMeal[])[0]!.items).toHaveLength(1);
+    expect(p.undoLabel).toMatch(/ retiré$/);
+    await p.undoLast();
+    expect(stored.get(LOG(TODAY))).toEqual(before);
+    // Rang inconnu : ni retrait, ni « Annuler » fantôme.
+    await p.removeItem('Midi', 9);
+    expect(p.undoLog).toBeNull();
+  });
+
+  it('un « Annuler » resté à l’écran n’efface pas ce qui est noté ensuite', async () => {
+    const p = await openPage();
+    p.favorites = [egg];
+    p.newMeal.mealName = 'Midi';
+    await p.quickAddFavorite(0);
+    expect(p.undoLog).not.toBeNull();
+    // Dans les 6 secondes : un aliment noté dans la feuille.
+    Object.assign(p.newMeal, { name: 'Gratin', grams: 200, kcal: 120 });
+    await p.logFood();
+    await p.undoLast();
+    const items = (stored.get(LOG(TODAY)) as LoggedMeal[]).flatMap((m) => m.items);
+    expect(items.map((i) => i.food.name)).toContain('Gratin');
+  });
+
   it('copier le repas de la veille : d’avant-hier vers hier', async () => {
     const p = await openPage(`?date=${YESTERDAY}`);
     await p.copyYesterday('Matin');
