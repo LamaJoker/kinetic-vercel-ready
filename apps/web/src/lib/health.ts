@@ -172,26 +172,19 @@ export async function writeBodyweight(
   }
 }
 
-/** Minutes de sommeil réel d'une session (sans les éveils quand les phases sont connues). */
-export function sleepMinutes(sample: HealthSample): number {
-  if (sample.hasStageData && sample.stages?.length) {
-    return sample.stages
-      .filter((stage) => stage.stage !== 'awake' && stage.stage !== 'inBed')
-      .reduce((sum, stage) => sum + stage.durationMinutes, 0);
-  }
-  return sample.value;
-}
-
 /**
- * Nuit Apple Santé (iPhone) : un échantillon par phase, parfois de plusieurs sources
- * (montre, iPhone, autre app) qui se chevauchent. Durée de l'union des phases
- * endormies ; à défaut (iPhone seul, qui n'enregistre que « au lit »), union des
- * périodes au lit. Null sans aucune phase utile.
+ * Minutes dormies d'une nuit. Android : une session par app, avec ses phases ou d'un bloc ;
+ * iPhone : un échantillon par phase. Plusieurs sources (montre, téléphone, autre app) écrivent
+ * souvent la même nuit : durée de l'UNION des phases endormies, jamais leur somme ; à défaut
+ * (iPhone seul, qui n'enregistre que « au lit »), union des périodes au lit. Null sans aucune
+ * phase utile.
  */
 export function unionSleepMinutes(samples: readonly HealthSample[]): number | null {
-  const state = (s: HealthSample): string | undefined => s.sleepState ?? s.stages?.[0]?.stage;
-  const asleep = samples.filter((s) => state(s) !== 'awake' && state(s) !== 'inBed');
-  const kept = asleep.length > 0 ? asleep : samples.filter((s) => state(s) === 'inBed');
+  const phases = samples.flatMap((s) =>
+    s.hasStageData && s.stages ? s.stages : [{ ...s, stage: s.sleepState ?? s.stages?.[0]?.stage }],
+  );
+  const asleep = phases.filter((p) => p.stage !== 'awake' && p.stage !== 'inBed');
+  const kept = asleep.length > 0 ? asleep : phases.filter((p) => p.stage === 'inBed');
   const spans = kept
     .map((s) => [Date.parse(s.startDate), Date.parse(s.endDate)] as const)
     .filter(([a, b]) => b > a)
@@ -251,10 +244,9 @@ export async function readHealthToday(now: Date = new Date()): Promise<HealthTod
       // iPhone : une nuit avec montre compte des dizaines de phases (100 par défaut).
       ...(platform === 'ios' ? { limit: 500 } : {}),
     });
-    const nights = samples.filter((sample) => Date.parse(sample.endDate) >= start.getTime());
-    if (platform === 'ios') sleep = unionSleepMinutes(nights);
-    else if (nights.length > 0)
-      sleep = Math.round(nights.reduce((sum, s) => sum + sleepMinutes(s), 0));
+    sleep = unionSleepMinutes(
+      samples.filter((sample) => Date.parse(sample.endDate) >= start.getTime()),
+    );
   } catch {
     console.warn('[health] sleep read failed');
   }

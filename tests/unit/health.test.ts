@@ -28,7 +28,6 @@ import {
   lastNightWindow,
   openHealthSettings,
   readHealthToday,
-  sleepMinutes,
   unionSleepMinutes,
   writeBodyweight,
 } from '../../apps/web/src/lib/health.js';
@@ -51,6 +50,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 const granted = { readAuthorized: ['steps'], readDenied: [], writeAuthorized: [], writeDenied: [] };
+const at = (h: number, m = 0, day = 13): string => new Date(2026, 4, day, h, m).toISOString();
 
 describe('disponibilité et activation', () => {
   it('reconnaît Health Connect installé, absent ou hors Android', async () => {
@@ -117,24 +117,28 @@ describe('writeBodyweight', () => {
 
 describe('sommeil', () => {
   it('retire les éveils quand les phases sont connues', () => {
+    const session = {
+      dataType: 'sleep' as const,
+      value: 440,
+      unit: 'minute' as const,
+      startDate: at(0, 0),
+      endDate: at(7, 20),
+    };
     expect(
-      sleepMinutes({
-        dataType: 'sleep',
-        value: 480,
-        unit: 'minute',
-        startDate: '',
-        endDate: '',
-        hasStageData: true,
-        stages: [
-          { stage: 'deep', durationMinutes: 300, startDate: '', endDate: '' },
-          { stage: 'awake', durationMinutes: 40, startDate: '', endDate: '' },
-          { stage: 'rem', durationMinutes: 100, startDate: '', endDate: '' },
-        ],
-      }),
+      unionSleepMinutes([
+        {
+          ...session,
+          hasStageData: true,
+          stages: [
+            { stage: 'deep', durationMinutes: 300, startDate: at(0, 0), endDate: at(5, 0) },
+            { stage: 'awake', durationMinutes: 40, startDate: at(5, 0), endDate: at(5, 40) },
+            { stage: 'rem', durationMinutes: 100, startDate: at(5, 40), endDate: at(7, 20) },
+          ],
+        },
+      ]),
     ).toBe(400);
-    expect(
-      sleepMinutes({ dataType: 'sleep', value: 420, unit: 'minute', startDate: '', endDate: '' }),
-    ).toBe(420);
+    // Phases inconnues : la session entière.
+    expect(unionSleepMinutes([session])).toBe(440);
   });
 
   it('cherche la nuit à partir de 18 h la veille', () => {
@@ -156,11 +160,47 @@ describe('readHealthToday', () => {
     health.queryAggregated.mockResolvedValueOnce({ samples: [{ value: 5000.4 }, { value: 1200 }] });
     health.readSamples.mockResolvedValueOnce({
       samples: [
-        { value: 450, endDate: new Date(2026, 4, 13, 7, 0).toISOString() },
-        { value: 60, endDate: new Date(2026, 4, 12, 15, 0).toISOString() },
+        { value: 450, startDate: at(23, 30, 12), endDate: at(7, 0) },
+        { value: 60, startDate: at(14, 0, 12), endDate: at(15, 0, 12) },
       ],
     });
     expect(await readHealthToday(now)).toEqual({ steps: 6200, sleepMinutes: 450 });
+  });
+
+  it('même nuit écrite par deux apps (montre et téléphone) : comptée une seule fois', async () => {
+    health.requestAuthorization.mockResolvedValueOnce(granted);
+    await enableHealth();
+    health.queryAggregated.mockResolvedValueOnce({ samples: [] });
+    const session = (from: string, to: string) => ({
+      value: (Date.parse(to) - Date.parse(from)) / 60000,
+      startDate: from,
+      endDate: to,
+    });
+    const stage = (name: string, from: string, to: string) => ({
+      stage: name,
+      startDate: from,
+      endDate: to,
+      durationMinutes: (Date.parse(to) - Date.parse(from)) / 60000,
+    });
+    health.readSamples.mockResolvedValueOnce({
+      samples: [
+        // Rendormi une demi-heure après s'être levé : s'ajoute à la nuit.
+        session(at(8, 30), at(9, 0)),
+        {
+          ...session(at(1, 0), at(5, 30)),
+          hasStageData: true,
+          stages: [
+            stage('light', at(1, 0), at(3, 0)),
+            stage('awake', at(3, 0), at(3, 15)),
+            stage('deep', at(3, 15), at(5, 30)),
+          ],
+        },
+        { ...session(at(1, 10), at(2, 50)), hasStageData: false },
+        { ...session(at(3, 20), at(5, 30)), hasStageData: false },
+      ],
+    });
+    // 4 h 15, puis 30 min : loin des 7 h (avant : 8 h 35, tâche « Dormir 7 h » cochée à tort).
+    expect((await readHealthToday(now)).sleepMinutes).toBe(4 * 60 + 45);
   });
 
   it('garde ce qui a pu être lu quand une lecture échoue', async () => {
@@ -185,7 +225,6 @@ describe('readHealthToday', () => {
   });
 });
 
-const at = (h: number, m = 0, day = 13): string => new Date(2026, 4, day, h, m).toISOString();
 const phase = (stage: string, from: string, to: string) => ({
   dataType: 'sleep' as const,
   value: (Date.parse(to) - Date.parse(from)) / 60000,
