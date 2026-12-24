@@ -853,6 +853,54 @@ describe('vitaliteStore.loadHistory / toggleHistory', () => {
     expect(store.historyDays.length).toBe(loadedDays); // unchanged
   });
 
+  describe('jours et tâches de l’historique', () => {
+    const TZ = process.env['TZ'];
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(2026, 10, 21, 10, 0)); // samedi 21 novembre
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+      if (TZ === undefined) delete process.env['TZ'];
+      else process.env['TZ'] = TZ;
+    });
+
+    it('tâche personnalisée supprimée : nommée, pas son identifiant interne', async () => {
+      await storage.set('kinetic:vitalite:done:2026-11-20', ['custom-1732000000000-abc12']);
+      const store = vitaliteStore();
+      await store.init();
+      await store.loadHistory();
+      expect(store.historyDays[0]!.tasks.map((t) => t.title)).toEqual(['Tâche supprimée']);
+    });
+
+    it('application restée ouverte : hier entre dans l’historique déjà lu', async () => {
+      const store = vitaliteStore();
+      await store.init();
+      await store.toggleHistory();
+      expect(store.historyDays[0]!.date).toBe('2026-11-20');
+      // Historique affiché au passage de minuit : relu sur place.
+      vi.setSystemTime(new Date(2026, 10, 22, 0, 1));
+      await store.init();
+      await vi.waitFor(() => expect(store.historyDays[0]!.date).toBe('2026-11-21'));
+      // Refermé : relu à la prochaine ouverture.
+      await store.toggleHistory();
+      vi.setSystemTime(new Date(2026, 10, 23, 8, 0));
+      await store.init();
+      await store.toggleHistory();
+      expect(store.historyDays[0]!.date).toBe('2026-11-22');
+    });
+
+    it('à l’ouest de Greenwich, le libellé est celui du jour (pas la veille)', async () => {
+      process.env['TZ'] = 'America/Guadeloupe';
+      vi.setSystemTime(new Date(2026, 10, 21, 10, 0));
+      const store = vitaliteStore();
+      await store.init();
+      await store.loadHistory();
+      expect(store.historyDays[0]!.date).toBe('2026-11-20');
+      expect(store.historyDays[0]!.label).toContain('20');
+    });
+  });
+
   it('loadHistory handles storage.get throwing gracefully', async () => {
     const failStorage = new InMemoryStorage();
     vi.mocked(getDeps)
