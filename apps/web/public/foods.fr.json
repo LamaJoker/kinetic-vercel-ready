@@ -30,7 +30,8 @@
       }
     ],
     "source": "CIQUAL 36018",
-    "usual": ["poulet"]
+    "usual": ["poulet", "blanc de poulet", "escalope de poulet"],
+    "keywords": ["escalope grillé"]
   },
   {
     "id": "poulet_cuisse",
@@ -99,7 +100,7 @@
     ],
     "source": "CIQUAL 6251",
     "keywords": ["steak haché 5%"],
-    "usual": ["steak hache"]
+    "usual": ["steak hache", "steak hache 5%"]
   },
   {
     "id": "boeuf_steak",
@@ -132,7 +133,8 @@
       }
     ],
     "source": "Calculé depuis le cru (rendement de cuisson 73 %)",
-    "usual": ["steak", "boeuf"]
+    "usual": ["steak", "boeuf", "viande"],
+    "keywords": ["viande rouge"]
   },
   {
     "id": "dinde",
@@ -280,7 +282,9 @@
         "g": 95
       }
     ],
-    "source": "CIQUAL 26023"
+    "source": "CIQUAL 26023",
+    "keywords": ["poisson blanc"],
+    "usual": ["poisson"]
   },
   {
     "id": "crevettes",
@@ -316,7 +320,8 @@
         "g": 60
       }
     ],
-    "usual": ["oeuf"]
+    "usual": ["oeuf"],
+    "keywords": ["à la coque mollet"]
   },
   {
     "id": "blancs_oeuf",
@@ -557,6 +562,23 @@
       }
     ],
     "usual": ["patate douce"]
+  },
+  {
+    "id": "cq_4027",
+    "name": "Pommes de terre sautées",
+    "kcal": 156,
+    "protein": 2.8,
+    "carbs": 23,
+    "fat": 4.8,
+    "category": "glucides",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 200
+      }
+    ],
+    "source": "CIQUAL 4027",
+    "keywords": ["rissolées poêlées"]
   },
   {
     "id": "pain_complet",
@@ -959,6 +981,10 @@
       {
         "label": "poignée",
         "g": 30
+      },
+      {
+        "label": "amande",
+        "g": 1.2
       }
     ]
   },
@@ -974,6 +1000,10 @@
       {
         "label": "poignée",
         "g": 30
+      },
+      {
+        "label": "noix",
+        "g": 4
       }
     ]
   },
@@ -1048,22 +1078,25 @@
         "label": "portion",
         "g": 30
       }
-    ]
+    ],
+    "keywords": ["fromage"],
+    "usual": ["fromage"]
   },
   {
     "id": "mozzarella",
     "name": "Mozzarella",
-    "kcal": 280,
-    "protein": 28.0,
-    "carbs": 3.1,
-    "fat": 17.0,
+    "kcal": 227,
+    "protein": 16.5,
+    "carbs": 0.7,
+    "fat": 17.7,
     "category": "fromages",
     "servings": [
       {
         "label": "boule",
         "g": 125
       }
-    ]
+    ],
+    "source": "CIQUAL 19590"
   },
   {
     "id": "cottage_cheese",
@@ -1097,6 +1130,40 @@
     "usual": ["jambon"]
   },
   {
+    "id": "cq_28963",
+    "name": "Blanc de poulet en tranche",
+    "kcal": 105,
+    "protein": 20.7,
+    "carbs": 1.4,
+    "fat": 1.8,
+    "category": "charcuterie",
+    "servings": [
+      {
+        "label": "tranche",
+        "g": 35
+      }
+    ],
+    "source": "CIQUAL 28963",
+    "keywords": ["jambon de poulet"]
+  },
+  {
+    "id": "cq_28964",
+    "name": "Blanc de dinde en tranche",
+    "kcal": 99,
+    "protein": 20.9,
+    "carbs": 0,
+    "fat": 1.7,
+    "category": "charcuterie",
+    "servings": [
+      {
+        "label": "tranche",
+        "g": 35
+      }
+    ],
+    "source": "CIQUAL 28964",
+    "keywords": ["jambon de dinde"]
+  },
+  {
     "id": "saucisse_dinde",
     "name": "Saucisse de dinde",
     "kcal": 149,
@@ -1124,7 +1191,8 @@
         "label": "tranche",
         "g": 27
       }
-    ]
+    ],
+    "keywords": ["toast"]
   },
   {
     "id": "crepes",
@@ -1206,6 +1274,10 @@
       {
         "label": "carré",
         "g": 5
+      },
+      {
+        "label": "tablette",
+        "g": 100
       }
     ],
     "usual": ["chocolat"]
@@ -1338,17 +1410,18 @@
   {
     "id": "seitan",
     "name": "Seitan",
-    "kcal": 370,
-    "protein": 75.0,
-    "carbs": 14.0,
-    "fat": 2.0,
+    "kcal": 134,
+    "protein": 20.6,
+    "carbs": 6.7,
+    "fat": 2.5,
     "category": "proteines",
     "servings": [
       {
         "label": "portion",
         "g": 100
       }
-    ]
+    ],
+    "source": "CIQUAL 25598"
   },
   {
     "id": "bouillon_cube",
@@ -1447,7 +1520,8 @@
         "label": "portion individuelle",
         "g": 10
       }
-    ]
+    ],
+    "keywords": ["doux demi-sel beurré beurrée"]
   },
   {
     "id": "pistaches",
@@ -1627,6 +1701,10 @@
       {
         "label": "poignée",
         "g": 80
+      },
+      {
+        "label": "cerise",
+        "g": 8
       }
     ]
   },
@@ -1642,6 +1720,10 @@
       {
         "label": "grappe",
         "g": 125
+      },
+      {
+        "label": "grain",
+        "g": 5
       }
     ]
   },
@@ -1687,6 +1769,11 @@
       {
         "label": "poignée",
         "g": 30
+      },
+      {
+        "label": "noix de cajou",
+        "g": 1.6,
+        "plural": "noix de cajou"
       }
     ]
   },
@@ -2337,6 +2424,10 @@
       {
         "label": "grande portion",
         "g": 150
+      },
+      {
+        "label": "assiette",
+        "g": 200
       }
     ],
     "keywords": ["fast-food", "friterie"]
@@ -3528,7 +3619,8 @@
         "g": 100
       }
     ],
-    "keywords": ["barbecue"]
+    "keywords": ["barbecue"],
+    "usual": ["saucisse"]
   },
   {
     "id": "merguez",
@@ -3574,6 +3666,10 @@
       {
         "label": "omelette (2 œufs)",
         "g": 120
+      },
+      {
+        "label": "œuf",
+        "g": 60
       }
     ]
   },
@@ -3589,6 +3685,10 @@
       {
         "label": "portion",
         "g": 120
+      },
+      {
+        "label": "œuf",
+        "g": 60
       }
     ],
     "keywords": ["petit-déjeuner"]
@@ -3673,7 +3773,7 @@
         "g": 130
       }
     ],
-    "keywords": ["crème", "glacée"]
+    "keywords": ["crème", "glacée", "vanille chocolat fraise"]
   },
   {
     "id": "glace_baton",
@@ -3934,6 +4034,22 @@
     "usual": ["yaourt"]
   },
   {
+    "id": "cq_19860",
+    "name": "Yaourt à la grecque nature",
+    "kcal": 103,
+    "protein": 3.0,
+    "carbs": 3.7,
+    "fat": 8.2,
+    "category": "desserts",
+    "servings": [
+      {
+        "label": "pot",
+        "g": 125
+      }
+    ],
+    "source": "CIQUAL 19860"
+  },
+  {
     "id": "chantilly",
     "name": "Crème chantilly",
     "kcal": 300,
@@ -3962,7 +4078,8 @@
         "g": 50
       }
     ],
-    "keywords": ["mars", "twix"]
+    "keywords": ["mars", "twix"],
+    "usual": ["mars"]
   },
   {
     "id": "barre_cacahuetes",
@@ -4027,6 +4144,10 @@
       {
         "label": "petit paquet",
         "g": 30
+      },
+      {
+        "label": "paquet",
+        "g": 150
       }
     ],
     "keywords": ["apéro"]
@@ -4094,6 +4215,10 @@
       {
         "label": "carré",
         "g": 6
+      },
+      {
+        "label": "tablette",
+        "g": 100
       }
     ]
   },
@@ -4188,6 +4313,10 @@
       {
         "label": "poignée",
         "g": 30
+      },
+      {
+        "label": "noisette",
+        "g": 1.4
       }
     ],
     "keywords": ["fruits", "secs"]
@@ -4410,6 +4539,10 @@
       {
         "label": "bouteille",
         "g": 330
+      },
+      {
+        "label": "canette",
+        "g": 330
       }
     ],
     "keywords": ["alcool"]
@@ -4544,7 +4677,7 @@
         "g": 330
       }
     ],
-    "keywords": ["boisson", "sucrée"]
+    "keywords": ["boisson", "sucrée", "coca-cola pepsi orangina fanta sprite"]
   },
   {
     "id": "soda_zero",
@@ -4560,7 +4693,7 @@
         "g": 330
       }
     ],
-    "keywords": ["light"]
+    "keywords": ["light", "coca-cola pepsi zero cola"]
   },
   {
     "id": "the_glace",
@@ -4622,7 +4755,7 @@
         "g": 200
       }
     ],
-    "keywords": ["latte"]
+    "keywords": ["latte", "crème noisette"]
   },
   {
     "id": "chocolat_chaud",
@@ -4686,6 +4819,27 @@
         "g": 250
       }
     ]
+  },
+  {
+    "id": "eau",
+    "name": "Eau",
+    "kcal": 0,
+    "protein": 0,
+    "carbs": 0,
+    "fat": 0,
+    "category": "boissons",
+    "servings": [
+      {
+        "label": "verre",
+        "g": 200
+      },
+      {
+        "label": "petite bouteille",
+        "g": 330
+      }
+    ],
+    "keywords": ["plate gazeuse pétillante minérale"],
+    "usual": ["eau"]
   },
   {
     "id": "mayonnaise",
@@ -5342,6 +5496,23 @@
     ],
     "source": "CIQUAL 12342",
     "keywords": ["boursin"]
+  },
+  {
+    "id": "cq_12068",
+    "name": "Fromage frais à tartiner nature",
+    "kcal": 225,
+    "protein": 6.3,
+    "carbs": 3.3,
+    "fat": 20.7,
+    "category": "fromages",
+    "servings": [
+      {
+        "label": "c. à soupe",
+        "g": 20
+      }
+    ],
+    "source": "CIQUAL 12068",
+    "keywords": ["philadelphia st saint môret cream cheese"]
   },
   {
     "id": "cq_19410",
@@ -6516,6 +6687,24 @@
     "usual": ["semoule"]
   },
   {
+    "id": "cq_9081",
+    "name": "Blé cuit",
+    "kcal": 153,
+    "protein": 5.8,
+    "carbs": 28.2,
+    "fat": 1.1,
+    "category": "glucides",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 150
+      }
+    ],
+    "source": "CIQUAL 9081",
+    "keywords": ["ebly"],
+    "usual": ["ble"]
+  },
+  {
     "id": "cq_9691",
     "name": "Boulgour cuit",
     "kcal": 131,
@@ -6747,11 +6936,15 @@
       {
         "label": "baguette",
         "g": 250
+      },
+      {
+        "label": "tartine",
+        "g": 30
       }
     ],
     "source": "CIQUAL 7001",
-    "keywords": ["pain blanc"],
-    "usual": ["pain"]
+    "keywords": ["pain blanc", "tartine"],
+    "usual": ["pain", "tartine"]
   },
   {
     "id": "cq_7007",
@@ -7176,6 +7369,22 @@
     "source": "CIQUAL 20055"
   },
   {
+    "id": "cq_20023",
+    "name": "Céleri branche",
+    "kcal": 15,
+    "protein": 0.6,
+    "carbs": 2.4,
+    "fat": 0,
+    "category": "legumes",
+    "servings": [
+      {
+        "label": "branche",
+        "g": 40
+      }
+    ],
+    "source": "CIQUAL 20023"
+  },
+  {
     "id": "cq_20003",
     "name": "Betterave cuite",
     "kcal": 42,
@@ -7260,6 +7469,23 @@
     ],
     "source": "CIQUAL 20292",
     "keywords": ["courge doubeurre"]
+  },
+  {
+    "id": "cq_20357",
+    "name": "Potimarron cuit",
+    "kcal": 39,
+    "protein": 1.1,
+    "carbs": 6.9,
+    "fat": 0.3,
+    "category": "legumes",
+    "servings": [
+      {
+        "label": "portion",
+        "g": 200
+      }
+    ],
+    "source": "CIQUAL 20357",
+    "keywords": ["courge"]
   },
   {
     "id": "cq_20034",
@@ -7601,6 +7827,38 @@
     ],
     "source": "CIQUAL 13399",
     "keywords": ["brugnon pêche"]
+  },
+  {
+    "id": "cq_13043",
+    "name": "Pêche",
+    "kcal": 38,
+    "protein": 0.9,
+    "carbs": 7.6,
+    "fat": 0.3,
+    "category": "fruits",
+    "servings": [
+      {
+        "label": "pêche",
+        "g": 130
+      }
+    ],
+    "source": "CIQUAL 13043"
+  },
+  {
+    "id": "cq_13009",
+    "name": "Citron",
+    "kcal": 24,
+    "protein": 0.3,
+    "carbs": 1.6,
+    "fat": 0,
+    "category": "fruits",
+    "servings": [
+      {
+        "label": "citron",
+        "g": 60
+      }
+    ],
+    "source": "CIQUAL 13009"
   },
   {
     "id": "cq_13100",
@@ -8794,7 +9052,7 @@
   {
     "id": "cq_1010",
     "name": "Pastis dilué",
-    "kcal": 2,
+    "kcal": 43,
     "protein": 0.0,
     "carbs": 0.5,
     "fat": 0.0,

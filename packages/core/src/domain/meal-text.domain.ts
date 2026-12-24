@@ -96,7 +96,7 @@ const DETAIL =
   /^(?:(?:grille|saute|poele|roti|bouilli|cuit|cru|mur|entier|chaud|froid|surgele|allege|rape|fondu)e?s?|frais|fraiches?|bio|maison|nature|vapeur)$/;
 const SIZE = /^(?:petit|moyen|grand|gros)/;
 const SERVING =
-  /^(?:tranche|verre|bol|tasse|mug|poignee|part|portion|pot|filet|morceau|bout|carre|assiette|cann?ette|bouteille|boite|barquette|sachet|paquet|tablette|boule|dose|scoop|shaker|louche|noix|noisette|brique|gousse|quartier|cs|cc|cuill?ere)$/;
+  /^(?:tranche|verre|bol|tasse|mug|poignee|part|portion|pot|filet|morceau|bout|carre|assiette|cann?ette|bouteille|boite|barquette|sachet|paquet|tablette|boule|dose|scoop|shaker|louche|noix?|noisette|brique|gousse|quartier|cs|cc|cuill?ere)$/;
 /** Cuillères : poids usuel, pour les aliments qui n'ont pas cette portion. */
 const SPOONS: Readonly<Record<string, string>> = {
   cs: 'c a soupe|15',
@@ -137,12 +137,12 @@ function readWords(text: string): Word[] {
     .replace(/[×*]/g, 'x')
     // « c. à soupe », « cuillères à café », « cas », « cc »
     .replace(/\bc(?:uil[a-z]*)?[. ]*a?[. ]*(s|soupe|c|cafe)\b\.?/g, (m, s: string) =>
-      `c${s[0]!}`.padEnd(m.length),
+      `c${s[0]!}`.padEnd(m.length, '_'),
     );
   const out: Word[] = [];
   // « 5 % » reste un mot ; apostrophes, parenthèses, « ~ » et « : » sont ignorés.
-  for (const m of low.matchAll(/\d+(?:[.,]\d+)?(?: ?%)?|\.\d\d|[a-zœ]+|\n|[^\s'’()"«»~≈:]/gu)) {
-    const w = m[0].replace(' ', '').replace('œ', 'oe');
+  for (const m of low.matchAll(/\d+(?:[.,]\d+)?(?: ?%)?|\.\d\d|[a-zœ]+_*|\n|[^\s'’()"«»~≈:]/gu)) {
+    const w = m[0].replace(/[ _]+/, '').replace('œ', 'oe');
     if (!NOISE.test(w))
       out.push({
         w: /^(?:\W+|puis|plus)$/.test(w) ? '' : w,
@@ -242,10 +242,10 @@ export function parseMealText<T extends MealFood>(
   /** Ces mots (« 4 fromages », « ail et fines ») se suivent-ils dans le nom d'un aliment ? */
   const inName = (ws: readonly Word[], part: string): boolean =>
     exact(ws).some((f) => ` ${foldText(f.name)}`.includes(` ${part}`));
+  const served = (f: T, unit: string): boolean =>
+    ((f.servings as Servings) ?? []).some((s) => labelOf(s).split(' ')[0] === unit.split(' ')[0]);
   const hasServing = (ws: readonly Word[], unit: string): boolean =>
-    exact(ws).some((f) =>
-      ((f.servings as Servings) ?? []).some((s) => labelOf(s).split(' ')[0] === unit),
-    );
+    exact(ws).some((f) => served(f, unit));
 
   /** Les aliments d'un morceau : un seul, ou plusieurs à la suite (« burger frites coca »). */
   const split = (ws: Word[]): Word[][] => {
@@ -290,7 +290,7 @@ export function parseMealText<T extends MealFood>(
     if (
       rest.length &&
       (SERVING.test(unit) || (of && (unit === 'salade' || hasServing(rest, unit)))) &&
-      !names(ws)
+      !inName(ws, query(ws))
     ) {
       serving = SPOONS[unit] ?? unit;
       ws = rest;
@@ -301,18 +301,29 @@ export function parseMealText<T extends MealFood>(
     parts.forEach((part, n) => {
       const last = n === parts.length - 1;
       const word = singular(query(part));
-      // Sans portion nommée, celle du nom : « une baguette », pas « demi-baguette ».
-      const label = n ? word : size + (serving || word);
       const own = ((closed ? last : !n) && amount) || { count: 1, serving: '' };
+      const named = ('count' in own && own.serving) || (n ? '' : serving);
+      // « 2 tranches de saumon » : le fumé ; « un verre de rouge » : le vin.
       const rank = (f: T): number =>
-        mine(f) && foldText(f.name).startsWith(word.split(' ')[0]!)
+        (/^(?:tranche|verre)/.test(named) && !served(f, named) ? 3 : 0) +
+        (mine(f) && foldText(f.name).startsWith(word.split(' ')[0]!)
           ? 0
-          : f.usual?.includes(word)
+          : f.usual?.map(singular).includes(word)
             ? 1
-            : 2;
+            : 2);
       lines.push({
         text: typed.slice(n ? part[0]!.from : from, last ? to : part.at(-1)!.to).trim(),
-        amount: 'grams' in own ? own : { count: own.count, serving: own.serving || label },
+        // Sans portion nommée, celle du nom : « une baguette », pas « demi-baguette ». Mais
+        // « skyr et amandes » : la portion d'usage, pas une amande.
+        amount:
+          'grams' in own
+            ? own
+            : {
+                count: own.count,
+                serving:
+                  (n ? '' : size) +
+                  (named || (own !== amount && /[sx]$/.test(part[0]!.w) ? '' : word)),
+              },
         choices: [...find(part, false)].sort((a, b) => rank(a) - rank(b)).slice(0, MAX_CHOICES),
       });
     });
@@ -332,7 +343,8 @@ export function parseMealText<T extends MealFood>(
   const isPortion = (unit: string, i: number): boolean =>
     !!cur?.words.length &&
     !OF.test(at(i + 1)) &&
-    (hasServing(cur.words, unit) || (SERVING.test(unit) && !isFood(i + 1)));
+    (hasServing(cur.words, unit) ||
+      (SERVING.test(unit) && !isFood(i + 1) && !unit.startsWith('noi')));
 
   /** Quantité : pour l'aliment qui précède s'il n'en a pas encore, sinon pour le suivant. */
   const addAmount = (word: Word, n: number, next: number): number => {

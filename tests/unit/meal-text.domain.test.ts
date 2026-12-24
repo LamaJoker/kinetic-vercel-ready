@@ -173,6 +173,24 @@ const PHRASES: ReadonlyArray<[string, string]> = [
   ],
   ['2 oeufs jambon', 'Œufs entiers 100 | Jambon blanc 40'],
   ['un café sans sucre', 'Café noir 200'],
+  // Comptés à la pièce, ou par la portion qui désigne l'aliment.
+  ['10 amandes et 2 noix', 'Amandes 12 | Noix 8'],
+  ['skyr et amandes', 'Skyr nature 150 | Amandes 30'],
+  ['3 oeufs brouillés', 'Œufs brouillés 180'],
+  ['une omelette de 3 oeufs', 'Omelette nature 180'],
+  ['une tablette de chocolat', 'Chocolat noir 70% 100'],
+  ['2 tartines beurre confiture', 'Baguette 60 | Beurre 5 | Confiture 20'],
+  ['une boîte de thon', 'Thon en boîte (au naturel) 104'],
+  ['2 tranches de saumon', 'Saumon fumé 70'],
+  ['un verre de rouge', 'Vin rouge 125'],
+  // Mots de tous les jours, marques comprises.
+  ['burger + frites + coca', 'Burger (cheeseburger) 120 | Frites 80 | Soda (cola, limonade) 200'],
+  ['un coca zéro', 'Soda zéro 330'],
+  ["un verre d'eau et un citron", 'Eau 200 | Citron 60'],
+  ['un ice tea et un mars', 'Thé glacé 330 | Barre chocolatée au caramel 50'],
+  ['du pain et du fromage', 'Baguette 15 | Emmental 20'],
+  ['1 yaourt à la grecque, 1 pêche', 'Yaourt à la grecque nature 125 | Pêche 130'],
+  ['steak haché 5% 100g', 'Bœuf haché 5% cuit 100'],
   // Fautes, mots inconnus.
   ['1 bananne, 2 oeuf', 'Banane 120 | Œufs entiers 100'],
   ['2 oeufs truc bidule 100g de riz', 'Œufs entiers 100 | ? 100 | Riz blanc cuit 100'],
@@ -188,6 +206,10 @@ describe('phrases telles qu’on les tape', () => {
     const texts = (text: string) => parseMealText(text, search)?.map((l) => l.text);
     expect(texts('Riz 150g, une banane et demie')).toEqual(['Riz 150g', 'une banane et demie']);
     expect(texts('2 burgers frites')).toEqual(['2 burgers', 'frites']);
+    expect(texts('miel 2 cuillères, 1 c. à soupe de sucre')).toEqual([
+      'miel 2 cuillères',
+      '1 c. à soupe de sucre',
+    ]);
   });
 
   it('un aliment composé, tapé sans quantité, reste une recherche', () => {

@@ -727,6 +727,19 @@ describe('foods.fr.json : plats, boulangerie, restaurant (repas pris dehors)', (
     }
   });
 
+  it('valeurs corrigées : prêts à manger, pas l’ingrédient sec ; alcool compté', () => {
+    // CIQUAL 19590 (mozzarella au lait de vache) et 25598 (seitan préemballé).
+    expect(byId('mozzarella')).toMatchObject({ kcal: 227, protein: 16.5, carbs: 0.7, fat: 17.7 });
+    expect(byId('seitan')).toMatchObject({ kcal: 134, protein: 20.6, carbs: 6.7, fat: 2.5 });
+    // Pastis à 45° dilué dans 5 volumes d'eau : 5,9 g d'alcool pour 100 g, à 7 kcal.
+    expect(byId('cq_1010').kcal).toBeGreaterThanOrEqual(40);
+    // Tout aliment : 100 g au plus de macros, jamais plus d'énergie que du gras pur.
+    for (const f of DB) {
+      expect(f.protein + f.carbs + f.fat, f.id).toBeLessThanOrEqual(101);
+      expect(f.kcal, f.id).toBeLessThanOrEqual(900);
+    }
+  });
+
   it('noms uniques, mots-clés en texte', () => {
     const names = DB.map((f) => f.name.toLocaleLowerCase('fr-FR'));
     expect(new Set(names).size).toBe(names.length);

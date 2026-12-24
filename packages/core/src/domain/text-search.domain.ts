@@ -64,7 +64,7 @@ export interface SearchEntry {
   extra?: readonly string[];
 }
 
-/** 0 : début du nom ; puis mot du nom, morceau du nom, autre nom ; null : pas trouvé. */
+/** 0 : début du nom ; puis début d'un mot du nom, d'un autre nom, morceau de mot ; null : non. */
 function rankOf(q: string, terms: readonly string[], entry: SearchEntry, fuzzy: boolean) {
   const name = foldOnce(entry.name);
   const extra = foldOnce((entry.extra ?? []).join(' '));
@@ -72,10 +72,9 @@ function rankOf(q: string, terms: readonly string[], entry: SearchEntry, fuzzy: 
   for (const t of terms) {
     const start = ` ${t}`;
     if (` ${name}`.includes(start)) continue;
+    if (` ${extra}`.includes(start)) rank += 1;
     // Un nombre commence un mot : « 5% » n'est pas dans « 15% ».
-    const part = /^\d/.test(t) ? start : t;
-    if (name.includes(part)) rank += 1;
-    else if (` ${extra}`.includes(part)) rank += 2;
+    else if (!/^\d/.test(t) && `${name} ${extra}`.includes(t)) rank += 2;
     else if (
       fuzzy &&
       t.length > 3 &&
