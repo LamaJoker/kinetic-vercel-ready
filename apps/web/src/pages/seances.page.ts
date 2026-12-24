@@ -242,6 +242,8 @@ export function seances() {
     _strengthGoals: [] as StrengthGoal[],
 
     nowMs: Date.now(),
+    /** Minute en cours : pour ce qui n'a pas à être refait à chaque seconde (bilan des 7 jours). */
+    nowMin: Math.floor(Date.now() / 60_000),
     tickHandle: null as number | null,
     restEndsAtMs: 0,
     restPresetSec: 90,
@@ -486,7 +488,10 @@ export function seances() {
 
     /** Bilan des 7 derniers jours pour la carte héros de l'écran. */
     recentStats(): { count: number; minutes: number; volume: { value: string; unit: 'kg' | 't' } } {
-      return recentStatsOf(this.sessions, this.nowMs);
+      const sessions = rawOf(this.sessions);
+      return records.get('recent', [sessions, this.nowMin], () =>
+        recentStatsOf(sessions, Date.now()),
+      );
     },
 
     /** Tonnage d'une séance de l'historique, valeur et unité séparées. */
@@ -657,6 +662,7 @@ export function seances() {
       if (this.tickHandle === null && typeof window !== 'undefined') {
         this.tickHandle = window.setInterval(() => {
           this.nowMs = Date.now();
+          this.nowMin = Math.floor(this.nowMs / 60_000);
         }, 1000) as unknown as number;
       }
       this._watchActiveSession();

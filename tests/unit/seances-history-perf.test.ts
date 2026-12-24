@@ -26,6 +26,7 @@ vi.mock('../../apps/web/src/deps.js', () => ({
   getDeps: vi.fn(async () => ({ storage: { set: vi.fn(), get: vi.fn(), remove: vi.fn() } })),
 }));
 
+import { effect, reactive, toRaw } from '@vue/reactivity';
 import * as core from '@kinetic/core';
 import { seances } from '../../apps/web/src/pages/seances.page.js';
 import type { WorkoutSession, WorkoutTemplate } from '../../apps/web/src/lib/training/types.js';
@@ -146,5 +147,72 @@ describe('historique de 500 séances', () => {
     // Sections par mois : ~17 mois, toutes avec leur nombre complet.
     const sections = p.historySections();
     expect(sections.reduce((n, g) => n + Number(g.meta.split(' ')[1]), 0)).toBe(500);
+  });
+});
+
+describe('« 7 derniers jours » : la minuterie de la page tourne chaque seconde', () => {
+  /** Page dans la vraie réactivité d'Alpine, minuterie branchée par init(). */
+  async function openPage(sessions: WorkoutSession[]) {
+    let tick: () => void = () => {};
+    vi.stubGlobal('window', {
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+      clearInterval: vi.fn(),
+      setInterval: vi.fn((cb: () => void) => {
+        tick = cb;
+        return 1;
+      }),
+      Alpine: { raw: toRaw },
+    });
+    vi.stubGlobal('document', { getElementById: () => null, addEventListener: vi.fn() });
+    vi.stubGlobal('sessionStorage', { getItem: () => null, removeItem: vi.fn() });
+    const p = reactive(seances()) as unknown as ReturnType<typeof seances>;
+    await p.init();
+    p.sessions = sessions;
+    const seconds = (n: number): void => {
+      for (let i = 0; i < n; i++) {
+        vi.setSystemTime(Date.now() + 1000);
+        tick();
+      }
+    };
+    return { p, seconds };
+  }
+
+  it('aucun texte réécrit ni historique relu à chaque seconde, bilan à jour à la minute', async () => {
+    let reads = 0;
+    const list = history(500).map((s) => ({
+      ...s,
+      get startedAt() {
+        reads++;
+        return s.startedAt;
+      },
+    }));
+    const { p, seconds } = await openPage(list);
+    const texts: string[] = [];
+    // Les quatre chiffres de la carte, comme autant de `x-text`.
+    for (const read of [
+      () => p.recentStats().count,
+      () => p.recentStats().minutes,
+      () => p.recentStats().volume.value,
+      () => p.recentStats().volume.unit,
+    ])
+      effect(() => void texts.push(String(read())));
+    expect(texts).toEqual(['0', '0', '0', 'kg']); // historique terminé depuis plus d'une semaine
+    expect(reads).toBe(500); // un seul passage pour les quatre
+
+    seconds(59);
+    expect(texts).toHaveLength(4);
+    expect(reads).toBe(500);
+
+    // Séance enregistrée : visible tout de suite, sans attendre la minute.
+    const done = { ...history(1)[0]!, id: 'neuve', startedAt: new Date().toISOString() };
+    p.sessions = [...p.sessions, { ...done, durationMin: 40 }];
+    expect(texts.slice(4)).toEqual(['1', '40', '0', 'kg']);
+
+    // Page restée ouverte une semaine : la séance sort de la fenêtre.
+    vi.setSystemTime(Date.now() + 7 * 86_400_000);
+    seconds(1);
+    expect(texts.slice(8)).toEqual(['0', '0', '0', 'kg']);
   });
 });
