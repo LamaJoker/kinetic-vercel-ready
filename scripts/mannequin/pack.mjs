@@ -1,4 +1,6 @@
 /** Mouvements → données compactes de moves.json : nombres arrondis, pièces de matériel partagées. */
+import { workedMuscles } from './muscles.mjs';
+
 const round = (v) => +v.toFixed(1);
 
 /** Un mouvement ne garde, d'une pose clé à l'autre, que ce qui change. */
@@ -20,7 +22,8 @@ function keys(list, name) {
   });
 }
 
-export function pack(moves) {
+/** `exercises` : catalogue de l'app (public/exercises.v1.json), qui dit les muscles travaillés. */
+export function pack(moves, exercises) {
   const pieces = [];
   const known = new Map();
   const piece = (p) => {
@@ -33,7 +36,10 @@ export function pack(moves) {
     return known.get(id);
   };
   const out = {};
-  for (const [name, { k, g, ...rest }] of Object.entries(moves))
-    out[name] = { k: keys(k, name), ...(g?.length ? { g: g.map(piece) } : {}), ...rest };
+  for (const { id, muscles } of exercises) {
+    if (!moves[id]) throw new Error(`${id} : pas de mouvement`);
+    const { k, g, w = workedMuscles(muscles), ...rest } = moves[id];
+    out[id] = { k: keys(k, id), ...(g?.length ? { g: g.map(piece) } : {}), w, ...rest };
+  }
   return { pieces, moves: out };
 }

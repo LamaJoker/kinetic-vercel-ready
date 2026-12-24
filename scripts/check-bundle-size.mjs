@@ -252,7 +252,11 @@ export const BUDGETS = {
   // le choix d'exercice commun (recherche tolérante, filtres, création sur place) et la
   // recherche d'aliments de marque, chargés à la demande. Allégé d'abord : noms français et
   // liste des schémas sortis du code (lots « data-… »), JSON compactés, SVG −24 %.
-  totalJsGzip: 520 * 1024,
+  // Puis relevé de 520 à 524 KiB (signalé à l'utilisateur avec la livraison) pour la v10.8.0
+  // (sa demande : exercices animés en 3D) : dépassement réel de 0,6 KiB (520,6) — moteur 3D
+  // écrit pour Kinetic, sans bibliothèque (8,8 KiB), chargé seulement quand on ouvre une fiche.
+  // JS initial inchangé (123,7 KiB). Corps et mouvements (150 Ko) : dans le total de dist.
+  totalJsGzip: 524 * 1024,
   // Gabarits de pages (.txt) : relevé de 100 à 120 KiB en décembre 2026 (accord explicite
   // de l'utilisateur) pour les pages Amis / Ami et la section « Amis et partage » du Profil
   // (~6,6 KiB gzip) ; téléchargés à l'affichage, hors démarrage. Avant : 98,6 / 100.

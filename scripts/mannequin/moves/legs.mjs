@@ -211,7 +211,7 @@ const prone = (shanks) => ({
 const calf = (o) =>
   [106, 58].map((t) => onLegs({ ...stand(o), l: tiptoe(11, 12, t, { y: 10, out: 4 }) }, 0.4));
 const step = [pad(PLATE, FLOOR, [0, 5, 16], [26, 5, 10], 1.6)];
-const CALF = { v: 62, s: [9, 12] };
+const CALF = { v: 128, s: [9, 12] };
 
 export const LEGS = {
   sq: { k: squat({ a: onBack }), f: 1, g: rearBar, ...SQUAT },
@@ -550,8 +550,9 @@ export const LEGS = {
       rod(METAL, FLOOR, [10, 46, 6], LTHIGH, [15, -34, 0], 1.8),
       rod(METAL, FLOOR, [-10, 46, 6], RTHIGH, [-15, -34, 0], 1.8),
     ],
-    v: 24,
     s: [10, 13],
+    v: 58,
+    u: 22,
   },
   adductor: {
     k: [34, 7].map((b) => seated([88, b, 0, 3, 90, b], 28)),
@@ -580,8 +581,8 @@ export const LEGS = {
       tube(PAD, LFOOT, [0, 1, -1], [0, 6, -1], 5.6),
       ...cable([-62, 9, 30], LFOOT, [-3, 3, 5]),
     ],
-    v: 14,
     s: [11, 14],
+    v: 200,
   },
   glute_kick: {
     k: [
@@ -604,8 +605,8 @@ export const LEGS = {
       rod(METAL, FLOOR, [22, 88, 30], LFOOT, [6, -11, 0], 2),
       tube(METAL, FLOOR, [0, 88, 48], [22, 88, 30], 2),
     ],
-    v: 78,
     s: [11, 14],
+    v: 128,
   },
   cable_glute: {
     k: [
@@ -627,7 +628,7 @@ export const LEGS = {
       tube(PAD, LFOOT, [0, 1, -1], [0, 6, -1], 5.6),
       ...cable([0, 12, 58], LFOOT, [0, 3, 5]),
     ],
-    v: 78,
     s: [11, 14],
+    v: 128,
   },
 };

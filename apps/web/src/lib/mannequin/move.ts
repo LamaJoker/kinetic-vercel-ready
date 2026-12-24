@@ -36,8 +36,8 @@ export interface Move {
   m?: 1 | 2;
   /** 1 : l'appui des mains est donné dans le repère du buste. */
   f?: 1;
-  /** Muscles travaillés (principaux, puis secondaires) quand le catalogue reste général. */
-  w?: [number[], number[]];
+  /** Muscles à colorer, par leur numéro : principaux, puis secondaires. */
+  w: [number[], number[]];
 }
 
 export interface Track {

@@ -88,7 +88,7 @@ function pushUp(x, { hand = 3.4, toe = 0, pole = [-84, 48], low = 21, fingers = 
     { ...at(hand + low), a },
   ];
 }
-const FLOORED = { m: 2, v: 62, s: [12, 11] };
+const FLOORED = { m: 2, v: 32, s: [12, 11] };
 
 /** Dips : bras tendus puis épaules à hauteur des coudes, buste penché. */
 const dips = (x, y, { legs = [-6, 4, -80, 2, 10, 2], thumb = AHEAD, tilt = 26, low = 32 } = {}) =>
@@ -161,7 +161,7 @@ function vertical(key, x, thumb = OVER, end = x, z = 11) {
   if (z) mid[2] += 2.5;
   return [low, { ...key, a: mid }, high];
 }
-const SHOULDER = { v: 40, s: [5.5, 7] };
+const SHOULDER = { v: 142, s: [5.5, 7] };
 
 export const PUSH = {
   bp: { k: presses(onBench, [36, 14, 13.5], [34, 27, 60]), g: [...flat(), ...bar], ...PRESS },
@@ -179,11 +179,15 @@ export const PUSH = {
     k: presses(inclined(), [36, 19, 13.5], [33, 48, 52]),
     g: [...incline(), ...bar],
     ...PRESS,
+    v: 46,
+    u: 20,
   },
   smith_ibp: {
     k: smithIncline(),
     g: [...incline(), ...rails(-32, 58), ...bar],
     ...PRESS,
+    v: 46,
+    u: 20,
   },
   declinebp: {
     k: presses(headDown, [36, 12, 13.5], [34, 14, 60]),
@@ -203,6 +207,8 @@ export const PUSH = {
     k: presses(onBench, [19, 26, 24], [19, 28, 62], { pole: [112, 14] }),
     g: [...flat(), ...small],
     ...PRESS,
+    v: 44,
+    u: 20,
   },
   dbbp: {
     k: presses(onBench, [42, 17, 14], [20, 27, 61]),
@@ -213,6 +219,8 @@ export const PUSH = {
     k: presses(inclined(), [42, 21, 14], [20, 48, 52]),
     g: [...incline(), ...dumbbells(7.4)],
     ...PRESS,
+    v: 46,
+    u: 20,
   },
   db_dbp: {
     k: presses(headDown, [42, 14, 14], [20, 14, 60]),
@@ -221,7 +229,7 @@ export const PUSH = {
     v: 118,
   },
   db_fly: { k: fly(onBench), g: [...flat(), ...dumbbells(6.4)], ...PRESS },
-  idb_fly: { k: fly(inclined(), 26), g: [...incline(), ...dumbbells(6.4)], ...PRESS },
+  idb_fly: { k: fly(inclined(), 26), g: [...incline(), ...dumbbells(6.4)], ...PRESS, v: 46, u: 20 },
   chest_mach: {
     k: machinePress([35, 16, 13], [24, 18, 56]),
     g: [...seat(8, { top: 46 }), ...levers([44, 178, -26]), ...frame(178, -26, 44)],
@@ -240,8 +248,8 @@ export const PUSH = {
     k: machinePress([35, 10, 12], [24, -12, 50]),
     g: [...seat(8, { top: 46 }), ...levers([49, 178, -30]), ...frame(178, -30, 49)],
     ...PRESS,
-    v: 56,
     u: 9,
+    v: 40,
   },
   pecdeck: {
     k: [
@@ -308,8 +316,8 @@ export const PUSH = {
     })),
     m: 2,
     g: [...bench(-25, 15, 44, 44), ...bench(88, 14, 42, 36)],
-    v: 66,
     s: [12, 11],
+    v: 138,
   },
   dip_mach: {
     k: [
@@ -322,8 +330,8 @@ export const PUSH = {
       ...frame(46, 66, 34),
       tube(PAD, FLOOR, [-20, 69, 26], [20, 69, 26], 4.4),
     ],
-    v: 58,
     s: [11, 13],
+    v: 140,
   },
   ohp: { k: vertical(tall(), 25), g: bar, ...SHOULDER },
   ohp_seat: {
@@ -355,6 +363,7 @@ export const PUSH = {
     g: [...seat(4, { top: 46, long: 34 }), ...dumbbells()],
     ...SHOULDER,
     s: [7, 8],
+    v: 40,
   },
   db_ohp_1: {
     k: vertical(tall(), 36, OVER, 19, 0).map((k, i) => ({

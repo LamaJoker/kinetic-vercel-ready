@@ -1,9 +1,10 @@
 /**
- * Service worker : les schémas d'exercices (/exercises/*.svg) sont précachés
+ * Service worker : les schémas de la mobilité (/exercises/*.svg) sont précachés
  * à l'installation dans un cache persistant et servis hors ligne.
  */
 import { describe, it, expect } from 'vitest';
-import { injectSwTokens } from '../../apps/web/vite.config';
+import { MOBILITY_DRILLS } from '@kinetic/core';
+import { injectSwTokens, offlineDrawings } from '../../apps/web/vite.config';
 import { FakeCache, SW_SRC, bootSw } from '../support/service-worker';
 
 const svg = (body = '<svg></svg>') =>
@@ -17,6 +18,14 @@ describe('injectSwTokens', () => {
       '../x',
     ]);
     expect(out).toBe("'v1' 'curl,squat'");
+  });
+});
+
+describe('offlineDrawings', () => {
+  it('tous les schémas de la page Mobilité, y compris ceux empruntés aux exercices', () => {
+    const used = new Set(MOBILITY_DRILLS.map((d) => d.illustration).filter(Boolean));
+    expect(offlineDrawings().sort()).toEqual([...used].sort());
+    expect(used).toContain('goblet-squat');
   });
 });
 

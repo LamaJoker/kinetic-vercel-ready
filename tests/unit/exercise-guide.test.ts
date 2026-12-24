@@ -5,6 +5,34 @@ import { exercisePicker } from '../../apps/web/src/components/exercise-picker';
 import { _resetExerciseCuesForTesting } from '../../apps/web/src/lib/exercise-cues';
 import { clearIllustrationCache } from '../../apps/web/src/lib/exercise-illustrations';
 
+/** Lecteur 3D factice ; `blocked` : téléphone sans 3D (le schéma prend le relais). */
+const three = vi.hoisted(() => ({
+  blocked: true,
+  /** Chargements demandés, retenus jusqu'à `ready`. */
+  asked: 0,
+  ready: Promise.resolve(),
+  shown: [] as { id: string; stopped: boolean; turns: number; fail: () => void }[],
+}));
+vi.mock('../../apps/web/src/lib/mannequin/player', () => ({
+  loadFigures: async () => {
+    three.asked++;
+    await three.ready;
+    if (three.blocked) throw new Error('sans 3D');
+    return {};
+  },
+  Figure: class {
+    playing = true;
+    log = { id: '', stopped: false, turns: 0, fail: () => undefined as void };
+    constructor(_canvas: unknown, _library: unknown, id: string, fail: () => void) {
+      Object.assign(this.log, { id, fail });
+      three.shown.push(this.log);
+    }
+    toggle = () => (this.playing = !this.playing);
+    turn = () => void this.log.turns++;
+    stop = () => void (this.log.stopped = true);
+  },
+}));
+
 const cue = (t: string) => ({ execution: [t], mistakes: ['Erreur'], tips: ['Conseil'] });
 const CUES = { bp: cue('Allonge-toi'), sq: cue('Descends') };
 const svg = (url: string) => `<svg viewBox="0 0 1 1"><title>${url}</title></svg>`;
@@ -20,6 +48,10 @@ beforeEach(() => {
   _resetExerciseCuesForTesting();
   clearIllustrationCache();
   vi.unstubAllGlobals();
+  three.blocked = true;
+  three.shown = [];
+  three.asked = 0;
+  three.ready = Promise.resolve();
 });
 
 describe('exerciseGuide', () => {
@@ -29,7 +61,7 @@ describe('exerciseGuide', () => {
     const a = exerciseGuide();
     a.show('bp', 'Développé couché');
     expect(a.hasDrawing).toBe(true);
-    expect(a.drawingLabel).toBe('Schéma : Développé couché');
+    expect(a.drawingLabel).toBe('Mouvement : Développé couché');
     await a.load('bp');
     expect(a.cues?.execution).toEqual(['Allonge-toi']);
     expect(a.svg).toMatch(/^<svg/);
@@ -64,6 +96,73 @@ describe('exerciseGuide', () => {
     const g = exerciseGuide();
     await g.load('custom:x');
     expect(g).toMatchObject({ failed: false, cues: null, hasDrawing: false });
+  });
+});
+
+describe('exerciseGuide en 3D', () => {
+  const guide = () => Object.assign(exerciseGuide(), { $refs: { figure: {} } });
+  beforeEach(() => {
+    three.blocked = false;
+    vi.stubGlobal('fetch', vi.fn(respond));
+  });
+
+  it('le mannequin remplace le schéma, qui n’est même pas téléchargé', async () => {
+    const g = guide();
+    await g.load('bp');
+    expect(g).toMatchObject({ is3d: true, playing: true, svg: '', hasDrawing: true });
+    expect(vi.mocked(fetch).mock.calls.map(([u]) => u)).toEqual(['/exercise-cues.fr.json']);
+    g.togglePlay();
+    expect(g.playing).toBe(false);
+    g.turn();
+    expect(three.shown).toEqual([
+      { id: 'bp', stopped: false, turns: 1, fail: expect.any(Function) },
+    ]);
+  });
+
+  it('exercice changé ou fiche refermée : l’ancienne figure s’arrête', async () => {
+    const g = guide();
+    await g.load('bp');
+    await g.load('sq');
+    expect(three.shown.map((f) => [f.id, f.stopped])).toEqual([
+      ['bp', true],
+      ['sq', false],
+    ]);
+    g.destroy();
+    expect(three.shown[1]!.stopped).toBe(true);
+    expect(g.is3d).toBe(false);
+  });
+
+  it('exercice changé ou fiche refermée pendant le chargement : rien ne démarre', async () => {
+    const g = guide();
+    let arrive = () => undefined as void;
+    three.ready = new Promise((done) => (arrive = done));
+    const loads: Promise<void>[] = [];
+    for (const id of ['bp', 'sq', 'dl']) {
+      loads.push(g.load(id));
+      await vi.waitFor(() => expect(three.asked).toBe(loads.length));
+    }
+    arrive();
+    await Promise.all(loads);
+    expect(three.shown.map((f) => f.id)).toEqual(['dl']);
+    const late = g.load('bp');
+    g.destroy();
+    await late;
+    expect(three.shown).toHaveLength(1);
+  });
+
+  it('3D perdue en route : le schéma prend sa place', async () => {
+    const g = guide();
+    await g.load('bp');
+    three.shown[0]!.fail();
+    await vi.waitFor(() => expect(g.svg).toMatch(/^<svg/));
+    expect(g).toMatchObject({ is3d: false, hasDrawing: true });
+  });
+
+  it('exercice perso : pas de figure', async () => {
+    const g = guide();
+    await g.load('custom:x');
+    expect(three.shown).toEqual([]);
+    expect(g.hasDrawing).toBe(false);
   });
 });
 

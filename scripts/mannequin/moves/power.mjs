@@ -178,6 +178,7 @@ export const POWER = {
     f: 1,
     ...OLYMPIC,
     s: [5, 6],
+    v: 142,
   },
   thruster_bb: {
     k: [
@@ -209,8 +210,8 @@ export const POWER = {
       ]),
       ...[1, -1].map((s) => tube(METAL, HANDS, [s * 50, 0, 0], [s * 56, 0, 0], 20)),
     ],
-    v: 54,
     s: [6, 7],
+    v: 142,
   },
   kb_thruster: {
     k: [tall(18), squatted(44, 18), tall(18), tall(18)].map((k, i) => ({
@@ -236,8 +237,8 @@ export const POWER = {
       e: [0, 0, 0, BACKHAND],
     })),
     g: kettlebell(LEFT),
-    v: 46,
     s: [6, 7],
+    v: -48,
   },
   kb_snatch: {
     k: [

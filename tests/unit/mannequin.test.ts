@@ -1,0 +1,328 @@
+/**
+ * Mannequin 3D des fiches d'exercice : fichiers à jour, un mouvement juste par exercice.
+ */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { SKELETON, movesFile } from '../../scripts/generate-mannequin.mjs';
+import { readBody } from '../../apps/web/src/lib/mannequin/body';
+import {
+  ANCHORS,
+  anchorFrames,
+  buildGear,
+  type Piece,
+} from '../../apps/web/src/lib/mannequin/gear';
+import {
+  buildTrack,
+  keyAt,
+  mirror,
+  progress,
+  toPose,
+  type Move,
+} from '../../apps/web/src/lib/mannequin/move';
+import {
+  RAD,
+  add,
+  dot,
+  place,
+  size,
+  solve,
+  type Side,
+  type Skeleton,
+  type Vec,
+} from '../../apps/web/src/lib/mannequin/pose';
+
+const DIR = resolve(__dirname, '../../apps/web/src/lib/mannequin');
+const text = readFileSync(resolve(DIR, 'moves.json'), 'utf8');
+const { pieces, moves } = JSON.parse(text) as { pieces: Piece[]; moves: Record<string, Move> };
+const raw = readFileSync(resolve(DIR, 'body.bin'));
+const body = readBody(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length));
+const S: Skeleton = body.skeleton;
+const catalogue = (
+  JSON.parse(
+    readFileSync(resolve(__dirname, '../../apps/web/public/exercises.v1.json'), 'utf8'),
+  ) as { id: string }[]
+).map((e) => e.id);
+const gap = (a: Vec, b: Vec) => size(add(a, b, -1));
+
+/** Instants d'un mouvement : ses poses clés, et deux entre chacune. */
+function* moments(move: Move) {
+  const track = buildTrack(move);
+  const span = track.keys.length - (track.loop ? 0 : 1);
+  for (let i = 0; i <= span * 3; i++) {
+    const pose = toPose(keyAt(track, i / 3), track);
+    yield { track, pose, sides: solve(pose, S), key: i % 3 === 0 };
+  }
+}
+/** Ce qui ne va pas, exercice par exercice (une seule ligne chacun). */
+function faults(check: (id: string, move: Move) => string | undefined): string[] {
+  return Object.entries(moves).flatMap(([id, move]) => check(id, move) ?? []);
+}
+
+/** Pose de la sculpture (stage.ts) : bras à 45°, jambes à 8°. */
+const LIMB = (b: number) => ({ reach: false, v: [0, b, 0, b], end: [90, 0] as const });
+const REST = {
+  at: [0, (S.thigh + S.shank) * Math.cos(8 * RAD) + S.ankle, 0] as const,
+  ...{ yaw: 0, lean: 0, roll: 0, chestLean: 0, chestRoll: 0, twist: 0, headLean: 0, headYaw: 0 },
+  ...{ shrug: 0, reach: 0, wrist: 0, palms: false, onChest: false },
+  arms: [LIMB(45), LIMB(45)] as const,
+  legs: [LIMB(8), LIMB(8)] as const,
+};
+
+/** Un point de peau sur cinq, de chaque côté, dans le repère de chacun de ses os. */
+const SKIN = solve(REST, S).map(({ bones }, side) => {
+  const { shape, skin, muscles } = body.half;
+  const flip = side ? -1 : 1;
+  return Array.from({ length: Math.floor(shape.length / 30) }, (_, n) => {
+    const [x, y, z, nx, ny, nz] = shape.subarray(n * 30, n * 30 + 6);
+    return {
+      muscle: muscles[n * 5]!.a,
+      parts: [0, 1, 2].map((k) => {
+        const bone = skin[n * 40 + k]!;
+        const [a, b, c, o] = bones[bone]!;
+        const own = (v: Vec): Vec => [dot(a, v), dot(b, v), dot(c, v)];
+        return {
+          bone,
+          share: skin[n * 40 + 4 + k]! / 255,
+          own: own(add([x! * flip, y!, z!], o, -1)),
+          turn: own([nx! * flip, ny!, nz!]),
+        };
+      }),
+    };
+  });
+});
+
+describe('fichiers générés', () => {
+  it('moves.json est à jour (node scripts/generate-mannequin.mjs moves)', () => {
+    expect(movesFile() === text).toBe(true);
+  });
+
+  it('le corps a le squelette des mouvements (node scripts/generate-mannequin.mjs)', () => {
+    for (const [name, value] of Object.entries(SKELETON)) {
+      const read = [S[name as keyof Skeleton]].flat();
+      [value].flat().forEach((v, i) => expect(read[i], name).toBeCloseTo(v, 1));
+    }
+  });
+
+  it('corps lisible : triangles, os et parts valides, assez léger', () => {
+    expect(raw.length).toBeLessThan(45_000);
+    for (const { shape, skin, index } of [body.half, body.fist, body.flat]) {
+      const points = shape.length / 6;
+      expect(Math.max(...index)).toBeLessThan(points);
+      expect(shape.every(Number.isFinite)).toBe(true);
+      for (let v = 0; v < points; v++) {
+        const [b0, b1, b2, , w0, w1, w2] = skin.subarray(v * 8, v * 8 + 8);
+        expect(Math.max(b0!, b1!, b2!)).toBeLessThan(16);
+        expect(Math.abs(w0! + w1! + w2! - 255)).toBeLessThan(3);
+      }
+    }
+  });
+});
+
+describe('un mouvement par exercice du catalogue', () => {
+  it('tous, et aucun de trop', () => {
+    expect(Object.keys(moves).sort()).toEqual([...catalogue].sort());
+  });
+
+  it('muscles à colorer : toujours un principal, tous présents sur le corps', () => {
+    const drawn = new Set(body.half.muscles.map((m) => m.a));
+    expect(
+      faults((id, { w: [main, help] }) =>
+        main.length && [...main, ...help].every((m) => drawn.has(m)) ? undefined : id,
+      ),
+    ).toEqual([]);
+  });
+
+  it('le muscle principal est tourné vers la vue de départ', () => {
+    // Part de sa surface face à l'œil, au meilleur instant (ce qui le cache n'est pas compté).
+    const facing = (move: Move) => {
+      const [yaw, pitch] = [(move.v ?? 50) * RAD, (move.u ?? 9) * RAD];
+      const eye: Vec = [
+        Math.sin(yaw) * Math.cos(pitch),
+        Math.sin(pitch),
+        Math.cos(yaw) * Math.cos(pitch),
+      ];
+      const skin = SKIN.map((points) => points.filter((p) => move.w[0].includes(p.muscle)));
+      let best = 0;
+      for (const { sides, key } of moments(move)) {
+        if (!key) continue;
+        let seen = 0;
+        skin.forEach((points, i) => {
+          for (const { parts } of points)
+            seen += Math.max(
+              0,
+              parts.reduce((sum, { bone, share, turn }) => {
+                const f = sides[i]!.bones[bone]!;
+                return sum + share * (dot(eye, place(f, turn)) - dot(eye, f[3]));
+              }, 0),
+            );
+        });
+        best = Math.max(best, seen / (skin[0]!.length + skin[1]!.length));
+      }
+      return best;
+    };
+    expect(faults((id, m) => (facing(m) < 0.1 ? id : undefined))).toEqual([]);
+  });
+
+  it('matériel : pièces connues et toutes utiles, huit tiges au plus (limite du dessin)', () => {
+    const used = new Set(Object.values(moves).flatMap((m) => m.g ?? []));
+    expect(used.size).toBe(pieces.length);
+    expect(Math.max(...used)).toBe(pieces.length - 1);
+    for (const [shape, material, anchor, ...v] of pieces) {
+      expect(['t', 'b', 'o', 'r']).toContain(shape);
+      expect(material).toBeLessThan(4);
+      expect(anchor).toBeLessThan(ANCHORS.length);
+      expect(v.every(Number.isFinite)).toBe(true);
+    }
+    expect(
+      faults((id, m) =>
+        buildGear((m.g ?? []).map((i) => pieces[i]!)).rods.length > 8 ? id : undefined,
+      ),
+    ).toEqual([]);
+  });
+
+  it('les os gardent leur longueur, à tout instant', () => {
+    const lengths: [number, number, number][] = [
+      [7, 9, S.upperArm],
+      [11, 13, S.thigh],
+      [13, 14, S.shank],
+    ];
+    expect(
+      faults((id, move) => {
+        for (const { sides } of moments(move))
+          for (const { bones, hand } of sides) {
+            for (const [a, b, long] of lengths)
+              if (Math.abs(gap(bones[a]![3], bones[b]![3]) - long) > 0.01) return `${id} os ${a}`;
+            if (Math.abs(gap(bones[9]![3], hand[3]) - S.forearm) > 0.01) return `${id} avant-bras`;
+          }
+        return undefined;
+      }),
+    ).toEqual([]);
+  });
+
+  it('mains et pieds touchent vraiment leur appui', () => {
+    expect(
+      faults((id, move) => {
+        for (const { track, pose, sides, key } of moments(move)) {
+          if (!key) continue;
+          for (const i of [0, 1] as const) {
+            const { bones, hand } = sides[i];
+            const arm = pose.arms[i];
+            const leg = pose.legs[i];
+            const point = arm.v.slice(0, 3) as unknown as Vec;
+            const to = track.onChest ? place(bones[2]!, point) : point;
+            const got = track.palms ? hand[3] : place(hand, [0, -S.grip, 0]);
+            // 1,2 cm : un poignet plié peut rester un peu en deçà.
+            if (arm.reach && gap(to, got) > 1.2) return `${id} main ${gap(to, got).toFixed(1)}`;
+            const foot = leg.v.slice(0, 3) as unknown as Vec;
+            if (leg.reach && gap(foot, bones[14]![3]) > 1) return `${id} pied`;
+          }
+        }
+        return undefined;
+      }),
+    ).toEqual([]);
+  });
+
+  it('rien ne passe sous le sol (2 cm : la peau s’écrase)', () => {
+    const lowest = (sides: readonly [Side, Side]) => {
+      let low = 9;
+      sides.forEach(({ bones, hand }, i) => {
+        low = Math.min(low, place(hand, [0, -9, 0])[1] - 2.2);
+        for (const { parts } of SKIN[i]!) {
+          let y = 0;
+          for (const { bone, share, own } of parts) y += place(bones[bone]!, own)[1] * share;
+          low = Math.min(low, y);
+        }
+      });
+      return low;
+    };
+    expect(
+      faults((id, move) => {
+        for (const { sides } of moments(move)) {
+          const low = lowest(sides);
+          if (low < -2) return `${id} ${low.toFixed(1)}`;
+        }
+        return undefined;
+      }),
+    ).toEqual([]);
+  });
+
+  it('une boucle se referme sans saut, un aller-retour s’arrête aux deux bouts', () => {
+    const spots = (move: Move, at: number) => {
+      const track = buildTrack(move);
+      const pose = toPose(keyAt(track, at), track);
+      const sides = solve(pose, S);
+      const { rods } = buildGear((move.g ?? []).map((i) => pieces[i]!));
+      return [
+        ...sides.flatMap(({ bones, grip }) => [...bones.map((b) => b[3]), grip]),
+        // Ce que tient la main : la corde à sauter tourne d'un tour complet.
+        ...anchorFrames(sides, rods, pose.turn).map((f) => add(f[3], f[1], 30)),
+      ];
+    };
+    expect(
+      faults((id, move) => {
+        const track = buildTrack(move);
+        const { length } = track.keys;
+        const [from, to] = track.loop ? [length - 1e-4, 0] : [length - 1.001, length - 1];
+        const a = spots(move, from);
+        const b = spots(move, to);
+        const jump = Math.max(...a.map((p, i) => gap(p, b[i]!)));
+        return jump > 0.5 ? `${id} ${jump.toFixed(1)}` : undefined;
+      }),
+    ).toEqual([]);
+  });
+});
+
+describe('mouvement : du temps à la pose', () => {
+  const track = buildTrack({
+    k: [
+      { p: [0, 90, 0], a: [0, 0, 0, 0, 90, 0], l: [9, 9, 0, 90, 0, 90, 0] },
+      { p: [0, 60, -10], c: [20, 0, 0] },
+      { p: [0, 50, -10] },
+    ],
+    w: [[1], []],
+    s: [10, 20],
+  });
+
+  it('un champ absent garde sa valeur, le côté droit reflète le gauche', () => {
+    expect(track.keys[2]!.slice(6, 9)).toEqual([20, 0, 0]);
+    const pose = toPose(track.keys[2]!, track);
+    expect(pose.at).toEqual([0, 50, -10]);
+    expect(pose.legs[0].v[0]).toBe(9);
+    expect(pose.legs[1].v[0]).toBe(-9);
+  });
+
+  it('la courbe passe par les poses clés, sans jamais les dépasser', () => {
+    for (let at = 0; at <= 2; at += 0.05) {
+      const y = keyAt(track, at)[1]!;
+      expect(y).toBeLessThanOrEqual(90);
+      expect(y).toBeGreaterThanOrEqual(50);
+      if (at > 1) expect(keyAt(track, at)[2]).toBeCloseTo(-10, 6);
+    }
+    expect(keyAt(track, 1)[1]).toBeCloseTo(60, 6);
+  });
+
+  it('aller, arrêt, retour plus lent, arrêt, et on recommence', () => {
+    expect(progress(track, 0)).toBe(0);
+    expect(progress(track, 1)).toBeCloseTo(1);
+    expect(progress(track, 2.2)).toBe(2);
+    expect(progress(track, 2.35 + 2)).toBeCloseTo(1);
+    expect(progress(track, 6.5)).toBe(0);
+    expect(progress(track, 6.7 + 1)).toBeCloseTo(1);
+  });
+
+  it('boucle en miroir : la seconde moitié est le reflet de la première', () => {
+    const walk = buildTrack({
+      k: [
+        { p: [2, 90, 0], a: [10, 5, 0, 0, 0, 0], A: [-10, 5, 0, 0, 0, 0], l: [0, 0, 0, 0, 0, 0] },
+        { p: [0, 92, 0], a: [0, 5, 0, 0, 0, 0], A: [0, 5, 0, 0, 0, 0] },
+      ],
+      w: [[17], []],
+      c: 2,
+    });
+    expect(walk.keys).toHaveLength(4);
+    expect(walk.keys[2]![0]).toBe(-2);
+    expect(walk.keys[2]!.slice(15, 17)).toEqual([-10, 5]);
+    expect(mirror(mirror(walk.keys[0]!)).map((v) => v + 0)).toEqual(walk.keys[0]);
+  });
+});

@@ -1,15 +1,15 @@
 /**
- * Muscles du catalogue → muscles du mannequin, par leur numéro (MUSCLES, scripts/mannequin/
- * sculpt.mjs). Le premier muscle d'un exercice est le principal, les suivants aident.
+ * Muscles du catalogue → muscles du mannequin, par leur numéro (MUSCLES, sculpt.mjs). Le premier
+ * muscle d'un exercice est le principal, les suivants aident.
  */
 const M = {
   ...{ chest: 1, frontDelts: 2, sideDelts: 3, rearDelts: 4, traps: 5, upperBack: 6, lats: 7 },
   ...{ lowerBack: 8, abs: 9, obliques: 10, biceps: 11, triceps: 12, forearms: 13, glutes: 14 },
   ...{ abductors: 15, adductors: 16, quads: 17, hamstrings: 18, calves: 19, tibialis: 20 },
   hipFlexors: 21,
-} as const;
+};
 
-export const CATALOGUE: Record<string, readonly number[]> = {
+export const CATALOGUE = {
   chest: [M.chest],
   back: [M.lats, M.upperBack],
   upper_back: [M.upperBack],
@@ -37,14 +37,12 @@ export const CATALOGUE: Record<string, readonly number[]> = {
   conditioning: [M.quads, M.glutes, M.calves],
 };
 
-/** Muscles à colorer : principaux et secondaires. `own` : réglage propre au mouvement. */
-export function workedMuscles(
-  muscles: readonly string[],
-  own?: readonly [readonly number[], readonly number[]],
-): [Set<number>, Set<number>] {
-  if (own) return [new Set(own[0]), new Set(own[1])];
-  const [first = '', ...rest] = muscles;
-  const main = new Set(CATALOGUE[first] ?? []);
-  const help = new Set(rest.flatMap((m) => CATALOGUE[m] ?? []).filter((m) => !main.has(m)));
-  return [main, help];
+/** Numéros des muscles à colorer : principaux, puis secondaires. */
+export function workedMuscles([first, ...rest]) {
+  const of = (m) => {
+    if (!CATALOGUE[m]) throw new Error(`muscle inconnu du mannequin : ${m}`);
+    return CATALOGUE[m];
+  };
+  const main = of(first);
+  return [main, [...new Set(rest.flatMap(of))].filter((m) => !main.includes(m))];
 }

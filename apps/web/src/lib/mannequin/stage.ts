@@ -98,6 +98,10 @@ function restPose({ thigh, shank, ankle }: Body['skeleton']): Pose {
 export class Stage {
   readonly canvas = document.createElement('canvas');
   private gl: WebGLRenderingContext;
+  /** Mémoire reprise par le téléphone (app longtemps en arrière-plan) : tout est à refaire. */
+  get lost(): boolean {
+    return this.gl.isContextLost();
+  }
   private at: Record<string, WebGLUniformLocation | null> = {};
   private slots: Record<string, number> = {};
   private parts: Record<'half' | 'fist' | 'flat', Buffers>;
@@ -183,16 +187,17 @@ export class Stage {
     };
   }
 
-  /** Prépare un mouvement : `main` et `help` sont les numéros des muscles travaillés. */
-  scene(move: Move, pieces: readonly Piece[], main: Set<number>, help: Set<number>): Scene {
+  /** Prépare un mouvement (moves.json). */
+  scene(move: Move, pieces: readonly Piece[]): Scene {
     const track = buildTrack(move);
     const gear = buildGear((move.g ?? []).map((i) => pieces[i]!));
     // Distance à la frontière du groupe coloré : positive dedans, négative dehors.
-    const edge = (hot: Set<number>, { a, b, gap }: Mesh['muscles'][number]) => {
-      const [x, y] = [hot.has(a), hot.has(b)];
+    const edge = (hot: number[], { a, b, gap }: Mesh['muscles'][number]) => {
+      const [x, y] = [hot.includes(a), hot.includes(b)];
       return x ? (y ? 9 : gap) : y ? -gap : -9;
     };
-    const all = new Set([...main, ...help]);
+    const [main, help] = move.w;
+    const all = [...main, ...help];
     const hot = new Float32Array(
       this.body.half.muscles.flatMap((m) => [edge(main, m), edge(all, m)]),
     );

@@ -1,0 +1,236 @@
+/**
+ * Lecteur 3D d'une fiche : une seule carte 3D, rien ne tourne pour rien (pause, hors écran,
+ * mouvement réduit), rotation au doigt, reprise quand le téléphone retire la carte 3D.
+ */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Figure as FigureType } from '../../apps/web/src/lib/mannequin/player';
+
+const DIR = resolve(__dirname, '../../apps/web/src/lib/mannequin');
+const served = {
+  bin: readFileSync(resolve(DIR, 'body.bin')),
+  json: readFileSync(resolve(DIR, 'moves.json')),
+};
+
+/** Carte 3D factice : tout répond, rien n'est dessiné. */
+let cards: { lost: boolean }[];
+let refused: boolean;
+function fakeCard() {
+  const card = { lost: false };
+  cards.push(card);
+  return new Proxy(card, {
+    get: (_, name) => {
+      if (name === 'isContextLost') return () => card.lost;
+      if (name === 'getAttribLocation') return () => 0;
+      if (/^[A-Z_0-9]+$/.test(String(name))) return 1;
+      return () => ({});
+    },
+  });
+}
+class FakeCanvas extends EventTarget {
+  width = 0;
+  height = 0;
+  clientWidth = 100;
+  held = false;
+  copies = 0;
+  getContext(kind: string) {
+    if (kind === 'webgl') return refused ? null : fakeCard();
+    return { clearRect: () => undefined, drawImage: () => void this.copies++ };
+  }
+  setPointerCapture = () => void (this.held = true);
+  hasPointerCapture = () => this.held;
+  drag(from: number, to: number) {
+    const at = (type: string, clientX: number) =>
+      this.dispatchEvent(Object.assign(new Event(type), { clientX, pointerId: 1 }));
+    at('pointerdown', from);
+    at('pointermove', to);
+    this.held = false;
+    at('pointermove', to + 500); // doigt levé : ne tourne plus
+  }
+}
+
+let pending: FrameRequestCallback | null;
+let now: number;
+/** Avance de `n` images ; renvoie celles qui ont vraiment été demandées. */
+function frames(n: number): number {
+  let drawn = 0;
+  for (; n > 0 && pending; n--) {
+    const run = pending;
+    pending = null;
+    run((now += 16));
+    drawn++;
+  }
+  return drawn;
+}
+let watch: (seen: boolean) => void;
+let reduced: boolean;
+let fetcher: ReturnType<typeof vi.fn>;
+
+beforeEach(() => {
+  vi.resetModules();
+  [cards, refused, pending, now, reduced] = [[], false, null, 1000, false];
+  const canvas = () => new FakeCanvas();
+  vi.stubGlobal('document', { createElement: canvas, documentElement: {} });
+  vi.stubGlobal('window', { matchMedia: () => ({ matches: reduced }) });
+  vi.stubGlobal('devicePixelRatio', 3);
+  vi.stubGlobal('getComputedStyle', () => ({
+    getPropertyValue: (name: string) =>
+      name === '--k-ill-3d' ? ' 255 0 0 0 255 0 0 0 255 9 9 9 0.4' : '255 122 102',
+  }));
+  vi.stubGlobal('requestAnimationFrame', (run: FrameRequestCallback) => {
+    pending = run;
+    return 1;
+  });
+  vi.stubGlobal('cancelAnimationFrame', () => (pending = null));
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      constructor(run: (e: { isIntersecting: boolean }[]) => void) {
+        watch = (seen) => run([{ isIntersecting: !seen }, { isIntersecting: seen }]);
+      }
+      observe = () => undefined;
+      disconnect = () => undefined;
+    },
+  );
+  fetcher = vi.fn((url: string) =>
+    Promise.resolve(new Response(new Uint8Array(url.includes('.bin') ? served.bin : served.json))),
+  );
+  vi.stubGlobal('fetch', fetcher);
+});
+afterEach(() => vi.unstubAllGlobals());
+
+async function open(id = 'sq') {
+  const player = await import('../../apps/web/src/lib/mannequin/player');
+  const { Stage } = await import('../../apps/web/src/lib/mannequin/stage');
+  const draw = vi.spyOn(Stage.prototype, 'draw').mockImplementation(() => undefined);
+  const library = await player.loadFigures();
+  const fail = vi.fn();
+  const show = (canvas: FakeCanvas, name = id): FigureType =>
+    new player.Figure(canvas as unknown as HTMLCanvasElement, library, name, fail);
+  const canvas = new FakeCanvas();
+  const figure = show(canvas);
+  /** Dernière image demandée à la carte 3D. */
+  const last = () => {
+    const [scene, time, yaw, pitch, px, palette] = draw.mock.calls.at(-1)!;
+    return { scene, time, yaw, pitch, px, palette };
+  };
+  return { player, figure, canvas, show, draw, last, fail };
+}
+
+describe('lecteur 3D', () => {
+  it('fichiers lus une fois et une seule carte 3D pour toutes les fiches', async () => {
+    const { player, show } = await open();
+    show(new FakeCanvas(), 'bp');
+    await player.loadFigures();
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(cards).toHaveLength(1);
+  });
+
+  it('dessine en continu, net sans excès (2 points par pixel au plus), aux couleurs du thème', async () => {
+    const { canvas, last } = await open();
+    expect(frames(20)).toBe(20);
+    expect(last().time).toBeGreaterThan(0.3);
+    expect([canvas.width, canvas.height, last().px]).toEqual([200, 200, 200]);
+    expect(canvas.copies).toBe(21);
+    expect(last().palette.colors[0]).toEqual([1, 0, 0]);
+    expect(last().palette.shadow).toBe(0.4);
+  });
+
+  it('pause : la pose se fige et plus rien n’est calculé ; reprise au même endroit', async () => {
+    const { figure, last } = await open();
+    frames(90);
+    expect(figure.toggle()).toBe(false);
+    frames(2);
+    const { time } = last();
+    expect(frames(5)).toBe(0);
+    now += 60_000; // une minute plus tard
+    expect(figure.toggle()).toBe(true);
+    frames(1);
+    expect(last().time - time).toBeLessThanOrEqual(0.11);
+    expect(frames(5)).toBe(5);
+  });
+
+  it('hors de l’écran : arrêt, puis reprise au retour', async () => {
+    await open();
+    frames(3);
+    watch(false);
+    frames(1);
+    expect(frames(5)).toBe(0);
+    watch(true);
+    expect(frames(5)).toBe(5);
+  });
+
+  it('mouvement réduit : pose d’arrivée immobile ; on peut quand même lancer', async () => {
+    reduced = true;
+    const { figure, last } = await open();
+    expect(figure.playing).toBe(false);
+    frames(3);
+    expect(frames(5)).toBe(0);
+    const { keys, speed } = last().scene.track;
+    expect(last().time).toBeCloseTo(((keys.length - 1) * speed[0]) / 10);
+    expect(last().yaw).toBe(last().scene.yaw);
+    figure.turn();
+    frames(1);
+    expect(last().yaw).toBe(last().scene.yaw + 90); // sans glissement
+    expect(figure.toggle()).toBe(true);
+    expect(frames(5)).toBe(5);
+  });
+
+  it('le doigt tourne la figure, le bouton aussi (quart de tour)', async () => {
+    const { figure, canvas, last } = await open();
+    frames(120);
+    const { yaw } = last();
+    expect(yaw).toBe(last().scene.yaw); // l'arrivée de trois quarts est finie
+    canvas.drag(10, 60);
+    frames(1);
+    expect(last().yaw).toBeCloseTo(yaw - 30);
+    figure.turn();
+    frames(3);
+    expect(last().yaw).toBeGreaterThan(yaw - 30);
+    expect(last().yaw).toBeLessThan(yaw + 60);
+    frames(120);
+    expect(last().yaw).toBeCloseTo(yaw + 60);
+  });
+
+  it('carte 3D retirée par le téléphone : refaite sans rien perdre', async () => {
+    const { last, fail } = await open();
+    frames(30);
+    const { time } = last();
+    cards[0]!.lost = true;
+    expect(frames(2)).toBe(2);
+    expect(cards).toHaveLength(2);
+    expect(last().time).toBeGreaterThan(time);
+    expect(fail).not.toHaveBeenCalled();
+  });
+
+  it('carte 3D retirée pour de bon : la fiche est prévenue une fois, tout s’arrête', async () => {
+    const { fail } = await open();
+    cards[0]!.lost = true;
+    refused = true;
+    frames(5);
+    expect(fail).toHaveBeenCalledTimes(1);
+    expect(frames(5)).toBe(0);
+  });
+
+  it('fiche refermée : plus d’image ni d’écoute du doigt', async () => {
+    const { figure, canvas } = await open();
+    figure.stop();
+    canvas.drag(0, 50);
+    watch(true);
+    expect(frames(5)).toBe(0);
+  });
+
+  it('page de repli du site à la place d’un fichier : refusée, puis nouvel essai', async () => {
+    const player = await import('../../apps/web/src/lib/mannequin/player');
+    const real = fetcher.getMockImplementation()!;
+    fetcher.mockImplementation(() =>
+      Promise.resolve(
+        new Response('<!doctype html>', { headers: { 'content-type': 'text/html' } }),
+      ),
+    );
+    await expect(player.loadFigures()).rejects.toThrow('3D indisponible');
+    fetcher.mockImplementation(real);
+    await expect(player.loadFigures()).resolves.toHaveProperty('body');
+  });
+});

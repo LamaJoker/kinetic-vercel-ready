@@ -1,0 +1,186 @@
+/**
+ * Exercice animé en 3D : le mannequin fait le mouvement en boucle, on le tourne du doigt. Chargé à
+ * la demande par la fiche d'un exercice (components/exercise-guide.ts), qui garde le schéma quand la
+ * 3D est impossible : carte 3D refusée, fichiers absents hors ligne.
+ */
+import { prefersReducedMotion } from '../nav-motion';
+import { readBody, type Body } from './body';
+import bodyUrl from './body.bin?url';
+import type { Piece } from './gear';
+import type { Move } from './move';
+import movesUrl from './moves.json?url';
+import type { Vec } from './pose';
+import { Stage, type Palette, type Scene } from './stage';
+
+interface Library {
+  body: Body;
+  pieces: Piece[];
+  moves: Record<string, Move>;
+}
+
+let library: Promise<Library> | null = null;
+let stage: Stage | null = null;
+
+async function file(url: string): Promise<Response> {
+  const res = await fetch(url);
+  // Page de repli du site (réécriture SPA) à la place d'un fichier disparu.
+  if (!res.ok || /text\/html/i.test(res.headers.get('content-type') ?? ''))
+    throw new Error(`3D indisponible : ${url}`);
+  return res;
+}
+
+/** Corps et mouvements, lus une seule fois ; un échec permet un nouvel essai. */
+export function loadFigures(): Promise<Library> {
+  library ??= Promise.all([
+    file(bodyUrl).then((r) => r.arrayBuffer()),
+    file(movesUrl).then((r) => r.json() as Promise<Omit<Library, 'body'>>),
+  ]).then(([body, data]) => ({ body: readBody(body), ...data }));
+  library.catch(() => (library = null));
+  return library;
+}
+
+/** Couleurs du thème (exercise-illustrations.css), en lumière linéaire. */
+function readPalette(el: Element): Palette {
+  const css = getComputedStyle(el);
+  const read = (name: string) => css.getPropertyValue(name).trim().split(/\s+/).map(Number);
+  const linear = (v: number[]) => v.map((c) => (c / 255) ** 2.2) as unknown as Vec;
+  const c = read('--k-ill-3d');
+  return {
+    colors: [0, 3, 6, 9].map((i) => linear(c.slice(i, i + 3))) as Palette['colors'],
+    accent: linear(read('--kinetic-neon')),
+    shadow: c[12]!,
+  };
+}
+
+export class Figure {
+  playing = !prefersReducedMotion();
+  private move: Move;
+  private stage: Stage | null = null;
+  private scene!: Scene;
+  private palette!: Palette;
+  private time = 0;
+  /** Angle montré, et celui vers lequel on tourne. */
+  private yaw = 0;
+  private aim = 0;
+  private last = 0;
+  private frames = 0;
+  private request = 0;
+  private seen = true;
+  private gone = new AbortController();
+  private watcher: IntersectionObserver;
+
+  /** `fail` : la carte 3D a disparu et ne revient pas. */
+  constructor(
+    private canvas: HTMLCanvasElement,
+    private library: Library,
+    id: string,
+    private fail: () => void,
+  ) {
+    this.move = library.moves[id]!;
+    this.prepare();
+    this.aim = this.scene.yaw;
+    // Arrivée de trois quarts : on voit tout de suite que la figure a du volume.
+    this.yaw = this.aim - (this.playing ? 45 : 0);
+    // Mouvement réduit : pose d'arrivée, immobile (« Lancer » reste possible).
+    const { keys, loop, speed } = this.scene.track;
+    if (!this.playing && !loop) this.time = ((keys.length - 1) * speed[0]) / 10;
+
+    const { signal } = this.gone;
+    let x = 0;
+    canvas.addEventListener(
+      'pointerdown',
+      (e) => {
+        x = e.clientX;
+        canvas.setPointerCapture(e.pointerId);
+      },
+      { signal },
+    );
+    canvas.addEventListener(
+      'pointermove',
+      (e) => {
+        if (!canvas.hasPointerCapture(e.pointerId)) return;
+        this.yaw = this.aim = this.yaw - (e.clientX - x) * 0.6;
+        x = e.clientX;
+        this.wake();
+      },
+      { signal },
+    );
+    this.watcher = new IntersectionObserver((entries) => {
+      this.seen = entries.at(-1)!.isIntersecting;
+      this.wake();
+    });
+    this.watcher.observe(canvas);
+    this.paint();
+    this.wake();
+  }
+
+  /** Pause ou reprise ; renvoie vrai si le mouvement tourne. */
+  toggle(): boolean {
+    this.playing = !this.playing;
+    this.wake();
+    return this.playing;
+  }
+
+  /** Quart de tour : même chose que le doigt, au clavier ou d'un appui. */
+  turn(): void {
+    this.aim = Math.round(this.aim) + 90;
+    this.wake();
+  }
+
+  stop(): void {
+    cancelAnimationFrame(this.request);
+    this.seen = false;
+    this.gone.abort();
+    this.watcher.disconnect();
+    this.stage?.free(this.scene);
+    this.stage = null;
+  }
+
+  /** Une seule carte 3D pour toutes les fiches, refaite si le téléphone l'a reprise. */
+  private prepare(): void {
+    if (!stage || stage.lost) stage = new Stage(this.library.body);
+    if (this.stage === stage) return;
+    this.stage = stage;
+    this.scene = stage.scene(this.move, this.library.pieces);
+  }
+
+  /** Demande une image, si la fiche est à l'écran. */
+  private wake(): void {
+    if (this.seen && !this.request) this.request = requestAnimationFrame(this.tick);
+  }
+
+  private tick = (now: number): void => {
+    this.request = 0;
+    // Retour d'arrière-plan : le mouvement reprend où il en était, sans saut.
+    const dt = Math.min(now - this.last, 100) / 1000;
+    this.last = now;
+    if (this.playing) this.time += dt;
+    const left = this.aim - this.yaw;
+    this.yaw =
+      Math.abs(left) < 0.1 || prefersReducedMotion()
+        ? this.aim
+        : this.yaw + left * (1 - Math.exp(-dt / 0.16));
+    try {
+      this.prepare();
+      this.paint();
+    } catch {
+      this.stop();
+      this.fail();
+      return;
+    }
+    if (this.playing || this.yaw !== this.aim) this.wake();
+  };
+
+  private paint(): void {
+    const { canvas } = this;
+    const px = Math.round(canvas.clientWidth * Math.min(devicePixelRatio, 2));
+    if (!px) return;
+    if (canvas.width !== px) canvas.width = canvas.height = px;
+    if (this.frames++ % 60 === 0) this.palette = readPalette(canvas);
+    const { scene } = this;
+    this.stage!.draw(scene, this.time, this.yaw, scene.pitch, px, this.palette);
+    const pen = canvas.getContext('2d')!;
+    pen.clearRect(0, 0, px, px);
+    pen.drawImage(this.stage!.canvas, 0, 0, px, px, 0, 0, px, px);
+  }
+}

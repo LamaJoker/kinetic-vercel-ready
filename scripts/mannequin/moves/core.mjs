@@ -140,6 +140,8 @@ export const CORE = {
     }),
     ...FLOORED,
     ...STILL,
+    v: 50,
+    u: 16,
   },
   superman: {
     k: [
@@ -156,6 +158,8 @@ export const CORE = {
     m: 1,
     ...FLOORED,
     s: [10, 12],
+    v: 68,
+    u: 30,
   },
   birddog: {
     k: [
@@ -384,8 +388,8 @@ export const CORE = {
         tube(METAL, FLOOR, [s * 27, 0, -14], [s * 27, 129, -14], 2.4),
       ]),
     ],
-    v: 48,
     s: [11, 14],
+    v: 32,
   },
   l_sit: {
     k: hold({

@@ -8,8 +8,8 @@ import { pageCspPlugin } from './csp';
 /**
  * Remplit les jetons de public/sw.js (copié tel quel par Vite) :
  *   __SW_BUILD__      version unique du déploiement (nom des caches versionnés) ;
- *   __SW_EXERCISES__  noms des schémas public/exercises/*.svg, précachés à
- *                     l'installation pour fonctionner hors ligne ;
+ *   __SW_EXERCISES__  noms des schémas (public/exercises/*.svg) précachés à l'installation
+ *                     pour fonctionner hors ligne (offlineDrawings) ;
  *   __SW_FILES__      adresse de la liste des fichiers /static/ du build (sans elle, le
  *                     jeton reste : aucun fichier à précacher).
  */
@@ -27,6 +27,16 @@ export function injectSwTokens(
     .replace(/__SW_BUILD__/g, version)
     .replace(/__SW_EXERCISES__/g, names)
     .replace(/__SW_FILES__/g, fileList);
+}
+
+/**
+ * Schémas gardés hors ligne dès l'installation : ceux de la page Mobilité. Les autres ne
+ * remplacent la 3D des fiches d'exercice que sur un appareil sans elle : au premier affichage.
+ */
+export function offlineDrawings(): string[] {
+  const library = resolve(__dirname, '../../packages/core/src/domain/mobility-library.domain.ts');
+  const names = readFileSync(library, 'utf8').matchAll(/\billustration: '([\w-]+)'/g);
+  return [...new Set([...names].map((m) => m[1]!))];
 }
 
 /** Adresses des fichiers /static/ d'un build : tout ce que l'app peut charger à la demande. */
@@ -72,14 +82,11 @@ function injectSwVersion(): Plugin {
       const swOut = resolve(outDir, 'sw.js');
       try {
         const src = readFileSync(swOut, 'utf8');
-        const names = readdirSync(resolve(__dirname, 'public/exercises'))
-          .filter((f) => f.endsWith('.svg'))
-          .map((f) => f.slice(0, -4));
         const list = `/static/${version}.json`;
         writeFileSync(resolve(outDir, `.${list}`), JSON.stringify(staticUrls(outDir)));
         // Minifié (commentaires, espaces) : ~1,6 KiB gzip de moins à chaque installation.
         const { code } = await transformWithEsbuild(
-          injectSwTokens(src, version, names, list),
+          injectSwTokens(src, version, offlineDrawings(), list),
           'sw.js',
           { minify: true, loader: 'js', target: 'es2020' },
         );

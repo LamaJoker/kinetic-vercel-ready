@@ -168,8 +168,8 @@ function skulls(load, x, thumb = OVER) {
   return {
     k: extend(lie(), 192, [190, 292], { b, thumb }),
     g: [...flat(), ...load],
-    v: 128,
-    u: 18,
+    v: 54,
+    u: 20,
     s: [12, 10],
   };
 }
@@ -238,9 +238,9 @@ export const ARMS = {
   db_ext_rot: {
     k: sideLying([48, 152]),
     g: dumbbell(LEFT, 5.4),
-    v: 24,
-    u: 26,
     ...RAISE,
+    v: 150,
+    u: 26,
   },
   cable_ext: {
     k: [-62, 52].map((b) => ({
@@ -382,7 +382,7 @@ export const ARMS = {
       tube(METAL, LEFT, [0, 0, -7], [0, 0, 7], 1.6),
     ],
     ...CURL,
-    v: 72,
+    v: 40,
   },
   triext: {
     k: extend(braced(12), 4, [118, 12], { b: 0, thumb: OVER }),
@@ -429,8 +429,8 @@ export const ARMS = {
       { ...seated(4), a: [172, -2, 298, -28, 180, 0] },
     ],
     g: [...seat(4, { top: 44, long: 26 }), ...upright(HANDS, [0, -13, 0], 7.2)],
-    v: 122,
     s: [12, 10],
+    v: 34,
   },
   kickback: {
     k: extend({ ...hinge({}, 62, { over: 10, slack: 4 }) }, -78, [6, -84], { b: 4, thumb: AHEAD }),
@@ -459,6 +459,7 @@ export const ARMS = {
       ]),
     ],
     ...DESK(),
+    v: 142,
   },
   curl_wrist: {
     k: wrists(UNDER, [-46, 52]),

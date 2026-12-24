@@ -18,10 +18,11 @@ const ASSETS_CACHE  = 'kinetic-assets-v1';
 const OLD_ASSETS_KEPT = 200;
 // Adresse de la liste (JSON) des fichiers /static/ de cette version, écrite au build.
 const FILE_LIST = '__SW_FILES__';
-// Schémas d'exercices (/exercises/*.svg) : cache PERSISTANT entre versions
-// (pas vidé à l'activation) pour que « Comment exécuter » marche hors ligne
-// même juste après une mise à jour. Tous précachés à l'installation (~30
-// petits SVG), rafraîchis ensuite en arrière-plan (stale-while-revalidate).
+// Schémas (/exercises/*.svg) : cache PERSISTANT entre versions (pas vidé à l'activation)
+// pour qu'ils marchent hors ligne même juste après une mise à jour. Ceux de la page Mobilité
+// sont précachés à l'installation (~30 petits SVG) ; les autres, qui ne remplacent la 3D des
+// fiches d'exercice que sur un appareil sans elle, au premier affichage. Rafraîchis ensuite
+// en arrière-plan (stale-while-revalidate).
 const EXERCISES_CACHE = 'kinetic-exercises-v1';
 // __SW_EXERCISES__ : noms séparés par des virgules, injectés au build (vite.config.ts).
 const EXERCISE_LIST = '__SW_EXERCISES__';

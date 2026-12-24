@@ -557,9 +557,9 @@ export const CARDIO = {
       ),
       ...both((s, hand) => [tube(PLATE, hand, [0, 0, -5], [0, 0, 9], 1.6)]),
     ],
-    v: 32,
     s: [1.6, 1.6],
     w: [[19], [17, 13]],
+    v: 146,
   },
   jacks: {
     k: [

@@ -36,7 +36,7 @@ const lock = (o, opts = {}) => {
   const [, b, , c, ...thumb] = o.a;
   return up({ ...o, a: [13, b, 13, c, ...thumb] }, { over: -3, ...opts });
 };
-const PULL = { v: 112, s: [8, 7] };
+const PULL = { v: 124, s: [8, 7] };
 const LOWER = { v: 116, s: [16, 12] };
 const plates = barbell(HANDS, 22.5);
 
@@ -84,7 +84,7 @@ export const HINGE = {
     k: deadlift({ a: hang(14) }, { deg: 47, x: 40, out: 50, over: 6.5 }),
     g: plates,
     ...PULL,
-    v: 40,
+    v: 140,
   },
   rack_pull: {
     k: [hinge({ a: hang(25) }, 50, { over: 9.5, y: 50 }), lock({ a: hang(25) })],
@@ -153,10 +153,10 @@ export const HINGE = {
       up({ a: hang(3.5, OVER, 19) }, { x: 17, out: 18, over: -2 }),
     ],
     g: kettlebell(HANDS, [0, 0, 0], true),
-    v: 52,
     s: [11, 14],
+    v: 124,
   },
-  kettleswing: { k: swing, g: kettlebell(HANDS, [0, 0, 0], true), v: 74, s: [4, 5] },
+  kettleswing: { k: swing, g: kettlebell(HANDS, [0, 0, 0], true), v: 118, s: [4, 5] },
   goodmorning: {
     k: [6, 76].map((d) =>
       onLegs(
@@ -183,8 +183,8 @@ export const HINGE = {
       tube(PAD, LEFT, [0, 0, -5], [0, 0, 6], 1.8),
       tube(PAD, RIGHT, [0, 0, -5], [0, 0, 6], 1.8),
     ],
-    v: 76,
     s: [11, 14],
+    v: 128,
   },
   hipthrust: {
     k: thrust((k) => onHips(k, 32)),
@@ -230,8 +230,9 @@ export const HINGE = {
       l: feet(14, 38, 8),
     })),
     m: 2,
-    v: 70,
     s: [10, 13],
+    v: 44,
+    u: 14,
   },
   back_ext: {
     k: [158, 88].map((d) => ({
@@ -253,8 +254,9 @@ export const HINGE = {
       ...[-84, 6].map((z) => pad(METAL, FLOOR, [0, 2, z], [26, 2, 3], 1)),
       tube(METAL, FLOOR, [0, 2, -84], [0, 2, 6], 2.4),
     ],
-    v: 78,
     s: [12, 15],
+    v: 46,
+    u: 26,
   },
   hyper_ext: {
     k: [122, 42].map((d) => ({
@@ -275,8 +277,9 @@ export const HINGE = {
       ...[-56, 26].map((z) => pad(METAL, FLOOR, [0, 2, z], [24, 2, 3], 1)),
       tube(METAL, FLOOR, [0, 2, -56], [0, 2, 26], 2.4),
     ],
-    v: 78,
     s: [12, 15],
+    v: 112,
+    u: 22,
   },
   nordicham: {
     k: [2, 22, 42, 62].map((d) => {
@@ -295,8 +298,8 @@ export const HINGE = {
       ...[1, -1].map((s) => tube(METAL, FLOOR, [s * 24, 0, -40], [s * 24, 22, -40], 2.2)),
       tube(METAL, FLOOR, [-24, 17, -40], [24, 17, -40], 1.6),
     ],
-    v: 74,
     s: [18, 14],
+    v: 118,
   },
   shrug: {
     k: [-1, 7.5].map((h) => ({ ...stand({ a: hang(24, AHEAD) }), e: [h, 0, 0, 0] })),

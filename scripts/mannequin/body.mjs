@@ -221,7 +221,7 @@ function write(out, mesh, f, parts, bones) {
 }
 
 /** Contenu de body.bin et taille de chaque maillage. */
-export function buildBody({ step = 0.6, points = 2000, hands = 150 } = {}) {
+export function buildBody({ step = 0.8, points = 2000, hands = 150 } = {}) {
   const out = new Bytes();
   const S = SKELETON;
   const trunk = [S.waist, S.chest, S.neck, S.head, S.clavicle, S.shoulder].flat();

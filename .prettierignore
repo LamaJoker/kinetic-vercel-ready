@@ -9,3 +9,6 @@ packages/adapter-web/src/supabase/database.types.ts
 
 # Fiche générée (pnpm mobility:review-sheet) : comparée octet par octet par les tests.
 docs/mobilite-relecture/fiche-relecture.*
+
+# Mouvements du mannequin 3D, générés (node scripts/generate-mannequin.mjs) : une seule ligne.
+apps/web/src/lib/mannequin/moves.json
