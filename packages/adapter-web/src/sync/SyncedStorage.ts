@@ -360,8 +360,14 @@ export class SyncedStorage implements StoragePort {
     return this.remote !== null && !isLocalOnlyKey(key) && this.isStale(key);
   }
 
-  /** Écriture atomique de plusieurs clés (données + outbox en UNE transaction). */
-  async setMany(writes: readonly StorageWrite[]): Promise<void> {
+  /**
+   * Écriture atomique de plusieurs clés (données + outbox en UNE transaction) ; `also` :
+   * écritures internes de la même transaction (éléments mis de côté).
+   */
+  async setMany(
+    writes: readonly StorageWrite[],
+    also?: (tx: IDBTransaction) => Promise<void>,
+  ): Promise<void> {
     if (writes.length === 0) return;
     let rebase: { engine: SyncEngine; registry: MergeRegistry } | null = null;
     const load = async (): Promise<{ engine: SyncEngine; registry: MergeRegistry }> => ({
@@ -371,7 +377,7 @@ export class SyncedStorage implements StoragePort {
     if (writes.some((w) => this.needsRebase(w.key))) rebase = await load();
     for (;;) {
       try {
-        await this.writeMany(writes, rebase);
+        await this.writeMany(writes, rebase, also);
         return;
       } catch (err) {
         // Clé devenue périmée entre la vérification et la transaction (pull intercalé).
@@ -387,6 +393,7 @@ export class SyncedStorage implements StoragePort {
   private async writeMany(
     writes: readonly StorageWrite[],
     rebase: { engine: SyncEngine; registry: MergeRegistry } | null,
+    also?: (tx: IDBTransaction) => Promise<void>,
   ): Promise<void> {
     const prepared = writes.map((w) => {
       if (!validateStorageKey(w.key)) {
@@ -407,6 +414,7 @@ export class SyncedStorage implements StoragePort {
     const stores = [S_KV, S_OUTBOX, S_VERSIONS, S_RECOVERY];
     const changed = await this.db.tx(stores, 'readwrite', async (tx) => {
       const out: string[] = [];
+      await also?.(tx);
       for (const asked of prepared) {
         const kv = tx.objectStore(S_KV);
         const current = await requestToPromise(kv.get(asked.key));
@@ -844,22 +852,24 @@ export class SyncedStorage implements StoragePort {
 
   /** « Restaurer » : réécrit la valeur (synchronisée normalement) ; la valeur actuelle est mise de côté. */
   async restoreRecovery(id: string): Promise<void> {
-    const rec = await this.db.tx([S_RECOVERY], 'readonly', (tx) =>
+    const rec = (await this.db.tx([S_RECOVERY], 'readonly', (tx) =>
       requestToPromise(tx.objectStore(S_RECOVERY).get(id)),
-    );
+    )) as RecoveryRecord | undefined;
     if (!rec) return;
-    const r = rec as RecoveryRecord;
-    const current = await this.get<unknown>(r.key);
-    const nowIso = new Date(this.now()).toISOString();
-    await this.db.tx([S_RECOVERY], 'readwrite', (tx) => {
+    const { key, value } = rec;
+    await this.get(key); // vue à jour : la version choisie remplace l'actuelle, sans fusion
+    // Tout ou rien : si l'écriture échoue (stockage plein), la version reste mise de côté.
+    await this.setMany([{ key, value }], async (tx) => {
+      const at = new Date(this.now()).toISOString();
+      const current: unknown = await requestToPromise(tx.objectStore(S_KV).get(key));
       const store = tx.objectStore(S_RECOVERY);
       store.delete(id);
-      if (current !== null && !jsonEqual(current, r.value)) {
-        const swap: RecoveryRecord = { key: r.key, value: current, reason: 'conflict', at: nowIso };
-        store.put(swap, `conflict:${nowIso}:${r.key}:restore`);
+      if (current !== undefined && current !== null && !jsonEqual(current, value)) {
+        const swap: RecoveryRecord = { key, value: current, reason: 'conflict', at };
+        store.put(swap, `conflict:${at}:${key}:restore`);
       }
     });
-    await this.set(r.key, r.value);
+    this.emit(STORAGE_KEYS.EVENT_SYNC_APPLIED, { keys: [key], source: 'restore' });
   }
 
   /** « Supprimer définitivement ». */

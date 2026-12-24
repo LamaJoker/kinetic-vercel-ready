@@ -1109,6 +1109,11 @@ export class SyncEngine {
       ].filter((w) => validateStorageKey(w.key));
       if (writes.length > 0) await this.setManyWithOrigin(writes, 'guest');
       await this.recordGuestDecision(guest, 'linked', entries);
+      // Écrans déjà ouverts et données gardées en mémoire (XP, séances) : relus.
+      this.h.emit(STORAGE_KEYS.EVENT_SYNC_APPLIED, {
+        keys: writes.map((w) => w.key),
+        source: 'guest',
+      });
       for (const message of plan.notices)
         this.h.emit(STORAGE_KEYS.EVENT_NOTIFY, { kind: 'info', message });
       return { written: writes.length };

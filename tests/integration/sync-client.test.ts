@@ -475,6 +475,59 @@ describe('SyncedStorage — pull, tombstones, curseur', () => {
     expect((await b.getStatus()).recovery).toBe(0);
   });
 
+  it('« Restaurer » qui échoue (stockage plein) : l élément reste mis de côté, rien n est perdu', async () => {
+    const server = new FakeSyncServer();
+    const a = await createDevice(server).open(U1);
+    const devB = createDevice(server);
+    const b = await devB.open(U1);
+    await a.set(SESSION('s1'), { name: 'Push' });
+    await a.flushPendingWrites();
+    await b.pull();
+    await a.remove(SESSION('s1'));
+    await a.flushPendingWrites();
+    server.advance(200 * 24 * 3600 * 1000);
+    server.purge(180 * 24 * 3600 * 1000);
+    await b.pull();
+    const [rec] = await b.listRecovery();
+    expect(rec).toMatchObject({ key: SESSION('s1'), value: { name: 'Push' } });
+
+    devB.fake.failNext((op) => op.store === 'kv' && op.kind === 'put', 'QuotaExceededError');
+    await expect(b.restoreRecovery(rec!.id)).rejects.toThrow();
+    expect(await b.get(SESSION('s1'))).toBeNull();
+    expect(await b.listRecovery()).toEqual([rec]);
+
+    await b.restoreRecovery(rec!.id);
+    expect(await b.get(SESSION('s1'))).toEqual({ name: 'Push' });
+    expect(await b.listRecovery()).toEqual([]);
+  });
+
+  it('« Restaurer » : la version remplacée est gardée, les écrans ouverts sont prévenus', async () => {
+    const server = new FakeSyncServer();
+    const phone = createDevice(server);
+    const a = await phone.open(U1);
+    const b = await createDevice(server).open(U1);
+    const KEY = 'kinetic:profile';
+    await a.set(KEY, { from: 'téléphone' });
+    await b.set(KEY, { from: 'tablette' });
+    await b.flushPendingWrites();
+    await a.flushPendingWrites(); // conflit : une version gagne, l'autre est mise de côté
+    const [rec] = await a.listRecovery();
+    const current = await a.get(KEY);
+    expect([current, rec!.value]).toEqual(
+      expect.arrayContaining([{ from: 'téléphone' }, { from: 'tablette' }]),
+    );
+    phone.received.length = 0;
+
+    await a.restoreRecovery(rec!.id);
+    expect(await a.get(KEY)).toEqual(rec!.value);
+    expect(await a.listRecovery()).toEqual([expect.objectContaining({ key: KEY, value: current })]);
+    // Séances en mémoire, XP, journal… : relus grâce à cet événement.
+    expect(phone.received).toContainEqual({
+      name: 'kinetic:sync-applied',
+      detail: expect.objectContaining({ keys: [KEY] }),
+    });
+  });
+
   it('curseur dans le futur (ancienne version) : resync', async () => {
     const server = new FakeSyncServer();
     const devB = createDevice(server);
@@ -573,7 +626,14 @@ describe('SyncedStorage — comptes, isolement, cycle de vie', () => {
     await a.sync();
     expect(await a.get(SESSION('g1'))).toBeNull(); // pas de fusion silencieuse
     expect(await a.guestDataSummary()).toEqual({ count: 2, decision: null });
+    dev.received.length = 0;
     await a.importGuestData();
+    // Écrans et données en mémoire (XP, séances, journal) relus sans relancer l'app.
+    const applied = dev.received.find((e) => e.name === 'kinetic:sync-applied');
+    expect((applied?.detail as { keys: string[] } | undefined)?.keys.sort()).toEqual([
+      SESSION('g1'),
+      'kinetic:xp',
+    ]);
     await a.flushPendingWrites();
     expect(server.live(U1)[SESSION('g1')]).toEqual({ name: 'Invité' });
     expect(await a.guestDataSummary()).toEqual({ count: 2, decision: 'linked' });
