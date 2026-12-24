@@ -76,7 +76,7 @@
           step="0.5"
           inputmode="decimal"
           x-model.number="weight"
-          class="block h-16 w-full min-w-0 bg-transparent text-center font-display text-[3rem] font-bold tabular-nums text-white outline-none [appearance:textfield]"
+          class="block h-16 w-full min-w-0 bg-transparent text-center font-display text-[min(3rem,13.5vw)] font-bold tabular-nums text-white outline-none [appearance:textfield]"
         />
         <button
           type="button"
@@ -127,7 +127,7 @@
           step="1"
           inputmode="numeric"
           x-model.number="reps"
-          class="block h-16 w-full min-w-0 bg-transparent text-center font-display text-[3rem] font-bold tabular-nums text-white outline-none [appearance:textfield]"
+          class="block h-16 w-full min-w-0 bg-transparent text-center font-display text-[min(3rem,13.5vw)] font-bold tabular-nums text-white outline-none [appearance:textfield]"
         />
         <button
           type="button"
@@ -220,7 +220,7 @@
         inputmode="decimal"
         aria-label="Max en kilos"
         x-model.number="oneRm"
-        class="block h-16 w-full min-w-0 bg-transparent text-center font-display text-[3rem] font-bold tabular-nums text-white outline-none [appearance:textfield]"
+        class="block h-16 w-full min-w-0 bg-transparent text-center font-display text-[min(3rem,13.5vw)] font-bold tabular-nums text-white outline-none [appearance:textfield]"
       />
       <button
         type="button"
@@ -259,7 +259,7 @@
               x-text="$num.loc(row.load.kg + ' kg')"
             ></span>
             <span
-              class="block truncate text-xs text-gray-500"
+              class="block text-xs text-gray-500"
               x-show="row.load.perSide"
               x-text="$num.loc('Par côté : ' + row.load.perSide)"
             ></span>
