@@ -404,7 +404,7 @@
         @click="cycleSetFormIntensity()"
         x-text="setFormIntensityLabel()"
       ></button>
-      <div class="mt-4 grid grid-cols-3 gap-2">
+      <div class="mt-4 grid grid-cols-3 items-end gap-2">
         <div>
           <label class="k-label" for="set-edit-kg">Charge (kg)</label>
           <input
@@ -412,7 +412,7 @@
             type="text"
             inputmode="decimal"
             x-model="setForm.weightKg"
-            class="k-field text-center tabular-nums"
+            class="k-field !px-1 text-center tabular-nums"
           />
         </div>
         <div x-show="!setForm.timed">
@@ -423,7 +423,7 @@
             min="1"
             inputmode="numeric"
             x-model="setForm.reps"
-            class="k-field text-center tabular-nums"
+            class="k-field !px-1 text-center tabular-nums"
           />
         </div>
         <div x-show="setForm.timed">
@@ -434,7 +434,7 @@
             autocomplete="off"
             placeholder="1:30"
             x-model="setForm.duration"
-            class="k-field text-center tabular-nums"
+            class="k-field !px-1 text-center tabular-nums"
           />
         </div>
         <div>
@@ -444,7 +444,7 @@
             type="text"
             inputmode="decimal"
             x-model="setForm.rpe"
-            class="k-field text-center tabular-nums"
+            class="k-field !px-1 text-center tabular-nums"
           />
         </div>
       </div>

@@ -30,10 +30,12 @@ const TEXT_NODE = 3;
 export function registerTextDirective(Alpine: AlpineLike): void {
   Alpine.directive('text', (el, { expression }, { effect, evaluateLater }) => {
     const read = evaluateLater(expression);
+    // Grand chiffre d'une tuile : s'il manque de place, l'unité passe dessous sans déborder.
+    const glue = el.classList.contains('k-stat') ? String : glueSpaces;
     let last: string | null = null;
     effect(() => {
       read((value) => {
-        const next = value === null || value === undefined ? '' : glueSpaces(String(value));
+        const next = value === null || value === undefined ? '' : glue(String(value));
         // Les deux : x-count anime ce même texte, une valeur neuve doit lui parvenir même si
         // l'écran affiche déjà ces chiffres.
         if (next === last && el.textContent === next) return;

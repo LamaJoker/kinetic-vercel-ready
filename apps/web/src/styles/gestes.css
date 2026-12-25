@@ -170,16 +170,21 @@
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
 }
+/* En px : déjà gros, ils ne grandissent pas avec le texte ; la place va au nombre. */
 .k-gym-stepper {
   display: grid;
-  grid-template-columns: 3.5rem minmax(0, 1fr) 3.5rem;
+  grid-template-columns: 56px minmax(0, 1fr) 56px;
   align-items: center;
-  gap: 0.5rem;
+  gap: 8px;
+}
+/* « 102,5 » entier entre « − » et « + » : au plus un tiers de la largeur, marges déduites. */
+.k-gym-stepper :is(input, p) {
+  font-size: min(52px, 36.3vw - 2rem - 46.5px);
 }
 .k-step-btn {
   display: flex;
-  height: 3.5rem;
-  width: 3.5rem;
+  height: 56px;
+  width: 56px;
   align-items: center;
   justify-content: center;
   border-radius: 9999px;

@@ -53,8 +53,8 @@ test('textes : aucune ligne ne commence par une ponctuation ou une unité', asyn
   for (const path of SCREENS) {
     await page.goto(BASE + path);
     await ready(page);
-    await expect(page.locator('#app-outlet h1:visible').first()).toBeVisible();
-    await expect(page.locator('.k-card:visible').first()).toBeVisible();
+    const written = () => page.locator('#app-outlet').evaluate((el: HTMLElement) => el.innerText);
+    await expect.poll(async () => (await written()).length, { message: path }).toBeGreaterThan(700);
     for (const width of [320, 360, 390, 412]) {
       await page.setViewportSize({ width, height: 844 });
       expect(await orphans(page), `${path} à ${width} px`).toEqual([]);

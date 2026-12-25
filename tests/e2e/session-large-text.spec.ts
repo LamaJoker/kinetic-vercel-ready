@@ -28,6 +28,16 @@ async function demoAt(page: Page, width: number, textSize: string, path: string)
   await ready(page);
 }
 
+/** Pixels qui manquent au champ pour montrer ce nombre en entier. */
+const missing = (field: Locator, text: string) =>
+  field.evaluate((el, value) => {
+    const st = getComputedStyle(el);
+    const ctx = document.createElement('canvas').getContext('2d')!;
+    ctx.font = `${st.fontWeight} ${st.fontSize} ${st.fontFamily}`;
+    const room = el.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight);
+    return Math.max(0, Math.round(ctx.measureText(value).width - room));
+  }, text);
+
 const pageOverflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
@@ -66,6 +76,7 @@ for (const [width, size, label] of [
   [360, 'normal', 'taille normale'],
   [390, 'large', '« Grand »'],
   [360, 'xlarge', '« Très grand »'],
+  [320, 'xlarge', '« Très grand »'],
 ] as const) {
   test(`${width} px, ${label} : séance et mode salle entiers`, async ({ page }) => {
     await demoAt(page, width, size, '/seances');
@@ -87,6 +98,16 @@ for (const [width, size, label] of [
       .getByText(/^\d+\ss$/)
       .evaluate((el) => new Set([...el.getClientRects()].map((r) => Math.round(r.top))).size);
     expect(lines, '« 90 s » coupé en deux').toBe(1);
+
+    // Charge, reps et RPE se lisent en entier ; leurs « + » restent dans l'écran.
+    for (const [id, text] of [
+      ['#f-seances-kg', '102,5'],
+      ['#f-seances-reps', '15'],
+      ['#f-seances-rpe', '9,5'],
+    ] as const)
+      expect(await missing(page.locator(id), text), `${id} : « ${text} » coupé`).toBe(0);
+    const more = await button('Augmenter le RPE').boundingBox();
+    expect(more!.x + more!.width, '« + » du RPE hors de sa carte').toBeLessThanOrEqual(width - 20);
 
     // Feuille Historique : les repères tiennent dans leur tuile.
     await button(/^Historique/).click();

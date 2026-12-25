@@ -107,7 +107,7 @@ test.describe('Nutrition : historique et croisement avec le poids', () => {
     await expect(tdee).toContainText('Estimation');
     const sentence = (await tdee.locator('p.text-white').textContent()) ?? '';
     const m =
-      /Sur (\d+) semaines, à [\d\u202f]+ kcal\/j en moyenne, tu as perdu (\d+,\d\d) kg\/sem : ta maintenance est d'environ ([\d\u202f]+) kcal\./.exec(
+      /Sur (\d+) semaines, à [\d\u202f]+\skcal\/j en moyenne, tu as perdu (\d+,\d\d)\skg\/sem\s: ta maintenance est d'environ ([\d\u202f]+)\skcal\./.exec(
         sentence,
       );
     expect(m, sentence).not.toBeNull();

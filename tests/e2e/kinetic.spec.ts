@@ -130,7 +130,7 @@ test.describe('Kinetic App — Complétion de tâches', () => {
         const buttons = Array.from(
           document.querySelectorAll<HTMLButtonElement>('#app-outlet button'),
         );
-        return buttons.some((btn) => /\+\d+ XP/.test(btn.textContent?.trim() ?? ''));
+        return buttons.some((btn) => /\+\d+\sXP/.test(btn.textContent?.trim() ?? ''));
       },
       { timeout: 60_000 },
     );

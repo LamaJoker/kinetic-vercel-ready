@@ -15,6 +15,7 @@ describe('glueSpaces', () => {
     ['120 → 127,5 kg (+6 %)', '120 → 127,5_kg (+6_%)'],
     ['P 187 · G 293 · L 50 g', 'P 187 · G 293 · L 50_g'],
     ['+2 kg/sem., 12 reps, 5 min', '+2_kg/sem., 12_reps, 5_min'],
+    ['Record : 62,5 kg × 12', 'Record_: 62,5_kg ×_12'],
   ])('%s', (text, expected) => {
     expect(shown(glueSpaces(text))).toBe(expected);
   });

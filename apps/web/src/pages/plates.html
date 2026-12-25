@@ -18,12 +18,12 @@
 
   <!-- Entrées : charge cible + barre -->
   <div class="k-hero k-enter mb-8">
-    <label for="f-plates-1" class="k-label">Charge totale</label>
-    <div class="flex items-center gap-3">
+    <label for="f-plates-1" class="k-label">Charge totale (kg)</label>
+    <div class="k-gym-stepper">
       <button
         type="button"
         @click="stepTarget(-2.5)"
-        class="k-icon-btn k-press w-12 h-12 text-white"
+        class="k-step-btn"
         aria-label="Retirer 2,5 kg"
       >
         <svg
@@ -38,28 +38,16 @@
           <path d="M6 12h12" />
         </svg>
       </button>
-      <div
-        class="flex-1 min-w-0 h-20 flex items-center gap-1.5 rounded-2xl bg-kinetic-ink/70 px-3 transition-shadow focus-within:ring-2 focus-within:ring-kinetic-neon"
-      >
-        <input
-          id="f-plates-1"
-          type="number"
-          inputmode="decimal"
-          x-model.number="targetKg"
-          min="0"
-          step="0.5"
-          class="flex-[3] min-w-0 h-full bg-transparent text-right font-display text-[min(2.75rem,27vw-60px)] font-bold tabular-nums text-white outline-none k-nospin"
-        />
-        <span class="flex-1 basis-0 pt-1.5 text-lg font-semibold text-gray-500" aria-hidden="true">
-          kg
-        </span>
-      </div>
-      <button
-        type="button"
-        @click="stepTarget(2.5)"
-        class="k-icon-btn k-press w-12 h-12 text-white"
-        aria-label="Ajouter 2,5 kg"
-      >
+      <input
+        id="f-plates-1"
+        type="number"
+        inputmode="decimal"
+        x-model.number="targetKg"
+        min="0"
+        step="0.5"
+        class="h-20 w-full min-w-0 rounded-2xl bg-kinetic-ink/70 text-center font-display font-bold tabular-nums text-white outline-none transition-shadow focus:ring-2 focus:ring-kinetic-neon k-nospin"
+      />
+      <button type="button" @click="stepTarget(2.5)" class="k-step-btn" aria-label="Ajouter 2,5 kg">
         <svg
           class="w-5 h-5"
           viewBox="0 0 24 24"

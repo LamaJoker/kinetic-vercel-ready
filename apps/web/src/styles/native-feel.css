@@ -296,18 +296,19 @@ html[data-k-nav] .k-tabbar {
   backdrop-filter: blur(30px) saturate(180%);
   box-shadow: 0 0.5px 0 var(--separator);
 }
+/* Titre au centre ; trop long, il glisse vers la droite au lieu de passer sur « Retour ». */
 .k-topbar-row {
   position: relative;
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr minmax(0, auto) minmax(0.5rem, 1fr);
   align-items: center;
-  justify-content: center;
   height: 2.75rem;
   max-width: 28rem;
   margin: 0 auto;
-  padding: 0 1rem;
+  padding: 0 0.5rem;
 }
 .k-topbar-title {
-  max-width: 62%;
+  grid-column: 2;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -319,9 +320,8 @@ html[data-k-nav] .k-tabbar {
   transform: translate3d(0, calc((1 - var(--k-tb)) * 8px), 0);
 }
 .k-topbar-back {
-  position: absolute;
-  left: 0.5rem;
-  top: 0;
+  grid-column: 1;
+  justify-self: start;
   display: none;
   align-items: center;
   gap: 0.25rem;

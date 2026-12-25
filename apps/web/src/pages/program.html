@@ -227,7 +227,7 @@
   <div x-show="todayExercises.length > 0" class="mb-8">
     <div class="k-list k-stagger">
       <template x-for="ex in todayExercises" :key="ex.id">
-        <div class="k-row !pl-2 !pr-3">
+        <div class="k-row flex-wrap !pl-2 !pr-3">
           <button
             type="button"
             @click="toggleExercise(ex.id)"
@@ -254,7 +254,7 @@
               </svg>
             </span>
           </button>
-          <div class="flex-1 min-w-0">
+          <div class="flex-1 min-w-[6rem]">
             <p
               class="text-base font-semibold line-clamp-2 transition-colors"
               :class="ex.done ? 'line-through text-gray-500' : 'text-white'"
@@ -268,7 +268,7 @@
           <button
             type="button"
             @click="startExercise(ex)"
-            class="k-pill relative after:absolute after:-inset-1"
+            class="k-pill relative ml-auto after:absolute after:-inset-1"
             :aria-label="'Démarrer ' + ex.name"
           >
             Démarrer

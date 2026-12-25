@@ -36,7 +36,7 @@ async function startPushA(page: Page): Promise<void> {
 
 const why = (page: Page) => page.locator('details').filter({ hasText: 'Pourquoi ?' }).first();
 const kgOf = (text: string): number =>
-  Number((/Proposé :\s*([\d,]+) kg/.exec(text)?.[1] ?? '0').replace(',', '.'));
+  Number((/Proposé\s:\s*([\d,]+)\skg/.exec(text)?.[1] ?? '0').replace(',', '.'));
 
 test('charge max : plafond, ±, retrait, gardée après rechargement', async ({ page }) => {
   const errors: string[] = [];

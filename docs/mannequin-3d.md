@@ -46,8 +46,9 @@ Dans la routine guidée (Récup › Mobilité), le mannequin est dans l'anneau d
    ```
 
 Un exercice, un geste de mobilité ou un test sans mouvement fait échouer les tests. Ils vérifient
-aussi, à tout instant : longueur des os, mains et pieds sur leur appui, rien sous le sol, boucles
-sans saut, muscle principal tourné vers la vue de départ.
+aussi, à tout instant : longueur des os, mains et pieds sur leur appui, rien sous le sol, aucun
+membre à travers le corps, genoux jamais croisés ni rentrés, boucles sans saut, muscle principal
+tourné vers la vue de départ, corps entier dans l'image sous tous les angles.
 
 ## Repères
 

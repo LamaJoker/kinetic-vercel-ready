@@ -70,6 +70,7 @@ function expand(
  * (cf. router.ts) : retire les commentaires et l'indentation. Environ 10 KiB
  * gzip de moins au total. Sûr : les espaces entre balises sont réduits par le
  * navigateur de toute façon, et le seul <pre> des pages est rempli par x-text.
+ * Dans le texte, l'espace devant « : » ou « kg » devient insécable (lib/typography.ts).
  */
 export function compactHtml(source: string): string {
   // Retrait répété jusqu'à stabilité : un commentaire imbriqué ou reformé par

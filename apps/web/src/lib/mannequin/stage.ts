@@ -237,10 +237,20 @@ export class Stage {
       const pose = toPose(keyAt(track, at), track);
       const sides = solve(pose, this.body.skeleton);
       const frames = anchorFrames(sides, gear.rods, pose.turn);
-      out.push(place(sides[0].bones[4]!, [0, 23, 0]), place(sides[0].bones[4]!, [0, 8, 12]));
-      for (const { bones, grip } of sides) {
+      // Bassin, puis tête : dessus, devant, derrière.
+      const [hips, , , , head] = sides[0].bones;
+      out.push(place(hips!, [0, 0, -14]));
+      for (const v of [
+        [0, 23, 0],
+        [0, 8, 12],
+        [0, 14, -11],
+      ] as const)
+        out.push(place(head!, v));
+      for (const { bones, hand } of sides) {
         for (const b of bones.slice(6)) out.push(add(b[3], [0, 5, 0]), add(b[3], [0, -5, 0]));
-        out.push(grip, place(bones[14]!, [0, -8, 19]), place(bones[14]!, [0, -8, -6]));
+        // Bout des doigts : main ouverte ou poing.
+        out.push(place(hand, [0, track.open ? -18 : -12, 0]));
+        out.push(place(bones[14]!, [0, -8, 19]), place(bones[14]!, [0, -8, -6]));
       }
       const { shape, skin } = gear.mesh;
       for (let v = 0; v < shape.length / 6; v += 7) {

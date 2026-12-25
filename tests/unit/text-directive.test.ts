@@ -12,6 +12,9 @@ function element(...texts: string[]) {
   const el = {
     nodes,
     replaced: 0,
+    /** Classe de l'élément : `k-stat`, un grand chiffre dans sa tuile. */
+    name: '',
+    classList: { contains: (name: string): boolean => name === el.name },
     get firstChild() {
       return this.nodes[0] ?? null;
     },
@@ -90,6 +93,14 @@ describe('x-text', () => {
     expect(el.firstChild).toBe(node);
     expect(el.textContent).toBe('Démarrer');
     expect(el.replaced).toBe(0);
+  });
+
+  it('unité jamais seule en début de ligne, sauf sous un grand chiffre à l’étroit', () => {
+    const [line, tile] = [element(), element()];
+    tile.name = 'k-stat';
+    for (const el of [line, tile]) bind(el).set('Volume : 2310 kg');
+    expect(line.textContent).toBe('Volume\u00a0: 2310\u00a0kg');
+    expect(tile.textContent).toBe('Volume : 2310 kg');
   });
 
   it('un texte inchangé n’est pas réécrit', () => {

@@ -5,6 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Mesh } from '../../apps/web/src/lib/mannequin/body';
 import type { Figure as FigureType } from '../../apps/web/src/lib/mannequin/player';
 
 const DIR = resolve(__dirname, '../../apps/web/src/lib/mannequin');
@@ -14,17 +15,21 @@ const served = {
 };
 
 /** Carte 3D factice : tout répond, rien n'est dessiné. */
-let cards: { lost: boolean; bound: unknown[] }[];
+let cards: { lost: boolean; bound: unknown[]; sent: [string, Float32Array | number[]][] }[];
 let refused: boolean;
 function fakeCard() {
-  /** `bound` : images branchées, dans l'ordre. */
-  const card = { lost: false, bound: [] as unknown[] };
+  /** `bound` : images branchées ; `sent` : os et vue envoyés. Dans l'ordre. */
+  const card: (typeof cards)[number] = { lost: false, bound: [], sent: [] };
   cards.push(card);
   return new Proxy(card, {
     get: (_, name) => {
       if (name === 'isContextLost') return () => card.lost;
       if (name === 'getAttribLocation') return () => 0;
       if (name === 'bindTexture') return (_target: number, t: unknown) => void card.bound.push(t);
+      if (name === 'uniform4fv')
+        return (_at: unknown, v: Float32Array) => void card.sent.push(['os', v.slice()]);
+      if (name === 'uniformMatrix4fv')
+        return (_at: unknown, _flip: boolean, v: number[]) => void card.sent.push(['vue', v]);
       if (/^[A-Z_0-9]+$/.test(String(name))) return 1;
       return () => ({});
     },
@@ -396,6 +401,59 @@ describe('dessin', () => {
     expect(colored('pistol')).toEqual([true, false]);
     expect(colored('side_bend')).toEqual([false, true]);
   });
+
+  it('le corps entier tient dans l’image, tout au long du geste et sous tous les angles', async () => {
+    const { loadFigures } = await import('../../apps/web/src/lib/mannequin/player');
+    const { Stage } = await import('../../apps/web/src/lib/mannequin/stage');
+    const { body, moves, pieces } = await loadFigures();
+    const stage = new Stage(body);
+    const { sent } = cards.at(-1)!;
+    /** Point le plus loin du centre : 1 est le bord. Mêmes calculs que VERTEX (stage.ts). */
+    const reach = (mesh: Mesh, bones: ArrayLike<number>, flip: number, view: ArrayLike<number>) => {
+      let far = 0;
+      for (let v = 0; v < mesh.shape.length / 6; v += 7) {
+        const p = [mesh.shape[v * 6]! * flip, mesh.shape[v * 6 + 1]!, mesh.shape[v * 6 + 2]!, 1];
+        const w = [0, 0, 0, 1];
+        for (let i = 0; i < 3; i++)
+          for (let r = 0; r < 3; r++)
+            for (let c = 0; c < 4; c++)
+              w[r]! +=
+                (mesh.skin[v * 8 + 4 + i]! / 255) *
+                bones[mesh.skin[v * 8 + i]! * 12 + r * 4 + c]! *
+                p[c]!;
+        const [x, y, , depth] = [0, 1, 2, 3].map((r) =>
+          w.reduce((sum, k, c) => sum + k * view[c * 4 + r]!, 0),
+        );
+        far = Math.max(far, Math.abs(x! / depth!), Math.abs(y! / depth!));
+      }
+      return far;
+    };
+    const grey = [0.5, 0.5, 0.5] as const;
+    const cut: string[] = [];
+    for (const [id, move] of Object.entries(moves)) {
+      const scene = stage.scene(move, pieces);
+      let far = 0;
+      for (const turn of [0, 90, 135, 270])
+        for (let key = 0; key < scene.track.keys.length; key++) {
+          sent.length = 0;
+          const time = (key * scene.track.speed[0]) / 10;
+          stage.draw(scene, time, scene.yaw + turn, scene.pitch, 100, {
+            colors: [grey, grey, grey, grey],
+            accent: grey,
+            shadow: 0.4,
+          });
+          // Après l'ombre : la vue, puis moitié gauche, sa main, moitié droite, sa main.
+          const from = sent.map(([kind]) => kind).lastIndexOf('vue');
+          const [view, ...parts] = sent.slice(from, from + 5).map(([, v]) => v);
+          const hand = scene.track.open ? body.flat : body.fist;
+          parts.forEach((bones, n) => {
+            far = Math.max(far, reach(n % 2 ? hand : body.half, bones, n < 2 ? 1 : -1, view!));
+          });
+        }
+      if (far > 1) cut.push(`${id} ${far.toFixed(2)}`);
+    }
+    expect(cut).toEqual([]);
+  }, 60_000);
 
   it('ombre : jamais lue pendant qu’elle est dessinée, et jamais rien de débranché', async () => {
     const { last } = await open();

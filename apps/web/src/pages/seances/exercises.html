@@ -801,7 +801,7 @@
                       step="0.5"
                       inputmode="decimal"
                       x-model.number="draft.weightKg"
-                      class="block h-16 w-full min-w-0 rounded-lg bg-transparent text-center font-display text-[3.25rem] font-bold leading-none tabular-nums text-white k-nospin"
+                      class="block h-16 w-full min-w-0 rounded-lg bg-transparent text-center font-display font-bold leading-none tabular-nums text-white k-nospin"
                     />
                     <button
                       type="button"
@@ -856,7 +856,7 @@
                       min="1"
                       inputmode="numeric"
                       x-model.number="draft.reps"
-                      class="block h-16 w-full min-w-0 rounded-lg bg-transparent text-center font-display text-[3.25rem] font-bold leading-none tabular-nums text-white k-nospin"
+                      class="block h-16 w-full min-w-0 rounded-lg bg-transparent text-center font-display font-bold leading-none tabular-nums text-white k-nospin"
                     />
                     <button
                       type="button"
@@ -978,11 +978,11 @@
                         autocomplete="off"
                         placeholder="0:45"
                         x-model="draft.duration"
-                        class="block h-16 w-full min-w-0 rounded-lg bg-transparent text-center font-display text-[3.25rem] font-bold leading-none tabular-nums text-white placeholder:text-gray-600"
+                        class="block h-16 w-full min-w-0 rounded-lg bg-transparent text-center font-display font-bold leading-none tabular-nums text-white placeholder:text-gray-600"
                       />
                       <p
                         x-show="stopwatchRunning(entry.exerciseId)"
-                        class="flex h-16 items-center justify-center font-display text-[3.25rem] font-bold leading-none tabular-nums text-kinetic-neon"
+                        class="flex h-16 items-center justify-center font-display font-bold leading-none tabular-nums text-kinetic-neon"
                         role="timer"
                         aria-label="Chronomètre"
                         x-text="stopwatchLabel()"
@@ -1018,96 +1018,97 @@
                 </div>
                 <div
                   x-show="isDistance(entry.exerciseId)"
-                  class="flex items-center gap-2 rounded-2xl bg-kinetic-elevated py-2 pl-4 pr-2 ring-1 ring-inset ring-white/[0.06]"
+                  class="flex flex-wrap items-center gap-2 rounded-2xl bg-kinetic-elevated py-2 pl-3 pr-2 ring-1 ring-inset ring-white/[0.06]"
                 >
                   <label for="f-seances-distance" class="text-base text-white">Distance</label>
-                  <input
-                    id="f-seances-distance"
-                    type="text"
-                    inputmode="decimal"
-                    autocomplete="off"
-                    placeholder="0"
-                    x-model="draft.distance"
-                    class="ml-auto h-12 w-20 min-w-0 rounded-lg bg-transparent text-right font-display text-2xl font-bold tabular-nums text-white placeholder:text-gray-600"
-                  />
-                  <div
-                    class="k-seg w-[6.5rem] flex-shrink-0"
-                    role="group"
-                    aria-label="Unité de distance"
-                  >
-                    <button
-                      type="button"
-                      class="k-seg-item"
-                      @click="setDistUnit('m')"
-                      :aria-pressed="distUnitIs('m') ? 'true' : 'false'"
-                    >
-                      m
-                    </button>
-                    <button
-                      type="button"
-                      class="k-seg-item"
-                      @click="setDistUnit('km')"
-                      :aria-pressed="distUnitIs('km') ? 'true' : 'false'"
-                    >
-                      km
-                    </button>
+                  <!-- En px : le nombre reste entier en grand texte, quitte à passer sous le libellé. -->
+                  <div class="ml-auto flex items-center gap-[8px]">
+                    <input
+                      id="f-seances-distance"
+                      type="text"
+                      inputmode="decimal"
+                      autocomplete="off"
+                      placeholder="0"
+                      x-model="draft.distance"
+                      class="h-12 w-[72px] rounded-lg bg-transparent text-right font-display text-2xl font-bold tabular-nums text-white placeholder:text-gray-600"
+                    />
+                    <div class="k-seg w-[104px]" role="group" aria-label="Unité de distance">
+                      <button
+                        type="button"
+                        class="k-seg-item"
+                        @click="setDistUnit('m')"
+                        :aria-pressed="distUnitIs('m') ? 'true' : 'false'"
+                      >
+                        m
+                      </button>
+                      <button
+                        type="button"
+                        class="k-seg-item"
+                        @click="setDistUnit('km')"
+                        :aria-pressed="distUnitIs('km') ? 'true' : 'false'"
+                      >
+                        km
+                      </button>
+                    </div>
                   </div>
                 </div>
                 <div
-                  class="flex items-center gap-2 rounded-2xl bg-kinetic-elevated py-2 pl-4 pr-2 ring-1 ring-inset ring-white/[0.06]"
+                  class="flex flex-wrap items-center gap-2 rounded-2xl bg-kinetic-elevated py-2 pl-3 pr-2 ring-1 ring-inset ring-white/[0.06]"
                 >
-                  <label for="f-seances-timed-kg" class="min-w-0 text-base text-white"
+                  <label for="f-seances-timed-kg" class="min-w-[5rem] flex-1 text-base text-white"
                     >Charge <span class="text-sm text-gray-500">facultative</span></label
                   >
-                  <input
-                    id="f-seances-timed-kg"
-                    type="number"
-                    min="0"
-                    step="0.5"
-                    inputmode="decimal"
-                    placeholder="0"
-                    x-model.number="draft.weightKg"
-                    class="ml-auto h-12 w-16 min-w-0 rounded-lg bg-transparent text-center font-display text-2xl font-bold tabular-nums text-white k-nospin"
-                  />
-                  <div
-                    class="flex h-12 w-[7rem] flex-shrink-0 overflow-hidden rounded-xl bg-kinetic-raised divide-x divide-white/10"
-                  >
-                    <button
-                      type="button"
-                      x-hold="bumpWeight(-1)"
-                      aria-label="Diminuer la charge"
-                      class="flex flex-1 items-center justify-center text-white transition active:opacity-60"
+                  <div class="ml-auto flex items-center gap-[8px]">
+                    <input
+                      id="f-seances-timed-kg"
+                      type="number"
+                      min="0"
+                      step="0.5"
+                      inputmode="decimal"
+                      placeholder="0"
+                      x-model.number="draft.weightKg"
+                      class="h-12 w-[68px] rounded-lg bg-transparent text-center font-display text-2xl font-bold tabular-nums text-white k-nospin"
+                    />
+                    <div
+                      class="flex h-12 w-[96px] overflow-hidden rounded-xl bg-kinetic-raised divide-x divide-white/10"
                     >
-                      <svg
-                        class="h-5 w-5"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2.2"
-                        stroke-linecap="round"
-                        aria-hidden="true"
+                      <button
+                        type="button"
+                        x-hold="bumpWeight(-1)"
+                        aria-label="Diminuer la charge"
+                        class="flex flex-1 items-center justify-center text-white transition active:opacity-60"
                       >
-                        <path d="M5 12h14" />
-                      </svg>
-                    </button>
-                    <button
-                      type="button"
-                      x-hold="bumpWeight(1)"
-                      aria-label="Augmenter la charge"
-                      class="flex flex-1 items-center justify-center text-white transition active:opacity-60"
-                    >
-                      <svg
-                        class="h-5 w-5"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2.2"
-                        stroke-linecap="round"
-                        aria-hidden="true"
+                        <svg
+                          class="h-5 w-5"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2.2"
+                          stroke-linecap="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M5 12h14" />
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        x-hold="bumpWeight(1)"
+                        aria-label="Augmenter la charge"
+                        class="flex flex-1 items-center justify-center text-white transition active:opacity-60"
                       >
-                        <path d="M12 5v14M5 12h14" />
-                      </svg>
-                    </button>
+                        <svg
+                          class="h-5 w-5"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2.2"
+                          stroke-linecap="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M12 5v14M5 12h14" />
+                        </svg>
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1115,7 +1116,7 @@
 
             <!-- RPE : secondaire, sur une rangée -->
             <div
-              class="mt-2 flex items-center gap-2 rounded-2xl bg-kinetic-elevated py-2 pl-4 pr-2 ring-1 ring-inset ring-white/[0.06]"
+              class="mt-2 flex flex-wrap items-center gap-2 rounded-2xl bg-kinetic-elevated py-2 pl-3 pr-2 ring-1 ring-inset ring-white/[0.06]"
             >
               <label for="f-seances-rpe" class="text-base text-white">RPE</label>
               <span x-data="helpTip" data-term="rpe" class="relative inline-flex">
@@ -1152,55 +1153,57 @@
                   <span x-text="def"></span>
                 </span>
               </span>
-              <input
-                id="f-seances-rpe"
-                type="number"
-                min="6"
-                max="10"
-                step="0.5"
-                inputmode="decimal"
-                x-model.number="draft.rpe"
-                class="ml-auto h-12 w-16 min-w-0 rounded-lg bg-transparent text-center font-display text-2xl font-bold tabular-nums text-white k-nospin"
-              />
-              <div
-                class="flex h-12 w-[7rem] flex-shrink-0 overflow-hidden rounded-xl bg-kinetic-raised divide-x divide-white/10"
-              >
-                <button
-                  type="button"
-                  x-hold="bumpRpe(-0.5)"
-                  aria-label="Diminuer le RPE"
-                  class="flex flex-1 items-center justify-center text-white transition active:opacity-60"
+              <div class="ml-auto flex items-center gap-[8px]">
+                <input
+                  id="f-seances-rpe"
+                  type="number"
+                  min="6"
+                  max="10"
+                  step="0.5"
+                  inputmode="decimal"
+                  x-model.number="draft.rpe"
+                  class="h-12 w-[44px] rounded-lg bg-transparent text-center font-display text-2xl font-bold tabular-nums text-white k-nospin"
+                />
+                <div
+                  class="flex h-12 w-[96px] overflow-hidden rounded-xl bg-kinetic-raised divide-x divide-white/10"
                 >
-                  <svg
-                    class="h-5 w-5"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2.2"
-                    stroke-linecap="round"
-                    aria-hidden="true"
+                  <button
+                    type="button"
+                    x-hold="bumpRpe(-0.5)"
+                    aria-label="Diminuer le RPE"
+                    class="flex flex-1 items-center justify-center text-white transition active:opacity-60"
                   >
-                    <path d="M5 12h14" />
-                  </svg>
-                </button>
-                <button
-                  type="button"
-                  x-hold="bumpRpe(0.5)"
-                  aria-label="Augmenter le RPE"
-                  class="flex flex-1 items-center justify-center text-white transition active:opacity-60"
-                >
-                  <svg
-                    class="h-5 w-5"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2.2"
-                    stroke-linecap="round"
-                    aria-hidden="true"
+                    <svg
+                      class="h-5 w-5"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.2"
+                      stroke-linecap="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M5 12h14" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    x-hold="bumpRpe(0.5)"
+                    aria-label="Augmenter le RPE"
+                    class="flex flex-1 items-center justify-center text-white transition active:opacity-60"
                   >
-                    <path d="M12 5v14M5 12h14" />
-                  </svg>
-                </button>
+                    <svg
+                      class="h-5 w-5"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.2"
+                      stroke-linecap="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M12 5v14M5 12h14" />
+                    </svg>
+                  </button>
+                </div>
               </div>
             </div>
 

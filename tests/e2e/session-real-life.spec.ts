@@ -75,7 +75,7 @@ test('la série faite est reproposée ; l’exercice suivant s’ouvre prêt à 
   await expect(rest(page)).toBeVisible();
   // « + Série » et « Suivant » au-dessus du minuteur, sans défiler.
   await expect.poll(() => reachable(page), { timeout: 5_000 }).toBe(true);
-  const label = (await next.innerText()).replace('Suivant : ', '');
+  const label = (await next.innerText()).replace(/^Suivant\s: /, '');
   await next.click();
   await expect(active(page).locator('h3')).toContainText(label);
   await expect(active(page).locator('h3')).not.toContainText(first ?? '');

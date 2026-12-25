@@ -78,6 +78,7 @@ for (const mode of ['taille normale', 'réglage « Très grand »', 'texte du t�
       ['/minuteurs', '.k-hero .rounded-2xl > span'],
       ['/mobilite', '.k-seg-item'],
       ['/records', 'p.line-clamp-3'],
+      ['/program', 'p.line-clamp-2'],
       ['/profile?vue=reglages', '.k-seg-item'],
     ] as const) {
       await page.goto(BASE + path);
@@ -133,17 +134,20 @@ for (const width of [320, 360, 390]) {
     await page.addInitScript(() => {
       (window as Window & { __kineticSkipOnboarding?: boolean }).__kineticSkipOnboarding = true;
     });
-    for (const [path, id] of [
-      ['/plates', '#f-plates-1'],
-      ['/outils', '#f-tools-kg'],
-      ['/outils?tab=pct', '#f-tools-max'],
-    ] as const) {
-      await page.goto(BASE + path);
-      await ready(page);
-      await expect(page.locator(id)).toBeVisible();
-      await page.evaluate(() => document.fonts.ready);
-      expect(await cutNumber(page, id), `${path} : « 102,5 » coupé`).toBe(0);
-    }
+    for (const size of ['xlarge', 'normal'])
+      for (const [path, id] of [
+        ['/plates', '#f-plates-1'],
+        ['/outils', '#f-tools-kg'],
+        ['/outils?tab=pct', '#f-tools-max'],
+      ] as const) {
+        await page.goto(BASE + path);
+        await page.evaluate((v) => localStorage.setItem('kinetic:text-size', v), size);
+        await page.reload();
+        await ready(page);
+        await expect(page.locator(id)).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+        expect(await cutNumber(page, id), `${path}, texte ${size} : « 102,5 » coupé`).toBe(0);
+      }
     // Table de pourcentages : tous les disques de chaque ligne, sans « … ».
     const discs = page.getByText(/^Par côté\s: /);
     await expect(discs.first()).toBeVisible();

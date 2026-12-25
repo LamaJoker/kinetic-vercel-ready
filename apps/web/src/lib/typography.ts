@@ -6,6 +6,6 @@
  * Appliqué aux textes calculés (x-text) et, au build, aux textes fixes des pages.
  */
 const UNIT = '(?:[km]?g|kcal|[ckm]?m|m?[lL]|min|m?s|[hjtW]|reps?|XP|bpm)(?![a-zÀ-ÿ])';
-const GLUE_RE = new RegExp(`([«×≈±≥≤]|\\d(?= ${UNIT})) | (?=[:;!?»×%€])`, 'g');
+const GLUE_RE = new RegExp(`([«×≈±≥≤]|\\d(?= (?:×|${UNIT}))) | (?=[:;!?»%€])`, 'g');
 
 export const glueSpaces = (text: string): string => text.replace(GLUE_RE, '$1\u00a0');
