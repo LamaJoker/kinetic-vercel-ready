@@ -21,16 +21,14 @@ interface AchievementsStore {
   unlockedCount?: number;
   totalCount?: number;
   metrics?: AchievementMetrics | null;
-  /** Vrai jusqu'à la fin du premier calcul. */
-  loading?: boolean;
+  /** Premier calcul, lancé s'il ne l'est pas encore. */
+  first?: () => Promise<void>;
 }
 
 interface AchievementsAlpine {
   filter: CategoryFilter;
   categories: Array<{ key: CategoryFilter; label: string }>;
   $store: { achievements: AchievementsStore };
-  // Alpine attache $watch dynamiquement — typage minimal
-  $watch: ((path: string, cb: () => void) => void) | undefined;
   /** « 20 sur 39 débloqués », sous le titre. */
   readonly countLine: string;
   readonly filteredCatalog: Achievement[];
@@ -71,7 +69,6 @@ export function achievements(): AchievementsAlpine {
       { key: 'strength', label: 'Force' },
     ],
     $store: { achievements: { catalog: [], isUnlocked: () => false } },
-    $watch: undefined,
     challengesReady: false,
 
     get countLine(): string {
@@ -161,9 +158,7 @@ export function achievements(): AchievementsAlpine {
         (err: unknown) => console.warn('[succès] défis indisponibles :', err),
       );
       // App ouverte sur cette page : elle se montre une fois les succès calculés.
-      const { $store, $watch } = this;
-      if ($store.achievements.loading && $watch)
-        await new Promise<void>((done) => $watch('$store.achievements.loading', () => done()));
+      await this.$store.achievements.first?.();
     },
   };
 }

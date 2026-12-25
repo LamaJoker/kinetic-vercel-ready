@@ -338,8 +338,8 @@ h5,
 .text-5xl {
   letter-spacing: -0.028em;
 }
-/* Grand titre de page */
-#app-outlet h1 {
+/* Grand titre de page (.k-copy : copie figée d'une page, lib/page-layers.ts) */
+:is(#app-outlet, .k-copy) h1 {
   font-variant-numeric: normal;
   font-size: 2.125rem;
   line-height: 2.5625rem;
@@ -349,13 +349,12 @@ h5,
 /* Accueil, petit écran (Android courant : 360 px) : « Bon après-midi » entier à côté des
    deux boutons, dont la largeur est fixe. */
 @media (max-width: 380px) {
-  #app-outlet [x-data='dashboard'] h1 {
+  :is(#app-outlet, .k-copy) .k-hello {
     font-size: calc(12vw - 14px);
   }
 }
 /* Titres de section dans les cartes : « headline » iOS (17 semi-gras) au minimum */
-#app-outlet h2:not([class*='text-']),
-#app-outlet h3:not([class*='text-']) {
+:is(#app-outlet, .k-copy) :is(h2, h3):not([class*='text-']) {
   font-size: 1.0625rem;
   line-height: 1.375rem;
   font-weight: 600;
@@ -1296,6 +1295,10 @@ a.bg-kinetic-neon:is(.rounded-xl, .rounded-full, .rounded-2xl):active {
   pointer-events: none;
   animation: none !important;
   transition: none !important;
+}
+/* Copie figée d'une page (lib/page-layers.ts) : déjà entrée, rien n'y rejoue. */
+.k-copy * {
+  animation: none !important;
 }
 #app-outlet.k-route-in > * > :nth-child(2),
 .k-stagger > :nth-child(2) {

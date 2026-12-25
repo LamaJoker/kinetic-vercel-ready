@@ -8,8 +8,8 @@
  *             qui recule d'un tiers (parallaxe) et s'estompe légèrement ;
  *   back    : mouvement inverse ;
  *   tab     : simple fondu court (changement d'onglet, comme iOS) ;
- *   swipe   : après le geste « retour » (native-gestures.ts) : l'écran courant
- *             est déjà sorti sous le doigt, seul le précédent revient en place ;
+ *   swipe   : après le geste « retour » (native-gestures.ts) : l'écran courant est déjà
+ *             sorti sous le doigt, la copie du précédent s'efface devant la vraie page ;
  *   none    : pas d'animation (premier rendu, redirection).
  * Le sens avant / arrière d'un popstate est déduit d'un index rangé dans
  * history.state (kIdx), incrémenté à chaque pushState du routeur.

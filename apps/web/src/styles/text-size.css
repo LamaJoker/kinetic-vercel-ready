@@ -123,6 +123,6 @@ html[data-text-size$='l'] :is(.k-ex-name, .line-clamp-3) {
   -webkit-line-clamp: 5;
 }
 /* Accueil : « Bon après-midi » sur une ligne, à côté des deux boutons agrandis. */
-html[data-text-size='xl'] #app-outlet [x-data='dashboard'] h1 {
+html[data-text-size='xl'] :is(#app-outlet, .k-copy) .k-hello {
   font-size: min(34px, calc(12vw - 18px));
 }

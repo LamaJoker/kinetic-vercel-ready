@@ -27,8 +27,15 @@ test('retour : la page rouvre à la même hauteur, une page neuve commence en ha
   const before = await top(page);
   expect(before).toBeGreaterThan(200);
 
+  // Remontée AVANT de changer de page. Après, sur une page plus courte, Safari 15 et 16 gardaient
+  // l'écart : tout défilement demandé ensuite, « Retour » compris, arrivait trop haut.
+  await page.evaluate(() => {
+    const note = () => document.body.setAttribute('data-swap-top', String(window.scrollY));
+    window.addEventListener('k-page-swap', note, { once: true });
+  });
   await link.click();
   await expect(page.getByRole('heading', { name: 'Glossaire', level: 1 })).toBeVisible();
+  await expect(page.locator('body')).toHaveAttribute('data-swap-top', '0');
   await expect.poll(() => top(page)).toBe(0);
 
   await page.locator('#app-outlet a.k-back').first().click();

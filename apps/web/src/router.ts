@@ -15,6 +15,7 @@ import {
   trackUserInteraction,
   userActedSince,
 } from './lib/scroll-guard';
+import { finishCountUps } from './lib/count-up';
 import { closeTopOverlay, overlayIsOpen } from './lib/overlay-back';
 import { loadPageComponents, withReady } from './page-components';
 import {
@@ -375,7 +376,9 @@ async function render(
   const leavesScreen = renderedPath !== null && renderedPath !== normalizedPath;
   if (leavesScreen && hasFailedChunk() && reloadOnce()) return;
 
-  const useViewTransition = direction !== 'none' && renderedPath !== null && canViewTransition();
+  // Geste « retour » : la copie figée de la page fait la transition (native-gestures.ts).
+  const useViewTransition =
+    !['none', 'swipe'].includes(direction) && renderedPath !== null && canViewTransition();
   const leavingPath = renderedPath;
   renderedPath = normalizedPath;
 
@@ -390,8 +393,14 @@ async function render(
     // la page pendant le glissement (native-gestures.ts). Puis les calques
     // temporaires des gestes / feuilles sont retirés avant le nouveau rendu.
     if (leavingPath && snapshotsEnabled() && leavingPath !== normalizedPath) {
+      finishCountUps(); // pas un chiffre pris en route vers sa valeur
       storeSnapshot(leavingPath, host.cloneNode(true) as HTMLElement);
     }
+    // Nouvelle page en haut dès l'affichage (et non au moment calme suivant, où un geste déjà
+    // fait serait annulé). AVANT de la poser : si elle est plus courte que la place quittée,
+    // Safari 15 et 16 gardaient l'écart, et tout défilement demandé ensuite (« Retour » compris)
+    // arrivait trop haut.
+    if (leavingPath !== null) window.scrollTo(0, 0);
     // Composants de la page quittée détruits une seule fois (après la copie figée).
     destroyPageComponents(host, Alpine);
     window.dispatchEvent(new CustomEvent(PAGE_SWAP_EVENT));
@@ -401,17 +410,11 @@ async function render(
     host.style.removeProperty('transform');
     host.style.removeProperty('transition');
     host.classList.remove('k-route-in', 'k-swiping-back', 'k-ptr-settling');
-    if (useViewTransition) {
-      // La View Transition anime l'écran entier : nouvel écran capturé en haut de page.
-      window.scrollTo(0, 0);
-    } else if (leavingPath !== null) {
+    if (!useViewTransition && leavingPath !== null) {
       // Entrée de page en cascade (styles.css → #app-outlet.k-route-in). On remet la
       // classe en forçant un reflow pour rejouer l'animation à chaque page.
       // Pas au premier écran : il remplace le squelette de chargement, et la cascade
       // (jusqu'à ~0,6 s d'opacité nulle) ne ferait que retarder l'affichage utile.
-      // Nouvelle page en haut dès l'affichage (et non au moment calme suivant, où un geste
-      // déjà fait serait annulé) ; la mise en page est de toute façon forcée juste après.
-      window.scrollTo(0, 0);
       void host.offsetWidth;
       host.classList.add('k-route-in');
     }

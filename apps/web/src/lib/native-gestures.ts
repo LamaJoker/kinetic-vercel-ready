@@ -48,6 +48,8 @@ import {
   PAGE_SWAP_EVENT,
 } from './nav-motion';
 import { hapticTap } from './haptics';
+import { finishCountUps } from './count-up';
+import { interactionClock, pageFilling, userActedSince } from './scroll-guard';
 import { LayerMover, pageLayers, inertClone } from './page-layers';
 
 export const EDGE_ZONE_PX = 20;
@@ -210,11 +212,12 @@ function mountSwipeLayers(): SwipeLayers {
   const ghost = document.createElement('div');
   ghost.className = 'k-swipe-ghost';
   ghost.setAttribute('aria-hidden', 'true');
-  ghost.setAttribute('inert', '');
   const prev = pathAt(currentHistoryIdx() - 1);
   const snap = prev ? getSnapshot(prev) : undefined;
   const page = snap ? inertClone(snap) : document.createElement('div');
   page.classList.add('k-swipe-ghost-page');
+  page.setAttribute('inert', '');
+  page.style.pointerEvents = 'none';
   // Montrée à la hauteur où elle sera rouverte (routeur, holdScroll) : pas de saut à la fin.
   if (snap) page.style.marginTop = `-${scrollAt(currentHistoryIdx() - 1)}px`;
   const dim = document.createElement('div');
@@ -231,6 +234,42 @@ function unmountSwipeLayers(): void {
   document.querySelectorAll('.k-swipe-ghost, .k-swipe-backing').forEach((n) => n.remove());
 }
 
+/**
+ * Geste validé : la page précédente est déjà sous les yeux, en copie. Elle couvre la vraie le temps
+ * que celle-ci se remplisse (données lues, puis hauteur et place retrouvées, ou hauteur qui ne
+ * change plus), et s'efface sur une page posée : ni blocs d'attente, ni entrée en cascade, ni
+ * chiffres qui repartent de zéro. Le premier toucher la retire, sans atteindre la vraie page : ses
+ * boutons ne sont peut-être pas encore à leur place.
+ */
+function landOnPage({ ghost, page, backing }: SwipeLayers, host: HTMLElement): void {
+  backing.remove();
+  Object.assign(ghost.style, { zIndex: '39', pointerEvents: 'auto' }); // sous la barre d'onglets
+  const top = scrollAt(currentHistoryIdx());
+  const since = interactionClock();
+  const filling = pageFilling();
+  let fade: Animation | undefined;
+  const look = (): void => {
+    if (!ghost.isConnected) return;
+    finishCountUps();
+    for (const a of host.getAnimations({ subtree: true })) {
+      try {
+        a.finish();
+      } catch {
+        // animation sans fin (bloc d'attente)
+      }
+    }
+    const height = host.offsetHeight;
+    const away = height < page.offsetHeight - 1 || Math.abs(window.scrollY - top) > 1;
+    const partial = filling(height, true) && away;
+    if (!fade && (userActedSince(since) || !(partial || host.querySelector('.k-wait')))) {
+      fade = ghost.animate({ opacity: [1, 0] }, { duration: 180, fill: 'both' });
+      fade.onfinish = () => ghost.remove();
+    }
+    requestAnimationFrame(look);
+  };
+  requestAnimationFrame(look);
+}
+
 function initEdgeSwipeBack(): void {
   let startX = 0;
   let startY = 0;
@@ -239,15 +278,21 @@ function initEdgeSwipeBack(): void {
   let host: HTMLElement | null = null;
   let mover: LayerMover | null = null;
   let layers: SwipeLayers | null = null;
+  /** Geste validé : page où l'on revient. */
+  let landing: string | undefined;
   const tr: Tracker = { x: 0, t: 0, v: 0 };
   const reduced = (): boolean => prefersReducedMotion();
   const EASE = '260ms cubic-bezier(0.32, 0.72, 0, 1)';
 
-  // Rendu de la page précédente : le routeur la remplace, on retire nos calques
-  // dans le même temps (sinon la copie figée transparaîtrait sous la nouvelle page).
+  // Page remplacée par le routeur : nos calques partent dans le même temps (sinon la copie
+  // figée transparaîtrait sous la nouvelle page), sauf la copie de celle où l'on revient (pas
+  // d'un onglet touché entre-temps ; aucune copie si l'app s'est rechargée depuis).
   window.addEventListener(PAGE_SWAP_EVENT, () => {
-    unmountSwipeLayers();
-    mover = null;
+    if (layers?.page.firstChild && landing === window.location.pathname) {
+      landOnPage(layers, outlet()!);
+    } else unmountSwipeLayers();
+    landing = undefined;
+    mover = layers = null;
   });
 
   const detach = (): void => {
@@ -282,8 +327,8 @@ function initEdgeSwipeBack(): void {
 
   const reset = (el: HTMLElement): void => {
     mover?.restore();
-    mover = null;
-    layers = null;
+    mover = layers = null;
+    landing = undefined;
     unmountSwipeLayers();
     el.classList.remove('k-swiping-back');
   };
@@ -347,6 +392,9 @@ function initEdgeSwipeBack(): void {
     if (shouldCommitBack(dx, tr.v, width)) {
       const from = window.location.pathname;
       settle(width, () => {
+        // Onglet touché pendant que la page finissait de glisser : c'est lui qu'on suit.
+        if (window.location.pathname !== from) return;
+        landing = pathAt(currentHistoryIdx() - 1);
         forceNextDirection('swipe');
         window.history.back();
         // Filet : si rien n'a changé (pas d'historique), la page revient.

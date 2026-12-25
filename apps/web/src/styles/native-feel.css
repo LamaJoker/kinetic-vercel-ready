@@ -1,14 +1,12 @@
 /* native-feel — voir le commentaire en tête de chaque bloc. CSS simple (pas de directives Tailwind) ; utiliser les variables de styles.css. */
 
 /* ─── Transitions entre écrans façon iOS (View Transitions API) ───
-   router.ts pose <html data-k-nav="forward|back|tab|swipe"> le temps d'une
+   router.ts pose <html data-k-nav="forward|back|tab"> le temps d'une
    document.startViewTransition() (logique : lib/nav-motion.ts). Sans l'API, ou
    sous mouvement réduit, le routeur garde l'entrée en cascade k-route-in.
    - forward : le nouvel écran glisse depuis la droite PAR-DESSUS l'ancien, qui
      recule d'un tiers (parallaxe) et s'estompe un peu ;
    - back    : l'écran courant repart vers la droite, le précédent revient ;
-   - swipe   : après le geste « retour » (l'écran courant est déjà sorti sous le
-     doigt) : seul le précédent revient de la gauche ;
    - tab     : fondu court entre onglets, comme iOS.
    La barre d'onglets a son propre nom de transition : elle ne bouge pas.
    Seules transform et opacity sont animées. */
@@ -31,9 +29,7 @@ html[data-k-nav] .k-tabbar-dock {
 html[data-k-nav='forward']::view-transition-old(root),
 html[data-k-nav='forward']::view-transition-new(root),
 html[data-k-nav='back']::view-transition-old(root),
-html[data-k-nav='back']::view-transition-new(root),
-html[data-k-nav='swipe']::view-transition-old(root),
-html[data-k-nav='swipe']::view-transition-new(root) {
+html[data-k-nav='back']::view-transition-new(root) {
   mix-blend-mode: normal;
   animation-duration: var(--k-nav-ms);
   animation-timing-function: var(--k-ios-ease);
@@ -59,22 +55,6 @@ html[data-k-nav='back']::view-transition-old(root) {
 }
 html[data-k-nav='back']::view-transition-new(root) {
   animation-name: k-nav-return;
-}
-
-/* swipe : à la fin du geste, l'écran précédent est déjà en place (copie figée
-   montrée derrière la page, cf. plus bas) : la vraie page apparaît dessous et la
-   copie s'efface en fondu bref, sans nouveau glissement. */
-html[data-k-nav='swipe']::view-transition-old(root) {
-  z-index: 1;
-  animation: k-nav-fade-out 180ms ease-out both;
-}
-html[data-k-nav='swipe']::view-transition-new(root) {
-  animation: none;
-}
-@keyframes k-nav-fade-out {
-  to {
-    opacity: 0;
-  }
 }
 
 html[data-k-nav='tab']::view-transition-old(root),

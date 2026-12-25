@@ -4,20 +4,10 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import { clickDemoAndWaitForReload, DEMO_NOW, setDemoDate } from './support/demo';
+import { follow, record, still, type Recorded } from './support/recorder';
 import { editStored } from './support/stored';
 
 const BASE = 'http://localhost:3000';
-
-interface Recorder {
-  /** Attente ajoutée à chaque lecture du téléphone (ms). */
-  readDelay: number;
-  /** Clé dont la lecture n'aboutit pas. */
-  stuckKey: string;
-  /** Textes vus à l'écran depuis l'ouverture. */
-  seen: Set<string>;
-  now: () => string[];
-}
-type Recorded = Window & { recorder: Recorder };
 
 /** Démo ouverte, avec de vraies images : on regarde ce qui est peint. */
 async function openDemo(page: Page): Promise<void> {
@@ -27,97 +17,22 @@ async function openDemo(page: Page): Promise<void> {
   await clickDemoAndWaitForReload(page, { ownClock: true });
 }
 
-/** Lectures ralenties à la demande, et relevé de ce qui est peint, image par image. */
-async function record(page: Page, readDelay = 0): Promise<void> {
-  await page.addInitScript((readDelay) => {
-    const recorder: Recorder = {
-      readDelay,
-      stuckKey: '',
-      seen: new Set(),
-      now: () => {
-        const shown = new Map<Element, boolean>();
-        /** À l'écran : ni masqué, ni transparent (lui ou un bloc qui le contient). */
-        const visible = (el: Element | null): boolean => {
-          if (!el || el.id === 'app-outlet') return true;
-          let is = shown.get(el);
-          if (is === undefined) {
-            is = getComputedStyle(el).opacity !== '0' && visible(el.parentElement);
-            shown.set(el, is);
-          }
-          return is;
-        };
-        const outlet = document.getElementById('app-outlet');
-        const texts: string[] = [];
-        if (!outlet) return texts;
-        const nodes = document.createTreeWalker(outlet, NodeFilter.SHOW_TEXT);
-        while (nodes.nextNode()) {
-          const text = nodes.currentNode.textContent!.replace(/\s+/g, ' ').trim();
-          const el = nodes.currentNode.parentElement!;
-          if (text && el.getClientRects().length && visible(el)) texts.push(text);
-        }
-        return texts;
-      },
-    };
-    (window as unknown as Recorded).recorder = recorder;
-    // Après l'image, pas avant : un texte remplacé juste avant d'être peint n'a jamais été vu.
-    const { port1, port2 } = new MessageChannel();
-    port1.onmessage = () => recorder.now().forEach((text) => recorder.seen.add(text));
-    const look = (): void => {
-      port2.postMessage(0);
-      requestAnimationFrame(look);
-    };
-    requestAnimationFrame(look);
-
-    const read = IDBObjectStore.prototype.get;
-    const keys = new WeakMap<IDBRequest, unknown>();
-    IDBObjectStore.prototype.get = function (key) {
-      const request = read.call(this, key);
-      // Pas dans une écriture : elle serait close avant la réponse.
-      if (this.transaction.mode === 'readonly') keys.set(request, key);
-      return request;
-    };
-    const event = Object.getOwnPropertyDescriptor(IDBRequest.prototype, 'onsuccess')!;
-    Object.defineProperty(IDBRequest.prototype, 'onsuccess', {
-      ...event,
-      set(this: IDBRequest, run: (e: Event) => void) {
-        event.set!.call(this, (e: Event) => {
-          const key = keys.get(this);
-          if (recorder.stuckKey && key === recorder.stuckKey) return;
-          if (key === undefined || !recorder.readDelay) run.call(this, e);
-          else setTimeout(() => run.call(this, e), recorder.readDelay);
-        });
-      },
-    });
-  }, readDelay);
-}
-
 /** Ouvre une page depuis l'app, et rend les textes aperçus qui n'y sont plus une fois posée. */
 async function passing(page: Page, path: string): Promise<string[]> {
-  await page.evaluate((path) => {
+  await page.evaluate(() => {
     const { recorder } = window as unknown as Recorded;
     recorder.readDelay = 60;
-    recorder.seen.clear();
-    document.querySelector('#app-outlet > *')!.id = 'left-page';
-    const link = document.createElement('a');
-    link.href = path;
-    document.body.append(link);
-    link.click();
-    link.remove();
-  }, path);
-  await expect(page.locator('#left-page')).toHaveCount(0);
+    // Relevé à partir de la nouvelle page : une dernière image de celle qu'on quitte n'en est pas.
+    window.addEventListener('k-page-swap', () => recorder.seen.clear(), { once: true });
+  });
+  await follow(page, path);
   await expect(page).toHaveURL(`${BASE}${path}`);
   return settled(page);
 }
 
-/** Page posée (plus rien ne change pendant une demi-seconde) : textes aperçus puis disparus. */
+/** Attend que la page soit posée : textes aperçus puis disparus. */
 async function settled(page: Page): Promise<string[]> {
-  await expect(page.locator('#app-outlet > [x-data]')).not.toHaveClass(/k-wait/);
-  let last = '';
-  await expect(async () => {
-    const before = last;
-    last = await page.evaluate(() => (window as unknown as Recorded).recorder.now().join('|'));
-    expect(last).toBe(before);
-  }).toPass({ intervals: [500], timeout: 15_000 });
+  await still(page);
   return page.evaluate(() => {
     const { recorder } = window as unknown as Recorded;
     recorder.readDelay = 0;
@@ -127,6 +42,7 @@ async function settled(page: Page): Promise<string[]> {
 }
 
 test('toutes les pages : rien de faux pendant la lecture des données', async ({ page }) => {
+  test.setTimeout(90_000); // plusieurs pages à la suite, chacune attendue jusqu'à être posée
   await record(page);
   await openDemo(page);
   await page.goto(`${BASE}/program`);

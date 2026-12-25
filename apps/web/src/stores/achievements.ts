@@ -35,8 +35,7 @@ export function achievementsStore() {
     unlockedIds: [] as string[],
     /** Mesures du dernier calcul (progression vers le prochain palier). */
     metrics: null as AchievementMetrics | null,
-    /** Vrai jusqu'à la fin du premier calcul, attendu par la page Succès. */
-    loading: true,
+    _first: undefined as Promise<void> | undefined,
     _sessionSavedHandler: null as ((event: Event) => void) | null,
     _depsReadyHandler: null as (() => void) | null,
     _evaluating: false,
@@ -76,7 +75,15 @@ export function achievementsStore() {
       } catch {
         /* relu par reload() ci-dessous */
       }
-      afterFirstRender(() => void this.reload());
+      afterFirstRender(() => void this.first());
+    },
+
+    /**
+     * Premier calcul, une seule fois : au premier temps mort (sur iPhone, deux secondes après le
+     * premier écran), ou dès que la page Succès le demande.
+     */
+    first(): Promise<void> {
+      return (this._first ??= this.reload());
     },
 
     destroy(): void {
@@ -98,8 +105,6 @@ export function achievementsStore() {
         await this.evaluate({ silent: true });
       } catch (err) {
         console.warn('[achievements] reload failed:', err);
-      } finally {
-        this.loading = false;
       }
     },
 

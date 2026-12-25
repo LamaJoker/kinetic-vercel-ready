@@ -168,33 +168,18 @@ describe('gabarits', () => {
 });
 
 describe('Succès', () => {
-  /** La page, avec le magasin des succès et la surveillance d'Alpine. */
-  function opened(loading: boolean) {
+  it('app ouverte dessus : demande le premier calcul, puis se montre', async () => {
     const p = page(achievements());
     let calculated: (() => void) | undefined;
-    const watched: string[] = [];
-    Object.assign(p.$store.achievements, { loading });
-    p.$watch = (path, then) => {
-      watched.push(path);
-      calculated = then;
-    };
-    return { p, watched, calculate: () => calculated!() };
-  }
-
-  it('app ouverte dessus : montrée une fois les succès calculés', async () => {
-    const { p, watched, calculate } = opened(true);
+    const first = vi.fn(() => new Promise<void>((done) => (calculated = done)));
+    Object.assign(p.$store.achievements, { first });
     const opening = p.init();
     await settle();
-    expect([p.ready, watched]).toEqual([false, ['$store.achievements.loading']]);
-    calculate();
+    // Sans l'attendre du démarrage : sur iPhone, il ne vient que deux secondes après l'écran.
+    expect([p.ready, first.mock.calls.length]).toEqual([false, 1]);
+    calculated!();
     await opening;
     expect(p.ready).toBe(true);
-  });
-
-  it('déjà calculés : montrée tout de suite', async () => {
-    const { p, watched } = opened(false);
-    await p.init();
-    expect([p.ready, watched]).toEqual([true, []]);
   });
 });
 

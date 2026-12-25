@@ -137,7 +137,7 @@ function looksFixed(el: Element): boolean {
   return false;
 }
 
-/** Attributs retirés d'une copie : directives Alpine, id, focus, ARIA. */
+/** Attributs retirés d'une copie : directives Alpine, id, focus, ARIA (sauf l'état, qui colore). */
 function droppedAttr(name: string): boolean {
   return (
     name === 'id' ||
@@ -146,7 +146,7 @@ function droppedAttr(name: string): boolean {
     name.startsWith('x-') ||
     name.startsWith('@') ||
     name.startsWith(':') ||
-    name.startsWith('aria-') ||
+    /^aria-(?!pressed|selected|current)/.test(name) ||
     name.startsWith('data-k-menu')
   );
 }
@@ -155,11 +155,11 @@ function droppedAttr(name: string): boolean {
  * Copie figée et inerte d'un morceau de page (écran précédent du geste
  * « retour », aperçu du menu contextuel) : sans directives Alpine (sinon Alpine
  * l'initialiserait hors de son composant), sans id en double, sans calques fixed
- * ni transformations temporaires.
+ * ni transformations temporaires. Les <template>, inertes sans directive, restent :
+ * l'espacement des listes les compte.
  */
 export function inertClone(src: Element): HTMLElement {
   const copy = src.cloneNode(true) as HTMLElement;
-  copy.querySelectorAll('template, script').forEach((n) => n.remove());
   for (const el of [copy, ...Array.from(copy.querySelectorAll<HTMLElement>('*'))]) {
     if (el !== copy && looksFixed(el)) {
       el.remove();
@@ -177,5 +177,6 @@ export function inertClone(src: Element): HTMLElement {
     }
   }
   copy.classList.remove('k-route-in', 'k-swiping-back', 'k-cm-pressing');
+  copy.classList.add('k-copy'); // titres comme sur la page, sans rejouer d'animation (styles.css)
   return copy;
 }
