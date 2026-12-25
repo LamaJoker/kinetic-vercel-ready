@@ -86,7 +86,8 @@ const PLAN_LABELS: ReadonlyArray<readonly [ExerciseVerdict, (n: number) => strin
 export function dayPlanSummary(exercises: ReadonlyArray<ExerciseVerdict>): string {
   const parts = PLAN_LABELS.flatMap(([v, label]) => {
     const n = exercises.filter((x) => x === v).length;
-    return n ? [label(n)] : [];
+    // Le nombre ne finit jamais une ligne sans le mot qu'il compte.
+    return n ? [label(n).replace(' ', '\u00a0')] : [];
   });
   return parts.join(', ');
 }

@@ -54,8 +54,12 @@ const tired = {
 describe('decideDay : une seule décision, dans un ordre fixe', () => {
   it('séance normale : annonce ce que fait chaque exercice', () => {
     expect(day()).toMatchObject({ verdict: 'normale', choix: 'normal', conseil: false });
-    expect(day().texte).toBe('Au programme : 2 exercices en progression, 1 à consolider.');
-    expect(dayPlanSummary(['alleger', 'alleger', 'demarrer'])).toBe('2 plus légers, 1 à découvrir');
+    expect(day().texte).toBe(
+      'Au programme : 2\u00a0exercices en progression, 1\u00a0à consolider.',
+    );
+    expect(dayPlanSummary(['alleger', 'alleger', 'demarrer'])).toBe(
+      '2\u00a0plus légers, 1\u00a0à découvrir',
+    );
   });
   it('signaux convergents : allégée, avec l’adaptation du coach', () => {
     expect(day({ coach: tired })).toMatchObject({
