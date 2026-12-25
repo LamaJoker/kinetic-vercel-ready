@@ -400,10 +400,11 @@ h5,
   margin-top: 0.125rem;
 }
 /* Pages racines (onglets) : pas de retour, la date passe au-dessus du titre
-   (:not(h1) : même poids que la règle « à droite » ci-dessus, sinon elle l'emporte).
+   (:not(h1) et .k-nav deux fois : autant de poids que la règle « à droite » ci-dessus, sinon
+   elle l'emporte ; Safari 15 compte un cran de plus pour :has()).
    Jamais `.k-nav:not(:has(.k-back)) > :has(h1)` : sans classe ni balise à droite, Chrome
    recalculait le style de TOUTE la page au moindre texte modifié (style-has.test.ts). */
-.k-nav > span:not(h1):not(.k-back ~ *) {
+.k-nav.k-nav > span:not(h1):not(.k-back ~ *) {
   margin-left: 0;
   font-size: 0.8125rem;
   font-weight: 600;
@@ -684,6 +685,13 @@ a {
 :focus-visible {
   outline: 2px solid rgb(var(--kinetic-neon));
   outline-offset: 2px;
+}
+/* Safari avant 16.4 (sans l'unité lh) dessine ce contour au carré : le champ arrondi garde
+   son seul anneau. */
+@supports not (width: 1lh) {
+  .k-field:focus-visible {
+    outline: 0;
+  }
 }
 
 /* ─── Contrôle segmenté (iOS) ───
@@ -1023,7 +1031,8 @@ button.k-row:active {
   .k-ring-value {
     stroke-linecap: round;
     stroke-dasharray: 100 100;
-    stroke-dashoffset: calc(100 - var(--p, 0));
+    /* En px : Safari 15 refuse ici un calcul sans unité (l'anneau restait plein) */
+    stroke-dashoffset: calc(100px - var(--p, 0) * 1px);
     /* À 0 %, le bout arrondi dessinerait un point isolé : on masque l'arc. */
     stroke-opacity: clamp(0, calc(var(--p, 0) * 1000), 1);
     transition: stroke-dashoffset 900ms var(--k-ease);
@@ -1163,7 +1172,7 @@ a.bg-kinetic-neon:is(.rounded-xl, .rounded-full, .rounded-2xl):active {
 
 @keyframes k-ring-fill {
   from {
-    stroke-dashoffset: 100;
+    stroke-dashoffset: 100px;
   }
 }
 

@@ -298,8 +298,9 @@
     transparent
   );
 }
-/* Spécificité renforcée : passe devant les règles « 5-6 segments » ci-dessus */
-.k-seg.k-seg-scroll.k-seg-scroll > .k-seg-item {
+/* Spécificité renforcée : passe devant les règles « 6 et 7 segments » ci-dessus, où Safari 15
+   compte un cran de trop pour :has() (d'où trois fois la classe) */
+.k-seg.k-seg-scroll.k-seg-scroll.k-seg-scroll > .k-seg-item {
   flex: none;
   min-height: 2.25rem;
   padding: 0.4375rem 1rem;
@@ -315,7 +316,7 @@
     background-color 200ms ease,
     color 200ms ease;
 }
-.k-seg.k-seg-scroll.k-seg-scroll
+.k-seg.k-seg-scroll.k-seg-scroll.k-seg-scroll
   > .k-seg-item:is(.on, [aria-pressed='true'], [aria-selected='true']) {
   font-weight: 600;
   color: rgb(var(--k-on-accent));
@@ -332,7 +333,7 @@
     0 4px 12px -6px rgb(var(--kinetic-neon) / var(--k-btn-glow));
 }
 @media (prefers-reduced-motion: reduce) {
-  .k-seg.k-seg-scroll.k-seg-scroll > .k-seg-item {
+  .k-seg.k-seg-scroll.k-seg-scroll.k-seg-scroll > .k-seg-item {
     transition: none;
   }
 }

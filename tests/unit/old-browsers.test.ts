@@ -42,6 +42,8 @@ const STYLE: ReadonlyArray<[what: string, form: RegExp]> = [
   ['color-mix, oklch, light-dark', /\b(color-mix|oklch|oklab|light-dark)\(/],
   ['règles imbriquées', /^\s*&/m],
   ['translate, rotate, scale seuls : transform', /^\s*(translate|rotate|scale):/m],
+  // Safari 15 l'ignore : l'arc reste entier, quelle que soit la valeur.
+  ['stroke-dashoffset calculé : en px', /stroke-dash(offset|array):\s*calc\((?![^;]*px)/],
 ];
 
 const ALLOWED: Readonly<Record<string, readonly string[]>> = {
