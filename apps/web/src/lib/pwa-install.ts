@@ -12,6 +12,8 @@ import { Capacitor } from '@capacitor/core';
 import { STORAGE_KEYS } from '@kinetic/core';
 
 const DISMISS_COOLDOWN_MS = 14 * 24 * 60 * 60 * 1000;
+/** Le temps d'un appui déjà décidé quand l'encart arrive : il va au bouton visé, dessous. */
+const ARRIVAL_MS = 600;
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -88,6 +90,8 @@ function dismissedRecently(): boolean {
 export function pwaInstallPrompt() {
   return {
     visible: false,
+    /** Vient d'apparaître : ne prend pas encore les appuis. */
+    arriving: false,
     isIos: false,
     /** iOS hors Safari : le menu Partager peut manquer, on propose aussi Safari. */
     iosOther: false,
@@ -111,7 +115,10 @@ export function pwaInstallPrompt() {
       const kind = currentIosKind();
       this.isIos = kind !== null;
       this.iosOther = kind === 'other';
-      if (deferredPrompt || this.isIos) this.visible = true;
+      if (!deferredPrompt && !this.isIos) return;
+      this.arriving = true;
+      this.visible = true;
+      setTimeout(() => (this.arriving = false), ARRIVAL_MS);
     },
 
     async install(): Promise<void> {

@@ -63,6 +63,35 @@ test('Chrome sur iPhone : bannière d’installation avec Partager et le conseil
   expect(errors).toEqual([]);
 });
 
+test('bannière qui arrive sous le doigt : l’appui va au bouton du dessous', async ({ page }) => {
+  await page.addInitScript(() => {
+    /** Touche-t-on la bannière en son centre : à son arrivée, puis une seconde après. */
+    const hits: boolean[] = [];
+    Object.assign(window, { bannerHits: hits });
+    document.addEventListener('DOMContentLoaded', () => {
+      const banner = document.querySelector<HTMLElement>('[x-data="pwaInstallPrompt"]')!;
+      const hit = (): boolean => {
+        const r = banner.getBoundingClientRect();
+        return banner.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+      };
+      new MutationObserver((_changes, watcher) => {
+        if (banner.style.display === 'none') return;
+        watcher.disconnect();
+        requestAnimationFrame(() => {
+          hits.push(hit());
+          setTimeout(() => hits.push(hit()), 1000);
+        });
+      }).observe(banner, { attributes: true, attributeFilter: ['style'] });
+    });
+  });
+  await loadDemo(page, false);
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { bannerHits: boolean[] }).bannerHits), {
+      timeout: 12_000,
+    })
+    .toEqual([false, true]);
+});
+
 test('Profil sur iPhone (site) : encadré Rappels, sans violation axe grave', async ({ page }) => {
   const errors = await loadDemo(page, true);
   await page.goto(`${BASE}/profile?vue=reglages`);
