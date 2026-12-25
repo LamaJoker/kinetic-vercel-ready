@@ -350,6 +350,18 @@ export function missingInitial(files, empty = []) {
 }
 
 /**
+ * Lots importés sans rien y prendre (`import"./lot.js"`). Un seul calcul au niveau d'un module
+ * de packages/core suffisait : son lot était recopié dans 87 des 158 fichiers et chargé au
+ * démarrage pour rien (2,2 KiB gzip). `"sideEffects": false` (packages/core/package.json)
+ * l'évite ; ce contrôle le signale s'il revient.
+ * @param {string} code contenu d'un fichier JS du build
+ * @returns {string[]} noms des lots, sans leur empreinte
+ */
+export function emptyImports(code) {
+  return [...code.matchAll(/\bimport"([^"]+\.js)"/g)].map((m) => chunkName(m[1] ?? ''));
+}
+
+/**
  * Sorties du compilateur TypeScript égarées dans dist (QA-05) : déclarations, sourcemaps,
  * tsbuildinfo ou le dossier `src/` qu'émettait `tsc --build`. dist est copié tel quel
  * dans les apps natives (`cap sync`) : ces fichiers y livreraient le code source.
@@ -455,6 +467,8 @@ function main() {
   let allOk = true;
   /** @type {{ rel: string, gz: number, raw: number, initial: boolean }[]} */
   const jsEntries = [];
+  /** @type {string[]} */
+  const useless = [];
 
   console.log(`\n${PALETTE.dim}=== Bundle audit ===${PALETTE.reset}\n`);
 
@@ -484,6 +498,7 @@ function main() {
 
     if (f.endsWith('.js')) {
       jsEntries.push({ rel, gz, raw: st.size, initial: initial.has(rel) });
+      useless.push(...emptyImports(content.toString()));
       if (isContentChunk(rel)) {
         contentJsGzip += gz;
         if (initial.has(rel)) {
@@ -533,6 +548,14 @@ function main() {
   for (const name of missingInitial([...initial], empty)) {
     console.error(
       `${PALETTE.err}✗ Lot absent du démarrage : ${name} (à retirer de startup-chunks.mjs ?)${PALETTE.reset}`,
+    );
+    allOk = false;
+  }
+
+  for (const name of new Set(useless)) {
+    const times = useless.filter((n) => n === name).length;
+    console.error(
+      `${PALETTE.err}✗ Lot importé pour rien : ${name}, ${times} fois (effet de bord d'un module ?)${PALETTE.reset}`,
     );
     allOk = false;
   }

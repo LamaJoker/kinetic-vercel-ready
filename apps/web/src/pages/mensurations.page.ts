@@ -516,6 +516,8 @@ export function mensurations() {
     entryOpen: false,
     /** Mesures relues (avant : ni formulaire vide ni bouton, rien ne saute). */
     entriesRead: false,
+    /** De quoi montrer la page est lu (page-components.ts). */
+    ready: false,
     /** Date pour laquelle la fusion avec des mesures existantes attend confirmation. */
     pendingMergeDate: '',
     /** Annulation possible quelques secondes après une suppression ou une fusion. */
@@ -1062,6 +1064,7 @@ export function mensurations() {
           : {};
         this.progressPhotoCount = progress.length;
         if (profile?.sex === 'female') this.sex = 'female';
+        this.ready = true; // les images des anciennes photos suivent
 
         // Anciennes photos : lues telles quelles (image inline ou clé séparée), sans migration.
         if (Array.isArray(storedMeta) && storedMeta.length > 0) {

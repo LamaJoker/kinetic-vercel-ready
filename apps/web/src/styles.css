@@ -1288,6 +1288,15 @@ a.bg-kinetic-neon:is(.rounded-xl, .rounded-full, .rounded-2xl):active {
 .k-stagger > * {
   animation: k-rise 320ms var(--k-ease) backwards;
 }
+/* Page qui lit encore ses données (page-components.ts, `ready`) : son titre et ses onglets
+   d'abord ; le reste entre d'un coup, complet, sans avoir montré de « 0 » ni d'écran vide.
+   La place reste prise : « Retour » retrouve sa hauteur. */
+.k-wait > :not(.k-nav, .k-seg-nav) {
+  opacity: 0;
+  pointer-events: none;
+  animation: none !important;
+  transition: none !important;
+}
 #app-outlet.k-route-in > * > :nth-child(2),
 .k-stagger > :nth-child(2) {
   animation-delay: 35ms;

@@ -73,7 +73,7 @@ export interface TodaySlice {
   todayText(this: SeancesPage): string;
   todayDot(this: SeancesPage): string;
   startTodaySession(this: SeancesPage, follow: boolean): void;
-  _loadToday(this: SeancesPage): Promise<void>;
+  _loadToday(this: SeancesPage, named?: () => void): Promise<void>;
   _loadWrap(this: SeancesPage, session: WorkoutSession): Promise<void>;
   wrapRows(this: SeancesPage): WrapRow[];
   wrapHidden(this: SeancesPage): number;
@@ -151,7 +151,8 @@ export function todaySlice(): TodaySlice {
       if (lighter && d) this.applyDayChoice(d.semaine ? 'semaine' : d.choix);
       else if (d?.conseil) this.applyDayChoice('normal');
     },
-    async _loadToday(this: SeancesPage): Promise<void> {
+    /** `named` : appelée dès que la séance est connue ; l'avis du coach, plus long, suit. */
+    async _loadToday(this: SeancesPage, named?: () => void): Promise<void> {
       if (!this.todayWanted()) return;
       const run = ++this._todayRun;
       try {
@@ -168,6 +169,7 @@ export function todaySlice(): TodaySlice {
           todayMade: this.templates.some((t) => t.id === id) ? null : (next?.session ?? null),
         };
         Object.assign(this, card);
+        named?.();
         const { readCoachToday, readDay } = await import('../../lib/coach');
         const now = new Date();
         const todayDay = await readDay(storage, now, await readCoachToday(storage, now), id);

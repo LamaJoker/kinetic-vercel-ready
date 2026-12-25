@@ -1,4 +1,4 @@
-<div x-data="profile" class="max-w-md mx-auto px-4 pt-8 pb-8">
+<div x-data="profile" class="max-w-md mx-auto px-4 pt-8 pb-8" :class="ready ? '' : 'k-wait'">
   <!-- En-tête -->
   <div class="k-nav">
     <h1 data-large-title class="font-display font-bold text-white">Profil</h1>
@@ -145,7 +145,7 @@
           </ul>
         </div>
       </template>
-      <template x-if="!guide">
+      <template x-if="ready && !guide">
         <a href="/onboarding" class="k-card k-press block">
           <span class="block text-base font-semibold text-white">Choisir mon objectif</span>
           <span class="block text-sm text-gray-400 mt-0.5">

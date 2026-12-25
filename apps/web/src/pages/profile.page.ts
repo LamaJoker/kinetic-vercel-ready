@@ -386,6 +386,8 @@ export function profile() {
     displayName: '',
     displayNameInput: '',
     tasksCompleted: 0,
+    /** De quoi montrer la page est lu (page-components.ts). */
+    ready: false,
     savedAt: '',
     views: PROFILE_VIEWS,
     view: 'moi' as ProfileView,
@@ -642,13 +644,21 @@ export function profile() {
         if (stats && typeof stats === 'object') {
           this.tasksCompleted = stats.tasksCompleted ?? 0;
         }
+        this.nativeApp = Capacitor.isNativePlatform();
+        this.iosWeb = !this.nativeApp && isIosWeb();
+        this.androidApp = this.nativeApp && Capacitor.getPlatform() === 'android';
+        this.themeMode = getThemeMode();
+        this.density = getDisplayDensity();
+        this.textSize = getTextSizePref();
+        this.hapticsOn = hapticsEnabled();
+        this.wakeLockOn = wakeLockEnabled();
+        this.wakeLockAvailable = wakeLockSupported();
+        // La page se montre ; la suite interroge le téléphone (autorisations, santé, widget).
+        this.ready = true;
 
         await this._refreshStorageUsage();
         void this._refreshSyncExtras();
         void this._refreshRestoreUndo().catch(() => undefined);
-        this.nativeApp = Capacitor.isNativePlatform();
-        this.iosWeb = !this.nativeApp && isIosWeb();
-        this.androidApp = this.nativeApp && Capacitor.getPlatform() === 'android';
         const reminders = getReminderPrefs();
         const permitted = await remindersPermitted();
         this.reminderRoutine = permitted && reminders.routine;
@@ -671,12 +681,6 @@ export function profile() {
         this.healthOn = this.healthState === 'available' && healthEnabled();
         void this._loadHc();
         this._watchHc();
-        this.themeMode = getThemeMode();
-        this.density = getDisplayDensity();
-        this.textSize = getTextSizePref();
-        this.hapticsOn = hapticsEnabled();
-        this.wakeLockOn = wakeLockEnabled();
-        this.wakeLockAvailable = wakeLockSupported();
       } catch (err) {
         console.error('[profile] init failed:', err);
       }

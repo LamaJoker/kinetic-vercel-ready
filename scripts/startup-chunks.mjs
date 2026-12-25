@@ -7,7 +7,6 @@ export const STARTUP_CHUNKS = [
   'alpine',
   'capacitor',
   'core-superset',
-  'core-text-search',
   'kinetic-adapters',
   'kinetic-core',
   'lib-training',

@@ -11,6 +11,8 @@
  * jamais d'import statique de la page dans main.ts.
  */
 
+import { ric } from './lib/performance';
+
 /** Fabrique de composant Alpine (même forme que le 2e argument d'Alpine.data). */
 type ComponentFactory = (...args: never[]) => unknown;
 type ComponentMap = Record<string, ComponentFactory>;
@@ -115,6 +117,40 @@ export const PAGE_COMPONENTS: Record<string, () => Promise<ComponentMap>> = {
       ...p,
     })),
 };
+
+/** Au-delà, la page se montre avec ce qu'elle a : une lecture bloquée ne la laisse pas vide. */
+const READ_LIMIT_MS = 2000;
+
+/**
+ * Donne `ready` à un composant : faux tant que son `init()` lit les données, puis vrai, même
+ * après un échec. Les gabarits l'attendent pour montrer leur contenu (classe `k-wait`) : sur un
+ * téléphone lent, on lisait un instant « Aucune séance enregistrée » ou « Configurer mon profil »
+ * alors que tout était là.
+ *
+ * Puis `calm` : page montrée et au calme, les listes fermées ou loin en bas peuvent se dessiner.
+ */
+export function withReady(factory: ComponentFactory): ComponentFactory {
+  return (...args) => {
+    const data = factory(...args) as { ready?: boolean; calm?: boolean; init?: () => unknown };
+    const { init } = data;
+    if (init) {
+      data.ready = data.calm = false;
+      data.init = async function () {
+        const show = (): void => {
+          this.ready = true;
+          ric(() => (this.calm = true), { timeout: 300 });
+        };
+        setTimeout(show, READ_LIMIT_MS);
+        try {
+          await init.call(this);
+        } finally {
+          show();
+        }
+      };
+    }
+    return data;
+  };
+}
 
 type Register = (name: string, factory: ComponentFactory) => void;
 

@@ -1,4 +1,4 @@
-<div x-data="seances" class="max-w-md mx-auto px-4 pt-8 pb-40">
+<div x-data="seances" class="max-w-md mx-auto px-4 pt-8 pb-40" :class="ready ? '' : 'k-wait'">
   <!-- ── Minuteur de repos : capsule flottante, la séance reste visible ───── -->
   <!-- Pas de x-transition : le minuteur réévalue x-show chaque seconde, ce qui
        relançait la transition de sortie en boucle (calque invisible bloquant). -->
@@ -794,7 +794,7 @@
       <a href="/exercices" class="k-link">Mes exercices</a>
     </div>
     <div class="space-y-2" x-show="templates.length > 0">
-      <template x-for="t in templates" :key="t.id">
+      <template x-for="t in calm ? templates : []" :key="t.id">
         <div
           class="flex flex-wrap items-center justify-end gap-2"
           data-k-menu

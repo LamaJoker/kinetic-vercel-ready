@@ -27,6 +27,25 @@ export function isIgnorablePageError(message: string): boolean {
 export const DEMO_NOW = new Date('2026-12-16T12:00:00');
 
 /**
+ * `DEMO_NOW` sans l'horloge simulée (`page.clock`), qui rejoue aussi les images : un bloc retiré
+ * avec l'affichage d'une page y reste une image de trop. À appeler avant d'ouvrir la page, puis
+ * `ownClock` ; seule la date change, minuteurs et images restent les vrais.
+ */
+export async function setDemoDate(page: Page): Promise<void> {
+  await page.addInitScript((shift) => {
+    const RealDate = Date;
+    window.Date = class extends RealDate {
+      constructor(...args: [number]) {
+        super(...(args.length ? args : ([RealDate.now() + shift] as [number])));
+      }
+      static override now(): number {
+        return RealDate.now() + shift;
+      }
+    } as DateConstructor;
+  }, DEMO_NOW.getTime() - Date.now());
+}
+
+/**
  * Clique « Voir la démo » (page d'onboarding affichée) et attend la page rechargée.
  * Horloge de la page installée à `DEMO_NOW` (le temps continue de s'écouler : minuteurs
  * et chronos fonctionnent) ; un parcours peut la régler ensuite (`page.clock`).

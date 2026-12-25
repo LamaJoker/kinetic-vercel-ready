@@ -384,7 +384,7 @@ describe('Séances › Progression & records', () => {
 
   it('l’exercice choisi reste affiché quand il change de groupe (:selected)', () => {
     const html = pageHtml('seances.html');
-    const start = html.indexOf('x-for="group in progressExerciseGroups"');
+    const start = html.indexOf('x-for="group in calm ? progressExerciseGroups : []"');
     expect(start).toBeGreaterThan(0);
     const block = html.slice(start, html.indexOf('</select>', start));
     expect(block).toContain(':selected="ex.id === progressExerciseId"');

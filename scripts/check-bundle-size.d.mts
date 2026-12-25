@@ -5,6 +5,7 @@
 export declare const BUDGETS: Readonly<Record<string, number>>;
 export declare function initialJsFiles(indexHtml: string): string[];
 export declare function unexpectedInitial(files: string[]): string[];
+export declare function emptyImports(code: string): string[];
 export declare function missingInitial(files: string[], empty?: string[]): string[];
 export declare function serverSettingsShare(indexHtml: string): number;
 export declare function margin(actual: number, budget: number): { left: number; tight: boolean };

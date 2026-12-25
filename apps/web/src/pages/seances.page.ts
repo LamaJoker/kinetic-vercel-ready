@@ -563,27 +563,33 @@ export function seances() {
       this.historyGroup = prefs.group;
       try {
         const deps = await getDeps();
-        this.exercises = await loadExercises(deps.storage);
-        this.templates = await loadTemplates(deps.storage);
-        this.sessions = await loadSessions(deps.storage);
-        this.userProfile = await loadUserProfile(deps.storage);
-        await this._loadWatchMetrics();
-
-        // Charger le dernier poids corporel
-        const bwEntries = await deps.storage.get<Array<{ weight: number }>>(
-          STORAGE_KEYS.BODYWEIGHT_ENTRIES,
-        );
+        const { storage } = deps;
+        // Lectures lancées ensemble : l'une après l'autre, la page se redessinait entre chacune.
+        const extras = Promise.all([
+          loadUserProfile(storage),
+          storage.get<Array<{ weight: number }>>(STORAGE_KEYS.BODYWEIGHT_ENTRIES),
+          storage.get<{ barKg?: number; enabledPlates?: number[] }>(STORAGE_KEYS.PLATE_PREFS),
+          storage.get<PlateauDismissals>(STORAGE_KEYS.PLATEAU_DISMISSED),
+          storage.get(STORAGE_KEYS.LOAD_CAPS),
+          storage.get(STORAGE_KEYS.STRENGTH_GOALS),
+          loadActiveSession(storage),
+          this._loadWatchMetrics(),
+        ]);
+        extras.catch(() => undefined); // attendues après les listes : leur échec ne les vide pas
+        [this.exercises, this.templates, this.sessions] = await Promise.all([
+          loadExercises(storage),
+          loadTemplates(storage),
+          loadSessions(storage),
+        ]);
+        const [profile, weights, plates, dismissed, caps, goals, saved] = await extras;
+        this.userProfile = profile;
         // Poids actuel = pesée la plus récente par date (pas la dernière saisie).
-        const bwNow = currentBodyweightKg(bwEntries);
+        const bwNow = currentBodyweightKg(weights);
         if (bwNow !== null) this.latestBodyweight = bwNow;
-        this._plates = await deps.storage.get<{ barKg?: number; enabledPlates?: number[] }>(
-          STORAGE_KEYS.PLATE_PREFS,
-        );
-
-        this.plateauDismissed =
-          (await deps.storage.get<PlateauDismissals>(STORAGE_KEYS.PLATEAU_DISMISSED)) ?? {};
-        this.loadCaps = normalizeLoadCaps(await deps.storage.get(STORAGE_KEYS.LOAD_CAPS));
-        this._strengthGoals = normalizeGoals(await deps.storage.get(STORAGE_KEYS.STRENGTH_GOALS));
+        this._plates = plates;
+        this.plateauDismissed = dismissed ?? {};
+        this.loadCaps = normalizeLoadCaps(caps);
+        this._strengthGoals = normalizeGoals(goals);
 
         this._adapt = readAdaptChoice();
 
@@ -626,7 +632,6 @@ export function seances() {
 
         // ── Reprise de la séance en cours (changement d'onglet, rechargement,
         // app fermée par l'OS) : automatique sous 12 h, sinon on demande.
-        const saved = await loadActiveSession(deps.storage);
         if (saved && !this.currentSession) {
           if (isActiveSessionStale(saved, Date.now())) this.resumePrompt = saved;
           else this._applyActiveSnapshot(saved);
@@ -678,7 +683,8 @@ export function seances() {
       }
       this._watchActiveSession();
       this._observeHistoryEnd();
-      void this._loadToday();
+      // Page montrée avec la séance du jour : son nom, sur deux lignes, décalait le reste.
+      await new Promise<void>((named) => void this._loadToday(named).finally(named));
     },
 
     /**

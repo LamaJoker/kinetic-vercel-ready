@@ -188,16 +188,23 @@ export function progression() {
         this.setTab(tab);
       }
       try {
-        const deps = await getDeps();
-        const profile = await deps.storage
-          .get<{ goal?: string }>(STORAGE_KEYS.USER_PROFILE)
-          .catch(() => null);
+        const { storage } = await getDeps();
+        // Tout est lu avant d'afficher : l'historique montré seul, la page disait un instant
+        // « Il faut au moins 2 séances… » avant de choisir l'exercice et de se redessiner.
+        const [profile, exercises, templates, sessions] = await Promise.all([
+          storage.get<{ goal?: string }>(STORAGE_KEYS.USER_PROFILE).catch(() => null),
+          loadExercises(storage),
+          loadTemplates(storage).catch(() => []),
+          loadSessions(storage),
+          this._loadPlateauDismissed().catch((err: unknown) =>
+            console.warn('[progression] plateaux : lecture impossible', err),
+          ),
+        ]);
         this.userGoal = profile?.goal ?? null;
-        this.exercises = await loadExercises(deps.storage);
-        this.templates = await loadTemplates(deps.storage).catch(() => []);
-        this.templateIds = templateExerciseIds(this.templates);
-        this.sessions = await loadSessions(deps.storage);
-        await this._loadPlateauDismissed();
+        this.exercises = exercises;
+        this.templates = templates;
+        this.templateIds = templateExerciseIds(templates);
+        this.sessions = sessions;
         // Nouveaux tableaux `sessions` / `exercises` : les statistiques mises en cache
         // au premier rendu (liste vide) sont recalculées (cf. _derive).
 
@@ -827,12 +834,15 @@ export function progression() {
     // ─── Plateaux (alerte de stagnation) ─────────────────────
 
     async _loadPlateauDismissed(): Promise<void> {
-      const deps = await getDeps();
-      this.plateauDismissed =
-        (await deps.storage.get<PlateauDismissals>(STORAGE_KEYS.PLATEAU_DISMISSED)) ?? {};
-      this._loadCaps =
-        (await deps.storage.get<Record<string, number>>(STORAGE_KEYS.LOAD_CAPS)) ?? {};
-      this._life = await readLifeFacts(deps.storage, new Date());
+      const { storage } = await getDeps();
+      const [dismissed, caps, life] = await Promise.all([
+        storage.get<PlateauDismissals>(STORAGE_KEYS.PLATEAU_DISMISSED),
+        storage.get<Record<string, number>>(STORAGE_KEYS.LOAD_CAPS),
+        readLifeFacts(storage, new Date()),
+      ]);
+      this.plateauDismissed = dismissed ?? {};
+      this._loadCaps = caps ?? {};
+      this._life = life;
       plateauCache.map.clear();
     },
 

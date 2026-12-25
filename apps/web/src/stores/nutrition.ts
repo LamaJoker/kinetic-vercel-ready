@@ -188,7 +188,6 @@ export function nutritionStore() {
         this.plan = stored;
         this.todayLog = log ?? [];
         this.unloggable = readMarks(marks);
-        this.day = '';
       } catch (err) {
         console.error('[nutrition] init failed:', err);
       } finally {
@@ -237,12 +236,14 @@ export function nutritionStore() {
       if (date === todayIso()) this.todayLog = log;
     },
 
-    async recalculatePlan(): Promise<void> {
+    /** `opening` : lecture du magasin en cours, faite en même temps que celles du calcul. */
+    async recalculatePlan(opening?: Promise<void>): Promise<void> {
       try {
         const deps = await getDeps();
         const [profile, prefs] = await Promise.all([
           deps.storage.get<Record<string, unknown>>(STORAGE_KEYS.USER_PROFILE),
           deps.storage.get<unknown>(STORAGE_KEYS.NUTRITION_PREFS),
+          opening,
         ]);
         // Profil incomplet ou hors bornes : pas de plan plutôt qu'un plan faux (NaN).
         const measures = toUserMeasurements(profile);
@@ -254,6 +255,8 @@ export function nutritionStore() {
         const plan = buildNutritionPlan(measures, {
           maintenanceKcal: typeof calibrated === 'number' ? calibrated : null,
         });
+        // Rien n'a changé (cas courant) : rien à réécrire, ni à synchroniser, à chaque visite.
+        if (JSON.stringify(plan) === JSON.stringify(this.plan)) return;
         this.plan = plan;
         await deps.storage.set(KEY_PLAN, plan);
       } catch (err) {

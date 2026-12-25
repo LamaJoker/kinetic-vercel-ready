@@ -60,6 +60,8 @@ interface TodoExercise {
 export function program() {
   /** Exercices et modèles, lus une fois ; hors de l'état d'Alpine (son proxy coûte cher). */
   let sessions: SplitSessions | null = null;
+  /** Le planning s'est annoncé (ou n'a rien trouvé). */
+  let planned = (): void => undefined;
   return {
     activeProgram: null as ActiveProgram | null,
     /** Programme lu : avant, la liste à choisir s'affichait un instant à sa place. */
@@ -217,7 +219,8 @@ export function program() {
       return `--p: ${this.weekProgressPct}`;
     },
 
-    onPlanToday(e: CustomEvent<PlanTodayDetail>): void {
+    onPlanToday(e: CustomEvent<PlanTodayDetail | null>): void {
+      planned();
       const d = e.detail;
       if (!d || d.program !== '/program') return;
       this.planToday = d.session;
@@ -225,14 +228,18 @@ export function program() {
       this._showSessions();
     },
 
-    /** (Re)crée le planning : au chargement, puis après un changement de programme. */
+    /**
+     * (Re)crée le planning : au chargement, puis après un changement de programme. Finie quand il
+     * s'est annoncé : sans lui, « 0 / 4 séances » s'affichait un instant.
+     */
     async _showWeekPlan(): Promise<void> {
       try {
         this.weekPlanReady = false;
         this.planToday = undefined;
         this.planWeek = null;
         await loadWeekPlan();
-        requestAnimationFrame(() => {
+        await new Promise<void>((done) => {
+          planned = done;
           this.weekPlanReady = true;
         });
       } catch (err) {
@@ -273,9 +280,9 @@ export function program() {
     async init(): Promise<void> {
       try {
         const deps = await getDeps();
-        // Lectures parallèles : 4 round-trips IDB → 1 batch
-        const [stored, completed, todo, profile] = await Promise.all([
+        const [stored, catalog, completed, todo, profile] = await Promise.all([
           deps.storage.get<ActiveProgram>(STORAGE_KEYS.PROGRAM_ACTIVE),
+          deps.storage.get(STORAGE_KEYS.ACTIVE_PROGRAM),
           deps.storage.get<number[]>(STORAGE_KEYS.PROGRAM_COMPLETED_DAYS(this.weekKey())),
           deps.storage.get<Record<string, boolean>>(
             STORAGE_KEYS.PROGRAM_TODO_STATUS(this.todayKey()),
@@ -286,9 +293,10 @@ export function program() {
         if (stored) this.activeProgram = stored;
         if (completed) this.completedDayIds = completed;
         if (todo) this.todoStatus = todo;
-        const catalog = await deps.storage.get(STORAGE_KEYS.ACTIVE_PROGRAM);
-        if (stored || catalog) void this._showWeekPlan();
-        if (stored) await this._readSessions();
+        await Promise.all([
+          (stored || catalog) && this._showWeekPlan(),
+          stored && this._readSessions(),
+        ]);
       } catch (err) {
         console.error('[program] init failed:', err);
       }

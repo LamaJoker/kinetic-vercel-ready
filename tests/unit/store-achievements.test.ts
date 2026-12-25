@@ -136,6 +136,20 @@ describe('store achievements', () => {
     store.destroy();
   });
 
+  it('page Succès : attend le premier calcul, puis reste affichée pendant les suivants', async () => {
+    const { achievementsStore } = await import('../../apps/web/src/stores/achievements.js');
+    const store = achievementsStore();
+    await store.init();
+    expect(store.loading).toBe(true);
+    await store.reload();
+    expect(store.loading).toBe(false);
+    const again = store.reload(); // autre compte, ou synchro d'un autre appareil
+    expect(store.loading).toBe(false);
+    await again;
+    expect(store.loading).toBe(false);
+    store.destroy();
+  });
+
   it('evaluate() ré-évalue après EVENT_SESSION_SAVED', async () => {
     const { achievementsStore } = await import('../../apps/web/src/stores/achievements.js');
     const store = achievementsStore();

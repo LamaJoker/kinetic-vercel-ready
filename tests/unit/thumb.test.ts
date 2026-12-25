@@ -58,6 +58,8 @@ class Box {
 }
 
 let frame: (() => void) | null;
+/** Page qui lit encore ses données (classe k-wait). */
+let reading: Box | null;
 let watched: Set<Box>;
 /** Ces cases entrent à l'écran (ou en sortent), si elles sont surveillées et pas effacées. */
 let seen: (boxes: Box[], isIntersecting?: boolean) => void;
@@ -72,7 +74,7 @@ beforeEach(() => {
   vi.resetModules();
   Object.assign(three, { blocked: false, drawn: [], ready: Promise.resolve() });
   own.list = [];
-  [frame, watched] = [null, new Set()];
+  [frame, watched, reading] = [null, new Set(), null];
   vi.stubGlobal(
     'IntersectionObserver',
     class {
@@ -89,7 +91,13 @@ beforeEach(() => {
     },
   );
   vi.stubGlobal('window', new EventTarget());
-  vi.stubGlobal('document', Object.assign(new EventTarget(), { createElement: () => new Box() }));
+  vi.stubGlobal(
+    'document',
+    Object.assign(new EventTarget(), {
+      createElement: () => new Box(),
+      querySelector: (what: string) => (what === '.k-wait' ? reading : null),
+    }),
+  );
   vi.stubGlobal('requestAnimationFrame', (run: () => void) => {
     frame = run;
     return 1;
@@ -134,6 +142,19 @@ describe('petites images d’exercice', () => {
     expect(box.shown).toBe(false);
     arrive();
     await vi.waitFor(() => expect(box.shown).toBe(true));
+  });
+
+  it('page qui lit encore ses données : elles passent avant les images', async () => {
+    const { show } = await open();
+    const box = show('sq');
+    reading = new Box();
+    seen([box]);
+    await display();
+    await display();
+    expect(three.drawn).toEqual([]);
+    reading = null;
+    await display();
+    expect(three.drawn).toEqual(['sq']);
   });
 
   it('défilement rapide : une case déjà sortie de l’écran attend son retour', async () => {

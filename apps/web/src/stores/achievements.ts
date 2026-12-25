@@ -35,6 +35,7 @@ export function achievementsStore() {
     unlockedIds: [] as string[],
     /** Mesures du dernier calcul (progression vers le prochain palier). */
     metrics: null as AchievementMetrics | null,
+    /** Vrai jusqu'à la fin du premier calcul, attendu par la page Succès. */
     loading: true,
     _sessionSavedHandler: null as ((event: Event) => void) | null,
     _depsReadyHandler: null as (() => void) | null,
@@ -90,7 +91,6 @@ export function achievementsStore() {
     },
 
     async reload(): Promise<void> {
-      this.loading = true;
       try {
         const deps = await getDeps();
         const stored = await deps.storage.get<string[]>(STORAGE_KEYS.ACHIEVEMENTS_UNLOCKED);

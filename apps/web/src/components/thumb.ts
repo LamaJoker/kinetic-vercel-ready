@@ -40,7 +40,9 @@ async function drawAll(): Promise<void> {
   if (drawing) return;
   drawing = true;
   for (const box of waiting) {
-    await new Promise(requestAnimationFrame);
+    // Page qui lit encore ses données (.k-wait) : elles passent avant les images.
+    do await new Promise(requestAnimationFrame);
+    while (document.querySelector('.k-wait'));
     if (waiting.delete(box)) await draw(box);
   }
   drawing = false;

@@ -112,6 +112,7 @@ describe('chiffres qui défilent : branchement', () => {
           text = v;
           queue.push(v);
         },
+        getClientRects: () => [], // élément caché : aucune boîte
       };
       // x-text écrit la valeur (élément pas encore visible).
       const xText = (v: string): void => {
@@ -160,9 +161,11 @@ describe('chiffres qui défilent : branchement', () => {
       observe(): void {}
       disconnect(): void {}
     }
+    const frames: (() => void)[] = [];
     vi.stubGlobal('MutationObserver', FakeMO);
     vi.stubGlobal('IntersectionObserver', FakeIO);
-    vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
+    vi.stubGlobal('window', { matchMedia: () => ({ matches: false }), innerHeight: 800 });
+    vi.stubGlobal('requestAnimationFrame', (f: () => void) => frames.push(f));
     try {
       let text = '';
       const el = {
@@ -172,12 +175,74 @@ describe('chiffres qui défilent : branchement', () => {
         set textContent(v: string) {
           text = v;
         },
+        getClientRects: () => [{ top: 2400, bottom: 2420 }],
       };
       bindCountUp(el as unknown as HTMLElement);
       el.textContent = '1759'; // x-text : métabolisme de base, plus bas dans la page
       moCb!();
       expect(text).toBe('1759');
+      frames.forEach((f) => f());
+      expect(text).toBe('1759');
     } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('bloc montré à l’instant : la valeur finale n’est jamais peinte avant l’animation', async () => {
+    // L'observateur de visibilité ne répond qu'une image plus tard : on voyait « 77,6 », puis
+    // « 0 », puis le défilement (Poids, Mensurations).
+    const { vi } = await import('vitest');
+    const { bindCountUp } = await import('../../apps/web/src/lib/count-up.js');
+    let moCb: (() => void) | null = null;
+    class FakeMO {
+      constructor(cb: () => void) {
+        moCb = cb;
+      }
+      observe(): void {}
+      disconnect(): void {}
+      takeRecords(): unknown[] {
+        return [];
+      }
+    }
+    class FakeIO {
+      observe(): void {}
+      disconnect(): void {}
+    }
+    let frames: ((t: number) => void)[] = [];
+    /** Une image de l'écran : ses rappels, puis ce qui est peint. */
+    const paint = (t: number): void => {
+      const f = frames;
+      frames = [];
+      f.forEach((cb) => cb(t));
+      painted.push(text);
+    };
+    const painted: string[] = [];
+    let text = '';
+    vi.stubGlobal('MutationObserver', FakeMO);
+    vi.stubGlobal('IntersectionObserver', FakeIO);
+    vi.stubGlobal('window', { matchMedia: () => ({ matches: false }), innerHeight: 800 });
+    vi.stubGlobal('requestAnimationFrame', (f: (t: number) => void) => frames.push(f));
+    vi.stubGlobal('cancelAnimationFrame', () => undefined);
+    const nowSpy = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    try {
+      const el = {
+        get textContent() {
+          return text;
+        },
+        set textContent(v: string) {
+          text = v;
+        },
+        getClientRects: () => [{ top: 120, bottom: 160 }],
+      };
+      bindCountUp(el as unknown as HTMLElement);
+      el.textContent = '77,6';
+      moCb!();
+      paint(1000);
+      paint(1258);
+      paint(9000);
+      expect(painted).toEqual(['0,0', '63,2', '77,6']);
+    } finally {
+      nowSpy.mockRestore();
       vi.unstubAllGlobals();
     }
   });

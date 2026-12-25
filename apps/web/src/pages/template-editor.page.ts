@@ -126,6 +126,10 @@ export function templateEditor() {
     _tensionChosen: false,
 
     async init(): Promise<void> {
+      // Écran et modèle connus d'avance : sinon « Nouveau modèle » s'affichait un instant.
+      const listing = window.location.pathname.startsWith('/exercices');
+      if (listing) this.view = 'exercises';
+      else this.templateId = readEditedTemplateId();
       try {
         const deps = await getDeps();
         const [exercises, customs, templates, sessions] = await Promise.all([
@@ -138,8 +142,7 @@ export function templateEditor() {
         this.exercises = exercises;
         this.customs = customs;
         this.templates = templates;
-        if (window.location.pathname.startsWith('/exercices')) {
-          this.view = 'exercises';
+        if (listing) {
           await this.refreshUsage();
           // « Modifier l'exercice » depuis Séances (ligne de séance, feuille Historique).
           const id = new URLSearchParams(window.location.search).get('modifier');
@@ -148,10 +151,9 @@ export function templateEditor() {
             this.fromLink = true;
           }
         } else {
-          const id = readEditedTemplateId();
-          const t = templates.find((x) => x.id === id);
+          const t = templates.find((x) => x.id === this.templateId);
+          this.templateId = t?.id ?? '';
           if (t) {
-            this.templateId = t.id;
             this.name = t.name;
             this.lines = normalizeSupersets(t.exercises.map((e) => clampTemplateLine({ ...e })));
           }

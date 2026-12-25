@@ -113,6 +113,64 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe('ouverture de la page', () => {
+  const PROFILE = {
+    ...{ sex: 'male', ageYears: 30, heightCm: 180, weightKg: 80, bodyFatPct: null },
+    ...{ activity: 'moderate', goal: 'maintain' },
+  };
+
+  it('tout est lu en une fois : rien à redessiner entre deux lectures', async () => {
+    let arrive = (): void => undefined;
+    const held = new Promise<void>((done) => (arrive = done));
+    const asked: string[] = [];
+    const read = storage.get.getMockImplementation()!;
+    storage.get.mockImplementation(async (key) => {
+      asked.push(key);
+      await held;
+      return read(key);
+    });
+    try {
+      const p = nutrition();
+      const opening = p.init();
+      await new Promise((done) => setTimeout(done, 20));
+      const first = asked.length;
+      expect(asked).toEqual(
+        expect.arrayContaining([
+          STORAGE_KEYS.NUTRITION_PLAN,
+          STORAGE_KEYS.USER_PROFILE,
+          STORAGE_KEYS.NUTRITION_FAVORITES,
+          STORAGE_KEYS.BODYWEIGHT_ENTRIES,
+          LOG(TODAY),
+          LOG(BEFORE),
+        ]),
+      );
+      arrive();
+      await opening;
+      expect(asked).toHaveLength(first);
+      expect(store.consumed.kcal).toBe(150);
+    } finally {
+      storage.get.mockImplementation(read);
+    }
+  });
+
+  it('plan recalculé à chaque visite, enregistré seulement s’il a changé', async () => {
+    const written = () =>
+      storage.set.mock.calls.filter(([key]) => key === STORAGE_KEYS.NUTRITION_PLAN).length;
+    stored.set(STORAGE_KEYS.USER_PROFILE, PROFILE);
+    await openPage();
+    const kcal = store.plan!.targetKcal;
+    expect(kcal).not.toBe(PLAN.targetKcal); // l'ancien plan ne correspondait plus au profil
+    expect(written()).toBe(1);
+    store = nutritionStore();
+    await openPage();
+    expect([store.plan!.targetKcal, written()]).toEqual([kcal, 1]);
+    stored.set(STORAGE_KEYS.USER_PROFILE, { ...PROFILE, weightKg: 70 });
+    await openPage();
+    expect(store.plan!.targetKcal).toBeLessThan(kcal);
+    expect(written()).toBe(2);
+  });
+});
+
 describe('navigation entre les jours', () => {
   it('ouvre aujourd’hui ; précédent → hier (bandeau, titre, journal), retour à aujourd’hui', async () => {
     const p = await openPage();

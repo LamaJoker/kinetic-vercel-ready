@@ -92,6 +92,7 @@ import {
 import { notifyWriteFailed } from '../lib/write-errors';
 import { searchFoodsOnline } from '../lib/openfoodfacts';
 import { plain } from '../lib/plain';
+import { onNewDay } from '../lib/new-day';
 import { notify } from '../lib/notify';
 
 interface ScannedFoodEntry {
@@ -116,7 +117,7 @@ interface NutritionStoreShape {
   setDayUnloggable(off: boolean): Promise<boolean>;
   init(): Promise<void>;
   showDay(date: string): Promise<void>;
-  recalculatePlan(): Promise<void>;
+  recalculatePlan(opening?: Promise<void>): Promise<void>;
   addMealItem(mealName: string, food: unknown, grams: number, date?: string): Promise<boolean>;
   applyDayLog(next: MealLog[], date?: string): Promise<boolean>;
   removeMealItem(mealName: string, idx: number, date?: string): Promise<boolean>;
@@ -408,7 +409,7 @@ export function nutrition() {
   return {
     /** Aujourd'hui (jour local), recalculé au passage de minuit. */
     today: isoDay(),
-    _onNewDay: null as (() => void) | null,
+    _stopNewDay: null as (() => void) | null,
     showAddForm: false,
     trainingToday: new Date().getDay() !== 0 && new Date().getDay() !== 6,
     newMeal: emptyMeal(mealSlotForHour(new Date().getHours()) as string),
@@ -940,22 +941,15 @@ export function nutrition() {
 
     async init(): Promise<void> {
       const store = Alpine.store('nutrition') as NutritionStoreShape;
-      await store.init();
       // Jour demandé par lien (« /nutrition?date=AAAA-MM-JJ » depuis l'historique).
-      const asked =
-        typeof window !== 'undefined'
-          ? new URLSearchParams(window.location?.search ?? '').get('date')
-          : null;
-      await this.openDay(asked ?? this.today);
-      await store.recalculatePlan();
-      await this.loadLibrary();
-      await this.loadStall();
+      const asked = new URLSearchParams(globalThis.window?.location?.search).get('date');
+      const plan = store.recalculatePlan(store.init());
+      await this.loadStall(
+        Promise.all([plan, this.openDay(asked ?? this.today), this.loadLibrary()]),
+      );
       // « Tirer pour rafraîchir » rappelle init() : une seule écoute à la fois.
-      if (this._onNewDay && typeof window !== 'undefined')
-        window.removeEventListener(STORAGE_KEYS.EVENT_NEW_DAY, this._onNewDay);
-      this._onNewDay = () => this._rollDay();
-      if (typeof window !== 'undefined')
-        window.addEventListener(STORAGE_KEYS.EVENT_NEW_DAY, this._onNewDay);
+      this._stopNewDay?.();
+      this._stopNewDay = onNewDay(() => this._rollDay());
       // Précharger la DB en arrière-plan pour une recherche instantanée
       void loadFoodDb().then(() => {
         this.foodDbReady = true;
@@ -1029,9 +1023,7 @@ export function nutrition() {
     },
 
     destroy(): void {
-      if (this._onNewDay && typeof window !== 'undefined')
-        window.removeEventListener(STORAGE_KEYS.EVENT_NEW_DAY, this._onNewDay);
-      this._onNewDay = null;
+      this._stopNewDay?.();
       if (this._undoTimer) clearTimeout(this._undoTimer);
     },
 
@@ -1504,17 +1496,18 @@ export function nutrition() {
       return this.week?.advice ?? null;
     },
 
-    /** Lit 28 jours de repas, les pesées et le profil, puis fait le point. */
-    async loadStall(): Promise<void> {
+    /** Lit 28 jours de repas, les pesées et le profil, puis fait le point (après `opening`). */
+    async loadStall(opening?: Promise<unknown>): Promise<void> {
       try {
         const { storage } = await getDeps();
         const today = this.today;
         const days = Array.from({ length: 28 }, (_, i) => shiftIsoDate(today, -(i + 1)));
-        const [profile, rawWeights, unloggable, ...logs] = await Promise.all([
+        const [profile, rawWeights, unloggable, logs] = await Promise.all([
           storage.get<unknown>(STORAGE_KEYS.USER_PROFILE),
           storage.get<unknown>(STORAGE_KEYS.BODYWEIGHT_ENTRIES),
           storage.get<unknown>(STORAGE_KEYS.NUTRITION_UNLOGGABLE),
-          ...days.map((d) => storage.get<unknown>(STORAGE_KEYS.NUTRITION_LOG(d))),
+          Promise.all(days.map((d) => storage.get<unknown>(STORAGE_KEYS.NUTRITION_LOG(d)))),
+          opening,
         ]);
         const store = Alpine.store('nutrition') as NutritionStoreShape;
         // Jours « impossibles à noter » écartés : pas de fausse stagnation.

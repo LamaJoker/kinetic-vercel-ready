@@ -74,7 +74,7 @@ describe('seances.html découpé', () => {
   it('page complète : plus aucune directive, blocs présents, balises équilibrées', () => {
     const html = pageHtml('seances.html');
     expect(html.match(INCLUDE_RE)).toBeNull();
-    expect(html).toContain('x-for="group in progressExerciseGroups"'); // progress.html
+    expect(html).toContain('x-for="group in calm ? progressExerciseGroups : []"'); // progress.html
     expect(html).toContain('data-space-full'); // reste dans la page
     const bare = html.replace(/<!--[\s\S]*?-->/g, '');
     for (const tag of ['div', 'template', 'section']) {

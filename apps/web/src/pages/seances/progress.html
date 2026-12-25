@@ -9,7 +9,7 @@
       class="k-field"
     >
       <option value="">Choisir un exercice…</option>
-      <template x-for="group in progressExerciseGroups" :key="group.category">
+      <template x-for="group in calm ? progressExerciseGroups : []" :key="group.category">
         <optgroup :label="group.category">
           <template x-for="ex in group.exercises" :key="ex.id">
             <option

@@ -475,6 +475,24 @@ export function mobilityPage() {
       const auto = autoStart;
       const drill = this._route(q);
       autoStart = false;
+      const log = this._loadLog(drill);
+      if (this.seanceId || this.view === 'list') await this._loadSeance(log);
+      await log;
+      if (this.view === 'player' && this.seanceId) {
+        this._useWarmupRoutine();
+        if (!this.routine) this.view = 'list'; // séance introuvable : la liste l'explique
+        this.preparePlayer();
+        if (auto) this.startPlayer();
+      }
+      // « Lancer » touché mais pas de lecteur à ouvrir : le son débloqué est rendu.
+      if (auto && !this.started && audioOwner === -1) {
+        closeAudio();
+        audioOwner = null;
+      }
+    },
+
+    /** Journal, tests d'amplitude, programme suivi. */
+    async _loadLog(drill: MobilityDrill | null): Promise<void> {
       try {
         const deps = await getDeps();
         const [log, rom, program] = await Promise.all([
@@ -491,18 +509,6 @@ export function mobilityPage() {
         }
       } catch (err) {
         console.warn('[mobilité] lecture impossible :', err);
-      }
-      if (this.seanceId || this.view === 'list') await this._loadSeance();
-      if (this.view === 'player' && this.seanceId) {
-        this._useWarmupRoutine();
-        if (!this.routine) this.view = 'list'; // séance introuvable : la liste l'explique
-        this.preparePlayer();
-        if (auto) this.startPlayer();
-      }
-      // « Lancer » touché mais pas de lecteur à ouvrir : le son débloqué est rendu.
-      if (auto && !this.started && audioOwner === -1) {
-        closeAudio();
-        audioOwner = null;
       }
     },
 
@@ -563,9 +569,9 @@ export function mobilityPage() {
      * Séance visée : ?seance=<modèle> (ou la séance en cours si c'est la sienne, ou
      * « en-cours »), sinon la séance en cours, sinon la séance du jour proposée à l'accueil.
      * Puis l'échauffement suggéré, courte et complète (articulations limitantes d'après
-     * les derniers tests d'amplitude).
+     * les derniers tests d'amplitude, lus par `log`).
      */
-    async _loadSeance(): Promise<void> {
+    async _loadSeance(log?: Promise<void>): Promise<void> {
       try {
         const deps = await getDeps();
         const { loadTemplates } = await import('../lib/training/storage');
@@ -573,6 +579,7 @@ export function mobilityPage() {
           loadTemplates(deps.storage),
           loadActiveSession(deps.storage),
           loadExercises(deps.storage),
+          log,
         ]);
         this.templateNames = Object.fromEntries(templates.map((t) => [t.id, t.name]));
         const cur = active?.session ?? null;

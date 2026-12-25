@@ -10,9 +10,10 @@
  *   « / 2 000 »), virgule décimale, nombre de décimales, séparateur de milliers
  *   (espace fine, insécable ou ordinaire) et signe (« + », « − »).
  * - Premier affichage : l'animation part quand l'élément devient visible
- *   (IntersectionObserver) ; hors écran, rien ne bouge. Loin de l'écran, le
- *   texte reste la vraie valeur (lecteur d'écran, capture de toute la page) ;
- *   le point de départ (0) n'est posé qu'à l'approche, juste avant l'animation.
+ *   (IntersectionObserver, ou juste avant l'image pour un bloc montré à l'instant) ;
+ *   hors écran, rien ne bouge. Loin de l'écran, le texte reste la vraie valeur
+ *   (lecteur d'écran, capture de toute la page) ; le point de départ (0) n'est posé
+ *   qu'à l'approche, juste avant l'animation.
  * - Mouvement réduit (prefers-reduced-motion, ou parcours automatique) : aucune
  *   animation, x-text seul.
  * - Texte sans nombre (« — ») : affiché tel quel ; le nombre suivant repart de 0.
@@ -115,6 +116,8 @@ export function bindCountUp(el: HTMLElement): () => void {
   let finalText: string | null = null; // texte final de l'animation en cours
 
   let mo: MutationObserver | null = null;
+  let io: IntersectionObserver | null = null;
+  let nearIo: IntersectionObserver | null = null;
   // Nos propres écritures ne doivent pas être prises pour une nouvelle valeur :
   // leurs mutations sont retirées de la file aussitôt. (Comparer au dernier
   // texte écrit ne suffit pas : x-text peut écrire ce même texte, ex. la vraie
@@ -171,12 +174,30 @@ export function bindCountUp(el: HTMLElement): () => void {
     // la vraie valeur reste lisible (lecteur d'écran, capture, impression).
     pendingText = text;
     showStartPoint();
+    // L'observateur ne répond qu'une image plus tard : un bloc montré à l'instant laissait voir
+    // sa valeur finale avant de repartir de 0.
+    requestAnimationFrame(() => {
+      const box = el.getClientRects()[0];
+      if (box && box.top < window.innerHeight && box.bottom > 0) reveal();
+    });
   };
 
   const showStartPoint = (): void => {
     if (!near || visible || pendingText === null) return;
     const target = parseCountText(pendingText);
     if (target) write(countFrame(0, target, 0));
+  };
+
+  /** À l'écran : le chiffre part de sa valeur en attente. */
+  const reveal = (): void => {
+    if (visible) return;
+    visible = near = true;
+    nearIo?.disconnect();
+    io?.disconnect();
+    nearIo = io = null;
+    const text = pendingText;
+    pendingText = null;
+    if (text !== null) animate(text);
   };
 
   const finish = (): void => {
@@ -194,8 +215,6 @@ export function bindCountUp(el: HTMLElement): () => void {
   mo = new MutationObserver(onChange);
   mo.observe(el, { childList: true, characterData: true, subtree: true });
 
-  let io: IntersectionObserver | null = null;
-  let nearIo: IntersectionObserver | null = null;
   if (!visible) {
     // Créé avant `io` : pour un élément déjà à l'écran, ses rappels passent d'abord.
     nearIo = new IntersectionObserver(
@@ -210,16 +229,7 @@ export function bindCountUp(el: HTMLElement): () => void {
     );
     nearIo.observe(el);
     io = new IntersectionObserver((entries) => {
-      if (!entries.some((e) => e.isIntersecting)) return;
-      visible = true;
-      near = true;
-      nearIo?.disconnect();
-      nearIo = null;
-      io?.disconnect();
-      io = null;
-      const text = pendingText;
-      pendingText = null;
-      if (text !== null) animate(text);
+      if (entries.some((e) => e.isIntersecting)) reveal();
     });
     io.observe(el);
   }

@@ -489,6 +489,7 @@
       data-home-card="water"
       x-data="waterTracker"
       class="k-card mb-3"
+      :class="ready ? '' : 'k-wait'"
       aria-labelledby="water-title"
     >
       <div class="flex items-center justify-between gap-3">

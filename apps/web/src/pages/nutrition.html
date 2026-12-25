@@ -1,4 +1,4 @@
-<div x-data="nutrition" class="max-w-md mx-auto px-4 pt-8 pb-8">
+<div x-data="nutrition" class="max-w-md mx-auto px-4 pt-8 pb-8" :class="ready ? '' : 'k-wait'">
   <!-- En-tête -->
   <!-- Onglet de la barre du bas : pas de bouton retour -->
   <div class="k-nav">
@@ -637,7 +637,7 @@
           </label>
         </div>
         <div class="k-list">
-          <template x-for="meal in mealTimings">
+          <template x-for="meal in calm ? mealTimings : []">
             <div class="k-row items-start">
               <div class="flex-1 min-w-0">
                 <div class="flex items-baseline justify-between gap-3">
@@ -800,7 +800,7 @@
             Touche un aliment pour l'ajouter avec la même quantité.
           </p>
           <div class="bg-kinetic-ink rounded-xl overflow-hidden" x-show="recentViews.length > 0">
-            <template x-for="r in recentViews" :key="r.key">
+            <template x-for="r in calm ? recentViews : []" :key="r.key">
               <div class="k-row !py-1.5">
                 <button
                   type="button"
@@ -868,7 +868,7 @@
             class="bg-kinetic-ink rounded-xl overflow-hidden"
             x-show="mealFavoriteViews.length > 0"
           >
-            <template x-for="f in mealFavoriteViews" :key="f.key">
+            <template x-for="f in calm ? mealFavoriteViews : []" :key="f.key">
               <div class="k-row !py-1.5">
                 <button
                   type="button"
@@ -944,7 +944,7 @@
             class="bg-kinetic-ink rounded-xl overflow-hidden mb-3"
             x-show="recipeViews.length > 0"
           >
-            <template x-for="r in recipeViews" :key="r.id">
+            <template x-for="r in calm ? recipeViews : []" :key="r.id">
               <div class="k-row !py-1.5">
                 <button
                   type="button"

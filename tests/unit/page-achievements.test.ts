@@ -22,6 +22,12 @@ describe('achievements page — présentation', () => {
     expect(make([]).ringStyle).toBe('--p: 0');
   });
 
+  it('countLine : « 20 sur 39 débloqués » sous le titre', () => {
+    const page = make([]);
+    Object.assign(page.$store.achievements, { unlockedCount: 20, totalCount: 39 });
+    expect(page.countLine).toBe('20 sur 39 débloqués');
+  });
+
   it('medalClass : médaillon coloré si débloqué, silhouette sinon', () => {
     const page = make(['a']);
     expect(page.medalClass('a')).toBe('k-medal is-unlocked');

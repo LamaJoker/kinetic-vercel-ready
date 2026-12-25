@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
+  emptyImports,
   initialJsFiles,
   BUDGETS,
   largestJs,
@@ -87,6 +88,20 @@ describe('check-bundle-size : JS du chargement initial', () => {
     expect(missingInitial(initial)).toEqual(['supabase', 'vendor']);
     expect(missingInitial(initial, empty)).toEqual([]);
     expect(missingInitial(initial.slice(1), empty)).toHaveLength(1);
+  });
+
+  it('signale un lot importé pour rien, et packages/core se déclare sans effet de bord', () => {
+    const real =
+      'import{K as e}from"./kinetic-core-D_iQ2vKW.js";const p=()=>import("./a-DSoz8ZvU.js");';
+    expect(emptyImports(real)).toEqual([]);
+    expect(emptyImports(`import"./core-text-search-ppk7IbfU.js";${real}`)).toEqual([
+      'core-text-search',
+    ]);
+    // Sans cette ligne, un seul calcul au niveau d'un module recopiait son lot partout.
+    const core = JSON.parse(
+      readFileSync(new URL('../../packages/core/package.json', import.meta.url), 'utf8'),
+    ) as { sideEffects?: unknown };
+    expect(core.sideEffects).toBe(false);
   });
 
   it('classe les plus gros fichiers JS (gzip décroissant, n premiers)', () => {

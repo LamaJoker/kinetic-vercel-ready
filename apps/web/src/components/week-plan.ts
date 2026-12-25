@@ -5,7 +5,7 @@
  * (week-plan.domain) et lib/program-week.ts.
  *
  * Émet `k-plan-today` sur window : la séance du jour ou la prochaine (/program) et le nombre
- * de séances de la semaine (objectif de l'accueil).
+ * de séances de la semaine (objectif de l'accueil) ; null : rien à montrer.
  */
 import { moveTargets, PLAN_DAY_NAMES, type PlanItem } from '@kinetic/core';
 import { getDeps } from '../deps';
@@ -50,10 +50,10 @@ export function weekPlan() {
       try {
         const deps = await getDeps();
         this.view = await loadProgramWeek(deps.storage);
-        this._announce();
       } catch (err) {
         console.warn('[week-plan] planning indisponible :', err);
       }
+      this._announce();
     },
 
     get title(): string {
@@ -255,9 +255,8 @@ export function weekPlan() {
 
     _announce(): void {
       const v = this.view;
-      if (!v) return;
-      const today = v.plan.days[v.today]?.item;
-      const detail: PlanTodayDetail = {
+      const today = v?.plan.days[v.today]?.item;
+      const detail: PlanTodayDetail | null = v && {
         session: today ? { name: today.name, when: '' } : nextPlanned(v),
         program: v.href,
         doneCount: v.plan.doneCount,

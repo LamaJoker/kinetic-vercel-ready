@@ -27,9 +27,18 @@ describe('e2e : date figée avec la démo', () => {
       if (!src.includes('Voir la démo') && !src.includes('clickDemoAndWaitForReload')) continue;
       expect(src, f).toContain('clickDemoAndWaitForReload');
       expect(src, f).not.toMatch(/clock\.install\(\)/);
-      // Horloge propre au parcours : seulement si elle est installée AVANT, dans le même test.
-      if (src.includes('ownClock')) expect(src, f).toMatch(/clock\.install\(\{ time: now \}\)/);
+      // Horloge propre au parcours : seulement si elle est installée AVANT, dans le même test
+      // (ou la date de la démo seule, avec de vraies images : `setDemoDate`).
+      if (src.includes('ownClock'))
+        expect(src, f).toMatch(/clock\.install\(\{ time: now \}\)|await setDemoDate\(page\)/);
     }
+  });
+
+  it('date seule (`setDemoDate`) : décalée jusqu’à DEMO_NOW, sans toucher aux minuteurs', () => {
+    const body = helper.slice(helper.indexOf('export async function setDemoDate'));
+    const own = body.slice(0, body.indexOf('\n}\n'));
+    expect(own).toContain('DEMO_NOW.getTime() - Date.now()');
+    expect(own).not.toMatch(/setTimeout|requestAnimationFrame|clock\./);
   });
 
   it('un second appareil (nouveau contexte) d’un parcours démo prend aussi DEMO_NOW', () => {

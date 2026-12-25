@@ -1,0 +1,320 @@
+/**
+ * Page montrée une fois ses données lues (page-components.ts, classe `k-wait`). Sur un téléphone
+ * lent, on lisait un instant « Aucune séance enregistrée », « Configurer mon profil » ou « 0 % »
+ * alors que tout était là.
+ */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { STORAGE_KEYS } from '@kinetic/core';
+import { pageHtml } from '../helpers/page-html';
+
+/** Base du téléphone ; `slow` : clés dont la lecture reste en suspens. */
+const db = vi.hoisted(() => ({
+  data: new Map<string, unknown>(),
+  slow: new Map<string, Promise<void>>(),
+}));
+const storage = {
+  get: vi.fn(async (key: string): Promise<unknown> => {
+    await db.slow.get(key);
+    return db.data.get(key) ?? null;
+  }),
+  set: vi.fn(async (key: string, value: unknown) => void db.data.set(key, value)),
+  remove: vi.fn(async (key: string) => void db.data.delete(key)),
+  keys: vi.fn(async () => [...db.data.keys()]),
+};
+const week = vi.hoisted(() => ({ load: async (): Promise<unknown> => null }));
+vi.mock('../../apps/web/src/deps', () => ({ getDeps: async () => ({ storage }) }));
+vi.mock('../../apps/web/src/router', () => ({ navigate: vi.fn() }));
+vi.mock('../../apps/web/src/lib/lazy-component', () => ({
+  loadTrainingCalendar: async () => undefined,
+  loadMuscleMap: async () => undefined,
+  loadWeekPlan: async () => undefined,
+  loadChallengesPanel: async () => undefined,
+}));
+vi.mock('../../apps/web/src/lib/program-week', async (original) => ({
+  ...(await original<object>()),
+  loadProgramWeek: () => week.load(),
+}));
+
+import { withReady } from '../../apps/web/src/page-components';
+import { achievements } from '../../apps/web/src/pages/achievements.page';
+import { program } from '../../apps/web/src/pages/program.page';
+import { seances } from '../../apps/web/src/pages/seances.page';
+import { templateEditor } from '../../apps/web/src/pages/template-editor.page';
+import { weekPlan } from '../../apps/web/src/components/week-plan';
+
+/** Lecture en suspens, et de quoi la terminer. */
+function held(): { reading: Promise<void>; arrive: () => void } {
+  let arrive = (): void => undefined;
+  const reading = new Promise<void>((done) => (arrive = done));
+  return { reading, arrive };
+}
+/** Laisse passer ce qui peut avancer sans la lecture en suspens. */
+const settle = () => new Promise((done) => setTimeout(done, 20));
+
+beforeEach(() => {
+  db.data.clear();
+  db.slow.clear();
+  week.load = async () => null;
+  vi.stubGlobal('window', {
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+    matchMedia: () => ({ matches: false }),
+    setInterval: () => 1,
+    location: { pathname: '/', search: '' },
+  });
+  vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => undefined });
+  vi.stubGlobal('sessionStorage', {
+    getItem: () => null,
+    setItem: () => undefined,
+    removeItem: () => undefined,
+  });
+  vi.stubGlobal('document', {
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    getElementById: () => null,
+    querySelector: () => null,
+  });
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+interface Shown {
+  ready?: boolean;
+  calm?: boolean;
+  init(): Promise<void>;
+}
+const page = <T extends object>(data: T): T & Shown => withReady(() => data)() as T & Shown;
+
+describe('withReady', () => {
+  it('faux pendant la lecture, vrai ensuite ; arguments, `this` et calculs gardés', async () => {
+    const { reading, arrive } = held();
+    const open = withReady(((name: string) => ({
+      list: [] as string[],
+      get count(): number {
+        return this.list.length;
+      },
+      async init() {
+        await reading;
+        this.list = [name];
+      },
+    })) as never) as unknown as (name: string) => Shown & { list: string[]; count: number };
+    const p = open('poids');
+    expect([p.ready, p.calm]).toEqual([false, false]);
+    const opening = p.init();
+    await settle();
+    expect(p.ready).toBe(false);
+    arrive();
+    await opening;
+    expect([p.ready, p.count, p.list]).toEqual([true, 1, ['poids']]);
+  });
+
+  it('puis `calm`, une fois la page montrée', async () => {
+    vi.useFakeTimers();
+    const p = page({ init: async () => undefined });
+    await p.init();
+    expect([p.ready, p.calm]).toEqual([true, false]);
+    vi.advanceTimersByTime(300);
+    expect(p.calm).toBe(true);
+  });
+
+  it('lecture en échec : la page se montre, l’erreur reste signalée', async () => {
+    const p = page({ init: () => Promise.reject(new Error('illisible')) });
+    await expect(p.init()).rejects.toThrow('illisible');
+    expect(p.ready).toBe(true);
+  });
+
+  it('lecture bloquée : jamais plus de 2 s de page vide', () => {
+    vi.useFakeTimers();
+    const p = page({ init: () => new Promise(() => undefined) });
+    void p.init();
+    vi.advanceTimersByTime(1999);
+    expect(p.ready).toBe(false);
+    vi.advanceTimersByTime(1);
+    expect(p.ready).toBe(true);
+  });
+
+  it('composant sans lecture : rien d’ajouté', () => {
+    expect(page({ open: false })).toEqual({ open: false });
+  });
+
+  it('le routeur l’applique à toutes les pages', () => {
+    const router = readFileSync(resolve(__dirname, '../../apps/web/src/router.ts'), 'utf8');
+    expect(router).toContain('Alpine.data(name, withReady(factory)');
+  });
+});
+
+describe('gabarits', () => {
+  it.each([
+    ...['seances', 'nutrition', 'profile', 'mensurations', 'bodyweight'],
+    ...['photos', 'mobility', 'program', 'achievements'],
+  ])('%s : sous le titre, rien avant la fin de la lecture', (name) => {
+    const root = /<div\s+x-data="[^>]+>/.exec(pageHtml(`${name}.html`))![0];
+    expect(root).toContain(`:class="ready ? '' : 'k-wait'"`);
+  });
+
+  it('k-wait : invisible et intouchable, titre et onglets exceptés', () => {
+    const css = readFileSync(resolve(__dirname, '../../apps/web/src/styles.css'), 'utf8');
+    const rule = /\.k-wait > :not\(\.k-nav, \.k-seg-nav\) \{([^}]+)\}/.exec(css)![1];
+    expect(rule).toContain('opacity: 0;');
+    expect(rule).toContain('pointer-events: none;');
+    // Avec « Réduire les animations », tout style a une transition : le contenu serait vu une image.
+    expect(rule).toContain('transition: none !important;');
+  });
+});
+
+describe('Succès', () => {
+  /** La page, avec le magasin des succès et la surveillance d'Alpine. */
+  function opened(loading: boolean) {
+    const p = page(achievements());
+    let calculated: (() => void) | undefined;
+    const watched: string[] = [];
+    Object.assign(p.$store.achievements, { loading });
+    p.$watch = (path, then) => {
+      watched.push(path);
+      calculated = then;
+    };
+    return { p, watched, calculate: () => calculated!() };
+  }
+
+  it('app ouverte dessus : montrée une fois les succès calculés', async () => {
+    const { p, watched, calculate } = opened(true);
+    const opening = p.init();
+    await settle();
+    expect([p.ready, watched]).toEqual([false, ['$store.achievements.loading']]);
+    calculate();
+    await opening;
+    expect(p.ready).toBe(true);
+  });
+
+  it('déjà calculés : montrée tout de suite', async () => {
+    const { p, watched } = opened(false);
+    await p.init();
+    expect([p.ready, watched]).toEqual([true, []]);
+  });
+});
+
+describe('Séances', () => {
+  it('montrée avec le nom de la séance du jour, sans attendre l’avis du coach', async () => {
+    const p = page(seances());
+    let named: (() => void) | undefined;
+    vi.spyOn(p, '_loadToday').mockImplementation((then) => {
+      named = then;
+      return new Promise(() => undefined); // l'avis du coach se fait attendre
+    });
+    const opening = p.init();
+    await vi.waitFor(() => expect(named).toBeDefined());
+    await settle();
+    expect(p.ready).toBe(false);
+    named!();
+    await opening;
+    expect(p.ready).toBe(true);
+  });
+
+  it('séance du jour illisible : la page se montre quand même', async () => {
+    const p = page(seances());
+    vi.spyOn(p, '_loadToday').mockResolvedValue();
+    await p.init();
+    expect(p.ready).toBe(true);
+  });
+
+  it('une lecture secondaire en échec ne vide pas les listes', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    db.data.set(STORAGE_KEYS.TRAINING_TEMPLATES, [
+      { id: 'push', name: 'Push A', createdAt: '', exercises: [] },
+    ]);
+    storage.get.mockImplementation(async (key: string) => {
+      if (key === STORAGE_KEYS.STRENGTH_GOALS) throw new Error('illisible');
+      return db.data.get(key) ?? null;
+    });
+    const p = page(seances());
+    await p.init();
+    expect(p.templates.map((t) => t.name)).toContain('Push A');
+    expect(p.ready).toBe(true);
+  });
+});
+
+describe('Éditeur de modèle', () => {
+  /** Ouvre l'éditeur ; sa vue et son modèle avant, puis après la lecture. */
+  async function opened(edited: string, pathname = '/modele') {
+    vi.stubGlobal('sessionStorage', { getItem: () => edited, removeItem: () => undefined });
+    window.location.pathname = pathname;
+    db.data.set(STORAGE_KEYS.TRAINING_TEMPLATES, [
+      { id: 'push', name: 'Push A', createdAt: '', exercises: [] },
+    ]);
+    const p = templateEditor();
+    const opening = p.init();
+    const before = [p.view, p.templateId];
+    await opening;
+    return [before, [p.view, p.templateId]];
+  }
+
+  it('titre juste dès l’ouverture, sans « Nouveau modèle » en attendant', async () => {
+    expect(await opened('push')).toEqual([
+      ['template', 'push'],
+      ['template', 'push'],
+    ]);
+    expect(await opened('', '/exercices')).toEqual([
+      ['exercises', ''],
+      ['exercises', ''],
+    ]);
+  });
+
+  it('modèle supprimé entre-temps : un nouveau modèle', async () => {
+    expect((await opened('ancien'))[1]).toEqual(['template', '']);
+  });
+});
+
+describe('Programme', () => {
+  const FOLLOWED = {
+    id: 'p',
+    name: 'Haut / Bas',
+    splitType: 'upper_lower',
+    daysPerWeek: 4,
+    goal: 'hypertrophie',
+    schedule: [],
+    createdAt: '2026-01-01T00:00:00Z',
+    active: true,
+  };
+
+  it.each([
+    ['annoncé', { program: '/program', session: null, doneCount: 3, total: 4 }],
+    ['sans rien à montrer', null],
+  ])('montré une fois le planning %s : jamais « 0 % » avant « 75 % »', async (_name, detail) => {
+    db.data.set(STORAGE_KEYS.PROGRAM_ACTIVE, FOLLOWED);
+    const p = page(program());
+    const opening = p.init();
+    await vi.waitFor(() => expect(p.weekPlanReady).toBe(true));
+    await settle();
+    expect(p.ready).toBe(false);
+    p.onPlanToday({ detail } as never);
+    await opening;
+    expect(p.ready).toBe(true);
+    expect(p.weekProgressPct).toBe(detail ? 75 : 0);
+  });
+
+  it('aucun programme suivi : rien à attendre', async () => {
+    const p = page(program());
+    await p.init();
+    expect([p.ready, p.weekPlanReady]).toEqual([true, false]);
+  });
+
+  it('planning illisible ou absent : annoncé quand même, sinon la page l’attendrait', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const sent = vi.mocked(window.dispatchEvent);
+    const open = () => Object.assign(weekPlan(), { $el: { hasAttribute: () => false } }).init();
+    week.load = () => Promise.reject(new Error('illisible'));
+    await open();
+    week.load = async () => null;
+    await open();
+    const told = sent.mock.calls.map(([e]) => [e.type, (e as CustomEvent).detail]);
+    expect(told).toEqual([
+      ['k-plan-today', null],
+      ['k-plan-today', null],
+    ]);
+  });
+});
