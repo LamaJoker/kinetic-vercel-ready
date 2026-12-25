@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { STORAGE_KEYS } from '@kinetic/core';
 import { Directory } from '@capacitor/filesystem';
@@ -28,6 +30,16 @@ describe('parsePlan', () => {
         JSON.stringify({ demo: true, routes: ['/seances', 'https://x', '/', 3], stepMs: 10 }),
       ),
     ).toEqual({ demo: true, routes: ['/seances', '/'], stepMs: 3500 });
+  });
+
+  it.each(['ios', 'android'])('%s : aucune page du parcours n’est écartée', (platform) => {
+    const script = readFileSync(resolve(__dirname, `../${platform}/drive.py`), 'utf8');
+    const list = /^ROUTES = \[([\s\S]*?)^\]/m.exec(script)![1]!;
+    const routes = [...list.matchAll(/"([^"]+)"/g)].map((m) => m[1]!);
+    expect(routes).toContain('/mobilite?exo=st-couch');
+    expect(parsePlan(JSON.stringify({ routes }))!.routes).toEqual(routes);
+    // Rien d'autre qu'un mouvement de mobilité après le « ? ».
+    expect(parsePlan('{"routes":["/x?a=1","/x?exo=","/x?exo=a&b=1"]}')!.routes).toEqual([]);
   });
 
   it('refuse un contenu illisible', () => {

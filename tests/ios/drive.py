@@ -98,6 +98,9 @@ def run_once(it):
             if step["route"] == "fin":
                 # Fiche d'exercice en 3D : dessinée par la vue web de l'iPhone.
                 print(f"mannequin 3D : {diag.get('mannequin')}", flush=True)
+                # Une page écartée par l'app (parsePlan) décale la dernière étape.
+                if seen != len(ROUTES) + 2:
+                    problems.append(f"{len(ROUTES) + 2 - seen} page(s) du parcours jamais ouverte(s)")
                 if not str(diag.get("mannequin")).startswith("dessiné"):
                     problems.append(f"mannequin 3D non dessiné : {diag.get('mannequin')}")
                 break

@@ -71,8 +71,11 @@ export function parsePlan(raw: string): AutotestPlan | null {
     const count = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0;
     return {
       demo: demo === true,
+      // Une page de l'app, ou la fiche d'un mouvement de mobilité (?exo=…).
       routes: Array.isArray(routes)
-        ? routes.filter((r): r is string => typeof r === 'string' && /^\/[a-z-]*$/.test(r))
+        ? routes.filter(
+            (r): r is string => typeof r === 'string' && /^\/[a-z-]*(\?exo=[a-z0-9-]+)?$/.test(r),
+          )
         : [],
       stepMs: typeof stepMs === 'number' && stepMs >= 500 && stepMs <= 30000 ? stepMs : 3500,
       ...(count(next) ? { next } : {}),
