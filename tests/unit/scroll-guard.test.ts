@@ -2,13 +2,15 @@
  * lib/scroll-guard : un geste fait dès l'arrivée n'est pas annulé par le retour en haut
  * différé du routeur ; un défilement doux qui s'arrête à côté (contenu chargé au-dessus
  * pendant le trajet) est rattrapé. Cause de l'échec intermittent de
- * tests/e2e/mensurations-history.spec.ts (« + Mesures »).
+ * tests/e2e/mensurations-history.spec.ts (« + Mesures »). Une page rouverte garde sa place
+ * jusqu'à l'arrivée de sa dernière carte.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   _resetScrollGuardForTesting,
   interactionClock,
   isInViewport,
+  pageFilling,
   revealAfterScroll,
   trackUserInteraction,
   userActedSince,
@@ -75,6 +77,56 @@ describe('geste de la personne et retour en haut différé', () => {
     trackUserInteraction(t as unknown as Window);
     trackUserInteraction(t as unknown as Window);
     expect(t.listeners.get('pointerdown')?.size).toBe(1);
+  });
+});
+
+describe('page rouverte : sa place est tenue tant qu’elle se remplit', () => {
+  beforeEach(() => vi.useFakeTimers({ toFake: ['performance'] }));
+  afterEach(() => vi.useRealTimers());
+
+  /** Rejoue l'ouverture image par image ; renvoie l'instant (ms) où la place n'est plus tenue. */
+  function heldFor(
+    height: (ms: number) => number,
+    inPlace: (ms: number) => boolean = () => true,
+    frameMs = 20,
+  ): number {
+    const filling = pageFilling();
+    let ms = 0;
+    while (filling(height(ms), inPlace(ms))) {
+      vi.advanceTimersByTime(frameMs);
+      ms += frameMs;
+    }
+    return ms;
+  }
+
+  it('page complète d’emblée : une seconde', () => {
+    expect(heldFor(() => 4000)).toBe(1000);
+  });
+
+  it('téléphone lent, carte arrivée après cette seconde : tenue jusqu’à une seconde après elle', () => {
+    // Avant : comptée depuis l'affichage, la place était lâchée à 1 000 ms, et la carte du jour
+    // (320 px) décalait tout l'historique.
+    const height = (ms: number) => (ms < 900 ? 1500 : ms < 1300 ? 3780 : 4100);
+    expect(heldFor(height)).toBe(2300);
+  });
+
+  it('page encore trop courte : attendue, puis une seconde après sa dernière carte', () => {
+    const done = (ms: number) => ms >= 3000;
+    expect(heldFor((ms) => (done(ms) ? 4000 : 800), done)).toBe(4000);
+  });
+
+  it('quelques images par seconde : au moins dix images sans changement', () => {
+    expect(heldFor(() => 4000, undefined, 300)).toBe(3000);
+  });
+
+  it('place introuvable, ou page qui change sans cesse : abandon après six secondes', () => {
+    expect(
+      heldFor(
+        () => 800,
+        () => false,
+      ),
+    ).toBe(6000);
+    expect(heldFor((ms) => 800 + ms)).toBe(6000);
   });
 });
 

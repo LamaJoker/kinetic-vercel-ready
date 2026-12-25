@@ -8,6 +8,8 @@
  * 2. Un défilement doux calcule sa cible au départ ; si du contenu au-dessus finit de se
  *    charger pendant qu'il roule (courbes, cartes), il s'arrête à côté. `revealAfterScroll()`
  *    vérifie à la fin et amène l'élément à l'écran sans animation si besoin.
+ * 3. « Retour » rouvre la page à la hauteur quittée : `pageFilling()` dit jusqu'à quand la
+ *    tenir, le temps que ses cartes soient toutes arrivées.
  *
  * Cause observée : tests/e2e/mensurations-history.spec.ts échouait par intermittence
  * (champ « Cou » focalisé mais hors de l'écran) pour ces deux raisons.
@@ -42,6 +44,35 @@ export function userActedSince(since: number): boolean {
 /** Horloge partagée avec `userActedSince` (performance.now). */
 export function interactionClock(): number {
   return now();
+}
+
+/** Page complète : sa hauteur ne change plus pendant ce temps ET ce nombre d'images. */
+const SETTLED_MS = 1000;
+const SETTLED_FRAMES = 10;
+/** Attente au plus d'une page qui se remplit encore, ou trop courte pour la place à retrouver. */
+const FILLING_MS = 6000;
+
+/**
+ * Page rouverte là où on l'avait laissée : ses cartes arrivent après l'affichage, et chacune
+ * décale ce qui est dessous. La fonction renvoyée, appelée à chaque image, dit s'il faut encore
+ * tenir la place. Compter depuis l'affichage ne suffit pas : sur un téléphone lent, une carte
+ * arrivée après la seconde décalait la page de toute sa hauteur.
+ */
+export function pageFilling(): (height: number, inPlace: boolean) => boolean {
+  const start = now();
+  let last = -1;
+  let since = start;
+  let frames = 0;
+  return (height, inPlace) => {
+    const t = now();
+    if (height !== last) {
+      last = height;
+      since = t;
+      frames = 0;
+    } else frames++;
+    const settled = inPlace && frames >= SETTLED_FRAMES && t - since >= SETTLED_MS;
+    return !settled && t - start < FILLING_MS;
+  };
 }
 
 export function _resetScrollGuardForTesting(): void {
