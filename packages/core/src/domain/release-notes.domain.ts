@@ -22,6 +22,16 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '10.12.1',
+    date: '2026-12-25',
+    items: [
+      'Chaque page arrive complète : plus de « Aucune séance » ni de « 0 % » un instant avant tes données, même sur un téléphone lent.',
+      "Séances, Progression et Mobilité s'affichent plus vite.",
+      "iPhone : glisse le doigt pour revenir, la page d'avant reste en place, sans clignoter ni sauter.",
+      "Nouvelle version proposée : « Plus tard » est retenu, même si tu fermes l'app aussitôt.",
+    ],
+  },
+  {
     version: '10.12.0',
     date: '2026-12-25',
     items: [
@@ -49,17 +59,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "Touche un muscle sur le corps : lui seul garde sa couleur, et ses séries s'affichent.",
       'Corps, légende et barres ont maintenant exactement les mêmes couleurs.',
       'Grand texte : dans la liste des muscles, chaque barre reste visible.',
-    ],
-  },
-  {
-    version: '10.9.0',
-    date: '2026-12-25',
-    items: [
-      "Mobilité en 3D : le mannequin montre les 53 mouvements et les 8 tests d'amplitude, et le côté en cours en routine guidée.",
-      'Exercices en 3D : 52 gestes plus justes, mains, coudes et genoux à leur place.',
-      "Petits téléphones et grand texte : charge, RPE, noms d'exercices et boutons toujours entiers à l'écran.",
-      'Textes plus lisibles : gris plus contrasté, et plus de « : » ni de « kg » seul en début de ligne.',
-      "iPhone : plus de carte « Installer Kinetic » dans l'application ; anneaux, onglets et barres corrects sous iOS 15 à 17.",
     ],
   },
 ];

@@ -8,7 +8,7 @@
 
 > Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
 > un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-25** (v10.12.0).
+> livrées et dépassées). Dernière vérification : **2026-12-25** (v10.12.1).
 
 ## Livré de v9.28 à v9.37
 
@@ -269,6 +269,7 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
 - ✅ v10.10.0 — Carte des muscles sur le mannequin 3D (accueil, Progression, bilan) : de face et de dos, volume ou récupération, un muscle touché ouvre son détail. Une image fixe, chargée et dessinée seulement quand elle approche de l'écran ; la silhouette à plat sans 3D. Corps, légende et barres : une seule échelle de couleurs. Programme : flèche « déplacée » nette sur iPhone.
 - ✅ v10.11.0 — Images 3D des exercices : le mannequin à l'instant le plus parlant du geste dans le choix d'exercice, la séance, l'historique, les records, les modèles et la mobilité ; toucher l'image ouvre la fiche. Séance du jour : un corps montre les muscles qui vont travailler ; exercice perso : ses muscles en couleur. Dessinées une à une quand elles approchent de l'écran, sans fichier d'image ; sans 3D, les listes restent comme avant. Noms d'exercice entiers en séance, sans mot court coupé (« rou-main ») sur iPhone et Android, modèles sans débordement sur petit écran. App un peu plus légère : les fichiers du démarrage ne sont plus redemandés par chaque page.
 - ✅ v10.12.0 — Séances par paires : 202 des 244 exercices classés selon la partie du mouvement la plus dure (muscle étiré ou contracté, [`docs/etirement-contraction.md`](docs/etirement-contraction.md) ; restent à part cardio, maintiens et corps entier), étiquette dans les modèles, la recherche, la fiche et « Mon programme » ; générateur, programmes et modèles fournis mettent, pour chaque muscle, un exercice de chaque sorte. « À compléter » dit ce qui manque à un modèle ; un exercice remplacé l'est d'abord par un du même type. « Mon programme » : la séance correspond au jour prévu (dos = tirages), l'accueil, Séances, les raccourcis et le rappel la suivent ; lire un programme publié ne remplace plus celui qu'on suit. Écrans Programmes refaits : phrase courte, jours d'entraînement, corps en 3D. Bilan en histoire : chaque page tient à l'écran sur petit téléphone et en grand texte. Encart « Installer Kinetic » : ne prend plus un appui déjà parti. Démarrage un peu plus léger.
+- ✅ v10.12.1 — Pages montrées complètes : le titre d'abord, le reste une fois les données lues (deux secondes au plus), sans « Aucune séance », « Configurer mon profil » ni « 0 % » d'un instant ; un vrai profil vide garde ses écrans d'accueil. Lectures groupées : Séances, Progression et Mobilité plus rapides. iPhone, retour par glissement : la copie de la page d'avant, désormais identique à la page (titres, boutons choisis), reste à l'écran jusqu'à ce que la vraie soit complète et à sa place ; un onglet touché pendant le retour reste ouvert. Safari 15 et 16 : « Retour » retrouve la bonne hauteur, même quand la page quittée était plus courte. « Plus tard », sur la carte de mise à jour, est enregistré avant qu'elle parte.
 
 ## À venir
 
