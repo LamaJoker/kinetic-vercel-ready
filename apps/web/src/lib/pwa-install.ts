@@ -8,6 +8,7 @@
  * bannière pendant 14 jours.
  */
 
+import { Capacitor } from '@capacitor/core';
 import { STORAGE_KEYS } from '@kinetic/core';
 
 const DISMISS_COOLDOWN_MS = 14 * 24 * 60 * 60 * 1000;
@@ -46,11 +47,13 @@ function currentIosKind(): 'safari' | 'other' | null {
 
 /** Vrai sur iPhone / iPad quand Kinetic tourne dans le navigateur (pas installé). */
 export function isIosWeb(): boolean {
-  return currentIosKind() !== null && !isStandaloneInstalled();
+  return currentIosKind() !== null && !isInstalled();
 }
 
-function isStandaloneInstalled(): boolean {
+/** Application iPhone ou Android, ou site posé sur l'écran d'accueil. */
+function isInstalled(): boolean {
   if (typeof window === 'undefined') return false;
+  if (Capacitor.isNativePlatform()) return true;
   // iOS legacy
   const navStandalone = (navigator as Navigator & { standalone?: boolean }).standalone;
   if (navStandalone) return true;
@@ -78,7 +81,7 @@ function dismissedRecently(): boolean {
  * pwaInstallPrompt — composant Alpine pour la bannière.
  *
  * Visibilité conditionnée à :
- *   - Pas déjà installé en standalone
+ *   - Pas déjà installé (application, ou site sur l'écran d'accueil)
  *   - Pas dismissé dans les 14 derniers jours
  *   - ET (deferredPrompt dispo OU iPhone / iPad)
  */
@@ -103,7 +106,7 @@ export function pwaInstallPrompt() {
     },
 
     _evaluate(): void {
-      if (this._busy || isStandaloneInstalled()) return;
+      if (this._busy || isInstalled()) return;
       if (dismissedRecently()) return;
       const kind = currentIosKind();
       this.isIos = kind !== null;

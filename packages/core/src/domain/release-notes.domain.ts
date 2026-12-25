@@ -29,7 +29,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       'Exercices en 3D : 52 gestes plus justes, mains, coudes et genoux à leur place.',
       "Petits téléphones et grand texte : charge, RPE, noms d'exercices et boutons toujours entiers à l'écran.",
       'Textes plus lisibles : gris plus contrasté, et plus de « : » ni de « kg » seul en début de ligne.',
-      'iPhone sous iOS 15 à 17 : anneaux de progression, onglets et flou des barres enfin comme sur les plus récents.',
+      "iPhone : plus de carte « Installer Kinetic » dans l'application ; anneaux, onglets et barres corrects sous iOS 15 à 17.",
     ],
   },
   {

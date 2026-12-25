@@ -95,6 +95,24 @@ describe('pwa-install', () => {
     expect(inst.visible).toBe(false);
   });
 
+  it('jamais dans l’application iPhone, déjà installée', async () => {
+    installNavigator({
+      ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148',
+    });
+    vi.doMock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => true } }));
+    try {
+      const { isIosWeb, pwaInstallPrompt } = await import('../../apps/web/src/lib/pwa-install.js');
+      const inst = pwaInstallPrompt();
+      vi.useFakeTimers();
+      inst.init();
+      vi.advanceTimersByTime(5000);
+      expect(inst.visible).toBe(false);
+      expect(isIosWeb()).toBe(false);
+    } finally {
+      vi.doUnmock('@capacitor/core');
+    }
+  });
+
   it("pwaInstallPrompt n'affiche pas la bannière si dismissé récemment", async () => {
     localStorage.setItem('kinetic:pwa:install-dismissed', String(Date.now() - 60_000));
     const { initPwaInstallPrompt, pwaInstallPrompt } =
