@@ -218,6 +218,8 @@ for (const width of [320, 360, 390]) {
 /** Textes posés l'un sur l'autre, ou qui sortent de leur ligne ou de leur bouton. */
 const collisions = (page: Page) =>
   page.locator('#app-outlet').evaluate((root) => {
+    // Tout ce qui se déplie est lu aussi (replié, son texte garde une place sans être affiché).
+    root.querySelectorAll('details').forEach((d) => (d.open = true));
     type Box = { left: number; right: number; top: number; bottom: number };
     const cross = (a: Box, b: Box): Box => ({
       left: Math.max(a.left, b.left),
@@ -248,8 +250,10 @@ const collisions = (page: Page) =>
       boxes = boxes.filter((b) => b.right - b.left > 1 && b.bottom - b.top > 1);
       if (shown && boxes.length > 0) texts.push({ el, label: label.slice(0, 30), boxes });
     }
-    // Boutons sans texte (flèches, corbeille…) : jamais posés sur un mot ni l'un sur l'autre.
-    for (const el of root.querySelectorAll<HTMLElement>('button[aria-label]')) {
+    // Boutons à icône seule (flèches, corbeille…) : jamais posés sur un mot ni l'un sur l'autre.
+    // Un bouton sans icône couvre exprès toute sa carte (photo à modifier).
+    for (const icon of root.querySelectorAll('button[aria-label] > svg')) {
+      const el = icon.parentElement!;
       const box = el.getBoundingClientRect();
       if (box.width > 0 && !el.textContent!.trim() && !el.closest('.fixed, .sticky'))
         texts.push({ el, label: el.getAttribute('aria-label')!, boxes: [box] });
@@ -307,7 +311,6 @@ for (const [width, size, label] of [
         await buttons.first().click();
         await expect(buttons.filter({ visible: true }).nth(3)).toBeVisible();
       }
-      await outlet.evaluate((el) => el.querySelectorAll('details').forEach((d) => (d.open = true)));
       await page.evaluate(() => document.fonts.ready);
       await expect.poll(() => collisions(page), { message: path }).toEqual([]);
     }
