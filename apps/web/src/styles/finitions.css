@@ -238,10 +238,6 @@
 [data-mode='light'] svg .text-kinetic-gold {
   color: rgb(var(--k-warning));
 }
-/* Anneau de focus : l'accent vif est trop pâle sur blanc */
-[data-mode='light'] :focus-visible {
-  outline-color: rgb(var(--kinetic-neon-ink));
-}
 
 /* ═══════════════════════════════════════════════════════════════════════
    4. Rangée de pastilles défilante (k-seg à 5-6 choix)

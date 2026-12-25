@@ -682,8 +682,10 @@ button,
 a {
   touch-action: manipulation;
 }
+/* Teinte « ink » : lisible aussi sur blanc. Une seule règle : redéfinie pour le mode clair, elle
+   encadrait les champs en ligne (focus:outline-none) que le mode sombre laisse nus. */
 :focus-visible {
-  outline: 2px solid rgb(var(--kinetic-neon));
+  outline: 2px solid rgb(var(--kinetic-neon-ink));
   outline-offset: 2px;
 }
 /* Safari avant 16.4 (sans l'unité lh) dessine ce contour au carré : le champ arrondi garde

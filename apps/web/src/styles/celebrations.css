@@ -55,7 +55,7 @@
     0 0 44px -12px rgb(var(--kinetic-neon) / 0.45);
 }
 .k-cel-card:focus-visible {
-  outline: 2px solid rgb(var(--kinetic-neon));
+  outline: 2px solid rgb(var(--kinetic-neon-ink));
   outline-offset: 3px;
 }
 

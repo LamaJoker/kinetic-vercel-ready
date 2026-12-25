@@ -5,7 +5,8 @@
  *   2. 776 kg (virgule oubliée) refusé avec un message clair, 77,6 accepté ;
  *   3. « + Pesée » amène le champ Poids, −/+ partent de la dernière pesée ;
  *   4. période sans pesée : message et « Tout afficher », pas de courbe vide ;
- *   5. Mensurations : 845 cm de tour de taille signalé sous son groupe, à l'écran.
+ *   5. champ en cours de frappe sans cadre, en sombre comme en clair ;
+ *   6. Mensurations : 845 cm de tour de taille signalé sous son groupe, à l'écran.
  *
  * Les dates sont calculées DANS la page (jour local du navigateur).
  */
@@ -148,6 +149,25 @@ test.describe('Page Poids', () => {
     await expect(historyRows(page).first()).toContainText('79,5 kg');
     await expect(page.locator('section.k-hero .k-stat')).toContainText('79,5');
     expect(errors).toEqual([]);
+  });
+
+  test('champ en cours de frappe : aucun cadre, en sombre comme en clair', async ({ page }) => {
+    await openWithWeights(page, 3);
+    for (const theme of ['dark', 'light']) {
+      await page.evaluate((mode) => localStorage.setItem('kinetic:theme-mode', mode), theme);
+      await page.goto(`${BASE}/bodyweight?saisie=1`);
+      await waitForApp(page);
+      await expect(page.locator('html')).toHaveAttribute('data-mode', theme);
+      await page.locator('#f-bodyweight-1').click();
+      await expect(page.locator('#f-bodyweight-1')).toBeFocused();
+      await expect(page.locator('#f-bodyweight-1')).toHaveCSS('outline-color', 'rgba(0, 0, 0, 0)');
+      // Au clavier, un bouton garde son anneau.
+      await page.keyboard.press('Tab');
+      const button = page.getByRole('button', { name: 'Ajouter 0,1 kg' });
+      await expect(button).toBeFocused();
+      await expect(button).toHaveCSS('outline-style', 'solid');
+      await expect(button).not.toHaveCSS('outline-color', 'rgba(0, 0, 0, 0)');
+    }
   });
 
   test('période sans pesée : message et « Tout afficher »', async ({ page }) => {

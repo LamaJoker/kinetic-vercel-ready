@@ -88,6 +88,26 @@ describe('mode clair : accent texte vs accent graphique', () => {
   });
 });
 
+describe('anneau de focus', () => {
+  const sheets = readdirSync(resolve(WEB, 'styles')).map((f) => `styles/${f}`);
+  const all = [...sheets, 'styles.css', 'lib/first-run-tour.css'].map(
+    (f) => [f, readFileSync(resolve(WEB, f), 'utf8')] as const,
+  );
+
+  it('keeps one tint, readable on white, never redefined for the light mode', () => {
+    expect(styles).toMatch(
+      /\n:focus-visible \{\s*outline: 2px solid rgb\(var\(--kinetic-neon-ink\)\);/,
+    );
+    for (const [file, css] of all) {
+      expect(css, file).not.toMatch(/outline(-color)?:[^;]*var\(--kinetic-neon\)/);
+      // Une couleur de contour propre au mode clair encadrait les champs « focus:outline-none ».
+      expect(css, file).not.toMatch(
+        /\[data-mode='light'\][^{}]*:focus-visible[^{}]*\{[^}]*outline/,
+      );
+    }
+  });
+});
+
 describe('contrôle segmenté unique (.k-seg)', () => {
   const pages = readdirSync(resolve(WEB, 'pages')).filter((f) => f.endsWith('.html'));
 

@@ -174,7 +174,7 @@ body:has(> .k-tour) [x-data='pwaInstallPrompt'] {
 }
 .k-tour-skip:focus-visible,
 .k-tour-next:focus-visible {
-  outline: 2px solid rgb(var(--kinetic-neon));
+  outline: 2px solid rgb(var(--kinetic-neon-ink));
   outline-offset: 2px;
 }
 
