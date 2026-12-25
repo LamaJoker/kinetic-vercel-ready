@@ -507,6 +507,13 @@ body:has(.k-rest-capsule:not([style*='display: none'])) .k-toast-stack {
 body:has(.k-rest-capsule:not([style*='display: none'])) .k-undo-bar {
   bottom: calc(env(safe-area-inset-bottom) + 12.5rem);
 }
+/* Sans :has() (WebView d'avant Chrome 105) : toujours au-dessus de lui. */
+@supports not selector(:has(*)) {
+  body .k-toast-stack,
+  body .k-undo-bar {
+    bottom: calc(env(safe-area-inset-bottom) + 12.5rem);
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .k-topbar-title,

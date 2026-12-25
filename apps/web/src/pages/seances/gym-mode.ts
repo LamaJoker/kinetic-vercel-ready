@@ -225,14 +225,18 @@ export function gymModeSlice(): GymModeSlice {
     /**
      * « + Série » (et « Suivant » dessous) au-dessus de la barre d'onglets, et du minuteur s'il
      * tourne : même endroit après chaque série, alors que la liste s'allonge au-dessus.
+     * La marge est posée sur la page le temps de l'appel : sur le bouton, les WebView d'avant 2022
+     * la rognent au bord de la carte (overflow: hidden), et il restait caché sous le minuteur.
      */
     _revealAddSet(): void {
       if (this.gymOn()) return;
       _afterShow(() => {
         const box = document.getElementById('seances-add-set')?.parentElement;
         if (!box) return;
-        box.style.scrollMarginBottom = this.restRemainingSec() > 0 ? '13.5rem' : '7rem';
+        const { style } = document.documentElement;
+        style.scrollPaddingBottom = this.restRemainingSec() > 0 ? '13.5rem' : '7rem';
         box.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'end' });
+        style.scrollPaddingBottom = '';
       });
     },
 

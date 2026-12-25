@@ -72,4 +72,15 @@ describe('sélecteurs :has()', () => {
     expect(seen).toBeGreaterThan(20);
     expect(bad).toEqual([]);
   });
+
+  it('sans :has() (Chrome 92 à 104), notification et « Annuler » restent au-dessus du minuteur', () => {
+    const css = readFileSync(join(SRC, 'styles/native-feel.css'), 'utf8');
+    const above = (selector: string) =>
+      css.split(selector)[1]?.match(/^[^{]*\{\s*bottom: ([^;]+);/)?.[1];
+    const timer = "body:has(.k-rest-capsule:not([style*='display: none']))";
+    const old = css.split('@supports not selector(:has(*)) {')[1] ?? '';
+    const rule = /^\s*body \.k-toast-stack,\s*body \.k-undo-bar \{\s*bottom: ([^;]+);/.exec(old);
+    expect(rule?.[1]).toBe(above(`${timer} .k-toast-stack`));
+    expect(rule?.[1]).toBe(above(`${timer} .k-undo-bar`));
+  });
 });

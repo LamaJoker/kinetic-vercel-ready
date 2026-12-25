@@ -97,6 +97,30 @@ describe('exercice suivant sous « + Série »', () => {
   });
 });
 
+describe('« + Série » amené au-dessus de ce qui flotte en bas', () => {
+  // Marge posée sur la page, pas sur le bouton : Chrome 92-104 la rogne au bord de la carte.
+  it.each([
+    ['minuteur de repos', true, '13.5rem'],
+    ['barre d’onglets seule', false, '7rem'],
+  ])('%s', (_, resting, room) => {
+    const style = { scrollPaddingBottom: '' };
+    const seen: string[] = [];
+    const scrollIntoView = vi.fn(() => void seen.push(style.scrollPaddingBottom));
+    vi.stubGlobal('requestAnimationFrame', (cb: () => void) => cb());
+    vi.stubGlobal('document', {
+      documentElement: { style },
+      getElementById: (id: string) =>
+        id === 'seances-add-set' ? { parentElement: { scrollIntoView } } : null,
+    });
+    const p = page(['bench', 'row']);
+    if (resting) p.startRest(true);
+    p.openEntry('row');
+    expect(seen).toEqual([room]);
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'end' });
+    expect(style.scrollPaddingBottom).toBe('');
+  });
+});
+
 describe('mode salle', () => {
   it('bascule mémorisée, visible seulement pendant une séance', () => {
     const p = page(['bench']);
