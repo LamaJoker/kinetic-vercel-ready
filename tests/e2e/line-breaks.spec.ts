@@ -7,6 +7,7 @@ const SCREENS = [
   '/nutrition',
   '/nutrition-historique',
   '/mensurations',
+  '/program',
   '/programs',
   '/glossaire',
   '/bilan',
@@ -54,7 +55,7 @@ test('textes : aucune ligne ne commence par une ponctuation ou une unité', asyn
     await page.goto(BASE + path);
     await ready(page);
     const written = () => page.locator('#app-outlet').evaluate((el: HTMLElement) => el.innerText);
-    await expect.poll(async () => (await written()).length, { message: path }).toBeGreaterThan(700);
+    await expect.poll(async () => (await written()).length, { message: path }).toBeGreaterThan(600);
     for (const width of [320, 360, 390, 412]) {
       await page.setViewportSize({ width, height: 844 });
       expect(await orphans(page), `${path} à ${width} px`).toEqual([]);

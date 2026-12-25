@@ -8,6 +8,7 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import { DEMO_NOW, isIgnorablePageError } from './support/demo';
+import { stored } from './support/stored';
 
 const BASE = 'http://localhost:3000';
 const TEMPLATES = 'kinetic:training:templates';
@@ -37,30 +38,6 @@ async function newProfile(page: Page): Promise<void> {
   await open(page, '/onboarding');
   await page.getByRole('button', { name: 'Créer mon profil' }).click();
   await expect(page).not.toHaveURL(/onboarding/);
-}
-
-/** Lit (ou écrit, avec `value`) une clé du stockage local. */
-function stored<T>(page: Page, key: string, value?: T): Promise<T | undefined> {
-  return page.evaluate(
-    async ([key, value]) => {
-      const db = await new Promise<IDBDatabase>((ok, no) => {
-        const req = indexedDB.open('kinetic-guest');
-        req.onsuccess = () => ok(req.result);
-        req.onerror = () => no(req.error);
-      });
-      const store = db
-        .transaction('kv', value === undefined ? 'readonly' : 'readwrite')
-        .objectStore('kv');
-      const req = value === undefined ? store.get(key) : store.put(value, key);
-      const result = await new Promise<unknown>((ok, no) => {
-        store.transaction.oncomplete = () => ok(req.result);
-        store.transaction.onerror = () => no(store.transaction.error);
-      });
-      db.close();
-      return result as T | undefined;
-    },
-    [key, value] as [string, T | undefined],
-  );
 }
 
 const today = (page: Page) => page.getByRole('button', { name: /^Marquer .* comme fait$/ });

@@ -71,6 +71,10 @@ describe('plannedRegions : ce qu’une séance va travailler', () => {
     sq: ['quads', 'glutes'],
     legpress: ['quads', 'glutes'],
     dl: ['posterior', 'back'],
+    fly: ['chest'],
+    latraise: ['shoulders'],
+    ext: ['triceps'],
+    ext2: ['triceps'],
     run: ['cardio'],
   };
   const plan = (...lines: [string, number][]) =>
@@ -91,6 +95,12 @@ describe('plannedRegions : ce qu’une séance va travailler', () => {
       '-lower_back',
       '-hamstrings',
     ]);
+  });
+
+  it('un muscle visé par ses propres exercices est au cœur, même si un autre cumule plus', () => {
+    // Les triceps aident les deux développés : 9 séries en tout, contre 6 pour les pectoraux.
+    const push = plan(['bp', 3], ['fly', 3], ['ohp', 3], ['latraise', 3], ['ext', 3], ['ext2', 3]);
+    expect(push).toEqual(['+triceps', '+chest', '+shoulders']);
   });
 
   it('rien de localisable (cardio, exercice inconnu, séance vide) : aucune zone', () => {

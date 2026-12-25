@@ -1,7 +1,7 @@
 /**
  * tests/e2e/exercise-history.spec.ts — historique en direct pendant la séance.
  *
- * Avec la démo (8 semaines de PPL) : on lance le modèle « Push A », puis on
+ * Avec la démo (8 semaines de PPL) : on lance un modèle (« Push A »), puis on
  * vérifie le raccourci « Précédent » (recopie charge et reps sans valider), le
  * « Préc. » de chaque série faite, la feuille « Historique » (records, 5
  * dernières séances, Échap, focus rendu) et l'état vide d'un exercice jamais fait.
@@ -23,8 +23,8 @@ async function waitForApp(page: Page): Promise<void> {
   await page.waitForTimeout(700);
 }
 
-/** Démo chargée, séance « Push A » lancée depuis les modèles. */
-async function startPushA(page: Page): Promise<string[]> {
+/** Démo chargée, séance lancée depuis les modèles. */
+async function start(page: Page, template = 'Push A'): Promise<string[]> {
   const errors: string[] = [];
   page.on('pageerror', (e) => {
     if (!isIgnorablePageError(e.message)) errors.push(e.message);
@@ -41,7 +41,7 @@ async function startPushA(page: Page): Promise<string[]> {
   // Panneau ouvert d'abord : le filtre d'historique « Push A · N » porte aussi ce nom.
   await expect(page.getByRole('heading', { name: 'Modèles', exact: true })).toBeVisible();
   await page
-    .getByRole('button', { name: /^Push A/ })
+    .getByRole('button', { name: new RegExp(`^${template.replace(' ', '\\s')}`) })
     .first()
     .click();
   await expect(page.getByRole('heading', { name: 'Séance en cours' })).toBeVisible();
@@ -57,7 +57,7 @@ test.describe('Historique en direct (séance en cours)', () => {
   test('« Précédent » recopie la série de la dernière fois, puis « Préc. » par série', async ({
     page,
   }) => {
-    const errors = await startPushA(page);
+    const errors = await start(page);
     const previous = page.getByRole('button', { name: /^Précédent/ });
     await expect(previous).toBeVisible();
     const label = ((await previous.innerText()).match(/[\d,]+×\d+/) ?? [''])[0];
@@ -85,7 +85,7 @@ test.describe('Historique en direct (séance en cours)', () => {
   });
 
   test('feuille « Historique » : records, 5 dernières séances, Échap', async ({ page }) => {
-    const errors = await startPushA(page);
+    const errors = await start(page);
     const open = page.getByRole('button', { name: 'Historique de Développé couché' });
     await open.click();
     const sheet = page.getByRole('dialog', { name: 'Historique · Développé couché' });
@@ -110,7 +110,7 @@ test.describe('Historique en direct (séance en cours)', () => {
     );
     expect(new Set(rights).size).toBe(1);
     // Sous-titre d'un record : la séance où il a été fait.
-    await expect(sheet.getByText(/e1RM [\d,]+\skg · Push A · /)).toBeVisible();
+    await expect(sheet.getByText(/e1RM [\d,]+\skg · Push\sA · /)).toBeVisible();
     // Une flèche par séance qui a une séance d'avant : 5, ou 4 quand la plus ancienne des
     // 5 est la toute première de l'exercice (la démo dépend du jour de la semaine).
     const trends = await sheet
@@ -130,10 +130,10 @@ test.describe('Historique en direct (séance en cours)', () => {
     expect(errors).toEqual([]);
   });
 
-  test('poids du corps (Dips) : meilleure série en reps', async ({ page }) => {
-    const errors = await startPushA(page);
-    await page.getByRole('button', { name: 'Historique de Dips' }).click();
-    const sheet = page.getByRole('dialog', { name: 'Historique · Dips' });
+  test('poids du corps (Tractions) : meilleure série en reps', async ({ page }) => {
+    const errors = await start(page, 'Pull B');
+    await page.getByRole('button', { name: /^Historique de Tractions/ }).click();
+    const sheet = page.getByRole('dialog', { name: /^Historique · Tractions/ });
     await expect(sheet.getByText('Meilleure série')).toBeVisible();
     await expect(sheet.getByText(/^\d+\sreps$/).first()).toBeVisible();
     await expect(
@@ -148,7 +148,7 @@ test.describe('Historique en direct (séance en cours)', () => {
   });
 
   test('exercice jamais fait : « Première fois sur cet exercice »', async ({ page }) => {
-    const errors = await startPushA(page);
+    const errors = await start(page);
     await pickExercise(page, 'relevé turc', 'tgu');
     await page.getByRole('button', { name: 'Historique de Relevé turc' }).click();
     const sheet = page.getByRole('dialog', { name: 'Historique · Relevé turc' });

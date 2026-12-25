@@ -9,6 +9,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { isIgnorablePageError } from './support/demo';
 import { exerciseSearch, pickExercise } from './support/pick-exercise';
+import { stored } from './support/stored';
 
 const BASE = 'http://localhost:3000';
 
@@ -69,7 +70,13 @@ test('modèle : ce qui manque est proposé, et ajouté à sa place', async ({ pa
 
   await page.getByRole('button', { name: 'Enregistrer le modèle' }).click();
   await expect(page).toHaveURL(/\/seances$/);
-  await expect(page.getByText('Haut perso', { exact: true }).first()).toBeVisible();
+  const saved = await stored<{ name: string; exercises: { exerciseId: string }[] }[]>(
+    page,
+    'kinetic:training:templates',
+  );
+  const ids = saved!.find((t) => t.name === 'Haut perso')!.exercises.map((e) => e.exerciseId);
+  // Chaque ajout suit l'exercice du même muscle.
+  expect([ids.length, ids[0], ids[2]]).toEqual([4, 'bp', 'lat']);
 });
 
 test('exercice perso : tension devinée, modifiable, connue de la recherche', async ({ page }) => {

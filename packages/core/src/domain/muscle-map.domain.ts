@@ -123,22 +123,30 @@ export interface PlannedRegion {
 
 /**
  * Zones qu'une séance prévue va travailler, de la plus sollicitée à la moins sollicitée.
- * Principale : au moins les trois quarts des séries de la première ; sous un cinquième, la
- * zone est à peine touchée et n'est pas citée.
+ * Principale : au moins les trois quarts des séries de la première, au total ou sur les seuls
+ * exercices qui la visent (séance « Push » : les pectoraux, même si les triceps, aidés par tous
+ * les développés, cumulent plus). Sous un cinquième, à peine touchée : elle n'est pas citée.
  */
 export function plannedRegions(
   lines: ReadonlyArray<{ exerciseId: string; sets: number }>,
   musclesOf: (exerciseId: string) => readonly string[],
 ): PlannedRegion[] {
-  const sets = new Map<MuscleRegion, number>();
+  const all = new Map<MuscleRegion, number>();
+  const aimed = new Map<MuscleRegion, number>();
   for (const line of lines)
     for (const [r, w] of regionWeights(musclesOf(line.exerciseId)))
-      sets.set(r, (sets.get(r) ?? 0) + w * (line.sets || 1));
-  const of = (r: MuscleRegion) => sets.get(r) ?? 0;
-  const top = Math.max(0, ...sets.values());
-  return MUSCLE_REGIONS.filter((r) => of(r.key) > 0 && of(r.key) >= top * 0.2)
-    .sort((a, b) => of(b.key) - of(a.key))
-    .map(({ key, label }) => ({ key, label, main: of(key) >= top * 0.75 }));
+      for (const sets of w === 1 ? [all, aimed] : [all])
+        sets.set(r, (sets.get(r) ?? 0) + w * (line.sets || 1));
+  /** Séries d'une zone, en part de la zone la plus travaillée. */
+  const share = (sets: ReadonlyMap<MuscleRegion, number>, r: MuscleRegion) =>
+    (sets.get(r) ?? 0) / Math.max(...sets.values());
+  return MUSCLE_REGIONS.filter((r) => share(all, r.key) >= 0.2)
+    .sort((a, b) => all.get(b.key)! - all.get(a.key)!)
+    .map(({ key, label }) => ({
+      key,
+      label,
+      main: share(all, key) >= 0.75 || share(aimed, key) >= 0.75,
+    }));
 }
 
 /** Séries par semaine du muscle principal d'un exercice (0 : inconnu ou pas travaillé). */

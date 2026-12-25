@@ -4,6 +4,7 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import { clickDemoAndWaitForReload, isIgnorablePageError } from './support/demo';
+import { stored } from './support/stored';
 
 const BASE = 'http://localhost:3000';
 
@@ -64,9 +65,17 @@ test.describe('Objectif, volume par muscle, retours', () => {
     page,
   }) => {
     // La démo suit le calendrier : le bilan (muscles en retard, actions proposées) change
-    // d'un jour à l'autre. Date figée : un jeudi où le biceps est sous-entraîné.
+    // d'un jour à l'autre. Date figée, et des mollets qui ne progressent plus : peu de séries,
+    // toujours la même charge.
     await page.clock.setFixedTime(new Date('2026-12-17T12:00:00'));
     const errors = await demo(page);
+    const key = 'kinetic:training:sessions';
+    type Logged = { entries: { exerciseId: string; sets: { weightKg: number; reps: number }[] }[] };
+    const sessions = (await stored<Logged[]>(page, key))!;
+    for (const { exerciseId, sets } of sessions.flatMap((s) => s.entries))
+      if (/calf/.test(exerciseId))
+        for (const set of sets) Object.assign(set, { weightKg: 40, reps: 10 });
+    await stored(page, key, sessions);
     await page.goto(`${BASE}/progression?tab=volume`);
     await waitForApp(page);
     const section = page.locator('[data-volume-muscles]');
@@ -85,13 +94,13 @@ test.describe('Objectif, volume par muscle, retours', () => {
     await expect(review).toContainText('Bilan 16 semaines');
     await expect(review).toContainText(/Débutant · \d+ mois de séances/);
     await expect(review).toContainText('Exercices qui stagnent durablement');
-    // Bilan actionnable (v9.59.0) : biceps sous-entraîné → +1 série dans le modèle, annulable.
+    // Bilan actionnable (v9.59.0) : mollets sous-entraînés → +1 série dans le modèle, annulable.
     // Les autres pistes (variante d'un exercice qui stagne…) dépendent du jour de la semaine
     // (la démo suit le calendrier) : on cible l'action par son texte, pas par sa position.
     const actions = review.locator('[data-review-action]');
     const before = await actions.count();
     const action = actions.filter({
-      hasText: /^\+1 série\s: Curl haltères dans «\sPull A\s» \(3 → 4\)$/,
+      hasText: /^\+1 série\s: Mollets .* dans «\sJambes\s[AB]\s» \(2 → 3\)$/,
     });
     await expect(action).toHaveCount(1);
     await action.click();
