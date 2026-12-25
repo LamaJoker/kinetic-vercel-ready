@@ -62,6 +62,8 @@ export function program() {
   let sessions: SplitSessions | null = null;
   return {
     activeProgram: null as ActiveProgram | null,
+    /** Programme lu : avant, la liste à choisir s'affichait un instant à sa place. */
+    ready: false,
     completedDayIds: [] as number[],
     todoStatus: {} as Record<string, boolean>,
     /** Séance du jour : son modèle, sinon celle que l'app composerait. */
@@ -290,6 +292,7 @@ export function program() {
       } catch (err) {
         console.error('[program] init failed:', err);
       }
+      this.ready = true;
     },
 
     async generateTemplates(): Promise<void> {

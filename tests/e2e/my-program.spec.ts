@@ -111,6 +111,38 @@ test('programme suivi : l’accueil et Séances proposent sa séance, enregistr�
   await expect.poll(saved).toContain('Pectoraux');
 });
 
+test('programme suivi : sa page s’ouvre dessus, sans montrer la liste un instant', async ({
+  page,
+}) => {
+  await followBroSplit(page);
+  // Titres et boutons vus image par image, dès l'ouverture de la page.
+  await page.addInitScript(() => {
+    const seen = new Set<string>();
+    Object.assign(window, { seenTexts: seen });
+    const look = (): void => {
+      for (const el of document.querySelectorAll<HTMLElement>('#app-outlet h2, #app-outlet button'))
+        if (el.getClientRects().length) seen.add(el.innerText.replace(/\s+/g, ' ').trim());
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  const seen = async (text: string) =>
+    (
+      await page.evaluate(() => [...(window as unknown as { seenTexts: Set<string> }).seenTexts])
+    ).some((t) => t.startsWith(text));
+
+  await open(page, '/program');
+  await expect(page.getByRole('heading', { name: 'Changer de programme' })).toBeVisible();
+  expect(await seen('Bro Split')).toBe(true);
+  expect(await seen('Choisir un programme')).toBe(false);
+
+  await stored(page, 'kinetic:active-program', { id: '531-bbb', weekIndex: 0 });
+  await open(page, '/programs');
+  await expect(page.getByRole('button', { name: 'Semaine suivante' })).toBeVisible();
+  expect(await seen('5/3/1')).toBe(true);
+  expect(await seen('Starting Strength')).toBe(false);
+});
+
 test('lire un programme publié ne remplace pas celui qu’on suit', async ({ page }) => {
   await followBroSplit(page);
   const home = page.locator('#today-session-title');

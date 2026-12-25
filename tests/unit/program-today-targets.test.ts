@@ -60,6 +60,37 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+describe('Programme : ouverture de la page', () => {
+  /** Ouvre la page ; « lu » avant puis après la lecture du programme. */
+  async function opened() {
+    const p = program();
+    vi.spyOn(p, '_showWeekPlan').mockResolvedValue();
+    const opening = p.init();
+    const before = p.ready;
+    await opening;
+    return { p, ready: [before, p.ready] };
+  }
+
+  it('programme suivi : la liste à choisir ne s’affiche pas avant qu’il soit lu', async () => {
+    const stored = page(DAY).activeProgram;
+    storage.get.mockImplementation(async (key: string) =>
+      key === STORAGE_KEYS.PROGRAM_ACTIVE ? stored : null,
+    );
+    const { p, ready } = await opened();
+    expect(ready).toEqual([false, true]);
+    expect(p.activeProgram?.name).toBe('PPL');
+  });
+
+  it('aucun programme, ou lecture en échec : la liste s’affiche', async () => {
+    expect((await opened()).ready).toEqual([false, true]);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    storage.get.mockRejectedValue(new Error('illisible'));
+    const { p, ready } = await opened();
+    expect(ready).toEqual([false, true]);
+    expect(p.activeProgram).toBeNull();
+  });
+});
+
 describe('Programme : séance du jour ou prochaine', () => {
   /** Page dont les modèles sont lus, avec la séance que le planning annonce. */
   async function shown(name: string, when = '') {
