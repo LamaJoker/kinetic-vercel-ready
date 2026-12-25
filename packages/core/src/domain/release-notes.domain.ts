@@ -29,6 +29,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       'En routine guidée, il montre le côté en cours, gauche puis droite. Fais glisser le doigt pour le voir de profil.',
       "Petits téléphones et grand texte : les boutons de la routine et du minuteur restent à l'écran, c'est le reste qui défile.",
       'Les petits textes gris se lisent mieux, en sombre comme en clair.',
+      'iPhone sous iOS 15 à 17 : anneaux de progression, onglets et flou des barres enfin comme sur les plus récents.',
     ],
   },
   {
