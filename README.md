@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml/badge.svg)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/codeql.yml/badge.svg)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/codeql.yml)
-[![Tests](https://img.shields.io/badge/tests-5991%20passing-brightgreen)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/tests-5993%20passing-brightgreen)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml)
 [![Coverage](https://img.shields.io/badge/coverage-91%25%20lines-brightgreen)](#-tests)
 [![Version](https://img.shields.io/badge/version-10.12.0-ff7a59)](https://github.com/LamaJoker/kinetic-vercel-ready/releases/latest)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.5-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -193,16 +193,16 @@ pnpm e2e:headed
 
 ### Couverture réelle (CI bloquant)
 
-`5991 tests` répartis sur `430 fichiers` (décembre 2026, v10.12) — couverture mesurée sur `packages/*/src` et `apps/web/src` (hors pages et adapters couverts en E2E) :
+`5993 tests` répartis sur `430 fichiers` (décembre 2026, v10.12) — couverture mesurée sur `packages/*/src` et `apps/web/src` (hors pages et adapters couverts en E2E) :
 
 | Métrique   | Seuil CI | Réel   |
 | ---------- | -------- | ------ |
 | Lines      | 83%      | 91.90% |
 | Statements | 83%      | 91.90% |
 | Functions  | 88%      | 93.67% |
-| Branches   | 87%      | 92.58% |
+| Branches   | 87%      | 92.57% |
 
-Seuils plus stricts sur le domaine pur (`packages/core/src`) : 97 % des lignes et des fonctions. 397
+Seuils plus stricts sur le domaine pur (`packages/core/src`) : 97 % des lignes et des fonctions. 398
 scénarios Playwright, joués sur trois navigateurs, et à chaque version des tests sur émulateur Android
 et simulateur iPhone.
 
