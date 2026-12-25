@@ -133,13 +133,14 @@ test('programme suivi : sa page s’ouvre dessus, sans montrer la liste un insta
 
   await open(page, '/program');
   await expect(page.getByRole('heading', { name: 'Changer de programme' })).toBeVisible();
-  expect(await seen('Bro Split')).toBe(true);
+  // Le relevé se fait à l'image suivante : on l'attend avant de chercher la liste.
+  await expect.poll(() => seen('Bro Split')).toBe(true);
   expect(await seen('Choisir un programme')).toBe(false);
 
   await stored(page, 'kinetic:active-program', { id: '531-bbb', weekIndex: 0 });
   await open(page, '/programs');
   await expect(page.getByRole('button', { name: 'Semaine suivante' })).toBeVisible();
-  expect(await seen('5/3/1')).toBe(true);
+  await expect.poll(() => seen('5/3/1')).toBe(true);
   expect(await seen('Starting Strength')).toBe(false);
 });
 
