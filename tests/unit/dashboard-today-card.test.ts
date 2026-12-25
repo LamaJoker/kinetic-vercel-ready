@@ -2,7 +2,8 @@
  * Carte du jour de l'accueil : avec une séance en cours, elle en affiche le nom
  * (et non la séance proposée).
  */
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
+import { STORAGE_KEYS } from '@kinetic/core';
 
 vi.mock('../../apps/web/src/router', () => ({ navigate: vi.fn() }));
 vi.mock('../../apps/web/src/lib/haptics', () => ({ hapticLight: vi.fn() }));
@@ -77,5 +78,27 @@ describe('accueil — carte du jour', () => {
     (page.training as { totalSessions: number; daysSinceLast: number }).totalSessions = 3;
     (page.training as { daysSinceLast: number }).daysSinceLast = 0;
     expect(page.todayKicker).toBe('Déjà entraîné aujourd’hui — prochaine séance');
+  });
+});
+
+describe('accueil — nouvelle version proposée', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('« Plus tard » : la carte part une fois le report noté (app fermée aussitôt)', async () => {
+    const latest = { version: '99.0.0', apk: 'a.apk', ipa: 'a.ipa' };
+    const kept = new Map([[STORAGE_KEYS.APP_UPDATE, JSON.stringify({ at: 1, latest })]]);
+    vi.stubGlobal('localStorage', {
+      getItem: (k: typeof STORAGE_KEYS.APP_UPDATE) => kept.get(k) ?? null,
+      setItem: (k: typeof STORAGE_KEYS.APP_UPDATE, v: string) => kept.set(k, v),
+    });
+    const page = dashboard();
+    const noted: boolean[] = [];
+    Object.defineProperty(page, 'update', {
+      set() {
+        noted.push(kept.get(STORAGE_KEYS.APP_UPDATE)!.includes('snoozed'));
+      },
+    });
+    await page.snoozeUpdate();
+    expect(noted).toEqual([true]);
   });
 });

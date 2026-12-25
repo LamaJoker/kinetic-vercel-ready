@@ -35,6 +35,17 @@ export async function expectFigure(canvas: Locator): Promise<void> {
   await expect.poll(async () => (await picture(canvas)).painted).toBeGreaterThan(96 * 96 * 0.05);
 }
 
+/**
+ * Descend jusqu'au mannequin et attend qu'il soit dessiné. Une page qui s'ouvre se remplit
+ * au-dessus de lui, puis l'app la remet en haut, sauf après un geste : on y redescend.
+ */
+export async function scrollToFigure(canvas: Locator): Promise<void> {
+  await expect(async () => {
+    await canvas.scrollIntoViewIfNeeded();
+    expect((await picture(canvas)).painted).toBeGreaterThan(96 * 96 * 0.05);
+  }).toPass({ timeout: 15_000 });
+}
+
 /** Figure immobile : la même image deux fois de suite, à 300 ms d'écart ; renvoie son empreinte. */
 export async function still(canvas: Locator): Promise<number> {
   let last = 0;

@@ -3,6 +3,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { clickDemoAndWaitForReload } from './support/demo';
+import { stored } from './support/stored';
 
 const BASE = 'http://localhost:3000';
 
@@ -33,6 +34,10 @@ test('réglages et repères : repliés sous le journal, complets une fois ouvert
     'aria-pressed',
     'true',
   );
+  // Écrit juste après le toucher : recharger au même instant couperait l'écriture.
+  await expect
+    .poll(() => stored<{ mealsPerDay: number }>(page, 'kinetic:nutrition:prefs'))
+    .toMatchObject({ mealsPerDay: 5 });
   await page.reload();
   await fold.locator('summary').click();
   await expect(meals.getByRole('button', { name: '5', exact: true })).toHaveAttribute(

@@ -9,7 +9,7 @@
  */
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { clickDemoAndWaitForReload, isIgnorablePageError } from './support/demo';
-import { expectFigure, picture, refuse3d } from './support/figure';
+import { expectFigure, picture, refuse3d, scrollToFigure } from './support/figure';
 
 const BASE = 'http://localhost:3000';
 
@@ -80,17 +80,15 @@ test('accueil et bilan : le corps est dessiné ; de l’accueil, il mène au dé
   page,
 }) => {
   const errors = await openDemo(page, '');
-  const card = page.locator('[data-home-card="muscles"]');
-  await card.scrollIntoViewIfNeeded();
-  await expectFigure(card.locator('canvas'));
-  await card.locator('canvas').click();
+  const preview = page.locator('[data-home-card="muscles"] canvas');
+  await scrollToFigure(preview);
+  await preview.click();
   await expect(page).toHaveURL(/\/progression\?tab=muscles/);
   await expectFigure(map(page).locator('canvas'));
 
   await show(page, 'bilan');
   const favorite = page.getByRole('region', { name: 'Exercice favori' });
-  await favorite.scrollIntoViewIfNeeded();
-  await expectFigure(favorite.getByRole('img', { name: /^Muscles travaillés : .+ en tête$/ }));
+  await scrollToFigure(favorite.getByRole('img', { name: /^Muscles travaillés : .+ en tête$/ }));
   expect(errors).toEqual([]);
 });
 

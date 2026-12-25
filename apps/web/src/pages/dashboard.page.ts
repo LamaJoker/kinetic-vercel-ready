@@ -416,10 +416,10 @@ export function dashboard() {
       }
     },
 
-    /** « Plus tard » sur la carte de mise à jour : revient dans 3 jours. */
+    /** « Plus tard » sur la carte de mise à jour : revient dans 3 jours. Noté avant qu'elle parte. */
     async snoozeUpdate(): Promise<void> {
-      this.update = null;
       (await import('../lib/app-update')).snoozeAppUpdate();
+      this.update = null;
     },
 
     /**
