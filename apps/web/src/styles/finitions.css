@@ -636,14 +636,14 @@
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
-   7. Nom d'exercice dans l'en-tête de séance : deux lignes au plus
+   7. Nom d'exercice dans l'en-tête de séance : entier, sur quatre lignes au plus
    (coupure entre les mots, césure en dernier recours), jamais « Rowing b… ».
    ═══════════════════════════════════════════════════════════════════════ */
 .k-ex-name {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
   overflow: hidden;
   overflow-wrap: break-word;
   hyphens: auto;

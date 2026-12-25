@@ -1,6 +1,7 @@
 /** tests/e2e/small-screen.spec.ts — petit téléphone et grand texte : rien ne sort des cartes. */
 import { test, expect, type Page } from '@playwright/test';
 import { clickDemoAndWaitForReload } from './support/demo';
+import { pickExercise } from './support/pick-exercise';
 
 const BASE = 'http://localhost:3000';
 const SCREENS = ['/', '/nutrition', '/mensurations', '/achievements', '/vitalite', '/seances'];
@@ -247,9 +248,18 @@ const collisions = (page: Page) =>
       boxes = boxes.filter((b) => b.right - b.left > 1 && b.bottom - b.top > 1);
       if (shown && boxes.length > 0) texts.push({ el, label: label.slice(0, 30), boxes });
     }
+    // Boutons sans texte (flèches, corbeille…) : jamais posés sur un mot ni l'un sur l'autre.
+    for (const el of root.querySelectorAll<HTMLElement>('button[aria-label]')) {
+      const box = el.getBoundingClientRect();
+      if (box.width > 0 && !el.textContent!.trim() && !el.closest('.fixed, .sticky'))
+        texts.push({ el, label: el.getAttribute('aria-label')!, boxes: [box] });
+    }
     const found = new Set<string>();
     texts.forEach((a, i) => {
-      const line = a.el.closest('button, a, li, .k-row, .k-card, .k-hero')?.getBoundingClientRect();
+      const inside = a.el.matches('button') ? a.el.parentElement! : a.el;
+      const line = inside
+        .closest('button, a, li, .k-row, .k-card, .k-hero')
+        ?.getBoundingClientRect();
       if (line && a.boxes.some((b) => b.right > line.right + 1 || b.left < line.left - 1))
         found.add(`« ${a.label} » sort de sa ligne`);
       for (const b of texts.slice(i + 1))
@@ -301,5 +311,45 @@ for (const [width, size, label] of [
       await page.evaluate(() => document.fonts.ready);
       await expect.poll(() => collisions(page), { message: path }).toEqual([]);
     }
+  });
+}
+
+for (const [width, size] of [
+  [320, 'xlarge'],
+  [360, 'normal'],
+] as const) {
+  test(`${width} px, texte ${size} : modèles et séance, noms entiers et boutons à leur place`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 740 });
+    await page.goto(`${BASE}/onboarding`);
+    await ready(page);
+    await clickDemoAndWaitForReload(page);
+    await page.evaluate((v) => localStorage.setItem('kinetic:text-size', v), size);
+    const tidy = async (where: string) => {
+      await page.evaluate(() => document.fonts.ready);
+      await expect.poll(() => collisions(page), { message: where }).toEqual([]);
+      const wide = () => page.evaluate(() => document.documentElement.scrollWidth);
+      expect(await wide(), where).toBeLessThanOrEqual(width);
+    };
+    await page.goto(`${BASE}/seances`);
+    await ready(page);
+    await page.getByRole('button', { name: /^Modèles/ }).click();
+    const edit = page.getByRole('button', { name: 'Modifier ce modèle' }).first();
+    await expect(edit).toBeVisible();
+    await tidy('liste des modèles');
+    await edit.click();
+    await expect(page.locator('.k-stepper').first()).toBeVisible();
+    await tidy('modèle ouvert');
+
+    // Séance : l'image et trois boutons à côté du nom, qui reste entier.
+    await page.goto(`${BASE}/seances`);
+    await ready(page);
+    await page.getByRole('button', { name: /^Séance libre Commencer/ }).click();
+    await pickExercise(page, 'développé épaules smith', 'smith_ohp');
+    const name = page.locator('.k-ex-name').filter({ visible: true });
+    await expect(name).toHaveText('Développé épaules à la Smith machine');
+    expect(await name.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+    await tidy('séance');
   });
 }

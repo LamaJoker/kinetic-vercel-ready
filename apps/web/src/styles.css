@@ -908,7 +908,7 @@ button.k-row:active {
   }
   /* Bouton ±, 44 px, regroupé par paires dans un .k-stepper */
   .k-stepper {
-    @apply inline-flex h-11 overflow-hidden rounded-xl bg-kinetic-raised;
+    @apply inline-flex h-11 max-w-full overflow-hidden rounded-xl bg-kinetic-raised;
   }
   .k-stepper > button {
     @apply flex w-12 items-center justify-center text-xl font-medium text-white transition-colors active:bg-white/10;

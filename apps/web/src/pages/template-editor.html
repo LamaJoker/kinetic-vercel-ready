@@ -53,7 +53,7 @@
       <template x-for="(line, i) in lines" :key="line.exerciseId">
         <div>
           <div :class="lineCardClass(i)">
-            <div class="flex items-center gap-2 mb-3">
+            <div class="flex flex-wrap items-center justify-end gap-2 mb-3">
               <span
                 x-show="lineTag(i)"
                 class="flex-shrink-0 rounded-md bg-kinetic-purple/15 px-1.5 py-0.5 text-xs font-bold tabular-nums text-kinetic-purple"
@@ -61,62 +61,69 @@
               ></span>
               <span x-thumb="line.exerciseId" class="k-thumb" aria-hidden="true"></span>
               <p
-                class="flex-1 min-w-0 font-medium text-white"
+                class="w-24 min-w-0 flex-auto font-medium text-white"
                 x-text="exerciseName(line.exerciseId)"
               ></p>
-              <button
-                type="button"
-                class="k-icon-btn"
-                aria-label="Monter"
-                :disabled="i === 0"
-                @click="moveUp(i)"
-              >
-                <svg
-                  class="h-4 w-4"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2.6"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
+              <div class="flex gap-2">
+                <button
+                  type="button"
+                  class="k-icon-btn"
+                  aria-label="Monter"
+                  :disabled="i === 0"
+                  @click="moveUp(i)"
                 >
-                  <path d="m6 15 6-6 6 6" />
-                </svg>
-              </button>
-              <button
-                type="button"
-                class="k-icon-btn"
-                aria-label="Descendre"
-                :disabled="isLast(i)"
-                @click="moveDown(i)"
-              >
-                <svg
-                  class="h-4 w-4"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2.6"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
+                  <svg
+                    class="h-4 w-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m6 15 6-6 6 6" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  class="k-icon-btn"
+                  aria-label="Descendre"
+                  :disabled="isLast(i)"
+                  @click="moveDown(i)"
                 >
-                  <path d="m6 9 6 6 6-6" />
-                </svg>
-              </button>
-              <button type="button" class="k-icon-btn" aria-label="Retirer" @click="removeLine(i)">
-                <svg
-                  class="h-3.5 w-3.5"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2.6"
-                  stroke-linecap="round"
-                  aria-hidden="true"
+                  <svg
+                    class="h-4 w-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  class="k-icon-btn"
+                  aria-label="Retirer"
+                  @click="removeLine(i)"
                 >
-                  <path d="M6 6l12 12M18 6 6 18" />
-                </svg>
-              </button>
+                  <svg
+                    class="h-3.5 w-3.5"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.6"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M6 6l12 12M18 6 6 18" />
+                  </svg>
+                </button>
+              </div>
             </div>
             <button
               type="button"
