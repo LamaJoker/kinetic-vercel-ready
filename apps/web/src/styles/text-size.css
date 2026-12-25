@@ -1,75 +1,54 @@
 /* Taille du texte agrandie (lib/text-size.ts → <html data-text-size="l|xl">).
    Le texte courant grandit pleinement ; les grands chiffres et les grands
-   titres grandissent moins (comme Dynamic Type sur iOS), pour tenir sur une
-   ligne et garder la mise en page : jamais plus grands qu'en taille normale.
+   titres gardent leur taille normale (d'où les px), pour tenir sur une ligne et
+   garder la mise en page.
    Sans effet en taille normale. `$='l'` vise « l » et « xl » d'un coup. */
-html[data-text-size='l'] {
-  --k-display-damp: 0.93;
-}
-html[data-text-size='xl'] {
-  --k-display-damp: 0.84;
-}
 
-html[data-text-size$='l'] .text-\[1\.5rem\] {
-  font-size: min(calc(1.5rem * var(--k-display-damp)), 24px);
+html[data-text-size$='l'] :is(.text-\[1\.5rem\], .text-2xl) {
+  font-size: 24px;
 }
 html[data-text-size$='l'] .text-\[1\.625rem\] {
-  font-size: min(calc(1.625rem * var(--k-display-damp)), 26px);
+  font-size: 26px;
 }
 html[data-text-size$='l'] .text-\[1\.75rem\] {
-  font-size: min(calc(1.75rem * var(--k-display-damp)), 28px);
+  font-size: 28px;
 }
 html[data-text-size$='l'] .text-\[2rem\] {
-  font-size: min(calc(2rem * var(--k-display-damp)), 32px);
+  font-size: 32px;
 }
 html[data-text-size$='l'] .text-\[2\.125rem\] {
-  font-size: min(calc(2.125rem * var(--k-display-damp)), 34px);
+  font-size: 34px;
 }
-html[data-text-size$='l'] .text-\[2\.25rem\] {
-  font-size: min(calc(2.25rem * var(--k-display-damp)), 36px);
+html[data-text-size$='l'] :is(.text-\[2\.25rem\], .text-4xl) {
+  font-size: 36px;
 }
 html[data-text-size$='l'] .text-\[2\.375rem\] {
-  font-size: min(calc(2.375rem * var(--k-display-damp)), 38px);
+  font-size: 38px;
 }
 html[data-text-size$='l'] .text-\[2\.5rem\] {
-  font-size: min(calc(2.5rem * var(--k-display-damp)), 40px);
+  font-size: 40px;
 }
 html[data-text-size$='l'] .text-\[2\.75rem\] {
-  font-size: min(calc(2.75rem * var(--k-display-damp)), 44px);
-}
-html[data-text-size$='l'] .text-\[3rem\] {
-  font-size: min(calc(3rem * var(--k-display-damp)), 48px);
+  font-size: 44px;
 }
 html[data-text-size$='l'] .text-\[3\.25rem\] {
-  font-size: min(calc(3.25rem * var(--k-display-damp)), 52px);
+  font-size: 52px;
 }
 html[data-text-size$='l'] .text-\[3\.5rem\] {
-  font-size: min(calc(3.5rem * var(--k-display-damp)), 56px);
+  font-size: 56px;
 }
 html[data-text-size$='l'] .text-\[3\.75rem\] {
-  font-size: min(calc(3.75rem * var(--k-display-damp)), 60px);
-}
-html[data-text-size$='l'] .text-2xl {
-  font-size: min(calc(1.5rem * var(--k-display-damp)), 24px);
+  font-size: 60px;
 }
 html[data-text-size$='l'] .text-3xl {
-  font-size: min(calc(1.875rem * var(--k-display-damp)), 30px);
-}
-html[data-text-size$='l'] .text-4xl {
-  font-size: min(calc(2.25rem * var(--k-display-damp)), 36px);
+  font-size: 30px;
 }
 html[data-text-size$='l'] .text-5xl {
-  font-size: min(calc(3rem * var(--k-display-damp)), 48px);
-}
-html[data-text-size$='l'] .text-6xl {
-  font-size: min(calc(3.75rem * var(--k-display-damp)), 60px);
-}
-html[data-text-size$='l'] .text-7xl {
-  font-size: min(calc(4.5rem * var(--k-display-damp)), 72px);
+  font-size: 48px;
 }
 /* Grand chiffre sans taille explicite (34 px par défaut, styles.css). */
 html[data-text-size$='l'] .k-stat:not([class*='text-['], [class*='xl'], .text-base, .text-lg) {
-  font-size: min(calc(2.125rem * var(--k-display-damp)), 34px);
+  font-size: 34px;
 }
 /* Titres et lignes de liste coupés (« … ») : en grand, jusqu'à deux lignes. */
 html[data-text-size$='l'] :is(h1, h2, h3, p).truncate {
