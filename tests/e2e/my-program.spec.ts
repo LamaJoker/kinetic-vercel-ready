@@ -1,15 +1,32 @@
 /**
  * tests/e2e/my-program.spec.ts — « Mon programme » : la séance du jour.
  *
- * La liste affichée travaille les muscles du jour, « Démarrer » lance exactement cette liste,
- * et les modèles sans rapport avec leur séance (créés jusqu'à la 10.11) sont refaits sur demande.
+ * La liste affichée travaille les muscles du jour, avec pour chacun un exercice en étirement et
+ * un en contraction, et « Démarrer » lance exactement cette liste. L'accueil et Séances proposent
+ * la même. Lire un programme publié ne remplace pas celui qu'on suit. Les modèles sans rapport
+ * avec leur séance (créés jusqu'à la 10.11) sont refaits sur demande.
  */
 import { test, expect, type Page } from '@playwright/test';
-import { DEMO_NOW } from './support/demo';
+import { DEMO_NOW, isIgnorablePageError } from './support/demo';
 
 const BASE = 'http://localhost:3000';
+const TEMPLATES = 'kinetic:training:templates';
 
-async function ready(page: Page): Promise<void> {
+let errors: string[] = [];
+test.beforeEach(({ page }) => {
+  errors = [];
+  page.on('pageerror', (e) => {
+    if (!isIgnorablePageError(e.message)) errors.push(e.message);
+  });
+  page.on('console', (m) => {
+    if (/Alpine (Expression )?(Error|Warning)|is not defined/i.test(m.text()))
+      errors.push(m.text());
+  });
+});
+test.afterEach(() => expect(errors).toEqual([]));
+
+async function open(page: Page, path: string): Promise<void> {
+  await page.goto(`${BASE}${path}`);
   await page.waitForFunction(() => 'Alpine' in window, { timeout: 10_000 });
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('kinetic:auth-ready')));
 }
@@ -17,33 +34,58 @@ async function ready(page: Page): Promise<void> {
 /** Profil neuf, un mercredi : rien de fait cette semaine, la première séance passe aujourd'hui. */
 async function newProfile(page: Page): Promise<void> {
   await page.clock.install({ time: DEMO_NOW });
-  await page.goto(`${BASE}/onboarding`);
-  await ready(page);
+  await open(page, '/onboarding');
   await page.getByRole('button', { name: 'Créer mon profil' }).click();
   await expect(page).not.toHaveURL(/onboarding/);
 }
 
-async function openProgram(page: Page): Promise<void> {
-  await page.goto(`${BASE}/program`);
-  await ready(page);
+/** Lit (ou écrit, avec `value`) une clé du stockage local. */
+function stored<T>(page: Page, key: string, value?: T): Promise<T | undefined> {
+  return page.evaluate(
+    async ([key, value]) => {
+      const db = await new Promise<IDBDatabase>((ok, no) => {
+        const req = indexedDB.open('kinetic-guest');
+        req.onsuccess = () => ok(req.result);
+        req.onerror = () => no(req.error);
+      });
+      const store = db
+        .transaction('kv', value === undefined ? 'readonly' : 'readwrite')
+        .objectStore('kv');
+      const req = value === undefined ? store.get(key) : store.put(value, key);
+      const result = await new Promise<unknown>((ok, no) => {
+        store.transaction.oncomplete = () => ok(req.result);
+        store.transaction.onerror = () => no(store.transaction.error);
+      });
+      db.close();
+      return result as T | undefined;
+    },
+    [key, value] as [string, T | undefined],
+  );
 }
 
 const today = (page: Page) => page.getByRole('button', { name: /^Marquer .* comme fait$/ });
 const choose = (page: Page, name: RegExp) => page.getByRole('button', { name }).click();
+/** Noms des exercices de la séance du jour, dans l'ordre. */
+const todayNames = async (page: Page) =>
+  (await today(page).evaluateAll((all) => all.map((b) => b.getAttribute('aria-label')!))).map(
+    (label) => label.replace(/^Marquer (.*) comme fait$/, '$1'),
+  );
+
+async function followBroSplit(page: Page): Promise<string[]> {
+  await newProfile(page);
+  await open(page, '/program');
+  await choose(page, /^Bro Split/);
+  await expect(today(page)).toHaveCount(4);
+  return todayNames(page);
+}
 
 test('Bro Split : la séance du jour est la bonne, et c’est elle qui démarre', async ({ page }) => {
-  await newProfile(page);
-  await openProgram(page);
-  await choose(page, /^Bro Split/);
-
+  const names = await followBroSplit(page);
   await expect(page.getByText('Pectoraux', { exact: true }).last()).toBeVisible();
-  await expect(today(page)).toHaveCount(4);
-  const names = (
-    await today(page).evaluateAll((all) =>
-      all.map((b) => b.ariaLabel ?? b.getAttribute('aria-label')!),
-    )
-  ).map((label) => label.replace(/^Marquer (.*) comme fait$/, '$1'));
   for (const name of names) expect(name).toMatch(/développé|écarté/i);
+  // Le même muscle travaillé long, puis court.
+  await expect(page.getByText('En étirement', { exact: true })).toHaveCount(2);
+  await expect(page.getByText('En contraction', { exact: true })).toHaveCount(2);
 
   await page.getByRole('button', { name: 'Démarrer la séance du jour' }).click();
   await expect(page).toHaveURL(/\/seances$/);
@@ -53,42 +95,96 @@ test('Bro Split : la séance du jour est la bonne, et c’est elle qui démarre'
     await expect(page.getByText(name, { exact: true }).first()).toBeAttached();
 });
 
+test('pectoraux cochés : le lendemain est « Dos », avec des tirages et jamais de squat', async ({
+  page,
+}) => {
+  await followBroSplit(page);
+  for (let left = 4; left > 0; left--) {
+    await expect(today(page)).toHaveCount(left);
+    await today(page).first().click();
+  }
+  await expect(page.getByText('Séance du jour faite')).toBeVisible();
+
+  await page.clock.setSystemTime(new Date(DEMO_NOW.getTime() + 86_400_000));
+  await open(page, '/program');
+  await expect(page.getByRole('heading', { name: "Aujourd'hui" })).toBeVisible();
+  await expect(page.getByText('Dos', { exact: true }).last()).toBeVisible();
+  await expect(today(page)).toHaveCount(4);
+  for (const name of await todayNames(page)) expect(name).toMatch(/tirage|rowing|pull/i);
+});
+
+test('programme suivi : l’accueil et Séances proposent sa séance, enregistrée quand elle démarre', async ({
+  page,
+}) => {
+  const names = await followBroSplit(page);
+  await open(page, '/');
+  await expect(page.locator('#today-session-title')).toHaveText('Pectoraux');
+  await expect(page.getByText('4 exercices, 12 séries')).toBeVisible();
+
+  await open(page, '/seances');
+  const session = page.getByRole('region', { name: 'Séance du jour' });
+  await expect(session.getByRole('heading', { name: 'Pectoraux' })).toBeVisible();
+  const saved = async () =>
+    ((await stored<{ name: string }[]>(page, TEMPLATES)) ?? []).map((t) => t.name);
+  expect(await saved()).not.toContain('Pectoraux');
+  await session.getByRole('button', { name: /^Commencer la séance/ }).click();
+  await expect(page.getByRole('heading', { name: 'Séance en cours' })).toBeVisible();
+  for (const name of names)
+    await expect(page.getByText(name, { exact: true }).first()).toBeAttached();
+  await expect.poll(saved).toContain('Pectoraux');
+});
+
+test('lire un programme publié ne remplace pas celui qu’on suit', async ({ page }) => {
+  await followBroSplit(page);
+  const home = page.locator('#today-session-title');
+
+  await open(page, '/programs');
+  await page
+    .getByRole('button', { name: /^5\/3\/1/ })
+    .first()
+    .click();
+  const follow = page.getByRole('button', { name: 'Suivre ce programme' });
+  await expect(follow).toBeVisible();
+  await page.getByRole('button', { name: 'Semaine suivante' }).click();
+  await open(page, '/');
+  await expect(home).toHaveText('Pectoraux');
+
+  // Le suivre est un choix : il remplace alors le découpage, et la page s'ouvre sur lui.
+  await open(page, '/programs');
+  await page
+    .getByRole('button', { name: /^5\/3\/1/ })
+    .first()
+    .click();
+  await follow.click();
+  await expect(page.getByText('Programme suivi ✓')).toBeVisible();
+  await expect(follow).toBeHidden();
+  await open(page, '/programs');
+  await expect(page.getByText('Programme suivi', { exact: true })).toBeVisible();
+  await open(page, '/');
+  await expect(home).toBeVisible();
+  await expect(home).not.toHaveText('Pectoraux');
+});
+
 test('modèles créés par une ancienne version : refaits sur demande, l’historique garde son modèle', async ({
   page,
 }) => {
-  await newProfile(page);
-  await openProgram(page);
-  await choose(page, /^Bro Split/);
-  await expect(today(page)).toHaveCount(4);
+  await followBroSplit(page);
 
   // Ce que l'ancien bouton « Créer les modèles » écrivait : quatre squats, quelle que soit la séance.
-  await page.evaluate(async () => {
-    const db = await new Promise<IDBDatabase>((ok, no) => {
-      const req = indexedDB.open('kinetic-guest');
-      req.onsuccess = () => ok(req.result);
-      req.onerror = () => no(req.error);
-    });
-    const squats = ['sq', 'fsq', 'box_sq', 'pause_sq'].map((exerciseId, i) => ({
-      exerciseId,
-      sets: i ? 3 : 4,
-      targetReps: 6 + 2 * i,
-      targetRpe: 8,
-    }));
-    const list = ['Pectoraux', 'Dos', 'Épaules', 'Bras', 'Jambes'].map((name) => ({
-      id: `old-${name}`,
-      name,
-      createdAt: '2026-12-01T10:00:00.000Z',
-      exercises: squats,
-    }));
-    await new Promise<void>((ok, no) => {
-      const tx = db.transaction('kv', 'readwrite');
-      tx.objectStore('kv').put(list, 'kinetic:training:templates');
-      tx.oncomplete = () => ok();
-      tx.onerror = () => no(tx.error);
-    });
-    db.close();
-  });
-  await openProgram(page);
+  const squats = ['sq', 'fsq', 'box_sq', 'pause_sq'].map((exerciseId, i) => ({
+    exerciseId,
+    sets: i ? 3 : 4,
+    targetReps: 6 + 2 * i,
+    targetRpe: 8,
+  }));
+  const old = ['Pectoraux', 'Dos', 'Épaules', 'Bras', 'Jambes'].map((name) => ({
+    id: `old-${name}`,
+    name,
+    createdAt: '2026-12-01T10:00:00.000Z',
+    exercises: squats,
+  }));
+  await stored(page, TEMPLATES, old);
+  await open(page, '/program');
   await expect(
     page.getByRole('button', { name: /^Marquer Squat barre comme fait$/ }),
   ).toBeVisible();
@@ -98,4 +194,6 @@ test('modèles créés par une ancienne version : refaits sur demande, l’histo
   await expect(page.getByRole('button', { name: /Marquer .*squat/i })).toHaveCount(0);
   await expect(today(page)).toHaveCount(4);
   await expect(page.getByRole('button', { name: /^(Refaire|Créer) les modèles$/ })).toBeHidden();
+  const ids = (await stored<{ id: string }[]>(page, TEMPLATES))!.map((t) => t.id);
+  expect(ids).toEqual(old.map((t) => t.id));
 });
