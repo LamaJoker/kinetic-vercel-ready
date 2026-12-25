@@ -27,6 +27,8 @@ import {
 import {
   RAD,
   add,
+  bone as frame,
+  cross,
   dot,
   place,
   size,
@@ -307,6 +309,67 @@ describe('un mouvement par exercice, geste de mobilité et test d’amplitude', 
           if (low < -2) return `${id} ${low.toFixed(1)}`;
         }
         return undefined;
+      }),
+    ).toEqual([]);
+  });
+
+  it('ni la tête ni les pieds n’entrent dans le matériel posé au sol (2 cm)', () => {
+    /**
+     * Profondeur d'un point dans une pièce, au plus près d'une de ses faces. Une plaque ou un
+     * coussin compte aussi ce qui en ressort, jusqu'à 12 cm, du côté opposé au reste du corps.
+     */
+    const depth = ([shape, , , ...v]: Piece): ((p: Vec, rest: Vec) => number) => {
+      const [a, b] = [v.slice(0, 3), v.slice(3, 6)] as unknown as [Vec, Vec];
+      if (shape === 't') {
+        const axis = add(b, a, -1);
+        return (p) => {
+          const from = add(p, a, -1);
+          const at = dot(from, axis) / dot(axis, axis);
+          return Math.min(v[6]! - size(add(from, axis, -at)), Math.min(at, 1 - at) * size(axis));
+        };
+      }
+      const lean = (v[7] ?? 0) * RAD;
+      const [x, y] = frame(a, [0, -Math.cos(lean), -Math.sin(lean)], [0, 0, 1]);
+      const axes = [x, y, cross(x, y)];
+      const thin = b.findIndex((half) => half < 4);
+      return (p, rest) => {
+        const out = thin < 0 ? 1 : Math.sign(dot(add(rest, a, -1), axes[thin]!)) || 1;
+        return Math.min(
+          ...axes.map((n, i) => {
+            const at = dot(add(p, a, -1), n);
+            return i === thin
+              ? Math.min(b[i]! - out * at, b[i]! + 12 + out * at)
+              : b[i]! - Math.abs(at);
+          }),
+        );
+      };
+    };
+    const [NECK, HEAD, FOOT, TOES] = [3, 4, 14, 15];
+    const skin = SKIN.map((points) =>
+      points.filter(({ parts }) => [NECK, HEAD, FOOT, TOES].includes(parts[0]!.bone)),
+    );
+    expect(
+      faults((id, move) => {
+        const solid = (move.g ?? [])
+          .map((i) => pieces[i]!)
+          .filter(([shape, , on]) => 'tbw'.includes(shape) && !on)
+          .map(depth);
+        if (!solid.length) return undefined;
+        let worst = 0;
+        for (const { sides } of moments(move))
+          skin.forEach((points, i) => {
+            const { bones } = sides[i]!;
+            for (const { parts } of points) {
+              const p = parts.reduce<Vec>(
+                (sum, { bone, share, own }) => add(sum, place(bones[bone]!, own), share),
+                [0, 0, 0],
+              );
+              // Le reste du corps : le thorax pour la tête, le genou pour le pied.
+              const rest = bones[parts[0]!.bone < FOOT ? 2 : 13]![3];
+              for (const f of solid) worst = Math.max(worst, f(p, rest));
+            }
+          });
+        return worst > 2 ? `${id} ${worst.toFixed(1)}` : undefined;
       }),
     ).toEqual([]);
   });

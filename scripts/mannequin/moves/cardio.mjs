@@ -264,7 +264,7 @@ function boxJump() {
     { ...onBox(onLegs(stand(), 0.5)), a: [2, 9, 10, 6, ...AHEAD] },
     {
       ...{ p: [3, 118, 2], ...lean(18, 14), a: [10, 14, 34, 4, ...AHEAD] },
-      ...{ l: step, L: [-12, 58, -24, 70, 6, 50, 6] },
+      ...{ l: step, L: [-12, 68, -22, 70, 6, 50, 6] },
     },
     {
       ...{ p: [0, 92, -20], ...lean(22, 14), a: [14, 14, 40, 4, ...AHEAD] },
@@ -272,7 +272,7 @@ function boxJump() {
     },
     {
       ...{ p: [-3, 91.4, START + 2], ...lean(6, 4), a: [6, 10, 18, 5, ...AHEAD] },
-      ...{ l: [12, 60, -22, 80, 6, 56, 6], L: feet(-12, START, 10) },
+      ...{ l: [12, 66, -22, 80, 6, 56, 6], L: feet(-12, START, 10) },
     },
   ].map((k) => ({ L: [-k.l[0], ...k.l.slice(1)], ...k }));
 }
@@ -328,7 +328,7 @@ export const CARDIO = {
     ],
   },
   treadmill: {
-    k: run(JOG, JOG_HIPS, { lift: 17 }),
+    k: run(JOG, JOG_HIPS, { lift: 17.6 }),
     c: 2,
     g: [
       pad(METAL, FLOOR, [0, 7.5, 2], [35, 5.5, 84], 2),

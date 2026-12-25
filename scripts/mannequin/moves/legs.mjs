@@ -28,6 +28,7 @@ import {
   onHeel,
   onLegs,
   pad,
+  plate,
   rails,
   rod,
   seat,
@@ -471,8 +472,9 @@ export const LEGS = {
     g: [
       pad(PAD, FLOOR, [0, 116, 34], [16, 12, 3], 2.4, 16),
       pad(PAD, FLOOR, [9, 62, 15], [8, 9, 3], 2.4),
+      tube(METAL, FLOOR, [0, 62, 40], [9, 62, 17], 1.7),
       tube(METAL, FLOOR, [0, 0, 40], [0, 126, 40], 3.4),
-      pad(METAL, FLOOR, [0, 2, 20], [22, 2, 34], 1),
+      plate(20, 22, 34),
       ...[1, -1].map((s) => tube(METAL, FLOOR, [s * 20, 112, 31], [s * 20, 112, 44], 1.7)),
       tube(METAL, FLOOR, [-20, 112, 42], [20, 112, 42], 1.7),
       tube(PAD, LFOOT, [-7, 6, -7.6], [7, 6, -7.6], 4.2),
@@ -531,7 +533,7 @@ export const LEGS = {
     g: [
       pad(PAD, PELVIS, [0, 30, -17.4], [17, 34, 3.2], 2.6),
       pad(PAD, PELVIS, [0, -13.5, 2], [17, 3.4, 15], 2.4, 20),
-      pad(METAL, FLOOR, [0, 51, 90], [30, 24, 1.8], 1.4, 8),
+      pad(METAL, FLOOR, [0, 51, 92.2], [30, 24, 1.8], 1.4, 8),
       tube(METAL, FLOOR, [0, 3, 96], [0, 50, 92], 3),
       ...[1, -1].map((s) => tube(METAL, FLOOR, [s * 14, 14, -40], [s * 14, 14, 92], 2.2)),
       ...[-36, 92].flatMap((z) => [
@@ -615,7 +617,7 @@ export const LEGS = {
     g: [
       pad(PAD, FLOOR, [0, 112, 36], [16, 16, 3], 2.4, 38),
       tube(METAL, FLOOR, [0, 0, 54], [0, 106, 44], 3.2),
-      pad(METAL, FLOOR, [0, 2, 26], [22, 2, 38], 1),
+      plate(26, 22, 38),
       ...[1, -1].map((s) => tube(METAL, FLOOR, [s * 19, 98, 52], [s * 19, 116, 52], 1.7)),
       tube(METAL, FLOOR, [-19, 100, 52], [19, 100, 52], 1.7),
       pad(METAL, LFOOT, [0, -10.2, 4], [9, 1.6, 13], 1.2),

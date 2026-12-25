@@ -274,9 +274,9 @@ const doorway = (step, twist) => {
 const frame = [pad(PLATE, FLOOR, [52, 100, 0], [4, 100, 6.5], 1)];
 /** À genoux devant le banc, coudes posés dessus : le bassin recule de `back` degrés. */
 const ELBOW = [15, 46.6, 47];
-const prayer = (back, deg) => {
+const prayer = (back, deg, nod) => {
   const pose = (hips) => ({
-    ...{ p: onKnees(back), r: [0, hips, 0], c: [deg, 0, 0], h: [deg + 8, 0], l: kneel(10) },
+    ...{ p: onKnees(back), r: [0, hips, 0], c: [deg, 0, 0], h: [deg + nod, 0], l: kneel(10) },
     a: [0, 0, 0, 0, 0, 0],
   });
   const gap = (k) => add(ELBOW, shoulder(k), -1);
@@ -367,7 +367,8 @@ function negative() {
     step(at(34, 9, -9), [9, 42, -30, 70, 6, 20, 4], [-9, 42, -30, 70, 6, 20, 4]),
     step(at(52, 5, -5), [9, 26, -34, 70, 6, 16, 4], [-9, 26, -34, 70, 6, 16, 4]),
     step(at(65.6, 0, -2), [9, 17, -34, 70, 6, 14, 4], [-9, 17, -34, 70, 6, 14, 4]),
-    step(at(64, 3, -4), standing, [-9, 17, -30, 70, 6, 16, 4]),
+    step(at(65, 1, -3), [9, 64, -14, 70, 6, 30, 4], [-9, 17, -32, 70, 6, 15, 4]),
+    step(at(61, 4, -5), standing, [-9, 64, -14, 70, 6, 30, 4]),
   ];
 }
 /** Demi-flexion, pas chassés vers sa gauche : `wide` cm par pas, vus en le suivant. */
@@ -712,8 +713,8 @@ export const MOBILITY = {
   },
   'st-pectoral-porte': { o: 1, k: [doorway(-8, 0), doorway(4, -40)], g: frame, v: -28, ...HELD },
   'st-dorsal-priere': {
-    k: [prayer(0, 62), prayer(-16, 92)],
-    g: bench(60, 17, 42, 40),
+    k: [prayer(0, 62, 8), prayer(-26, 76, 26), prayer(-52, 88, 40)],
+    g: bench(63, 17, 42, 40),
     v: 100,
     u: 16,
     ...HELD,

@@ -59,7 +59,7 @@ const inclined = (deg = -56) =>
   sit({ ...lean(deg, deg + 6), l: feet(24, 40, 16) }, { top: 42, back: -deg });
 const incline = (deg = -56) => seat(-deg, { top: 42, long: 40, from: -4 });
 const headDown = {
-  p: [0, 65, 14],
+  p: [0, 67.4, 13.2],
   ...lean(-108, -104),
   l: [13, 40, 62, 150, 8, 60, 6],
 };

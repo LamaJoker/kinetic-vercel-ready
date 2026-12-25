@@ -130,6 +130,8 @@ export const wall = (z, { x = 0, top = 176, wide = 44 } = {}) => [
   ...(x ? [2.4, top / 2, wide] : [wide, top / 2, 2.4]),
   1.4,
 ];
+/** Plaque d'acier sous une machine : assez mince pour que les pieds s'y posent sans s'y enfoncer. */
+export const plate = (z, wide, long) => pad(METAL, FLOOR, [0, 0.4, z], [wide, 0.4, long], 0.4);
 /** Caisse posée au sol. */
 export const crate = (z, half, top, wide = 30, x = 0) => [
   pad(PAD, FLOOR, [x, top / 2, z], [wide, top / 2, half], 2),

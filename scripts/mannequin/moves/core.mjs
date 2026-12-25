@@ -64,15 +64,16 @@ const hanging = (hips, deg, arms, legs) =>
   );
 const STILL = { s: [16, 16] };
 
-/** Drapeau : le corps droit pivote sur le haut du dos. */
-const flag = (deg) => {
+/** Drapeau : le corps pivote sur le haut du dos, qui s'arrondit ; la tête reste sur le banc. */
+const flag = (deg, head) => {
+  const up = deg - 90;
   const key = {
     ...stand(),
-    ...lean(-deg, -96),
+    ...lean(-90 - up * 0.72, head, -90 - up * 0.95),
     l: [deg, 2, deg, 1, deg + 30, 2],
   };
   return {
-    ...chestAt(key, [0, 25, -13], [0, 45, -38]),
+    ...chestAt(key, [0, 25, -12], [0, 45.6 + up * 0.03, -38]),
     a: [12, 40, -80, 180, 30, ...THUMBS_UP],
   };
 };
@@ -258,7 +259,7 @@ export const CORE = {
   crunch_dec: {
     k: [-108, -66].map((c) =>
       temples({
-        p: [0, 65, 14],
+        p: [0, 67.4, 13.2],
         r: [0, -106, 0],
         c: [c, 0, 0],
         h: [c + 20, 0],
@@ -270,7 +271,7 @@ export const CORE = {
     u: 14,
     s: [10, 13],
   },
-  dragon_flag: { k: [flag(158), flag(106)], g: flat(), v: 74, s: [15, 13] },
+  dragon_flag: { k: [flag(152, -70), flag(106, -92)], g: flat(), v: 74, s: [15, 13] },
   ghd: {
     k: [
       [-118, -110],
@@ -315,9 +316,9 @@ export const CORE = {
       };
     }),
     g: [
-      ...tower(206, 66),
-      rod(METAL, FLOOR, [0, 206, 64], LEFT, [0, 0, 0]),
-      rod(METAL, FLOOR, [0, 206, 64], RIGHT, [0, 0, 0]),
+      ...tower(206, 86),
+      rod(METAL, FLOOR, [0, 206, 84], LEFT, [0, 0, 0]),
+      rod(METAL, FLOOR, [0, 206, 84], RIGHT, [0, 0, 0]),
       tube(PAD, LEFT, [0, 0, -5], [0, 0, 8], 1.8),
       tube(PAD, RIGHT, [0, 0, -5], [0, 0, 8], 1.8),
     ],
