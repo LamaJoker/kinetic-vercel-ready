@@ -442,11 +442,14 @@ export function bilan() {
     get regularityStyle(): string {
       return `--p: ${this.recap?.regularityPct ?? 0}`;
     },
+    /** Séances seulement dans une semaine à cheval, qui va au mois de son jeudi (recap.domain). */
+    get straddling(): boolean {
+      return !!this.recap?.sessions && !this.recap.activeWeeks;
+    },
     get regularityDetail(): string {
       const r = this.recap;
       if (!r) return '';
-      // Séances seulement dans une semaine à cheval, qui va au mois de son jeudi (recap.domain).
-      if (!r.activeWeeks && r.sessions) return 'Semaine à cheval, comptée avec le mois voisin.';
+      if (this.straddling) return 'Semaine à cheval, comptée avec le mois voisin.';
       return `${r.activeWeeks} ${plural(r.activeWeeks, 'semaine active', 'semaines actives')} sur ${r.totalWeeks}.`;
     },
     get weeklyGoalsText(): string {

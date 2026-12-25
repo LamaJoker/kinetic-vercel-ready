@@ -96,11 +96,12 @@ describe.each(ZONES)('passage à 2027 (%s)', (tz) => {
     const sessions = [{ startedAt: at('2026-11-30', 18).toISOString(), entries: [] }];
     const show = (key: string) => {
       page.recap = buildRecap({ sessions }, { kind: 'month', key }, at('2027-01-04', 9));
-      return page.regularityDetail;
+      // « 0 % » n'aurait pas de sens juste après une séance : l'anneau laisse la place au texte.
+      return page.straddling ? page.regularityDetail : `anneau, ${page.regularityDetail}`;
     };
     expect(show('2026-11')).toBe('Semaine à cheval, comptée avec le mois voisin.');
-    expect(show('2026-12')).toBe('1 semaine active sur 5.');
-    expect(show('2026-10')).toBe('0 semaine active sur 5.');
+    expect(show('2026-12')).toBe('anneau, 1 semaine active sur 5.');
+    expect(show('2026-10')).toBe('anneau, 0 semaine active sur 5.');
   });
 
   it('Bilan : l’objectif de la semaine est celui réglé sur l’accueil', async () => {
