@@ -22,6 +22,16 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '10.9.0',
+    date: '2026-12-25',
+    items: [
+      "Mobilité en 3D : les 53 mouvements et les 8 tests d'amplitude sont montrés par le même mannequin que les exercices.",
+      'En routine guidée, il montre le côté en cours, gauche puis droite. Fais glisser le doigt pour le voir de profil.',
+      "Petits téléphones et grand texte : les boutons de la routine et du minuteur restent à l'écran, c'est le reste qui défile.",
+      'Les petits textes gris se lisent mieux, en sombre comme en clair.',
+    ],
+  },
+  {
     version: '10.8.0',
     date: '2026-12-24',
     items: [
@@ -55,16 +65,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     items: [
       "Sur le site, toute l'app s'ouvre sans réseau dès ta première visite, et une mise à jour coupée en route ne casse plus rien.",
       'Progression : la régularité compte à partir de ta première séance.',
-    ],
-  },
-  {
-    version: '10.7.0',
-    date: '2026-12-23',
-    items: [
-      "Nutrition : écris ton repas en une phrase, « 2 œufs, 150 g de riz, une banane ». Kinetic propose les aliments et les poids, tu corriges, puis tu ajoutes tout d'un coup.",
-      "Les 244 exercices ont leur fiche : placement, geste, erreurs à éviter. Tu peux la lire avant de choisir l'exercice.",
-      "Remplacer un exercice propose d'abord le même geste, et garde tes séries déjà faites. La séance générée est mieux équilibrée.",
-      "Beaucoup de corrections : records de la semaine, jours d'affilée, poids tapés avec un point, restauration d'une sauvegarde. L'app est plus fluide avec un long historique.",
     ],
   },
 ];

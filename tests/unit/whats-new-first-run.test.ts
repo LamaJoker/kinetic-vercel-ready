@@ -4,8 +4,11 @@
  * son ouverture : les nouveautés ne doivent pas la relire à ce moment-là.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { STORAGE_KEYS } from '@kinetic/core';
+import { RELEASE_NOTES, STORAGE_KEYS } from '@kinetic/core';
 import { showWhatsNewIfNeeded } from '../../apps/web/src/lib/whats-new.js';
+
+// La liste n'en garde que quelques-unes : les deux plus récentes y sont toujours.
+const [NOW = '', BEFORE = ''] = RELEASE_NOTES.map((n) => n.version);
 
 const kept = new Map<string, string>();
 beforeEach(() => {
@@ -26,15 +29,15 @@ afterEach(() => vi.unstubAllGlobals());
 describe('nouveautés et première installation', () => {
   it('visite en attente : rien, version notée, même si la visite s’est déjà marquée faite', async () => {
     kept.set(STORAGE_KEYS.FIRST_RUN_TOUR, 'done');
-    expect(await showWhatsNewIfNeeded(true, '10.7.0', 0)).toBe(false);
-    expect(kept.get(STORAGE_KEYS.WHATS_NEW_SEEN)).toBe('10.7.0');
+    expect(await showWhatsNewIfNeeded(true, NOW, 0)).toBe(false);
+    expect(kept.get(STORAGE_KEYS.WHATS_NEW_SEEN)).toBe(NOW);
     expect(document.querySelector).not.toHaveBeenCalled();
   });
 
   it('mise à jour (visite faite depuis longtemps) : les nouveautés sont proposées', async () => {
     kept.set(STORAGE_KEYS.FIRST_RUN_TOUR, 'done');
-    kept.set(STORAGE_KEYS.WHATS_NEW_SEEN, '10.6.0');
-    await showWhatsNewIfNeeded(false, '10.7.0', 0);
+    kept.set(STORAGE_KEYS.WHATS_NEW_SEEN, BEFORE);
+    await showWhatsNewIfNeeded(false, NOW, 0);
     expect(document.querySelector).toHaveBeenCalled();
   });
 });

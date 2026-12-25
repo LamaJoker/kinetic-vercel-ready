@@ -6,7 +6,7 @@
 [![CodeQL](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/codeql.yml/badge.svg)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/codeql.yml)
 [![Tests](https://img.shields.io/badge/tests-4462%20passing-brightgreen)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml)
 [![Coverage](https://img.shields.io/badge/coverage-90%25%20lines-brightgreen)](#-tests)
-[![Version](https://img.shields.io/badge/version-10.8.0-ff7a59)](https://github.com/LamaJoker/kinetic-vercel-ready/releases/latest)
+[![Version](https://img.shields.io/badge/version-10.9.0-ff7a59)](https://github.com/LamaJoker/kinetic-vercel-ready/releases/latest)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.5-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![License](https://img.shields.io/badge/license-MIT-blue)](#-licence)
 
@@ -292,10 +292,10 @@ Fonctionnalités offline :
 
 ## 🗺️ Roadmap
 
-Version actuelle : **10.8.0**. Détail dans [`ROADMAP.md`](ROADMAP.md).
+Version actuelle : **10.9.0**. Détail dans [`ROADMAP.md`](ROADMAP.md).
 
 - ✅ Entraînement : montée en charge expliquée (v9.29), historique par séance d'origine (v9.30), muscles principal et secondaires (v9.31), retours bêta (v9.35.1–9.35.2)
-- ✅ Récupération : mobilité guidée avec schémas animés (v9.28, v9.32)
+- ✅ Récupération : mobilité guidée, gestes montrés en 3D (v9.28, v10.9)
 - ✅ Santé : Health Connect, Apple Santé via Raccourcis (v9.34), Garmin (v9.35)
 - ✅ Coach transversal : mesures, déclarations et interprétations, sans diagnostic (v9.36)
 - ✅ Nutrition dans la barre du bas et fil des amis enrichi (v9.37)
