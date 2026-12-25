@@ -4,8 +4,8 @@
 
 [![CI](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml/badge.svg)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/codeql.yml/badge.svg)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/codeql.yml)
-[![Tests](https://img.shields.io/badge/tests-4462%20passing-brightgreen)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml)
-[![Coverage](https://img.shields.io/badge/coverage-90%25%20lines-brightgreen)](#-tests)
+[![Tests](https://img.shields.io/badge/tests-5898%20passing-brightgreen)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml)
+[![Coverage](https://img.shields.io/badge/coverage-91%25%20lines-brightgreen)](#-tests)
 [![Version](https://img.shields.io/badge/version-10.11.0-ff7a59)](https://github.com/LamaJoker/kinetic-vercel-ready/releases/latest)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.5-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![License](https://img.shields.io/badge/license-MIT-blue)](#-licence)
@@ -193,17 +193,18 @@ pnpm e2e:headed
 
 ### Couverture réelle (CI bloquant)
 
-`4462 tests` répartis sur `313 fichiers` (décembre 2026, v9.37) — couverture mesurée sur `packages/*/src` et `apps/web/src` (hors pages et adapters couverts en E2E) :
+`5898 tests` répartis sur `424 fichiers` (décembre 2026, v10.11) — couverture mesurée sur `packages/*/src` et `apps/web/src` (hors pages et adapters couverts en E2E) :
 
 | Métrique   | Seuil CI | Réel   |
 | ---------- | -------- | ------ |
-| Lines      | 83%      | 90.02% |
-| Statements | 83%      | 90.02% |
-| Functions  | 88%      | 92.76% |
-| Branches   | 87%      | 91.70% |
+| Lines      | 83%      | 91.81% |
+| Statements | 83%      | 91.81% |
+| Functions  | 88%      | 93.65% |
+| Branches   | 87%      | 92.51% |
 
-Seuils plus stricts sur le domaine pur (`packages/core/src`) : 97 % des lignes et des fonctions. Plus
-de 400 scénarios Playwright, et à chaque version des tests sur émulateur Android et simulateur iPhone.
+Seuils plus stricts sur le domaine pur (`packages/core/src`) : 97 % des lignes et des fonctions. 386
+scénarios Playwright, joués sur trois navigateurs, et à chaque version des tests sur émulateur Android
+et simulateur iPhone.
 
 > **Périmètre** : les pages Alpine (`apps/web/src/pages`), les adapters d'infrastructure (IndexedDB, Supabase) et le bootstrap (`main.ts`, `router.ts`) sont exclus de la couverture unitaire car testés via Playwright E2E.
 
