@@ -59,12 +59,13 @@ const GROUND = { v: 68, u: 14 };
 const ON_WALL = [176, 4];
 
 /** Direction donnée dans le repère d'un os de la pose, en angles pour un membre. */
-const from = (key, bone, v, side = 1) => {
+export const from = (key, bone, v, side = 1) => {
   const [x, y, z] = joints(key)[side > 0 ? 0 : 1].bones[bone];
   return aim(add(add(scale(x, v[0]), y, v[1]), z, v[2]), side);
 };
 /** Point d'un os (3 = tête… numéros de BONES, pose.ts). */
-const at = (key, bone, v, side = 1) => round(place(joints(key)[side > 0 ? 0 : 1].bones[bone], v));
+export const at = (key, bone, v, side = 1) =>
+  round(place(joints(key)[side > 0 ? 0 : 1].bones[bone], v));
 const shoulder = (key, side = 1) => joints(key)[side > 0 ? 0 : 1].bones[7][3];
 /** Bras tendu depuis l'épaule vers `dir` : la main au bout, à `slack` cm près. */
 const stretch = (key, dir, side = 1, long = 54.4) =>
@@ -187,7 +188,7 @@ const circles = (rings) =>
 
 // ─── Chevilles, hanches, haut du dos ────────────────────────────────────────
 /** Pied gauche à plat en `z`, jambe arrière sur la pointe : le genou avant dépasse les orteils. */
-const knees = (y, z, deg, a) => ({
+export const knees = (y, z, deg, a) => ({
   ...{ p: [0, y, z], ...lean(deg, deg * 0.3) },
   ...{ l: [9, 8.5, 0, 90, 5, 90, 3], L: tiptoe(-9, -44, 34, { out: 2, pole: [50, 4] }), a },
 });

@@ -1,29 +1,36 @@
-# Mannequin 3D des exercices
+# Mannequin 3D des exercices et de la mobilité
 
-Chaque exercice du catalogue est montré par un mannequin animé : le geste, le matériel, les
-muscles travaillés en couleur. Tout est fait pour Kinetic (corps, mouvements, dessin) : aucun
-modèle ni animation venus d'ailleurs, aucune bibliothèque, aucun appel réseau.
+Chaque exercice du catalogue, chaque geste de mobilité et chaque test d'amplitude est montré par un
+mannequin animé : le geste, le matériel, les muscles travaillés ou étirés en couleur. Tout est fait
+pour Kinetic (corps, mouvements, dessin) : aucun modèle ni animation venus d'ailleurs, aucune
+bibliothèque, aucun appel réseau.
 
 ## Où est quoi
 
-| Quoi                                                    | Fichier                                                                |
-| ------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Corps sculpté, muscle par muscle → `body.bin`           | `scripts/mannequin/sculpt.mjs`, `body.mjs`                             |
-| Mouvements écrits à la main → `moves.json`              | `scripts/mannequin/moves/*.mjs` (vocabulaire : `kit.mjs`)              |
-| Muscles du catalogue → muscles du corps                 | `scripts/mannequin/muscles.mjs`                                        |
-| Pose → articulations, coudes et genoux calculés         | `apps/web/src/lib/mannequin/pose.ts`                                   |
-| Poses clés → pose à chaque instant                      | `apps/web/src/lib/mannequin/move.ts`                                   |
-| Matériel (barres, bancs, câbles)                        | `apps/web/src/lib/mannequin/gear.ts`                                   |
-| Dessin WebGL, une seule carte 3D pour toutes les fiches | `apps/web/src/lib/mannequin/stage.ts`                                  |
-| Lecture, pause, rotation                                | `apps/web/src/lib/mannequin/player.ts`, `components/exercise-guide.ts` |
+| Quoi                                                    | Fichier                                                                 |
+| ------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Corps sculpté, muscle par muscle → `body.bin`           | `scripts/mannequin/sculpt.mjs`, `body.mjs`                              |
+| Mouvements écrits à la main → `moves.json`              | `scripts/mannequin/moves/*.mjs` (vocabulaire : `kit.mjs`)               |
+| Muscles du catalogue → muscles du corps                 | `scripts/mannequin/muscles.mjs`                                         |
+| Pose → articulations, coudes et genoux calculés         | `apps/web/src/lib/mannequin/pose.ts`                                    |
+| Poses clés → pose à chaque instant                      | `apps/web/src/lib/mannequin/move.ts`                                    |
+| Matériel (barres, bancs, câbles)                        | `apps/web/src/lib/mannequin/gear.ts`                                    |
+| Dessin WebGL, une seule carte 3D pour toutes les fiches | `apps/web/src/lib/mannequin/stage.ts`                                   |
+| Lecture, pause, rotation, côté droit, maintien          | `apps/web/src/lib/mannequin/player.ts`                                  |
+| Cadre des fiches, schéma de secours                     | `apps/web/src/components/figure-box.ts`, `pages/shared/figure-box.html` |
 
 `body.bin` et `moves.json` sont chargés à la première fiche ouverte, puis copiés avec l'app pour
-le mode hors ligne. Appareil sans WebGL : la fiche montre le schéma plat de l'exercice.
+le mode hors ligne. Appareil sans WebGL : la fiche montre le schéma plat, s'il existe.
+
+Dans la routine guidée (Récup › Mobilité), le mannequin est dans l'anneau du décompte. Il attend
+« Commencer », s'arrête avec la pause, montre l'autre côté du corps au côté droit, et garde un
+étirement chronométré au lieu d'y revenir en boucle.
 
 ## Ajouter ou corriger un mouvement
 
-1. Écrire l'exercice dans le fichier de sa famille (`legs.mjs`, `push.mjs`…), sous son
-   identifiant du catalogue : deux ou trois poses clés suffisent, l'app calcule le reste.
+1. Écrire l'exercice dans le fichier de sa famille (`legs.mjs`, `push.mjs`… ; `mobility.mjs` pour
+   un geste de mobilité, `rom.mjs` pour un test d'amplitude), sous son identifiant : deux ou trois
+   poses clés suffisent, l'app calcule le reste. Même geste qu'un autre : `{ like: 'bike' }`.
 2. Le regarder, sous plusieurs angles au besoin :
 
    ```sh
@@ -38,9 +45,9 @@ le mode hors ligne. Appareil sans WebGL : la fiche montre le schéma plat de l'e
    npx vitest run tests/unit/mannequin.test.ts
    ```
 
-Un exercice du catalogue sans mouvement fait échouer les tests. Ils vérifient aussi, à tout
-instant : longueur des os, mains et pieds sur leur appui, rien sous le sol, boucles sans saut,
-muscle principal tourné vers la vue de départ.
+Un exercice, un geste de mobilité ou un test sans mouvement fait échouer les tests. Ils vérifient
+aussi, à tout instant : longueur des os, mains et pieds sur leur appui, rien sous le sol, boucles
+sans saut, muscle principal tourné vers la vue de départ.
 
 ## Repères
 
@@ -52,7 +59,9 @@ muscle principal tourné vers la vue de départ.
 - Écrire le côté gauche ; le droit en est le reflet s'il n'est pas donné.
 - `o` : un seul côté travaille, donc un seul est coloré (1 le gauche, 2 le droit). Un exercice à un
   bras ou une jambe l'indique toujours, un test le vérifie.
-- `v` : angle de vue (0 de face, 90 de profil, 180 de dos) ; `s` : durée de l'aller et du retour,
-  en dixièmes de seconde.
+- `v` : angle de vue (0 de face, 90 de profil, 180 de dos) ; `s` : durée de l'aller, du retour,
+  puis du maintien à l'arrivée s'il y en a un, en dixièmes de seconde.
+- Un mur (`wall`) disparaît quand on le regarde de derrière : toujours la dernière pièce.
 
-Le geste doit suivre les consignes de la fiche (`apps/web/public/exercise-cues.fr.json`).
+Le geste doit suivre les consignes de la fiche : `apps/web/public/exercise-cues.fr.json` pour un
+exercice, `packages/core/src/domain/mobility-library.domain.ts` pour la mobilité et les tests.

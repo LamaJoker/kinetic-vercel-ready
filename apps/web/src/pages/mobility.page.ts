@@ -1097,6 +1097,11 @@ export function mobilityPage() {
       this.cancelMeasure();
     },
 
+    /** Position à prendre et mouvement mesuré, en 3D (aucun schéma). */
+    testFigure(): Shown | null {
+      return this.test;
+    },
+
     testJoint(): string {
       return this.test ? MOBILITY_JOINT_LABELS[this.test.joint] : '';
     },

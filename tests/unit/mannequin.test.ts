@@ -1,10 +1,11 @@
 /**
- * Mannequin 3D : fichiers à jour, un mouvement juste par exercice et par geste de mobilité.
+ * Mannequin 3D : fichiers à jour, un mouvement juste par exercice, geste de mobilité et test
+ * d'amplitude.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { MOBILITY_DRILLS } from '@kinetic/core';
+import { MOBILITY_DRILLS, ROM_TESTS } from '@kinetic/core';
 import { SKELETON, movesFile } from '../../scripts/generate-mannequin.mjs';
 import { readBody } from '../../apps/web/src/lib/mannequin/body';
 import {
@@ -124,9 +125,9 @@ describe('fichiers générés', () => {
   });
 });
 
-describe('un mouvement par exercice et par geste de mobilité', () => {
+describe('un mouvement par exercice, geste de mobilité et test d’amplitude', () => {
   it('tous, et aucun de trop', () => {
-    const drills = MOBILITY_DRILLS.map((d) => d.id);
+    const drills = [...MOBILITY_DRILLS, ...ROM_TESTS].map((d) => d.id);
     expect(Object.keys(moves).sort()).toEqual([...catalogue, ...drills].sort());
   });
 
@@ -162,6 +163,7 @@ describe('un mouvement par exercice et par geste de mobilité', () => {
       side.map((d) => d.id),
     );
     expect(side.every((d) => moves[d.id]!.o === 1)).toBe(true);
+    expect(ROM_TESTS.map((t) => moves[t.id]!.o === 1)).toEqual(ROM_TESTS.map((t) => t.perSide));
   });
 
   it('étirement tenu : l’arrivée dure plus longtemps que le reste du mouvement', () => {
@@ -174,6 +176,8 @@ describe('un mouvement par exercice et par geste de mobilité', () => {
     expect(
       MOBILITY_DRILLS.filter((d) => d.category === 'statique' && still(d.id) < 80).map((d) => d.id),
     ).toEqual([]);
+    // Un test d'amplitude aussi : le temps de voir ce qui se mesure.
+    expect(ROM_TESTS.filter((t) => still(t.id) < 80).map((t) => t.id)).toEqual([]);
     expect(still('sq')).toBeLessThan(60);
   });
 

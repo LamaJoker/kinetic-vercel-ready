@@ -1,7 +1,8 @@
 /**
  * tests/e2e/mobility-figure.spec.ts — Récup › Mobilité, le geste montré.
  *
- *   1. fiche d'un geste : nom usuel, mannequin 3D qui bouge et se met en pause ;
+ *   1. fiche d'un geste : nom usuel, mannequin 3D qui bouge et se met en pause ; test
+ *      d'amplitude : la position à prendre ;
  *   2. routine guidée : il attend « Commencer », s'arrête avec la pause ; au côté droit, l'autre
  *      côté du corps ;
  *   3. 390×844 : la scène tient sans défiler, étape après étape ;
@@ -66,6 +67,8 @@ test('fiche d’un geste : le mannequin le fait, et se met en pause', async ({ p
   await still(canvas);
   await expect(fiche.getByText('Muscles en couleur · glisse pour tourner')).toBeVisible();
 
+  await show(page, 'mobilite?test=thomas-modifie');
+  await expectFigure(page.getByRole('img', { name: 'Mouvement : Test de Thomas modifié' }));
   // « Tous les mouvements » : le nom usuel sous le nom.
   await show(page, 'mobilite?tous=1');
   await expect(page.getByRole('link', { name: /Ouverture en livre\s*Open book/ })).toBeVisible();
@@ -157,8 +160,14 @@ test.describe('appareil sans 3D', () => {
     expect(errors).toEqual([]);
   });
 
-  test('geste sans schéma : les chiffres au milieu de l’anneau', async ({ page }) => {
-    const errors = await openDemo(page, 'mobilite?routine=echauffer-squat&lecture=1');
+  test('geste sans schéma : aucun cadre vide, les chiffres au milieu de l’anneau', async ({
+    page,
+  }) => {
+    const errors = await openDemo(page, 'mobilite?test=thomas-modifie');
+    await expect(page.getByRole('heading', { name: 'Protocole' })).toBeVisible();
+    await expect(page.locator('.k-ill-frame').filter({ visible: true })).toHaveCount(0);
+
+    await show(page, 'mobilite?routine=echauffer-squat&lecture=1');
     await page.getByRole('button', { name: 'Commencer' }).click();
     const s = stage(page);
     await expect(s).toContainText('Vélo ou rameur léger');

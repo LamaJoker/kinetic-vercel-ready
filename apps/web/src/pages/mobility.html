@@ -413,6 +413,9 @@
       :class="testDue() ? 'font-semibold text-white' : 'text-gray-400'"
       x-text="retestLabel()"
     ></p>
+    <div class="mb-4" x-data="figureBox" x-effect="present(testFigure())">
+      <!-- @include shared/figure-box.html -->
+    </div>
 
     <h2 class="k-section mb-2">Protocole</h2>
     <ol class="k-list mb-4">

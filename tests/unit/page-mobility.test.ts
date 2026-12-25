@@ -1252,11 +1252,21 @@ describe('page Mobilité : noms usuels et mouvement montré', () => {
     expect(await held(pnf, 'pnf-ischios')).toEqual([false, false]);
   });
 
+  it('test d’amplitude : la position à prendre, en 3D seulement', async () => {
+    const p = await page('?test=thomas-modifie');
+    expect(p.testFigure()).toMatchObject({ id: 'thomas-modifie', name: 'Test de Thomas modifié' });
+    expect(p.testFigure()?.drawing).toBeUndefined();
+    expect((await page('?tous=1')).testFigure()).toBeNull();
+  });
+
   it('gabarit : même figure que la fiche d’un exercice, et dans l’anneau du lecteur', () => {
     const html = read('pages/mobility.html');
-    expect(html).toMatch(
-      /x-data="figureBox" x-effect="present\(drillFigure\(\)\)">\s*<!-- @include shared\/figure-box\.html -->/,
-    );
+    for (const shown of ['drillFigure', 'testFigure'])
+      expect(html).toMatch(
+        new RegExp(
+          `x-data="figureBox" x-effect="present\\(${shown}\\(\\)\\)">\\s*<!-- @include shared/figure-box\\.html -->`,
+        ),
+      );
     expect(read('pages/shared/exercise-guide.html')).toContain('<!-- @include figure-box.html -->');
     const ring = html.slice(html.indexOf('present(stepFigure())'));
     const box = /<div[^>]*:class="stepSvgClass\(\)"[^>]*>/.exec(ring)![0];

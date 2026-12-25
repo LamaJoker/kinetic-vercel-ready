@@ -45,8 +45,8 @@ export function pack(moves, exercises) {
     if (like && !out[like]) throw new Error(`${id} : « ${like} » inconnu ou placé après`);
     const own = like
       ? { like, ...(`${w}` === `${out[like].w}` ? {} : { w }) }
-      : { k: keys(k, id), ...(g?.length ? { g: g.map(piece) } : {}), w };
-    out[id] = { ...own, ...rest };
+      : { k: keys(k, id), w };
+    out[id] = { ...own, ...(g?.length ? { g: g.map(piece) } : {}), ...rest };
   }
   return { pieces, moves: out };
 }
