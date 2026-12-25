@@ -24,6 +24,9 @@
   aspect-ratio: 125 / 122;
   -webkit-tap-highlight-color: transparent;
 }
+.k-mm-in {
+  animation: k-fade-in 200ms ease both;
+}
 .k-mm-box {
   max-width: 22rem;
   margin: 0 auto;

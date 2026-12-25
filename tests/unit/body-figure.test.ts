@@ -108,11 +108,12 @@ describe('corps coloré', () => {
     near(false);
     expect(frame).toBeNull();
     expect(box.children).toHaveLength(1);
-    expect(box.children[0]!.className).toBe('k-mm-3d');
+    // Pas encore dessinée, déjà décrite aux lecteurs d'écran.
+    expect(box.children[0]).toMatchObject({ className: 'k-mm-3d', label: 'a' });
     near(true);
     await display();
     expect(labels()).toEqual(['a']);
-    expect(box.children[0]).toMatchObject({ className: 'k-mm-3d k-fade', label: 'a' });
+    expect(box.children[0]).toMatchObject({ className: 'k-mm-3d k-mm-in', label: 'a' });
     // Encore dessiné une fois passé : il est déjà prêt.
     near(false);
     show(view('b'));

@@ -14,10 +14,10 @@ import { notifyWriteFailed } from '../lib/write-errors';
 
 const LIFT_LABELS: Record<LiftKey, string> = {
   squat: 'Squat',
-  bench: 'Bench Press',
-  deadlift: 'Deadlift',
-  overhead_press: 'Overhead Press',
-  row: 'Barbell Row',
+  bench: 'Développé couché',
+  deadlift: 'Soulevé de terre',
+  overhead_press: 'Développé militaire',
+  row: 'Rowing barre',
 };
 
 export function programsPage() {

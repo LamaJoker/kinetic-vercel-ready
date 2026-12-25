@@ -6,6 +6,21 @@ import {
 } from '../../packages/core/src/domain/programs-catalog.domain.js';
 import { percentOf1RM } from '../../packages/core/src/domain/rpe-chart.domain.js';
 
+describe('page Programmes', () => {
+  it('mouvements nommés en français, comme dans le catalogue d’exercices', async () => {
+    const { programsPage } = await import('../../apps/web/src/pages/programs.page.js');
+    const { EXERCISE_NAMES_FR } =
+      await import('../../apps/web/src/lib/training/exercise-names-fr.js');
+    const page = programsPage();
+    page.selectedProgram = findProgram('starting-strength') ?? null;
+    const names = page.requiredLifts.map((lift) => page.liftLabel(lift));
+    expect(names).toEqual([
+      'Squat',
+      ...['bp', 'dl', 'ohp', 'row'].map((id) => EXERCISE_NAMES_FR[id]![1]),
+    ]);
+  });
+});
+
 describe('PROGRAMS_CATALOG', () => {
   it('contient les 5 programmes attendus', () => {
     const ids = PROGRAMS_CATALOG.map((p) => p.id);

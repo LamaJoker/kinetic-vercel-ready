@@ -47,8 +47,10 @@ class BodyFigure {
     document.addEventListener('visibilitychange', paint, { signal });
   }
 
+  /** Décrite tout de suite, avant même d'être dessinée. */
   show(view: BodyView): void {
     this.view = view;
+    this.canvas?.setAttribute('aria-label', view.label);
     this.paint();
   }
 
@@ -60,10 +62,9 @@ class BodyFigure {
   }
 
   private async draw(canvas: HTMLCanvasElement): Promise<void> {
-    canvas.setAttribute('aria-label', this.view.label);
     try {
       await (await engine()).drawMap(canvas, this.view);
-      canvas.classList.add('k-fade');
+      canvas.classList.add('k-mm-in');
     } catch {
       this.canvas = null;
       this.flat();

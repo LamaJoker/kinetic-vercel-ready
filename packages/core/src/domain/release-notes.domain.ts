@@ -52,31 +52,13 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       'Mode salle : une charge comme 102,5 kg ne cache plus le bouton +. En grand texte, plus rien ne dépasse pendant une séance.',
     ],
   },
-  {
-    version: '10.7.3',
-    date: '2026-12-24',
-    items: [
-      "Android : l'app pèse 4 Mo au lieu de 12, avec les mêmes fonctions.",
-      "Moins de données à télécharger : dessins d'exercices et lettres rares allégés.",
-      "Site sur Safari : si le réseau coupe pendant une mise à jour, la visite suivante recopie l'app entière pour le mode hors ligne.",
-    ],
-  },
-  {
-    version: '10.7.2',
-    date: '2026-12-24',
-    items: [
-      'Import Strong et Hevy : la durée des séances est gardée, et les fichiers des téléphones en français sont bien lus.',
-      'Minuteurs : « Effort », « Repos » et « Tours » se lisent en entier sur les petits téléphones ; plus de textes coupés en grand texte.',
-      'Programmes : descriptions réécrites en français clair.',
-    ],
-  },
 ];
 
 /** Au plus autant de versions affichées après une longue absence. */
 export const WHATS_NEW_MAX_VERSIONS = 3;
 
 /** Nombre d'entrées gardées dans RELEASE_NOTES (marge au-delà de celles montrées). */
-export const RELEASE_NOTES_KEPT = 5;
+export const RELEASE_NOTES_KEPT = 4;
 
 /** Version « 9.43.0 » → [9, 43, 0] ; null si mal formée. */
 export function parseVersion(v: unknown): [number, number, number] | null {
