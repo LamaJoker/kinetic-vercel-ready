@@ -73,7 +73,11 @@ export function todaySlice(): TodaySlice {
         tones: Object.fromEntries(regions.map((r) => [r.key, r.main ? 4 : 3])),
         label: `Muscles de la séance : ${named(true)}${named(false) && ` ; aussi ${named(false)}`}`,
       } as const;
-      void import('../../components/body-figure').then((m) => m.showBody(box, view));
+      // Fichier absent, ou page quittée pendant son chargement : la séance se lit sans l'image.
+      import('../../components/body-figure').then(
+        (m) => m.showBody(box, view),
+        () => undefined,
+      );
     },
     /** Conseil d'alléger suivi par le bouton principal (comme l'accueil). */
     todayLighter(this: SeancesPage): boolean {

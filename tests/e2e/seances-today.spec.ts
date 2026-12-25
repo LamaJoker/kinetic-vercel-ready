@@ -46,3 +46,30 @@ test('séance du jour en tête, puis résumé de fin de séance', async ({ page 
   await expect(page.getByRole('button', { name: /Séance libre/ })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test.describe('corps de la séance du jour impossible à charger', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test('la séance se lit et se lance, sans erreur', async ({ page }) => {
+    const errors: string[] = [];
+    let refused = 0;
+    await page.goto('/onboarding');
+    await clickDemoAndWaitForReload(page);
+    page.on('pageerror', (e) => {
+      if (!isIgnorablePageError(e.message)) errors.push(e.message);
+    });
+    await page.route(/\/static\/(chunks\/body-figure|assets\/visual-views)-/, (route) => {
+      refused++;
+      return route.abort();
+    });
+
+    await page.goto('/seances');
+    const today = page.getByRole('region', { name: 'Séance du jour' });
+    const start = today.getByRole('button', { name: /^Commencer la séance/ });
+    await expect(start).toBeVisible();
+    await expect.poll(() => refused).toBeGreaterThan(0);
+    await start.click();
+    await expect(page.getByRole('heading', { name: 'Séance en cours' })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+});
