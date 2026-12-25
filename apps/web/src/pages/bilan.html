@@ -290,7 +290,7 @@
 
       <template x-for="p in storySlides()" :key="p.key">
         <div
-          class="k-story-page mx-auto flex w-full max-w-sm flex-1 flex-col items-center justify-center text-center"
+          class="k-story-page pointer-events-none relative z-10 flex min-h-0 w-full max-w-sm flex-auto flex-col items-center justify-center self-center text-center"
           aria-live="polite"
           x-init="fitStory($el)"
         >
@@ -342,7 +342,7 @@
                   <li :class="storyFaceClass(p)" x-text="p.plate"></li>
                 </template>
               </ul>
-              <div class="relative z-10 mt-3 flex gap-2">
+              <div class="pointer-events-auto mt-3 flex gap-2">
                 <button
                   type="button"
                   class="k-stage-btn k-stage-go w-full"

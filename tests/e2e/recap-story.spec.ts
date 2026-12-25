@@ -57,7 +57,9 @@ for (const [screen, text] of [
     for (let i = 2; i <= total; i++) {
       await page.keyboard.press('ArrowRight');
       await expect(story).toContainText(`Page ${i} sur ${total}`);
-      const cut = await page.evaluate(() => {
+      const cut = await page.evaluate(async () => {
+        // Page dessinée : trop haute, elle est réduite juste avant d'être montrée.
+        await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
         const el = document.querySelector('.k-story-page')!;
         const rack = document.querySelector('.k-story-rack')!.getBoundingClientRect();
         const all = [...el.children].map((c) => c.getBoundingClientRect()).filter((r) => r.height);
