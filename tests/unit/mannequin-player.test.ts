@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MUSCLE_REGIONS, type MuscleRegion } from '@kinetic/core';
+import { MUSCLE_OPTIONS, MUSCLE_REGIONS, regionWeights, type MuscleRegion } from '@kinetic/core';
 import { MUSCLES } from '../../scripts/generate-mannequin.mjs';
 import type { BodyView } from '../../apps/web/src/components/muscle-map-svg';
 import type { Body, Mesh } from '../../apps/web/src/lib/mannequin/body';
@@ -383,10 +383,16 @@ describe('lecteur 3D', () => {
   });
 });
 
-/** Point le plus loin du centre : 1 est le bord. Mêmes calculs que VERTEX (stage.ts). */
-const reach = (mesh: Mesh, bones: ArrayLike<number>, flip: number, view: ArrayLike<number>) => {
-  let far = 0;
+/** Points de la sculpture à l'écran, de −1 à 1 : un sur 7. Mêmes calculs que VERTEX (stage.ts). */
+function* onScreen(
+  mesh: Mesh,
+  bones: ArrayLike<number>,
+  flip: number,
+  view: ArrayLike<number>,
+  keep: (vertex: number) => boolean = () => true,
+) {
   for (let v = 0; v < mesh.shape.length / 6; v += 7) {
+    if (!keep(v)) continue;
     const p = [mesh.shape[v * 6]! * flip, mesh.shape[v * 6 + 1]!, mesh.shape[v * 6 + 2]!, 1];
     const w = [0, 0, 0, 1];
     for (let i = 0; i < 3; i++)
@@ -399,8 +405,13 @@ const reach = (mesh: Mesh, bones: ArrayLike<number>, flip: number, view: ArrayLi
     const [x, y, , depth] = [0, 1, 2, 3].map((r) =>
       w.reduce((sum, k, c) => sum + k * view[c * 4 + r]!, 0),
     );
-    far = Math.max(far, Math.abs(x! / depth!), Math.abs(y! / depth!));
+    yield [x! / depth!, y! / depth!] as const;
   }
+}
+/** Point le plus loin du centre : 1 est le bord. */
+const reach = (...of: Parameters<typeof onScreen>) => {
+  let far = 0;
+  for (const [x, y] of onScreen(...of)) far = Math.max(far, Math.abs(x), Math.abs(y));
   return far;
 };
 /** Moitiés du corps et mains de la dernière image envoyée à la carte 3D : leur point le plus loin. */
@@ -510,7 +521,7 @@ describe('petite image d’un exercice', () => {
     expect(cards).toHaveLength(1);
   });
 
-  it('exercice perso : le corps debout, tourné vers son muscle principal, coupé à la taille', async () => {
+  it('exercice perso : le corps debout, tourné vers son muscle principal, coupé au bassin', async () => {
     const { show, draw, muscles, Stage } = await thumb();
     const scene = vi.spyOn(Stage.prototype, 'scene');
     Object.assign(muscles, {
@@ -531,13 +542,45 @@ describe('petite image d’un exercice', () => {
     };
     const push = await seen('push');
     expect(push).toMatchObject({ main: ['chest'], others: ['triceps'], yaw: 25 });
-    expect(push.y[0]).toBeGreaterThan(85);
+    // Hauteurs depuis le bassin : de la taille au sommet de la tête.
+    expect(push.y[0]).toBeGreaterThan(-10);
+    expect(push.y[0]).toBeLessThan(10);
+    expect(push.y[1]).toBeGreaterThan(80);
     const pull = await seen('pull');
     expect(pull).toMatchObject({ others: ['biceps'], yaw: 205 });
     expect(pull.main).toEqual(expect.arrayContaining(['lats']));
     const legs = await seen('legs');
     expect(legs).toMatchObject({ yaw: 25 });
-    expect(legs.y[1]).toBeLessThan(100);
+    expect(legs.y[0]).toBeLessThan(-90);
+    expect(legs.y[1]).toBeLessThan(10);
+  });
+
+  it('exercice perso : chaque muscle du formulaire est dans le cadre, et en grand', async () => {
+    const { drawStill } = await import('../../apps/web/src/lib/mannequin/still');
+    const { loadFigures } = await import('../../apps/web/src/lib/mannequin/player');
+    const { ZONES } = await import('../../apps/web/src/lib/mannequin/map');
+    const { body } = await loadFigures();
+    const canvas = Object.assign(new FakeCanvas(), { clientWidth: 48 });
+    const faults: string[] = [];
+    for (const { key } of MUSCLE_OPTIONS) {
+      const main = regionWeights([key]);
+      await drawStill(canvas as unknown as HTMLCanvasElement, 'perso', async () => [key]);
+      const { sent } = cards.at(-1)!;
+      const from = sent.map(([kind]) => kind).lastIndexOf('vue');
+      const [view, left, , right] = sent.slice(from).map(([, v]) => v);
+      // Cardio, corps entier : aucun muscle en particulier, donc tout le corps.
+      const keep = (v: number) => !main.size || main.has(ZONES[body.half.muscles[v]!.a]!);
+      const points = [
+        ...onScreen(body.half, left!, 1, view!, keep),
+        ...onScreen(body.half, right!, -1, view!, keep),
+      ];
+      const far = Math.max(...points.flat().map(Math.abs));
+      // En grand : le reste du corps dépasse du cadre.
+      const all = farthest(body, false, sent);
+      if (!(far <= 1 && (main.size ? all > 1.2 : all > 0.6)))
+        faults.push(`${key} ${far.toFixed(2)} ${all.toFixed(2)}`);
+    }
+    expect(faults).toEqual([]);
   });
 
   it('rien à montrer, ou case masquée : l’appelant le sait ; 3D refusée aussi', async () => {

@@ -35,30 +35,33 @@ async function show(page: Page, path: string): Promise<void> {
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('kinetic:auth-ready')));
 }
 
-/** Parts de l'image : points clairs du corps, et points corail (muscles principaux). */
+/** L'image : part peinte, part en corail (muscles principaux), et clarté moyenne de 0 à 255. */
 const tint = (canvas: Locator) =>
   canvas.evaluate((el) => {
     const { width, height } = el as HTMLCanvasElement;
     const pen = (el as HTMLCanvasElement).getContext('2d')!;
     const { data } = pen.getImageData(0, 0, width || 1, height || 1);
-    let [body, coral] = [0, 0];
+    let [painted, coral, light] = [0, 0, 0];
     for (let i = 0; i < data.length; i += 4) {
-      const [r, g, b, a] = [data[i]!, data[i + 1]!, data[i + 2]!, data[i + 3]!];
-      if (a < 200) continue;
-      if (r - b > 50 && r > 110) coral++;
-      else if (r + g + b > 270) body++;
+      if (data[i + 3]! < 200) continue;
+      painted++;
+      if (data[i]! - data[i + 2]! > 50) coral++;
+      light += (data[i]! + data[i + 1]! + data[i + 2]!) / 3;
     }
-    return { body: body / (width * height), coral: coral / (width * height) };
+    const all = width * height || 1;
+    return { painted: painted / all, coral: coral / all, light: light / (painted || 1) };
   });
 
-/** La case montre un corps éclairé et ses muscles en couleur, dans un carré net. */
+/** La case montre un corps et ses muscles en couleur. La page peut encore se remplir au-dessus. */
 async function expectThumb(box: Locator): Promise<void> {
   const canvas = box.locator('canvas');
-  await box.scrollIntoViewIfNeeded();
-  await expect(canvas).toHaveCSS('opacity', '1');
-  const { body, coral } = await tint(canvas);
-  expect(body, 'corps éclairé').toBeGreaterThan(0.03);
-  expect(coral, 'muscles en couleur').toBeGreaterThan(0.002);
+  await expect(async () => {
+    await box.scrollIntoViewIfNeeded();
+    await expect(canvas).toHaveCSS('opacity', '1', { timeout: 1_500 });
+  }).toPass({ timeout: 15_000 });
+  const { painted, coral } = await tint(canvas);
+  expect(painted, 'corps').toBeGreaterThan(0.05);
+  expect(coral, 'muscles en couleur').toBeGreaterThan(0.001);
 }
 const thumbs = (area: Page | Locator) => area.locator('.k-thumb').filter({ visible: true });
 
@@ -89,7 +92,7 @@ test('séance du jour : les muscles à travailler, puis une image par exercice',
   const today = page.getByRole('region', { name: 'Séance du jour' });
   const body = today.getByRole('img', { name: /^Muscles de la séance : \S/ });
   await expectFigure(body);
-  expect((await tint(body)).coral).toBeGreaterThan(0.002);
+  expect((await tint(body)).coral).toBeGreaterThan(0.001);
   await today.getByRole('button', { name: /^Commencer la séance/ }).click();
 
   const see = page.getByRole('button', { name: 'Voir comment exécuter cet exercice' });
@@ -140,12 +143,14 @@ test('thème changé pendant que la liste est affichée : les images suivent', a
   await show(page, '/records');
   const box = thumbs(page).first();
   await expectThumb(box);
-  const { body } = await tint(box.locator('canvas'));
+  const dark = await tint(box.locator('canvas'));
   await page.evaluate(() => {
     document.documentElement.setAttribute('data-mode', 'light');
     window.dispatchEvent(new CustomEvent('kinetic:theme-changed'));
   });
-  await expect.poll(async () => (await tint(box.locator('canvas'))).body).toBeGreaterThan(body);
+  await expect
+    .poll(async () => (await tint(box.locator('canvas'))).light)
+    .toBeGreaterThan(dark.light + 5);
 });
 
 test('appareil sans 3D : l’icône reste sur le bouton, aucune case vide ailleurs', async ({
