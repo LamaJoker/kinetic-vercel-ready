@@ -23,7 +23,7 @@ const RETRY_MS = 30_000;
 
 let leavingAt = Number.NEGATIVE_INFINITY;
 let failed = false;
-/** Fichiers préchargés (`modulepreload`) en échec. */
+/** Fichiers préchargés (`modulepreload`, ou `preload` avant Safari 17) en échec. */
 const failedFiles = new Set<string>();
 /** Réseau lent : on recharge sans attendre davantage. */
 const REFETCH_MS = 3000;
@@ -83,7 +83,7 @@ export function initChunkRecovery(win: Window = window): void {
     'error',
     (event) => {
       const link = event.target as Partial<HTMLLinkElement> | null;
-      if (link?.rel === 'modulepreload' && link.href) failedFiles.add(link.href);
+      if (link?.rel?.endsWith('preload') && link.href) failedFiles.add(link.href);
     },
     true,
   );

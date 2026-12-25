@@ -824,6 +824,9 @@ export default defineConfig({
     cssCodeSplit: true,
     reportCompressedSize: true,
     chunkSizeWarningLimit: 250, // KiB — warning si un chunk dépasse
+    // Le relais de Vite pour Safari avant 17 s'exécute une fois tout chargé : il redemandait les
+    // mêmes fichiers pour rien, et notait « Load failed » au journal si la page était quittée.
+    modulePreload: { polyfill: false },
 
     rollupOptions: {
       input: { main: resolve(__dirname, 'index.html') },

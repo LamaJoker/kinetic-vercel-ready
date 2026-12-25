@@ -61,14 +61,18 @@ describe('fichier de l’app introuvable', () => {
       win.dispatchEvent(event);
     };
     fail({ rel: 'modulepreload', href: '/static/chunks/a.js' });
+    fail({ rel: 'preload', href: '/static/chunks/b.js' }); // Safari avant 17
     fail({ rel: 'icon', href: '/icon.png' });
-    refetch.mockImplementationOnce(async () => {
+    refetch.mockImplementation(async () => {
       expect(fullReload).not.toHaveBeenCalled();
       throw new TypeError('Load failed'); // toujours en échec : on recharge quand même
     });
     expect(reloadOnce(win)).toBe(true);
     await vi.waitFor(() => expect(fullReload).toHaveBeenCalledTimes(1));
-    expect(refetch.mock.calls).toEqual([['/static/chunks/a.js', { cache: 'reload' }]]);
+    expect(refetch.mock.calls).toEqual([
+      ['/static/chunks/a.js', { cache: 'reload' }],
+      ['/static/chunks/b.js', { cache: 'reload' }],
+    ]);
   });
 
   it.each(['beforeunload', 'pagehide'])('%s : aucun rechargement, la navigation passe', (type) => {
