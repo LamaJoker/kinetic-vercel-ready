@@ -52,8 +52,7 @@
 .k-scrub-bubble {
   position: absolute;
   left: 0;
-  top: -6px;
-  translate: 0 -100%;
+  bottom: calc(100% + 6px);
   padding: 5px 10px 6px;
   border-radius: 12px;
   background: var(--material);
