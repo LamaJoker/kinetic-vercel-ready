@@ -343,7 +343,7 @@ const frog = (back) => {
   });
   const gap = (key) => add(elbow, shoulder(key), -1);
   const key = pose(fit((deg) => 29 - Math.hypot(...gap(pose(deg))), 70, 110));
-  const hand = add(elbow, unit([-0.16, 0.05, 1]), 34);
+  const hand = add(elbow, unit([-0.16, -0.02, 1]), 34);
   return {
     ...key,
     a: [...round(hand), ...aim(add(gap(key), add(hand, shoulder(key), -1), -0.5)), 180, 0],
