@@ -8,6 +8,7 @@ import {
   largestJs,
   margin,
   isContentChunk,
+  missingInitial,
   serverSettingsShare,
   unexpectedInitial,
 } from '../../scripts/check-bundle-size.mjs';
@@ -16,6 +17,7 @@ import viteConfig, {
   LAZY_CORE_COMPANIONS,
   LAZY_CORE_MODULES,
   LAZY_TRAINING_MODULES,
+  preloadedWith,
 } from '../../apps/web/vite.config';
 
 describe('check-bundle-size : JS du chargement initial', () => {
@@ -54,6 +56,25 @@ describe('check-bundle-size : JS du chargement initial', () => {
     expect(unexpectedInitial(expected)).toEqual([]);
     const late = 'static/chunks/core-programs-catalog-CeaHWvQY.js';
     expect(unexpectedInitial([...expected, late])).toEqual([late]);
+  });
+
+  it('un lot à la demande ne redemande pas ceux du démarrage', () => {
+    const own = 'static/chunks/mobility.page-JIGLa-m5.js';
+    const other = 'static/chunks/core-mobility-DuelpVPs.js';
+    const imports = [own, 'static/chunks/stores-DVvV6hH8.js', other, 'static/main-CvDYt7QS.js'];
+    const host = 'static/main-CvDYt7QS.js';
+    expect(preloadedWith(own, imports, { hostType: 'js' })).toEqual([own, other]);
+    expect(preloadedWith(host, imports, { hostType: 'html' })).toEqual(imports); // index.html
+    expect(viteConfig.build?.modulePreload).toMatchObject({ resolveDependencies: preloadedWith });
+  });
+
+  it('signale un lot attendu au démarrage mais parti à la demande', () => {
+    // Ignoré de la liste ci-dessus, il ne serait plus préchargé nulle part.
+    const names = missingInitial([]);
+    const files = names.map((n) => `static/chunks/${n}-DSoz8ZvU.js`);
+    expect(names).toContain('stores');
+    expect(missingInitial(files)).toEqual([]);
+    expect(missingInitial(files.filter((f) => !f.includes('/stores-')))).toEqual(['stores']);
   });
 
   it('classe les plus gros fichiers JS (gzip décroissant, n premiers)', () => {

@@ -36,6 +36,7 @@ import { gzipSync, brotliCompressSync } from 'node:zlib';
 import { join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { entryCopies } from './native-prune.mjs';
+import { chunkName, isStartupChunk, STARTUP_CHUNKS } from './startup-chunks.mjs';
 
 const DIST = join(process.cwd(), 'apps', 'web', 'dist');
 
@@ -318,21 +319,6 @@ export function initialJsFiles(indexHtml) {
   return [...files];
 }
 
-/** Lots attendus avant le premier écran : tout autre lot doit rester à la demande. */
-const INITIAL_CHUNKS = new Set([
-  'main',
-  'alpine',
-  'capacitor',
-  'core-superset',
-  'core-text-search',
-  'kinetic-adapters',
-  'kinetic-core',
-  'lib-training',
-  'stores',
-  'supabase',
-  'vendor',
-]);
-
 /**
  * Lots chargés au démarrage sans y être attendus. Cause habituelle : un calcul au niveau d'un
  * module à la demande (`Array.from`, `new Set(….split(' '))`…), que Rollup doit alors exécuter
@@ -341,9 +327,18 @@ const INITIAL_CHUNKS = new Set([
  * @returns {string[]}
  */
 export function unexpectedInitial(files) {
-  return files.filter(
-    (f) => !INITIAL_CHUNKS.has(f.replace(/^.*\//, '').replace(/-[\w-]{8}\.js$/, '')),
-  );
+  return files.filter((f) => !isStartupChunk(f));
+}
+
+/**
+ * Lots attendus au démarrage mais absents : à la demande, ils ne seraient plus préchargés avec
+ * la page qui s'en sert (elle les découvrirait un aller-retour plus tard).
+ * @param {string[]} files sortie d'initialJsFiles
+ * @returns {string[]}
+ */
+export function missingInitial(files) {
+  const names = files.map(chunkName);
+  return STARTUP_CHUNKS.filter((name) => !names.includes(name));
 }
 
 /**
@@ -522,6 +517,12 @@ function main() {
   for (const rel of unexpectedInitial([...initial])) {
     console.error(
       `${PALETTE.err}✗ Lot chargé au démarrage : ${rel} (calcul au chargement d'un module ?)${PALETTE.reset}`,
+    );
+    allOk = false;
+  }
+  for (const name of missingInitial([...initial])) {
+    console.error(
+      `${PALETTE.err}✗ Lot absent du démarrage : ${name} (à retirer de startup-chunks.mjs ?)${PALETTE.reset}`,
     );
     allOk = false;
   }

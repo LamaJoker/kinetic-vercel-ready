@@ -4,6 +4,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'fs';
 import { joinPages, pageFile } from './page-groups';
 import { compactHtml, includedFiles, readPageHtml } from './page-includes';
 import { pageCspPlugin } from './csp';
+import { isStartupChunk } from '../../scripts/startup-chunks.mjs';
 
 /**
  * Remplit les jetons de public/sw.js (copié tel quel par Vite) :
@@ -748,6 +749,18 @@ function compactShell(): Plugin {
 }
 
 /**
+ * Fichiers préchargés avec un lot à la demande : tous ceux qu'il importe, sauf ceux du démarrage,
+ * déjà là. Vite les répétait dans la liste de chaque import() : 3,3 KiB gzip pour rien.
+ */
+export function preloadedWith(
+  _file: string,
+  imports: string[],
+  { hostType }: { hostType: 'html' | 'js' },
+): string[] {
+  return hostType === 'js' ? imports.filter((f) => !isStartupChunk(f)) : imports;
+}
+
+/**
  * `pnpm size:why` (KINETIC_BUNDLE_WHY=1) : poids de chaque fichier source dans les lots JS,
  * écrit dans dist/bundle-why.json puis lu par scripts/bundle-why.mjs. Inactif sinon.
  * Tailles « rendues » par Rollup (minifiées, avant gzip) : le script les ramène au gzip
@@ -826,7 +839,7 @@ export default defineConfig({
     chunkSizeWarningLimit: 250, // KiB — warning si un chunk dépasse
     // Le relais de Vite pour Safari avant 17 s'exécute une fois tout chargé : il redemandait les
     // mêmes fichiers pour rien, et notait « Load failed » au journal si la page était quittée.
-    modulePreload: { polyfill: false },
+    modulePreload: { polyfill: false, resolveDependencies: preloadedWith },
 
     rollupOptions: {
       input: { main: resolve(__dirname, 'index.html') },
