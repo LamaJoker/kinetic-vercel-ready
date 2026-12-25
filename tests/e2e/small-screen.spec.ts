@@ -127,6 +127,31 @@ const cutNumber = (page: Page, id: string) =>
   });
 
 for (const width of [320, 360, 390]) {
+  test(`${width} px : 1RM d’un programme, chiffre entier à côté du nom du mouvement`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 740 });
+    await page.addInitScript(() => {
+      (window as Window & { __kineticSkipOnboarding?: boolean }).__kineticSkipOnboarding = true;
+    });
+    await page.goto(`${BASE}/programs`);
+    await ready(page);
+    await page.getByRole('button', { name: /5\/3\/1 BBB/ }).click();
+    for (const size of ['xlarge', 'normal']) {
+      await page.evaluate((v) => localStorage.setItem('kinetic:text-size', v), size);
+      await page.reload();
+      await ready(page);
+      // Le programme choisi est retenu : ses quatre mouvements, nommés en français.
+      await expect(page.getByLabel('Développé militaire')).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      for (const lift of ['overhead_press', 'deadlift', 'bench', 'squat'])
+        expect(await cutNumber(page, `#f-programs-${lift}`), `${lift}, texte ${size}`).toBe(0);
+      expect(await squeezed(page, 'label[for^="f-programs-"]'), `texte ${size}`).toEqual([]);
+    }
+  });
+}
+
+for (const width of [320, 360, 390]) {
   test(`${width} px : charge visée, 1RM et poids de plus de 100 kg se lisent en entier`, async ({
     page,
   }) => {

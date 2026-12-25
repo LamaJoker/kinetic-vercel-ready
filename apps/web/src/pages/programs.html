@@ -102,7 +102,7 @@
           <div class="k-row">
             <label
               :for="'f-programs-' + lift"
-              class="text-base text-white flex-shrink-0"
+              class="min-w-0 text-base text-white"
               x-text="$num.loc(liftLabel(lift))"
             ></label>
             <input
@@ -113,7 +113,7 @@
               min="0"
               :value="oneRms[lift] || ''"
               @input="setOneRm(lift, $event.target.value)"
-              class="flex-1 min-w-0 h-11 -my-2.5 bg-transparent text-right text-base text-white tabular-nums placeholder:text-gray-500 focus:outline-none"
+              class="flex-1 min-w-[4rem] h-11 -my-2.5 bg-transparent text-right text-base text-white tabular-nums placeholder:text-gray-500 focus:outline-none"
               placeholder="kg"
             />
           </div>
