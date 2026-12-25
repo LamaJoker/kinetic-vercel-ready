@@ -121,8 +121,12 @@ test('390×844 : toute la scène tient, étape après étape', async ({ page }) 
   const errors = await openDemo(page, ROUTINE);
   const s = stage(page);
   await page.getByRole('button', { name: 'Commencer' }).click();
-  // La scène elle-même (.k-stage, position fixe) : contenu ≤ hauteur visible.
-  const overflow = () => s.evaluate((el) => el.scrollHeight - el.clientHeight);
+  // La scène (.k-stage, position fixe) et son milieu, qui défile seul : contenu ≤ hauteur visible.
+  const overflow = () =>
+    s.evaluate((el) => {
+      const parts = [el, ...el.querySelectorAll('.overflow-y-auto')];
+      return Math.max(...parts.map((n) => n.scrollHeight - n.clientHeight));
+    });
   for (let k = 0; k < 9; k++) {
     await expectFigure(s.locator('.k-ring-box canvas'));
     expect(await overflow(), `étape ${k}`).toBeLessThanOrEqual(0);
@@ -130,6 +134,45 @@ test('390×844 : toute la scène tient, étape après étape', async ({ page }) 
   }
   expect(errors).toEqual([]);
 });
+
+// iPhone SE, et iPhone dans Safari (barres du navigateur) : « Pause », « Suivant » et « Fait »
+// étaient sous l'écran, comme sur tous les téléphones avec la fiche ouverte.
+for (const [width, height] of [
+  [375, 667],
+  [360, 640],
+  [320, 568],
+] as const) {
+  test(`${width}×${height} : boutons toujours à l’écran, le milieu défile`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const errors = await openDemo(page, 'mobilite?routine=echauffer-squat&lecture=1');
+    const s = stage(page);
+    await page.getByRole('button', { name: 'Commencer' }).click();
+    const onScreen = async (...names: string[]) => {
+      for (const name of names)
+        await expect(s.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 });
+    };
+    await onScreen('Terminer', 'Précédent', 'Pause', 'Démarrer');
+    await s.getByRole('button', { name: 'Démarrer' }).click();
+    await onScreen('Terminer', 'Précédent', 'Pause', 'Suivant');
+    await s.getByRole('button', { name: 'Suivant' }).click();
+    await s.getByRole('button', { name: 'Démarrer' }).click();
+    await onScreen('Terminer', 'Fait', 'Précédent', 'Pause', 'Suivant');
+    // La figure prend la place restante : le nombre de répétitions se lit sans défiler.
+    await expect(s.getByText('× 10', { exact: true })).toBeInViewport({ ratio: 1 });
+
+    // Fiche ouverte : amenée à l'écran, sans pousser les boutons dehors.
+    const name = s.getByText('Balancement de jambe latéral', { exact: true });
+    await expect(name).toBeInViewport({ ratio: 1 });
+    await s.getByRole('button', { name: 'Voir la fiche' }).click();
+    await expect(s.getByRole('listitem').last()).toBeInViewport({ ratio: 1 });
+    await onScreen('Terminer', 'Fait', 'Précédent', 'Pause', 'Suivant');
+    // Mouvement suivant : son nom d'abord, pas là où la lecture s'était arrêtée.
+    await s.getByRole('button', { name: 'Fait' }).click();
+    await expect(s).toContainText(/côté droit/i);
+    await expect(name).toBeInViewport({ ratio: 1 });
+    expect(errors).toEqual([]);
+  });
+}
 
 test.describe('appareil sans 3D', () => {
   test.beforeEach(({ page }) => refuse3d(page));

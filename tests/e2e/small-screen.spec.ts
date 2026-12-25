@@ -93,6 +93,28 @@ for (const mode of ['taille normale', 'réglage « Très grand »', 'texte du t�
   });
 }
 
+test('minuteur AMRAP, 320 et 375 px : « Pause » et « Passer » restent à l’écran', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto(`${BASE}/onboarding`);
+  await ready(page);
+  await clickDemoAndWaitForReload(page);
+  await page.goto(`${BASE}/minuteurs`);
+  await ready(page);
+  await page.getByRole('button', { name: /^AMRAP/ }).click();
+  await page.getByRole('button', { name: 'Démarrer', exact: true }).click();
+  const run = page.getByRole('timer', { name: 'Minuteur en cours' });
+  for (const [width, height] of [
+    [375, 667],
+    [320, 568],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    for (const name of ['Arrêter le minuteur', /^Tour fini/, 'Pause', 'Passer'])
+      await expect(run.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+  }
+});
+
 /** Chiffre saisi plus large que son champ : « 102,5 » se lirait « 02,5 ». */
 const cutNumber = (page: Page, id: string) =>
   page.locator(id).evaluate((el) => {
