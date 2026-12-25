@@ -6,7 +6,7 @@
 [![CodeQL](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/codeql.yml/badge.svg)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/codeql.yml)
 [![Tests](https://img.shields.io/badge/tests-5898%20passing-brightgreen)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml)
 [![Coverage](https://img.shields.io/badge/coverage-91%25%20lines-brightgreen)](#-tests)
-[![Version](https://img.shields.io/badge/version-10.11.0-ff7a59)](https://github.com/LamaJoker/kinetic-vercel-ready/releases/latest)
+[![Version](https://img.shields.io/badge/version-10.12.0-ff7a59)](https://github.com/LamaJoker/kinetic-vercel-ready/releases/latest)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.5-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![License](https://img.shields.io/badge/license-MIT-blue)](#-licence)
 
@@ -293,7 +293,7 @@ Fonctionnalités offline :
 
 ## 🗺️ Roadmap
 
-Version actuelle : **10.11.0**. Détail dans [`ROADMAP.md`](ROADMAP.md).
+Version actuelle : **10.12.0**. Détail dans [`ROADMAP.md`](ROADMAP.md).
 
 - ✅ Entraînement : montée en charge expliquée (v9.29), historique par séance d'origine (v9.30), muscles principal et secondaires (v9.31), retours bêta (v9.35.1–9.35.2)
 - ✅ Récupération : mobilité guidée, gestes montrés en 3D (v9.28, v10.9)
@@ -301,6 +301,7 @@ Version actuelle : **10.11.0**. Détail dans [`ROADMAP.md`](ROADMAP.md).
 - ✅ Coach transversal : mesures, déclarations et interprétations, sans diagnostic (v9.36)
 - ✅ Nutrition dans la barre du bas et fil des amis enrichi (v9.37)
 - ✅ Exercices en 3D : un mannequin animé montre chaque geste (v10.8), voir [`docs/mannequin-3d.md`](docs/mannequin-3d.md)
+- ✅ Séances par paires : pour chaque muscle, un exercice en étirement et un en contraction (v10.12), voir [`docs/etirement-contraction.md`](docs/etirement-contraction.md)
 - 📋 À venir : affiner le coach avec l'usage réel des bêta-testeurs
 
 ---

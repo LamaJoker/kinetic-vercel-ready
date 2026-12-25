@@ -22,6 +22,16 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '10.12.0',
+    date: '2026-12-25',
+    items: [
+      'Séances créées par Kinetic : pour chaque muscle, un exercice à forte tension en étirement et un à forte tension en contraction. Une étiquette le dit sur chaque exercice.',
+      "Mon programme : la séance correspond enfin au jour prévu (le dos, c'est des tirages). L'accueil et Séances proposent la même.",
+      "Programmes : une phrase courte, les jours d'entraînement, les muscles en 3D. En lire un ne remplace plus celui que tu suis.",
+      'Tes modèles : « À compléter » montre, muscle par muscle, ce qui manque, et propose des exercices à ajouter.',
+    ],
+  },
+  {
     version: '10.11.0',
     date: '2026-12-25',
     items: [
@@ -50,16 +60,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "Petits téléphones et grand texte : charge, RPE, noms d'exercices et boutons toujours entiers à l'écran.",
       'Textes plus lisibles : gris plus contrasté, et plus de « : » ni de « kg » seul en début de ligne.',
       "iPhone : plus de carte « Installer Kinetic » dans l'application ; anneaux, onglets et barres corrects sous iOS 15 à 17.",
-    ],
-  },
-  {
-    version: '10.8.0',
-    date: '2026-12-24',
-    items: [
-      'Les 244 exercices sont montrés en 3D : un mannequin fait le geste avec son matériel, les muscles travaillés en couleur.',
-      'Fais glisser le doigt pour tourner le mannequin, ou mets-le en pause pour regarder une position.',
-      "Il est dans chaque fiche d'exercice : pendant la recherche, avant d'ajouter, et en séance. Il marche aussi sans réseau.",
-      'Mode salle : une charge comme 102,5 kg ne cache plus le bouton +. En grand texte, plus rien ne dépasse pendant une séance.',
     ],
   },
 ];
