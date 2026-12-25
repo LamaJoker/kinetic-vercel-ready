@@ -39,7 +39,7 @@ describe('accueil — carte du jour', () => {
     page.training!.next!.when = '';
     expect(page.todayKicker).toBe('Séance du jour');
     page.training!.next!.when = 'demain';
-    expect(page.todayKicker).toBe('Prochaine séance · demain');
+    expect(page.todayKicker).toBe('Prochaine séance : demain');
     // Déjà entraîné aujourd’hui : le même message qu’avant.
     page.training!.daysSinceLast = 0;
     expect(page.todayKicker).toBe('Déjà entraîné aujourd’hui — prochaine séance');

@@ -2,7 +2,7 @@
 <section x-show="todayWanted()" class="k-hero mb-3" aria-label="Séance du jour">
   <div class="flex items-start gap-2">
     <!-- Un mot long du nom prend sur la largeur du corps -->
-    <div class="max-w-[calc(100%-96px)] flex-1">
+    <div class="max-w-[calc(100%-80px)] flex-1">
       <p
         class="text-xs font-bold uppercase tracking-[0.08em] text-kinetic-neon"
         x-text="todayKicker()"
@@ -30,7 +30,7 @@
     </div>
     <!-- Ce que la séance va travailler -->
     <div
-      class="-mb-3 -mr-2 -mt-1 aspect-[125/122] w-[min(138px,34vw)] min-w-[88px]"
+      class="-mb-3 -mr-2 -mt-1 aspect-[125/122] w-[min(138px,34vw)] min-w-[80px]"
       x-effect="paintToday($el)"
     ></div>
   </div>

@@ -313,6 +313,8 @@ for (const [width, size, label] of [
         await buttons.first().click();
         await expect(buttons.filter({ visible: true }).nth(3)).toBeVisible();
       }
+      if (path === '/program')
+        await expect(outlet.getByRole('list', { name: 'Jours de la semaine' })).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       await expect.poll(() => collisions(page), { message: path }).toEqual([]);
     }

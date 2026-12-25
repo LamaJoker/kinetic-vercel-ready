@@ -136,7 +136,7 @@ export function program() {
       return !!this.planToday?.when;
     },
     get todayKicker(): string {
-      return this.later ? `Prochaine séance · ${this.planToday!.when}` : "Aujourd'hui";
+      return this.later ? `Prochaine séance : ${this.planToday!.when}` : "Aujourd'hui";
     },
     get startLabel(): string {
       return this.later ? 'Démarrer cette séance' : 'Démarrer la séance du jour';

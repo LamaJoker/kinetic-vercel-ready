@@ -180,7 +180,7 @@ export function dashboard() {
       const t = this.training;
       if (!t || t.totalSessions === 0) return 'Ta première séance';
       if (t.daysSinceLast === 0) return 'Déjà entraîné aujourd’hui — prochaine séance';
-      return t.next?.when ? `Prochaine séance · ${t.next.when}` : 'Séance du jour';
+      return t.next?.when ? `Prochaine séance : ${t.next.when}` : 'Séance du jour';
     },
 
     /** « 3 exercices, 10 séries » (rien sous une séance en cours : le bouton dit « Reprendre »). */

@@ -652,7 +652,7 @@
           ></span>
         </div>
         <p class="mt-0.5 text-xs text-gray-500" x-text="subtitle"></p>
-        <ol class="mt-3 grid grid-cols-7 gap-1" aria-label="Planning de la semaine">
+        <ol class="mt-3 grid grid-cols-7" aria-label="Planning de la semaine">
           <template x-for="c in cells" :key="c.day">
             <li class="flex min-w-0 flex-col items-center gap-1" :aria-label="c.aria">
               <span
@@ -662,13 +662,13 @@
                 aria-hidden="true"
               ></span>
               <span
-                class="flex aspect-square w-full max-w-[2.25rem] items-center justify-center rounded-full text-sm font-bold"
+                class="flex aspect-square w-[calc(100%-0.25rem)] max-w-[2.25rem] items-center justify-center rounded-full text-sm font-bold"
                 :class="c.cls"
                 x-text="c.mark"
                 aria-hidden="true"
               ></span>
               <span
-                class="w-[calc(100%+0.25rem)] truncate text-center text-[min(0.625rem,2.65vw)] leading-tight tracking-tighter text-gray-500"
+                class="w-full truncate text-center text-[min(0.625rem,2.65vw)] leading-tight tracking-tighter text-gray-500"
                 x-text="c.name"
                 aria-hidden="true"
               ></span>

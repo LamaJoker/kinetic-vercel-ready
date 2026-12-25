@@ -91,7 +91,7 @@ describe('Programme : séance du jour ou prochaine', () => {
   it('jour de repos : la prochaine séance, sans cases à cocher', async () => {
     const p = await shown('Pectoraux', 'demain');
     p.todoStatus = Object.fromEntries(p.todayLines.map((l) => [l.id, true]));
-    expect(p.todayKicker).toBe('Prochaine séance · demain');
+    expect(p.todayKicker).toBe('Prochaine séance : demain');
     expect(p.startLabel).toBe('Démarrer cette séance');
     expect(p.later).toBe(true);
     expect(p.todayExercises.some((e) => e.done)).toBe(false);

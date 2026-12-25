@@ -69,7 +69,7 @@ export function todaySlice(): TodaySlice {
         .catch((err: unknown) => notifyWriteFailed('le modèle de la séance', err));
     },
     todayKicker(this: SeancesPage): string {
-      return this.todayWhen ? `Prochaine séance · ${this.todayWhen}` : 'Séance du jour';
+      return this.todayWhen ? `Prochaine séance : ${this.todayWhen}` : 'Séance du jour';
     },
     todayName(this: SeancesPage): string {
       return this._today()?.name ?? '';
