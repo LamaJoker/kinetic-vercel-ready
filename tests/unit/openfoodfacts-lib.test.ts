@@ -122,6 +122,28 @@ describe('searchFoodsOnline', () => {
     expect(await searchFoodsOnline('skyr')).toEqual([]);
   });
 
+  it('iOS 15 (sans AbortSignal.timeout) : la recherche marche, et s’arrête au bout de 8 s', async () => {
+    vi.stubGlobal('AbortSignal', { any: undefined, timeout: undefined });
+    const ok = { ok: true, status: 200, json: async () => ({ hits: [hit('Skyr', 57)] }) };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok));
+    expect((await searchFoodsOnline('skyr'))?.map((f) => f.name)).toEqual(['Skyr']);
+
+    // Service muet : la requête est abandonnée, l'app répond « injoignable ».
+    vi.useFakeTimers();
+    try {
+      const hang = (_url: string, { signal }: { signal: AbortSignal }) =>
+        new Promise((_ok, fail) => signal.addEventListener('abort', () => fail(signal.reason)));
+      vi.stubGlobal('fetch', vi.fn(hang));
+      const [search, code] = [searchFoodsOnline('skyr'), fetchFoodByBarcode('3017620422003')];
+      await vi.advanceTimersByTimeAsync(8000);
+      expect(await search).toBeNull();
+      expect(await code).toBe('offline');
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('iPhone : passe par le client HTTP de l’app, texte ou objet', async () => {
     native.platform = 'ios';
     const web = vi.fn();

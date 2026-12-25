@@ -18,6 +18,19 @@ const SEARCH_API = 'https://search.openfoodfacts.org/search';
 const SEARCH_FIELDS = 'code,product_name,product_name_fr,brands,nutriments,serving_quantity';
 const TIMEOUT_MS = 8000;
 
+const HEADERS = { Accept: 'application/json' };
+
+/** Requête abandonnée au bout de 8 s (AbortSignal.timeout manque à iOS 15 et Chrome 92 à 102). */
+async function request<T>(url: string, read: (res: Response) => T | Promise<T>): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  try {
+    return await read(await fetch(url, { signal: controller.signal, headers: HEADERS }));
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** Normalise un code-barres : ne garde que les chiffres. */
 export function normalizeBarcode(raw: string): string {
   return (raw ?? '').replace(/\D/g, '');
@@ -32,21 +45,13 @@ export async function fetchFoodByBarcode(barcode: string): Promise<ScannedFood |
   const code = normalizeBarcode(barcode);
   if (code.length < 8) return null; // EAN-8 = 8 chiffres minimum
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    const res = await fetch(`${API}/${code}.json?fields=${FIELDS}`, {
-      signal: controller.signal,
-      headers: { Accept: 'application/json' },
+    return await request(`${API}/${code}.json?fields=${FIELDS}`, async (res) => {
+      if (res.status === 404) return null;
+      return res.ok ? parseOpenFoodFactsProduct(code, await res.json()) : 'offline';
     });
-    if (res.status === 404) return null;
-    if (!res.ok) return 'offline';
-    const json: unknown = await res.json();
-    return parseOpenFoodFactsProduct(code, json);
   } catch {
     return 'offline'; // abort / réseau / JSON invalide
-  } finally {
-    clearTimeout(timer);
   }
 }
 
@@ -64,21 +69,21 @@ interface NativeHttp {
  * là, la requête passe par le client HTTP de Capacitor, intégré à l'app.
  */
 async function getJson(url: string): Promise<unknown> {
-  const headers = { Accept: 'application/json' };
   if (Capacitor.getPlatform() === 'ios') {
     const http = registerPlugin<NativeHttp>('CapacitorHttp');
     const res = await http.get({
       url,
-      headers,
+      headers: HEADERS,
       connectTimeout: TIMEOUT_MS,
       readTimeout: TIMEOUT_MS,
     });
     if (res.status !== 200) throw new Error(`HTTP ${res.status}`);
     return typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
   }
-  const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS), headers });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.json();
+  return request(url, (res) => {
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json() as Promise<unknown>;
+  });
 }
 
 /**
