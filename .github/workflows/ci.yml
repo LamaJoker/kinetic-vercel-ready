@@ -235,6 +235,14 @@ jobs:
           path: apps/web/dist/
           retention-days: 3
 
+      # Comme la copie publique et les demandes Dependabot, qui n'ont pas l'adresse du serveur.
+      - name: Check bundle size without a server
+        run: pnpm build && node scripts/check-bundle-size.mjs
+        env:
+          VITE_SUPABASE_URL: ''
+          VITE_SUPABASE_ANON_KEY: ''
+          VITE_APP_VERSION: ${{ github.sha }}
+
   # ─── 7. Lighthouse (PR + push main) ─────────────────────────
   lighthouse:
     name: Lighthouse

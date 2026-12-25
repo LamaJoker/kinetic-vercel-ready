@@ -332,13 +332,15 @@ export function unexpectedInitial(files) {
 
 /**
  * Lots attendus au démarrage mais absents : à la demande, ils ne seraient plus préchargés avec
- * la page qui s'en sert (elle les découvrirait un aller-retour plus tard).
+ * la page qui s'en sert (elle les découvrirait un aller-retour plus tard). Un lot vide n'a rien
+ * à charger : sans serveur (copie publique, demandes Dependabot), `supabase` et `vendor` le sont.
  * @param {string[]} files sortie d'initialJsFiles
+ * @param {string[]} [empty] fichiers JS du build qui ne contiennent rien
  * @returns {string[]}
  */
-export function missingInitial(files) {
-  const names = files.map(chunkName);
-  return STARTUP_CHUNKS.filter((name) => !names.includes(name));
+export function missingInitial(files, empty = []) {
+  const settled = [...files, ...empty].map(chunkName);
+  return STARTUP_CHUNKS.filter((name) => !settled.includes(name));
 }
 
 /**
@@ -520,7 +522,9 @@ function main() {
     );
     allOk = false;
   }
-  for (const name of missingInitial([...initial])) {
+  // Rollup écrit un lot vidé de son code comme un simple saut de ligne.
+  const empty = jsEntries.filter((e) => e.raw <= 1).map((e) => e.rel);
+  for (const name of missingInitial([...initial], empty)) {
     console.error(
       `${PALETTE.err}✗ Lot absent du démarrage : ${name} (à retirer de startup-chunks.mjs ?)${PALETTE.reset}`,
     );

@@ -77,6 +77,18 @@ describe('check-bundle-size : JS du chargement initial', () => {
     expect(missingInitial(files.filter((f) => !f.includes('/stores-')))).toEqual(['stores']);
   });
 
+  it('accepte un lot de démarrage vide (build sans serveur)', () => {
+    // Copie publique et demandes Dependabot : VITE_SUPABASE_URL y est vide, et Rollup écrit
+    // quand même `supabase` et `vendor`, d'un octet, que rien ne charge.
+    const files = missingInitial([]).map((n) => `static/chunks/${n}-DSoz8ZvU.js`);
+    const empty = files.filter((f) => /\/(supabase|vendor)-/.test(f));
+    const initial = files.filter((f) => !empty.includes(f));
+    expect(empty).toHaveLength(2);
+    expect(missingInitial(initial)).toEqual(['supabase', 'vendor']);
+    expect(missingInitial(initial, empty)).toEqual([]);
+    expect(missingInitial(initial.slice(1), empty)).toHaveLength(1);
+  });
+
   it('classe les plus gros fichiers JS (gzip décroissant, n premiers)', () => {
     const entries = [
       { rel: 'a.js', gz: 10, raw: 30, initial: false },
