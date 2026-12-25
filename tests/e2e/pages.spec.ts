@@ -186,6 +186,8 @@ test.describe('Parcours fonctionnels', () => {
   });
 
   test('séance : 3 séries puis sauvegarde apparaît dans l historique', async ({ page }) => {
+    // WebKit : 8 s seul, 16 s à deux tests de front ; à quatre, les 30 s d'origine ne suffisaient plus.
+    test.setTimeout(90_000);
     await goto(page, '/');
     await page.getByRole('button', { name: 'Commencer la séance' }).click();
     await page.waitForURL('**/seances', { timeout: 10_000 });
