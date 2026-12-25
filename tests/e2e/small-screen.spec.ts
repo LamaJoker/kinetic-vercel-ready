@@ -378,3 +378,48 @@ for (const [width, size] of [
     expect(await header.evaluate((el) => el.clientHeight), 'en-tête').toBeLessThan(50);
   });
 }
+
+test('records : l’image ne prend rien au nom, qui se lit en entier à toutes les tailles', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto(`${BASE}/onboarding`);
+  await ready(page);
+  await clickDemoAndWaitForReload(page);
+  await page.goto(`${BASE}/records`);
+  await ready(page);
+  const record = page
+    .locator('a.k-card')
+    .filter({ has: page.locator('.k-thumb') })
+    .first();
+  const name = record.locator('p').first();
+  await expect(name).toHaveText(/\S/);
+
+  // La place du trophée, pas un pixel de plus : sur iPhone, quatre de trop faisaient passer
+  // « Soulevé de terre roumain » à la ligne.
+  const image = record.locator('.k-thumb');
+  expect(await image.evaluate((el: HTMLElement) => el.offsetWidth)).toBeLessThanOrEqual(44);
+
+  // Un mot court ne se coupe jamais (« rou-main »). Les navigateurs de test n'ont pas de
+  // dictionnaire français : on vérifie la règle, le téléphone l'applique.
+  const shortest = await name.evaluate((el) => {
+    const css = getComputedStyle(el);
+    const chars = css.getPropertyValue('hyphenate-limit-chars');
+    return chars || css.getPropertyValue('-webkit-hyphenate-limit-before');
+  });
+  expect(shortest).toMatch(/^(12 6 6|6)$/);
+
+  // « Grand » et « Très grand » : le nom le plus long du catalogue, sans « … ».
+  for (const size of ['large', 'xlarge']) {
+    await page.evaluate((v) => localStorage.setItem('kinetic:text-size', v), size);
+    await page.reload();
+    await ready(page);
+    await expect(name).toHaveText(/\S/);
+    await page.evaluate(() => document.fonts.ready);
+    const hidden = await name.evaluate((el) => {
+      el.textContent = 'Extension triceps au-dessus de la tête, poulie';
+      return el.scrollHeight - el.clientHeight;
+    });
+    expect(hidden, size).toBeLessThanOrEqual(1);
+  }
+});

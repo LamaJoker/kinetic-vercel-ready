@@ -636,8 +636,8 @@
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
-   7. Nom d'exercice dans l'en-tête de séance : entier, sur quatre lignes au plus
-   (coupure entre les mots, césure en dernier recours), jamais « Rowing b… ».
+   7. Nom d'exercice dans l'en-tête de séance : entier, sur quatre lignes au plus,
+   jamais « Rowing b… » (coupure des mots : text-size.css).
    ═══════════════════════════════════════════════════════════════════════ */
 .k-ex-name {
   display: -webkit-box;
@@ -645,7 +645,5 @@
   -webkit-line-clamp: 4;
   line-clamp: 4;
   overflow: hidden;
-  overflow-wrap: break-word;
-  hyphens: auto;
   line-height: 1.25;
 }

@@ -24,7 +24,7 @@
             type="button"
             x-show="hasGuide(entry.exerciseId)"
             x-thumb="entry.exerciseId"
-            class="k-thumb h-[44px] w-[44px] transition active:scale-95"
+            class="k-thumb transition active:scale-95"
             :class="cuesFor === entry.exerciseId ? 'ring-2 ring-kinetic-neon' : ''"
             :aria-expanded="cuesFor === entry.exerciseId ? 'true' : 'false'"
             @click="toggleCues(entry.exerciseId)"
@@ -48,7 +48,7 @@
           <span
             x-show="!hasGuide(entry.exerciseId)"
             x-thumb="entry.exerciseId"
-            class="k-thumb h-[44px] w-[44px]"
+            class="k-thumb"
             aria-hidden="true"
           ></span>
           <h3 class="w-24 min-w-0 flex-auto pl-0.5">

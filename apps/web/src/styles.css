@@ -866,7 +866,7 @@ button.k-row:active {
   /* Petite image 3D d'un exercice (components/thumb.ts) : bouton qui ouvre la fiche, ou simple image.
      En px : en grand texte, la place revient aux mots. */
   .k-thumb {
-    @apply relative flex h-[48px] w-[48px] flex-shrink-0 items-center justify-center overflow-hidden rounded-[14px] text-gray-400;
+    @apply relative flex h-[44px] w-[44px] flex-shrink-0 items-center justify-center overflow-hidden rounded-[14px] text-gray-400;
     background-color: rgb(var(--k-fill) / 0.14);
   }
   /* Champ de saisie rempli, sans contour (le contour revient au focus) */

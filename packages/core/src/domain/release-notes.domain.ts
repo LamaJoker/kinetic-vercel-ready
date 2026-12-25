@@ -28,7 +28,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "Une petite image 3D montre le geste de chaque exercice : quand tu le choisis, en séance, dans l'historique, les records et les modèles. La mobilité aussi.",
       "Touche l'image, en séance ou en choisissant un exercice : sa fiche s'ouvre.",
       'Séance du jour : un corps en 3D montre les muscles qui vont travailler.',
-      "En séance, le nom de l'exercice se lit en entier. Sur petit écran, rien ne dépasse plus dans les modèles.",
+      "En séance, le nom de l'exercice se lit en entier, sans mot coupé. Sur petit écran, rien ne dépasse plus dans les modèles.",
     ],
   },
   {

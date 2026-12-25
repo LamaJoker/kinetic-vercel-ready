@@ -107,11 +107,20 @@ html[data-text-size$='l'] .k-btn-primary {
   font-size: min(1rem, 18px);
   text-align: center;
 }
-/* Noms sur trois lignes au plus : un mot trop long se coupe avec un tiret, jamais caché. */
+/* Noms (exercices, succès) : un mot passe entier à la ligne ; seul un très long mot se coupe,
+   avec un tiret (« Hyperex-tension », jamais « hal-tères »). */
+.k-ex-name,
 .line-clamp-3 {
   overflow-wrap: break-word;
   -webkit-hyphens: auto;
   hyphens: auto;
+  -webkit-hyphenate-limit-before: 6;
+  -webkit-hyphenate-limit-after: 6;
+  hyphenate-limit-chars: 12 6 6;
+}
+/* Grand texte : cinq lignes au plus, le nom le plus long du catalogue s'y lit en entier. */
+html[data-text-size$='l'] :is(.k-ex-name, .line-clamp-3) {
+  -webkit-line-clamp: 5;
 }
 /* Accueil : « Bon après-midi » sur une ligne, à côté des deux boutons agrandis. */
 html[data-text-size='xl'] #app-outlet [x-data='dashboard'] h1 {
