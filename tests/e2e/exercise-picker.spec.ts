@@ -157,10 +157,18 @@ test.describe('réponse simulée', () => {
   // Sous WebKit, le service worker ferait la requête à la place de la page : route() ignoré.
   test.use({ serviceWorkers: 'block' });
   test('nutrition : produits de marque seulement à la demande', async ({ page }) => {
+    const brands = 'https://search.openfoodfacts.org/';
     let calls = 0;
-    await page.route('https://search.openfoodfacts.org/**', (route) => {
-      calls++;
-      return route.fulfill({
+    page.on('request', (request) => {
+      if (request.url().startsWith(brands)) calls++;
+    });
+    const errors = await demo(page);
+    await open(page, '/nutrition');
+    // Réponse simulée posée une fois la page ouverte : changer de page pendant que des requêtes
+    // sont interceptées arrête parfois le processus réseau de WebKit (« This is a WebKit bug »),
+    // et la page suivante ne s'ouvre jamais.
+    await page.route(`${brands}**`, (route) =>
+      route.fulfill({
         headers: { 'access-control-allow-origin': '*' },
         json: {
           hits: [
@@ -177,10 +185,8 @@ test.describe('réponse simulée', () => {
             },
           ],
         },
-      });
-    });
-    const errors = await demo(page);
-    await open(page, '/nutrition');
+      }),
+    );
     await page.getByRole('button', { name: 'Ajouter un aliment au repas Matin' }).click();
     const sheet = page.getByRole('dialog');
     await sheet.getByRole('button', { name: 'Chercher', exact: true }).click();
