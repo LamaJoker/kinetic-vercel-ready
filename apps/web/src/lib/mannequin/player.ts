@@ -68,6 +68,8 @@ export class Figure {
   private yaw = 0;
   private aim = 0;
   private last = 0;
+  /** Pose et vue inchangées depuis l'image précédente : seul le souffle bouge. */
+  private still = false;
   private frames = 0;
   private request = 0;
   private seen = true;
@@ -173,22 +175,27 @@ export class Figure {
     this.scene = stage.scene(this.move, this.library.pieces);
   }
 
-  /** Demande une image, si la fiche est à l'écran. */
-  private wake(): void {
+  /** Demande une image, si la fiche est à l'écran ; sans attendre, sauf si rien n'a bougé. */
+  private wake(still = false): void {
+    this.still = still;
     if (this.seen && !this.request) this.request = requestAnimationFrame(this.tick);
   }
 
   private tick = (now: number): void => {
     this.request = 0;
-    // Écran à 120 images par seconde : une sur deux suffit, la batterie y gagne.
-    if (now - this.last < 10) return this.wake();
+    // La batterie y gagne : une image sur deux sur un écran à 120 par seconde, et 20 par seconde
+    // quand la pose est tenue (l'essentiel d'une routine d'étirements).
+    if (now - this.last < (this.still ? 45 : 10)) return this.wake(this.still);
     // Retour d'arrière-plan : le mouvement reprend où il en était, sans saut.
     const dt = Math.min(now - this.last, 100) / 1000;
     this.last = now;
-    slowFrames = dt > 0.04 ? slowFrames + 1 : 0;
+    if (!this.still) slowFrames = dt > 0.04 ? slowFrames + 1 : 0;
     if (slowFrames > 20) sharpness = 1;
+    const place = () => progress(this.scene.track, this.time);
+    const before = place();
     if (this.playing) this.time += dt;
     const left = this.aim - this.yaw;
+    const still = !left && place() === before;
     this.yaw =
       Math.abs(left) < 0.1 || prefersReducedMotion()
         ? this.aim
@@ -201,7 +208,7 @@ export class Figure {
       this.fail();
       return;
     }
-    if (this.playing || this.yaw !== this.aim) this.wake();
+    if (this.playing || this.yaw !== this.aim) this.wake(still);
   };
 
   private paint(): void {

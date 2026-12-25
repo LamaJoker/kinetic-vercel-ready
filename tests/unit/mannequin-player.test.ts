@@ -250,10 +250,33 @@ describe('lecteur 3D', () => {
     const images = draw.mock.calls.length;
     frames(1500);
     expect(at()).toBe(1); // 24 secondes plus tard, il tient, et respire
-    expect(draw.mock.calls.length - images).toBe(1500);
+    // Pose tenue : une image sur trois suffit au souffle (batterie)…
+    expect(draw.mock.calls.length - images).toBe(500);
+    expect(last().px).toBe(200); // … ce n'est pas un téléphone lent
     figure.follow(false, false); // étape suivante, même geste
     frames(200);
     expect(at()).toBeLessThan(1);
+  });
+
+  it('position tenue : le doigt et le bouton la tournent sans saccade', async () => {
+    const { figure, canvas, last, draw } = await open('st-couch');
+    figure.follow(false, true);
+    frames(300);
+    const drawn = (n: number, each: () => void) => {
+      const before = draw.mock.calls.length;
+      for (let i = 0; i < n; i++) {
+        each();
+        frames(1);
+      }
+      return draw.mock.calls.length - before;
+    };
+    expect(drawn(30, () => undefined)).toBe(10);
+    expect(drawn(30, () => canvas.drag(0, 10))).toBe(30);
+    frames(3);
+    const { yaw } = last();
+    figure.turn();
+    expect(drawn(30, () => undefined)).toBeGreaterThanOrEqual(28);
+    expect(last().yaw).toBeGreaterThan(yaw + 80);
   });
 
   it('routine en pause : rien ne tourne ; mouvement réduit : la reprise ne lance rien', async () => {
