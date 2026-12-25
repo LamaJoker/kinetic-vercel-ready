@@ -4,6 +4,7 @@
  *
  *   node scripts/mannequin/preview.mjs planche.png sq,bp,dl        ces exercices, vue conseillée
  *   node scripts/mannequin/preview.mjs planche.png legs.mjs 0,90   un fichier, de face et de profil
+ *   node scripts/mannequin/preview.mjs planche.png st-couch        un geste de mobilité
  *
  * Dessinée par le code de l'app (stage.ts) dans le Chromium de Playwright, à partir des réglages de
  * scripts/mannequin/moves/ : inutile de régénérer moves.json entre deux essais. Node 22.18 ou plus.
@@ -13,20 +14,20 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { buildSync } from 'esbuild'; // installé avec Vite
-import { MOVES } from './moves.mjs';
-import { pack } from './pack.mjs';
+import { unfold } from '../../apps/web/src/lib/mannequin/move.ts';
+import { SHOWN, movesFile } from '../generate-mannequin.mjs';
 
 const ROOT = new URL('../../', import.meta.url);
 const APP = new URL('apps/web/src/lib/mannequin/', ROOT);
 const [out = 'planche.png', names = 'sq', views = ''] = process.argv.slice(2);
-const catalogue = JSON.parse(
-  readFileSync(new URL('apps/web/public/exercises.v1.json', ROOT), 'utf8'),
-);
+const { pieces, moves } = JSON.parse(movesFile());
 const ids = names.endsWith('.mjs')
-  ? Object.values(await import(new URL(`moves/${names}`, import.meta.url))).flatMap(Object.keys)
+  ? Object.values(await import(new URL(`moves/${names}`, import.meta.url)))
+      .flatMap(Object.keys)
+      .filter((id) => moves[id])
   : names.split(',');
-const unknown = ids.filter((id) => !MOVES[id]);
-if (unknown.length) throw new Error(`exercices inconnus : ${unknown.join(', ')}`);
+const unknown = ids.filter((id) => !moves[id]);
+if (unknown.length) throw new Error(`mouvements inconnus : ${unknown.join(', ')}`);
 
 /** Module de l'app, lisible par une page sans serveur. */
 const bundle = (file, globalName) =>
@@ -82,11 +83,11 @@ await page.evaluate(
   },
   {
     body: [...readFileSync(new URL('body.bin', APP))],
-    ...pack(MOVES, catalogue),
-    titles: ids.map((id) => [id, catalogue.find((e) => e.id === id)?.name ?? '']),
+    ...{ pieces, moves: unfold(moves) },
+    titles: ids.map((id) => [id, SHOWN.find((e) => e.id === id).name]),
     yaws: views ? views.split(',').map(Number) : [null],
   },
 );
 await page.locator('canvas').screenshot({ path: out });
 await browser.close();
-console.log(`${out} : ${ids.length} exercice(s)`);
+console.log(`${out} : ${ids.length} mouvement(s)`);

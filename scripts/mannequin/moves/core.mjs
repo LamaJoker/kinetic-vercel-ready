@@ -44,7 +44,7 @@ const temples = (key, pole = [180, 80]) => ({
   a: [...headPoint(key, [9.5, 3, -3]).map((v) => +v.toFixed(2)), ...pole, 180, 0],
 });
 /** Allongé sur le dos, genoux pliés, pieds à plat. */
-const supine = (deg, { hips = -90, head = deg + 14, x = 12, z = 44, y = 12.5 } = {}) => ({
+export const supine = (deg, { hips = -90, head = deg + 14, x = 12, z = 44, y = 12.5 } = {}) => ({
   p: [0, y, 0],
   r: [0, hips, 0],
   c: [deg, 0, 0],
@@ -86,7 +86,7 @@ const boat = (twist) => ({
   l: [112, 6, 74, 2, 150, 4],
 });
 /** Quatre pattes. */
-const fours = {
+export const fours = {
   p: onKnees(0),
   r: [0, 82, 0],
   c: [84, 0, 0],

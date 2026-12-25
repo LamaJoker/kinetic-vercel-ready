@@ -37,6 +37,7 @@ import {
   tower,
   tube,
   upright,
+  wall,
 } from '../kit.mjs';
 
 const D = Math.PI / 180;
@@ -53,7 +54,10 @@ const rearBar = barbell(CHEST, 22.5, REAR);
  * Squat : pieds à plat, écartés de `x`, bassin à `down` en bas, buste penché de `deg` ; le point
  * `load` du buste (la charge) reste au-dessus du milieu du pied.
  */
-function squat(o, { x = 20, out = 24, down = 45, deg = 41, up = 5, load = REAR, over = 4 } = {}) {
+export function squat(
+  o,
+  { x = 20, out = 24, down = 45, deg = 41, up = 5, load = REAR, over = 4 } = {},
+) {
   const key = (y, d) =>
     chestAt({ ...stand(o), p: [0, y, 0], ...lean(d, d * 0.35), l: feet(x, 0, out) }, load, [
       null,
@@ -144,7 +148,7 @@ const yoke = [1, -1].flatMap((s) => [
 ]);
 
 /** Fente dynamique : le pied avant (ou arrière) quitte le sol, se pose, puis le bassin descend. */
-function lunge(forward, o = { a: sides }) {
+export function lunge(forward, o = { a: sides }) {
   const start = stand({ ...o, l: feet(9, 0, 4) }, 9);
   const mid = forward
     ? { p: [0, 88, 12], ...lean(5, 3), l: feet(9, 26, 2, 14), L: tiptoe(-9, 13, 62, { out: 2 }) }
@@ -210,9 +214,9 @@ const prone = (shanks) => ({
 });
 
 /** Mollets debout : seul l'avant du pied est posé sur la marche, les jambes restent tendues. */
-const calf = (o) =>
+export const calf = (o) =>
   [106, 58].map((t) => onLegs({ ...stand(o), l: tiptoe(11, 12, t, { y: 10, out: 4 }) }, 0.4));
-const step = [pad(PLATE, FLOOR, [0, 5, 16], [26, 5, 10], 1.6)];
+export const step = [pad(PLATE, FLOOR, [0, 5, 16], [26, 5, 10], 1.6)];
 const CALF = { v: 128, s: [9, 12] };
 
 export const LEGS = {
@@ -302,7 +306,7 @@ export const LEGS = {
     k: hold(
       sit({ ...lean(0, 0), a: [2, 9, 20, 8, ...AHEAD] }, { top: 39, back: 0, foot: 43, x: 13 }),
     ),
-    g: [pad(METAL, FLOOR, [0, 88, -17], [44, 88, 2.4], 1.4)],
+    g: [wall(-17)],
     v: 55,
     s: [16, 16],
   },
@@ -545,7 +549,7 @@ export const LEGS = {
       ...lean(-2, 4),
       l: onHeel(11, 0, t, { out: 6 }),
     })),
-    g: [pad(METAL, FLOOR, [0, 92, -42], [40, 92, 2.4], 1.4)],
+    g: [wall(-42, { top: 184, wide: 40 })],
     w: [[20], []],
     v: 62,
     s: [8, 10],

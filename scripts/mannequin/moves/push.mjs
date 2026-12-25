@@ -37,6 +37,7 @@ import {
   stand,
   tiptoe,
   tube,
+  wall,
 } from '../kit.mjs';
 
 const D = Math.PI / 180;
@@ -288,7 +289,7 @@ export const PUSH = {
       l: [184, 5, 181, 3, 182, 3],
     })),
     m: 2,
-    g: [pad(METAL, FLOOR, [0, 104, -26], [44, 104, 2.4], 1.4)],
+    g: [wall(-26, { top: 208 })],
     v: 48,
     s: [13, 12],
   },

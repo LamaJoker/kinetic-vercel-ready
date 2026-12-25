@@ -7,7 +7,7 @@ import { prefersReducedMotion } from '../nav-motion';
 import { readBody, type Body } from './body';
 import bodyUrl from './body.bin?url';
 import type { Piece } from './gear';
-import type { Move } from './move';
+import { unfold, type Entry, type Move } from './move';
 import movesUrl from './moves.json?url';
 import type { Vec } from './pose';
 import { Stage, type Palette, type Scene } from './stage';
@@ -36,8 +36,10 @@ async function file(url: string): Promise<Response> {
 export function loadFigures(): Promise<Library> {
   library ??= Promise.all([
     file(bodyUrl).then((r) => r.arrayBuffer()),
-    file(movesUrl).then((r) => r.json() as Promise<Omit<Library, 'body'>>),
-  ]).then(([body, data]) => ({ body: readBody(body), ...data }));
+    file(movesUrl).then(
+      (r) => r.json() as Promise<{ pieces: Piece[]; moves: Record<string, Entry> }>,
+    ),
+  ]).then(([body, { pieces, moves }]) => ({ body: readBody(body), pieces, moves: unfold(moves) }));
   library.catch(() => (library = null));
   return library;
 }

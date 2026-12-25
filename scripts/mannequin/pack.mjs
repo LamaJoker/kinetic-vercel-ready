@@ -22,7 +22,10 @@ function keys(list, name) {
   });
 }
 
-/** `exercises` : catalogue de l'app (public/exercises.v1.json), qui dit les muscles travaillés. */
+/**
+ * `exercises` : ce que l'app montre (catalogue, puis bibliothèque de mobilité), avec les muscles
+ * travaillés. `like` : même mouvement qu'un autre, aux champs donnés près.
+ */
 export function pack(moves, exercises) {
   const pieces = [];
   const known = new Map();
@@ -38,8 +41,12 @@ export function pack(moves, exercises) {
   const out = {};
   for (const { id, muscles } of exercises) {
     if (!moves[id]) throw new Error(`${id} : pas de mouvement`);
-    const { k, g, w = workedMuscles(muscles), ...rest } = moves[id];
-    out[id] = { k: keys(k, id), ...(g?.length ? { g: g.map(piece) } : {}), w, ...rest };
+    const { k, g, w = workedMuscles(muscles), like, ...rest } = moves[id];
+    if (like && !out[like]) throw new Error(`${id} : « ${like} » inconnu ou placé après`);
+    const own = like
+      ? { like, ...(`${w}` === `${out[like].w}` ? {} : { w }) }
+      : { k: keys(k, id), ...(g?.length ? { g: g.map(piece) } : {}), w };
+    out[id] = { ...own, ...rest };
   }
   return { pieces, moves: out };
 }

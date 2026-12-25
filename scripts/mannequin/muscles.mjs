@@ -12,6 +12,7 @@ const M = {
 export const CATALOGUE = {
   chest: [M.chest],
   back: [M.lats, M.upperBack],
+  lats: [M.lats],
   upper_back: [M.upperBack],
   lower_back: [M.lowerBack],
   traps: [M.traps],

@@ -123,6 +123,13 @@ export const seat = (
     tube(METAL, FLOOR, [0, 3, z - 20 - lean * 0.3], at(from + long, 21), 2.4),
   ];
 };
+/** Mur devant ou derrière (`z`), ou à côté (`x`) : toujours la dernière pièce d'un mouvement. */
+export const wall = (z, { x = 0, top = 176, wide = 44 } = {}) => [
+  'w',
+  ...[PLATE, FLOOR, x, top / 2, z],
+  ...(x ? [2.4, top / 2, wide] : [wide, top / 2, 2.4]),
+  1.4,
+];
 /** Caisse posée au sol. */
 export const crate = (z, half, top, wide = 30, x = 0) => [
   pad(PAD, FLOOR, [x, top / 2, z], [wide, top / 2, half], 2),
@@ -179,7 +186,8 @@ export function joints(key, opts = {}) {
   const track = buildTrack({ ...opts, k: [{ a: HANG, l: feet(13), ...key }] });
   return solve(toPose(track.keys[0], track), S);
 }
-const shift = (key, from, to) => ({
+/** Déplace le corps du trajet `from` → `to` (null : coordonnée inchangée). */
+export const shift = (key, from, to) => ({
   ...key,
   p: key.p.map((v, i) => +(v + (to[i] == null ? 0 : to[i] - from[i])).toFixed(2)),
 });
@@ -208,6 +216,39 @@ export function inChest(key, opts = {}) {
 /** Déplace le corps pour que ce point du buste arrive en `to` (null : coordonnée inchangée). */
 export const chestAt = (key, v, to) => shift(key, chestPoint(key, v), to);
 export const pelvisAt = (key, v, to) => shift(key, pelvisPoint(key, v), to);
+/** Angles (a, b) d'une direction de l'espace, pour un membre du côté `side`. */
+export const aim = ([x, y, z], side = 1) => {
+  const long = Math.hypot(x, y, z);
+  return [Math.atan2(z, -y), Math.asin((side * x) / long)].map(
+    (v) => +((v * 180) / Math.PI).toFixed(1),
+  );
+};
+/** Réglage entre `from` et `to` qui annule `gap` (dichotomie). */
+export function fit(gap, from, to) {
+  const rising = gap(to) > gap(from);
+  let [a, b] = [from, to];
+  for (let i = 0; i < 30; i++) {
+    const mid = (a + b) / 2;
+    if (gap(mid) > 0 === rising) b = mid;
+    else a = mid;
+  }
+  return +((a + b) / 2).toFixed(2);
+}
+/**
+ * Mouvement qui se déplace de `far` cm par boucle, filmé en le suivant : un appui posé recule
+ * régulièrement dans l'image, et la boucle se referme. `axis` : 0 vers sa gauche, 2 vers l'avant.
+ */
+export const travelling = (keys, far, axis = 2) =>
+  keys.map((key, i) => {
+    const back = (far * i) / keys.length;
+    const moved = Object.entries(key).map(([f, v]) => [
+      f,
+      f === 'p' || (/^[aAlL]$/.test(f) && v.length === 7)
+        ? v.map((n, j) => (j === axis ? +(n - back).toFixed(2) : n))
+        : v,
+    ]);
+    return Object.fromEntries(moved);
+  });
 /** Hauteur du bassin telle que la jambe d'appui la plus sollicitée soit tendue, à `slack` cm près. */
 export function onLegs(key, slack = 0.5) {
   const long = (S.thigh + S.shank) * 0.9985;

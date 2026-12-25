@@ -1,9 +1,10 @@
 /**
- * Mannequin 3D des fiches d'exercice : fichiers à jour, un mouvement juste par exercice.
+ * Mannequin 3D : fichiers à jour, un mouvement juste par exercice et par geste de mobilité.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { MOBILITY_DRILLS } from '@kinetic/core';
 import { SKELETON, movesFile } from '../../scripts/generate-mannequin.mjs';
 import { readBody } from '../../apps/web/src/lib/mannequin/body';
 import {
@@ -18,6 +19,8 @@ import {
   mirror,
   progress,
   toPose,
+  unfold,
+  type Entry,
   type Move,
 } from '../../apps/web/src/lib/mannequin/move';
 import {
@@ -34,7 +37,9 @@ import {
 
 const DIR = resolve(__dirname, '../../apps/web/src/lib/mannequin');
 const text = readFileSync(resolve(DIR, 'moves.json'), 'utf8');
-const { pieces, moves } = JSON.parse(text) as { pieces: Piece[]; moves: Record<string, Move> };
+const file = JSON.parse(text) as { pieces: Piece[]; moves: Record<string, Entry> };
+const { pieces } = file;
+const moves = unfold(file.moves);
 const raw = readFileSync(resolve(DIR, 'body.bin'));
 const body = readBody(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length));
 const S: Skeleton = body.skeleton;
@@ -119,9 +124,10 @@ describe('fichiers générés', () => {
   });
 });
 
-describe('un mouvement par exercice du catalogue', () => {
+describe('un mouvement par exercice et par geste de mobilité', () => {
   it('tous, et aucun de trop', () => {
-    expect(Object.keys(moves).sort()).toEqual([...catalogue].sort());
+    const drills = MOBILITY_DRILLS.map((d) => d.id);
+    expect(Object.keys(moves).sort()).toEqual([...catalogue, ...drills].sort());
   });
 
   it('muscles à colorer : toujours un principal, tous présents sur le corps', () => {
@@ -137,6 +143,7 @@ describe('un mouvement par exercice du catalogue', () => {
     const LEGS = [14, 15, 16, 17, 18, 19, 20, 21];
     expect(
       faults((id, { k, c, o, w: [main] }) => {
+        if (!catalogue.includes(id)) return undefined;
         const moves = (f: 'a' | 'A') => new Set(k.flatMap((key) => key[f]?.join() ?? [])).size > 1;
         const own = (f: 'A' | 'L') => k.some((key) => key[f]);
         const arm = own('A') && moves('a') !== moves('A') && !main.some((m) => LEGS.includes(m));
@@ -146,6 +153,28 @@ describe('un mouvement par exercice du catalogue', () => {
     ).toEqual([]);
     // Flexion latérale : c'est le côté sans haltère qui remonte le buste.
     expect([moves.sarow!.o, moves.pistol!.o, moves.side_bend!.o]).toEqual([1, 1, 2]);
+  });
+
+  it('geste « par côté » : le gauche en couleur, sauf si les deux travaillent', () => {
+    const both = ['dyn-cossack', 'dyn-90-90', 'act-dead-bug', 'act-marche-laterale'];
+    const side = MOBILITY_DRILLS.filter((d) => d.dose.perSide && !both.includes(d.id));
+    expect(MOBILITY_DRILLS.filter((d) => moves[d.id]!.o).map((d) => d.id)).toEqual(
+      side.map((d) => d.id),
+    );
+    expect(side.every((d) => moves[d.id]!.o === 1)).toBe(true);
+  });
+
+  it('étirement tenu : l’arrivée dure plus longtemps que le reste du mouvement', () => {
+    const still = (id: string) => {
+      const track = buildTrack(moves[id]!);
+      const last = track.keys.length - 1;
+      return Array.from({ length: 400 }, (_, i) => progress(track, i / 40) === last).filter(Boolean)
+        .length;
+    };
+    expect(
+      MOBILITY_DRILLS.filter((d) => d.category === 'statique' && still(d.id) < 80).map((d) => d.id),
+    ).toEqual([]);
+    expect(still('sq')).toBeLessThan(60);
   });
 
   it('le muscle principal est tourné vers la vue de départ', () => {
@@ -186,7 +215,7 @@ describe('un mouvement par exercice du catalogue', () => {
     expect(used.size).toBe(pieces.length);
     expect(Math.max(...used)).toBe(pieces.length - 1);
     for (const [shape, material, anchor, ...v] of pieces) {
-      expect(['t', 'b', 'o', 'r']).toContain(shape);
+      expect(['t', 'b', 'o', 'r', 'w']).toContain(shape);
       expect(material).toBeLessThan(4);
       expect(anchor).toBeLessThan(ANCHORS.length);
       expect(v.every(Number.isFinite)).toBe(true);
@@ -196,6 +225,20 @@ describe('un mouvement par exercice du catalogue', () => {
         buildGear((m.g ?? []).map((i) => pieces[i]!)).rods.length > 8 ? id : undefined,
       ),
     ).toEqual([]);
+  });
+
+  it('mur : un seul, en dernier, effacé quand on le regarde de derrière', () => {
+    const walls = (m: Move) => (m.g ?? []).map((i) => pieces[i]![0] === 'w');
+    expect(faults((id, m) => (walls(m).slice(0, -1).includes(true) ? id : undefined))).toEqual([]);
+    const gear = (id: string) => buildGear(moves[id]!.g!.map((i) => pieces[i]!));
+    // Devant lui, dans son dos, et sans mur.
+    expect([gear('st-mollet-tendu').wall, gear('wallsit').wall, gear('bp').wall]).toEqual([
+      [0, 0, 1],
+      [0, 0, -1],
+      null,
+    ]);
+    const { solid, mesh } = gear('mob-genou-mur');
+    expect([solid, mesh.index.length > 0]).toEqual([0, true]);
   });
 
   it('les os gardent leur longueur, à tout instant', () => {
@@ -326,6 +369,18 @@ describe('mouvement : du temps à la pose', () => {
     expect(progress(track, 2.35 + 2)).toBeCloseTo(1);
     expect(progress(track, 6.5)).toBe(0);
     expect(progress(track, 6.7 + 1)).toBeCloseTo(1);
+    // Troisième durée : le maintien à l'arrivée.
+    const held = { ...track, speed: [10, 20, 30] as [number, number, number] };
+    expect([2.1, 3.5, 4.9].map((t) => progress(held, t))).toEqual([2, 2, 2]);
+    expect(progress(held, 5 + 2)).toBeCloseTo(1);
+  });
+
+  it('« comme » un autre mouvement : les mêmes poses, à quelques champs près', () => {
+    const base: Move = { k: [{ p: [0, 90, 0] }], w: [[17], [14]], v: 48 };
+    expect(unfold({ sq: base, lent: { like: 'sq', s: [30, 10] } }).lent).toMatchObject({
+      ...base,
+      s: [30, 10],
+    });
   });
 
   it('boucle en miroir : la seconde moitié est le reflet de la première', () => {

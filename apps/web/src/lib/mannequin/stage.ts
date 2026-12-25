@@ -263,13 +263,19 @@ export class Stage {
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.index);
   }
 
-  private render(b: Buffers, frames: Frame[], mirror: number, hot = this.none): void {
+  private render(
+    b: Buffers,
+    frames: Frame[],
+    mirror: number,
+    hot = this.none,
+    count = b.count,
+  ): void {
     const gl = this.gl;
     frames.forEach((f, i) => rows(f, this.bones, i * 12));
     gl.uniform4fv(this.at.uB!, this.bones.subarray(0, 240));
     gl.uniform1f(this.at.uX!, mirror);
     this.bind(b, hot);
-    gl.drawElements(gl.TRIANGLES, b.count, gl.UNSIGNED_SHORT, 0);
+    gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
   }
 
   /** Dessine l'instant `t` (secondes), vu sous `yaw` et `pitch`, dans un carré de `px` points. */
@@ -277,7 +283,10 @@ export class Stage {
     const gl = this.gl;
     if (this.canvas.height < px) this.canvas.width = this.canvas.height = px;
     const pose = toPose(keyAt(s.track, progress(s.track, t)), s.track);
+    // Il respire : une position tenue n'est jamais figée.
+    if (!s.track.loop) pose.chestLean += 0.7 * Math.sin(t * 1.7);
     const sides = solve(pose, this.body.skeleton);
+    const { wall, rods, solid } = s.gear;
     const all = () => {
       sides.forEach((side, i) => {
         const skin = side.bones.map((b, j) => relative(b, this.rest[i]!.bones[j]!));
@@ -285,7 +294,10 @@ export class Stage {
         this.render(this.parts.half, skin, i ? -1 : 1, rests ? this.none : s.hot);
         this.render(s.track.open ? this.parts.flat : this.parts.fist, [side.hand], i ? -1 : 1);
       });
-      if (s.buffers) this.render(s.buffers, anchorFrames(sides, s.gear.rods, pose.turn), 1);
+      if (!s.buffers) return;
+      // Vu de derrière, le mur cacherait le mannequin.
+      const count = wall && dot(wall, Z) > 0.08 ? solid : s.buffers.count;
+      this.render(s.buffers, anchorFrames(sides, rods, pose.turn), 1, this.none, count);
     };
 
     // Cadre : le mouvement entier tient dans l'image, quel que soit l'angle.

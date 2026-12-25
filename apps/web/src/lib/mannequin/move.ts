@@ -20,6 +20,16 @@ export interface Key {
   L?: number[];
 }
 
+/** Mouvement tel qu'écrit dans moves.json : complet, ou « comme » un autre à quelques champs près. */
+export type Entry = Move | (Partial<Move> & { like: string });
+/** Tous les mouvements, complets. */
+export function unfold(entries: Record<string, Entry>): Record<string, Move> {
+  const out = entries as Record<string, Move>;
+  for (const [id, e] of Object.entries(entries))
+    if ('like' in e) out[id] = { ...out[e.like]!, ...e };
+  return out;
+}
+
 export interface Move {
   k: Key[];
   /** Matériel : numéros dans la liste des pièces, commune à tous les mouvements. */
@@ -28,8 +38,8 @@ export interface Move {
   v?: number;
   /** Hauteur de vue, en degrés au-dessus de l'horizon. */
   u?: number;
-  /** Durée de l'aller puis du retour, en dixièmes de seconde. */
-  s?: [number, number];
+  /** Durée de l'aller, du retour, et maintien à l'arrivée, en dixièmes de seconde. */
+  s?: [number, number, number?];
   /** 1 : boucle ; 2 : boucle dont la seconde moitié est le reflet de la première. */
   c?: 1 | 2;
   /** Mains : 1 ouvertes, 2 posées à plat. */
@@ -52,7 +62,7 @@ export interface Track {
   loop: boolean;
   /** Boucle : tours complets faits par chaque nombre (corde à sauter, crawl), en degrés. */
   spin: number[];
-  speed: [number, number];
+  speed: [number, number, number?];
 }
 
 const LIMBS = ['a', 'A', 'l', 'L'] as const;
@@ -132,19 +142,19 @@ const mirrorReach = (reach: readonly boolean[]) => (k: readonly number[]) => {
   return out;
 };
 
-/** Temps d'arrêt en haut et en bas, en secondes. */
-const HOLD = 0.35;
+/** Temps d'arrêt aux deux bouts, en dixièmes de seconde (Move.s peut allonger l'arrivée). */
+const HOLD = 3.5;
 
 /** Place dans la suite des poses clés à l'instant `t` (secondes) : 1,5 = entre la 2e et la 3e. */
-export function progress({ keys, loop, speed: [go, back] }: Track, t: number): number {
+export function progress({ keys, loop, speed }: Track, t: number): number {
+  const [go, back, stay = HOLD] = speed;
   const last = keys.length - 1;
   if (last <= 0) return 0;
   if (loop) return ((t * 10) / go) % keys.length;
-  const [a, b] = [(go / 10) * last, (back / 10) * last];
-  const at = t % (a + b + 2 * HOLD);
+  const [a, b] = [go * last, back * last];
+  const at = (t * 10) % (a + stay + b + HOLD);
   if (at < a) return (at / a) * last;
-  if (at < a + HOLD) return last;
-  return Math.max(0, 1 - (at - a - HOLD) / b) * last;
+  return Math.min(1, Math.max(0, 1 - (at - a - stay) / b)) * last;
 }
 
 /**

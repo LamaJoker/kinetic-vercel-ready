@@ -17,6 +17,7 @@ const RODS = ANCHORS.length;
  * Pièce : [forme, matériau, repère, …mesures].
  * - tube `t` : départ (3), arrivée (3), rayon ;
  * - pavé `b` : centre (3), demi-côtés (3), arrondi, inclinaison en avant (degrés) ;
+ * - mur `w` : un pavé, toujours en dernier ; vu de derrière, il s'efface ;
  * - anneau `o` : centre (3), axe (3), rayon, épaisseur ;
  * - tige `r` : départ (3), repère d'arrivée, arrivée (3), rayon.
  */
@@ -139,16 +140,25 @@ type Rod = [from: number, a: Vec, to: number, b: Vec, r: number];
 export interface Gear {
   mesh: Mesh;
   rods: Rod[];
+  /** Direction du mur vu du mannequin, et numéro où il commence dans `mesh.index`. */
+  wall: Vec | null;
+  solid: number;
 }
 
 export function buildGear(pieces: readonly Piece[]): Gear {
   const m = new Builder();
   const rods: Rod[] = [];
+  let wall: Vec | null = null;
+  let solid = 0;
   const vec = (v: number[], i: number): Vec => [v[i]!, v[i + 1]!, v[i + 2]!];
   for (const [kind, material, anchor, ...v] of pieces) {
     m.use(anchor, material);
+    if (kind === 'w') {
+      solid = m.index.length;
+      wall = v[3]! < v[5]! ? [Math.sign(v[0]!), 0, 0] : [0, 0, Math.sign(v[2]!)];
+    }
     if (kind === 't') tube(m, vec(v, 0), vec(v, 3), v[6]!);
-    else if (kind === 'b') block(m, vec(v, 0), vec(v, 3), v[6]!, v[7] ?? 0);
+    else if (kind === 'b' || kind === 'w') block(m, vec(v, 0), vec(v, 3), v[6]!, v[7] ?? 0);
     else if (kind === 'o') ring(m, vec(v, 0), vec(v, 3), v[6]!, v[7]!);
     else {
       m.use(RODS + rods.length, material);
@@ -165,6 +175,8 @@ export function buildGear(pieces: readonly Piece[]): Gear {
       muscles: [],
     },
     rods,
+    wall,
+    solid,
   };
 }
 
