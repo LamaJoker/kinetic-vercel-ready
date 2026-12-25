@@ -20,6 +20,8 @@ bibliothèque, aucun appel réseau.
 | Cadre des fiches, schéma de secours                     | `apps/web/src/components/figure-box.ts`, `pages/shared/figure-box.html` |
 | Carte des muscles : deux vues fixes, zone touchée       | `apps/web/src/lib/mannequin/map.ts`                                     |
 | Carte à l'écran, silhouette de secours                  | `apps/web/src/components/body-figure.ts`, `muscle-map-svg.ts`           |
+| Petite image d'un exercice, exercice perso compris      | `apps/web/src/lib/mannequin/still.ts`                                   |
+| Images des listes, dessinées une à une                  | `apps/web/src/components/thumb.ts` (`x-thumb="id"`)                     |
 
 `body.bin` et `moves.json` sont chargés à la première fiche ouverte, puis copiés avec l'app pour
 le mode hors ligne. Appareil sans WebGL : la fiche montre le schéma plat, s'il existe.
@@ -32,6 +34,13 @@ La carte des muscles (accueil, Progression, bilan) montre le même corps debout,
 une image, dessinée quand elle approche de l'écran, puis seulement si ses couleurs, sa taille ou le
 thème changent. `ZONES` (map.ts) range chaque muscle du corps dans une zone de la carte ; les
 couleurs sont celles de la légende et des barres (`--k-mm-…`, `visual-views.css`).
+
+Dans les listes (choix d'exercice, séance, historique, records, modèles, mobilité), `x-thumb`
+montre le mannequin à l'instant le plus parlant du geste (`STILL`, `scripts/mannequin/moves.mjs` :
+0 au départ, 1 à l'arrivée), cadré au plus près, sans le matériel éloigné. Une image à la fois,
+quand elle approche de l'écran ; redessinée si le thème change. Un exercice perso n'a pas de geste :
+le corps debout, coupé au bassin, avec ses muscles en couleur. Appareil sans 3D : la case disparaît,
+ou garde son icône.
 
 ## Ajouter ou corriger un mouvement
 
