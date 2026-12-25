@@ -4,11 +4,13 @@
  *  - « Séance terminée » : ce qui a progressé et ce que le coach prévoit la prochaine fois.
  * Les moteurs sont chargés à la demande.
  */
-import { plannedRegions, type WrapRow } from '@kinetic/core';
+import type { WrapRow } from '@kinetic/core';
 import { getDeps } from '../../deps';
 import { localDayKey } from '../../lib/derived-cache';
 import { rawOf } from '../../lib/reactive-raw';
-import type { WorkoutSession } from '../../lib/training/types';
+import { loadTemplates, saveTemplates } from '../../lib/training/storage';
+import type { WorkoutSession, WorkoutTemplate } from '../../lib/training/types';
+import { notifyWriteFailed } from '../../lib/write-errors';
 import type { SeancesPage } from '../seances.page';
 
 /** Lignes du résumé affichées d'emblée. */
@@ -24,6 +26,9 @@ const TREND_CLASS: Readonly<Record<WrapRow['trend'], string>> = {
 /** Contrat écrit : `SeancesPage` se lit dans ses propres méthodes. */
 export interface TodaySlice {
   todayWanted(this: SeancesPage): boolean;
+  _today(this: SeancesPage): WorkoutTemplate | null;
+  _keepToday(this: SeancesPage, template: WorkoutTemplate): void;
+  todayKicker(this: SeancesPage): string;
   todayName(this: SeancesPage): string;
   todayDetail(this: SeancesPage): string;
   todayCoach(this: SeancesPage): boolean;
@@ -49,11 +54,28 @@ export function todaySlice(): TodaySlice {
       const today = localDayKey();
       return !this.sessions.some((s) => s.endedAt && localDayKey(new Date(s.startedAt)) === today);
     },
+    _today(this: SeancesPage): WorkoutTemplate | null {
+      return this.templates.find((t) => t.id === this.todayId) ?? this.todayMade;
+    },
+    /** Séance du programme sans modèle : il est créé quand elle démarre. */
+    _keepToday(this: SeancesPage, template: WorkoutTemplate): void {
+      this.templates = [...this.templates, template];
+      this.todayId = template.id;
+      this.todayMade = null;
+      getDeps()
+        .then(async ({ storage }) =>
+          saveTemplates(storage, [...(await loadTemplates(storage)), template]),
+        )
+        .catch((err: unknown) => notifyWriteFailed('le modèle de la séance', err));
+    },
+    todayKicker(this: SeancesPage): string {
+      return this.todayWhen ? `Prochaine séance · ${this.todayWhen}` : 'Séance du jour';
+    },
     todayName(this: SeancesPage): string {
-      return this.templates.find((t) => t.id === this.todayId)?.name ?? '';
+      return this._today()?.name ?? '';
     },
     todayDetail(this: SeancesPage): string {
-      const list = this.templates.find((t) => t.id === this.todayId)?.exercises ?? [];
+      const list = this._today()?.exercises ?? [];
       const sets = list.reduce((n, e) => n + e.sets, 0);
       return list.length ? `${list.length} exercices, ${sets} séries` : '';
     },
@@ -63,19 +85,12 @@ export function todaySlice(): TodaySlice {
     },
     /** Corps à côté du nom : en corail ce que la séance travaille surtout, en jaune le reste. */
     paintToday(this: SeancesPage, box: HTMLElement): void {
-      const lines = this.templates.find((t) => t.id === this.todayId)?.exercises;
+      const lines = this._today()?.exercises;
       if (!lines) return;
-      const muscles = new Map(rawOf(this.exercises).map((e) => [e.id, e.muscles]));
-      const regions = plannedRegions(lines, (id) => muscles.get(id) ?? []);
-      const named = (main: boolean) =>
-        regions.flatMap((r) => (r.main === main ? [r.label.toLowerCase()] : [])).join(', ');
-      const view = {
-        tones: Object.fromEntries(regions.map((r) => [r.key, r.main ? 4 : 3])),
-        label: `Muscles de la séance : ${named(true)}${named(false) && ` ; aussi ${named(false)}`}`,
-      } as const;
+      const exercises = rawOf(this.exercises);
       // Fichier absent, ou page quittée pendant son chargement : la séance se lit sans l'image.
       import('../../components/body-figure').then(
-        (m) => m.showBody(box, view),
+        (m) => m.showSession(box, lines, exercises),
         () => undefined,
       );
     },
@@ -106,13 +121,16 @@ export function todaySlice(): TodaySlice {
       if (!this.todayWanted()) return;
       const run = ++this._todayRun;
       try {
-        const [{ storage }, { todayTemplateId }] = await Promise.all([
+        const [{ storage }, { todaySession }] = await Promise.all([
           getDeps(),
           import('../../lib/today-session'),
         ]);
-        const id = (await todayTemplateId(storage)) ?? '';
+        const next = await todaySession(storage);
         if (run !== this._todayRun) return;
+        const id = next?.session.id ?? '';
         this.todayId = id;
+        this.todayWhen = next?.when ?? '';
+        this.todayMade = this.templates.some((t) => t.id === id) ? null : (next?.session ?? null);
         const { readCoachToday, readDay } = await import('../../lib/coach');
         const now = new Date();
         const day = await readDay(storage, now, await readCoachToday(storage, now), id);

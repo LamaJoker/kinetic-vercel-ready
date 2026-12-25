@@ -5,7 +5,7 @@
  *
  *   <div x-effect="paint($el)"></div>   où paint(el) appelle showBody(el, …)
  */
-import { STORAGE_KEYS, type MuscleRegion } from '@kinetic/core';
+import { STORAGE_KEYS, plannedRegions, type MuscleRegion } from '@kinetic/core';
 import { renderSvgMarkup } from '../lib/svg-directive';
 import { muscleMapSvg, regionFromClass, type BodyView } from './muscle-map-svg';
 import './visual-views.css';
@@ -88,6 +88,22 @@ export function showBody(box: HTMLElement, view: BodyView): void {
   let figure = figures.get(box);
   if (!figure) figures.set(box, (figure = new BodyFigure(box)));
   figure.show(view);
+}
+
+/** Ce qu'une séance prévue va travailler : en corail surtout, en jaune le reste. */
+export function showSession(
+  box: HTMLElement,
+  lines: ReadonlyArray<{ exerciseId: string; sets: number }>,
+  exercises: ReadonlyArray<{ id: string; muscles: readonly string[] }>,
+): void {
+  const muscles = new Map(exercises.map((e) => [e.id, e.muscles]));
+  const regions = plannedRegions(lines, (id) => muscles.get(id) ?? []);
+  const named = (main: boolean) =>
+    regions.flatMap((r) => (r.main === main ? [r.label.toLowerCase()] : [])).join(', ');
+  showBody(box, {
+    tones: Object.fromEntries(regions.map((r) => [r.key, r.main ? 4 : 3])),
+    label: `Muscles de la séance : ${named(true)}${named(false) && ` ; aussi ${named(false)}`}`,
+  });
 }
 
 /** Zone touchée (`@click` sur la boîte) ; null : à côté. */

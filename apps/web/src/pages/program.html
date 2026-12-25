@@ -114,7 +114,7 @@
                   x-text="c.mark"
                 ></span>
                 <span
-                  class="w-full truncate text-center text-[min(0.625rem,2.8vw)] leading-tight text-gray-500"
+                  class="w-[calc(100%+0.25rem)] truncate text-center text-[min(0.625rem,2.65vw)] leading-tight tracking-tighter text-gray-500"
                   x-text="c.name"
                 ></span>
               </button>
@@ -209,29 +209,53 @@
     </template>
   </div>
 
-  <!-- Focus du jour -->
+  <!-- Séance du jour (repos : la prochaine) : son nom, le corps qu'elle travaille, ses exercices -->
   <div x-show="todayFocus" :class="todayExercises.length > 0 ? 'mb-2.5' : 'mb-8'">
-    <h2 class="k-section">Aujourd'hui</h2>
-    <p
-      class="font-display text-2xl font-bold text-white mt-0.5"
-      x-text="todayFocus ? todayFocus.focus : ''"
-    ></p>
-    <div class="flex flex-wrap gap-1.5 mt-2">
-      <template x-for="muscle in (todayFocus ? todayFocus.muscleGroups : [])">
-        <span class="k-badge" x-text="muscle"></span>
-      </template>
+    <div class="flex items-center gap-3">
+      <div class="min-w-0 flex-1">
+        <h2 class="k-section" :class="later ? '!text-base' : ''" x-text="todayKicker">
+          Aujourd'hui
+        </h2>
+        <p
+          class="font-display text-2xl font-bold text-white mt-0.5"
+          x-text="todayFocus ? todayFocus.focus : ''"
+        ></p>
+        <p
+          x-show="todayExercises.length > 0"
+          class="mt-1 text-sm text-gray-400 tabular-nums"
+          x-text="todayDetail"
+        ></p>
+      </div>
+      <div
+        x-show="todayExercises.length > 0"
+        class="-mr-1 aspect-[125/122] w-[min(138px,34vw)] min-w-[88px] flex-shrink-0"
+        x-effect="paintFocus($el)"
+      ></div>
     </div>
+    <p x-show="todayNote" class="mt-2 text-sm leading-snug text-gray-400" x-text="todayNote"></p>
   </div>
 
-  <!-- Todo list muscu — exercices du jour -->
   <div x-show="todayExercises.length > 0" class="mb-8">
     <div class="k-list k-stagger">
       <template x-for="ex in todayExercises" :key="ex.id">
-        <div class="k-row flex-wrap !pl-2 !pr-3">
+        <div class="k-row" :class="later ? '' : '!pr-2'">
+          <span x-thumb="ex.id" class="k-thumb" aria-hidden="true"></span>
+          <div class="min-w-0 flex-1">
+            <p
+              class="text-base font-semibold transition-colors"
+              :class="ex.done ? 'line-through text-gray-500' : 'text-white'"
+              x-text="ex.name"
+            ></p>
+            <p class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span class="text-xs text-gray-500 tabular-nums" x-text="$num.loc(ex.goal)"></span>
+              <span :class="ex.tag.cls" x-text="ex.tag.text"></span>
+            </p>
+          </div>
           <button
             type="button"
+            x-show="!later"
             @click="toggleExercise(ex.id)"
-            class="w-11 h-11 -my-2 flex-shrink-0 flex items-center justify-center rounded-full active:scale-90 transition-transform"
+            class="w-11 h-11 flex-shrink-0 flex items-center justify-center rounded-full active:scale-90 transition-transform"
             :aria-pressed="ex.done ? 'true' : 'false'"
             :aria-label="ex.done ? 'Marquer ' + ex.name + ' comme à faire' : 'Marquer ' + ex.name + ' comme fait'"
           >
@@ -254,31 +278,19 @@
               </svg>
             </span>
           </button>
-          <div class="flex-1 min-w-[6rem]">
-            <p
-              class="text-base font-semibold line-clamp-2 transition-colors"
-              :class="ex.done ? 'line-through text-gray-500' : 'text-white'"
-              x-text="ex.name"
-            ></p>
-            <p class="text-xs text-gray-500 tabular-nums mt-0.5" x-text="$num.loc(ex.goal)"></p>
-          </div>
-          <button
-            type="button"
-            @click="startTodaySession()"
-            class="k-pill relative ml-auto after:absolute after:-inset-1"
-            :aria-label="'Démarrer ' + ex.name"
-          >
-            Démarrer
-          </button>
         </div>
       </template>
     </div>
 
     <!-- Bouton séance rapide -->
-    <button type="button" @click="startTodaySession()" class="k-btn-primary mt-4 h-14 text-lg">
-      Démarrer la séance du jour
+    <button
+      type="button"
+      @click="startTodaySession()"
+      class="k-btn-primary mt-4 h-14 text-lg max-[340px]:text-base"
+    >
+      <span x-text="startLabel">Démarrer la séance du jour</span>
       <svg
-        class="w-4 h-4"
+        class="w-4 h-4 max-[340px]:hidden"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -291,7 +303,7 @@
       </svg>
     </button>
     <button type="button" class="k-link mx-auto mt-3 flex" @click="editTodayTargets()">
-      Modifier les objectifs du jour
+      Modifier cette séance
     </button>
   </div>
 

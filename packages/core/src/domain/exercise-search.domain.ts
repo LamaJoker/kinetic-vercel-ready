@@ -1,8 +1,9 @@
 /**
  * Choisir un exercice (séance, séance passée, modèle) — logique pure.
- * Recherche par nom, muscle, matériel ou autre appellation ; filtre par muscle ;
+ * Recherche par nom, muscle, matériel, tension ou autre appellation ; filtre par muscle ;
  * exercices déjà faits d'abord ; création rapide de ce qui manque.
  */
+import { TENSION_LABEL, exerciseTension, type TensionInput } from './exercise-tension.domain.js';
 import { foldText, searchByText } from './text-search.domain.js';
 import {
   EQUIPMENT_OPTIONS,
@@ -10,8 +11,7 @@ import {
   type ExerciseEquipment,
 } from './template-editor.domain.js';
 
-export interface PickableExercise {
-  id: string;
+export interface PickableExercise extends TensionInput {
   name: string;
   muscles: readonly string[];
   equipment?: string;
@@ -49,13 +49,23 @@ export const PICK_GROUPS: ReadonlyArray<{ key: string; label: string; muscles: s
   { key: 'cardio', label: 'Cardio', muscles: ['conditioning', 'full_body'] },
 ];
 
-function equipmentLabel(key: string | undefined): string {
+/** « Barre » ; rien pour « Autre », qui n'apprend rien. */
+export function equipmentLabel(key: string | undefined): string {
   return key === 'other' ? '' : (EQUIPMENT_OPTIONS.find((o) => o.key === key)?.label ?? '');
 }
 
-/** « Dos · Poulie » : sous le nom, dans la liste. */
+function tensionLabel(ex: PickableExercise): string {
+  const tension = exerciseTension(ex);
+  return tension ? TENSION_LABEL[tension] : '';
+}
+
+/** « Dos · Poulie · En étirement » : sous le nom, dans la liste. */
 export function exerciseMeta(ex: PickableExercise): string {
-  return [ex.muscles[0] ? muscleOptionLabel(ex.muscles[0]) : '', equipmentLabel(ex.equipment)]
+  return [
+    ex.muscles[0] ? muscleOptionLabel(ex.muscles[0]) : '',
+    equipmentLabel(ex.equipment),
+    tensionLabel(ex),
+  ]
     .filter(Boolean)
     .join(' · ');
 }
@@ -83,7 +93,12 @@ export function pickExercises<T extends PickableExercise>(
     .sort((a, b) => order(a) - order(b));
   return searchByText(pool, query, (e) => ({
     name: e.name,
-    extra: [...(e.aliases ?? []), ...e.muscles.map(muscleOptionLabel), equipmentLabel(e.equipment)],
+    extra: [
+      ...(e.aliases ?? []),
+      ...e.muscles.map(muscleOptionLabel),
+      equipmentLabel(e.equipment),
+      tensionLabel(e),
+    ],
   }));
 }
 

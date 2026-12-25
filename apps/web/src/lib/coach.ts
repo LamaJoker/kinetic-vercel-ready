@@ -174,7 +174,8 @@ export async function readCoachToday(storage: StoragePort, now: Date): Promise<S
  * Coach du jour (day-decision.domain) : séance normale, allégée ou repos, et ce que feront
  * les exercices de la prochaine séance. Mêmes décisions par exercice que Séances. Null sans
  * séance prévue ou sans historique (première séance : rien à conseiller). `templateId` : la
- * séance affichée par l'accueil (programme suivi) ; sinon la prochaine de la rotation.
+ * séance affichée (modèle, ou nom d'une séance du programme qui n'en a pas encore) ; sinon la
+ * prochaine de la rotation.
  */
 export async function readDay(
   storage: StoragePort,
@@ -193,8 +194,11 @@ export async function readDay(
     .filter((s) => !!s.endedAt)
     .sort((a, b) => a.startedAt.localeCompare(b.startedAt));
   const id = templateId || buildTrainingSnapshot(past, templates, now).next?.templateId;
-  const template = templates.find((t) => t.id === id);
-  if (!template || past.length === 0) return null;
+  if (!id || past.length === 0) return null;
+  const template =
+    templates.find((t) => t.id === id) ??
+    (await (await import('./split-sessions')).composeSession(storage, id));
+  if (!template) return null;
   const goal = readCoachGoalKey();
   const ms = now.getTime();
   const contexts = exerciseContexts(past, exercises, templates, goal);

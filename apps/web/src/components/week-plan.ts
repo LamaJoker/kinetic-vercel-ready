@@ -4,33 +4,38 @@
  * Chargé à la demande (lib/lazy-component.ts) ; logique dans @kinetic/core
  * (week-plan.domain) et lib/program-week.ts.
  *
- * Émet `k-plan-today` sur window : { name, done, template } — la séance prévue
- * aujourd'hui, pour « Séance du jour » (accueil) et le focus du jour (/program).
+ * Émet `k-plan-today` sur window : la séance du jour ou la prochaine (/program) et le nombre
+ * de séances de la semaine (objectif de l'accueil).
  */
 import { moveTargets, PLAN_DAY_NAMES, type PlanItem } from '@kinetic/core';
 import { getDeps } from '../deps';
 import {
   loadProgramWeek,
-  loadTemplates,
+  nextPlanned,
   saveProgramWeekAdjust,
-  templateForToday,
+  type PlannedSession,
   type ProgramWeekView,
 } from '../lib/program-week';
 import { hapticLight, hapticSuccess } from '../lib/haptics';
 import { notify } from '../lib/notify';
 
 export interface PlanTodayDetail {
-  name: string | null;
+  /** Séance d'aujourd'hui, faite ou non ; jour de repos : la prochaine. */
+  session: PlannedSession | null;
   /** Page du programme suivi : '/program' (découpage) ou '/programs' (catalogue). */
   program: string;
-  done: boolean;
   /** Séances faites / prévues cette semaine. */
   doneCount: number;
   total: number;
-  template: { id: string; name: string; exerciseCount: number; setCount: number } | null;
 }
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+/** Sous le rond d'un jour, la place d'un mot : « Haut A », « Full B », « Pecs », « Squat T1 ». */
+export const shortName = (name: string): string =>
+  name
+    .replace(/^\S+di — /, '')
+    .replace(/ du corps| Body| Day$/, '')
+    .replace('Pectoraux', 'Pecs');
 
 export function weekPlan() {
   return {
@@ -45,7 +50,7 @@ export function weekPlan() {
       try {
         const deps = await getDeps();
         this.view = await loadProgramWeek(deps.storage);
-        await this._announce(true);
+        this._announce();
       } catch (err) {
         console.warn('[week-plan] planning indisponible :', err);
       }
@@ -101,7 +106,7 @@ export function weekPlan() {
         return {
           day: d.day,
           short: d.short,
-          name: it ? it.name : d.unavailable ? 'indispo' : '',
+          name: it ? shortName(it.name) : d.unavailable ? 'indispo' : '',
           mark: mark || (it ? it.name.charAt(0) : d.unavailable ? '×' : '·'),
           cls,
           dayCls: d.isToday ? 'text-kinetic-neon font-bold' : 'text-gray-500 font-medium',
@@ -241,38 +246,23 @@ export function weekPlan() {
         this.sheetOpen = false;
         hapticSuccess();
         notify('success', message);
-        await this._announce(false);
+        this._announce();
       } catch (err) {
         console.error('[week-plan] enregistrement impossible :', err);
         notify('error', 'Planning non enregistré. Réessaie.');
       }
     },
 
-    /** Prévient la page (Séance du jour / focus du jour) de la séance prévue aujourd'hui. */
-    async _announce(withTemplate: boolean): Promise<void> {
+    _announce(): void {
       const v = this.view;
       if (!v) return;
-      const it = v.plan.days[v.today]?.item ?? null;
+      const today = v.plan.days[v.today]?.item;
       const detail: PlanTodayDetail = {
-        name: it ? it.name : null,
+        session: today ? { name: today.name, when: '' } : nextPlanned(v),
         program: v.href,
-        done: it?.status === 'done',
         doneCount: v.plan.doneCount,
         total: v.plan.total,
-        template: null,
       };
-      if (withTemplate && this.compact && v.plan.today) {
-        const deps = await getDeps();
-        const t = templateForToday(v, await loadTemplates(deps.storage));
-        if (t) {
-          detail.template = {
-            id: t.id,
-            name: t.name,
-            exerciseCount: t.exercises.length,
-            setCount: t.exercises.reduce((n, e) => n + e.sets, 0),
-          };
-        }
-      }
       window.dispatchEvent(new CustomEvent('k-plan-today', { detail }));
     },
   };

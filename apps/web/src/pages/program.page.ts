@@ -1,17 +1,20 @@
 ﻿import { plural } from '../lib/plural';
-import { STORAGE_KEYS, PRESET_SPLITS, findBySessionName, splitRankForGoal } from '@kinetic/core';
+import { STORAGE_KEYS, PRESET_SPLITS, splitRankForGoal } from '@kinetic/core';
 import { getDeps } from '../deps';
 import { navigate } from '../router';
 import { loadWeekPlan } from '../lib/lazy-component';
 import type { PlanTodayDetail } from '../components/week-plan';
+import { templateFor, type PlannedSession } from '../lib/program-week';
 import { notify } from '../lib/notify';
 import {
   lineGoal,
   loadSplitSessions,
+  missingTensions,
   prepareSplit,
   toPrepare,
   type SplitSessions,
 } from '../lib/split-sessions';
+import { tensionTag, type TensionTag } from '../lib/tension-tag';
 import { loadTemplates } from '../lib/training/storage';
 import { openTemplateEditor } from '../lib/training/template-editor-nav';
 import type { WorkoutTemplate } from '../lib/training/types';
@@ -46,8 +49,11 @@ interface SplitOption {
 interface TodoExercise {
   id: string;
   name: string;
+  sets: number;
   /** « 3×10 reps · RPE 8 ». */
   goal: string;
+  /** « En étirement », « En contraction ». */
+  tag: TensionTag;
   done: boolean;
 }
 
@@ -60,14 +66,18 @@ export function program() {
     todoStatus: {} as Record<string, boolean>,
     /** Séance du jour : son modèle, sinon celle que l'app composerait. */
     todayLines: [] as Omit<TodoExercise, 'done'>[],
+    /** Modèle du jour, ou nom de la séance composée. */
+    todayId: '',
+    /** Muscles du jour sans exercice en étirement, ou en contraction. */
+    todayMissing: '',
     generating: false,
     /** Séances du programme sans modèle, et modèles sans rapport avec leur séance. */
     missing: 0,
     mismatched: 0,
     /** Planning de la semaine qui s'adapte (components/week-plan.ts, à la demande). */
     weekPlanReady: false,
-    /** Séance prévue aujourd'hui selon le planning (undefined : pas encore connu). */
-    planTodayName: undefined as string | null | undefined,
+    /** Séance du jour, ou la prochaine, selon le planning (undefined : pas encore connu). */
+    planToday: undefined as PlannedSession | null | undefined,
     /** Séances faites / prévues selon le planning (remplace les jours cochés). */
     planWeek: null as { doneCount: number; total: number } | null,
 
@@ -114,12 +124,22 @@ export function program() {
     get todayFocus(): ProgramDay | null {
       if (!this.activeProgram) return null;
       // La semaine s'adapte : la séance du jour est celle du planning (déplacée ou non).
-      if (this.planTodayName !== undefined) {
-        const name = this.planTodayName;
+      if (this.planToday !== undefined) {
+        const name = this.planToday?.name;
         return this.activeProgram.schedule.find((d) => !d.restDay && d.focus === name) ?? null;
       }
       const day = new Date().getDay();
       return this.activeProgram.schedule.find((d) => d.dayOfWeek === day) ?? null;
+    },
+    /** Jour de repos : la séance montrée est la prochaine, rien à cocher aujourd'hui. */
+    get later(): boolean {
+      return !!this.planToday?.when;
+    },
+    get todayKicker(): string {
+      return this.later ? `Prochaine séance · ${this.planToday!.when}` : "Aujourd'hui";
+    },
+    get startLabel(): string {
+      return this.later ? 'Démarrer cette séance' : 'Démarrer la séance du jour';
     },
 
     get weekDays() {
@@ -138,7 +158,33 @@ export function program() {
     },
 
     get todayExercises(): TodoExercise[] {
-      return this.todayLines.map((e) => ({ ...e, done: this.todoStatus[e.id] ?? false }));
+      return this.todayLines.map((e) => ({
+        ...e,
+        done: !this.later && (this.todoStatus[e.id] ?? false),
+      }));
+    },
+
+    /** « 6 exercices, 18 séries » */
+    get todayDetail(): string {
+      const sets = this.todayLines.reduce((n, e) => n + e.sets, 0);
+      return `${plural(this.todayLines.length, 'exercice')}, ${plural(sets, 'série')}`;
+    },
+    get todayNote(): string {
+      if (this.todayMissing) return `À compléter : ${this.todayMissing}.`;
+      return new Set(this.todayLines.map((e) => e.tag.text)).size > 1
+        ? 'Pour chaque muscle : un exercice en étirement, un en contraction.'
+        : '';
+    },
+    /** Corps à côté du nom de la séance : ce qu'elle va travailler. */
+    paintFocus(box: HTMLElement): void {
+      const lines = this.todayLines.map((e) => ({ exerciseId: e.id, sets: e.sets }));
+      const exercises = sessions?.exercises;
+      if (!lines.length || !exercises) return;
+      // Fichier absent, ou page quittée pendant son chargement : la séance se lit sans l'image.
+      import('../components/body-figure').then(
+        (m) => m.showSession(box, lines, exercises),
+        () => undefined,
+      );
     },
 
     /** Noms des séances du programme. */
@@ -172,7 +218,7 @@ export function program() {
     onPlanToday(e: CustomEvent<PlanTodayDetail>): void {
       const d = e.detail;
       if (!d || d.program !== '/program') return;
-      this.planTodayName = d.name;
+      this.planToday = d.session;
       this.planWeek = { doneCount: d.doneCount, total: d.total };
       this._showSessions();
     },
@@ -181,7 +227,7 @@ export function program() {
     async _showWeekPlan(): Promise<void> {
       try {
         this.weekPlanReady = false;
-        this.planTodayName = undefined;
+        this.planToday = undefined;
         this.planWeek = null;
         await loadWeekPlan();
         requestAnimationFrame(() => {
@@ -207,12 +253,15 @@ export function program() {
       const { exercises, templates, compose } = sessions;
       const day = this.todayFocus;
       const session =
-        day && !day.restDay
-          ? (findBySessionName(day.focus, templates) ?? compose(day.focus))
-          : null;
-      this.todayLines = (session?.exercises ?? []).flatMap((line) => {
+        day && !day.restDay ? (templateFor(day.focus, templates) ?? compose(day.focus)) : null;
+      this.todayId = session?.id ?? '';
+      const lines = session?.exercises ?? [];
+      this.todayMissing = missingTensions(lines, exercises);
+      this.todayLines = lines.flatMap((line) => {
         const ex = exercises.find((e) => e.id === line.exerciseId);
-        return ex ? [{ id: ex.id, name: ex.name, goal: lineGoal(line, ex) }] : [];
+        if (!ex) return [];
+        const { id, name } = ex;
+        return [{ id, name, sets: line.sets, goal: lineGoal(line, ex), tag: tensionTag(ex) }];
       });
       const wanted = toPrepare(this.sessionNames, templates);
       this.mismatched = wanted.filter((w) => w.old).length;
@@ -329,7 +378,7 @@ export function program() {
       const day = this.todayFocus;
       if (!day || day.restDay) return null;
       const { storage } = await getDeps();
-      const found = findBySessionName(day.focus, await loadTemplates(storage));
+      const found = templateFor(day.focus, await loadTemplates(storage));
       return found ?? (await prepareSplit(storage, [day.focus]))[0] ?? null;
     },
 
@@ -344,30 +393,12 @@ export function program() {
       }
     },
 
-    /**
-     * Démarre la séance du jour en pré-chargeant le modèle correspondant
-     * au focus du jour. Si aucun template n'est encore généré, on redirige
-     * simplement vers la page séances en mode libre.
-     */
-    async startTodaySession(): Promise<void> {
-      const focus = this.todayFocus;
-      if (!focus || focus.restDay) {
-        navigate('/seances');
-        return;
-      }
+    /** Démarre la séance affichée : Séances la reçoit, et crée son modèle s'il manque. */
+    startTodaySession(): void {
       try {
-        const match = await this._todayTemplate();
-        if (match) {
-          // Passe le template ID via sessionStorage — seances.page.ts le récupère dans init().
-          // sessionStorage peut throw en mode privé iOS / quota plein → safe wrap.
-          try {
-            sessionStorage.setItem(STORAGE_KEYS.PROGRAM_AUTO_TEMPLATE, match.id);
-          } catch {
-            /* on perd le hand-off mais l'utilisateur peut choisir manuellement */
-          }
-        }
+        if (this.todayId) sessionStorage.setItem(STORAGE_KEYS.PROGRAM_AUTO_TEMPLATE, this.todayId);
       } catch {
-        /* ignore — sessionStorage peut throw en mode privé */
+        /* sessionStorage indisponible (navigation privée) : la séance se choisit dans Séances */
       }
       navigate('/seances');
     },

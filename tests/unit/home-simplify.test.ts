@@ -138,14 +138,7 @@ describe('accueil : un seul compteur de séances', () => {
     const page = dashboard();
     page.onPlanToday(
       new CustomEvent('k-plan-today', {
-        detail: {
-          name: null,
-          program: '/program',
-          done: false,
-          doneCount: 1,
-          total: 4,
-          template: null,
-        },
+        detail: { session: null, program: '/program', doneCount: 1, total: 4 },
       }),
     );
     expect(usePlanTarget).toHaveBeenCalledWith(4);

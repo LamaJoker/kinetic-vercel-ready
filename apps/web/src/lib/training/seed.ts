@@ -138,9 +138,55 @@ export const DEFAULT_EXERCISES: readonly Exercise[] = [
     equipment: 'machine',
     incrementKg: 2.5,
   },
+  {
+    id: 'db_ohp',
+    name: 'Dumbbell Overhead Press',
+    muscles: ['shoulders', 'triceps'],
+    equipment: 'dumbbell',
+    incrementKg: 2,
+  },
+  {
+    id: 'inclinecurl',
+    name: 'Incline Dumbbell Curl',
+    muscles: ['biceps'],
+    equipment: 'dumbbell',
+    incrementKg: 1,
+  },
+  {
+    id: 'ohtriext',
+    name: 'Overhead Triceps Ext.',
+    muscles: ['triceps'],
+    equipment: 'dumbbell',
+    incrementKg: 2,
+  },
+  {
+    id: 'rear_cable',
+    name: 'Oiseau à la poulie',
+    muscles: ['rear_delts'],
+    equipment: 'cable',
+    incrementKg: 1.25,
+  },
+  {
+    id: 'legext',
+    name: 'Leg Extension',
+    muscles: ['quads'],
+    equipment: 'machine',
+    incrementKg: 2.5,
+  },
+  {
+    id: 'seatedcalf',
+    name: 'Seated Calf Raise',
+    muscles: ['calves'],
+    equipment: 'machine',
+    incrementKg: 2.5,
+  },
   { id: 'plank', name: 'Plank', muscles: ['core'], equipment: 'bodyweight', incrementKg: 2.5 },
 ];
 
+/**
+ * Modèles fournis. Pour chaque muscle travaillé : un exercice à forte tension en étirement, un
+ * à forte tension en contraction (exercise-tension, @kinetic/core), l'un après l'autre.
+ */
 export const DEFAULT_TEMPLATES: readonly WorkoutTemplate[] = [
   {
     id: 'tpl-push-a',
@@ -148,8 +194,11 @@ export const DEFAULT_TEMPLATES: readonly WorkoutTemplate[] = [
     createdAt: new Date(0).toISOString(),
     exercises: [
       { exerciseId: 'bp', sets: 4, targetReps: 8, targetRpe: 8 },
+      { exerciseId: 'fly', sets: 3, targetReps: 12, targetRpe: 8 },
       { exerciseId: 'ohp', sets: 3, targetReps: 8, targetRpe: 8 },
-      { exerciseId: 'dip', sets: 3, targetReps: 10, targetRpe: 8 },
+      { exerciseId: 'latraise', sets: 3, targetReps: 15, targetRpe: 8 },
+      { exerciseId: 'ohtriext', sets: 3, targetReps: 12, targetRpe: 8 },
+      { exerciseId: 'triext', sets: 3, targetReps: 12, targetRpe: 8 },
     ],
   },
   {
@@ -159,17 +208,24 @@ export const DEFAULT_TEMPLATES: readonly WorkoutTemplate[] = [
     exercises: [
       { exerciseId: 'row', sets: 4, targetReps: 8, targetRpe: 8 },
       { exerciseId: 'lat', sets: 3, targetReps: 10, targetRpe: 8 },
+      { exerciseId: 'rear_cable', sets: 3, targetReps: 15, targetRpe: 8 },
+      { exerciseId: 'facepull', sets: 3, targetReps: 15, targetRpe: 8 },
+      { exerciseId: 'inclinecurl', sets: 3, targetReps: 12, targetRpe: 8 },
       { exerciseId: 'curl', sets: 3, targetReps: 12, targetRpe: 8 },
     ],
   },
   {
     id: 'tpl-legs-a',
-    name: 'Legs A',
+    name: 'Jambes A',
     createdAt: new Date(0).toISOString(),
     exercises: [
       { exerciseId: 'sq', sets: 4, targetReps: 6, targetRpe: 8 },
-      { exerciseId: 'legpress', sets: 3, targetReps: 12, targetRpe: 8 },
+      { exerciseId: 'legext', sets: 3, targetReps: 12, targetRpe: 8 },
       { exerciseId: 'dl', sets: 2, targetReps: 5, targetRpe: 8 },
+      { exerciseId: 'legcurl', sets: 3, targetReps: 12, targetRpe: 8 },
+      { exerciseId: 'hipthrust', sets: 3, targetReps: 10, targetRpe: 8 },
+      { exerciseId: 'calfraise', sets: 2, targetReps: 15, targetRpe: 8 },
+      { exerciseId: 'seatedcalf', sets: 2, targetReps: 15, targetRpe: 8 },
     ],
   },
   {
@@ -178,9 +234,10 @@ export const DEFAULT_TEMPLATES: readonly WorkoutTemplate[] = [
     createdAt: new Date(0).toISOString(),
     exercises: [
       { exerciseId: 'ibp', sets: 4, targetReps: 10, targetRpe: 8 },
-      { exerciseId: 'dbbp', sets: 3, targetReps: 12, targetRpe: 8 },
-      { exerciseId: 'fly', sets: 3, targetReps: 15, targetRpe: 8 },
-      { exerciseId: 'latraise', sets: 4, targetReps: 15, targetRpe: 8 },
+      { exerciseId: 'fly', sets: 3, targetReps: 12, targetRpe: 8 },
+      { exerciseId: 'db_ohp', sets: 3, targetReps: 10, targetRpe: 8 },
+      { exerciseId: 'latraise', sets: 3, targetReps: 15, targetRpe: 8 },
+      { exerciseId: 'ohtriext', sets: 3, targetReps: 12, targetRpe: 8 },
       { exerciseId: 'triext', sets: 3, targetReps: 12, targetRpe: 8 },
     ],
   },
@@ -191,32 +248,41 @@ export const DEFAULT_TEMPLATES: readonly WorkoutTemplate[] = [
     exercises: [
       { exerciseId: 'pullup', sets: 4, targetReps: 8, targetRpe: 8 },
       { exerciseId: 'cableRow', sets: 3, targetReps: 12, targetRpe: 8 },
+      { exerciseId: 'rear_cable', sets: 3, targetReps: 15, targetRpe: 8 },
       { exerciseId: 'facepull', sets: 3, targetReps: 15, targetRpe: 8 },
+      { exerciseId: 'inclinecurl', sets: 3, targetReps: 12, targetRpe: 8 },
       { exerciseId: 'hammercurl', sets: 3, targetReps: 12, targetRpe: 8 },
     ],
   },
   {
     id: 'tpl-legs-b',
-    name: 'Legs B',
+    name: 'Jambes B',
     createdAt: new Date(0).toISOString(),
     exercises: [
       { exerciseId: 'rdl', sets: 4, targetReps: 10, targetRpe: 8 },
-      { exerciseId: 'hipthrust', sets: 4, targetReps: 12, targetRpe: 8 },
       { exerciseId: 'legcurl', sets: 3, targetReps: 12, targetRpe: 8 },
-      { exerciseId: 'calfraise', sets: 4, targetReps: 15, targetRpe: 8 },
+      { exerciseId: 'legpress', sets: 3, targetReps: 12, targetRpe: 8 },
+      { exerciseId: 'legext', sets: 2, targetReps: 12, targetRpe: 8 },
+      { exerciseId: 'hipthrust', sets: 3, targetReps: 10, targetRpe: 8 },
+      { exerciseId: 'calfraise', sets: 2, targetReps: 15, targetRpe: 8 },
+      { exerciseId: 'seatedcalf', sets: 2, targetReps: 15, targetRpe: 8 },
     ],
   },
   {
     id: 'tpl-upper-a',
-    name: 'Upper A',
+    name: 'Haut du corps A',
     createdAt: new Date(0).toISOString(),
     exercises: [
-      { exerciseId: 'bp', sets: 4, targetReps: 8, targetRpe: 8 },
-      { exerciseId: 'row', sets: 4, targetReps: 8, targetRpe: 8 },
-      { exerciseId: 'ohp', sets: 3, targetReps: 10, targetRpe: 8 },
+      { exerciseId: 'bp', sets: 3, targetReps: 8, targetRpe: 8 },
+      { exerciseId: 'fly', sets: 2, targetReps: 12, targetRpe: 8 },
+      { exerciseId: 'row', sets: 3, targetReps: 8, targetRpe: 8 },
       { exerciseId: 'lat', sets: 3, targetReps: 10, targetRpe: 8 },
-      { exerciseId: 'curl', sets: 3, targetReps: 12, targetRpe: 8 },
-      { exerciseId: 'triext', sets: 3, targetReps: 12, targetRpe: 8 },
+      { exerciseId: 'ohp', sets: 3, targetReps: 8, targetRpe: 8 },
+      { exerciseId: 'latraise', sets: 2, targetReps: 15, targetRpe: 8 },
+      { exerciseId: 'inclinecurl', sets: 2, targetReps: 12, targetRpe: 8 },
+      { exerciseId: 'curl', sets: 2, targetReps: 12, targetRpe: 8 },
+      { exerciseId: 'ohtriext', sets: 2, targetReps: 12, targetRpe: 8 },
+      { exerciseId: 'triext', sets: 2, targetReps: 12, targetRpe: 8 },
     ],
   },
   {
@@ -224,11 +290,14 @@ export const DEFAULT_TEMPLATES: readonly WorkoutTemplate[] = [
     name: 'Full Body',
     createdAt: new Date(0).toISOString(),
     exercises: [
-      { exerciseId: 'sq', sets: 3, targetReps: 8, targetRpe: 8 },
+      { exerciseId: 'sq', sets: 3, targetReps: 6, targetRpe: 8 },
+      { exerciseId: 'legext', sets: 2, targetReps: 12, targetRpe: 8 },
       { exerciseId: 'bp', sets: 3, targetReps: 8, targetRpe: 8 },
+      { exerciseId: 'fly', sets: 2, targetReps: 12, targetRpe: 8 },
+      { exerciseId: 'lat', sets: 3, targetReps: 10, targetRpe: 8 },
       { exerciseId: 'row', sets: 3, targetReps: 8, targetRpe: 8 },
-      { exerciseId: 'ohp', sets: 3, targetReps: 8, targetRpe: 8 },
       { exerciseId: 'dl', sets: 2, targetReps: 5, targetRpe: 8 },
+      { exerciseId: 'legcurl', sets: 2, targetReps: 12, targetRpe: 8 },
     ],
   },
 ];

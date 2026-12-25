@@ -3,7 +3,12 @@
   <div class="flex items-start gap-2">
     <!-- Un mot long du nom prend sur la largeur du corps -->
     <div class="max-w-[calc(100%-96px)] flex-1">
-      <p class="text-xs font-bold uppercase tracking-[0.08em] text-kinetic-neon">Séance du jour</p>
+      <p
+        class="text-xs font-bold uppercase tracking-[0.08em] text-kinetic-neon"
+        x-text="todayKicker()"
+      >
+        Séance du jour
+      </p>
       <h2
         class="mt-1.5 min-h-[2.65625rem] break-words text-3xl font-bold leading-tight tracking-tight text-white"
         x-text="todayName()"

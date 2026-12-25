@@ -170,7 +170,7 @@
         </a>
         <!-- Échauffement ciblé (Récup › Mobilité) : un lien, aucun code au démarrage -->
         <a
-          :href="'/mobilite?seance=' + training.next.templateId"
+          :href="warmupHref"
           class="block text-center text-sm text-gray-400 mt-1 -mb-2 py-2.5 active:opacity-60"
         >
           Échauffement ciblé avant la séance
@@ -652,7 +652,7 @@
           ></span>
         </div>
         <p class="mt-0.5 text-xs text-gray-500" x-text="subtitle"></p>
-        <ol class="mt-3 grid grid-cols-7 gap-1.5" aria-label="Planning de la semaine">
+        <ol class="mt-3 grid grid-cols-7 gap-1" aria-label="Planning de la semaine">
           <template x-for="c in cells" :key="c.day">
             <li class="flex min-w-0 flex-col items-center gap-1" :aria-label="c.aria">
               <span
@@ -668,7 +668,7 @@
                 aria-hidden="true"
               ></span>
               <span
-                class="w-full truncate text-center text-[min(0.625rem,2.8vw)] leading-tight text-gray-500"
+                class="w-[calc(100%+0.25rem)] truncate text-center text-[min(0.625rem,2.65vw)] leading-tight tracking-tighter text-gray-500"
                 x-text="c.name"
                 aria-hidden="true"
               ></span>

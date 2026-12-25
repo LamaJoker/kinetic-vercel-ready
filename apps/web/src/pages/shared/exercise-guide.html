@@ -1,6 +1,13 @@
 <!-- Fiche d'un exercice (components/exercise-guide.ts), incluse dans un x-data="exerciseGuide" -->
 <div class="space-y-4">
   <!-- @include figure-box.html -->
+  <div x-show="tension.text">
+    <span :class="tension.cls" x-text="tension.text"></span>
+    <p
+      class="mt-1 text-sm leading-snug text-gray-300"
+      x-text="'Le muscle force le plus quand il est ' + tension.state + '.'"
+    ></p>
+  </div>
   <template x-if="cues">
     <div class="space-y-4">
       <div>

@@ -7,9 +7,12 @@ import {
   exerciseMeasure,
   exerciseUses,
   generateWorkout,
+  muscleOptionLabel,
   namedFocus,
   sessionNameKey,
   targetRpeFor,
+  tensionGaps,
+  TENSION_LABEL,
   type StoragePort,
 } from '@kinetic/core';
 import { GOAL_RPE, readCoachGoalKey } from './exercise-contexts';
@@ -48,10 +51,23 @@ export function lineGoal(line: TemplateExercise, ex: Exercise): string {
   return `${work} · RPE ${rpe}`;
 }
 
+/** « pectoraux en contraction, biceps en étirement » : ce qui manque à une séance, ou rien. */
+export function missingTensions(
+  lines: readonly TemplateExercise[],
+  exercises: readonly Exercise[],
+): string {
+  return tensionGaps(lines, readCoachGoalKey(), { exercises })
+    .map((g) => `${muscleOptionLabel(g.muscle)} ${TENSION_LABEL[g.tension]}`.toLowerCase())
+    .join(', ');
+}
+
 export interface SplitSessions {
   exercises: readonly Exercise[];
   templates: WorkoutTemplate[];
-  /** Séance composée pour ce jour ; null : nom inconnu. */
+  /**
+   * Séance composée pour ce jour, qui a son nom pour identifiant tant qu'elle n'est pas
+   * enregistrée ; null : nom inconnu.
+   */
   compose(name: string): WorkoutTemplate | null;
 }
 
@@ -70,15 +86,18 @@ export async function loadSplitSessions(storage: StoragePort): Promise<SplitSess
       const goal = readCoachGoalKey();
       const made = generateWorkout({ ...about, goal, exercises, uses: exerciseUses(sessions) });
       return made.exercises.length
-        ? {
-            id: crypto.randomUUID(),
-            name,
-            createdAt: new Date().toISOString(),
-            exercises: made.exercises,
-          }
+        ? { id: name, name, createdAt: new Date().toISOString(), exercises: made.exercises }
         : null;
     },
   };
+}
+
+/** Séance d'un jour du programme qui n'a pas encore son modèle. */
+export async function composeSession(
+  storage: StoragePort,
+  name: string,
+): Promise<WorkoutTemplate | null> {
+  return (await loadSplitSessions(storage)).compose(name);
 }
 
 /** Séances du programme sans modèle, ou dont le modèle vient de l'ancienne version. */
@@ -101,7 +120,9 @@ export async function prepareSplit(
     const fresh = compose(name);
     if (!fresh) return [];
     // Refait : même modèle, l'historique de ses séances lui reste rattaché.
-    return old ? { ...old, updatedAt: fresh.createdAt, exercises: fresh.exercises } : fresh;
+    return old
+      ? { ...old, updatedAt: fresh.createdAt, exercises: fresh.exercises }
+      : { ...fresh, id: crypto.randomUUID() };
   });
   if (made.length) {
     const ids = new Map(made.map((t) => [t.id, t]));

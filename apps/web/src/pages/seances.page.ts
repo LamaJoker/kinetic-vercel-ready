@@ -650,9 +650,14 @@ export function seances() {
           // Une séance est déjà en cours : on ne l'écrase pas.
           notify('info', 'Séance en cours reprise.');
         } else if (autoTemplateId) {
-          const t = this.templates.find((x) => x.id === autoTemplateId);
-          if (t && this.startFromTemplate(t.id)) {
-            notify('info', `Séance « ${t.name} » prête`);
+          const id = autoTemplateId;
+          // Jour du programme sans modèle : `id` est le nom de sa séance.
+          if (!this.templates.some((t) => t.id === id)) {
+            const { composeSession } = await import('../lib/split-sessions');
+            this.todayMade = await composeSession(deps.storage, id);
+          }
+          if (this.startFromTemplate(id)) {
+            notify('info', `Séance « ${this.currentSession!.name} » prête`);
             if (dayChoice) this.applyDayChoice(dayChoice);
           }
         }
@@ -1138,8 +1143,10 @@ export function seances() {
      * fermeture déplace le focus.
      */
     startFromTemplate(templateId: string, force = false): boolean {
-      const t = this.templates.find((x) => x.id === templateId);
+      const made = this.todayMade?.id === templateId ? { ...this.todayMade, id: newId() } : null;
+      const t = made ?? this.templates.find((x) => x.id === templateId);
       if (!t || this._sessionKept()) return false;
+      if (made) this._keepToday(made);
       this.currentSession = {
         id: newId(),
         name: t.name,
@@ -1411,6 +1418,10 @@ export function seances() {
 
     // « Séance du jour » et résumé de fin de séance (méthodes : ./seances/today.ts)
     todayId: '',
+    /** Séance du programme qui n'a pas encore son modèle (son identifiant est son nom). */
+    todayMade: null as WorkoutTemplate | null,
+    /** « demain », « vendredi » ; vide : la séance est pour aujourd'hui. */
+    todayWhen: '',
     todayDay: null as DayDecision | null,
     /** Lecture finie (ou en échec) : la place réservée au conseil peut se refermer. */
     todayRead: false,

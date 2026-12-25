@@ -33,8 +33,10 @@ export interface NextSession {
   name: string;
   exerciseCount: number;
   setCount: number;
-  /** program : séance prévue aujourd'hui par le programme suivi (semaine qui s'adapte). */
+  /** program : séance du programme suivi (lib/today-session.ts). */
   reason: 'first' | 'rotation' | 'next-template' | 'program';
+  /** Programme : « demain », « vendredi » quand rien n'est prévu aujourd'hui. */
+  when?: string;
 }
 
 export interface WeekDay {
@@ -88,7 +90,7 @@ export function summarizeSession(s: WorkoutSession): SessionSummary {
   };
 }
 
-function toNext(t: WorkoutTemplate, reason: NextSession['reason']): NextSession {
+export function toNext(t: WorkoutTemplate, reason: NextSession['reason']): NextSession {
   return {
     templateId: t.id,
     name: t.name,

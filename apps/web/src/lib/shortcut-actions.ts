@@ -21,7 +21,7 @@ import type { ShortcutAction } from './deep-link';
 import { waterShortcutMessage } from './shortcut-list';
 import { hapticLight, hapticSuccess } from './haptics';
 import { loadActiveSession } from './training/active-session';
-import { todayTemplateId } from './today-session';
+import { todaySession } from './today-session';
 import { notify } from './notify';
 
 type OpenRoute = (route: string) => void;
@@ -61,7 +61,7 @@ async function startToday(open: OpenRoute): Promise<void> {
   const deps = await getDeps();
   // Une séance est déjà en cours : on la reprend, sans en démarrer une autre.
   if (!(await loadActiveSession(deps.storage))) {
-    const id = await todayTemplateId(deps.storage);
+    const id = (await todaySession(deps.storage))?.session.id;
     if (id) {
       try {
         sessionStorage.setItem(STORAGE_KEYS.PROGRAM_AUTO_TEMPLATE, id);

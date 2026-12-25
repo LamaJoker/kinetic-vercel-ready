@@ -590,6 +590,8 @@ export const LAZY_CORE_COMPANIONS: Record<string, string> = {
   'domain/exercise-substitution.domain': 'domain/plateau.domain',
   // visite de première utilisation (accueil) — avec les nouveautés, même page, à la demande
   'domain/first-run-tour.domain': 'domain/release-notes.domain',
+  // étirement ou contraction (Mon programme, modèles, fiche d'un exercice) — avec les gestes
+  'domain/exercise-tension.domain': 'domain/exercise-moves.domain',
   // évolution d'un modèle (Séances › Historique) — avec les séances passées, même page
   'domain/template-progress.domain': 'domain/past-session.domain',
   // séance générée (Séances) — avec le mode salle, chargé par la même page

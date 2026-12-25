@@ -47,7 +47,7 @@ describe('liens vers Mobilité', () => {
       /href="\/mobilite\?routine=calme-general"[^>]*>\s*Retour au calme \(5 min, facultatif\)/,
     );
     const d = html('dashboard.html');
-    expect(d).toContain(`:href="'/mobilite?seance=' + training.next.templateId"`);
+    expect(d).toContain(':href="warmupHref"'); // valeur vérifiée dans dashboard-today-card
     // Pas de durée figée : la version courte varie selon la séance (environ 4 à 7 min).
     expect(d).toMatch(/>\s*Échauffement ciblé avant la séance\s*</);
     expect(d).not.toContain('~6 min');

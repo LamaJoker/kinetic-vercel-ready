@@ -53,19 +53,16 @@ const START_KG: Record<string, [number, number]> = {
   legcurl: [40, 2.5],
   calfraise: [80, 5],
   hipthrust: [100, 5],
+  db_ohp: [18, 1],
+  inclinecurl: [10, 1],
+  ohtriext: [18, 1],
+  rear_cable: [7.5, 1.25],
+  legext: [45, 2.5],
+  seatedcalf: [40, 2.5],
 };
 
-/**
- * Mollets aussi en fin de Legs A (déjà en Legs B, même charge) : un même exercice dans
- * deux séances, pour montrer l'historique et la courbe par séance. Le plan de charge
- * lit désormais l'historique du modèle en cours (Legs A contre Legs A) ; la même charge
- * reste pour garder une progression régulière toutes séances confondues (séance libre,
- * première fois dans un modèle). Sans tirage aléatoire, pour ne rien changer au reste.
- */
-const SHARED_EXERCISE = { templateId: 'tpl-legs-a', exerciseId: 'calfraise', reps: [15, 15, 14] };
-
-/** Exercices jamais rendus « difficiles » pour le coach (objectifs, plateau, mollets partagés). */
-const DEMO_COACH_KEEP = new Set(['bp', 'sq', 'dl', 'row', 'ohp', SHARED_EXERCISE.exerciseId]);
+/** Exercices jamais rendus « difficiles » pour le coach (objectifs, plateau). */
+const DEMO_COACH_KEEP = new Set(['bp', 'sq', 'dl', 'row', 'ohp']);
 
 /** Charge figée (plateau) : le développé militaire stagne, pour montrer l'alerte de plateau. */
 const PLATEAU_IDS = new Set(['ohp']);
@@ -160,18 +157,6 @@ export function buildDemoData(now: Date = new Date()): DemoDataset {
         }
         return { exerciseId: ex.exerciseId, sets };
       });
-      if (tpl.id === SHARED_EXERCISE.templateId) {
-        const [base, inc] = START_KG[SHARED_EXERCISE.exerciseId]!;
-        const weightKg = base + inc * Math.floor(w / 2);
-        entries.push({
-          exerciseId: SHARED_EXERCISE.exerciseId,
-          sets: SHARED_EXERCISE.reps.map((reps, i) => {
-            t += 120_000;
-            return { setIndex: i, reps, weightKg, rpe: 8, performedAt: new Date(t).toISOString() };
-          }),
-        });
-      }
-
       const end = new Date(t + 4 * 60_000);
       sessions.push({
         id: `demo-${localIsoDate(day)}`,
@@ -189,7 +174,7 @@ export function buildDemoData(now: Date = new Date()): DemoDataset {
   // séance qui en a un est difficile (même charge, 4 reps de moins, RPE 10) → charge estimée
   // en baisse une seule fois, « à confirmer ». Avec l'énergie basse des deux derniers
   // check-ins (demoWellness) : deux signaux faibles, niveau « piste », aucune adaptation
-  // proposée. Exercices des objectifs, du plateau et des mollets partagés jamais touchés.
+  // proposée. Exercices des objectifs et du plateau jamais touchés.
   // Sans tirage aléatoire.
   const hard = sessions
     .flatMap((s) => s.entries)

@@ -60,10 +60,10 @@
                 x-text="lineTag(i)"
               ></span>
               <span x-thumb="line.exerciseId" class="k-thumb" aria-hidden="true"></span>
-              <p
-                class="w-24 min-w-0 flex-auto font-medium text-white"
-                x-text="exerciseName(line.exerciseId)"
-              ></p>
+              <div class="w-24 min-w-0 flex-auto">
+                <p class="font-medium text-white" x-text="exerciseName(line.exerciseId)"></p>
+                <span :class="tag(line.exerciseId).cls" x-text="tag(line.exerciseId).text"></span>
+              </div>
               <div class="flex gap-2">
                 <button
                   type="button"
@@ -245,6 +245,34 @@
       </template>
     </div>
 
+    <!-- Un exercice en étirement et un en contraction par muscle : ce qui manque -->
+    <div x-show="gaps.length > 0" class="k-card mb-4">
+      <h3 class="font-semibold text-white">À compléter</h3>
+      <p class="mt-0.5 text-sm text-gray-500">
+        Pour chaque muscle, un exercice en étirement et un en contraction.
+      </p>
+      <template x-for="g in gaps" :key="g.id">
+        <div class="mt-3 flex items-center gap-3">
+          <span x-thumb="g.id" class="k-thumb" aria-hidden="true"></span>
+          <div class="min-w-0 flex-1">
+            <p class="font-medium text-white" x-text="g.name"></p>
+            <p class="text-xs text-gray-500" x-text="g.why"></p>
+          </div>
+          <button
+            type="button"
+            class="k-icon-btn flex-shrink-0 text-xl !text-kinetic-neon"
+            :aria-label="'Ajouter ' + g.name"
+            @click="fillGaps(g.id)"
+          >
+            +
+          </button>
+        </div>
+      </template>
+      <button type="button" x-show="gaps.length > 1" class="k-btn-2 mt-4" @click="fillGaps()">
+        Tout ajouter
+      </button>
+    </div>
+
     <button type="button" class="k-link mb-3" x-show="!picking" @click="togglePicker()">
       + Ajouter un exercice
     </button>
@@ -391,6 +419,21 @@
           x-text="o.label"
         ></button>
       </template>
+    </div>
+
+    <div x-show="isMeasure('reps')" class="mb-5">
+      <p class="k-label">Où le muscle force le plus (facultatif)</p>
+      <div class="flex flex-wrap gap-2" role="group" aria-label="Où le muscle force le plus">
+        <template x-for="o in tensionOptions" :key="o.key">
+          <button
+            type="button"
+            class="h-9 rounded-full bg-kinetic-elevated px-4 text-sm font-medium text-gray-300 transition active:scale-95 aria-pressed:bg-kinetic-neon aria-pressed:font-semibold aria-pressed:text-kinetic-on-accent"
+            :aria-pressed="isTension(o.key)"
+            @click="setTension(o.key)"
+            x-text="o.label"
+          ></button>
+        </template>
+      </div>
     </div>
 
     <p class="k-label">Incrément de charge</p>

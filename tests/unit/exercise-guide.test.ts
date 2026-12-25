@@ -92,6 +92,17 @@ describe('exerciseGuide', () => {
     expect(g.cues).not.toBeNull();
   });
 
+  it('dit où le muscle force le plus ; rien pour un maintien', async () => {
+    vi.stubGlobal('fetch', vi.fn(respond));
+    const g = exerciseGuide();
+    await g.load('bp');
+    expect(g.tension).toMatchObject({ text: 'En étirement', state: 'étiré' });
+    await g.load('latraise');
+    expect(g.tension).toMatchObject({ text: 'En contraction', state: 'contracté' });
+    await g.load('plank');
+    expect(g.tension.text).toBe('');
+  });
+
   it('exercice perso : ni schéma ni consignes, sans message d’erreur', async () => {
     vi.stubGlobal('fetch', vi.fn(respond));
     const g = exerciseGuide();

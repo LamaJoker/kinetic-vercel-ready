@@ -1,7 +1,7 @@
 /**
  * tests/e2e/session-origin.spec.ts — séance d'origine d'un exercice.
  *
- * Avec la démo, les mollets (« Mollets debout ») sont faits en « Legs A » et en « Legs B » :
+ * Avec la démo, les mollets (« Mollets debout ») sont faits en « Jambes A » et en « Jambes B » :
  * /progression › Force les sépare par séance (segments, deux courbes, filtre
  * mémorisé) ; un record de /records mène à sa séance dans l'historique de
  * /seances (dépliée) ; un lien vers une séance inconnue ne casse rien.
@@ -39,7 +39,7 @@ async function loadDemo(page: Page): Promise<string[]> {
 test.describe('Séance d’origine', () => {
   test.describe.configure({ timeout: 60_000 });
 
-  test('/progression › Force : mollets séparés entre Legs A et Legs B, filtre mémorisé', async ({
+  test('/progression › Force : mollets séparés entre Jambes A et Jambes B, filtre mémorisé', async ({
     page,
   }) => {
     const errors = await loadDemo(page);
@@ -63,16 +63,16 @@ test.describe('Séance d’origine', () => {
       page.getByRole('img', { name: /Courbe e1RM : Legs [AB], Legs [AB]/ }),
     ).toBeVisible();
     // Pastilles de la légende : boutons à bascule, comme les segments.
-    await expect(page.getByRole('button', { name: 'Legs B', exact: true })).toHaveAttribute(
+    await expect(page.getByRole('button', { name: 'Jambes B', exact: true })).toHaveAttribute(
       'aria-pressed',
       'false',
     );
 
-    await segments.getByRole('button', { name: /^Legs B · \d+$/ }).click();
-    await expect(page.getByText('Charge max estimée · Legs B')).toBeVisible();
+    await segments.getByRole('button', { name: /^Jambes B · \d+$/ }).click();
+    await expect(page.getByText('Charge max estimée · Jambes B')).toBeVisible();
     await expect(page.getByRole('img', { name: 'Courbe e1RM', exact: true })).toBeVisible();
-    // Dernières séances : toutes en Legs B, chacune un lien vers sa séance.
-    const recent = page.locator('a[href^="/seances?seance="]').filter({ hasText: 'Legs B' });
+    // Dernières séances : toutes en Jambes B, chacune un lien vers sa séance.
+    const recent = page.locator('a[href^="/seances?seance="]').filter({ hasText: 'Jambes B' });
     await expect(recent.first()).toBeVisible();
     expect(await recent.count()).toBeGreaterThanOrEqual(2);
 
@@ -83,7 +83,7 @@ test.describe('Séance d’origine', () => {
     await expect(
       page
         .getByRole('group', { name: 'Filtrer par séance' })
-        .getByRole('button', { name: /^Legs B/ }),
+        .getByRole('button', { name: /^Jambes B/ }),
     ).toHaveAttribute('aria-pressed', 'true');
     expect(errors).toEqual([]);
   });
@@ -96,11 +96,11 @@ test.describe('Séance d’origine', () => {
     await waitForApp(page);
     const record = page
       .locator('a[href^="/seances?seance="]')
-      .filter({ hasText: /Legs A · / })
+      .filter({ hasText: /Jambes A · / })
       .first();
     await expect(record).toBeVisible();
     // Séance lisible en entier (2 lignes au plus, pas coupée par « … »).
-    const detail = record.locator('p', { hasText: /Legs A · / });
+    const detail = record.locator('p', { hasText: /Jambes A · / });
     expect(
       await detail.evaluate(
         (el) => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1,

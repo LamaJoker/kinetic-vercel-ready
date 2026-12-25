@@ -121,7 +121,7 @@ import { startTicking, stopTicking } from '../lib/timer-ticking';
 import { type SessionWakeLock } from '../lib/wake-lock';
 import { loadExercises } from '../lib/training/storage';
 import { loadActiveSession } from '../lib/training/active-session';
-import { buildTrainingSnapshot, localIsoDate } from '../lib/training/next-session';
+import { localIsoDate } from '../lib/training/next-session';
 import { notify } from '../lib/notify';
 import { notifyWriteFailed } from '../lib/write-errors';
 import { lineChart } from '../lib/line-chart';
@@ -568,7 +568,7 @@ export function mobilityPage() {
     async _loadSeance(): Promise<void> {
       try {
         const deps = await getDeps();
-        const { loadTemplates, loadSessions } = await import('../lib/training/storage');
+        const { loadTemplates } = await import('../lib/training/storage');
         const [templates, active, catalog] = await Promise.all([
           loadTemplates(deps.storage),
           loadActiveSession(deps.storage),
@@ -599,11 +599,11 @@ export function mobilityPage() {
             })),
           };
         } else {
-          let tpl = want ? templates.find((t) => t.id === want) : undefined;
-          if (!want) {
-            const next = buildTrainingSnapshot(await loadSessions(deps.storage), templates).next;
-            tpl = templates.find((t) => t.id === next?.templateId);
-          }
+          // Jour du programme sans modèle : `want` est le nom de sa séance.
+          const tpl = want
+            ? (templates.find((t) => t.id === want) ??
+              (await (await import('../lib/split-sessions')).composeSession(deps.storage, want)))
+            : (await (await import('../lib/today-session')).todaySession(deps.storage))?.session;
           if (tpl) {
             info = {
               templateId: tpl.id,

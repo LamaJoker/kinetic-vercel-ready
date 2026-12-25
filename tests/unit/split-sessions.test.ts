@@ -12,6 +12,7 @@ import {
   STORAGE_KEYS,
   generateWorkout,
   namedFocus,
+  tensionGaps,
   type GeneratorExercise,
 } from '@kinetic/core';
 import { InMemoryStorage } from '../helpers/stubs.js';
@@ -43,7 +44,7 @@ const MUSCLES: Record<string, string[]> = {
   'Bas du corps': LEGS,
   'Full Body': [...PUSH, ...PULL, ...LEGS],
   Pectoraux: ['chest'],
-  Dos: ['back', 'traps'],
+  Dos: ['back'],
   Épaules: ['shoulders', 'rear_delts'],
   Bras: ['biceps', 'triceps', 'brachialis'],
 };
@@ -72,16 +73,18 @@ beforeEach(async () => {
 });
 
 describe('séance composée d’après son nom', () => {
-  it('chaque séance de chaque découpage : 4 à 6 exercices, tous sur les muscles du jour', async () => {
+  it('chaque séance de chaque découpage : 4 à 10 exercices, tous sur les muscles du jour', async () => {
     const { compose } = await loadSplitSessions(storage);
     expect(DAYS).toHaveLength(18);
     for (const name of DAYS) {
       const lines = compose(name)!.exercises;
       expect(lines.length, name).toBeGreaterThanOrEqual(4);
-      expect(lines.length, name).toBeLessThanOrEqual(6);
+      expect(lines.length, name).toBeLessThanOrEqual(10);
       const allowed = MUSCLES[name.replace(/ [ABC]$/, '')]!;
       for (const l of lines)
         expect(allowed, `${name} : ${l.exerciseId}`).toContain(muscleOf.get(l.exerciseId));
+      // Rien à compléter : chaque muscle a son étirement et sa contraction.
+      expect(tensionGaps(lines, 'hypertrophie', { exercises: CATALOG }), name).toEqual([]);
     }
   });
 
@@ -110,8 +113,8 @@ describe('séance composée d’après son nom', () => {
         uses,
         variant,
       }).exercises.map((e) => e.exerciseId);
-    expect(list(0).slice(0, 2)).toEqual(['bp', 'ohp']);
-    expect(list(1).slice(0, 2)).toEqual(['chest_mach', 'ohp']);
+    expect(list(0).slice(0, 3)).toEqual(['bp', 'fly', 'ohp']);
+    expect(list(1).slice(0, 3)).toEqual(['chest_mach', 'pecdeck', 'ohp']);
   });
 
   it('nom lu sans tenir compte des accents, de la casse ni de la langue', () => {
@@ -159,8 +162,8 @@ describe('modèles du programme', () => {
     expect(b!.exercises.map((e) => e.exerciseId)).toEqual([
       'lat',
       'cableRow',
+      'pullover',
       'strpulldown',
-      'shrug',
     ]);
     expect(b!.updatedAt! > b!.createdAt).toBe(true); // la synchro garde la nouvelle version
     expect(c).toEqual(edited);

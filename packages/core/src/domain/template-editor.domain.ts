@@ -112,6 +112,8 @@ export interface CustomExerciseInput {
   incrementKg: number;
   /** Mesure : absente = répétitions × charge. */
   measure?: 'reps' | 'time' | 'distance';
+  /** Où il charge le plus son muscle ; absente : devinée d'après le nom (exercise-tension). */
+  tension?: 'stretch' | 'contraction';
 }
 
 export interface LabeledOption {

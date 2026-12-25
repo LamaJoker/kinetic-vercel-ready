@@ -11,6 +11,7 @@ import {
   recentExerciseIds,
   usualIncrement,
 } from '../../packages/core/src/domain/exercise-search.domain.js';
+import { exerciseTension } from '../../packages/core/src/domain/exercise-tension.domain.js';
 import { localizeExercises } from '../../apps/web/src/lib/training/exercise-names-fr.js';
 import type { Exercise } from '../../apps/web/src/lib/training/types.js';
 
@@ -71,6 +72,20 @@ describe('pickExercises sur le vrai catalogue', () => {
     expect(catalog.filter((e) => ids(e.name)[0] !== e.id).map((e) => e.name)).toEqual([]);
   });
 
+  it('la tension se cherche aussi : « biceps étirement », « triceps contraction »', () => {
+    for (const [q, muscle, tension] of [
+      ['biceps étirement', 'biceps', 'stretch'],
+      ['triceps contraction', 'triceps', 'contraction'],
+    ] as const) {
+      const found = pickExercises(catalog, q);
+      expect(found[0]!.muscles[0], q).toBe(muscle);
+      expect(
+        found.filter((e) => !e.muscles.includes(muscle) || exerciseTension(e) !== tension),
+        q,
+      ).toEqual([]);
+    }
+  });
+
   it('déjà faits d’abord, déjà présents jamais proposés', () => {
     const rows = pickExercises(catalog, '', { recent: ['hollow', 'sq'], exclude: ['sq'] });
     expect(rows[0]!.id).toBe('hollow');
@@ -108,5 +123,6 @@ describe('création rapide', () => {
       'Dos · Poulie',
     );
     expect(exerciseMeta({ id: 'x', name: 'X', muscles: [], equipment: 'other' })).toBe('');
+    expect(exerciseMeta(catalog.find((e) => e.id === 'lat')!)).toBe('Dos · Poulie · En étirement');
   });
 });

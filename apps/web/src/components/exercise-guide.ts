@@ -6,6 +6,7 @@
 import { bothSidesId } from '@kinetic/core';
 import { cuesFor, loadExerciseCues, type ExerciseCues } from '../lib/exercise-cues';
 import { illustrationName } from '../lib/exercise-drawings';
+import { tensionTag, type TensionTag } from '../lib/tension-tag';
 import { figureBox } from './figure-box';
 
 export function exerciseGuide() {
@@ -13,6 +14,7 @@ export function exerciseGuide() {
     ...figureBox(),
     cues: null as ExerciseCues | null,
     failed: false,
+    tension: { text: '', cls: '', state: '' } as TensionTag,
     _id: '',
 
     /** Appelée par x-effect : ne lit aucun état affiché, sinon elle se relancerait. */
@@ -23,6 +25,7 @@ export function exerciseGuide() {
       this._id = id;
       this.cues = null;
       this.failed = false;
+      this.tension = tensionTag({ id, name });
       const drawing = illustrationName(id);
       // Un exercice changé entre-temps : la réponse tardive est ignorée.
       const current = () => this._id === id;

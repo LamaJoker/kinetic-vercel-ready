@@ -21,7 +21,9 @@ describe('noms d exercices en français', () => {
     const byId = new Map([...DEFAULT_EXERCISES, ...catalog].map((e) => [e.id, e.name]));
     for (const [id, [english]] of Object.entries(EXERCISE_NAMES_FR))
       expect(byId.get(id), id).toBe(english);
-    for (const ex of DEFAULT_EXERCISES) expect(EXERCISE_NAMES_FR[ex.id], ex.id).toBeDefined();
+    // Exercices embarqués (premier lancement hors ligne) : les mêmes noms que le catalogue.
+    const online = new Map(catalog.map((e) => [e.id, e.name]));
+    for (const ex of DEFAULT_EXERCISES) expect(ex.name, ex.id).toBe(online.get(ex.id));
   });
 
   it('aucun nom affiché n’est resté en anglais, aucun doublon', () => {

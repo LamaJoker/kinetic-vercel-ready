@@ -1,19 +1,22 @@
 /**
- * Séance prête à l'emploi : un geste différent par place (développé, tirage, charnière…),
- * les plus gros mouvements d'abord, 5 à 6 exercices.
+ * Séance prête à l'emploi : pour chaque muscle, un exercice à forte tension en étirement et un
+ * à forte tension en contraction (exercise-tension). L'étirement d'abord : c'est en général le
+ * plus gros mouvement (développé, tirage, squat) ; la contraction termine le muscle.
  *
  * À chaque place, l'exercice que l'utilisateur fait le plus souvent pour ce geste (ses
  * charges sont connues), sinon un choix simple et courant. Un exercice technique (arraché,
  * muscle-up…) n'est donc jamais proposé à qui ne le fait pas.
  *
  * Séries et reps : prise de muscle selon le type d'exercice (effort-guide) ; force, peu de
- * reps sur les deux premiers mouvements ; endurance, séries longues.
+ * reps sur les deux premiers gros mouvements ; endurance, séries longues. Au-delà de six
+ * exercices, l'isolation passe à deux séries : la séance reste faisable en une heure environ.
  *
  * Pur, sans I/O.
  */
-import { exerciseKind, kindRange } from './effort-guide.domain.js';
+import { exerciseKind, kindRange, type ExerciseKind } from './effort-guide.domain.js';
 import { exerciseMeasure, type ExerciseMeasure } from './exercise-measure.domain.js';
 import { exerciseMoves } from './exercise-moves.domain.js';
+import { exerciseTension, type Tension } from './exercise-tension.domain.js';
 import { bothSidesId } from './workout-sets.domain.js';
 
 export type WorkoutGoal = 'force' | 'hypertrophie' | 'endurance';
@@ -37,6 +40,8 @@ export interface GeneratorExercise {
   equipment: string;
   measure?: ExerciseMeasure;
   hidden?: boolean;
+  /** Choisie pour un exercice perso ; celle du catalogue est connue (exercise-tension). */
+  tension?: Tension;
 }
 
 export interface GeneratedExercise {
@@ -52,7 +57,7 @@ export interface GenerateWorkoutInput {
   exercises: readonly GeneratorExercise[];
   /** Nombre de séances où chaque exercice a été fait. */
   uses?: ReadonlyMap<string, number>;
-  /** 1 (séance B) : l'autre exercice de chaque geste ; 2 (séance C) : une place sur deux. */
+  /** 1 (séance B) : les autres exercices de chaque muscle ; 2 (séance C) : un muscle sur deux. */
   variant?: number;
 }
 
@@ -63,50 +68,111 @@ export interface GeneratedWorkout {
   exercises: readonly GeneratedExercise[];
 }
 
-/** Une place : geste, muscles principaux acceptés pour un exercice perso, choix par défaut. */
-const PLACES = {
-  bench: { muscles: ['chest'], usual: ['bp', 'dbbp'] },
-  incline: { muscles: ['chest'], usual: ['dbibp', 'ibp'] },
-  overhead: { muscles: ['shoulders'], usual: ['db_ohp', 'ohp'] },
-  lateral_raise: { muscles: ['shoulders'], usual: ['latraise'] },
-  front_raise: { muscles: ['shoulders'], usual: ['frontraise', 'frontraise_c'] },
-  decline: { muscles: ['chest'], usual: ['dbp_mach', 'dip'] },
-  chest_fly: { muscles: ['chest'], usual: ['fly', 'pecdeck'] },
-  triceps: { muscles: ['triceps'], usual: ['tri_rope', 'triext'] },
-  triceps_press: { muscles: ['triceps'], usual: ['cgbp', 'dip_bench'] },
-  vertical_pull: { muscles: ['back', 'lats'], usual: ['lat', 'pullup'] },
-  row: { muscles: ['back', 'upper_back'], usual: ['cableRow', 'row'] },
-  rear_delt: { muscles: ['rear_delts'], usual: ['facepull', 'rearraise'] },
-  pullover: { muscles: ['back', 'lats'], usual: ['strpulldown', 'pullover'] },
-  shrug: { muscles: ['traps'], usual: ['shrug', 'shrug_bb'] },
-  curl: { muscles: ['biceps'], usual: ['curl', 'curl_ez'] },
-  hammer: { muscles: ['brachialis', 'biceps'], usual: ['hammercurl', 'curl_rope'] },
-  squat: { muscles: ['quads'], usual: ['sq', 'legpress'] },
-  press: { muscles: ['quads'], usual: ['legpress', 'gobsquat'] },
-  lunge: { muscles: ['quads', 'glutes'], usual: ['bss', 'lunges'] },
-  hinge: { muscles: ['hamstrings', 'posterior'], usual: ['rdl', 'db_rdl'] },
-  hip_thrust: { muscles: ['glutes'], usual: ['hipthrust', 'glute_bridge'] },
-  knee_extension: { muscles: ['quads'], usual: ['legext'] },
-  leg_curl: { muscles: ['hamstrings'], usual: ['legcurl', 'legcurl_seat'] },
-  calf: { muscles: ['calves'], usual: ['calfraise', 'calf_db'] },
-} as const;
-type Place = keyof typeof PLACES;
+/** Gestes acceptés, puis choix par défaut (séance A, séance B). */
+type Side = readonly [moves: string, a: string, b?: string];
+interface Pair extends Readonly<Partial<Record<Tension, Side>>> {
+  /** Muscle principal des exercices de la paire. */
+  tags: readonly string[];
+}
 
-/** Places qui reprennent le geste d'une autre. */
-const SAME_MOVE: Partial<Record<Place, string>> = { press: 'squat' };
+const BACK = ['back', 'lats', 'upper_back'];
+const PAIRS = {
+  chest: {
+    tags: ['chest'],
+    stretch: ['bench incline decline', 'bp', 'dbibp'],
+    contraction: ['chest_fly', 'fly', 'pecdeck'],
+  },
+  back: {
+    tags: BACK,
+    stretch: ['vertical_pull', 'lat', 'pullup'],
+    contraction: ['row', 'cableRow', 'row'],
+  },
+  shoulders: {
+    tags: ['shoulders'],
+    stretch: ['overhead', 'db_ohp', 'ohp'],
+    contraction: ['lateral_raise', 'latraise'],
+  },
+  rear_delts: {
+    tags: ['rear_delts'],
+    stretch: ['rear_delt', 'rear_cable'],
+    contraction: ['rear_delt', 'facepull', 'rearraise'],
+  },
+  biceps: {
+    tags: ['biceps', 'brachialis'],
+    stretch: ['curl', 'inclinecurl', 'preachercurl'],
+    contraction: ['curl hammer', 'curl', 'hammercurl'],
+  },
+  triceps: {
+    tags: ['triceps'],
+    stretch: ['triceps triceps_press', 'ohtriext', 'tri_oh_cable'],
+    contraction: ['triceps', 'tri_rope', 'triext'],
+  },
+  quads: {
+    tags: ['quads'],
+    stretch: ['squat lunge', 'sq', 'legpress'],
+    contraction: ['knee_extension', 'legext'],
+  },
+  hamstrings: {
+    tags: ['hamstrings', 'posterior'],
+    stretch: ['hinge', 'rdl', 'db_rdl'],
+    contraction: ['leg_curl', 'legcurl'],
+  },
+  glutes: {
+    tags: ['glutes'],
+    stretch: ['lunge', 'bss', 'stepup'],
+    contraction: ['hip_thrust glute_kickback', 'hipthrust'],
+  },
+  calves: {
+    tags: ['calves'],
+    stretch: ['calf', 'calfraise', 'calf_press'],
+    contraction: ['calf', 'seatedcalf'],
+  },
+} satisfies Record<string, Pair>;
 
-const PLAN: Readonly<Record<WorkoutFocus, readonly Place[]>> = {
-  push: ['bench', 'overhead', 'incline', 'lateral_raise', 'triceps'],
-  pull: ['vertical_pull', 'row', 'rear_delt', 'curl', 'hammer'],
-  legs: ['squat', 'hinge', 'lunge', 'leg_curl', 'calf'],
-  upper: ['bench', 'row', 'overhead', 'vertical_pull', 'curl', 'triceps'],
-  lower: ['press', 'hip_thrust', 'knee_extension', 'leg_curl', 'calf'],
-  full: ['squat', 'bench', 'row', 'hinge', 'overhead'],
-  chest: ['bench', 'incline', 'decline', 'chest_fly'],
-  back: ['vertical_pull', 'row', 'pullover', 'shrug'],
-  shoulders: ['overhead', 'lateral_raise', 'rear_delt', 'front_raise'],
-  arms: ['curl', 'triceps', 'hammer', 'triceps_press'],
+/** Deuxième paire des séances d'un seul muscle : un autre angle. */
+const MORE = {
+  upper_chest: {
+    tags: ['chest'],
+    stretch: ['incline bench decline', 'dbibp', 'ibp'],
+    contraction: ['chest_fly', 'lowfly', 'highfly'],
+  },
+  lats: {
+    tags: BACK,
+    stretch: ['pullover vertical_pull', 'pullover', 'pullover_mach'],
+    contraction: ['pullover row', 'strpulldown'],
+  },
+  // Côté de l'épaule en étirement ; sa contraction vient de la première paire.
+  side_delts: { tags: ['shoulders'], stretch: ['lateral_raise', 'cableleraise'] },
+  triceps_press: {
+    tags: ['triceps'],
+    stretch: ['triceps_press', 'cgbp', 'dip_bench'],
+    contraction: ['triceps', 'tri_rope', 'triext'],
+  },
+  arms: {
+    tags: [],
+    stretch: ['triceps', 'ohtriext', 'skull_ez'],
+    contraction: ['hammer', 'hammercurl', 'curl_rope'],
+  },
+} satisfies Record<string, Pair>;
+
+const ALL = { ...PAIRS, ...MORE };
+type Muscle = keyof typeof ALL;
+
+const LEGS: readonly Muscle[] = ['quads', 'hamstrings', 'glutes', 'calves'];
+const PLAN: Readonly<Record<WorkoutFocus, readonly Muscle[]>> = {
+  push: ['chest', 'shoulders', 'triceps'],
+  pull: ['back', 'rear_delts', 'biceps'],
+  legs: LEGS,
+  upper: ['chest', 'back', 'shoulders', 'biceps', 'triceps'],
+  lower: LEGS,
+  full: ['quads', 'hamstrings', 'chest', 'back'],
+  chest: ['chest', 'upper_chest'],
+  back: ['back', 'lats'],
+  shoulders: ['shoulders', 'side_delts', 'rear_delts'],
+  arms: ['triceps_press', 'biceps', 'arms'],
 };
+/** Corps entier, séance B : fessiers et épaules à la place des ischios et des pectoraux. */
+const FULL_B: readonly Muscle[] = ['quads', 'glutes', 'shoulders', 'back'];
 
 const FOCUS_LABEL: Readonly<Record<WorkoutFocus, string>> = {
   push: 'Push',
@@ -126,54 +192,140 @@ const GOAL_LABEL: Readonly<Record<WorkoutGoal, string>> = {
   endurance: 'Endurance',
 };
 
-function scheme(
-  ex: GeneratorExercise,
-  goal: WorkoutGoal,
-  position: number,
-): Omit<GeneratedExercise, 'exerciseId'> {
-  const kind = exerciseKind(ex);
-  if (goal === 'endurance')
-    return { sets: 3, targetReps: kind === 'lourd' ? 12 : 15, targetRpe: 7 };
-  if (goal === 'force' && position < 2 && kind !== 'isolation')
-    return { sets: 5, targetReps: 5, targetRpe: 8 };
+type Sized = Omit<GeneratedExercise, 'exerciseId'>;
+
+/** Séries et reps ; `heavy` : fait partie des deux premiers gros mouvements. */
+function scheme(kind: ExerciseKind, goal: WorkoutGoal, heavy: boolean, total: number): Sized {
+  if (goal === 'force' && heavy) return { sets: 5, targetReps: 5, targetRpe: 8 };
+  const sets = kind === 'isolation' && total > 6 ? 2 : 3;
+  if (goal === 'endurance') return { sets, targetReps: kind === 'lourd' ? 12 : 15, targetRpe: 7 };
   const { min, max } = kindRange(kind);
-  return { sets: 3, targetReps: Math.round((min + max) / 2), targetRpe: 8 };
+  return { sets, targetReps: Math.round((min + max) / 2), targetRpe: 8 };
+}
+
+const SIDES: readonly Tension[] = ['stretch', 'contraction'];
+
+interface Pool {
+  exercises: readonly GeneratorExercise[];
+  uses?: ReadonlyMap<string, number> | undefined;
+}
+
+/** Ni durée ni cardio (swing kettlebell) : la séance se compte en séries et en reps. */
+const usable = (list: readonly GeneratorExercise[]) =>
+  list.filter(
+    (e) => !e.hidden && exerciseMeasure(e) === 'reps' && !e.muscles.includes('conditioning'),
+  );
+
+/** Exercice d'une place, hors de ceux déjà pris : celui de l'utilisateur, sinon un choix courant. */
+function choose(
+  pair: Pair,
+  tension: Tension,
+  { exercises, uses }: Pool,
+  taken: readonly GeneratorExercise[],
+  turn = 0,
+): GeneratorExercise | undefined {
+  const [moves, ...usual] = pair[tension] ?? [];
+  if (!moves) return undefined;
+  const free = exercises.filter((e) => !taken.some((t) => bothSidesId(t.id) === bothSidesId(e.id)));
+  const fits = free.filter((e) => {
+    if (exerciseTension(e) !== tension) return false;
+    const [move] = exerciseMoves(e.id);
+    // Exercice perso : pas de geste connu, son muscle principal décide.
+    return move ? moves.split(' ').includes(move) : pair.tags.includes(e.muscles[0] ?? '');
+  });
+  const known = fits
+    .filter((e) => (uses?.get(e.id) ?? 0) > 0)
+    .sort((a, b) => uses!.get(b.id)! - uses!.get(a.id)!);
+  const common = usual.flatMap((id) => free.find((e) => e.id === id) ?? []);
+  return known[turn] ?? known[0] ?? common[turn] ?? common[0] ?? fits[0];
+}
+
+/**
+ * Le muscle a déjà un exercice de cette tension. Un squat ou un soulevé roumain comptent pour
+ * les fessiers, chargés en bas du mouvement ; ailleurs, seul le muscle principal compte (un
+ * développé couché n'étire pas les triceps comme une extension au-dessus de la tête).
+ */
+function covered(pair: Pair, tension: Tension, list: readonly GeneratorExercise[]): boolean {
+  const glutes = pair === PAIRS.glutes;
+  return list.some(
+    (e) =>
+      exerciseTension(e) === tension &&
+      (glutes
+        ? e.muscles.includes('glutes') || e.muscles.includes('posterior')
+        : pair.tags.includes(e.muscles[0] ?? '')),
+  );
 }
 
 export function generateWorkout(input: GenerateWorkoutInput): GeneratedWorkout {
   const { goal, focus, uses, variant = 0 } = input;
-  // Ni durée ni cardio (swing kettlebell) : la séance se compte en séries et en reps.
-  const pool = input.exercises.filter(
-    (e) => !e.hidden && exerciseMeasure(e) === 'reps' && !e.muscles.includes('conditioning'),
-  );
+  const pool = { exercises: usable(input.exercises), uses };
   const picked: GeneratorExercise[] = [];
+  const plan = focus === 'full' && variant === 1 ? FULL_B : PLAN[focus];
 
-  for (const [i, place] of PLAN[focus].entries()) {
-    const turn = variant === 2 ? i % 2 : variant;
-    const { muscles, usual } = PLACES[place];
-    const move = SAME_MOVE[place] ?? place;
-    const free = pool.filter((e) => !picked.some((p) => bothSidesId(p.id) === bothSidesId(e.id)));
-    const fits = free.filter((e) => {
-      const moves = exerciseMoves(e.id);
-      // Exercice perso : pas de geste connu, son muscle principal décide.
-      return moves.length
-        ? moves[0] === move
-        : (muscles as readonly string[]).includes(e.muscles[0] ?? '');
-    });
-    const known = fits
-      .filter((e) => (uses?.get(e.id) ?? 0) > 0)
-      .sort((a, b) => uses!.get(b.id)! - uses!.get(a.id)!);
-    const common = usual.flatMap((id) => free.find((e) => e.id === id) ?? []);
-    const pick = known[turn] ?? known[0] ?? common[turn] ?? common[0] ?? fits[0];
-    if (pick) picked.push(pick);
+  for (const [i, muscle] of plan.entries()) {
+    const pair: Pair = ALL[muscle];
+    // « Bas du corps » : les muscles de « Jambes », avec les choix plus guidés.
+    const turn = focus === 'lower' ? 1 : variant === 2 ? i % 2 : variant;
+    for (const tension of SIDES) {
+      if (muscle === 'glutes' && covered(pair, tension, picked)) continue;
+      const pick = choose(pair, tension, pool, picked, turn);
+      if (pick) picked.push(pick);
+    }
   }
 
+  let big = 0;
   return {
     name: `${FOCUS_LABEL[focus]} · ${GOAL_LABEL[goal]}`,
     goal,
     focus,
-    exercises: picked.map((ex, i) => ({ exerciseId: ex.id, ...scheme(ex, goal, i) })),
+    exercises: picked.map((ex) => {
+      const kind = exerciseKind(ex);
+      const heavy = kind !== 'isolation' && big++ < 2;
+      return { exerciseId: ex.id, ...scheme(kind, goal, heavy, picked.length) };
+    }),
   };
+}
+
+export interface TensionGap {
+  /** Muscle principal (clé du catalogue) à qui il manque un exercice. */
+  muscle: string;
+  tension: Tension;
+  /** Exercice proposé, avec ses séries et ses reps. */
+  line: GeneratedExercise;
+  /** Dernier exercice de ce muscle dans la séance : la proposition se place après lui. */
+  after: string;
+}
+
+/**
+ * Muscles d'une séance à qui il manque un exercice en étirement, ou en contraction. Un exercice
+ * perso sans tension choisie est peut-être celui qui manque : rien n'est dit de son muscle.
+ */
+export function tensionGaps(
+  lines: ReadonlyArray<{ exerciseId: string }>,
+  goal: WorkoutGoal,
+  { exercises, uses }: Pool,
+): TensionGap[] {
+  const own = lines.flatMap((l) => exercises.find((e) => e.id === l.exerciseId) ?? []);
+  const pool = { exercises: usable(exercises), uses };
+  const taken = [...own];
+  const gaps: TensionGap[] = [];
+  for (const pair of Object.values<Pair>(PAIRS)) {
+    const mine = own.filter((e) => pair.tags.includes(e.muscles[0] ?? ''));
+    if (!mine.length || mine.some((e) => !exerciseTension(e))) continue;
+    for (const tension of SIDES) {
+      const pick = covered(pair, tension, own) ? undefined : choose(pair, tension, pool, taken);
+      if (!pick) continue;
+      taken.push(pick);
+      const size = scheme(exerciseKind(pick), goal, false, own.length + gaps.length + 1);
+      gaps.push({
+        muscle: pair.tags[0]!,
+        tension,
+        line: { exerciseId: pick.id, ...size },
+        after: mine[mine.length - 1]!.id,
+      });
+    }
+  }
+  return gaps;
 }
 
 /** Nombre de séances où chaque exercice a été fait (`uses`). */

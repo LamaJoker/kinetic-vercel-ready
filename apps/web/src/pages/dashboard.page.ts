@@ -19,6 +19,8 @@ import {
   buildTrainingSnapshot,
   formatVolume,
   relativeDayLabel,
+  toNext,
+  type NextSession,
   type TrainingSnapshot,
 } from '../lib/training/next-session';
 import { navigate } from '../router';
@@ -108,6 +110,8 @@ export function dashboard() {
     /** Aperçu de l'objectif de force le plus proche (seulement s'il y a des objectifs). */
     goalsReady: false,
     training: null as TrainingSnapshot | null,
+    /** Un programme est suivi ; undefined : pas encore lu, ou illisible. */
+    _followed: undefined as boolean | undefined,
     /** Planning de la semaine du programme suivi (components/week-plan.ts, à la demande). */
     weekPlanReady: false,
     /** Une séance non terminée est enregistrée : le bouton la reprend au lieu d'en démarrer une. */
@@ -175,9 +179,8 @@ export function dashboard() {
       if (this.hasActiveSession) return 'Séance en cours';
       const t = this.training;
       if (!t || t.totalSessions === 0) return 'Ta première séance';
-      return t.daysSinceLast === 0
-        ? 'Déjà entraîné aujourd’hui — prochaine séance'
-        : 'Séance du jour';
+      if (t.daysSinceLast === 0) return 'Déjà entraîné aujourd’hui — prochaine séance';
+      return t.next?.when ? `Prochaine séance · ${t.next.when}` : 'Séance du jour';
     },
 
     /** « 3 exercices, 10 séries » (rien sous une séance en cours : le bouton dit « Reprendre »). */
@@ -185,6 +188,9 @@ export function dashboard() {
       const n = this.training?.next;
       if (!n || this.hasActiveSession) return '';
       return `${n.exerciseCount} exercices, ${n.setCount} séries`;
+    },
+    get warmupHref(): string {
+      return `/mobilite?seance=${encodeURIComponent(this.training?.next?.templateId ?? '')}`;
     },
 
     /** « Push A, hier · 4,2 t · 52 min » */
@@ -253,25 +259,9 @@ export function dashboard() {
       return 'bg-white/5 text-gray-500';
     },
 
-    /**
-     * Programme suivi : la séance prévue aujourd'hui (éventuellement déplacée)
-     * devient la « Séance du jour » si un modèle porte son nom.
-     */
+    /** Programme suivi : ses séances de la semaine deviennent l'objectif de l'accueil. */
     onPlanToday(e: CustomEvent<PlanTodayDetail>): void {
-      const d = e.detail;
-      if (d) usePlanTarget(d.total);
-      if (!this.training || !d || d.done || !d.template) return;
-      const t = d.template;
-      this.training = {
-        ...this.training,
-        next: {
-          templateId: t.id,
-          name: t.name,
-          exerciseCount: t.exerciseCount,
-          setCount: t.setCount,
-          reason: 'program',
-        },
-      };
+      if (e.detail) usePlanTarget(e.detail.total);
     },
 
     /** Démarre la séance proposée (même mécanisme que « Programme du jour »). */
@@ -374,18 +364,20 @@ export function dashboard() {
           })
           .catch(() => undefined);
 
-        // Premier écran : séances et modèles lus en parallèle, puis la carte du jour.
-        const [sessions, templates] = await Promise.all([
+        // Premier écran : tout est lu en parallèle, puis la carte du jour.
+        const [sessions, templates, planned] = await Promise.all([
           loadSessions(storage),
           loadTemplates(storage),
+          this._loadPlanned(storage),
         ]);
         this._allSessions = sessions;
-        this.training = buildTrainingSnapshot(sessions, templates);
+        const snapshot = buildTrainingSnapshot(sessions, templates);
+        this.training = { ...snapshot, next: planned ?? snapshot.next };
 
         // Le reste arrive ensuite, sans retarder la carte du jour.
         this._loadMotivation();
         this._loadMuscleMapPreview(storage);
-        void this._loadWeekPlan(storage);
+        void this._loadWeekPlan();
         void this._loadGoalsPreview(storage);
         // Équilibre pousser / tirer / jambes : calcul sur tout l'historique, en tâche de fond.
         ric(
@@ -464,13 +456,10 @@ export function dashboard() {
     },
 
     /** Planning de la semaine, seulement si un programme est suivi. */
-    async _loadWeekPlan(storage: Parameters<typeof loadExercises>[0]): Promise<void> {
+    async _loadWeekPlan(): Promise<void> {
+      if (this._followed === undefined) return;
       try {
-        const [split, catalog] = await Promise.all([
-          storage.get(STORAGE_KEYS.PROGRAM_ACTIVE),
-          storage.get(STORAGE_KEYS.ACTIVE_PROGRAM),
-        ]);
-        if (!split && !catalog) {
+        if (!this._followed) {
           usePlanTarget(0);
           return;
         }
@@ -478,6 +467,24 @@ export function dashboard() {
         this.weekPlanReady = true;
       } catch (err) {
         console.warn('[dashboard] planning indisponible :', err);
+      }
+    },
+
+    /** Programme suivi : sa séance du jour, sinon la prochaine. Sans programme, rien à charger. */
+    async _loadPlanned(storage: Parameters<typeof loadExercises>[0]): Promise<NextSession | null> {
+      try {
+        const [split, catalog] = await Promise.all([
+          storage.get(STORAGE_KEYS.PROGRAM_ACTIVE),
+          storage.get(STORAGE_KEYS.ACTIVE_PROGRAM),
+        ]);
+        this._followed = !!(split || catalog);
+        if (!this._followed) return null;
+        const { programSession } = await import('../lib/today-session');
+        const day = await programSession(storage);
+        return day && { ...toNext(day.session, 'program'), when: day.when };
+      } catch (err) {
+        console.warn('[dashboard] programme illisible :', err);
+        return null;
       }
     },
 

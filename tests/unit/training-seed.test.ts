@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { PRESET_SPLITS, exerciseTension, findBySessionName, tensionGaps } from '@kinetic/core';
 import { DEFAULT_EXERCISES, DEFAULT_TEMPLATES } from '../../apps/web/src/lib/training/seed.js';
 
 describe('DEFAULT_EXERCISES', () => {
@@ -75,12 +76,36 @@ describe('DEFAULT_TEMPLATES', () => {
     }
   });
 
-  it('includes Push/Pull/Legs templates', () => {
+  it('pour chaque muscle : un exercice en étirement, un en contraction', () => {
+    const byId = new Map(DEFAULT_EXERCISES.map((e) => [e.id, e]));
+    for (const tpl of DEFAULT_TEMPLATES) {
+      expect(
+        tensionGaps(tpl.exercises, 'hypertrophie', { exercises: DEFAULT_EXERCISES }),
+        tpl.name,
+      ).toEqual([]);
+      for (const l of tpl.exercises)
+        expect(exerciseTension(byId.get(l.exerciseId)), l.exerciseId).not.toBeNull();
+    }
+    // Séances de « Push Pull Legs » : aucun muscle du jour oublié.
+    const wanted: Record<string, string[]> = {
+      Push: ['chest', 'shoulders', 'triceps'],
+      Pull: ['back', 'rear_delts', 'biceps'],
+      Jambes: ['quads', 'hamstrings', 'glutes', 'calves'],
+    };
+    for (const day of PRESET_SPLITS.ppl.schedule.filter((d) => !d.restDay)) {
+      const tpl = findBySessionName(day.focus, DEFAULT_TEMPLATES)!;
+      const worked = tpl.exercises.map((l) => byId.get(l.exerciseId)!.muscles[0]);
+      expect(worked, tpl.name).toEqual(
+        expect.arrayContaining(wanted[day.focus.replace(/ [AB]$/, '')]!),
+      );
+    }
+  });
+
+  it('portent les noms du programme Push / Pull / Legs et le premier jour de Haut / Bas', () => {
     const names = DEFAULT_TEMPLATES.map((t) => t.name);
-    expect(names.some((n) => n.toLowerCase().includes('push'))).toBe(true);
-    expect(names.some((n) => n.toLowerCase().includes('pull'))).toBe(true);
-    expect(
-      names.some((n) => n.toLowerCase().includes('legs') || n.toLowerCase().includes('leg')),
-    ).toBe(true);
+    const days = (type: 'ppl' | 'upper_lower') =>
+      PRESET_SPLITS[type].schedule.flatMap((d) => (d.restDay ? [] : [d.focus]));
+    expect(names).toEqual(expect.arrayContaining(days('ppl')));
+    expect(names).toContain(days('upper_lower')[0]);
   });
 });

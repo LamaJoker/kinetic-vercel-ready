@@ -26,16 +26,24 @@ import {
   canLinkWithNext,
   exerciseMeasure,
   exerciseKind,
+  exerciseTension,
+  equipmentLabel,
+  exerciseUses,
+  guessTension,
   targetFromLine,
   targetRpeFor,
   linkWithNext,
   normalizeSupersets,
   supersetLabel,
+  tensionGaps,
   unlinkSuperset,
   MEASURE_OPTIONS,
+  TENSION_LABEL,
   type ExerciseEquipment,
   type ExerciseMeasure,
   type TemplateLine,
+  type Tension,
+  type TensionGap,
 } from '@kinetic/core';
 import type { ContextMenuAction, ContextMenuRequest } from '../lib/context-menu';
 import { getDeps } from '../deps';
@@ -56,7 +64,9 @@ import type { ExercisePick } from '../components/exercise-picker';
 import { canChooseSides, switchSides } from '../lib/training/one-side';
 import { plain } from '../lib/plain';
 import { notify } from '../lib/notify';
+import { rawOf } from '../lib/reactive-raw';
 import { readCoachGoalKey } from '../lib/exercise-contexts';
+import { tensionTag, type TensionTag } from '../lib/tension-tag';
 
 const EDIT_KEY = STORAGE_KEYS.TEMPLATE_EDITOR_ID;
 
@@ -75,10 +85,14 @@ function blankForm() {
     equipment: 'other' as ExerciseEquipment,
     incrementKg: 2.5,
     measure: 'reps' as ExerciseMeasure,
+    tension: null as Tension | null,
   };
 }
 
 export function templateEditor() {
+  /** Exercices manquants (`gaps`), recherchés quand la liste du modèle change. */
+  let missing: TensionGap[] = [];
+  let missingFor = '';
   return {
     view: 'template' as View,
     backView: 'exercises' as View,
@@ -104,7 +118,12 @@ export function templateEditor() {
     equipmentOptions: EQUIPMENT_OPTIONS,
     incrementOptions: [0.5, 1, 1.25, 2, 2.5, 5],
     measureOptions: MEASURE_OPTIONS,
+    tensionOptions: (['stretch', 'contraction'] as const).map((key) => ({
+      key,
+      label: TENSION_LABEL[key],
+    })),
     _measureChosen: false,
+    _tensionChosen: false,
 
     async init(): Promise<void> {
       try {
@@ -253,6 +272,38 @@ export function templateEditor() {
       this.lines = normalizeSupersets(moveItem(this.lines, i, 1));
     },
 
+    // ─── Étirement et contraction ───────────────────────────────
+    tag(id: string): TensionTag {
+      return tensionTag(this.exercises.find((e) => e.id === id));
+    },
+    /** Muscles du modèle sans exercice en étirement, ou en contraction : lequel ajouter. */
+    get gaps(): Array<{ id: string; name: string; why: string }> {
+      const exercises = rawOf(this.exercises);
+      const key = this.lineIds.join();
+      if (key !== missingFor) {
+        missingFor = key;
+        const uses = exerciseUses(rawOf(this.sessions));
+        missing = tensionGaps(this.lines, readCoachGoalKey(), { exercises, uses });
+      }
+      return missing.map(({ muscle, tension, line }) => ({
+        id: line.exerciseId,
+        name: this.exerciseName(line.exerciseId),
+        why: `${muscleOptionLabel(muscle)} · ${TENSION_LABEL[tension].toLowerCase()}`,
+      }));
+    },
+    /** Ajoute l'exercice proposé (tous, sans `id`) à la suite de ceux du même muscle. */
+    fillGaps(id = ''): void {
+      for (const { line, after } of missing.filter((g) => !id || g.line.exerciseId === id)) {
+        let end = this.lineIds.indexOf(after);
+        while (this.linkedWithNext(end)) end++; // jamais au milieu d'un superset
+        this.lines = [
+          ...this.lines.slice(0, end + 1),
+          clampTemplateLine(line),
+          ...this.lines.slice(end + 1),
+        ];
+      }
+    },
+
     // ─── Supersets (2 ou 3 lignes consécutives) ─────────────────
     /** « A1 », « A2 »… ; vide hors superset. */
     lineTag(i: number): string {
@@ -363,24 +414,32 @@ export function templateEditor() {
     customMeta(ex: Exercise): string {
       const [first, ...rest] = ex.muscles.map(muscleOptionLabel);
       const muscles = rest.length ? `${first} (+ ${rest.join(', ')})` : first;
-      const eq = EQUIPMENT_OPTIONS.find((o) => o.key === ex.equipment)?.label ?? '';
       const m = exerciseMeasure(ex);
       const measure = m === 'reps' ? '' : (MEASURE_OPTIONS.find((o) => o.key === m)?.label ?? '');
-      return [muscles, eq, measure, ex.hidden ? 'masqué' : ''].filter(Boolean).join(' · ');
+      const tension = tensionTag(ex).text;
+      const hidden = ex.hidden ? 'masqué' : '';
+      return [muscles, equipmentLabel(ex.equipment), measure, tension, hidden]
+        .filter(Boolean)
+        .join(' · ');
     },
     /** Formulaire complet : muscles secondaires, mesure, incrément. */
     newExercise(): void {
       this._measureChosen = false;
+      this._tensionChosen = false;
       this.backView = this.view;
       this.form = blankForm();
       this.formError = '';
       this.muscleError = '';
       this.view = 'exercise';
     },
-    /** Nouvel exercice : la mesure suit le nom tapé (« Gainage » → temps), sauf choix fait. */
+    /**
+     * Mesure (nouvel exercice) et tension suivent le nom tapé : « Gainage » → temps, « Curl
+     * incliné » → en étirement. Un choix fait à la main reste.
+     */
     nameTyped(): void {
-      if (this.form.id || this._measureChosen) return;
-      this.form.measure = exerciseMeasure({ id: '', name: this.form.name });
+      const { id, name } = this.form;
+      if (!this._tensionChosen) this.form.tension = guessTension(name);
+      if (!id && !this._measureChosen) this.form.measure = exerciseMeasure({ id: '', name });
     },
     editExercise(id: string): void {
       const ex = this.customs.find((c) => c.id === id);
@@ -400,7 +459,9 @@ export function templateEditor() {
         equipment: ex.equipment,
         incrementKg: ex.incrementKg,
         measure: exerciseMeasure(ex),
+        tension: exerciseTension(ex),
       };
+      this._tensionChosen = !!ex.tension;
       this.formError = '';
       this.muscleError = '';
       this.view = 'exercise';
@@ -460,6 +521,14 @@ export function templateEditor() {
       this._measureChosen = true;
       this.form.measure = key;
     },
+    isTension(key: string): boolean {
+      return this.form.tension === key;
+    },
+    /** Touchée une seconde fois : de nouveau d'après le nom. */
+    setTension(key: Tension): void {
+      this._tensionChosen = this.form.tension !== key;
+      this.form.tension = this._tensionChosen ? key : guessTension(this.form.name);
+    },
     isIncrement(kg: number): boolean {
       return this.form.incrementKg === kg;
     },
@@ -474,10 +543,12 @@ export function templateEditor() {
     },
 
     async saveExercise(): Promise<void> {
-      const { primary, secondaries, ...rest } = this.form;
+      const { primary, secondaries, tension, ...rest } = this.form;
       const input = normalizeCustomExercise({
         ...rest,
         muscles: orderMuscles(primary || null, secondaries),
+        // Devinée d'après le nom : rien à garder, elle le suivra.
+        ...(tension && this._tensionChosen ? { tension } : {}),
       });
       const others = this.exercises.filter((e) => e.id !== this.form.id).map((e) => e.name);
       const error = validateCustomExercise(input, others);
@@ -526,6 +597,7 @@ export function templateEditor() {
       try {
         const deps = await getDeps();
         await saveCustomExercises(deps.storage, list);
+        missingFor = ''; // muscle ou tension modifiés : ce qui manque au modèle aussi
         this.customs = list;
         this.exercises = await loadExercises(deps.storage);
       } catch (err) {

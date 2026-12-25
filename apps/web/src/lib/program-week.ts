@@ -8,12 +8,14 @@
  * les deux existent, le plus récemment choisi.
  */
 import {
+  PLAN_DAY_NAMES,
   STORAGE_KEYS,
   catalogPlanSessions,
   findBySessionName,
   findProgram,
   mondayIndex,
   planWeek,
+  sessionNameKey,
   splitPlanSessions,
   type PlanDone,
   type PlanSession,
@@ -22,7 +24,7 @@ import {
   type WeekAdjust,
   type WeekPlan,
 } from '@kinetic/core';
-import { loadSessions, loadTemplates } from './training/storage';
+import { loadSessions } from './training/storage';
 import { localIsoDate } from './training/next-session';
 import type { WorkoutTemplate } from './training/types';
 
@@ -109,15 +111,15 @@ export async function loadProgramWeek(
 ): Promise<ProgramWeekView | null> {
   const monday = mondayOf(now);
   const week = localIsoDate(monday);
-  const [split, catalog, stored, checked, sessions] = await Promise.all([
+  const [split, catalog, stored, checked] = await Promise.all([
     storage.get<SplitProgram>(STORAGE_KEYS.PROGRAM_ACTIVE),
     storage.get<CatalogState>(STORAGE_KEYS.ACTIVE_PROGRAM),
     storage.get<StoredWeekAdjust>(STORAGE_KEYS.PROGRAM_WEEK_PLAN),
     storage.get<number[]>(STORAGE_KEYS.PROGRAM_COMPLETED_DAYS(programWeekKey(monday))),
-    loadSessions(storage),
   ]);
   const program = resolveFollowedProgram(split, catalog);
   if (!program) return null;
+  const sessions = await loadSessions(storage);
 
   const today = mondayIndex(now.getDay());
   const start = monday.getTime();
@@ -154,6 +156,41 @@ export async function loadProgramWeek(
   };
 }
 
+/** Séance prévue et le jour où elle tombe : vide aujourd'hui, sinon « demain », « vendredi ». */
+export interface PlannedSession {
+  name: string;
+  when: string;
+}
+
+/** Séance prévue aujourd'hui ; repos ou déjà faite : la prochaine, au besoin la semaine suivante. */
+export function nextPlanned({ plan, today, sessions }: ProgramWeekView): PlannedSession | null {
+  const day = plan.days.find((d) => d.day >= today && d.item && d.item.status !== 'done');
+  if (day?.day === today) return { name: day.item!.name, when: '' };
+  const next = day ? { name: day.item!.name, day: day.day } : sessions[0];
+  if (!next) return null;
+  return {
+    name: next.name,
+    when: next.day === (today + 1) % 7 ? 'demain' : PLAN_DAY_NAMES[next.day]!,
+  };
+}
+
+/**
+ * Modèle d'une séance du programme : celui qui porte son nom, sinon un modèle à soi au nom
+ * proche (« Jambes » pour « Jambes B »). Pas ceux livrés avec l'app : « Full Body » ne vaut ni
+ * pour A, ni pour B, ni pour C, qui se complètent.
+ */
+export function templateFor(
+  name: string,
+  templates: readonly WorkoutTemplate[],
+): WorkoutTemplate | null {
+  const key = sessionNameKey(name);
+  const mine = (t: WorkoutTemplate) => !!t.updatedAt || !t.id.startsWith('tpl-');
+  return findBySessionName(
+    name,
+    templates.filter((t) => mine(t) || sessionNameKey(t.name) === key),
+  );
+}
+
 /** Applique de nouveaux ajustements : replanifie et enregistre. */
 export async function saveProgramWeekAdjust(
   storage: StoragePort,
@@ -170,15 +207,3 @@ export async function saveProgramWeekAdjust(
   await storage.set(STORAGE_KEYS.PROGRAM_WEEK_PLAN, value);
   return { ...view, adjust, plan: planWeek(view.sessions, view.done, view.today, adjust) };
 }
-
-/** Modèle de séance correspondant à la séance prévue aujourd'hui (pour « Séance du jour »). */
-export function templateForToday(
-  view: ProgramWeekView,
-  templates: readonly WorkoutTemplate[],
-): WorkoutTemplate | null {
-  const name = view.plan.today?.name;
-  if (!name) return null;
-  return findBySessionName(name, templates);
-}
-
-export { loadTemplates };

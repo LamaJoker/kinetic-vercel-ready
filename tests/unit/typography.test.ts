@@ -11,7 +11,10 @@ const shown = (text: string) => text.replace(/\u00a0/g, '_');
 describe('glueSpaces', () => {
   it.each([
     ['Dose : 2 × 30 s par côté', 'Dose_: 2_×_30_s par côté'],
-    ['Supprimer « Push A » ? Oui !', 'Supprimer «_Push A_»_? Oui_!'],
+    ['Supprimer « Push A » ? Oui !', 'Supprimer «_Push_A_»_? Oui_!'],
+    ['Haut du corps A · 24 séries', 'Haut du corps_A · 24 séries'],
+    ['Charge max · Jambes B', 'Charge max · Jambes_B'],
+    ['Biceps · Haltères · En étirement', 'Biceps · Haltères · En_étirement'],
     ['120 → 127,5 kg (+6 %)', '120 → 127,5_kg (+6_%)'],
     ['P 187 · G 293 · L 50 g', 'P 187 · G 293 · L 50_g'],
     ['+2 kg/sem., 12 reps, 5 min', '+2_kg/sem., 12_reps, 5_min'],
@@ -21,7 +24,7 @@ describe('glueSpaces', () => {
   });
 
   it('laisse les mots se couper : dates, jours, tailles de fichier', () => {
-    for (const text of ['25 déc.', '27 nov.', '3 semaines', '5 mètres', '4,3 Mo / 10,00 Go'])
+    for (const text of ['25 déc.', '3 semaines', '5 mètres', '4,3 Mo / 10,00 Go', 'Press Bench'])
       expect(glueSpaces(text)).toBe(text);
   });
 

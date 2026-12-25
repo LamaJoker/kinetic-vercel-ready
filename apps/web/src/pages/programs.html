@@ -33,14 +33,27 @@
                   x-text="$num.loc(levelLabel(p.level))"
                 ></span>
               </span>
+              <span class="block text-sm text-gray-400 leading-snug mt-1" x-text="p.summary"></span>
+              <!-- Jours d'entraînement de la semaine, en pastilles -->
+              <span class="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                <span class="flex gap-1.5" aria-hidden="true">
+                  <template x-for="(on, i) in weekDots(p.daysPerWeek)" :key="i">
+                    <span
+                      class="h-2 w-2 rounded-full"
+                      :class="on ? 'bg-kinetic-neon' : 'bg-white/10'"
+                    ></span>
+                  </template>
+                </span>
+                <span
+                  class="text-xs text-gray-400 tabular-nums"
+                  x-text="$num.loc(p.daysPerWeek + ' jours · ' + p.durationWeeks + ' semaines')"
+                ></span>
+              </span>
               <span
-                class="text-sm text-gray-400 leading-snug mt-1 line-clamp-2"
-                x-text="$num.loc(p.description)"
-              ></span>
-              <span
-                class="block text-xs text-gray-500 mt-1.5 line-clamp-2 tabular-nums"
-                x-text="$num.loc(goalLabel(p.goal) + ' · ' + p.daysPerWeek + ' j/sem · ' + p.durationWeeks + ' sem')"
-              ></span>
+                x-show="isFollowed(p)"
+                class="k-goal-badge mt-1.5 bg-kinetic-neon/[0.14] text-kinetic-neon"
+                >Programme suivi</span
+              >
               <template x-if="fitsGoal(p)">
                 <span class="k-goal-badge mt-1.5">Conseillé pour ton objectif</span>
               </template>
@@ -90,6 +103,20 @@
           class="text-xs text-gray-400 italic mt-3"
           x-text="'Source : ' + selectedProgram.citation"
         ></p>
+        <p
+          x-show="isFollowed(selectedProgram)"
+          class="k-goal-badge mt-4 bg-kinetic-neon/[0.14] text-kinetic-neon"
+        >
+          Programme suivi
+        </p>
+        <button
+          type="button"
+          x-show="!isFollowed(selectedProgram)"
+          @click="follow()"
+          class="k-btn-primary mt-4"
+        >
+          Suivre ce programme
+        </button>
       </div>
 
       <!-- 1RMs -->
@@ -179,10 +206,20 @@
             <p class="font-display text-lg font-bold text-white mb-1" x-text="session.name"></p>
             <template x-for="(ex, exIdx) in session.exercises" :key="exIdx">
               <div class="pt-3 mt-3 border-t border-white/10">
-                <p
-                  class="text-sm font-semibold text-white mb-1.5"
-                  x-text="$num.loc(liftLabel(ex.liftRef))"
-                ></p>
+                <div class="mb-2.5 flex items-center gap-3">
+                  <span x-thumb="liftId(ex.liftRef)" class="k-thumb" aria-hidden="true"></span>
+                  <div class="min-w-0">
+                    <p
+                      class="text-sm font-semibold text-white"
+                      x-text="$num.loc(liftLabel(ex.liftRef))"
+                    ></p>
+                    <p
+                      class="mt-0.5"
+                      :class="liftTag(ex.liftRef).cls"
+                      x-text="liftTag(ex.liftRef).text"
+                    ></p>
+                  </div>
+                </div>
                 <div class="grid grid-cols-3 gap-2 text-xs text-gray-500 pb-1">
                   <span>Série</span><span>Charge</span><span class="text-right">Reps</span>
                 </div>
@@ -191,7 +228,7 @@
                     <span class="text-gray-500 tabular-nums" x-text="setIdx + 1"></span>
                     <span
                       class="font-display text-base font-bold tabular-nums"
-                      x-text="$num.loc(set.weightKg + ' kg')"
+                      x-text="$num.loc(loadLabel(set.weightKg))"
                     ></span>
                     <span
                       class="tabular-nums text-right"

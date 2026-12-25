@@ -61,7 +61,7 @@ const isMuscleKey = (m: string): boolean =>
  * carte — posterior, lats… restent ; « toString » et autres clés inconnues sont
  * retirées ; ordre conservé, sans plafond pour ne rien perdre à la modification ;
  * principal inconnu → liste vide, pour qu'aucun secondaire ne devienne principal),
- * matériel, incrément 0,25-50 kg, mesure.
+ * matériel, incrément 0,25-50 kg, mesure, tension choisie.
  */
 export function normalizeCustomExercise(input: CustomExerciseInput): CustomExerciseInput {
   const equipment = EQUIPMENT_OPTIONS.some((e) => e.key === input.equipment)
@@ -78,6 +78,9 @@ export function normalizeCustomExercise(input: CustomExerciseInput): CustomExerc
     equipment,
     incrementKg: Number.isFinite(inc) ? Math.min(50, Math.max(0.25, Math.round(inc * 4) / 4)) : 2.5,
     ...(measure ? { measure } : {}),
+    ...(input.tension === 'stretch' || input.tension === 'contraction'
+      ? { tension: input.tension }
+      : {}),
   };
 }
 

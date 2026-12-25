@@ -4,7 +4,7 @@
  *
  * Démo (8 semaines de PPL, modèles par défaut) : tous les exercices pratiqués sont
  * dans les modèles → aucun groupe, aucun filtre (comportement d'avant). On supprime
- * ensuite le modèle « Legs A » : la presse à cuisses (seulement dans ce modèle) passe dans
+ * ensuite le modèle « Jambes A » : la presse à cuisses (seulement dans ce modèle) passe dans
  * « Autres exercices » dans Records (filtre « Mes modèles / Tous » mémorisé),
  * Progression › Force et Séances › Progression & records (<optgroup>).
  */
@@ -47,7 +47,7 @@ async function open(page: Page, path: string): Promise<void> {
   await waitForApp(page);
 }
 
-/** Supprime le modèle « Legs A » (Séances › Modèles). */
+/** Supprime le modèle « Jambes A » (Séances › Modèles). */
 async function deleteLegsTemplate(page: Page, navigate = true): Promise<void> {
   if (navigate) await open(page, '/seances');
   await page.getByRole('button', { name: /^Modèles/ }).click();
@@ -55,7 +55,7 @@ async function deleteLegsTemplate(page: Page, navigate = true): Promise<void> {
   const legs = page
     .locator('[data-k-menu]')
     .filter({ has: page.getByRole('button', { name: 'Supprimer ce modèle' }) })
-    .filter({ hasText: 'Legs A' });
+    .filter({ hasText: 'Jambes A' });
   await expect(legs).toHaveCount(1);
   await legs.getByRole('button', { name: 'Supprimer ce modèle' }).click();
   await expect(legs).toHaveCount(0);
@@ -194,10 +194,10 @@ test.describe('Exercices de mes modèles en tête de l’historique', () => {
     await open(page, '/seances');
     const progress = page.locator('select[x-model="progressExerciseId"]');
     await expect(progress.locator('optgroup').first()).toBeAttached();
-    // Presse à cuisses : seulement dans « Legs A », donc dans « Dans mes modèles »…
+    // Presse à cuisses : seulement dans « Jambes A », donc dans « Dans mes modèles »…
     await progress.selectOption('legpress');
     await expect(progress).toHaveValue('legpress');
-    // …puis « Legs A » est supprimé sur la même page : elle change de groupe.
+    // …puis « Jambes A » est supprimé sur la même page : elle change de groupe.
     await deleteLegsTemplate(page, false);
     await expect(
       progress.locator('optgroup[label="Dans mes modèles"] option[value="legpress"]'),

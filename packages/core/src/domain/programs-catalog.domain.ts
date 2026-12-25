@@ -61,6 +61,8 @@ export interface ProgramCatalogEntry {
    * Starting Strength part du 1RM direct (1.0), Madcow du 5RM (0.86).
    */
   trainingMaxFactor: number;
+  /** Le principe en quelques mots, pour la liste ; `description` l'explique. */
+  summary: string;
   description: string;
   weeks: ProgramWeekSpec[];
   citation: string;
@@ -90,6 +92,7 @@ const FIVE_THREE_ONE: ProgramCatalogEntry = {
   goal: 'strength',
   level: 'intermediate',
   trainingMaxFactor: 0.9,
+  summary: 'Une barre lourde, puis du volume léger',
   description:
     '4 jours/semaine, charges calées sur 90 % de ton vrai 1RM (« training max »). Dernière série en AMRAP : fais-en le plus possible. BBB ajoute ensuite 5 × 10 léger, pour le volume.',
   citation: 'Jim Wendler — 5/3/1 for Powerlifting (2009)',
@@ -214,6 +217,7 @@ const STARTING_STRENGTH: ProgramCatalogEntry = {
   goal: 'strength',
   level: 'beginner',
   trainingMaxFactor: 1.0,
+  summary: 'Corps entier, plus lourd à chaque séance',
   description:
     '3 jours/semaine, corps entier, charges en hausse à chaque séance tant que c’est possible : +2.5 kg pour le haut du corps, +5 kg pour le bas. Idéal pour débuter. Dans Kinetic, les charges suggérées sont à 80 % du 1RM (environ 5 répétitions).',
   citation: 'Mark Rippetoe — Starting Strength (3rd ed, 2011)',
@@ -273,6 +277,7 @@ const GZCLP: ProgramCatalogEntry = {
   goal: 'strength',
   level: 'intermediate',
   trainingMaxFactor: 0.85,
+  summary: 'Un mouvement lourd, un modéré, un léger',
   description:
     'Force et volume. T1 : mouvement principal, 5 × 3 lourd ; T2 : 3 × 10 modéré ; T3 : 3 × 15 léger. Toutes les séries réussies : +5 kg pour le bas du corps, +2.5 kg pour le haut ; sinon, moins de répétitions par série.',
   citation: 'Cody Lefever — GZCLP (/r/weightroom, 2013)',
@@ -324,6 +329,7 @@ const MADCOW: ProgramCatalogEntry = {
   goal: 'strength',
   level: 'intermediate',
   trainingMaxFactor: 0.86,
+  summary: 'Lourd, léger, puis un record à tenter',
   description:
     'Niveau intermédiaire, d’après la méthode de Bill Starr : 3 séances/semaine, lourde le lundi (5 × 5 en montant), légère le mercredi, moyenne le vendredi avec un record à tenter. Progression : +2.5 kg par semaine. Charges calées sur ton 5RM estimé (86 % du 1RM).',
   citation: 'Bill Starr — Strongest Shall Survive (1976) / Glenn Pendlay (madcow.com)',
@@ -394,6 +400,7 @@ const NSUNS: ProgramCatalogEntry = {
   goal: 'powerlifting',
   level: 'intermediate',
   trainingMaxFactor: 0.9,
+  summary: 'Beaucoup de séries sur un seul mouvement',
   description:
     'Version du 5/3/1 avec plus de volume : 9 séries sur le mouvement principal, la plus lourde en AMRAP. Objectif de répétitions atteint : +2.5 kg par semaine pour le haut du corps, +5 kg pour le bas.',
   citation: 'reddit.com/r/nSuns — adapté de Wendler 5/3/1',

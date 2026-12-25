@@ -336,13 +336,15 @@ export async function syncSessionReminder(now: Date = new Date()): Promise<void>
     const at = nextSessionReminderAt(now, prefs.sessionTime, prefs.sessionDays, trainedToday);
     if (!at) return;
 
-    const next = snapshot.next;
+    // Le jour du rappel, pas aujourd'hui : la séance que l'accueil proposera alors.
+    const { todaySession } = await import('./today-session');
+    const next = await todaySession(deps.storage, at);
     await LocalNotifications.schedule({
       notifications: [
         {
           id: SESSION_NOTIF_ID,
           title: "C'est jour d'entraînement",
-          body: next ? `Au programme : ${next.name}.` : 'Ta séance du jour t’attend.',
+          body: next ? `Au programme : ${next.session.name}.` : 'Ta séance du jour t’attend.',
           smallIcon: 'ic_stat_kinetic',
           iconColor: ACCENT_HEX,
           schedule: { at, allowWhileIdle: true },

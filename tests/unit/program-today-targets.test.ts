@@ -1,6 +1,6 @@
 /**
- * Page Programme : « Modifier les objectifs du jour » ouvre l'éditeur sur le modèle
- * de la séance du jour (même recherche par nom que « Démarrer »).
+ * Page Programme : « Démarrer » lance la séance affichée, « Modifier cette séance » ouvre
+ * l'éditeur sur son modèle (même recherche par nom).
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
@@ -34,7 +34,7 @@ function page(focus: typeof DAY | null) {
     createdAt: '2026-01-01T00:00:00Z',
     active: true,
   };
-  p.planTodayName = focus ? focus.focus : null;
+  p.planToday = focus ? { name: focus.focus, when: '' } : null;
   return p;
 }
 
@@ -48,6 +48,7 @@ beforeEach(() => {
   });
   navigate.mockClear();
   notify.mockClear();
+  storage.set.mockClear();
   storage.get.mockImplementation(async (key: string) =>
     key === STORAGE_KEYS.TRAINING_TEMPLATES
       ? [
@@ -59,7 +60,67 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-describe('Programme : objectifs du jour', () => {
+describe('Programme : séance du jour ou prochaine', () => {
+  /** Page dont les modèles sont lus, avec la séance que le planning annonce. */
+  async function shown(name: string, when = '') {
+    const p = page({ ...DAY, focus: name });
+    p.planToday = { name, when };
+    await p._readSessions();
+    return p;
+  }
+
+  it('« Démarrer » transmet la séance affichée à Séances', async () => {
+    const p = await shown('Jambes A'); // modèle « Legs A »
+    p.startTodaySession();
+    expect(session.get(STORAGE_KEYS.PROGRAM_AUTO_TEMPLATE)).toBe('legs');
+    expect(navigate).toHaveBeenCalledWith('/seances');
+  });
+
+  it('séance sans modèle : ses exercices sont affichés, son nom est transmis', async () => {
+    const p = await shown('Pectoraux');
+    expect(p.todayExercises.map((e) => e.tag.text)).toEqual(
+      expect.arrayContaining(['En étirement', 'En contraction']),
+    );
+    expect(p.todayDetail).toMatch(/^\d exercices, \d+ séries$/);
+    expect(p.todayNote).toBe('Pour chaque muscle : un exercice en étirement, un en contraction.');
+    p.startTodaySession();
+    expect(session.get(STORAGE_KEYS.PROGRAM_AUTO_TEMPLATE)).toBe('Pectoraux');
+    expect(storage.set).not.toHaveBeenCalled(); // le modèle est créé quand elle démarre
+  });
+
+  it('jour de repos : la prochaine séance, sans cases à cocher', async () => {
+    const p = await shown('Pectoraux', 'demain');
+    p.todoStatus = Object.fromEntries(p.todayLines.map((l) => [l.id, true]));
+    expect(p.todayKicker).toBe('Prochaine séance · demain');
+    expect(p.startLabel).toBe('Démarrer cette séance');
+    expect(p.later).toBe(true);
+    expect(p.todayExercises.some((e) => e.done)).toBe(false);
+    p.planToday = { name: 'Pectoraux', when: '' };
+    expect(p.todayKicker).toBe("Aujourd'hui");
+    expect(p.startLabel).toBe('Démarrer la séance du jour');
+    expect(p.todayExercises.every((e) => e.done)).toBe(true);
+  });
+
+  it('modèle incomplet : dit ce qui manque', async () => {
+    storage.get.mockImplementation(async (key: string) =>
+      key === STORAGE_KEYS.TRAINING_TEMPLATES
+        ? [
+            {
+              id: 'mine',
+              name: 'Pectoraux',
+              createdAt: '',
+              exercises: [{ exerciseId: 'bp', sets: 4, targetReps: 6, targetRpe: 8 }],
+            },
+          ]
+        : null,
+    );
+    const p = await shown('Pectoraux');
+    expect(p.todayExercises.map((e) => e.tag.text)).toEqual(['En étirement']);
+    expect(p.todayNote).toBe('À compléter : pectoraux en contraction.');
+  });
+});
+
+describe('Programme : modifier la séance', () => {
   it('ouvre l’éditeur sur le modèle du jour', async () => {
     await page(DAY).editTodayTargets();
     expect(session.get(STORAGE_KEYS.TEMPLATE_EDITOR_ID)).toBe('push');

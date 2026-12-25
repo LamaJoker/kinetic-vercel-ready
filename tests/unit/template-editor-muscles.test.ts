@@ -86,7 +86,9 @@ describe('formulaire exercice : muscles', () => {
     expect(t.formError).toBe('');
     expect(saved.list).toHaveLength(1);
     expect(saved.list[0]!.muscles).toEqual(['chest', 'shoulders', 'triceps']);
-    expect(t.customMeta(t.customs[0]!)).toBe('Pectoraux (+ Épaules, Triceps) · Barre');
+    expect(t.customMeta(t.customs[0]!)).toBe(
+      'Pectoraux (+ Épaules, Triceps) · Barre · En étirement',
+    );
   });
 
   it('refuse sans muscle principal, même avec des secondaires', async () => {

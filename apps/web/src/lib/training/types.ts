@@ -21,6 +21,8 @@ export interface Exercise {
    * déduite de l'id ou du nom (exerciseMeasure, @kinetic/core), sinon reps × charge.
    */
   measure?: 'reps' | 'time' | 'distance';
+  /** Exercice perso : où il charge le plus son muscle, choisi dans sa fiche (exercise-tension). */
+  tension?: 'stretch' | 'contraction';
   /** Autres appellations (« DC », « ischios ») : recherche seulement, jamais affichées. */
   aliases?: readonly string[];
 }
