@@ -84,6 +84,7 @@ import { goalsStore } from './stores/goals';
 import { achievementsStore } from './stores/achievements';
 import { initChunkRecovery } from './lib/chunk-recovery';
 import { registerSvgDirective } from './lib/svg-directive';
+import { registerTextDirective } from './lib/text-directive';
 import { registerCountDirective } from './lib/count-up';
 import { registerLazyDirectives } from './lib/lazy-directives';
 import { registerChipScrollDirective } from './lib/chip-scroll';
@@ -143,6 +144,8 @@ import './styles/text-size.css';
 // ─── Stores ──────────────────────────────────────────────────
 // Directive x-svg : remplace x-html, interdit par le build CSP d'Alpine.
 registerSvgDirective(Alpine as never);
+// x-text : un texte inchangé n'est plus réécrit (minuteurs, clics perdus par Safari).
+registerTextDirective(Alpine as never);
 // x-count : chiffres qui défilent (à côté d'un x-text) ; x-scrub, x-swipe, x-hold :
 // courbes au doigt, lignes à glisser, appui maintenu (code chargé à la demande).
 registerCountDirective(Alpine as never);

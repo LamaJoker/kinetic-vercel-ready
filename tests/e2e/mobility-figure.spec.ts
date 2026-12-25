@@ -135,6 +135,25 @@ test('390×844 : toute la scène tient, étape après étape', async ({ page }) 
   expect(errors).toEqual([]);
 });
 
+// Le minuteur relit ses textes cinq fois par seconde. Réécrire celui du bouton entre l'appui et le
+// relâchement de la souris faisait oublier le clic à Safari : « Suivant » restait sans effet.
+test('clic lent sur « Suivant » : il compte, minuteur en marche', async ({ page }) => {
+  const errors = await openDemo(page, ROUTINE);
+  const s = stage(page);
+  await page.getByRole('button', { name: 'Commencer' }).click();
+  await s.getByRole('button', { name: 'Démarrer' }).click();
+  await expect(s).toContainText('Mouvement 1/');
+  const box = await s.getByRole('button', { name: 'Suivant' }).boundingBox();
+  if (!box) throw new Error('bouton « Suivant » introuvable');
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(500); // deux battements du minuteur au moins
+  await page.mouse.up();
+  // Mouvement suivant, ou l'autre côté du même : dans les deux cas, la préparation recommence.
+  await expect(s.getByRole('button', { name: 'Démarrer' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 // iPhone SE, et iPhone dans Safari (barres du navigateur) : « Pause », « Suivant » et « Fait »
 // étaient sous l'écran, comme sur tous les téléphones avec la fiche ouverte.
 for (const [width, height] of [
@@ -147,16 +166,18 @@ for (const [width, height] of [
     const errors = await openDemo(page, 'mobilite?routine=echauffer-squat&lecture=1');
     const s = stage(page);
     await page.getByRole('button', { name: 'Commencer' }).click();
+    // En pause, la préparation (5 s) attend : le test ne dépend plus de la vitesse de la machine.
+    await s.getByRole('button', { name: 'Pause' }).click();
     const onScreen = async (...names: string[]) => {
       for (const name of names)
         await expect(s.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 });
     };
-    await onScreen('Terminer', 'Précédent', 'Pause', 'Démarrer');
+    await onScreen('Terminer', 'Précédent', 'Reprendre', 'Démarrer');
     await s.getByRole('button', { name: 'Démarrer' }).click();
-    await onScreen('Terminer', 'Précédent', 'Pause', 'Suivant');
+    await onScreen('Terminer', 'Précédent', 'Reprendre', 'Suivant');
     await s.getByRole('button', { name: 'Suivant' }).click();
     await s.getByRole('button', { name: 'Démarrer' }).click();
-    await onScreen('Terminer', 'Fait', 'Précédent', 'Pause', 'Suivant');
+    await onScreen('Terminer', 'Fait', 'Précédent', 'Reprendre', 'Suivant');
     // La figure prend la place restante : le nombre de répétitions se lit sans défiler.
     await expect(s.getByText('× 10', { exact: true })).toBeInViewport({ ratio: 1 });
 
@@ -165,7 +186,7 @@ for (const [width, height] of [
     await expect(name).toBeInViewport({ ratio: 1 });
     await s.getByRole('button', { name: 'Voir la fiche' }).click();
     await expect(s.getByRole('listitem').last()).toBeInViewport({ ratio: 1 });
-    await onScreen('Terminer', 'Fait', 'Précédent', 'Pause', 'Suivant');
+    await onScreen('Terminer', 'Fait', 'Précédent', 'Reprendre', 'Suivant');
     // Mouvement suivant : son nom d'abord, pas là où la lecture s'était arrêtée.
     await s.getByRole('button', { name: 'Fait' }).click();
     await expect(s).toContainText(/côté droit/i);

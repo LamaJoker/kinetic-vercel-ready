@@ -118,6 +118,7 @@ export function bindChipScroll(el: HTMLElement): () => void {
   mo.observe(el, {
     subtree: true,
     childList: true,
+    characterData: true,
     attributes: true,
     attributeFilter: ['aria-pressed', 'aria-selected', 'class'],
   });
