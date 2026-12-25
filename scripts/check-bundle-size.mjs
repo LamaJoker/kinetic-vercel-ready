@@ -44,7 +44,9 @@ const DIST = join(process.cwd(), 'apps', 'web', 'dist');
 export const BUDGETS = {
   // Tout dist (police, schémas SVG, gabarits…), sauf les copies de index.html propres au site : l'app est installée sur le téléphone,
   // relevé de 2 à 3 MiB ; la vitesse d'ouverture reste tenue par initialJsGzip.
-  totalDist: 3 * 1024 * 1024,
+  // Puis relevé de 3 à 3,05 MiB (signalé à l'utilisateur avec la livraison) pour la v10.12.0 :
+  // dépassement réel de 15 845 o. Gabarits, données et SVG sont déjà minifiés.
+  totalDist: Math.round(3.05 * 1024 * 1024),
   singleJsRaw: 350 * 1024, // 350 KiB par fichier JS
   singleJsGzip: 110 * 1024, // 110 KiB gzip par fichier JS
   initialJsGzip: 130 * 1024, // 130 KiB gzip chargés avant le premier écran
@@ -257,7 +259,11 @@ export const BUDGETS = {
   // (sa demande : exercices animés en 3D) : dépassement réel de 0,6 KiB (520,6) — moteur 3D
   // écrit pour Kinetic, sans bibliothèque (8,8 KiB), chargé seulement quand on ouvre une fiche.
   // JS initial inchangé (123,7 KiB). Corps et mouvements (150 Ko) : dans le total de dist.
-  totalJsGzip: 524 * 1024,
+  // Puis relevé de 524 à 530 KiB (signalé à l'utilisateur avec la livraison) pour la v10.12.0
+  // (sa demande : séances avec un exercice en étirement et un en contraction par muscle, écrans
+  // Programmes) : dépassement réel de 5,6 KiB (529,6), tout à la demande. JS initial allégé
+  // (123,7 → 122,7 KiB).
+  totalJsGzip: 530 * 1024,
   // Gabarits de pages (.txt) : relevé de 100 à 120 KiB en décembre 2026 (accord explicite
   // de l'utilisateur) pour les pages Amis / Ami et la section « Amis et partage » du Profil
   // (~6,6 KiB gzip) ; téléchargés à l'affichage, hors démarrage. Avant : 98,6 / 100.

@@ -1,26 +1,49 @@
 /** Lire ou écrire directement le stockage de l'appareil (invité, sans compte). */
 import type { Page } from '@playwright/test';
 
-/** Valeur de `key` ; avec `value`, l'écrit d'abord. À faire hors d'un enregistrement en cours. */
-export function stored<T>(page: Page, key: string, value?: T): Promise<T | undefined> {
-  return page.evaluate(
-    async ([key, value]) => {
+const kv = <T>(page: Page, op: 'get' | 'put' | 'getAllKeys', key: string, value?: unknown) =>
+  page.evaluate(
+    async ([op, key, value]) => {
       const db = await new Promise<IDBDatabase>((ok, no) => {
         const req = indexedDB.open('kinetic-guest');
         req.onsuccess = () => ok(req.result);
         req.onerror = () => no(req.error);
       });
-      const tx = db.transaction('kv', value === undefined ? 'readonly' : 'readwrite');
-      const kv = tx.objectStore('kv');
-      if (value !== undefined) kv.put(value, key);
-      const req = kv.get(key);
+      const tx = db.transaction('kv', op === 'put' ? 'readwrite' : 'readonly');
+      const store = tx.objectStore('kv');
+      const req =
+        op === 'put'
+          ? store.put(value, key)
+          : op === 'get'
+            ? store.get(key)
+            : store.getAllKeys(IDBKeyRange.bound(key, `${key}\uffff`));
       await new Promise<void>((ok, no) => {
         tx.oncomplete = () => ok();
         tx.onerror = () => no(tx.error);
       });
       db.close();
-      return req.result as T | undefined;
+      return req.result as T;
     },
-    [key, value] as [string, T | undefined],
+    [op, key, value] as const,
   );
+
+/** Valeur de `key` ; avec `value`, l'écrit d'abord. */
+export async function stored<T>(page: Page, key: string, value?: T): Promise<T | undefined> {
+  if (value !== undefined) await kv(page, 'put', key, value);
+  return kv<T | undefined>(page, 'get', key);
+}
+
+/** Corrige chaque valeur dont la clé commence par `prefix` (une séance par clé). */
+export async function editStored<T>(
+  page: Page,
+  prefix: string,
+  edit: (value: T) => void,
+): Promise<void> {
+  const keys = await kv<string[]>(page, 'getAllKeys', prefix);
+  if (!keys.length) throw new Error(`Rien de stocké sous « ${prefix} »`);
+  for (const key of keys) {
+    const value = (await stored<T>(page, key))!;
+    edit(value);
+    await stored(page, key, value);
+  }
 }

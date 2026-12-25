@@ -139,6 +139,7 @@ for (const width of [320, 360, 390]) {
     await ready(page);
     await page.getByRole('button', { name: /5\/3\/1 BBB/ }).click();
     await page.getByRole('button', { name: 'Suivre ce programme' }).click();
+    await expect(page.getByText('Programme suivi ✓')).toBeVisible();
     for (const size of ['xlarge', 'normal']) {
       await page.evaluate((v) => localStorage.setItem('kinetic:text-size', v), size);
       await page.reload();

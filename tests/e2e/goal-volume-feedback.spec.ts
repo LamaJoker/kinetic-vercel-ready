@@ -4,7 +4,7 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import { clickDemoAndWaitForReload, isIgnorablePageError } from './support/demo';
-import { stored } from './support/stored';
+import { editStored } from './support/stored';
 
 const BASE = 'http://localhost:3000';
 
@@ -69,13 +69,11 @@ test.describe('Objectif, volume par muscle, retours', () => {
     // toujours la même charge.
     await page.clock.setFixedTime(new Date('2026-12-17T12:00:00'));
     const errors = await demo(page);
-    const key = 'kinetic:training:sessions';
-    type Logged = { entries: { exerciseId: string; sets: { weightKg: number; reps: number }[] }[] };
-    const sessions = (await stored<Logged[]>(page, key))!;
-    for (const { exerciseId, sets } of sessions.flatMap((s) => s.entries))
-      if (/calf/.test(exerciseId))
-        for (const set of sets) Object.assign(set, { weightKg: 40, reps: 10 });
-    await stored(page, key, sessions);
+    type Logged = { entries: { exerciseId: string; sets: object[] }[] };
+    await editStored<Logged>(page, 'kinetic:training:session:', ({ entries }) => {
+      for (const e of entries.filter((e) => /calf/.test(e.exerciseId)))
+        for (const set of e.sets) Object.assign(set, { weightKg: 40, reps: 10 });
+    });
     await page.goto(`${BASE}/progression?tab=volume`);
     await waitForApp(page);
     const section = page.locator('[data-volume-muscles]');
