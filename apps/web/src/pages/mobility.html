@@ -817,7 +817,11 @@
           >
             Voir la fiche
           </button>
-          <div x-show="infoOpen" x-ref="stepInfo" class="mt-2 text-left text-base leading-snug">
+          <div
+            x-show="infoOpen"
+            x-ref="stepInfo"
+            class="mt-2 scroll-mb-4 text-left text-base leading-snug"
+          >
             <ul class="space-y-1">
               <template x-for="t in stepCues()" :key="t"><li x-text="t"></li></template>
             </ul>
