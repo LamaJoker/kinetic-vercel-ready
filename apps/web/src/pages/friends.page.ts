@@ -70,6 +70,7 @@ import { react as reactTo, reactionButtons, type ReactionButton } from '../lib/f
 import { readMyWeekSessions, weekRowLabel, weekSubtitle } from '../lib/friends/week';
 import { hapticSuccess, hapticTap, hapticWarning } from '../lib/haptics';
 import { notify } from '../lib/notify';
+import { plural } from '../lib/plural';
 
 export type FriendsStatus = 'loading' | 'guest' | 'setup' | 'ready' | 'error';
 
@@ -679,7 +680,7 @@ export function friendsPage(deps: FriendsPageDeps = defaultDeps) {
     sessionLine(item: FeedItem): string {
       const s = item.session;
       const parts = [formatSessionMinutes(s.durationMin)];
-      if (s.setCount) parts.push(`${s.setCount} séries`);
+      if (s.setCount) parts.push(plural(s.setCount, 'série'));
       if (s.tonnageKg) parts.push(formatTonnage(s.tonnageKg));
       return parts.join(' · ');
     },

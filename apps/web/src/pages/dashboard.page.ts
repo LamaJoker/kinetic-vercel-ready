@@ -28,6 +28,7 @@ import { spokenDay } from '../lib/new-day';
 import { loadActiveSession } from '../lib/training/active-session';
 import { hapticLight } from '../lib/haptics';
 import { ric } from '../lib/performance';
+import { plural } from '../lib/plural';
 import { isNativeShell } from '../lib/platform';
 import type { UpdateNotice } from '../lib/app-update';
 import {
@@ -187,7 +188,7 @@ export function dashboard() {
     get nextDetail(): string {
       const n = this.training?.next;
       if (!n || this.hasActiveSession) return '';
-      return `${n.exerciseCount} exercices, ${n.setCount} séries`;
+      return `${plural(n.exerciseCount, 'exercice')}, ${plural(n.setCount, 'série')}`;
     },
     get warmupHref(): string {
       return `/mobilite?seance=${encodeURIComponent(this.training?.next?.templateId ?? '')}`;

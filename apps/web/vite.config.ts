@@ -701,6 +701,7 @@ export const STARTUP_SHARED_LIBS = [
   'apps/web/src/lib/storage-space',
   'apps/web/src/lib/plain', // copie sans proxy Alpine : stockage des séances + pages
   'apps/web/src/lib/platform',
+  'apps/web/src/lib/plural', // accord en nombre : accueil et démarrage + pages Amis
 ];
 export const LAZY_TRAINING_MODULES = [
   'training/import', // import Strong / Hevy (Profil)

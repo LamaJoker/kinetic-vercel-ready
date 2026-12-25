@@ -32,6 +32,8 @@ describe('accueil — carte du jour', () => {
     expect(page.todayTitle).toBe('Pull A');
     expect(page.todayKicker).toBe('Séance du jour');
     expect(page.nextDetail).toBe('5 exercices, 16 séries');
+    Object.assign(page.training!.next!, { exerciseCount: 1, setCount: 1 });
+    expect(page.nextDetail).toBe('1 exercice, 1 série');
   });
 
   it('programme suivi : le jour de la prochaine séance, sinon « Séance du jour »', () => {

@@ -4,9 +4,11 @@
  *  - « Séance terminée » : ce qui a progressé et ce que le coach prévoit la prochaine fois.
  * Les moteurs sont chargés à la demande.
  */
-import type { WrapRow } from '@kinetic/core';
+import type { DayDecision, WrapRow } from '@kinetic/core';
 import { getDeps } from '../../deps';
 import { localDayKey } from '../../lib/derived-cache';
+import { currentHistoryIdx, scrollAt } from '../../lib/nav-motion';
+import { plural } from '../../lib/plural';
 import { rawOf } from '../../lib/reactive-raw';
 import { loadTemplates, saveTemplates } from '../../lib/training/storage';
 import type { WorkoutSession, WorkoutTemplate } from '../../lib/training/types';
@@ -16,14 +18,37 @@ import type { SeancesPage } from '../seances.page';
 /** Lignes du résumé affichées d'emblée. */
 const WRAP_FIRST = 4;
 
-/** Jour annoncé à la dernière visite (session de l'app). */
-let lastWhen = '';
+/** Ce que montre la carte « Séance du jour ». */
+export interface TodayCard {
+  todayId: string;
+  /** Séance du programme qui n'a pas encore son modèle (son identifiant est son nom). */
+  todayMade: WorkoutTemplate | null;
+  /** « demain », « vendredi » ; vide : la séance est pour aujourd'hui. */
+  todayWhen: string;
+  todayDay: DayDecision | null;
+  /** Lecture finie (ou en échec) : la place réservée au conseil peut se refermer. */
+  todayRead: boolean;
+}
+
+const UNREAD: TodayCard = {
+  todayId: '',
+  todayMade: null,
+  todayWhen: '',
+  todayDay: null,
+  todayRead: false,
+};
+
+/** Carte de la dernière visite (session de l'app). */
+let last = UNREAD;
 
 /**
- * « Prochaine séance : vendredi » prend une ligne de plus que « Séance du jour » : écrit dès le
- * premier affichage, un retour en bas de page retrouve sa hauteur exacte.
+ * Carte au premier affichage. Lue après coup, elle grandit (nom ou jour sur deux lignes) : au
+ * retour sur une page laissée plus bas, elle est là d'emblée et rien ne se décale. En haut de
+ * page, seul le jour est repris : jamais le nom d'une séance qui aurait changé entre-temps.
  */
-export const initialTodayWhen = (): string => lastWhen;
+export function initialToday(): TodayCard {
+  return scrollAt(currentHistoryIdx()) > 0 ? last : { ...UNREAD, todayWhen: last.todayWhen };
+}
 
 const TREND_CLASS: Readonly<Record<WrapRow['trend'], string>> = {
   mieux: 'text-kinetic-teal',
@@ -86,7 +111,7 @@ export function todaySlice(): TodaySlice {
     todayDetail(this: SeancesPage): string {
       const list = this._today()?.exercises ?? [];
       const sets = list.reduce((n, e) => n + e.sets, 0);
-      return list.length ? `${list.length} exercices, ${sets} séries` : '';
+      return list.length ? `${plural(list.length, 'exercice')}, ${plural(sets, 'série')}` : '';
     },
     /** Avis du coach affiché, ou place réservée pendant sa lecture. */
     todayCoach(this: SeancesPage): boolean {
@@ -137,14 +162,18 @@ export function todaySlice(): TodaySlice {
         const next = await todaySession(storage);
         if (run !== this._todayRun) return;
         const id = next?.session.id ?? '';
-        this.todayId = id;
-        lastWhen = next?.when ?? '';
-        this.todayWhen = lastWhen;
-        this.todayMade = this.templates.some((t) => t.id === id) ? null : (next?.session ?? null);
+        const card = {
+          todayId: id,
+          todayWhen: next?.when ?? '',
+          todayMade: this.templates.some((t) => t.id === id) ? null : (next?.session ?? null),
+        };
+        Object.assign(this, card);
         const { readCoachToday, readDay } = await import('../../lib/coach');
         const now = new Date();
-        const day = await readDay(storage, now, await readCoachToday(storage, now), id);
-        if (run === this._todayRun) this.todayDay = day;
+        const todayDay = await readDay(storage, now, await readCoachToday(storage, now), id);
+        if (run !== this._todayRun) return;
+        this.todayDay = todayDay;
+        last = { ...card, todayDay, todayRead: true };
       } catch (err) {
         console.warn('[seances] séance du jour indisponible :', err);
       } finally {

@@ -124,6 +124,49 @@ test('bas de l’historique : retour au même endroit, la liste se recharge seul
   expect(Math.abs((await top(page)) - before)).toBeLessThanOrEqual(2);
 });
 
+test('Séances : au retour, la carte du jour a d’emblée sa hauteur, même nom long', async ({
+  page,
+}) => {
+  await page.goto(`${BASE}/onboarding`);
+  await clickDemoAndWaitForReload(page);
+  // « Haut du corps A » et « Bas du corps A » prennent deux lignes sur téléphone.
+  await page.goto(`${BASE}/program`);
+  await page.getByRole('button', { name: /^Haut \/ Bas/ }).click();
+  await expect(page.getByRole('list', { name: 'Jours de la semaine' })).toBeVisible();
+  await page.goto(`${BASE}/seances`);
+  const card = page.getByRole('region', { name: 'Séance du jour' });
+  await expect(card.getByRole('heading')).toHaveText(/du\scorps/);
+  await expect(card.locator('[data-today-coach]')).toHaveText(/\S/);
+  await expect(page.locator('#app-outlet')).toBeFocused();
+  await page.evaluate(() => window.scrollTo(0, 700));
+  await expect.poll(() => top(page)).toBe(700);
+  const height = await card.evaluate((el: HTMLElement) => el.offsetHeight);
+
+  await tabs(page).getByRole('link', { name: 'Accueil' }).click();
+  await expect(page).toHaveURL(`${BASE}/`);
+  await expect.poll(() => top(page)).toBe(0);
+  // Hauteurs vues image par image, du retour jusqu'à la page posée.
+  await page.evaluate(() => {
+    const seen = new Set<number>();
+    Object.assign(window, { cardHeights: seen });
+    const look = (): void => {
+      const box = document.querySelector<HTMLElement>('section[aria-label="Séance du jour"]');
+      if (location.pathname === '/seances' && box?.offsetHeight) seen.add(box.offsetHeight);
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await page.goBack();
+  await expect(page).toHaveURL(`${BASE}/seances`);
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  await expect.poll(() => top(page), { timeout: 15_000 }).toBe(700);
+  await page.waitForTimeout(600);
+  const seen = await page.evaluate(() => [
+    ...(window as unknown as { cardHeights: Set<number> }).cardHeights,
+  ]);
+  expect(seen).toEqual([height]);
+});
+
 test('app rechargée PENDANT le retour : la hauteur est retrouvée, une seule fois', async ({
   page,
 }) => {

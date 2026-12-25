@@ -167,6 +167,8 @@ describe('/amis', () => {
     expect(page.feed).toHaveLength(1);
     const item = page.feed[0]!;
     expect(page.sessionLine(item)).toBe('1 h 05 · 14 séries · 5,2 t');
+    const single = { ...item, session: { ...item.session, setCount: 1 } };
+    expect(page.sessionLine(single)).toBe('1 h 05 · 1 série · 5,2 t');
     expect(page.templateLine(item)).toBe('Bas du corps');
     expect(page.exerciseLine(page.topExercises(item)[0]!)).toBe('5 séries · 120 kg × 5');
     expect(page.dayLabel(item.started_at)).toBe('hier');
@@ -350,6 +352,8 @@ describe('/ami', () => {
     expect(page.sharesSessions).toBe(true);
     const v = page.sessions[0]!;
     expect(page.sessionLine(v)).toBe('1 h 05 · 14 séries · 5,2 t');
+    const single = { ...v, session: { ...v.session, setCount: 1 } };
+    expect(page.sessionLine(single)).toBe('1 h 05 · 1 série · 5,2 t');
     expect(page.templateLine(v)).toBe('Bas du corps');
     expect(page.exerciseLine(page.topExercises(v)[0]!)).toBe('5 séries · 120 kg × 5');
     expect(page.dayLabel(v.started_at)).toBe('hier');

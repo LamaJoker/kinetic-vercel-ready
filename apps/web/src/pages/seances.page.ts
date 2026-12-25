@@ -35,7 +35,6 @@ import {
   type SessionType,
   targetFromLine,
   type PlateauFacts,
-  type DayDecision,
   type ExerciseDecision,
   type SessionWrap,
   IN_TEMPLATES_LABEL,
@@ -108,7 +107,7 @@ import { measureTimerSlice } from './seances/measure-timer';
 import { pastSessionsSlice, type Undo } from './seances/past-sessions';
 import { progressSlice } from './seances/progress';
 import { targetsSlice } from './seances/targets';
-import { initialTodayWhen, todaySlice } from './seances/today';
+import { initialToday, todaySlice } from './seances/today';
 import { warmupSlice } from './seances/warmup';
 
 import {
@@ -714,7 +713,7 @@ export function seances() {
       this.$watch?.('currentSession', sync);
       // Séance abandonnée : la « Séance du jour » n'avait pas encore été lue.
       this.$watch?.('currentSession', () => {
-        if (!this.currentSession && !this.todayRead) void this._loadToday();
+        if (!this.currentSession && !this._todayRun) void this._loadToday();
       });
       this.$watch?.('activeExerciseId', sync);
       // Coach transversal : lu quand une séance commence (puis à chaque séance enregistrée).
@@ -1417,14 +1416,8 @@ export function seances() {
     // ─── Save ────────────────────────────────────────────────
 
     // « Séance du jour » et résumé de fin de séance (méthodes : ./seances/today.ts)
-    todayId: '',
-    /** Séance du programme qui n'a pas encore son modèle (son identifiant est son nom). */
-    todayMade: null as WorkoutTemplate | null,
-    /** « demain », « vendredi » ; vide : la séance est pour aujourd'hui. */
-    todayWhen: initialTodayWhen(),
-    todayDay: null as DayDecision | null,
-    /** Lecture finie (ou en échec) : la place réservée au conseil peut se refermer. */
-    todayRead: false,
+    ...initialToday(),
+    /** Lectures de cette carte depuis l'ouverture de la page. */
     _todayRun: 0,
     wrap: null as SessionWrap | null,
     wrapAll: false,

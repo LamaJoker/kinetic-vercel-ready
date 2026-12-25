@@ -23,6 +23,7 @@ import {
 import { friendsRemote } from '../lib/friends/client';
 import { hapticSuccess, hapticTap } from '../lib/haptics';
 import { notify } from '../lib/notify';
+import { plural } from '../lib/plural';
 import { react as reactTo, reactionButtons, type ReactionButton } from '../lib/friends/reactions';
 
 export type FriendStatus = 'loading' | 'guest' | 'ready' | 'forbidden' | 'error';
@@ -181,7 +182,7 @@ export function friendPage(deps: FriendPageDeps = defaultDeps) {
     sessionLine(v: SharedSessionView): string {
       const s = v.session;
       const parts = [formatSessionMinutes(s.durationMin)];
-      if (s.setCount) parts.push(`${s.setCount} séries`);
+      if (s.setCount) parts.push(plural(s.setCount, 'série'));
       if (s.tonnageKg) parts.push(formatTonnage(s.tonnageKg));
       return parts.join(' · ');
     },
