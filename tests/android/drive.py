@@ -37,6 +37,8 @@ ROUTES = [
     "/bilan",
     "/nutrition-historique",
     "/mobilite",
+    # Fiche d'un mouvement, montré en 3D (jugé sur la capture).
+    "/mobilite?exo=st-couch",
 ]
 BUFFERS = ["-b", "main", "-b", "system", "-b", "crash"]
 problems = []
@@ -265,7 +267,7 @@ def run_once(it):
                 problems.append(f"parcours abandonné à l'étape {seen} : {step['route']}")
                 break
             time.sleep(0.8)
-            name = step["route"].strip("/") or "accueil"
+            name = re.sub(r"[^\w-]+", "-", step["route"]).strip("-") or "accueil"
             shot(f"{prefix}{seen:02d}-{name}")
             write_app_file("kinetic-autotest-ack.json", {"step": seen})
         if _lost[0] or not app_running():
