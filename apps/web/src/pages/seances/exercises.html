@@ -71,28 +71,33 @@
                     x-text="exerciseName(entry.exerciseId)"
                   ></span>
                 </span>
-                <span class="mt-0.5 block text-xs font-normal text-gray-500 tabular-nums">
-                  <span
-                    x-show="!adaptedSetsLabel(entry)"
-                    x-text="$plural(workSetCount(entry), 'série')"
-                  ></span>
-                  <span class="text-kinetic-gold" x-text="adaptedSetsLabel(entry)"></span>
-                  <span
-                    x-show="measureLabel(entry.exerciseId)"
-                    x-text="measureLabel(entry.exerciseId)"
-                  ></span>
-                  <template x-if="prLabel(entry.exerciseId)">
-                    <span>
-                      ·
-                      <span class="whitespace-nowrap"
-                        >Record
+                <!-- Record passé à la ligne : son « · » tombe dans la marge, coupée. -->
+                <span
+                  class="mt-0.5 block overflow-hidden text-xs font-normal text-gray-500 tabular-nums"
+                >
+                  <span class="-ml-3 flex flex-wrap">
+                    <span class="pl-3">
+                      <span
+                        x-show="!adaptedSetsLabel(entry)"
+                        x-text="$plural(workSetCount(entry), 'série')"
+                      ></span>
+                      <span class="text-kinetic-gold" x-text="adaptedSetsLabel(entry)"></span>
+                      <span
+                        x-show="measureLabel(entry.exerciseId)"
+                        x-text="measureLabel(entry.exerciseId)"
+                      ></span>
+                    </span>
+                    <template x-if="prLabel(entry.exerciseId)">
+                      <span class="relative pl-3">
+                        <span class="absolute left-1">·</span>
+                        Record
                         <span
                           class="text-gray-400"
                           x-text="$num.loc(prLabel(entry.exerciseId))"
-                        ></span
-                      ></span>
-                    </span>
-                  </template>
+                        ></span>
+                      </span>
+                    </template>
+                  </span>
                 </span>
               </span>
               <svg

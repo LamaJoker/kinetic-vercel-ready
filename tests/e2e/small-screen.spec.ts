@@ -354,5 +354,20 @@ for (const [width, size] of [
     await expect(name).toHaveText('Développé épaules à la Smith machine');
     expect(await name.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
     await tidy('séance');
+
+    // Record passé à la ligne : son « · » disparaît, au lieu de rester seul au bord.
+    await pickExercise(page, 'développé couché', 'bp');
+    const record = page.getByText(/Record\s101/).filter({ visible: true });
+    await expect(record).toBeVisible();
+    const [below, dot] = await record.evaluate((el) => {
+      const side = (e: Element) => e.getBoundingClientRect();
+      const line = el.parentElement!;
+      return [
+        side(el).top - side(line.firstElementChild!).bottom,
+        side(el.firstElementChild!).right - side(line.parentElement!).left,
+      ];
+    });
+    expect(below, 'record sous le nombre de séries').toBeGreaterThan(-1);
+    expect(dot, '« · » hors du cadre').toBeLessThanOrEqual(0.5);
   });
 }
