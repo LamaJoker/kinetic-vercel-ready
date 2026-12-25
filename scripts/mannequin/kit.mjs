@@ -355,7 +355,8 @@ export function hinge(
   deg,
   { x = 13, out = 10, over = 6, y = null, slack = 1.6, step = 0 } = {},
 ) {
-  const key = { ...stand(o), ...lean(deg, deg * 0.45), l: feet(x, 0, out, step) };
+  // Nuque presque dans l'axe du dos.
+  const key = { ...stand(o), ...lean(deg, deg * 0.7), l: feet(x, 0, out, step) };
   const [, sy, sz] = joints(key)[0].bones[7][3];
   key.p = [
     0,

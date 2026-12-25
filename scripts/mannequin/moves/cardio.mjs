@@ -47,13 +47,9 @@ const swing = (t, { wide = 30, back = -8, elbow = 90 } = {}) => {
   const arm = (u) => {
     const a = back - wide * Math.cos(2 * Math.PI * u);
     const front = (a - back) / wide;
-    return [
-      a,
-      9 - 3 * front,
-      a + elbow + 8 * front,
-      -8 - 10 * Math.max(0, front),
-      ...THUMBS_UP,
-    ].map((v) => +v.toFixed(1));
+    return [a, 9 - 3 * front, a + elbow + 8 * front, 2 - 20 * Math.max(0, front), ...THUMBS_UP].map(
+      (v) => +v.toFixed(1),
+    );
   };
   return { a: arm(t), A: arm(t + 0.5), c: +(7 * Math.cos(2 * Math.PI * t)).toFixed(1) };
 };

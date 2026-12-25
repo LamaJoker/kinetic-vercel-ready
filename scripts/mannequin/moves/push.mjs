@@ -117,9 +117,9 @@ const fly = (base, up = 0) =>
     [6, -4],
     [80, 70],
   ].map(([b, c]) => ({ ...base, a: [180 - up, b, 184 - up, c, ...NEUTRAL] }));
-/** Développé assis à la machine. */
+/** Développé assis à la machine : coudes un peu sous les épaules. */
 const machinePress = (from, to) =>
-  presses(chair(), from, to, { pole: [-70, 62], thumb: OVER }).reverse();
+  presses(chair(), from, to, { pole: [43, 50], thumb: OVER }).reverse();
 /** Montants d'une machine et leur traverse. */
 const frame = (y, z, x) => [
   tube(METAL, FLOOR, [-x, y, z], [x, y, z], 2.4),
@@ -197,9 +197,14 @@ export const PUSH = {
     v: 118,
   },
   floor_press: {
-    k: presses({ ...onBench, p: [0, 13, 20], l: feet(20, 62, 12) }, [36, 14, 28], [34, 26, 60], {
-      pole: [30, 60],
-    }),
+    k: presses(
+      { ...onBench, p: [0, 13, 20], l: [16, 8.5, 62, 150, 14, 90, 12] },
+      [36, 14, 28],
+      [34, 26, 60],
+      {
+        pole: [30, 60],
+      },
+    ),
     g: bar,
     ...PRESS,
     v: 118,
@@ -239,7 +244,7 @@ export const PUSH = {
     u: 9,
   },
   ibp_mach: {
-    k: machinePress([34, 24, 13], [22, 50, 46]),
+    k: machinePress([32, 22, 15], [22, 52, 52]),
     g: [...seat(8, { top: 46 }), ...levers([48, 178, -30]), ...frame(178, -30, 48)],
     ...PRESS,
     v: 56,
@@ -284,8 +289,8 @@ export const PUSH = {
   hspu: {
     k: [63, 34].map((y) => ({
       p: [0, y + 52.5, -4],
-      ...lean(182, 196),
-      a: [25, 3.4, -4, 60, 52, 90, 6],
+      ...lean(182, 172),
+      a: [25, 3.4, -4, -60, 52, 90, 6],
       l: [184, 5, 181, 3, 182, 3],
     })),
     m: 2,

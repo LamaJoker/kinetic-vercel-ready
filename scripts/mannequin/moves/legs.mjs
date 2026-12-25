@@ -408,16 +408,17 @@ export const LEGS = {
     k: [
       stand({ a: [5.5, 21, 17, 20, 32, ...THUMBS_UP], l: feet(12, 0, 8) }, 12),
       {
-        p: [12, 74, -6],
+        p: [26, 80, -5],
         ...lean(16, 6),
-        l: feet(36, 0, 10, 14),
-        L: feet(-24, 0, 6),
+        l: feet(52, 0, 10, 14),
+        L: feet(-12, 0, 6),
       },
+      // La jambe qui reste sur place se tend, le pied à plat.
       {
-        p: [27, 47, -17],
+        p: [62, 52, -19],
         ...lean(34, 12),
-        l: feet(48, 0, 12),
-        L: feet(-24, 0, 6),
+        l: feet(80, 0, 12),
+        L: feet(-12, 0, 6),
       },
     ],
     f: 1,

@@ -77,21 +77,21 @@ const REST = {
   legs: [LIMB(8), LIMB(8)] as const,
 };
 
-/** Un point de peau sur cinq, de chaque côté, dans le repère de chacun de ses os. */
-const SKIN = solve(REST, S).map(({ bones }, side) => {
+/** Points de peau de chaque côté, dans le repère de chacun de leurs os. */
+const ALL_SKIN = solve(REST, S).map(({ bones }, side) => {
   const { shape, skin, muscles } = body.half;
   const flip = side ? -1 : 1;
-  return Array.from({ length: Math.floor(shape.length / 30) }, (_, n) => {
-    const [x, y, z, nx, ny, nz] = shape.subarray(n * 30, n * 30 + 6);
+  return Array.from({ length: shape.length / 6 }, (_, n) => {
+    const [x, y, z, nx, ny, nz] = shape.subarray(n * 6, n * 6 + 6);
     return {
-      muscle: muscles[n * 5]!.a,
+      muscle: muscles[n]!.a,
       parts: [0, 1, 2].map((k) => {
-        const bone = skin[n * 40 + k]!;
+        const bone = skin[n * 8 + k]!;
         const [a, b, c, o] = bones[bone]!;
         const own = (v: Vec): Vec => [dot(a, v), dot(b, v), dot(c, v)];
         return {
           bone,
-          share: skin[n * 40 + 4 + k]! / 255,
+          share: skin[n * 8 + 4 + k]! / 255,
           own: own(add([x! * flip, y!, z!], o, -1)),
           turn: own([nx! * flip, ny!, nz!]),
         };
@@ -99,6 +99,8 @@ const SKIN = solve(REST, S).map(({ bones }, side) => {
     };
   });
 });
+/** Un sur cinq : assez pour savoir où passe la peau. */
+const SKIN = ALL_SKIN.map((points) => points.filter((_, n) => n % 5 === 0));
 
 describe('fichiers générés', () => {
   it('moves.json est à jour (node scripts/generate-mannequin.mjs moves)', () => {
@@ -370,6 +372,81 @@ describe('un mouvement par exercice, geste de mobilité et test d’amplitude', 
             }
           });
         return worst > 2 ? `${id} ${worst.toFixed(1)}` : undefined;
+      }),
+    ).toEqual([]);
+  });
+
+  it('aucun membre ne traverse le corps : son axe reste hors de la peau', () => {
+    const [TRUNK, LEG, ARM] = [
+      [0, 1, 2, 3, 4],
+      [11, 13, 14],
+      [7, 9],
+    ];
+    /** Case de la peau autour d'un os : tranche de 4 cm, douzième de tour. */
+    const slot = (bone: number, [x, y, z]: Vec) => {
+      const turn = Math.atan2(z, bone < 5 ? Math.abs(x) : x) / (2 * Math.PI);
+      return `${bone} ${Math.floor(y / 4)} ${Math.floor((turn + 1) * 12) % 12}`;
+    };
+    /** Distance de l'os à la peau, case par case. */
+    const radius = ALL_SKIN.map((points) => {
+      const far = new Map<string, number>();
+      for (const { parts } of points) {
+        const { bone, own } = parts.reduce((a, b) => (b.share > a.share ? b : a));
+        const at = slot(bone, own);
+        far.set(at, Math.max(far.get(at) ?? 0, Math.hypot(own[0], own[2])));
+      }
+      return far;
+    });
+    const inside = (p: Vec, sides: readonly [Side, Side], bones: readonly number[][]) =>
+      bones.some((list, side) =>
+        list.some((bone) => {
+          const [x, y, z, o] = sides[side]!.bones[bone]!;
+          const d = add(p, o, -1);
+          const own: Vec = [dot(x, d), dot(y, d), dot(z, d)];
+          return Math.hypot(own[0], own[2]) < (radius[side]!.get(slot(bone, own)) ?? 0);
+        }),
+      );
+    /** Points sur l'axe d'un membre, et ce qu'ils ne doivent pas traverser : son côté, l'autre. */
+    const limbs = ({ bones, hand }: Side): [string, Vec[], number[], number[]][] => {
+      const [elbow, hip, knee, ankle] = [9, 11, 13, 14].map((b) => bones[b]![3]) as Vec[];
+      const along = (a: Vec, b: Vec, at: number[]) => at.map((k) => add(a, add(b, a, -1), k));
+      const legs = [...TRUNK, ...LEG];
+      return [
+        ['avant-bras', along(elbow!, hand[3], [0.4, 0.7, 1]), legs, [...legs, ...ARM]],
+        ['main', [place(hand, [0, -S.grip, 0])], legs, [...legs, ...ARM]],
+        ['jambe', along(knee!, ankle!, [0.3, 0.6, 1]), TRUNK, legs],
+        ['cuisse', along(hip!, knee!, [0.7, 1]), TRUNK.slice(1), legs.slice(1)],
+      ];
+    };
+    expect(
+      faults((id, move) => {
+        for (const { sides } of moments(move))
+          for (const side of [0, 1] as const)
+            for (const [name, points, own, other] of limbs(sides[side]))
+              if (points.some((p) => inside(p, sides, side ? [other, own] : [own, other])))
+                return `${id} ${name} ${side ? 'droit' : 'gauche'}`;
+        return undefined;
+      }),
+    ).toEqual([]);
+  });
+
+  it('genoux : jamais croisés ni rentrés de plus de 3 cm entre la hanche et le pied', () => {
+    expect(
+      faults((id, move) => {
+        for (const { sides } of moments(move)) {
+          const [across] = sides[0].bones[0]!;
+          for (const [i, { bones }] of sides.entries()) {
+            const [hip, knee, ankle] = [11, 13, 14].map((b) => bones[b]![3]) as Vec[];
+            const line = add(ankle!, hip!, -1);
+            const thigh = add(knee!, hip!, -1);
+            const aside = add(thigh, line, -dot(thigh, line) / dot(line, line));
+            const inward = dot(aside, across) * (i ? 1 : -1);
+            if (inward > 3) return `${id} rentré de ${inward.toFixed(1)}`;
+          }
+          const [left, right] = sides.map(({ bones }) => bones[13]![3]) as [Vec, Vec];
+          if (dot(add(left, right, -1), across) < 0) return `${id} croisés`;
+        }
+        return undefined;
       }),
     ).toEqual([]);
   });

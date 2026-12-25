@@ -157,7 +157,7 @@ function inchworm() {
 
 /** Main derrière la tête, coude ouvert, dans une pose dont le buste tourne. */
 const nape = (key, side = 1, elbow = [1, 0.35, 0.1]) => [
-  ...at(key, 4, [side * 8, 1, -8], side),
+  ...at(key, 4, [side * 8.5, 1, -11], side),
   ...from(key, 2, [side * elbow[0], elbow[1], elbow[2]], side),
   ...from(key, 2, [-side, 0.2, 0], side),
 ];
@@ -195,8 +195,8 @@ export const knees = (y, z, deg, a) => ({
 /** Mains posées sur la cuisse gauche ou droite, l'une au-dessus de l'autre. */
 const onThigh = (key, side = 1) => ({
   ...key,
-  a: [...at(key, 11, side > 0 ? [1, -26, 9] : [2, -31, 9], side), -50, 46, ...OVER],
-  A: [...at(key, 11, side > 0 ? [-2, -31, 9] : [-1, -26, 9], side), -50, 46, ...OVER],
+  a: [...at(key, 11, side > 0 ? [1, -26, 14] : [2, -31, 11.5], side), -50, 46, ...OVER],
+  A: [...at(key, 11, side > 0 ? [-2, -31, 11.5] : [-1, -26, 14], side), -50, 46, ...OVER],
 });
 /** Un genou au sol derrière (`side` : celui de devant), cuisse arrière penchée de `deg`. */
 const onOneKnee = (deg, back, { side = 1, ahead = 44, up = 0, tilt = 0 } = {}) => {
@@ -272,18 +272,21 @@ const doorway = (step, twist) => {
   };
 };
 const frame = [pad(PLATE, FLOOR, [52, 100, 0], [4, 100, 6.5], 1)];
-/** À genoux devant le banc, coudes posés dessus : le bassin recule de `back` degrés. */
+/**
+ * À genoux devant le banc, coudes posés dessus : le bassin recule de `back` degrés ; les
+ * avant-bras se redressent de `lift` degrés, une fois la tête passée dessous.
+ */
 const ELBOW = [15, 46.6, 47];
-const prayer = (back, deg, nod) => {
+const prayer = (back, deg, nod, lift) => {
   const pose = (hips) => ({
     ...{ p: onKnees(back), r: [0, hips, 0], c: [deg, 0, 0], h: [deg + nod, 0], l: kneel(10) },
     a: [0, 0, 0, 0, 0, 0],
   });
   const gap = (k) => add(ELBOW, shoulder(k), -1);
   const key = pose(fit((hips) => Math.hypot(...gap(pose(hips))) - 29, deg - 40, deg + 30));
-  const hand = add(ELBOW, unit([-14, 27, -4]), 34);
+  const hand = add(ELBOW, unit([-14, 27 * Math.sin(lift * D), 27 * Math.cos(lift * D)]), 34);
   const line = add(hand, shoulder(key), -1);
-  return { ...key, a: [...round(hand), ...aim(add(gap(key), line, -0.5)), -90, 0] };
+  return { ...key, a: [...round(hand), ...aim(add(gap(key), line, -0.5)), lift + 90, 0] };
 };
 /** Mains posées au sol le long du corps, avant d'attraper les cuisses. */
 const ASIDE = [30, 5, -2, 180, 60, 90, -60];
@@ -298,17 +301,14 @@ const onBack = (thigh, legs) => {
 /** Cheville gauche sur le genou droit ; les mains ramènent la cuisse d'appui. */
 const figure4 = (thigh, shank, toes = shank + 88) => {
   const key = onBack(thigh, { L: [thigh, 2, shank, 2, toes, 2], l: [0, 0, 0, 0, 0, 0] });
-  const hold = (x) => [
-    ...at(key, 11, [x, thigh > 200 ? -23 : -15, x > 0 && thigh < 200 ? -7 : -9], -1),
-    40,
-    60,
-    0,
-    -90,
-  ];
+  const hold = (x) => [...at(key, 11, [x, -23, -11], -1), 40, 60, 0, -90];
   return {
     ...key,
     l: [...at(key, 11, [4, -40, 10], -1), ...from(key, 0, [1, -0.35, 0.3]), 176, 20],
-    ...(thigh > 180 ? { a: hold(4), A: hold(-4) } : { a: ASIDE, A: [-30, ...ASIDE.slice(1)] }),
+    // La main gauche part du ventre : elle passe entre les cuisses.
+    ...(thigh > 180
+      ? { a: hold(4), A: hold(-4) }
+      : { a: [...at(key, 0, [9, -2, 14]), 60, 60, 60, -60], A: [-30, ...ASIDE.slice(1)] }),
   };
 };
 /** Debout, main gauche derrière la tête ; la droite pousse le coude. */
@@ -320,13 +320,13 @@ const overhead = (roll, pull) => {
   return {
     ...key,
     a: [...round(hand), ...aim(add(add(elbow, shoulder(key), -1), line, -0.5)), 0, -90],
-    A: [...round(add(elbow, [-1, 5.6, 1])), 130, 60, 60, -80],
+    A: [...round(add(elbow, [-1, 5.6, -5])), 170, 60, 60, -80],
   };
 };
 /** Genoux ramenés vers la poitrine, tenus par l'arrière des cuisses. */
 const hugging = (thigh, shank, toes = shank + 84) => {
   const key = onBack(thigh, { l: [thigh, 4, shank, 3, toes, 3] });
-  return { ...key, a: thigh > 180 ? [...at(key, 11, [3, -27, -8.8]), 60, 60, 0, -70] : ASIDE };
+  return { ...key, a: thigh > 180 ? [...at(key, 11, [6, -29, -12.5]), 60, 70, 0, -70] : ASIDE };
 };
 /** Sur le dos, jambe gauche tendue levée à `deg` degrés, sangle sous le pied. */
 const strapped = (deg) => ({
@@ -422,14 +422,14 @@ export const MOBILITY = {
     k: swinging(
       (b) => ({
         ...stand({ p: [-4, 90.6, -4], ...lean(9, 6), L: feet(-9, 0, 4) }),
-        l: [15, b, 12, b * 1.05, 98, b * 0.6],
-        a: [21, 130, 47, -30, 40, ...ON_WALL],
+        l: [b < 0 ? 15 - b : 15, b, b < 0 ? 12 - b * 0.4 : 12, b * 1.05, 98, b * 0.6],
+        a: [21, 130, 50.2, -30, 40, ...ON_WALL],
       }),
-      [-24, 44],
+      [-22, 44],
     ),
     c: 1,
     m: 2,
-    g: [wall(52.8)],
+    g: [wall(56)],
     v: 196,
     s: [7.5, 7.5],
   },
@@ -489,7 +489,7 @@ export const MOBILITY = {
         ...{ p: [0, 55, -18], r: [0, 24, 0], c: [32, 0, 0], h: [8, 0] },
         ...{ l: feet(56, 0, 26), L: feet(-56, 0, 26) },
       },
-    ].map((k) => ({ ...k, a: [66, -14, 104, -30, ...THUMBS_UP] })),
+    ].map((k) => ({ ...k, a: [66, -14, 104, -21, ...THUMBS_UP] })),
     c: 2,
     m: 1,
     v: 16,
@@ -558,8 +558,8 @@ export const MOBILITY = {
   'act-dead-bug': { like: 'deadbug' },
   'act-rotation-externe': {
     o: 1,
-    k: [-58, 50].map((b) => ({
-      ...stand({ a: [2, 5, 88, b, ...THUMBS_UP], A: [-6, 34, 60, -46, ...AHEAD] }),
+    k: [-54, 50].map((b) => ({
+      ...stand({ a: [10, 6, 88, b, ...THUMBS_UP], A: [-6, 34, 60, -46, ...AHEAD] }),
     })),
     g: [
       tube(METAL, FLOOR, [-78, 0, 30], [-78, 176, 30], 2.4),
@@ -678,7 +678,7 @@ export const MOBILITY = {
         ...stand({ l: onHeel(9, 76, 148, { y: 42, out: 4 }), L: feet(-9, 0, 4) }),
         ...{ ...lean(deg, deg * 0.8), r: [0, deg * 0.7, 0] },
       };
-      return { ...key, a: [...at(key, 11, [3, deg > 9 ? -40 : -14, 9]), -60, 40, ...OVER] };
+      return { ...key, a: [...at(key, 11, [3, deg > 9 ? -40 : -14, 12]), -60, 40, ...OVER] };
     }),
     g: bench(74, 15, 42, 26, 9),
     v: 104,
@@ -695,25 +695,25 @@ export const MOBILITY = {
   'st-couch': {
     o: 1,
     k: [
-      [30, 48],
-      [14, 4],
+      [32, 30],
+      [20, 4],
     ].map(([deg, back]) => {
       const [, y, z] = onKnees(deg);
       return onThigh(
         {
           ...{ p: [0, y + 4, z], r: [0, back + 6, 0], c: [back, 0, 0], h: [back * 0.4, 0] },
-          ...{ l: [9, 51, -3, 10, 2, 180, 0], L: [-10, 8.5, 50, 90, 6, 90, 4] },
+          ...{ l: [9, 50.5, -8, 10, 2, 180, 0], L: [-10, 8.5, 50, 90, 6, 90, 4] },
         },
         -1,
       );
     }),
-    g: [pad(PAD, FLOOR, [9, 2, 3], [11, 2, 11], 1.8), wall(-14, { top: 120 })],
+    g: [pad(PAD, FLOOR, [9, 2, 3], [11, 2, 11], 1.8), wall(-19, { top: 120 })],
     v: 72,
     ...HELD,
   },
   'st-pectoral-porte': { o: 1, k: [doorway(-8, 0), doorway(4, -40)], g: frame, v: -28, ...HELD },
   'st-dorsal-priere': {
-    k: [prayer(0, 62, 8), prayer(-26, 76, 26), prayer(-52, 88, 40)],
+    k: [prayer(0, 62, 8, 4), prayer(-26, 76, 26, 40), prayer(-52, 88, 40, 98)],
     g: bench(63, 17, 42, 40),
     v: 100,
     u: 16,
@@ -722,7 +722,7 @@ export const MOBILITY = {
   'st-grenouille': { k: [frog(0), frog(17)], v: 24, u: 9, ...HELD },
   'st-figure4': {
     o: 1,
-    k: [figure4(139, 13, 92), figure4(198, 102), figure4(216, 114)],
+    k: [figure4(139, 13, 92), figure4(210, 109), figure4(216, 114)],
     m: 1,
     v: -34,
     u: 10,
@@ -730,7 +730,7 @@ export const MOBILITY = {
   },
   'st-triceps-dorsal': { o: 1, k: [overhead(0, 0), overhead(-16, 0.34)], m: 1, v: 52, ...HELD },
   'st-genoux-poitrine': {
-    k: [hugging(139, 13, 92), hugging(192, 88), hugging(224, 112)],
+    k: [hugging(139, 13, 92), hugging(208, 100), hugging(224, 112)],
     m: 1,
     v: 38,
     u: 8,

@@ -124,7 +124,7 @@ function cableRaise(tilt) {
   return {
     o: 1,
     k: [
-      [16, -14, 22, -16],
+      [22, -14, 28, -16],
       [12, 84, 24, 80],
     ].map((a) => ({
       ...stand({ a: [...a, ...AHEAD], A: [-44, 108, tilt / 3, -60, 30, ...THUMBS_UP] }),
@@ -147,7 +147,7 @@ const sideLying = (angles) =>
     r: [0, 0, -90],
     c: [0, -86, 0],
     h: [0, 0],
-    a: [0, 84, f, 0, ...OVER],
+    a: [0, 92, f, 0, ...OVER],
     A: [90, 80, 100, -10, 180, 0],
     l: [90, 54, -90, 66, 60, 70],
     L: [90, -52, -90, -66, 60, -70],
@@ -237,11 +237,11 @@ export const ARMS = {
     v: 62,
     ...RAISE,
   },
-  db_ext_rot: { o: 1, k: sideLying([48, 152]), g: dumbbell(LEFT, 5.4), ...RAISE, v: 150, u: 26 },
+  db_ext_rot: { o: 1, k: sideLying([50, 152]), g: dumbbell(LEFT, 5.4), ...RAISE, v: 150, u: 26 },
   cable_ext: {
     o: 1,
-    k: [-62, 52].map((b) => ({
-      ...stand({ a: [2, 5, 88, b, ...THUMBS_UP], A: [-23, 82, 4, -80, 10, ...AHEAD] }),
+    k: [-54, 52].map((b) => ({
+      ...stand({ a: [10, 6, 88, b, ...THUMBS_UP], A: [-23, 82, 4, -80, 10, ...AHEAD] }),
     })),
     g: [
       ...tower(116, 30, -78).slice(0, 2),
