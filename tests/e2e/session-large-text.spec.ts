@@ -111,7 +111,7 @@ for (const [width, size, label] of [
 
     // Feuille Historique : les repères tiennent dans leur tuile.
     await button(/^Historique/).click();
-    const stats = page.locator('.grid-cols-3 .k-stat.text-base').filter({ visible: true });
+    const stats = page.locator('.k-sheet .k-stat.text-base').filter({ visible: true });
     await expect(stats.first()).toBeVisible();
     expect(await spill(stats, '.rounded-xl'), 'repère hors de sa tuile').toBe(0);
     await page.keyboard.press('Escape');
