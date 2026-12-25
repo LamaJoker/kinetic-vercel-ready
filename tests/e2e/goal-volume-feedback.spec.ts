@@ -91,7 +91,7 @@ test.describe('Objectif, volume par muscle, retours', () => {
     const actions = review.locator('[data-review-action]');
     const before = await actions.count();
     const action = actions.filter({
-      hasText: /^\+1 série : Curl haltères dans « Pull A » \(3 → 4\)$/,
+      hasText: /^\+1 série\s: Curl haltères dans «\sPull A\s» \(3 → 4\)$/,
     });
     await expect(action).toHaveCount(1);
     await action.click();

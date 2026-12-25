@@ -145,7 +145,7 @@ for (const width of [320, 360, 390]) {
       expect(await cutNumber(page, id), `${path} : « 102,5 » coupé`).toBe(0);
     }
     // Table de pourcentages : tous les disques de chaque ligne, sans « … ».
-    const discs = page.getByText(/^Par côté : /);
+    const discs = page.getByText(/^Par côté\s: /);
     await expect(discs.first()).toBeVisible();
     expect(
       await discs.evaluateAll((l) => l.filter((el) => el.scrollWidth > el.clientWidth + 1).length),

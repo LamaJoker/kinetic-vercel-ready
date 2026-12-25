@@ -141,7 +141,7 @@ test.describe('Kinetic App — Complétion de tâches', () => {
     // (même pattern que le test guard ci-dessous)
     const taskButton = page
       .locator('button')
-      .filter({ hasText: /\+\d+ XP/ })
+      .filter({ hasText: /\+\d+\sXP/ })
       .first();
     await expect(taskButton).toBeVisible({ timeout: 5000 });
     await taskButton.click();
@@ -156,7 +156,7 @@ test.describe('Kinetic App — Complétion de tâches', () => {
     // en filtrant sur le texte "+N XP" présent uniquement sur les tâches incomplètes.
     const taskButton = page
       .locator('button')
-      .filter({ hasText: /\+\d+ XP/ })
+      .filter({ hasText: /\+\d+\sXP/ })
       .first();
     await expect(taskButton).toBeVisible({ timeout: 5000 });
     await taskButton.click();

@@ -1,11 +1,14 @@
+import { glueSpaces } from './typography';
+
 /**
- * x-text, comme celui d'Alpine, sauf deux points :
+ * x-text, comme celui d'Alpine, sauf trois points :
  *
  *   - un texte inchangé n'est pas réécrit. Un minuteur relit tous ses textes cinq fois par
  *     seconde, et chaque écriture refaisait la mise en page pour rien ;
  *   - un texte qui change est modifié sur place, son nœud reste. Safari oublie un clic de souris
  *     quand le texte du bouton est remplacé entre l'appui et le relâchement : « Suivant »
- *     restait sans effet pendant une routine guidée.
+ *     restait sans effet pendant une routine guidée ;
+ *   - ni ponctuation ni unité seule en début de ligne (typography.ts).
  */
 interface AlpineLike {
   directive(
@@ -30,7 +33,7 @@ export function registerTextDirective(Alpine: AlpineLike): void {
     let last: string | null = null;
     effect(() => {
       read((value) => {
-        const next = value === null || value === undefined ? '' : String(value);
+        const next = value === null || value === undefined ? '' : glueSpaces(String(value));
         // Les deux : x-count anime ce même texte, une valeur neuve doit lui parvenir même si
         // l'écran affiche déjà ces chiffres.
         if (next === last && el.textContent === next) return;

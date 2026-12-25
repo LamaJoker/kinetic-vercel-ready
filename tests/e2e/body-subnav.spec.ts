@@ -108,7 +108,7 @@ test.describe('Onglet Corps : Poids | Mensurations', () => {
     await expect(corps).toHaveAttribute('aria-current', 'page');
 
     // La carte masse grasse compacte (estimation de la démo) mène au détail, dans Mensurations
-    await expect(page.getByText(/^\d+,\d % estimés le .+ \(US Navy\)$/)).toBeVisible();
+    await expect(page.getByText(/^\d+,\d\s% estimés le .+ \(US Navy\)$/)).toBeVisible();
     const fromCard = page.getByRole('link', { name: 'Voir le détail' });
     await fromCard.scrollIntoViewIfNeeded();
     await expect(fromCard).toBeVisible();

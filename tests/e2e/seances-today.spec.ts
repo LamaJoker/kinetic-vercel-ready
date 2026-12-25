@@ -40,7 +40,7 @@ test('séance du jour en tête, puis résumé de fin de séance', async ({ page 
   const wrap = done.locator('[data-session-wrap]');
   await expect(wrap).toBeVisible();
   await expect(wrap.locator('li')).toHaveCount(1);
-  await expect(wrap.locator('li')).toContainText(/Prochaine fois : \d/);
+  await expect(wrap.locator('li')).toContainText(/Prochaine fois\s: \d/);
   // Entraîné aujourd'hui : plus de « Séance du jour », les autres façons de commencer restent.
   await expect(today).toBeHidden();
   await expect(page.getByRole('button', { name: /Séance libre/ })).toBeVisible();

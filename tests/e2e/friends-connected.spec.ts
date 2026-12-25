@@ -175,7 +175,7 @@ test.describe('Amis (connecté)', () => {
       'aria-checked',
       'true',
     );
-    await expect(setup.getByText(/Jamais partagé : poids corporel/)).toBeVisible();
+    await expect(setup.getByText(/Jamais partagé\s: poids corporel/)).toBeVisible();
 
     const handle = page.getByTestId('friends-handle');
     await handle.fill('A');
@@ -373,7 +373,7 @@ test.describe('Amis (connecté)', () => {
     await expect(page.getByTestId('friends-feed').getByText('Push A')).toHaveCount(0);
     // Ses stats restent partagées (v9.37.0) : son record reste dans le fil, seul.
     await expect(page.locator('[data-feed-record]')).toHaveText([
-      /🏆 Bob : record au squat 120 kg × 5\s*aujourd'hui/,
+      /🏆 Bob\s: record au squat 120\skg\s×\s5\s*aujourd'hui/,
     ]);
     await expect(page.getByText('Rien pour l’instant', { exact: true })).toBeHidden();
     await expect(

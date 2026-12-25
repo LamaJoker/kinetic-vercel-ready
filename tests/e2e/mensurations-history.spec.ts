@@ -112,13 +112,13 @@ test.describe('Mensurations : historique détaillé', () => {
     await expect(waist).toContainText('82,2 cm');
     await expect(waist).toContainText('−0,6 cm');
     // L'écart dit à quoi il se compare : la date précédente de la zone (« depuis le … »).
-    await expect(waist).toContainText(/−0,6 cm depuis le \d{1,2} \S+/);
+    await expect(waist).toContainText(/−0,6\scm depuis le \d{1,2} \S+/);
     // Déplié : le résumé tronqué disparaît (les tuiles donnent déjà toutes les valeurs).
     await expect(toggle.locator('span.tabular-nums.truncate')).toBeHidden();
     const chest = panel.locator('dt', { hasText: /^Poitrine$/ }).locator('..');
     await expect(chest).toContainText('+0,4 cm');
     await expect(panel.locator('dt', { hasText: /^Poids$/ }).locator('..')).toContainText(
-      /\d+(,\d)? kg/,
+      /\d+(,\d)?\skg/,
     );
     // Modifier / Supprimer derrière « Modifier » (comme Poids) : le résumé garde la largeur.
     await expect(
@@ -334,7 +334,7 @@ test.describe('Mensurations : saisie rapide, comparaison', () => {
 
     await page.getByRole('button', { name: 'Enregistrer les mensurations' }).click();
     // Démo : des mesures existent déjà aujourd'hui → confirmation, sans « .. ».
-    const merge = page.getByText(/^Des mesures existent déjà le .+ Les compléter \?/);
+    const merge = page.getByText(/^Des mesures existent déjà le .+ Les compléter\s\?/);
     await expect(merge).toBeVisible();
     expect(await merge.textContent()).not.toContain('..');
     await page.getByRole('button', { name: 'Compléter' }).click();
@@ -360,10 +360,10 @@ test.describe('Mensurations : saisie rapide, comparaison', () => {
     await expect(to).toHaveValue(await localDay(page, 0));
     await expect(from).toHaveValue(await localDay(page, -28));
     const waist = compare.locator('dt', { hasText: /^Taille$/ }).locator('..');
-    await expect(waist).toContainText(/→ 82,2 cm/);
-    await expect(waist).toContainText(/\d+,\d → 82,2 cm\s*[−+]\d+,\d cm/);
+    await expect(waist).toContainText(/→ 82,2\scm/);
+    await expect(waist).toContainText(/\d+,\d → 82,2\scm\s*[−+]\d+,\d\scm/);
     await expect(compare.locator('dt', { hasText: /^Poids$/ }).locator('..')).toContainText(
-      /\d+(,\d)? → \d+(,\d)? kg/,
+      /\d+(,\d)? → \d+(,\d)?\skg/,
     );
     // Geste 1 et 2 : ouvrir « Avant », choisir la première mesure (il y a 56 jours).
     await from.selectOption(await localDay(page, -56));

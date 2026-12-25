@@ -110,7 +110,7 @@ test.describe('Récupération : routine modifiable et historiques', () => {
     await page.getByRole('button', { name: /Voir l'historique/ }).click();
     const regularity = page.getByRole('heading', { name: 'Régularité' });
     await expect(regularity).toBeVisible();
-    await expect(page.getByText(/^\d+ \/ \d+ j$/).first()).toBeVisible();
+    await expect(page.getByText(/^\d+ \/ \d+\sj$/).first()).toBeVisible();
     await expect(page.getByRole('heading', { name: /derniers jours$/ })).toBeVisible();
 
     expect(errors).toEqual([]);
@@ -125,11 +125,13 @@ test.describe('Récupération : routine modifiable et historiques', () => {
     await page.waitForURL(`${BASE}/mobilite?historique=1`);
     await expect(page.getByRole('heading', { level: 1, name: 'Historique' })).toBeVisible();
     await expect(page.getByText(/^3 routines au total · /)).toBeVisible();
-    await expect(page.getByText(/^Plus longue série : /)).toBeVisible();
+    await expect(page.getByText(/^Plus longue série\s: /)).toBeVisible();
     await expect(
       page.getByRole('heading', { name: 'Minutes par semaine · 12 semaines' }),
     ).toBeVisible();
-    await expect(page.getByText(/^Moyenne : \d+ min par semaine · cette semaine : /)).toBeVisible();
+    await expect(
+      page.getByText(/^Moyenne\s: \d+\smin par semaine · cette semaine\s: /),
+    ).toBeVisible();
 
     // Progrès des tests : genou au mur (deux résultats de la démo), lien vers sa fiche.
     const progress = page.getByRole('link', { name: /Genou au mur/ });

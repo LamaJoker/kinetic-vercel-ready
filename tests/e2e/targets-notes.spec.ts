@@ -205,7 +205,7 @@ test.describe('Objectifs de séance', () => {
     const why = page.locator('details').filter({ hasText: 'Pourquoi ?' }).first();
     await expect(why).toContainText(`Proposé : ${await weightInput(page).inputValue()} kg`);
     await why.getByText('Pourquoi ?').click();
-    await expect(why.getByText(/Ton modèle visait 20 kg, mais tu as fait/)).toBeVisible();
+    await expect(why.getByText(/Ton modèle visait 20\skg, mais tu as fait/)).toBeVisible();
 
     // Poids visé plus lourd : il sert de point de départ et pré-remplit la série vide.
     await openTarget(page);
@@ -272,7 +272,7 @@ test.describe('Objectifs de séance', () => {
     await expect(field).toHaveValue('90');
     await expect(field).toHaveAttribute('inputmode', 'decimal');
     await expect(
-      page.getByText(/Point de départ : ignoré dès que ton historique/).first(),
+      page.getByText(/Point de départ\s: ignoré dès que ton historique/).first(),
     ).toBeVisible();
     await field.fill('92.5');
     await page.getByRole('button', { name: 'Enregistrer le modèle' }).click();
@@ -294,7 +294,7 @@ test.describe('Objectifs de séance', () => {
     await sheet.getByRole('button', { name: 'Enregistrer' }).click();
     await expect(sheet).toBeHidden();
     // Jamais moins que les 3 séries faites, qui sont toutes là.
-    await expect(page.getByText(/^Objectif 3 × /).first()).toBeVisible();
+    await expect(page.getByText(/^Objectif 3\s×\s/).first()).toBeVisible();
     await expect(page.getByTitle('Modifier la série')).toHaveCount(3);
     // Rouvrir : le champ affiche bien 3, pas 1.
     await openTarget(page);

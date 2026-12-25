@@ -256,7 +256,7 @@ test.describe('Apple Santé via Raccourcis', () => {
       { n: input.n, text: lines.join('\n') },
     );
     await expect(toast(page, 'Santé importée : 7 jours, 1 pesée')).toBeVisible();
-    await expect(section.getByText(/^Dernier import : aujourd’hui à \d+ h \d{2}$/)).toBeVisible();
+    await expect(section.getByText(/^Dernier import\s: aujourd’hui à \d+\sh \d{2}$/)).toBeVisible();
     const success = new URLSearchParams(url.split('?')[1]).get('x-success')!;
     await page.evaluate(
       (u) => (window as TestWindow).__kineticTestDeepLink?.(u),
@@ -306,7 +306,7 @@ test.describe('Apple Santé via Raccourcis', () => {
       has: page.getByRole('heading', { name: 'Cœur et récupération' }),
     });
     await expect(heart).toBeVisible();
-    await expect(heart.getByText(/^58 bpm/)).toBeVisible();
+    await expect(heart.getByText(/^58\sbpm/)).toBeVisible();
     await expect(heart.getByRole('img', { name: 'FC au repos, 14 derniers jours' })).toBeVisible();
     const act = page.locator('section', {
       has: page.getByRole('heading', { name: 'Activités · 7 jours' }),

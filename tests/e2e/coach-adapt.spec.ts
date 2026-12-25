@@ -128,13 +128,13 @@ test.describe('Coach : « Adapter la séance ? »', () => {
 
     await card.getByRole('button', { name: /^−10 % et une série de moins/ }).click();
     await expect(card).toBeHidden();
-    await expect(page.getByText(/séries? · −10 %/).first()).toBeVisible();
+    await expect(page.getByText(/séries? · −10\s%/).first()).toBeVisible();
     const stored = await page.evaluate(() => localStorage.getItem('kinetic:form:lighten'));
     expect(JSON.parse(stored!)).toMatchObject({ choice: 'alleger_10', from: 'declaration' });
 
     await page.reload();
     await waitForApp(page);
-    await expect(page.getByText(/séries? · −10 %/).first()).toBeVisible();
+    await expect(page.getByText(/séries? · −10\s%/).first()).toBeVisible();
     await expect(page.getByRole('region', { name: 'Adapter la séance ?' })).toHaveCount(0);
     expect(errors).toEqual([]);
   });
@@ -166,7 +166,7 @@ test.describe('Coach : « Adapter la séance ? »', () => {
       await expect(page.getByRole('region', { name: 'Adapter la séance ?' })).toHaveCount(0);
       // Libellé « n séries · −10 % » sous chaque exercice d'une séance allégée.
       await expect
-        .poll(async () => (await page.getByText(/séries? · −10 %/).count()) > 0)
+        .poll(async () => (await page.getByText(/séries? · −10\s%/).count()) > 0)
         .toBe(lightened);
     }
     expect(errors).toEqual([]);

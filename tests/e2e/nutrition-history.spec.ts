@@ -115,7 +115,7 @@ test.describe('Nutrition : historique et croisement avec le poids', () => {
     expect(maintenance % 50).toBe(0);
     expect(maintenance).toBeGreaterThan(2000);
     expect(maintenance).toBeLessThan(3200);
-    await expect(tdee).toContainText(/Ton objectif actuel \([\d\u202f]+ kcal\) est/);
+    await expect(tdee).toContainText(/Ton objectif actuel \([\d\u202f]+\skcal\) est/);
     await expect(tdee).toContainText("Ton objectif n'est pas modifié.");
 
     // Lisible sur téléphone : aucun défilement horizontal.

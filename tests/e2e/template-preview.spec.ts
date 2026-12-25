@@ -50,7 +50,7 @@ test.describe('Aperçu de la prochaine séance', () => {
     await expect(dialog).toBeVisible();
     const rows = dialog.getByTestId('preview-rows');
     await expect(rows.locator('li').first()).toBeVisible();
-    await expect(rows).toContainText(/\d+(,\d+)? kg × \d+/);
+    await expect(rows).toContainText(/\d+(,\d+)?\skg\s×\s\d+/);
     await expect(rows).toContainText('Dernière fois :');
     await expect(dialog.getByTestId('preview-deload')).toContainText(/allégée/);
 

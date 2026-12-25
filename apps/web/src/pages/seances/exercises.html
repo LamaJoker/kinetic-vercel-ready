@@ -464,7 +464,7 @@
                     :value="s.weightKg"
                     @change="editWarmup(entry.exerciseId, s.setIndex, 'weightKg', $event.target.value)"
                     aria-label="Charge de l'échauffement (kg)"
-                    class="h-9 w-16 min-w-0 rounded-lg bg-kinetic-raised text-center tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+                    class="h-9 w-16 min-w-0 rounded-lg bg-kinetic-raised text-center tabular-nums k-nospin"
                   />
                   <span class="text-sm">kg ×</span>
                   <input
@@ -475,7 +475,7 @@
                     :value="s.reps"
                     @change="editWarmup(entry.exerciseId, s.setIndex, 'reps', $event.target.value)"
                     aria-label="Reps de l'échauffement"
-                    class="h-9 w-12 min-w-0 rounded-lg bg-kinetic-raised text-center tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+                    class="h-9 w-12 min-w-0 rounded-lg bg-kinetic-raised text-center tabular-nums k-nospin"
                   />
                   <button
                     type="button"
@@ -801,7 +801,7 @@
                       step="0.5"
                       inputmode="decimal"
                       x-model.number="draft.weightKg"
-                      class="block h-16 w-full min-w-0 rounded-lg bg-transparent text-center font-display text-[3.25rem] font-bold leading-none tabular-nums text-white [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                      class="block h-16 w-full min-w-0 rounded-lg bg-transparent text-center font-display text-[3.25rem] font-bold leading-none tabular-nums text-white k-nospin"
                     />
                     <button
                       type="button"
@@ -856,7 +856,7 @@
                       min="1"
                       inputmode="numeric"
                       x-model.number="draft.reps"
-                      class="block h-16 w-full min-w-0 rounded-lg bg-transparent text-center font-display text-[3.25rem] font-bold leading-none tabular-nums text-white [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                      class="block h-16 w-full min-w-0 rounded-lg bg-transparent text-center font-display text-[3.25rem] font-bold leading-none tabular-nums text-white k-nospin"
                     />
                     <button
                       type="button"
@@ -1067,7 +1067,7 @@
                     inputmode="decimal"
                     placeholder="0"
                     x-model.number="draft.weightKg"
-                    class="ml-auto h-12 w-16 min-w-0 rounded-lg bg-transparent text-center font-display text-2xl font-bold tabular-nums text-white [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                    class="ml-auto h-12 w-16 min-w-0 rounded-lg bg-transparent text-center font-display text-2xl font-bold tabular-nums text-white k-nospin"
                   />
                   <div
                     class="flex h-12 w-[7rem] flex-shrink-0 overflow-hidden rounded-xl bg-kinetic-raised divide-x divide-white/10"
@@ -1160,7 +1160,7 @@
                 step="0.5"
                 inputmode="decimal"
                 x-model.number="draft.rpe"
-                class="ml-auto h-12 w-16 min-w-0 rounded-lg bg-transparent text-center font-display text-2xl font-bold tabular-nums text-white [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                class="ml-auto h-12 w-16 min-w-0 rounded-lg bg-transparent text-center font-display text-2xl font-bold tabular-nums text-white k-nospin"
               />
               <div
                 class="flex h-12 w-[7rem] flex-shrink-0 overflow-hidden rounded-xl bg-kinetic-raised divide-x divide-white/10"

@@ -85,7 +85,9 @@ test.describe('Nutrition — portions usuelles', () => {
 
     await sheet.getByRole('button', { name: 'Ajouter au journal' }).click();
     await expect(sheet).toBeHidden();
-    const line = page.locator('#app-outlet').getByText(/^2 tranches · 70 g · P 6 · G 30 · L 2 g$/);
+    const line = page
+      .locator('#app-outlet')
+      .getByText(/^2 tranches · 70\sg · P 6 · G 30 · L 2\sg$/);
     await expect(line).toBeVisible();
     // Ligne entière visible (pas de « L … » coupé sur mobile).
     expect(await line.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);

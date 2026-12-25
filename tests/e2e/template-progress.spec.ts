@@ -45,21 +45,23 @@ test('historique filtré sur un modèle : carte Évolution', async ({ page }, in
   const card = page.locator('#template-progress');
   await expect(card).toBeVisible();
   await expect(card.getByRole('heading', { name: 'Évolution · Push A' })).toBeVisible();
-  await expect(card.locator('p.k-stat')).toHaveText(/^[+−]?\d+(,\d)? %$/);
+  await expect(card.locator('p.k-stat')).toHaveText(/^[+−]?\d+(,\d)?\s%$/);
   await expect(card.locator('svg')).toHaveCount(1);
   await expect(
     card.getByRole('list', { name: 'Par exercice' }).locator('li').first(),
   ).toContainText('→');
 
   await card.getByRole('group', { name: 'Mesure' }).getByRole('button', { name: 'Volume' }).click();
-  await expect(card.getByText(/^Volume \(kg × reps\)/)).toBeVisible();
+  await expect(card.getByText(/^Volume \(kg\s×\sreps\)/)).toBeVisible();
   // Par exercice, la liste suit la mesure : tonnage en kg (retour bêta), reps totales
   // au poids du corps (Dips).
   const perExercise = card.getByRole('list', { name: 'Par exercice' });
   await expect(
-    perExercise.locator('li', { hasText: /\d kg → [\d ]+ kg · [+−]?[\d,]+ %/ }).first(),
+    perExercise.locator('li', { hasText: /\d\skg → [\d ]+\skg · [+−]?[\d,]+\s%/ }).first(),
   ).toBeVisible();
-  await expect(perExercise.locator('li', { hasText: 'Dips' })).toContainText(/\d+ reps → \d+ reps/);
+  await expect(perExercise.locator('li', { hasText: 'Dips' })).toContainText(
+    /\d+\sreps → \d+\sreps/,
+  );
   await card.getByRole('group', { name: 'Mesure' }).getByRole('button', { name: 'RPE' }).click();
   await expect(card.locator('p.k-stat')).toHaveText(/^[+−]?\d+(,\d)?$|^—$/);
   const period = card

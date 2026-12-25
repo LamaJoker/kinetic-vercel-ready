@@ -867,6 +867,14 @@ button.k-row:active {
   .k-field {
     @apply h-11 w-full min-w-0 rounded-xl bg-kinetic-ink px-3.5 text-base text-white outline-none transition-shadow placeholder:text-gray-500 focus:ring-2 focus:ring-kinetic-neon;
   }
+  /* Nombre sans les petites flèches de l'ordinateur */
+  .k-nospin {
+    appearance: textfield;
+  }
+  .k-nospin::-webkit-inner-spin-button,
+  .k-nospin::-webkit-outer-spin-button {
+    appearance: none;
+  }
   /* Libellé au-dessus d'un champ */
   .k-label {
     @apply mb-1.5 block text-sm font-medium text-gray-400;

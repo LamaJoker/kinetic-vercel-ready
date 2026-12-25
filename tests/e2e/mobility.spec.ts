@@ -214,7 +214,7 @@ test.describe('Récup › Mobilité', () => {
     await expect(s.getByText('Terminer la routine maintenant ?')).toBeVisible();
     await s.getByRole('button', { name: 'Terminer' }).nth(1).click();
     await expect(page.getByText(/routine non enregistrée/)).toBeVisible();
-    await expect(page.getByText(/^Routine arrêtée · \d+ min$/)).toBeVisible();
+    await expect(page.getByText(/^Routine arrêtée · \d+\smin$/)).toBeVisible();
     await expect(s).toBeHidden();
     expect(errors).toEqual([]);
   });
@@ -228,7 +228,7 @@ test.describe('Récup › Mobilité', () => {
     await page.getByRole('button', { name: 'Commencer' }).click();
     const s = stage(page);
     await expect(s).toBeVisible();
-    const bravo = page.getByText(/^Bravo, \d+ min$/);
+    const bravo = page.getByText(/^Bravo, \d+\smin$/);
     for (let i = 0; i < 40 && !(await bravo.isVisible()); i++) {
       if (await s.getByText('Change de côté', { exact: true }).isVisible()) {
         await expect(s).toContainText(/côté droit/i);
@@ -240,7 +240,7 @@ test.describe('Récup › Mobilité', () => {
     await page.getByRole('button', { name: 'Revenir à Mobilité' }).click();
     await page.waitForURL(`${BASE}/mobilite?objectif=calme`);
     await expect(page.getByRole('button', { name: /^Retirer « / })).toHaveCount(4);
-    await expect(page.getByText(/^Aujourd’hui · \d+ min · (courte|complète)$/)).toBeVisible();
+    await expect(page.getByText(/^Aujourd’hui · \d+\smin · (courte|complète)$/)).toBeVisible();
     // L'entrée du jour relance la même routine.
     await expect(
       page.getByRole('link', { name: /^Retour au calme\s*Aujourd’hui/ }),

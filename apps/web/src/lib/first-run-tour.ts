@@ -30,6 +30,7 @@ import {
 } from '@kinetic/core';
 import { hapticTap } from './haptics';
 import { PAGE_SWAP_EVENT, prefersReducedMotion } from './nav-motion';
+import { glueSpaces } from './typography';
 import './first-run-tour.css';
 
 const START_DELAY_MS = 700;
@@ -148,7 +149,7 @@ function el<K extends keyof HTMLElementTagNameMap>(
 ): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
   node.className = className;
-  if (text !== undefined) node.textContent = text;
+  if (text !== undefined) node.textContent = glueSpaces(text);
   return node;
 }
 
@@ -264,7 +265,7 @@ function openTour(steps: readonly TourStep[]): void {
     if (closed || index !== i) return;
     progress.textContent = tourProgressLabel(i, steps.length);
     title.textContent = step.title;
-    body.textContent = !found && step.fallbackBody ? step.fallbackBody : step.body;
+    body.textContent = glueSpaces(!found && step.fallbackBody ? step.fallbackBody : step.body);
     demoSlot.replaceChildren(...(step.gesture ? [gestureDemo(step.gesture)] : []));
     Array.from(dots.children).forEach((d, k) => d.classList.toggle('is-on', k === i));
     const last = i === steps.length - 1;

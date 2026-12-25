@@ -84,7 +84,7 @@ for (const [width, size, label] of [
       expect(box!.x + box!.width).toBeLessThanOrEqual(width);
     }
     const lines = await restPreset
-      .getByText(/^\d+ s$/)
+      .getByText(/^\d+\ss$/)
       .evaluate((el) => new Set([...el.getClientRects()].map((r) => Math.round(r.top))).size);
     expect(lines, '« 90 s » coupé en deux').toBe(1);
 

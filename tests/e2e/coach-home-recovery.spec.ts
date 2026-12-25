@@ -76,7 +76,7 @@ test.describe('Coach : accueil et Récupération', () => {
       timeout: 10_000,
     });
     await expect(line).toContainText('Séance normale', { timeout: 10_000 });
-    await expect(line).toContainText(/Au programme : \d+/);
+    await expect(line).toContainText(/Au programme\s: \d+/);
     await expect(page.getByRole('button', { name: 'Garder la séance normale' })).toBeHidden();
 
     // Forme basse déclarée : le coach propose d'adapter → la ligne apparaît.
@@ -136,7 +136,7 @@ test.describe('Coach : accueil et Récupération', () => {
     await page.goto(`${BASE}/vitalite`);
     await waitForApp(page);
     await expect(page.getByText('FC au repos · 7 j')).toBeVisible();
-    await expect(page.getByText(/^réf\. 4 sem\. : /)).toHaveCount(0); // 14 jours seulement
+    await expect(page.getByText(/^réf\. 4 sem\.\s: /)).toHaveCount(0); // 14 jours seulement
 
     await page.evaluate(
       () =>
@@ -173,7 +173,7 @@ test.describe('Coach : accueil et Récupération', () => {
     await page.reload();
     await waitForApp(page);
     await expect(page.getByText('réf. 4 sem. : 60 bpm')).toBeVisible();
-    await expect(page.getByText(/^réf\. 4 sem\. : \d+ ms$/)).toBeVisible();
+    await expect(page.getByText(/^réf\. 4 sem\.\s: \d+\sms$/)).toBeVisible();
     expect(errors).toEqual([]);
   });
 });

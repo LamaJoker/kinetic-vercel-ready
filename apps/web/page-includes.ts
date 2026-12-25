@@ -12,6 +12,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { glueSpaces } from './src/lib/typography';
 
 export const INCLUDE_RE = /^([ \t]*)<!--\s*@include\s+(\S+?)\s*-->[ \t]*$/gm;
 const MAX_DEPTH = 4;
@@ -87,8 +88,14 @@ export function compactHtml(source: string): string {
   html = html.replace(/(<(pre|textarea)\b[\s\S]*?<\/\2>)|("[^"]*")|\n/g, (m, keep, _t, attr) =>
     keep || attr ? m : ' ',
   );
-  return html.replace(TAG_RE, tidyTag);
+  return html
+    .replace(TAG_RE, tidyTag)
+    .replace(NOT_TEXT_RE, (m, markup) => (markup ? m : glueSpaces(m)));
 }
+
+/** Balises et blocs laissés tels quels (groupe 1), ou texte entre deux balises. */
+const NOT_TEXT_RE =
+  /(<(pre|textarea|script|style)\b[\s\S]*?<\/\2>|<[^>"]*(?:"[^"]*"[^>"]*)*>)|[^<]+/g;
 
 const ATTR = String.raw`[^\s"'=<>/]+(?:="[^"]*")?`;
 const TAG_RE = new RegExp(String.raw`<([a-z][\w-]*)((?:\s+${ATTR})+)\s*(/?)>`, 'gi');

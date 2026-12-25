@@ -53,7 +53,7 @@ async function stopPlayer(page: Page): Promise<void> {
   await expect(s).toBeVisible();
   await s.getByRole('button', { name: 'Terminer' }).first().click();
   await s.getByRole('button', { name: 'Terminer' }).nth(1).click();
-  await expect(page.getByText(/^Routine arrêtée · \d+ min$/)).toBeVisible();
+  await expect(page.getByText(/^Routine arrêtée · \d+\smin$/)).toBeVisible();
 }
 
 test.describe('Mobilité et séance', () => {

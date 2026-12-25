@@ -10,6 +10,7 @@
  */
 import { STORAGE_KEYS, whatsNewDecision, whatsNewTitle, type ReleaseNote } from '@kinetic/core';
 import { PAGE_SWAP_EVENT } from './nav-motion';
+import { glueSpaces } from './typography';
 
 let open: (() => void) | null = null;
 
@@ -84,7 +85,7 @@ function el<K extends keyof HTMLElementTagNameMap>(
 ): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
   if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
+  if (text !== undefined) node.textContent = glueSpaces(text);
   return node;
 }
 

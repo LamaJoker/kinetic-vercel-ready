@@ -96,9 +96,9 @@ test.describe('Historique en direct (séance en cours)', () => {
     await expect(rows).toHaveCount(5);
     await expect(rows.first()).toContainText(/[\d,]+×\d+ · /);
     // Volume de chaque séance (v9.68.0), et cette semaine contre la précédente.
-    for (const row of await rows.all()) await expect(row).toContainText(/Volume [\d ]+ kg/);
+    for (const row of await rows.all()) await expect(row).toContainText(/Volume [\d ]+\skg/);
     await expect(
-      sheet.getByText(/^Cette semaine : ([\d ]+ kg|pas encore) · semaine dernière : [\d ]+ kg/),
+      sheet.getByText(/^Cette semaine\s: ([\d ]+\skg|pas encore) · semaine dernière\s: [\d ]+\skg/),
     ).toBeVisible();
     // Chaque passage nomme sa séance d'origine (modèle de la démo).
     for (const row of await rows.all()) await expect(row).toContainText('Push A');
@@ -110,7 +110,7 @@ test.describe('Historique en direct (séance en cours)', () => {
     );
     expect(new Set(rights).size).toBe(1);
     // Sous-titre d'un record : la séance où il a été fait.
-    await expect(sheet.getByText(/e1RM [\d,]+ kg · Push A · /)).toBeVisible();
+    await expect(sheet.getByText(/e1RM [\d,]+\skg · Push A · /)).toBeVisible();
     // Une flèche par séance qui a une séance d'avant : 5, ou 4 quand la plus ancienne des
     // 5 est la toute première de l'exercice (la démo dépend du jour de la semaine).
     const trends = await sheet
@@ -135,12 +135,12 @@ test.describe('Historique en direct (séance en cours)', () => {
     await page.getByRole('button', { name: 'Historique de Dips' }).click();
     const sheet = page.getByRole('dialog', { name: 'Historique · Dips' });
     await expect(sheet.getByText('Meilleure série')).toBeVisible();
-    await expect(sheet.getByText(/^\d+ reps$/).first()).toBeVisible();
+    await expect(sheet.getByText(/^\d+\sreps$/).first()).toBeVisible();
     await expect(
       sheet
         .getByRole('listitem')
         .first()
-        .getByText(/^\d+ reps au total$/),
+        .getByText(/^\d+\sreps au total$/),
     ).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(sheet).toBeHidden();
