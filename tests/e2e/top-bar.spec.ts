@@ -28,23 +28,26 @@ for (const [width, size] of [
       await page.goto(BASE + path);
       await ready(page);
       await expect(page.locator('#app-outlet h1:visible').first()).toBeVisible();
+      // Transparence et places lues au même instant : juste après l'affichage, l'app remet la
+      // page en haut (défilement du test, sans geste), et la barre s'efface en glissant.
+      let seen = { shown: 0, back: 0, left: 0, right: 0 };
       await expect
         .poll(async () => {
           await page.evaluate(() => window.scrollTo(0, 400));
-          return bar
-            .locator('.k-topbar-title')
-            .evaluate((el) => Number(getComputedStyle(el).opacity));
+          seen = await bar.evaluate((root) => {
+            const title = root.querySelector('.k-topbar-title')!;
+            const { left, right } = title.getBoundingClientRect();
+            const back = root.querySelector('.k-topbar-back span')!.getBoundingClientRect().right;
+            return { shown: Number(getComputedStyle(title).opacity), back, left, right };
+          });
+          return seen.shown;
         })
         .toBe(1);
-      const [back, title] = await Promise.all([
-        bar.locator('.k-topbar-back span').boundingBox(),
-        bar.locator('.k-topbar-title').boundingBox(),
-      ]);
-      expect(back!.x + back!.width + 4, path).toBeLessThanOrEqual(title!.x);
-      expect(title!.x + title!.width, path).toBeLessThanOrEqual(width - 12);
+      expect(seen.back + 4, path).toBeLessThanOrEqual(seen.left);
+      expect(seen.right, path).toBeLessThanOrEqual(width - 12);
       if (path === '/records' && size === 'normal')
         expect(
-          Math.abs(title!.x + title!.width / 2 - width / 2),
+          Math.abs((seen.left + seen.right) / 2 - width / 2),
           'titre court au centre',
         ).toBeLessThan(2);
     }
