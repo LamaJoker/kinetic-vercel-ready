@@ -167,7 +167,7 @@
                 x-text="st.pct + '%'"
               ></span>
             </span>
-            <span class="min-w-0 flex-1">
+            <span class="flex-1 min-w-0">
               <span
                 class="block text-base leading-snug font-semibold text-white"
                 x-text="label(st)"
@@ -270,7 +270,7 @@
             </button>
           </div>
           <div class="mt-4 flex gap-3">
-            <div class="min-w-0 flex-1">
+            <div class="flex-1 min-w-0">
               <label
                 for="goal-kg"
                 class="k-label"
@@ -482,10 +482,10 @@
             <div class="k-list">
               <template x-for="r in forceRecent()" :key="r.id">
                 <a :href="r.href" class="k-row">
-                  <span class="min-w-0 flex-1">
+                  <span class="flex-1 min-w-0">
                     <span class="flex gap-2 text-xs text-gray-500">
                       <span
-                        class="min-w-0 flex-1 line-clamp-2 font-semibold text-white"
+                        class="flex-1 min-w-0 line-clamp-2 font-semibold text-white"
                         x-text="r.type"
                       ></span>
                       <span x-text="r.date"></span>
@@ -523,7 +523,7 @@
                 <path d="M3 17l5-5 4 3 4-6h5" />
               </svg>
             </span>
-            <div class="min-w-0 flex-1">
+            <div class="flex-1 min-w-0">
               <h2 class="k-card-title text-kinetic-gold" x-text="plateauTitle(p)"></h2>
               <p class="mt-0.5 text-xs text-gray-500 tabular-nums" x-text="plateauSince(p)"></p>
             </div>
@@ -556,7 +556,7 @@
                 class="k-row w-full text-left"
                 @click="selectExercise(p.exerciseId)"
               >
-                <span class="min-w-0 flex-1">
+                <span class="flex-1 min-w-0">
                   <span
                     class="block line-clamp-2 text-base text-white"
                     x-text="exerciseName(p.exerciseId)"
@@ -1391,7 +1391,7 @@
           </dd>
         </div>
         <div>
-          <dt class="text-xs text-gray-500">Séances/sem.</dt>
+          <dt class="text-xs text-gray-500">Séances/<wbr />sem.</dt>
           <dd class="k-stat text-[1.375rem] mt-1" x-text="$num.loc(avgSessionsPerWeek)"></dd>
         </div>
         <div>

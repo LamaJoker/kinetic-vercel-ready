@@ -614,7 +614,7 @@
           <div class="flex items-center flex-shrink-0 pr-1.5">
             <!-- « Mobilité 10 minutes » : ouvre les routines de souplesse -->
             <a
-              x-show="task.id === 'morning-stretch'"
+              x-show="task.id === 'morning-stretch' && !$store.vitalite.editing"
               href="/mobilite?objectif=souplesse"
               class="k-link min-h-[44px] flex items-center px-2 text-sm"
               aria-label="Ouvrir les routines de mobilité"

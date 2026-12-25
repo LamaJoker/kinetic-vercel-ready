@@ -454,9 +454,12 @@
 
     <ul x-show="filteredEntries.length > 0" class="k-list">
       <template x-for="(entry, i) in historyRows" :key="entry.date">
-        <li class="k-row py-2 pr-2">
-          <!-- Tendance vs pesée précédente -->
-          <span class="w-5 flex-shrink-0 flex items-center justify-center text-gray-500">
+        <li class="k-row flex-wrap py-2 pr-2">
+          <!-- Tendance vs pesée précédente ; en modification, la place va aux boutons -->
+          <span
+            x-show="!editing"
+            class="w-5 flex-shrink-0 flex items-center justify-center text-gray-500"
+          >
             <svg
               class="w-4 h-4"
               :class="arrowClass(entryDelta(entry, i))"
@@ -473,7 +476,7 @@
               />
             </svg>
           </span>
-          <div class="flex-1 min-w-0">
+          <div class="flex-1 min-w-[5.2rem]">
             <p class="flex flex-wrap items-center gap-x-2 text-base text-white">
               <span class="whitespace-nowrap" x-text="formatDate(entry.date)"></span>
               <span x-show="sourceBadge(entry)" class="k-badge" x-text="sourceBadge(entry)"></span>
@@ -484,11 +487,11 @@
               x-text="$num.loc(entry.note ? entry.note : (entry.bodyFatPct ? entry.bodyFatPct.toFixed(1) + ' % MG' : ''))"
             ></p>
           </div>
-          <div class="flex items-baseline gap-2 flex-shrink-0 tabular-nums">
+          <div class="ml-auto flex items-baseline gap-2 flex-shrink-0 tabular-nums">
             <span
               class="text-sm"
               :class="toneClass(entryDelta(entry, i))"
-              x-show="entryDelta(entry, i) !== 0"
+              x-show="!editing && entryDelta(entry, i) !== 0"
               x-text="signed(entryDelta(entry, i))"
             ></span>
             <span
@@ -496,50 +499,50 @@
               x-text="$num.loc(entry.weight.toFixed(1) + ' kg')"
             ></span>
           </div>
-          <button
-            type="button"
-            x-show="editing"
-            @click="startEdit(entry)"
-            class="k-icon-btn bg-transparent text-gray-500 active:bg-kinetic-elevated active:text-white"
-            :aria-label="'Modifier la pesée du ' + formatDate(entry.date)"
-          >
-            <svg
-              class="w-[1.125rem] h-[1.125rem]"
-              viewBox="0 0 24 24"
-              fill="none"
-              aria-hidden="true"
+          <div x-show="editing" class="ml-auto flex flex-shrink-0 gap-1">
+            <button
+              type="button"
+              @click="startEdit(entry)"
+              class="k-icon-btn bg-transparent text-gray-500 active:bg-kinetic-elevated active:text-white"
+              :aria-label="'Modifier la pesée du ' + formatDate(entry.date)"
             >
-              <path
-                d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-            </svg>
-          </button>
-          <button
-            type="button"
-            x-show="editing"
-            @click="removeEntry(entry.date)"
-            class="k-icon-btn bg-transparent text-gray-500 active:bg-kinetic-elevated active:text-kinetic-electric"
-            :aria-label="'Supprimer la pesée du ' + formatDate(entry.date)"
-          >
-            <svg
-              class="w-[1.125rem] h-[1.125rem]"
-              viewBox="0 0 24 24"
-              fill="none"
-              aria-hidden="true"
+              <svg
+                class="w-[1.125rem] h-[1.125rem]"
+                viewBox="0 0 24 24"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+            <button
+              type="button"
+              @click="removeEntry(entry.date)"
+              class="k-icon-btn bg-transparent text-gray-500 active:bg-kinetic-elevated active:text-kinetic-electric"
+              :aria-label="'Supprimer la pesée du ' + formatDate(entry.date)"
             >
-              <path
-                d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-            </svg>
-          </button>
+              <svg
+                class="w-[1.125rem] h-[1.125rem]"
+                viewBox="0 0 24 24"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+          </div>
         </li>
       </template>
       <li x-show="historyHidden > 0">

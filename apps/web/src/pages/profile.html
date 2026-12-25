@@ -1609,8 +1609,8 @@
           </button>
         </span>
       </div>
-      <div class="k-row" x-show="!$store.auth.isAuthenticated || $store.auth.isGuest">
-        <span class="flex-1 min-w-0">
+      <div class="k-row flex-wrap" x-show="!$store.auth.isAuthenticated || $store.auth.isGuest">
+        <span class="flex-1 min-w-[6rem]">
           <span class="block text-base text-white">Mode invité</span>
           <span class="block text-xs text-gray-500"
             >Connecte-toi pour sauvegarder dans le cloud</span
@@ -1618,23 +1618,23 @@
         </span>
         <a
           href="/login"
-          class="flex-shrink-0 h-9 px-4 inline-flex items-center rounded-full bg-kinetic-neon text-kinetic-on-accent text-sm font-semibold"
+          class="ml-auto flex-shrink-0 h-9 px-4 inline-flex items-center rounded-full bg-kinetic-neon text-kinetic-on-accent text-sm font-semibold"
         >
           Se connecter
         </a>
       </div>
       <div
-        class="k-row"
+        class="k-row flex-wrap"
         x-show="$store.auth.isAuthenticated && $store.auth.user && $store.auth.user.id !== 'guest'"
       >
-        <span class="flex-1 min-w-0">
+        <span class="flex-1 min-w-[6rem]">
           <span class="block text-base text-white">Restaurer depuis le cloud</span>
           <span class="block text-xs text-gray-500">Utile sur un nouvel appareil</span>
         </span>
         <button
           @click="restoreFromCloud()"
           :disabled="restoring"
-          class="flex-shrink-0 h-9 px-4 rounded-full bg-kinetic-elevated text-white text-sm font-medium active:bg-kinetic-raised disabled:opacity-40"
+          class="ml-auto flex-shrink-0 h-9 px-4 rounded-full bg-kinetic-elevated text-white text-sm font-medium active:bg-kinetic-raised disabled:opacity-40"
         >
           <span x-show="!restoring">Restaurer</span>
           <span x-show="restoring">…</span>
@@ -1770,11 +1770,14 @@
           @change="importFile($event)"
         />
       </label>
-      <div class="k-row">
-        <span class="flex-1 min-w-0">
-          <span class="flex items-baseline justify-between gap-2">
+      <div class="k-row flex-wrap">
+        <span class="flex-1 min-w-[8rem]">
+          <span class="flex flex-wrap items-baseline justify-between gap-x-2">
             <span class="text-base text-white">Stockage</span>
-            <span class="text-xs text-gray-500 tabular-nums" x-text="storageLabel"></span>
+            <span
+              class="whitespace-nowrap text-xs text-gray-500 tabular-nums"
+              x-text="storageLabel"
+            ></span>
           </span>
           <span
             class="block h-1.5 mt-2 bg-kinetic-raised rounded-full overflow-hidden"
@@ -1789,7 +1792,7 @@
         <button
           @click="compactNow()"
           :disabled="compacting"
-          class="flex-shrink-0 h-9 px-4 rounded-full bg-kinetic-elevated text-white text-sm font-medium active:bg-kinetic-raised disabled:opacity-40"
+          class="ml-auto flex-shrink-0 h-9 px-4 rounded-full bg-kinetic-elevated text-white text-sm font-medium active:bg-kinetic-raised disabled:opacity-40"
         >
           <span x-show="!compacting">Compacter</span>
           <span x-show="compacting">…</span>

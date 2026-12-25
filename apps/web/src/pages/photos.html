@@ -213,14 +213,18 @@
                     class="absolute inset-0 w-full h-full object-cover pointer-events-none"
                     :style="beforeClipStyle"
                   />
-                  <span
-                    class="absolute top-2 left-2 rounded-full bg-black/55 backdrop-blur px-2.5 py-1 text-xs font-semibold text-gray-50 tabular-nums pointer-events-none"
-                    x-text="'Avant · ' + beforeDate"
-                  ></span>
-                  <span
-                    class="absolute top-2 right-2 rounded-full bg-black/55 backdrop-blur px-2.5 py-1 text-xs font-semibold text-gray-50 tabular-nums pointer-events-none"
-                    x-text="'Après · ' + afterDate"
-                  ></span>
+                  <div
+                    class="absolute inset-x-2 top-2 flex items-start justify-between gap-2 text-xs font-semibold text-gray-50 tabular-nums pointer-events-none"
+                  >
+                    <span
+                      class="rounded-xl bg-black/55 backdrop-blur px-2 py-1"
+                      x-text="'Avant · ' + beforeDate"
+                    ></span>
+                    <span
+                      class="rounded-xl bg-black/55 backdrop-blur px-2 py-1"
+                      x-text="'Après · ' + afterDate"
+                    ></span>
+                  </div>
                   <!-- Curseur vertical -->
                   <div
                     class="absolute inset-y-0 -ml-px w-0.5 bg-white shadow-[0_0_8px_rgba(0,0,0,0.5)]"
@@ -267,7 +271,7 @@
                       class="w-full aspect-[3/4] object-cover"
                     />
                     <figcaption
-                      class="absolute top-2 left-2 max-w-[calc(100%-1rem)] truncate rounded-full bg-black/55 backdrop-blur px-2.5 py-1 text-xs font-semibold text-gray-50 tabular-nums"
+                      class="absolute top-2 left-2 max-w-[calc(100%-1rem)] rounded-xl bg-black/55 backdrop-blur px-2 py-1 text-xs font-semibold text-gray-50 tabular-nums"
                       x-text="'Avant · ' + beforeDate"
                     ></figcaption>
                   </figure>
@@ -280,7 +284,7 @@
                       class="w-full aspect-[3/4] object-cover"
                     />
                     <figcaption
-                      class="absolute top-2 left-2 max-w-[calc(100%-1rem)] truncate rounded-full bg-black/55 backdrop-blur px-2.5 py-1 text-xs font-semibold text-gray-50 tabular-nums"
+                      class="absolute top-2 left-2 max-w-[calc(100%-1rem)] rounded-xl bg-black/55 backdrop-blur px-2 py-1 text-xs font-semibold text-gray-50 tabular-nums"
                       x-text="'Après · ' + afterDate"
                     ></figcaption>
                   </figure>

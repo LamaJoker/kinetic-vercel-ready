@@ -184,13 +184,15 @@
     <h2 class="k-section mb-2.5">Mes tests d’amplitude</h2>
     <div class="k-list mb-2">
       <template x-for="t in romShown()" :key="t.id">
-        <a :href="t.href" class="k-row">
-          <span class="min-w-0 flex-1">
+        <a :href="t.href" class="k-row flex-wrap">
+          <span class="flex-1 min-w-[8rem]">
             <span class="block text-base text-white" x-text="t.name"></span>
             <span class="block text-xs text-gray-500 tabular-nums" x-text="t.meta"></span>
           </span>
-          <span x-show="t.work" class="k-badge">à travailler</span>
-          <span x-show="t.due" class="k-badge">à refaire</span>
+          <span x-show="t.work || t.due" class="flex gap-2">
+            <span x-show="t.work" class="k-badge">à travailler</span>
+            <span x-show="t.due" class="k-badge">à refaire</span>
+          </span>
         </a>
       </template>
     </div>

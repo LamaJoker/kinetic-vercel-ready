@@ -109,7 +109,7 @@ describe('sous-navigation de l’onglet Récup', () => {
   it('entrées secondaires : Outils et la tâche « Mobilité 10 minutes »', () => {
     expect(read('tools.html')).toContain('href="/mobilite"');
     expect(read('vitalite.html')).toMatch(
-      /x-show="task\.id === 'morning-stretch'"\s+href="\/mobilite\?objectif=souplesse"/,
+      /x-show="task\.id === 'morning-stretch' && !\$store\.vitalite\.editing"\s+href="\/mobilite\?objectif=souplesse"/,
     );
   });
 });

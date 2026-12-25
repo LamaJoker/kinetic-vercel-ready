@@ -185,13 +185,16 @@
       >
         <template x-for="row in activeHistory" :key="row.id">
           <li class="flex items-center gap-3 py-2 border-t border-[color:var(--separator)]">
-            <span class="flex-1 min-w-0 text-sm text-gray-400" x-text="row.date"></span>
+            <span class="flex-1 whitespace-nowrap text-sm text-gray-400" x-text="row.date"></span>
             <span class="text-right tabular-nums">
               <span
                 class="block text-base font-semibold text-white"
                 x-text="$num.loc(row.value)"
               ></span>
-              <span class="block text-xs text-gray-400" x-text="$num.loc(row.change)"></span>
+              <span
+                class="block text-xs text-gray-400 text-balance"
+                x-text="$num.loc(row.change)"
+              ></span>
             </span>
           </li>
         </template>

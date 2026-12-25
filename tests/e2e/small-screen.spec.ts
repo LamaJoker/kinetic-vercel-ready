@@ -188,3 +188,93 @@ for (const width of [320, 360, 390]) {
     expect(u!.x + u!.width, '« kg » sous l’anneau').toBeLessThanOrEqual(r!.x);
   });
 }
+
+/** Textes posés l'un sur l'autre, ou qui sortent de leur ligne ou de leur bouton. */
+const collisions = (page: Page) =>
+  page.locator('#app-outlet').evaluate((root) => {
+    type Box = { left: number; right: number; top: number; bottom: number };
+    const cross = (a: Box, b: Box): Box => ({
+      left: Math.max(a.left, b.left),
+      right: Math.min(a.right, b.right),
+      top: Math.max(a.top, b.top),
+      bottom: Math.min(a.bottom, b.bottom),
+    });
+    const texts: { el: Element; label: string; boxes: Box[] }[] = [];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    while (walker.nextNode()) {
+      const el = walker.currentNode.parentElement!;
+      const label = walker.currentNode.nodeValue!.trim();
+      if (!label || el.closest('svg, select, .sr-only, [aria-hidden="true"]')) continue;
+      range.selectNodeContents(walker.currentNode);
+      let boxes: Box[] = [...range.getClientRects()];
+      let shown = true;
+      // Partie visible : un cadre qui coupe ou défile cache le reste ; les barres flottent.
+      for (let up: Element | null = el; up && up !== root; up = up.parentElement) {
+        const st = getComputedStyle(up);
+        if (st.position === 'fixed' || st.position === 'sticky' || st.opacity === '0')
+          shown = false;
+        if (/hidden|clip|auto|scroll/.test(st.overflowX + st.overflowY)) {
+          const frame = up.getBoundingClientRect();
+          boxes = boxes.map((b) => cross(b, frame));
+        }
+      }
+      boxes = boxes.filter((b) => b.right - b.left > 1 && b.bottom - b.top > 1);
+      if (shown && boxes.length > 0) texts.push({ el, label: label.slice(0, 30), boxes });
+    }
+    const found = new Set<string>();
+    texts.forEach((a, i) => {
+      const line = a.el.closest('button, a, li, .k-row, .k-card, .k-hero')?.getBoundingClientRect();
+      if (line && a.boxes.some((b) => b.right > line.right + 1 || b.left < line.left - 1))
+        found.add(`« ${a.label} » sort de sa ligne`);
+      for (const b of texts.slice(i + 1))
+        for (const p of a.boxes)
+          for (const q of b.boxes) {
+            const both = cross(p, q);
+            const height = Math.min(p.bottom - p.top, q.bottom - q.top);
+            if (a.el !== b.el && both.right - both.left > 1.5)
+              if (both.bottom - both.top > height * 0.45)
+                found.add(`« ${a.label} » sur « ${b.label} »`);
+          }
+    });
+    return [...found];
+  });
+
+for (const [width, size, label] of [
+  [320, 'normal', 'taille normale'],
+  [360, 'xlarge', '« Très grand »'],
+] as const) {
+  test(`${width} px, ${label} : aucun texte sur un autre, même en modifiant`, async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.setViewportSize({ width, height: 740 });
+    await page.goto(`${BASE}/onboarding`);
+    await ready(page);
+    await clickDemoAndWaitForReload(page);
+    await page.evaluate((v) => localStorage.setItem('kinetic:text-size', v), size);
+    for (const [path, edit] of [
+      ['/bodyweight', true],
+      ['/vitalite', true],
+      ['/photos', false],
+      ['/progression', false],
+      ['/nutrition', false],
+      ['/mensurations', false],
+      ['/mobilite', false],
+      ['/achievements', false],
+      ['/profile?vue=donnees', false],
+      ['/program', false],
+    ] as const) {
+      await page.goto(BASE + path);
+      await ready(page);
+      const outlet = page.locator('#app-outlet');
+      await expect(outlet.locator('.k-row:visible, .k-card:visible').first()).toBeVisible();
+      if (edit) {
+        const buttons = outlet.getByRole('button', { name: /^Modifier/ });
+        await buttons.first().click();
+        await expect(buttons.filter({ visible: true }).nth(3)).toBeVisible();
+      }
+      await outlet.evaluate((el) => el.querySelectorAll('details').forEach((d) => (d.open = true)));
+      await page.evaluate(() => document.fonts.ready);
+      await expect.poll(() => collisions(page), { message: path }).toEqual([]);
+    }
+  });
+}

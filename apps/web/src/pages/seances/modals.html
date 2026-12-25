@@ -217,7 +217,7 @@
         </template>
       </div>
       <p x-show="exHistoryEmpty()" class="k-empty mt-4">Première fois sur cet exercice</p>
-      <div class="mt-4 grid grid-cols-3 gap-2">
+      <div class="mt-4 grid grid-cols-[repeat(auto-fit,minmax(4.6rem,1fr))] gap-2">
         <template x-for="s in exHistory.stats" :key="s.label">
           <div class="min-w-0 rounded-xl bg-kinetic-elevated px-2.5 py-2">
             <p class="text-xs text-gray-500" x-text="s.label"></p>

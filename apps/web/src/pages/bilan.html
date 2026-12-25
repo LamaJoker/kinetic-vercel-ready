@@ -172,7 +172,7 @@
       <ul class="k-list mt-4" x-show="recordCount > 0">
         <template x-for="r in recordRows" :key="r.id">
           <li class="k-row">
-            <span class="min-w-0 flex-1">
+            <span class="flex-1 min-w-0">
               <span class="block font-semibold text-white line-clamp-2" x-text="r.name"></span>
               <span class="block text-sm text-gray-500 tabular-nums" x-text="r.perf"></span>
             </span>
@@ -214,7 +214,7 @@
         <template x-for="m in milestoneRows" :key="m.key">
           <li class="k-row">
             <span
-              class="min-w-0 flex-1 font-semibold text-white leading-snug"
+              class="flex-1 min-w-0 font-semibold text-white leading-snug"
               x-text="m.title"
             ></span>
             <span class="text-sm text-gray-500 tabular-nums" x-text="m.day"></span>
@@ -229,7 +229,7 @@
       <p class="k-recap-name mt-3" x-text="favoriteName"></p>
       <p class="mt-1 text-gray-400 leading-snug" x-text="favoriteDetail"></p>
       <div x-show="muscleLabel" class="mt-6 flex items-center gap-4">
-        <div class="min-w-0 flex-1">
+        <div class="flex-1 min-w-0">
           <p class="k-recap-kicker">Muscle le plus travaillé</p>
           <p class="mt-2 text-xl font-bold leading-tight text-white" x-text="muscleLabel"></p>
           <p class="mt-1 text-sm text-gray-500 leading-snug" x-text="muscleDetail"></p>
