@@ -255,7 +255,7 @@
             type="button"
             x-show="!later"
             @click="toggleExercise(ex.id)"
-            class="w-11 h-11 flex-shrink-0 flex items-center justify-center rounded-full active:scale-90 transition-transform"
+            class="-ml-2.5 w-11 h-11 flex-shrink-0 flex items-center justify-center rounded-full active:scale-90 transition-transform"
             :aria-pressed="ex.done ? 'true' : 'false'"
             :aria-label="ex.done ? 'Marquer ' + ex.name + ' comme à faire' : 'Marquer ' + ex.name + ' comme fait'"
           >
