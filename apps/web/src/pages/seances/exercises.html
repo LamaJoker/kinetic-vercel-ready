@@ -17,8 +17,39 @@
         class="transition-shadow duration-300"
         :class="isActiveEntry(entry.exerciseId) ? 'k-hero' : 'k-card'"
       >
-        <!-- En-tête : nom (touche pour saisir) + actions -->
-        <div class="flex flex-wrap items-center justify-end gap-2">
+        <!-- En-tête : image (ouvre la fiche), nom (touche pour saisir) + actions -->
+        <div class="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
+          <button
+            type="button"
+            x-show="hasGuide(entry.exerciseId)"
+            x-thumb="entry.exerciseId"
+            class="k-thumb transition active:scale-95"
+            :class="cuesFor === entry.exerciseId ? 'ring-2 ring-kinetic-neon' : ''"
+            :aria-expanded="cuesFor === entry.exerciseId ? 'true' : 'false'"
+            @click="toggleCues(entry.exerciseId)"
+            aria-label="Voir comment exécuter cet exercice"
+            title="Comment exécuter ?"
+          >
+            <svg
+              class="hidden h-[18px] w-[18px]"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <path d="M9.6 9.2a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.5M12 17h.01" />
+            </svg>
+          </button>
+          <span
+            x-show="!hasGuide(entry.exerciseId)"
+            x-thumb="entry.exerciseId"
+            class="k-thumb"
+            aria-hidden="true"
+          ></span>
           <h3 class="w-24 min-w-0 flex-auto">
             <button
               type="button"
@@ -85,29 +116,6 @@
             x-show="isActiveEntry(entry.exerciseId)"
             class="flex flex-shrink-0 items-center gap-1.5"
           >
-            <button
-              type="button"
-              x-show="hasGuide(entry.exerciseId)"
-              class="k-icon-btn"
-              :class="cuesFor === entry.exerciseId ? 'k-on' : ''"
-              @click="toggleCues(entry.exerciseId)"
-              aria-label="Voir comment exécuter cet exercice"
-              title="Comment exécuter ?"
-            >
-              <svg
-                class="h-[18px] w-[18px]"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <circle cx="12" cy="12" r="9" />
-                <path d="M9.6 9.2a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.5M12 17h.01" />
-              </svg>
-            </button>
             <button
               type="button"
               class="k-icon-btn"
@@ -386,6 +394,7 @@
                   @click="applySubstitution(entry.exerciseId, alt.exercise.id)"
                   class="k-row active:!bg-kinetic-raised"
                 >
+                  <span x-thumb="alt.exercise.id" class="k-thumb" aria-hidden="true"></span>
                   <span class="min-w-0 flex-1">
                     <span class="block text-base text-white" x-text="alt.exercise.name"></span>
                     <span

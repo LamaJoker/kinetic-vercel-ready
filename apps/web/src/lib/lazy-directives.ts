@@ -1,5 +1,6 @@
 /**
- * Directives Alpine des gestes de saisie et des courbes, au code chargé à la demande.
+ * Directives Alpine des gestes de saisie, des courbes et des petites images d'exercice, au code
+ * chargé à la demande.
  *
  * Alpine doit connaître une directive AVANT de rencontrer l'attribut ; leur code
  * (gestes, calque de courbe) ne sert pourtant que sur quelques pages. Ici, seul
@@ -9,12 +10,14 @@
  *   x-scrub="chartScrub()"       courbe à parcourir du doigt (lib/chart-scrub.ts)
  *   x-swipe:right="…" / :left    ligne à glisser (lib/swipe-row.ts)
  *   x-hold="bumpWeight(1)"       appui maintenu = répétition (lib/hold-repeat.ts)
+ *   x-thumb="ex.id"              image 3D de l'exercice (components/thumb.ts)
  */
 
 type Cleanup = () => void;
 
 interface DirectiveUtils {
   evaluateLater: (expr: string) => (cb?: (value: unknown) => void) => void;
+  effect: (run: () => void) => void;
   cleanup: (fn: Cleanup) => void;
 }
 
@@ -83,6 +86,19 @@ export function registerLazyDirectives(Alpine: AlpineLike): void {
       () => import('./hold-repeat'),
       cleanup,
       (m) => m.bindHoldRepeat(el as HTMLElement, () => run()),
+    );
+  });
+
+  Alpine.directive('thumb', (el, { expression }, { evaluateLater, effect, cleanup }) => {
+    const evaluate = evaluateLater(expression);
+    const box = el as HTMLElement;
+    lazily(
+      () => import('../components/thumb'),
+      cleanup,
+      (m) => {
+        effect(() => evaluate((id) => m.showThumb(box, id as string)));
+        return () => m.dropThumb(box);
+      },
     );
   });
 }

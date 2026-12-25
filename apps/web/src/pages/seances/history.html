@@ -253,10 +253,50 @@
                   <div class="space-y-2 mb-3">
                     <template x-for="entry in detailEntries(s)" :key="entry.exerciseId">
                       <div class="rounded-2xl bg-kinetic-elevated p-3.5">
-                        <p
-                          class="text-sm font-semibold text-white mb-1.5"
-                          x-text="historyEntryTitle(s, entry)"
-                        ></p>
+                        <div class="mb-2 flex items-center gap-3">
+                          <button
+                            type="button"
+                            x-show="hasGuide(entry.exerciseId)"
+                            x-thumb="entry.exerciseId"
+                            class="k-thumb transition active:scale-95"
+                            :class="cuesFor === s.id + entry.exerciseId ? 'ring-2 ring-kinetic-neon' : ''"
+                            :aria-expanded="cuesFor === s.id + entry.exerciseId ? 'true' : 'false'"
+                            :aria-label="'Voir le geste : ' + exerciseName(entry.exerciseId)"
+                            @click="toggleCues(s.id + entry.exerciseId)"
+                          >
+                            <svg
+                              class="hidden h-[18px] w-[18px]"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="2"
+                              stroke-linecap="round"
+                              aria-hidden="true"
+                            >
+                              <circle cx="12" cy="12" r="9" />
+                              <path d="M12 11v5M12 8v.01" />
+                            </svg>
+                          </button>
+                          <span
+                            x-show="!hasGuide(entry.exerciseId)"
+                            x-thumb="entry.exerciseId"
+                            class="k-thumb"
+                            aria-hidden="true"
+                          ></span>
+                          <p
+                            class="min-w-0 flex-1 text-sm font-semibold text-white"
+                            x-text="historyEntryTitle(s, entry)"
+                          ></p>
+                        </div>
+                        <template x-if="cuesFor === s.id + entry.exerciseId">
+                          <div
+                            class="mb-3 space-y-4"
+                            x-data="exerciseGuide"
+                            x-effect="show(entry.exerciseId, exerciseName(entry.exerciseId))"
+                          >
+                            <!-- @include ../shared/exercise-guide.html -->
+                          </div>
+                        </template>
                         <div class="space-y-1">
                           <template x-for="set in entry.sets" :key="set.setIndex">
                             <div>

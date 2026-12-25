@@ -3,6 +3,7 @@
  * où l'on choisit ou fait un exercice (gabarit pages/shared/exercise-guide.html) :
  * `<div x-data="exerciseGuide" x-effect="show(id)">`.
  */
+import { bothSidesId } from '@kinetic/core';
 import { cuesFor, loadExerciseCues, type ExerciseCues } from '../lib/exercise-cues';
 import { illustrationName } from '../lib/exercise-drawings';
 import { figureBox } from './figure-box';
@@ -26,7 +27,8 @@ export function exerciseGuide() {
       // Un exercice changé entre-temps : la réponse tardive est ignorée.
       const current = () => this._id === id;
       await Promise.all([
-        this.present(drawing === null ? null : { id, name, drawing }),
+        // « Un côté à la fois » : le même geste.
+        this.present(drawing === null ? null : { id: bothSidesId(id), name, drawing }),
         loadExerciseCues().then(
           (file) => {
             if (current()) this.cues = cuesFor(file, id);

@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   buildMuscleMap,
   muscleLevel,
+  plannedRegions,
   regionWeights,
   MUSCLE_REGIONS,
   type MuscleMapSession,
@@ -59,6 +60,51 @@ describe('regionWeights', () => {
     expect(() => regionWeights(bad)).not.toThrow();
     expect(regionWeights(bad).size).toBe(0);
     expect(Object.fromEntries(regionWeights(['hasOwnProperty', 'chest']))).toEqual({ chest: 0.5 });
+  });
+});
+
+describe('plannedRegions : ce qu’une séance va travailler', () => {
+  const muscles: Record<string, string[]> = {
+    bp: ['chest', 'triceps'],
+    ohp: ['shoulders', 'triceps'],
+    dip: ['chest', 'triceps'],
+    sq: ['quads', 'glutes'],
+    legpress: ['quads', 'glutes'],
+    dl: ['posterior', 'back'],
+    run: ['cardio'],
+  };
+  const plan = (...lines: [string, number][]) =>
+    plannedRegions(
+      lines.map(([exerciseId, sets]) => ({ exerciseId, sets })),
+      (id) => muscles[id] ?? [],
+    ).map((r) => `${r.main ? '+' : '-'}${r.key}`);
+
+  it('le muscle au cœur de la séance d’abord, puis ceux qui l’aident', () => {
+    expect(plan(['bp', 4], ['ohp', 3], ['dip', 3])).toEqual(['+chest', '-triceps', '-shoulders']);
+  });
+
+  it('plusieurs muscles au même niveau : tous au cœur ; à peine touchés : absents', () => {
+    // Soulevé de terre : 2 séries d'ischios, une demi-part pour le dos.
+    expect(plan(['sq', 4], ['legpress', 3], ['dl', 2])).toEqual([
+      '+quads',
+      '+glutes',
+      '-lower_back',
+      '-hamstrings',
+    ]);
+  });
+
+  it('rien de localisable (cardio, exercice inconnu, séance vide) : aucune zone', () => {
+    expect(plan(['run', 1], ['?', 3])).toEqual([]);
+    expect(plan()).toEqual([]);
+  });
+
+  it('nombre de séries absent (modèle importé) : l’exercice compte pour une', () => {
+    expect(plan(['bp', 0], ['sq', NaN])).toEqual(['+chest', '+quads', '-triceps', '-glutes']);
+  });
+
+  it('libellés affichables', () => {
+    const [first] = plannedRegions([{ exerciseId: 'bp', sets: 3 }], () => ['chest']);
+    expect(first).toEqual({ key: 'chest', label: 'Pectoraux', main: true });
   });
 });
 

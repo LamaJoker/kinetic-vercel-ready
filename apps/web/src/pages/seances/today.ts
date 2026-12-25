@@ -4,7 +4,7 @@
  *  - « Séance terminée » : ce qui a progressé et ce que le coach prévoit la prochaine fois.
  * Les moteurs sont chargés à la demande.
  */
-import { type WrapRow } from '@kinetic/core';
+import { plannedRegions, type WrapRow } from '@kinetic/core';
 import { getDeps } from '../../deps';
 import { localDayKey } from '../../lib/derived-cache';
 import { rawOf } from '../../lib/reactive-raw';
@@ -26,6 +26,8 @@ export interface TodaySlice {
   todayWanted(this: SeancesPage): boolean;
   todayName(this: SeancesPage): string;
   todayDetail(this: SeancesPage): string;
+  todayCoach(this: SeancesPage): boolean;
+  paintToday(this: SeancesPage, box: HTMLElement): void;
   todayLighter(this: SeancesPage): boolean;
   todayLabel(this: SeancesPage): string;
   todayTitle(this: SeancesPage): string;
@@ -54,6 +56,24 @@ export function todaySlice(): TodaySlice {
       const list = this.templates.find((t) => t.id === this.todayId)?.exercises ?? [];
       const sets = list.reduce((n, e) => n + e.sets, 0);
       return list.length ? `${list.length} exercices, ${sets} séries` : '';
+    },
+    /** Avis du coach affiché, ou place réservée pendant sa lecture. */
+    todayCoach(this: SeancesPage): boolean {
+      return !this.deload().offer && (this.todayDay !== null || !this.todayRead);
+    },
+    /** Corps à côté du nom : en corail ce que la séance travaille surtout, en jaune le reste. */
+    paintToday(this: SeancesPage, box: HTMLElement): void {
+      const lines = this.templates.find((t) => t.id === this.todayId)?.exercises;
+      if (!lines) return;
+      const muscles = new Map(rawOf(this.exercises).map((e) => [e.id, e.muscles]));
+      const regions = plannedRegions(lines, (id) => muscles.get(id) ?? []);
+      const named = (main: boolean) =>
+        regions.flatMap((r) => (r.main === main ? [r.label.toLowerCase()] : [])).join(', ');
+      const view = {
+        tones: Object.fromEntries(regions.map((r) => [r.key, r.main ? 4 : 3])),
+        label: `Muscles de la séance : ${named(true)}${named(false) && ` ; aussi ${named(false)}`}`,
+      } as const;
+      void import('../../components/body-figure').then((m) => m.showBody(box, view));
     },
     /** Conseil d'alléger suivi par le bouton principal (comme l'accueil). */
     todayLighter(this: SeancesPage): boolean {

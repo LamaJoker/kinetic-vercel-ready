@@ -34,29 +34,16 @@
         <div class="flex items-center gap-1">
           <button
             type="button"
-            class="flex min-w-0 flex-1 items-center justify-between gap-3 rounded-xl px-2 py-2.5 text-left active:bg-kinetic-raised"
-            :data-exercise="ex.id"
-            data-k-menu
-            @k-menu="menu($event.detail, ex.id)"
-            @click="pick(ex.id)"
-          >
-            <span class="min-w-0">
-              <span class="block text-white" x-text="ex.name"></span>
-              <span class="block text-xs text-gray-500" x-text="ex.meta"></span>
-            </span>
-            <span class="text-xl leading-none text-kinetic-neon" aria-hidden="true">+</span>
-          </button>
-          <button
-            type="button"
             x-show="ex.guide"
-            class="k-icon-btn flex-shrink-0"
-            :class="isGuide(ex.id) ? 'k-on' : ''"
+            x-thumb="ex.id"
+            class="k-thumb transition active:scale-95"
+            :class="isGuide(ex.id) ? 'ring-2 ring-kinetic-neon' : ''"
             :aria-expanded="isGuide(ex.id) ? 'true' : 'false'"
             :aria-label="'Voir le geste : ' + ex.name"
             @click="toggleGuide(ex.id)"
           >
             <svg
-              class="h-[18px] w-[18px]"
+              class="hidden h-[18px] w-[18px]"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -67,6 +54,21 @@
               <circle cx="12" cy="12" r="9" />
               <path d="M12 11v5M12 8v.01" />
             </svg>
+          </button>
+          <span x-show="!ex.guide" x-thumb="ex.id" class="k-thumb" aria-hidden="true"></span>
+          <button
+            type="button"
+            class="flex min-h-[3.75rem] min-w-0 flex-1 items-center justify-between gap-3 rounded-xl px-2 py-2 text-left active:bg-kinetic-raised"
+            :data-exercise="ex.id"
+            data-k-menu
+            @k-menu="menu($event.detail, ex.id)"
+            @click="pick(ex.id)"
+          >
+            <span class="min-w-0">
+              <span class="block text-white" x-text="ex.name"></span>
+              <span class="block text-xs text-gray-500" x-text="ex.meta"></span>
+            </span>
+            <span class="text-xl leading-none text-kinetic-neon" aria-hidden="true">+</span>
           </button>
         </div>
         <template x-if="isGuide(ex.id)">

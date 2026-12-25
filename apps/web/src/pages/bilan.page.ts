@@ -37,7 +37,6 @@ import type { ScrubData } from '../lib/chart-scrub';
 import { hapticLight } from '../lib/haptics';
 import { rawOf } from '../lib/reactive-raw';
 import { showBody } from '../components/body-figure';
-import '../components/visual-views.css';
 import '../styles/recap.css';
 import { notify } from '../lib/notify';
 import { storySlice } from './bilan/story';

@@ -50,6 +50,9 @@ export interface Move {
   w: [number[], number[]];
   /** Un seul côté travaille, donc seul en couleur : 1 le gauche, 2 le droit. */
   o?: 1 | 2;
+  /** Instant le plus parlant, pour une image fixe : 0 le départ, 1 l'arrivée (l'arrivée, ou le milieu
+   *  d'une boucle, s'il est absent). */
+  i?: number;
 }
 
 export interface Track {

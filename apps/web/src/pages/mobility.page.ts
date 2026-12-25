@@ -746,6 +746,8 @@ export function mobilityPage() {
           id: r.id,
           name: r.name,
           target: r.target,
+          // Image de la routine : son dernier mouvement, le plus proche de ce qu'elle prépare.
+          drill: routineSteps(r, 'courte').at(-1)!.drillId,
           href: `/mobilite?routine=${r.id}`,
           // Une seule durée quand les deux versions se valent (pas d'étape optionnelle).
           meta: `${short === full ? short : `${short} ou ${full}`} · ${routineSteps(r, 'complete').length} mouvements`,
@@ -1572,6 +1574,7 @@ export function mobilityPage() {
           {
             key: `${i}-${d.id}`,
             n: i + 1,
+            drill: d.id,
             name: d.name,
             href: `/mobilite?exo=${d.id}&depuis=${r.id}`,
             dose: formatMobilityDose(stepDose(d, s, this.version)),

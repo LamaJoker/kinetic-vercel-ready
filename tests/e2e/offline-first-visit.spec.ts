@@ -88,7 +88,9 @@ test('une visite, puis plus de réseau : pages jamais ouvertes, aliments, exerci
   await page.goto(`${site.url}/seances`);
   await page.getByRole('button', { name: /^Séance libre Commencer/ }).click();
   await exerciseSearch(page).fill('squat barre');
-  await page.getByRole('button', { name: 'Voir le geste : Squat barre' }).click();
+  const see = page.getByRole('button', { name: 'Voir le geste : Squat barre' });
+  await expect(see.locator('canvas')).toHaveCSS('opacity', '1');
+  await see.click();
   await expectFigure(page.locator('.k-ill canvas').filter({ visible: true }));
 });
 

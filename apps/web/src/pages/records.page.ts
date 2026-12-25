@@ -252,16 +252,6 @@ export function records() {
       return Math.round(Math.max(...this.records.map((r) => r.e1rmKg)));
     },
 
-    /** Médaillon d'un record : or pour le meilleur e1RM, accent si récent. */
-    medalClass(r: DisplayRecord): string {
-      if (this.records.length > 0 && Math.round(r.e1rmKg) === this.topE1rm) {
-        return 'bg-gradient-to-br from-kinetic-gold to-kinetic-neon text-kinetic-on-accent';
-      }
-      if (r.isRecent)
-        return 'bg-gradient-to-br from-kinetic-neon to-kinetic-electric text-kinetic-on-accent';
-      return 'bg-kinetic-neon/15 text-kinetic-neon';
-    },
-
     /** Part du record dans le meilleur e1RM (0–100), pour la jauge de la carte. */
     recordBarStyle(r: DisplayRecord): string {
       const top = this.topE1rm;

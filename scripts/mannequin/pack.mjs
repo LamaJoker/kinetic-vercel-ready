@@ -24,9 +24,10 @@ function keys(list, name) {
 
 /**
  * `exercises` : ce que l'app montre (catalogue, puis bibliothèque de mobilité), avec les muscles
- * travaillés. `like` : même mouvement qu'un autre, aux champs donnés près.
+ * travaillés. `like` : même mouvement qu'un autre, aux champs donnés près. `still` : instant de
+ * l'image fixe (STILL, moves.mjs).
  */
-export function pack(moves, exercises) {
+export function pack(moves, exercises, still) {
   const pieces = [];
   const known = new Map();
   const piece = (p) => {
@@ -47,6 +48,9 @@ export function pack(moves, exercises) {
       ? { like, ...(`${w}` === `${out[like].w}` ? {} : { w }) }
       : { k: keys(k, id), w };
     out[id] = { ...own, ...(g?.length ? { g: g.map(piece) } : {}), ...rest };
+    if (id in still) out[id].i = still[id];
   }
+  for (const id of Object.keys(still))
+    if (!out[id]) throw new Error(`${id} : image sans mouvement`);
   return { pieces, moves: out };
 }

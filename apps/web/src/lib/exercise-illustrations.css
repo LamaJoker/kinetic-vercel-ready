@@ -8,13 +8,19 @@
   --k-ill-body: 154 163 189;
   --k-ill-gear: 105 114 140;
   --k-ill-plate: 78 86 112;
-  /* Mannequin 3D (lib/mannequin) : corps, métal, disques, garnitures, force de l'ombre. */
-  --k-ill-3d: 163 171 196 139 147 170 74 81 104 57 64 90 0.55;
 }
 [data-mode='light'] .k-ill {
   --k-ill-body: 128 137 166;
   --k-ill-gear: 128 136 160;
   --k-ill-plate: 92 100 128;
+}
+/* Mannequin 3D (lib/mannequin), sur les fiches et les petites images (components/thumb.ts) :
+   corps, métal, disques, garnitures, force de l'ombre. */
+.k-ill,
+.k-thumb {
+  --k-ill-3d: 163 171 196 139 147 170 74 81 104 57 64 90 0.55;
+}
+[data-mode='light'] :is(.k-ill, .k-thumb) {
   --k-ill-3d: 180 186 205 163 169 186 86 93 116 107 115 144 0.3;
 }
 .k-ill svg {

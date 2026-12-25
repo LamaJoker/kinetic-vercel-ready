@@ -15,7 +15,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { MOBILITY_DRILLS, ROM_TESTS } from '../packages/core/src/domain/mobility-library.domain.ts';
 import { buildBody } from './mannequin/body.mjs';
-import { MOBILITY, MOVES, ROM } from './mannequin/moves.mjs';
+import { MOBILITY, MOVES, ROM, STILL } from './mannequin/moves.mjs';
 import { pack } from './mannequin/pack.mjs';
 
 export { MUSCLES } from './mannequin/sculpt.mjs';
@@ -35,7 +35,7 @@ export const SHOWN = [
 
 /** Contenu de moves.json. */
 export const movesFile = () =>
-  `${JSON.stringify(pack({ ...MOVES, ...MOBILITY, ...ROM }, SHOWN))}\n`;
+  `${JSON.stringify(pack({ ...MOVES, ...MOBILITY, ...ROM }, SHOWN, STILL))}\n`;
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const moves = movesFile();

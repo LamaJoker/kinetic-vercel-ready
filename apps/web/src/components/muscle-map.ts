@@ -40,7 +40,6 @@ import type { Exercise, WorkoutSession } from '../lib/training/types';
 import { showBody, touchedZone } from './body-figure';
 import type { BodyView } from './muscle-map-svg';
 import { formatTonnage } from './visual-format';
-import './visual-views.css';
 
 export type MuscleMapDays = 7 | 30;
 

@@ -19,3 +19,18 @@ export const MOVES = {
   ...{ ...LEGS, ...HINGE, ...POWER, ...PUSH },
   ...{ ...PULL, ...ARMS, ...CORE, ...CARDIO },
 };
+
+const at = (i, ids) => Object.fromEntries(ids.split(' ').map((id) => [id, i]));
+/**
+ * Instant le plus parlant d'un mouvement, pour son image fixe : 0 le départ, 1 l'arrivée. Absent :
+ * l'arrivée, ou le milieu d'une boucle.
+ */
+export const STILL = {
+  // Charge encore au sol, bras tendus ou ouverts.
+  ...at(0, 'dl def_dl sumo rack_pull trap_dl kettle_dl db_snatch pull_through stepup wallball'),
+  ...at(0, 'pushup pushup_wide pushup_dia pushup_inc pushup_dec fly lowfly highfly pecdeck'),
+  ...at(0, 'st-figure4 ch-traction-excentrique'),
+  ...at(0.25, 'lunges sprint swim birddog deadbug act-dead-bug abwheel'),
+  ...at(0.25, 'dyn-chenille st-genoux-poitrine'),
+  ...{ box_jump: 0.33, muscleup: 0.5, tire_flip: 0.5, tgu: 0.67, snatch: 0.75, powerclean: 0.75 },
+};

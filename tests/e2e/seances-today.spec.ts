@@ -24,7 +24,7 @@ test('séance du jour en tête, puis résumé de fin de séance', async ({ page 
   const today = page.getByRole('region', { name: 'Séance du jour' });
   await expect(today.getByRole('heading', { name })).toBeVisible();
   // Même décision que l'accueil.
-  const verdict = today.locator('[data-today-coach] p').first();
+  const verdict = today.locator('[data-today-coach]');
   await expect(verdict).toHaveText(/\S/);
   expect(homeText).toContain((await verdict.innerText()).trim());
   // Le bouton principal est dans le premier écran.

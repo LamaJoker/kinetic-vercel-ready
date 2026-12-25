@@ -1020,27 +1020,12 @@
           <span class="text-xs text-gray-500 tabular-nums" x-text="records.length + ' PR'"></span>
         </div>
         <div class="k-list k-stagger">
-          <template x-for="(pr, i) in records" :key="pr.exerciseId + '-' + pr.achievedAt">
-            <a :href="prHref(pr)" class="k-row k-row-icon py-3">
-              <span class="k-glyph h-10 w-10 rounded-full" :class="prGlyphClass(i)">
-                <svg
-                  class="w-5 h-5"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4.5v1.5A3.5 3.5 0 0 0 8 11M17 6h2.5v1.5A3.5 3.5 0 0 1 16 11M12 14v4M8.5 20h7"
-                  />
-                </svg>
-              </span>
+          <template x-for="pr in records" :key="pr.exerciseId + '-' + pr.achievedAt">
+            <a :href="prHref(pr)" class="k-row py-3">
+              <span x-thumb="pr.exerciseId" class="k-thumb" aria-hidden="true"></span>
               <div class="flex-1 min-w-0">
                 <p
-                  class="text-base font-semibold text-white line-clamp-3"
+                  class="text-base font-semibold text-white"
                   x-text="exerciseName(pr.exerciseId)"
                 ></p>
                 <p

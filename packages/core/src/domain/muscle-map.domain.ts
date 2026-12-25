@@ -114,6 +114,33 @@ export function regionWeights(muscles: readonly string[]): Map<MuscleRegion, num
   return out;
 }
 
+export interface PlannedRegion {
+  key: MuscleRegion;
+  label: string;
+  /** Au cœur de la séance ; faux : travaille aussi, en second. */
+  main: boolean;
+}
+
+/**
+ * Zones qu'une séance prévue va travailler, de la plus sollicitée à la moins sollicitée.
+ * Principale : au moins les trois quarts des séries de la première ; sous un cinquième, la
+ * zone est à peine touchée et n'est pas citée.
+ */
+export function plannedRegions(
+  lines: ReadonlyArray<{ exerciseId: string; sets: number }>,
+  musclesOf: (exerciseId: string) => readonly string[],
+): PlannedRegion[] {
+  const sets = new Map<MuscleRegion, number>();
+  for (const line of lines)
+    for (const [r, w] of regionWeights(musclesOf(line.exerciseId)))
+      sets.set(r, (sets.get(r) ?? 0) + w * (line.sets || 1));
+  const of = (r: MuscleRegion) => sets.get(r) ?? 0;
+  const top = Math.max(0, ...sets.values());
+  return MUSCLE_REGIONS.filter((r) => of(r.key) > 0 && of(r.key) >= top * 0.2)
+    .sort((a, b) => of(b.key) - of(a.key))
+    .map(({ key, label }) => ({ key, label, main: of(key) >= top * 0.75 }));
+}
+
 /** Séries par semaine du muscle principal d'un exercice (0 : inconnu ou pas travaillé). */
 export function weeklySetsOf(map: MuscleMap, muscles: readonly string[]): number {
   const main = [...regionWeights(muscles.slice(0, 1)).keys()];

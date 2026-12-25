@@ -1,6 +1,6 @@
 /**
- * Corps vu de face et de dos, chaque muscle à sa couleur : accueil, Progression, bilan. Le
- * mannequin 3D (lib/mannequin/map.ts), chargé et dessiné seulement quand il approche de l'écran ;
+ * Corps vu de face et de dos, chaque muscle à sa couleur : accueil, Séances, Progression, bilan.
+ * Le mannequin 3D (lib/mannequin/map.ts), chargé et dessiné seulement quand il approche de l'écran ;
  * la silhouette à plat quand la 3D est impossible (carte 3D refusée, fichiers absents hors ligne).
  *
  *   <div x-effect="paint($el)"></div>   où paint(el) appelle showBody(el, …)
@@ -8,6 +8,7 @@
 import { STORAGE_KEYS, type MuscleRegion } from '@kinetic/core';
 import { renderSvgMarkup } from '../lib/svg-directive';
 import { muscleMapSvg, regionFromClass, type BodyView } from './muscle-map-svg';
+import './visual-views.css';
 
 const engine = () => import('../lib/mannequin/mannequin');
 const figures = new WeakMap<Element, BodyFigure>();

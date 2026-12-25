@@ -16,7 +16,7 @@ export const ZONES: readonly (MuscleRegion | null)[] = [
 ];
 
 /** Debout, bras un peu écartés : aucun muscle ne se cache derrière un autre. */
-const STANDING: Move = {
+export const STANDING: Move = {
   k: [{ p: [0, 0, 0], a: [0, 14, 4, 12, 60, 0], l: [0, 5, 0, 4, 80, 14] }],
   w: [[], []],
 };

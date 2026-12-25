@@ -159,6 +159,13 @@ describe('exerciseGuide en 3D', () => {
     expect(g).toMatchObject({ is3d: false, hasDrawing: true });
   });
 
+  it('« un côté à la fois » : le mouvement de l’exercice d’origine', async () => {
+    const g = guide();
+    await g.load('bp__uni');
+    expect(three.shown.map((f) => f.id)).toEqual(['bp']);
+    expect(g.is3d).toBe(true);
+  });
+
   it('exercice perso : pas de figure', async () => {
     const g = guide();
     await g.load('custom:x');

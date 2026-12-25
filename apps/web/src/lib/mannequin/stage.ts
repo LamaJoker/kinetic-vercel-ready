@@ -49,7 +49,7 @@ export interface Palette {
   colors: [Vec, Vec, Vec, Vec];
   /** Couleur de chaque groupe de muscles (scene), cinq au plus. */
   tones: Vec[];
-  /** Force de l'ombre au sol. */
+  /** Force de l'ombre au sol ; 0 : aucune, et rien à calculer pour elle. */
   shadow: number;
 }
 
@@ -67,8 +67,10 @@ export interface Scene {
   hot: WebGLBuffer;
   /** Côté en couleur : 1 le gauche, 2 le droit, 0 les deux (Move.o). */
   only: 0 | 1 | 2;
-  /** Points à garder dans le cadre, sur tout le mouvement. */
+  /** Points à garder dans le cadre : sur tout le mouvement, ou au seul instant d'une image fixe. */
   cloud: Vec[];
+  /** Instant le plus parlant (Move.i), en secondes : celui d'une image fixe. */
+  still: number;
   /** Vue conseillée : angle autour du corps, puis au-dessus de l'horizon. */
   yaw: number;
   pitch: number;
@@ -80,6 +82,14 @@ export interface Scene {
 const rows = (f: Frame, out: Float32Array, at: number): void => {
   for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) out[at + r * 4 + c] = f[c]![r]!;
 };
+/** Ce qui est à moins de `margin` centimètres de la boîte autour de ces points. */
+function around(points: readonly Vec[], margin: number): (v: Vec) => boolean {
+  const box = [0, 1, 2].map((k) => {
+    const all = points.map((v) => v[k]!);
+    return [Math.min(...all) - margin, Math.max(...all) + margin] as const;
+  });
+  return (v) => box.every(([a, b], k) => v[k]! > a && v[k]! < b);
+}
 /** `pose` appliqué après l'inverse de `rest`. */
 function relative(pose: Frame, rest: Frame): Frame {
   const axes = [0, 1, 2].map((i) => {
@@ -208,13 +218,17 @@ export class Stage {
   /**
    * Prépare un mouvement (moves.json). `groups` : les muscles de chaque couleur (Palette.tones),
    * peints dans l'ordre ; d'origine, tous ceux du mouvement, puis les principaux par-dessus.
+   * `alone` : une seule image, à l'instant le plus parlant, au plus près du corps.
    */
   scene(
     move: Move,
     pieces: readonly Piece[],
     groups: readonly (readonly number[])[] = [move.w.flat(), move.w[0]],
+    alone = false,
   ): Scene {
     const track = buildTrack(move);
+    const { keys, loop, speed } = track;
+    const still = (keys.length - (loop ? 0 : 1)) * (move.i ?? (loop ? 0.5 : 1));
     const gear = buildGear((move.g ?? []).map((i) => pieces[i]!));
     // Distance à la frontière du groupe coloré : positive dedans, négative dehors.
     const edge = (hot: readonly number[] = [], { a, b, gap }: Mesh['muscles'][number]) => {
@@ -230,7 +244,8 @@ export class Stage {
       buffers: gear.mesh.index.length ? this.upload(gear.mesh) : null,
       hot: this.store(this.gl.ARRAY_BUFFER, hot),
       only: move.o ?? 0,
-      cloud: this.cloud(track, gear),
+      cloud: this.cloud(track, gear, alone ? still : null),
+      still: (still * speed[0]) / 10,
       yaw: move.v ?? 50,
       pitch: move.u ?? 9,
       breath: 0,
@@ -242,10 +257,10 @@ export class Stage {
     for (const x of [s.hot, b?.shape, b?.skin, b?.index]) if (x) this.gl.deleteBuffer(x);
   }
 
-  private cloud(track: Track, gear: Gear): Vec[] {
+  private cloud(track: Track, gear: Gear, still: number | null): Vec[] {
     const out: Vec[] = [];
     const span = track.keys.length - (track.loop ? 0 : 1);
-    for (let at = 0; at <= span; at += span > 3 ? 0.5 : 0.25) {
+    for (let at = still ?? 0; at <= (still ?? span); at += span > 3 ? 0.5 : 0.25) {
       const pose = toPose(keyAt(track, at), track);
       const sides = solve(pose, this.body.skeleton);
       const frames = anchorFrames(sides, gear.rods, pose.turn);
@@ -264,10 +279,13 @@ export class Stage {
         out.push(place(hand, [0, track.open ? -18 : -12, 0]));
         out.push(place(bones[14]!, [0, -8, 19]), place(bones[14]!, [0, -8, -6]));
       }
+      // Image fixe : le grand matériel (cage, poulie, banc) est coupé un peu plus loin que le corps.
+      const near = still === null ? () => true : around(out, 25);
       const { shape, skin } = gear.mesh;
       for (let v = 0; v < shape.length / 6; v += 7) {
         const f = frames[skin[v * 8]!]!;
-        out.push(place(f, [shape[v * 6]!, shape[v * 6 + 1]!, shape[v * 6 + 2]!]));
+        const point = place(f, [shape[v * 6]!, shape[v * 6 + 1]!, shape[v * 6 + 2]!]);
+        if (near(point)) out.push(point);
       }
     }
     return out;
@@ -420,19 +438,21 @@ export class Stage {
       25;
     const [ox, oz] = [s.cloud[0]![0], s.cloud[0]![2]];
     gl.disable(gl.BLEND);
-    gl.uniform1i(this.at.uT!, 0);
-    gl.bindTexture(gl.TEXTURE_2D, this.blank);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadow.frame);
-    gl.viewport(0, 0, 256, 256);
     gl.clearColor(0, 0, 0, 0);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.uniform1f(this.at.uS!, 1);
-    const k = 1 / wide;
-    const below = [k, 0, 0, 0, 0, 0, 1 / 150, 0, 0, k, 0, 0, -ox * k, -oz * k, -0.9, 1];
-    gl.uniformMatrix4fv(this.at.uV!, false, below);
-    all();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.bindTexture(gl.TEXTURE_2D, this.shadow.map);
+    if (p.shadow) {
+      gl.uniform1i(this.at.uT!, 0);
+      gl.bindTexture(gl.TEXTURE_2D, this.blank);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadow.frame);
+      gl.viewport(0, 0, 256, 256);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.uniform1f(this.at.uS!, 1);
+      const k = 1 / wide;
+      const below = [k, 0, 0, 0, 0, 0, 1 / 150, 0, 0, k, 0, 0, -ox * k, -oz * k, -0.9, 1];
+      gl.uniformMatrix4fv(this.at.uV!, false, below);
+      all();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.bindTexture(gl.TEXTURE_2D, this.shadow.map);
+    }
 
     gl.viewport(0, this.canvas.height - px, px, px);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -445,6 +465,7 @@ export class Stage {
     const l = Math.hypot(...key);
     gl.uniform3f(this.at.uK!, key[0] / l, key[1] / l, key[2] / l);
     all();
+    if (!p.shadow) return;
     gl.enable(gl.BLEND);
     gl.uniform1f(this.at.uS!, 2);
     gl.uniform4f(this.at.uQ!, ox, oz, wide, p.shadow);

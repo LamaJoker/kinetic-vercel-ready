@@ -59,6 +59,7 @@
                 class="flex-shrink-0 rounded-md bg-kinetic-purple/15 px-1.5 py-0.5 text-xs font-bold tabular-nums text-kinetic-purple"
                 x-text="lineTag(i)"
               ></span>
+              <span x-thumb="line.exerciseId" class="k-thumb" aria-hidden="true"></span>
               <p
                 class="flex-1 min-w-0 font-medium text-white"
                 x-text="exerciseName(line.exerciseId)"
@@ -280,8 +281,13 @@
     <div class="space-y-2">
       <template x-for="ex in customs" :key="ex.id">
         <div class="k-card">
-          <p class="font-medium text-white" x-text="ex.name"></p>
-          <p class="text-xs text-gray-500 mb-2" x-text="customMeta(ex)"></p>
+          <div class="mb-2 flex items-center gap-3">
+            <span x-thumb="ex.id" class="k-thumb" aria-hidden="true"></span>
+            <div class="min-w-0 flex-1">
+              <p class="font-medium text-white" x-text="ex.name"></p>
+              <p class="text-xs text-gray-500" x-text="customMeta(ex)"></p>
+            </div>
+          </div>
           <div class="flex flex-wrap gap-4">
             <button type="button" class="k-link" @click="editExercise(ex.id)">Modifier</button>
             <button

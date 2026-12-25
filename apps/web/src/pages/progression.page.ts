@@ -1007,13 +1007,6 @@ export function progression() {
         : 'bg-kinetic-neon/30';
     },
 
-    /** Médaillon de record : or pour le premier, accent atténué ensuite. */
-    prGlyphClass(i: number): string {
-      return i === 0
-        ? 'bg-gradient-to-br from-kinetic-gold to-kinetic-neon text-kinetic-on-accent'
-        : 'bg-kinetic-neon/15 text-kinetic-neon';
-    },
-
     // ─── Onglet VOLUME : tonnage hebdo ───────────────────────
 
     get weeklyBuckets(): VolumeBucket[] {

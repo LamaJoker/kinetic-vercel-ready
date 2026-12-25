@@ -1,11 +1,11 @@
 /**
- * Directives chargées à la demande (x-scrub, x-swipe, x-hold) : le stub importe
+ * Directives chargées à la demande (x-scrub, x-swipe, x-hold, x-thumb) : le stub importe
  * le module puis branche l'élément ; un élément retiré avant la fin du chargement
  * n'est jamais branché ; le nettoyage de l'élément débranche le geste.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const { scrubDispose, bindChartScrub, bindSwipe, bindHoldRepeat } = vi.hoisted(() => {
+const { scrubDispose, bindChartScrub, bindSwipe, bindHoldRepeat, thumb } = vi.hoisted(() => {
   const scrubDispose = vi.fn();
   const swipeDispose = vi.fn();
   const holdDispose = vi.fn();
@@ -16,12 +16,14 @@ const { scrubDispose, bindChartScrub, bindSwipe, bindHoldRepeat } = vi.hoisted((
     bindChartScrub: vi.fn((_el: unknown, _read: () => unknown) => scrubDispose),
     bindSwipe: vi.fn((_el: unknown, _dir: string, _run: () => Promise<unknown>) => swipeDispose),
     bindHoldRepeat: vi.fn((_el: unknown, _step: () => void) => holdDispose),
+    thumb: { showThumb: vi.fn(), dropThumb: vi.fn() },
   };
 });
 
 vi.mock('../../apps/web/src/lib/chart-scrub.js', () => ({ bindChartScrub }));
 vi.mock('../../apps/web/src/lib/swipe-row.js', () => ({ bindSwipe }));
 vi.mock('../../apps/web/src/lib/hold-repeat.js', () => ({ bindHoldRepeat }));
+vi.mock('../../apps/web/src/components/thumb.js', () => thumb);
 
 import { registerLazyDirectives } from '../../apps/web/src/lib/lazy-directives.js';
 
@@ -30,6 +32,7 @@ type Handler = (
   binding: { expression: string; value: string },
   utils: {
     evaluateLater: (expr: string) => (cb?: (value: unknown) => void) => void;
+    effect: (run: () => void) => void;
     cleanup: (fn: () => void) => void;
   },
 ) => void;
@@ -55,6 +58,7 @@ function utils(result: unknown = 'ok') {
         evaluated.push(expr);
         cb?.(result);
       },
+      effect: (run: () => void) => run(),
       cleanup: (fn: () => void) => cleanups.push(fn),
     },
   };
@@ -68,8 +72,27 @@ describe('directives à la demande', () => {
     vi.clearAllMocks();
   });
 
-  it('enregistre scrub, swipe et hold', () => {
-    expect(Object.keys(setup()).sort()).toEqual(['hold', 'scrub', 'swipe']);
+  it('enregistre scrub, swipe, hold et thumb', () => {
+    expect(Object.keys(setup()).sort()).toEqual(['hold', 'scrub', 'swipe', 'thumb']);
+  });
+
+  it('x-thumb : montre l’exercice, suit ses changements, puis libère la case', async () => {
+    const h = setup();
+    const { u, cleanups, evaluated } = utils('sq');
+    const reruns: Array<() => void> = [];
+    const effect = (run: () => void) => {
+      reruns.push(run);
+      run();
+    };
+    h.thumb!(el, { expression: 'ex.id', value: '' }, { ...u, effect });
+    expect(thumb.showThumb).not.toHaveBeenCalled();
+    await flush();
+    expect(thumb.showThumb.mock.calls).toEqual([[el, 'sq']]);
+    expect(evaluated).toEqual(['ex.id']);
+    reruns[0]!();
+    expect(thumb.showThumb).toHaveBeenCalledTimes(2);
+    cleanups.forEach((f) => f());
+    expect(thumb.dropThumb).toHaveBeenCalledWith(el);
   });
 
   it('x-scrub : branche la courbe et lit la géométrie à la demande', async () => {

@@ -71,7 +71,7 @@ export const mix = (a: Vec, b: Vec, part: number): Vec =>
   a.map((v, i) => v + (b[i]! - v) * part) as unknown as Vec;
 
 /** Couleurs du thème (exercise-illustrations.css) : muscles secondaires, puis principaux. */
-function readPalette(el: Element): Palette {
+export function readPalette(el: Element): Palette {
   const c = readColor(el, '--k-ill-3d');
   const colors = [0, 3, 6, 9].map((i) => linear(c.slice(i, i + 3))) as Palette['colors'];
   const accent = linear(readColor(el, '--kinetic-neon'));

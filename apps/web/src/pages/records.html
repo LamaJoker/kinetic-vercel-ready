@@ -116,7 +116,7 @@
     </svg>
   </a>
 
-  <!-- Liste des records : cartes trophées -->
+  <!-- Liste des records -->
   <section class="mb-8" x-show="!loading && records.length > 0">
     <h2 class="k-section mb-2.5" x-text="recordsTitle">Tous les records · e1RM</h2>
     <!-- Exercices de mes modèles de séance, ou tous (choix mémorisé sur l'appareil) -->
@@ -176,25 +176,7 @@
           <template x-for="r in sec.items" :key="r.exerciseId">
             <a :href="r.href" class="k-card block py-3.5">
               <div class="flex items-center gap-3.5">
-                <span
-                  class="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full"
-                  :class="medalClass(r)"
-                  aria-hidden="true"
-                >
-                  <svg
-                    class="h-5 w-5"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <path
-                      d="M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4.5v1.5A3.5 3.5 0 0 0 8 11M17 6h2.5v1.5A3.5 3.5 0 0 1 16 11M12 14v4M8.5 20h7"
-                    />
-                  </svg>
-                </span>
+                <span x-thumb="r.exerciseId" class="k-thumb" aria-hidden="true"></span>
                 <div class="flex-1 min-w-0">
                   <p
                     class="text-base font-semibold text-white line-clamp-3"
@@ -268,6 +250,7 @@
         <div class="k-list">
           <template x-for="t in sec.items" :key="t.exerciseId">
             <a :href="t.href" class="k-row">
+              <span x-thumb="t.exerciseId" class="k-thumb" aria-hidden="true"></span>
               <div class="flex-1 min-w-0">
                 <p
                   class="line-clamp-2 text-base font-semibold text-white"
