@@ -17,13 +17,14 @@
         class="transition-shadow duration-300"
         :class="isActiveEntry(entry.exerciseId) ? 'k-hero' : 'k-card'"
       >
-        <!-- En-tête : image (ouvre la fiche), nom (touche pour saisir) + actions -->
-        <div class="flex flex-wrap items-center justify-end gap-2">
+        <!-- En-tête : image (ouvre la fiche), nom (touche pour saisir) + actions. Serré : le nom
+             garde la place qu'il avait sans l'image -->
+        <div class="flex flex-wrap items-center justify-end gap-1">
           <button
             type="button"
             x-show="hasGuide(entry.exerciseId)"
             x-thumb="entry.exerciseId"
-            class="k-thumb transition active:scale-95"
+            class="k-thumb h-[44px] w-[44px] transition active:scale-95"
             :class="cuesFor === entry.exerciseId ? 'ring-2 ring-kinetic-neon' : ''"
             :aria-expanded="cuesFor === entry.exerciseId ? 'true' : 'false'"
             @click="toggleCues(entry.exerciseId)"
@@ -47,10 +48,10 @@
           <span
             x-show="!hasGuide(entry.exerciseId)"
             x-thumb="entry.exerciseId"
-            class="k-thumb"
+            class="k-thumb h-[44px] w-[44px]"
             aria-hidden="true"
           ></span>
-          <h3 class="w-24 min-w-0 flex-auto">
+          <h3 class="w-24 min-w-0 flex-auto pl-0.5">
             <button
               type="button"
               @click="openEntry(entry.exerciseId)"
@@ -75,8 +76,8 @@
                 <span
                   class="mt-0.5 block overflow-hidden text-xs font-normal text-gray-500 tabular-nums"
                 >
-                  <span class="-ml-3 flex flex-wrap">
-                    <span class="pl-3">
+                  <span class="-ml-2.5 flex flex-wrap">
+                    <span class="pl-2.5">
                       <span
                         x-show="!adaptedSetsLabel(entry)"
                         x-text="$plural(workSetCount(entry), 'série')"
@@ -88,8 +89,8 @@
                       ></span>
                     </span>
                     <template x-if="prLabel(entry.exerciseId)">
-                      <span class="relative pl-3">
-                        <span class="absolute left-1">·</span>
+                      <span class="relative pl-2.5">
+                        <span class="absolute left-[3px]">·</span>
                         Record
                         <span
                           class="text-gray-400"
@@ -119,11 +120,11 @@
           </h3>
           <div
             x-show="isActiveEntry(entry.exerciseId)"
-            class="flex flex-shrink-0 items-center gap-1.5"
+            class="flex flex-shrink-0 items-center gap-1"
           >
             <button
               type="button"
-              class="k-icon-btn"
+              class="k-icon-btn h-[36px] w-[36px]"
               :class="substitutionFor === entry.exerciseId ? 'k-on' : ''"
               @click="openSubstitution(entry.exerciseId)"
               aria-label="Remplacer cet exercice"
@@ -144,7 +145,7 @@
             </button>
             <button
               type="button"
-              class="k-icon-btn"
+              class="k-icon-btn h-[36px] w-[36px]"
               :class="menuFor === entry.exerciseId ? 'k-on' : ''"
               @click="toggleMenu(entry.exerciseId)"
               :aria-expanded="menuFor === entry.exerciseId ? 'true' : 'false'"
@@ -164,7 +165,7 @@
             </button>
             <button
               type="button"
-              class="k-icon-btn"
+              class="k-icon-btn h-[36px] w-[36px]"
               @click="removeExercise(entry.exerciseId)"
               aria-label="Retirer cet exercice"
               title="Retirer"

@@ -369,5 +369,12 @@ for (const [width, size] of [
     });
     expect(below, 'record sous le nombre de séries').toBeGreaterThan(-1);
     expect(dot, '« · » hors du cadre').toBeLessThanOrEqual(0.5);
+
+    // iPhone 12 à 14 : l'image ne prend rien au nom ni au record, une ligne chacun.
+    if (size !== 'normal') return;
+    await page.setViewportSize({ width: 390, height: 844 });
+    const header = page.locator('.k-hero h3').filter({ hasText: 'Développé couché' }).locator('..');
+    await expect(header.getByText(/^0 série/)).toBeVisible();
+    expect(await header.evaluate((el) => el.clientHeight), 'en-tête').toBeLessThan(50);
   });
 }
