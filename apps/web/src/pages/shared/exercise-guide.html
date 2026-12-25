@@ -1,60 +1,6 @@
 <!-- Fiche d'un exercice (components/exercise-guide.ts), incluse dans un x-data="exerciseGuide" -->
 <div class="space-y-4">
-  <figure x-show="hasDrawing" x-cloak class="k-ill-frame">
-    <div class="k-ill k-ill-anim relative">
-      <canvas
-        x-ref="figure"
-        x-show="!svg"
-        class="h-full w-full touch-pan-y transition-opacity duration-300"
-        :class="is3d ? '' : 'opacity-0'"
-        role="img"
-        :aria-label="drawingLabel"
-      ></canvas>
-      <div x-show="svg" role="img" :aria-label="drawingLabel" x-svg="svg"></div>
-      <button
-        type="button"
-        x-show="is3d"
-        @click="togglePlay()"
-        class="k-icon-btn absolute bottom-2 left-2 p-2.5"
-        :aria-label="playing ? 'Mettre en pause' : 'Lancer le mouvement'"
-      >
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.4"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path :d="playing ? 'M8 5v14M16 5v14' : 'M8 5v14l11-7z'" />
-        </svg>
-      </button>
-      <button
-        type="button"
-        x-show="is3d"
-        @click="turn()"
-        class="k-icon-btn absolute bottom-2 right-2 p-2.5"
-        aria-label="Tourner la vue"
-      >
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.4"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M20 12a8 8 0 1 1-2.5-5.8M20 3v4h-4" />
-        </svg>
-      </button>
-    </div>
-    <figcaption
-      class="mt-1 text-center text-[11px] text-gray-500"
-      x-text="is3d ? 'Muscles en couleur · glisse pour tourner' : 'Muscle principal en couleur'"
-    ></figcaption>
-  </figure>
+  <!-- @include figure-box.html -->
   <template x-if="cues">
     <div class="space-y-4">
       <div>

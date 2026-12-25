@@ -62,9 +62,8 @@ describe('exerciseGuide', () => {
     a.show('bp', 'Développé couché');
     expect(a.hasDrawing).toBe(true);
     expect(a.drawingLabel).toBe('Mouvement : Développé couché');
-    await a.load('bp');
+    await vi.waitFor(() => expect(a.svg).toMatch(/^<svg/));
     expect(a.cues?.execution).toEqual(['Allonge-toi']);
-    expect(a.svg).toMatch(/^<svg/);
     expect(a.drawingLabel).toBe('Schéma : Développé couché');
     await exerciseGuide().load('sq');
     expect(fetcher.mock.calls.filter(([u]) => u === '/exercise-cues.fr.json')).toHaveLength(1);
@@ -83,10 +82,11 @@ describe('exerciseGuide', () => {
       'fetch',
       vi.fn(() => Promise.reject(new Error('offline'))),
     );
-    const g = exerciseGuide();
-    await g.load('bp');
-    expect(g).toMatchObject({ failed: true, cues: null, hasDrawing: false });
+    const missed = exerciseGuide();
+    await missed.load('bp');
+    expect(missed).toMatchObject({ failed: true, cues: null, hasDrawing: false });
     vi.stubGlobal('fetch', vi.fn(respond));
+    const g = exerciseGuide(); // fiche refermée puis rouverte : refaite par la page (x-if)
     await g.load('bp');
     expect(g).toMatchObject({ failed: false, hasDrawing: true });
     expect(g.cues).not.toBeNull();

@@ -1,13 +1,13 @@
 /**
- * Exercice animé en 3D : le mannequin fait le mouvement en boucle, on le tourne du doigt. Chargé à
- * la demande par la fiche d'un exercice (components/exercise-guide.ts), qui garde le schéma quand la
- * 3D est impossible : carte 3D refusée, fichiers absents hors ligne.
+ * Mouvement animé en 3D : le mannequin le fait en boucle, on le tourne du doigt. Chargé à la demande
+ * (components/figure-box.ts), qui garde le schéma quand la 3D est impossible : carte 3D refusée,
+ * fichiers absents hors ligne.
  */
 import { prefersReducedMotion } from '../nav-motion';
 import { readBody, type Body } from './body';
 import bodyUrl from './body.bin?url';
 import type { Piece } from './gear';
-import { unfold, type Entry, type Move } from './move';
+import { progress, unfold, type Entry, type Move } from './move';
 import movesUrl from './moves.json?url';
 import type { Vec } from './pose';
 import { Stage, type Palette, type Scene } from './stage';
@@ -74,12 +74,13 @@ export class Figure {
   private gone = new AbortController();
   private watcher: IntersectionObserver;
 
-  /** `fail` : la carte 3D a disparu et ne revient pas. */
+  /** `fail` : la carte 3D a disparu et ne revient pas ; `mirror` : l'autre côté du corps. */
   constructor(
     private canvas: HTMLCanvasElement,
     private library: Library,
     id: string,
     private fail: () => void,
+    private mirror = false,
   ) {
     this.move = library.moves[id]!;
     this.prepare();
@@ -104,7 +105,7 @@ export class Figure {
       'pointermove',
       (e) => {
         if (!canvas.hasPointerCapture(e.pointerId)) return;
-        this.yaw = this.aim = this.yaw - (e.clientX - x) * 0.6;
+        this.yaw = this.aim = this.yaw - (e.clientX - x) * (mirror ? -0.6 : 0.6);
         x = e.clientX;
         this.wake();
       },
@@ -126,6 +127,27 @@ export class Figure {
     this.playing = !this.playing;
     this.wake();
     return this.playing;
+  }
+
+  /**
+   * Routine guidée : en pause avec elle. `held` : une position tenue est prise puis gardée, comme
+   * on doit le faire, au lieu d'y revenir en boucle.
+   */
+  follow(paused: boolean, held: boolean): void {
+    const { track } = this.scene;
+    const [go, back] = track.speed;
+    const stay = this.move.s?.[2];
+    if (stay && held !== (track.speed[2] === Infinity)) {
+      // Depuis la pose et le souffle où il en est : aucun saut.
+      const time = (progress(track, this.time) * go) / 10;
+      this.scene.breath += this.time - time;
+      this.time = time;
+      track.speed = [go, back, held ? Infinity : stay];
+    }
+    const playing = !paused && !prefersReducedMotion();
+    if (playing === this.playing) return;
+    this.playing = playing;
+    this.wake();
   }
 
   /** Quart de tour : même chose que le doigt, au clavier ou d'un appui. */
@@ -191,6 +213,7 @@ export class Figure {
     const { scene } = this;
     this.stage!.draw(scene, this.time, this.yaw, scene.pitch, px, this.palette);
     const pen = canvas.getContext('2d')!;
+    pen.setTransform(this.mirror ? -1 : 1, 0, 0, 1, this.mirror ? px : 0, 0);
     pen.clearRect(0, 0, px, px);
     pen.drawImage(this.stage!.canvas, 0, 0, px, px, 0, 0, px, px);
   }

@@ -2,6 +2,8 @@
  * Page Récup › Mobilité : écrans portés par la requête, liste filtrée, fiches, lecteur
  * guidé (transitions, côtés, répétitions, pause), journal et suppression avec tombstone.
  */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   STORAGE_KEYS,
@@ -1177,67 +1179,32 @@ describe('page Mobilité : gabarit', () => {
   });
 });
 
-describe('page Mobilité : noms usuels et schémas', () => {
-  const svg = '<svg viewBox="0 0 160 160"><g class="k-fa"></g><g class="k-fb"></g></svg>';
-  const flush = async () => {
-    for (let i = 0; i < 5; i++) await Promise.resolve();
-  };
-  let fetcher: ReturnType<typeof vi.fn>;
-  beforeEach(async () => {
-    const { clearIllustrationCache } =
-      await import('../../apps/web/src/lib/exercise-illustrations.js');
-    clearIllustrationCache();
-    fetcher = vi.fn(async () => ({
-      ok: true,
-      headers: { get: () => 'image/svg+xml' },
-      text: async () => svg,
-    }));
-  });
+describe('page Mobilité : noms usuels et mouvement montré', () => {
+  const read = (file: string) =>
+    readFileSync(resolve(__dirname, '../../apps/web/src', file), 'utf8');
 
-  it('fiche : nom usuel, schéma vide puis arrivé, un seul téléchargement', async () => {
+  it('fiche : nom usuel, mannequin du geste, schéma de secours', async () => {
     const p = await page('?exo=st-couch');
-    vi.stubGlobal('fetch', fetcher);
     expect(p.drillAlias()).toBe('aussi appelé : Couch stretch');
-    expect(p.drillSvg()).toBe('');
-    expect(p.drillSvg()).toBe('');
-    await flush();
-    expect(p.drillSvg()).toBe(svg);
-    expect(p.drillSvg()).toBe(svg);
-    expect(fetcher).toHaveBeenCalledTimes(1);
-    expect(fetcher).toHaveBeenCalledWith('/exercises/mob-st-couch.svg');
-  });
-
-  it('fiche sans nom usuel ni schéma : rien à afficher, aucun téléchargement', async () => {
-    const p = await page('?exo=calme-marche-respiration');
-    vi.stubGlobal('fetch', fetcher);
-    expect(p.drillAlias()).toBe('');
-    expect(p.drillSvg()).toBe('');
-    await flush();
-    expect(fetcher).not.toHaveBeenCalled();
-  });
-
-  it('schéma d’exercice réutilisé (squat gobelet tenu)', async () => {
-    const p = await page('?exo=ch-gobelet-tenu');
-    vi.stubGlobal('fetch', fetcher);
-    p.drillSvg();
-    await flush();
-    expect(fetcher).toHaveBeenCalledWith('/exercises/goblet-squat.svg');
-  });
-
-  it('hors ligne : rien, puis nouvel essai au prochain affichage', async () => {
-    const p = await page('?exo=dyn-chat-vache');
-    const failing = vi.fn(async () => {
-      throw new Error('hors ligne');
+    expect(p.drillFigure()).toEqual({
+      id: 'st-couch',
+      name: 'Avant de cuisse, genou au mur',
+      drawing: 'mob-st-couch',
     });
-    vi.stubGlobal('fetch', failing);
-    expect(p.drillSvg()).toBe('');
-    await flush();
-    expect(p.drillSvg()).toBe('');
-    vi.stubGlobal('fetch', fetcher);
-    await flush();
-    expect(p.drillSvg()).toBe('');
-    await flush();
-    expect(p.drillSvg()).toBe(svg);
+    // Schéma d'exercice réutilisé, ou aucun schéma.
+    expect((await page('?exo=ch-gobelet-tenu')).drillFigure()?.drawing).toBe('goblet-squat');
+    const calm = await page('?exo=calme-marche-respiration');
+    expect(calm.drillAlias()).toBe('');
+    expect(calm.drillFigure()).toMatchObject({ id: 'calme-marche-respiration' });
+    expect(calm.drillFigure()?.drawing).toBeUndefined();
+    // Rien hors d'une fiche.
+    expect((await page('?tous=1')).drillFigure()).toBeNull();
+  });
+
+  it('fiche : la ligne « Prépare » disparaît quand le geste ne prépare rien', async () => {
+    expect((await page('?exo=calme-respiration-sol')).drillPrepares()).toBe('');
+    expect((await page('?exo=st-couch')).drillPrepares()).not.toBe('');
+    expect(read('pages/mobility.html')).toMatch(/<p x-show="drillPrepares\(\)">\s*Prépare :/);
   });
 
   it('tous les mouvements : le nom usuel accompagne le nom', async () => {
@@ -1247,60 +1214,61 @@ describe('page Mobilité : noms usuels et schémas', () => {
     expect(rows.find((d) => d.id === 'calme-marche-respiration')?.alias).toBe('');
   });
 
-  it('lecteur : schéma de l’étape, figé en pause, retourné côté droit', async () => {
+  it('lecteur : le mannequin fait l’étape avec toi', async () => {
     const p = await page('?routine=echauffer-squat&lecture=1&version=courte');
-    vi.stubGlobal('fetch', fetcher);
+    // Prêt derrière « Commencer », sans bouger.
+    expect(p.stepFigure()).toMatchObject({ id: 'gen-cardio', paused: true, held: false });
     p.startPlayer();
-    // Première étape : vélo ou rameur, sans schéma.
-    expect(p.stepSvg()).toBe('');
-    expect(p.stepSvgClass()).toBe('');
-    const i = p.steps.findIndex((s) => s.drillId === 'dyn-squat-lent');
-    expect(i).toBeGreaterThan(0);
-    p.pi = i;
-    expect(p.stepSvg()).toBe('');
-    await flush();
-    expect(p.stepSvg()).toBe(svg);
-    expect(fetcher).toHaveBeenCalledWith('/exercises/mob-dyn-squat-lent.svg');
+    expect(p.stepFigure()).toMatchObject({ mirror: false, paused: false });
+    p.pi = p.steps.findIndex((s) => s.side === 'D');
+    expect(p.stepFigure()).toMatchObject({ id: p.step()!.drillId, mirror: true });
+    expect(p.stepSvgClass()).toBe('k-mirror');
     p.togglePause();
-    expect(p.stepSvgClass()).toBe('k-ill-paused');
-    const right = p.steps.findIndex((s) => s.side === 'D');
-    p.pi = right;
+    expect(p.stepFigure()).toMatchObject({ paused: true });
     expect(p.stepSvgClass()).toBe('k-ill-paused k-mirror');
     p.togglePause();
-    expect(p.stepSvgClass()).toBe('k-mirror');
+    p.pi = 0;
+    expect(p.stepSvgClass()).toBe('');
+    // Fin de la routine : la figure s'arrête.
+    await p.finish();
+    expect(p.stepFigure()).toBeNull();
   });
 
-  it('gabarit : schéma en tête de fiche et dans le lecteur, nom usuel', async () => {
-    const { readFileSync } = await import('node:fs');
-    const { resolve } = await import('node:path');
-    const html = readFileSync(resolve(__dirname, '../../apps/web/src/pages/mobility.html'), 'utf8');
-    expect(html).toContain('x-svg="drillSvg()"');
-    expect(html).toContain('x-svg="stepSvg()"');
-    expect(html).toContain(':class="stepSvgClass()"');
+  it('lecteur : un étirement chronométré se garde, une fois « Prépare-toi » passé', async () => {
+    const held = async (query: string, drill: string) => {
+      const p = await page(query);
+      p.startPlayer();
+      p._goTo(p.steps.findIndex((s) => s.drillId === drill));
+      const before = p.stepFigure()!.held;
+      p.next(); // « Démarrer »
+      return [before, p.stepFigure()!.held];
+    };
+    const routine = '?routine=amplitude-fente&lecture=1&version=courte';
+    expect(await held(routine, 'st-couch')).toEqual([false, true]);
+    // Répétitions : il refait le mouvement.
+    expect(await held(routine, 'mob-genou-mur')).toEqual([false, false]);
+    // Contracté-relâché : un cycle, à refaire.
+    const pnf = '?routine=souplesse-pnf&lecture=1&version=complete';
+    expect(await held(pnf, 'pnf-ischios')).toEqual([false, false]);
+  });
+
+  it('gabarit : même figure que la fiche d’un exercice, et dans l’anneau du lecteur', () => {
+    const html = read('pages/mobility.html');
+    expect(html).toMatch(
+      /x-data="figureBox" x-effect="present\(drillFigure\(\)\)">\s*<!-- @include shared\/figure-box\.html -->/,
+    );
+    expect(read('pages/shared/exercise-guide.html')).toContain('<!-- @include figure-box.html -->');
+    const ring = html.slice(html.indexOf('present(stepFigure())'));
+    const box = /<div[^>]*:class="stepSvgClass\(\)"[^>]*>/.exec(ring)![0];
+    // Décorative pour un lecteur d'écran : le nom est déjà écrit juste au-dessus.
+    expect(box).toContain('aria-hidden="true"');
+    expect(ring).toContain('x-ref="figure"');
     expect(html).toContain('x-text="drillAlias()"');
     expect(html).toContain('x-text="d.alias"');
   });
 
-  it('schémas décoratifs pour les lecteurs d’écran : le nom est déjà écrit juste au-dessus', async () => {
-    const { readFileSync } = await import('node:fs');
-    const { resolve } = await import('node:path');
-    const html = readFileSync(resolve(__dirname, '../../apps/web/src/pages/mobility.html'), 'utf8');
-    const boxes = [...html.matchAll(/<div[^>]*x-svg="(?:drill|step)Svg\(\)"[^>]*>/g)].map(
-      (m) => m[0],
-    );
-    expect(boxes).toHaveLength(2);
-    for (const b of boxes) expect(b).toContain('aria-hidden="true"');
-    // Fiche : même cadre que « Comment exécuter » dans Séances.
-    expect(html).toMatch(/<div class="k-ill-frame">\s*<div[^>]*x-svg="drillSvg\(\)"/);
-  });
-
-  it('CSS : la pause fige vraiment les poses, l’anneau rétrécit sous le schéma', async () => {
-    const { readFileSync } = await import('node:fs');
-    const { resolve } = await import('node:path');
-    const css = readFileSync(
-      resolve(__dirname, '../../apps/web/src/lib/exercise-illustrations.css'),
-      'utf8',
-    );
+  it('CSS : la pause fige vraiment les deux poses du schéma', () => {
+    const css = read('lib/exercise-illustrations.css');
     // Le raccourci « animation » remet play-state à running : la règle de pause doit
     // être au moins aussi spécifique et placée après.
     const anim = css.indexOf('.k-ill-anim .k-fa ~ .k-fb {\n  animation: k-pose');
@@ -1311,14 +1279,6 @@ describe('page Mobilité : noms usuels et schémas', () => {
     expect(pause).toBeGreaterThan(anim);
     expect(css).toContain('.k-ill-anim.k-ill-paused .k-fa,');
     expect(css).not.toContain('.k-ill-paused * {');
-    // Schéma w-24 + mt-2 = 6.5rem retirés à l'anneau : la scène garde sa hauteur.
-    const html = readFileSync(resolve(__dirname, '../../apps/web/src/pages/mobility.html'), 'utf8');
-    expect(html).toMatch(/class="k-ill k-ill-anim mt-2 aspect-square w-24"/);
-    expect(html).toContain('w-[min(82vw,22rem)]');
-    expect(css).toContain(
-      '.k-ill:has(> svg) ~ .k-ring-box {\n  width: calc(min(82vw, 22rem) - 6.5rem);',
-    );
-    expect(css).toContain('.k-ill:has(> svg) ~ .k-stage-digits {');
   });
 });
 

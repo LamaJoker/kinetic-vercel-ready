@@ -36,9 +36,15 @@ class FakeCanvas extends EventTarget {
   clientWidth = 100;
   held = false;
   copies = 0;
+  /** Dernière image retournée (l'autre côté du corps). */
+  flip = false;
   getContext(kind: string) {
     if (kind === 'webgl') return refused ? null : fakeCard();
-    return { clearRect: () => undefined, drawImage: () => void this.copies++ };
+    return {
+      setTransform: (...m: number[]) => void (this.flip = m[0]! < 0),
+      clearRect: () => undefined,
+      drawImage: () => void this.copies++,
+    };
   }
   setPointerCapture = () => void (this.held = true);
   hasPointerCapture = () => this.held;
@@ -221,6 +227,68 @@ describe('lecteur 3D', () => {
     expect(last().yaw).toBe(last().scene.yaw + 90); // sans glissement
     expect(figure.toggle()).toBe(true);
     expect(frames(5)).toBe(5);
+  });
+
+  it('routine guidée : une position tenue est prise depuis la pose en cours, puis gardée', async () => {
+    const { progress } = await import('../../apps/web/src/lib/mannequin/move');
+    const { figure, last, draw } = await open('st-couch');
+    const at = () => progress(last().scene.track, last().time);
+    const breath = () => last().time + last().scene.breath;
+    figure.follow(false, false); // « Prépare-toi » : il montre comment y entrer
+    frames(300); // en plein retour
+    const before = at();
+    const breathed = breath();
+    expect(before).toBeGreaterThan(0);
+    expect(before).toBeLessThan(1);
+    figure.follow(false, true);
+    frames(2);
+    expect(at() - before).toBeGreaterThanOrEqual(0); // aucun saut, il y retourne
+    expect(at() - before).toBeLessThan(0.05);
+    expect(breath() - breathed).toBeCloseTo(0.032);
+    frames(150);
+    expect(at()).toBe(1);
+    const images = draw.mock.calls.length;
+    frames(1500);
+    expect(at()).toBe(1); // 24 secondes plus tard, il tient, et respire
+    expect(draw.mock.calls.length - images).toBe(1500);
+    figure.follow(false, false); // étape suivante, même geste
+    frames(200);
+    expect(at()).toBeLessThan(1);
+  });
+
+  it('routine en pause : rien ne tourne ; mouvement réduit : la reprise ne lance rien', async () => {
+    const { figure, last } = await open('dyn-cossack');
+    figure.follow(true, false);
+    frames(120);
+    expect(frames(5)).toBe(0);
+    const { time } = last();
+    figure.follow(false, true); // boucle : rien à tenir, elle reprend
+    frames(3);
+    expect(last().time).toBeGreaterThan(time);
+    reduced = true;
+    figure.follow(true, false);
+    figure.follow(false, false);
+    expect(figure.playing).toBe(false);
+  });
+
+  it('autre côté du corps : image retournée, et le doigt tourne dans le bon sens', async () => {
+    const { player, canvas, figure, last } = await open('st-couch');
+    expect(canvas.flip).toBe(false);
+    figure.stop();
+    const other = new FakeCanvas();
+    new player.Figure(
+      other as unknown as HTMLCanvasElement,
+      await player.loadFigures(),
+      'st-couch',
+      () => undefined,
+      true,
+    );
+    frames(120);
+    expect(other.flip).toBe(true);
+    const { yaw } = last();
+    other.drag(50, 80);
+    frames(1);
+    expect(last().yaw).toBeCloseTo(yaw + 18);
   });
 
   it('le doigt tourne la figure, le bouton aussi (quart de tour)', async () => {

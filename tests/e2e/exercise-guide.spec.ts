@@ -8,7 +8,7 @@
  */
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { clickDemoAndWaitForReload, isIgnorablePageError } from './support/demo';
-import { expectFigure, picture, refuse3d } from './support/figure';
+import { expectFigure, picture, refuse3d, still } from './support/figure';
 import { exerciseSearch, pickExercise } from './support/pick-exercise';
 
 const BASE = 'http://localhost:3000';
@@ -70,28 +70,17 @@ test('en séance : le geste en 3D bouge, se met en pause et se tourne', async ({
 
   await frame.getByRole('button', { name: 'Mettre en pause' }).click();
   await expect(frame.getByRole('button', { name: 'Lancer le mouvement' })).toBeVisible();
-  /** Image immobile : la même deux fois de suite, à 300 ms d'écart. */
-  const still = async () => {
-    let last = 0;
-    await expect(async () => {
-      const before = (await picture(canvas)).print;
-      await page.waitForTimeout(300);
-      last = (await picture(canvas)).print;
-      expect(last).toBe(before);
-    }).toPass();
-    return last;
-  };
-  const paused = await still();
+  const paused = await still(canvas);
 
   const box = (await canvas.boundingBox())!;
   await page.mouse.move(box.x + box.width * 0.3, box.y + box.height / 2);
   await page.mouse.down();
   await page.mouse.move(box.x + box.width * 0.7, box.y + box.height / 2, { steps: 5 });
   await page.mouse.up();
-  const dragged = await still();
+  const dragged = await still(canvas);
   expect(dragged).not.toBe(paused);
   await frame.getByRole('button', { name: 'Tourner la vue' }).click();
-  expect(await still()).not.toBe(dragged);
+  expect(await still(canvas)).not.toBe(dragged);
   expect(errors).toEqual([]);
 });
 

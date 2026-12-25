@@ -65,6 +65,8 @@ export interface Scene {
   /** Vue conseillée : angle autour du corps, puis au-dessus de l'horizon. */
   yaw: number;
   pitch: number;
+  /** Décalage du souffle, quand l'instant change sans que la pose bouge (player.ts, follow). */
+  breath: number;
 }
 
 /** 12 nombres d'un repère, par lignes, pour la carte graphique. */
@@ -219,6 +221,7 @@ export class Stage {
       cloud: this.cloud(track, gear),
       yaw: move.v ?? 50,
       pitch: move.u ?? 9,
+      breath: 0,
     };
   }
 
@@ -284,7 +287,7 @@ export class Stage {
     if (this.canvas.height < px) this.canvas.width = this.canvas.height = px;
     const pose = toPose(keyAt(s.track, progress(s.track, t)), s.track);
     // Il respire : une position tenue n'est jamais figée.
-    if (!s.track.loop) pose.chestLean += 0.7 * Math.sin(t * 1.7);
+    if (!s.track.loop) pose.chestLean += 0.7 * Math.sin((t + s.breath) * 1.7);
     const sides = solve(pose, this.body.skeleton);
     const { wall, rods, solid } = s.gear;
     const all = () => {

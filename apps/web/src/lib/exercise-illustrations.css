@@ -2,7 +2,7 @@
  * Schémas d'exercices (public/exercises/*.svg, insérés par x-svg) : couleurs
  * du thème. Les traits (path) prennent `stroke`, les formes pleines `fill`.
  * Les fichiers n'ont pas de couleur : une classe sans règle ici serait invisible
- * (tests/unit/app-weight.test.ts). Chargé avec la page Séances, pas au démarrage.
+ * (tests/unit/app-weight.test.ts). Chargé avec les pages Séances et Mobilité, pas au démarrage.
  */
 .k-ill {
   --k-ill-body: 154 163 189;
@@ -99,19 +99,6 @@
 .k-ill-anim.k-ill-paused .k-fa,
 .k-ill-anim.k-ill-paused .k-fa ~ .k-fb {
   animation-play-state: paused; /* après le raccourci animation, spécificité ≥ */
-}
-/* Lecteur : quand le schéma (w-24 + mt-2 = 6.5rem) s'affiche au-dessus de l'anneau,
-   l'anneau et ses chiffres rétrécissent d'autant : la scène garde sa hauteur.
-   Repli sans :has() (navigateurs anciens) : schéma en plus, la scène défile. */
-.k-ill:has(> svg) ~ .k-ring-box {
-  width: calc(min(82vw, 22rem) - 6.5rem);
-}
-.k-ill:has(> svg) ~ .k-ring-box .k-stage-digits {
-  font-size: min(15vw, 5rem);
-}
-/* Étape en répétitions (pas d'anneau) : le « × 10 » géant cède aussi de la place. */
-.k-ill:has(> svg) ~ .k-stage-digits {
-  font-size: min(28vw, 7rem);
 }
 .k-mirror svg {
   transform: scaleX(-1);

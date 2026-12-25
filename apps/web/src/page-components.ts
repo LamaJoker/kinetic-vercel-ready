@@ -102,7 +102,9 @@ export const PAGE_COMPONENTS: Record<string, () => Promise<ComponentMap>> = {
       coachHost: m.coachHost,
     })),
   './pages/mobility.html': () =>
-    import('./pages/mobility.page').then((m) => ({ mobilityPage: m.mobilityPage })),
+    Promise.all([import('./pages/mobility.page'), import('./components/figure-box')]).then(
+      ([m, f]) => ({ mobilityPage: m.mobilityPage, figureBox: f.figureBox }),
+    ),
   './pages/friends.html': () =>
     import('./pages/friends.page').then((m) => ({ friendsPage: m.friendsPage })),
   './pages/friend.html': () =>
