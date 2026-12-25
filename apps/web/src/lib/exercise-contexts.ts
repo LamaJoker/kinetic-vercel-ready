@@ -19,7 +19,7 @@ import {
 import type { Exercise, WorkoutSession, WorkoutTemplate } from './training/types';
 
 /** RPE visée par défaut du réglage du coach de Séances (mêmes valeurs que COACH_GOALS). */
-const GOAL_RPE: Readonly<Record<CoachGoalKey, number>> = {
+export const GOAL_RPE: Readonly<Record<CoachGoalKey, number>> = {
   force: 8.5,
   hypertrophie: 8,
   endurance: 7,

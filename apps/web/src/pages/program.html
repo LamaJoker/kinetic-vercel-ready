@@ -260,14 +260,11 @@
               :class="ex.done ? 'line-through text-gray-500' : 'text-white'"
               x-text="ex.name"
             ></p>
-            <p
-              class="text-xs text-gray-500 tabular-nums mt-0.5"
-              x-text="$num.loc(ex.sets + '×' + ex.targetReps + ' reps · RPE ' + ex.targetRpe)"
-            ></p>
+            <p class="text-xs text-gray-500 tabular-nums mt-0.5" x-text="$num.loc(ex.goal)"></p>
           </div>
           <button
             type="button"
-            @click="startExercise(ex)"
+            @click="startTodaySession()"
             class="k-pill relative ml-auto after:absolute after:-inset-1"
             :aria-label="'Démarrer ' + ex.name"
           >
@@ -298,21 +295,17 @@
     </button>
   </div>
 
-  <!-- Modèles créés depuis le programme -->
-  <div x-show="activeProgram" class="k-card mb-8">
-    <div class="flex items-start justify-between gap-3">
-      <div class="min-w-0">
-        <h2 class="k-card-title">Modèles du programme</h2>
-        <p class="text-xs text-gray-500 mt-1">
-          Un modèle de séance pour chaque jour d'entraînement, à retrouver dans Séances.
-        </p>
-      </div>
-      <span
-        x-show="generatedCount > 0"
-        class="k-badge text-kinetic-teal flex-shrink-0"
-        x-text="$plural(generatedCount, 'créé')"
-      ></span>
-    </div>
+  <!-- Modèles du programme : à créer, ou à refaire (ancienne version) -->
+  <div x-show="missing + mismatched > 0" class="k-card mb-8">
+    <h2 class="k-card-title">Modèles du programme</h2>
+    <p x-show="mismatched === 0" class="text-xs text-gray-500 mt-1">
+      Un modèle de séance pour chaque jour d'entraînement, à retrouver dans Séances.
+    </p>
+    <p x-show="mismatched > 0" class="text-xs text-gray-500 mt-1">
+      Des modèles créés par une ancienne version ne correspondent pas à leur séance (des squats pour
+      le dos, par exemple). Ils gardent leur nom et leur historique ; leurs exercices sont
+      remplacés.
+    </p>
     <button type="button" @click="generateTemplates()" :disabled="generating" class="k-btn-2 mt-4">
       <svg
         x-show="generating"
@@ -326,7 +319,8 @@
       >
         <path d="M12 3a9 9 0 1 0 9 9" />
       </svg>
-      <span x-show="!generating">Créer les modèles</span>
+      <span x-show="!generating && mismatched === 0">Créer les modèles</span>
+      <span x-show="!generating && mismatched > 0">Refaire les modèles</span>
       <span x-show="generating">Création en cours…</span>
     </button>
   </div>

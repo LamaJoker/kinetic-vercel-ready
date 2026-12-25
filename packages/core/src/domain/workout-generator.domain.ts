@@ -24,7 +24,11 @@ export type WorkoutFocus =
   | 'legs' // Jambes complètes
   | 'upper' // Haut du corps complet
   | 'lower' // Bas du corps, plus guidé que « legs »
-  | 'full';
+  | 'full'
+  | 'chest'
+  | 'back'
+  | 'shoulders'
+  | 'arms';
 
 export interface GeneratorExercise {
   id: string;
@@ -48,6 +52,8 @@ export interface GenerateWorkoutInput {
   exercises: readonly GeneratorExercise[];
   /** Nombre de séances où chaque exercice a été fait. */
   uses?: ReadonlyMap<string, number>;
+  /** 1 (séance B) : l'autre exercice de chaque geste ; 2 (séance C) : une place sur deux. */
+  variant?: number;
 }
 
 export interface GeneratedWorkout {
@@ -63,10 +69,16 @@ const PLACES = {
   incline: { muscles: ['chest'], usual: ['dbibp', 'ibp'] },
   overhead: { muscles: ['shoulders'], usual: ['db_ohp', 'ohp'] },
   lateral_raise: { muscles: ['shoulders'], usual: ['latraise'] },
+  front_raise: { muscles: ['shoulders'], usual: ['frontraise', 'frontraise_c'] },
+  decline: { muscles: ['chest'], usual: ['dbp_mach', 'dip'] },
+  chest_fly: { muscles: ['chest'], usual: ['fly', 'pecdeck'] },
   triceps: { muscles: ['triceps'], usual: ['tri_rope', 'triext'] },
+  triceps_press: { muscles: ['triceps'], usual: ['cgbp', 'dip_bench'] },
   vertical_pull: { muscles: ['back', 'lats'], usual: ['lat', 'pullup'] },
   row: { muscles: ['back', 'upper_back'], usual: ['cableRow', 'row'] },
   rear_delt: { muscles: ['rear_delts'], usual: ['facepull', 'rearraise'] },
+  pullover: { muscles: ['back', 'lats'], usual: ['strpulldown', 'pullover'] },
+  shrug: { muscles: ['traps'], usual: ['shrug', 'shrug_bb'] },
   curl: { muscles: ['biceps'], usual: ['curl', 'curl_ez'] },
   hammer: { muscles: ['brachialis', 'biceps'], usual: ['hammercurl', 'curl_rope'] },
   squat: { muscles: ['quads'], usual: ['sq', 'legpress'] },
@@ -90,6 +102,10 @@ const PLAN: Readonly<Record<WorkoutFocus, readonly Place[]>> = {
   upper: ['bench', 'row', 'overhead', 'vertical_pull', 'curl', 'triceps'],
   lower: ['press', 'hip_thrust', 'knee_extension', 'leg_curl', 'calf'],
   full: ['squat', 'bench', 'row', 'hinge', 'overhead'],
+  chest: ['bench', 'incline', 'decline', 'chest_fly'],
+  back: ['vertical_pull', 'row', 'pullover', 'shrug'],
+  shoulders: ['overhead', 'lateral_raise', 'rear_delt', 'front_raise'],
+  arms: ['curl', 'triceps', 'hammer', 'triceps_press'],
 };
 
 const FOCUS_LABEL: Readonly<Record<WorkoutFocus, string>> = {
@@ -99,6 +115,10 @@ const FOCUS_LABEL: Readonly<Record<WorkoutFocus, string>> = {
   upper: 'Haut du corps',
   lower: 'Bas du corps',
   full: 'Full body',
+  chest: 'Pectoraux',
+  back: 'Dos',
+  shoulders: 'Épaules',
+  arms: 'Bras',
 };
 const GOAL_LABEL: Readonly<Record<WorkoutGoal, string>> = {
   force: 'Force',
@@ -121,14 +141,15 @@ function scheme(
 }
 
 export function generateWorkout(input: GenerateWorkoutInput): GeneratedWorkout {
-  const { goal, focus, uses } = input;
+  const { goal, focus, uses, variant = 0 } = input;
   // Ni durée ni cardio (swing kettlebell) : la séance se compte en séries et en reps.
   const pool = input.exercises.filter(
     (e) => !e.hidden && exerciseMeasure(e) === 'reps' && !e.muscles.includes('conditioning'),
   );
   const picked: GeneratorExercise[] = [];
 
-  for (const place of PLAN[focus]) {
+  for (const [i, place] of PLAN[focus].entries()) {
+    const turn = variant === 2 ? i % 2 : variant;
     const { muscles, usual } = PLACES[place];
     const move = SAME_MOVE[place] ?? place;
     const free = pool.filter((e) => !picked.some((p) => bothSidesId(p.id) === bothSidesId(e.id)));
@@ -141,11 +162,9 @@ export function generateWorkout(input: GenerateWorkoutInput): GeneratedWorkout {
     });
     const known = fits
       .filter((e) => (uses?.get(e.id) ?? 0) > 0)
-      .sort((a, b) => uses!.get(b.id)! - uses!.get(a.id)!)[0];
-    const pick =
-      known ??
-      usual.map((id) => free.find((e) => e.id === id)).find((e) => e !== undefined) ??
-      fits[0];
+      .sort((a, b) => uses!.get(b.id)! - uses!.get(a.id)!);
+    const common = usual.flatMap((id) => free.find((e) => e.id === id) ?? []);
+    const pick = known[turn] ?? known[0] ?? common[turn] ?? common[0] ?? fits[0];
     if (pick) picked.push(pick);
   }
 
@@ -155,4 +174,14 @@ export function generateWorkout(input: GenerateWorkoutInput): GeneratedWorkout {
     focus,
     exercises: picked.map((ex, i) => ({ exerciseId: ex.id, ...scheme(ex, goal, i) })),
   };
+}
+
+/** Nombre de séances où chaque exercice a été fait (`uses`). */
+export function exerciseUses(
+  sessions: ReadonlyArray<{ entries: ReadonlyArray<{ exerciseId: string }> }>,
+): Map<string, number> {
+  const uses = new Map<string, number>();
+  for (const { entries } of sessions)
+    for (const { exerciseId: id } of entries) uses.set(id, (uses.get(id) ?? 0) + 1);
+  return uses;
 }

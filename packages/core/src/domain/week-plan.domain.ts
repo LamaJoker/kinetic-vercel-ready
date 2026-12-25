@@ -15,6 +15,7 @@
  *
  * Jours : 0 = lundi … 6 = dimanche. Pur : aucun accès au stockage ni à l'horloge.
  */
+import type { WorkoutFocus } from './workout-generator.domain.js';
 
 export interface PlanSession {
   /** Identifiant stable dans la semaine (sert aux déplacements manuels). */
@@ -94,7 +95,8 @@ export function mondayIndex(jsDay: number): number {
   return (jsDay + 6) % 7;
 }
 
-function norm(s: string): string {
+/** Nom comparable : sans accents ni majuscules, « Jambes A » et « Legs A » identiques. */
+export function sessionNameKey(s: string): string {
   return s
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
@@ -106,16 +108,51 @@ function norm(s: string): string {
     .replace(/^bas du corps\b/, 'lower');
 }
 
+/** Séances des découpages : ce qu'elles travaillent, par nom comparable et sans leur lettre. */
+const NAMED: Readonly<Partial<Record<string, WorkoutFocus>>> = {
+  push: 'push',
+  pull: 'pull',
+  legs: 'legs',
+  upper: 'upper',
+  lower: 'legs',
+  'full body': 'full',
+  pectoraux: 'chest',
+  dos: 'back',
+  epaules: 'shoulders',
+  bras: 'arms',
+};
+
+/** Pour le générateur : « Push B » → pecs, épaules, triceps, deuxième variante. */
+export function namedFocus(name: string): { focus: WorkoutFocus; variant: number } | null {
+  const key = sessionNameKey(name);
+  const letter = / [abc]$/.test(key);
+  const focus = NAMED[letter ? key.slice(0, -2) : key];
+  return focus ? { focus, variant: letter ? 'abc'.indexOf(key.slice(-1)) : 0 } : null;
+}
+
 /** « Push A » ≈ « push a » ; « Jambes » ≈ « Jambes B (lourd) ». */
 export function sameSessionName(a: string, b: string): boolean {
-  const x = norm(a);
-  const y = norm(b);
+  const x = sessionNameKey(a);
+  const y = sessionNameKey(b);
   return x !== '' && y !== '' && (x === y || x.includes(y) || y.includes(x));
 }
 
+/** Ce qui porte le nom d'une séance : le même (« Jambes A » = « Legs A »), sinon un nom proche. */
+export function findBySessionName<T extends { name: string }>(
+  name: string,
+  list: readonly T[],
+): T | null {
+  const key = sessionNameKey(name);
+  return (
+    list.find((x) => sessionNameKey(x.name) === key) ??
+    list.find((x) => sameSessionName(x.name, name)) ??
+    null
+  );
+}
+
 function sharesMuscles(a: readonly string[], b: readonly string[]): boolean {
-  const set = new Set(a.map(norm));
-  return b.some((m) => set.has(norm(m)));
+  const set = new Set(a.map(sessionNameKey));
+  return b.some((m) => set.has(sessionNameKey(m)));
 }
 
 function validDay(d: unknown): d is number {

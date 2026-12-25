@@ -6,6 +6,7 @@ import {
   MUSCLE_CATEGORIES,
   muscleCategory,
   type MuscleCategory,
+  exerciseUses,
   generateWorkout,
   encodeWorkout,
   buildShareUrl,
@@ -1029,14 +1030,11 @@ export function seances() {
      */
     startAutoWorkout(focus: WorkoutFocus): void {
       if (this._sessionKept()) return;
-      const uses = new Map<string, number>();
-      for (const { entries } of this.sessions)
-        for (const { exerciseId: id } of entries) uses.set(id, (uses.get(id) ?? 0) + 1);
       const generated = generateWorkout({
         goal: this.coachGoal,
         focus,
         exercises: this.exercises,
-        uses,
+        uses: exerciseUses(this.sessions),
       });
       if (generated.exercises.length === 0) {
         notify('warning', 'Aucun exercice adapté trouvé.');

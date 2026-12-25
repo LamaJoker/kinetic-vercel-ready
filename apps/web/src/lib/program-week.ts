@@ -10,10 +10,10 @@
 import {
   STORAGE_KEYS,
   catalogPlanSessions,
+  findBySessionName,
   findProgram,
   mondayIndex,
   planWeek,
-  sameSessionName,
   splitPlanSessions,
   type PlanDone,
   type PlanSession,
@@ -178,11 +178,7 @@ export function templateForToday(
 ): WorkoutTemplate | null {
   const name = view.plan.today?.name;
   if (!name) return null;
-  return (
-    templates.find((t) => t.name.toLowerCase() === name.toLowerCase()) ??
-    templates.find((t) => sameSessionName(t.name, name)) ??
-    null
-  );
+  return findBySessionName(name, templates);
 }
 
 export { loadTemplates };
