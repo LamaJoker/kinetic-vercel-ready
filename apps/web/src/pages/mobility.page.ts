@@ -1818,21 +1818,23 @@ export function mobilityPage() {
       this._focus('pauseBtn'); // le bouton « Commencer » disparaît : le focus suit
     },
 
-    /** Agit sur un élément x-ref après le rendu. */
-    _rendered(ref: string, act: (el: HTMLElement) => void): void {
+    /** Agit sur un élément x-ref une fois affiché : x-show ne montre qu'à l'image suivante. */
+    _shown(ref: string, act: (el: HTMLElement) => void): void {
       const self = this as unknown as {
         $nextTick?: (cb: () => void) => void;
         $refs?: Record<string, HTMLElement | undefined>;
       };
-      self.$nextTick?.(() => {
-        const el = self.$refs?.[ref];
-        if (el) act(el);
-      });
+      self.$nextTick?.(() =>
+        requestAnimationFrame(() => {
+          const el = self.$refs?.[ref];
+          if (el) act(el);
+        }),
+      );
     },
 
     /** Focus sur un élément x-ref après le rendu (lecteur d'écran, clavier). */
     _focus(ref: string): void {
-      this._rendered(ref, (el) => {
+      this._shown(ref, (el) => {
         el.focus();
         // Ouverture par « Lancer » : le routeur rend ensuite le focus au conteneur de page
         // (après rendu, en tâche de fond) ; on le reprend s'il est sorti du lecteur.
@@ -1860,7 +1862,7 @@ export function mobilityPage() {
       this._lastMs = 0;
       hapticLight();
       // Petit écran : le nom et la figure du mouvement suivant d'abord.
-      this._rendered('stepBody', (el) => el.scrollTo(0, 0));
+      this._shown('stepBody', (el) => el.scrollTo(0, 0));
     },
 
     _startTicking(): void {
@@ -2089,8 +2091,7 @@ export function mobilityPage() {
     toggleInfo(): void {
       this.infoOpen = !this.infoOpen;
       // Ouverte sous le lien, elle dépasse souvent de l'écran : on l'y amène.
-      if (this.infoOpen)
-        this._rendered('stepInfo', (el) => el.scrollIntoView({ block: 'nearest' }));
+      if (this.infoOpen) this._shown('stepInfo', (el) => el.scrollIntoView({ block: 'nearest' }));
     },
 
     infoExpanded(): string {
