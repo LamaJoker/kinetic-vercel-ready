@@ -2,26 +2,22 @@
  * Remplacer un exercice (matériel pris, gêne, envie de varier).
  *
  * D'abord le même geste (exercise-moves), puis les mêmes muscles : le muscle principal compte
- * plus que les autres. À égalité, un exercice déjà fait passe devant (sa charge est connue).
+ * plus que les autres. À égalité, un exercice déjà fait passe devant (sa charge est connue), et
+ * un exercice qui charge au même endroit (étirement, contraction) : la séance garde les deux.
  * Deux propositions au plus par matériel : si la machine est prise, il reste un choix.
  *
  * Pur — aucune dépendance, aucun I/O.
  */
-import {
-  exerciseMeasure,
-  isTimedMeasure,
-  type ExerciseMeasure,
-} from './exercise-measure.domain.js';
+import { exerciseMeasure, isTimedMeasure } from './exercise-measure.domain.js';
 import { exerciseMoves, moveCloseness, RARE_EXERCISE } from './exercise-moves.domain.js';
-import { EQUIPMENT_OPTIONS } from './template-editor.domain.js';
+import { equipmentLabel } from './exercise-search.domain.js';
+import { TENSION_LABEL, exerciseTension, type TensionInput } from './exercise-tension.domain.js';
 import { bothSidesId } from './workout-sets.domain.js';
 
-export interface ExerciseLike {
-  id: string;
+export interface ExerciseLike extends TensionInput {
   name: string;
   muscles: readonly string[];
   equipment?: string;
-  measure?: ExerciseMeasure;
   hidden?: boolean;
 }
 
@@ -40,7 +36,7 @@ export interface SubstitutionInput {
 export interface SubstitutionResult {
   exercise: ExerciseLike;
   score: number; // 0–1
-  /** « Même geste · Haltères · déjà fait » */
+  /** « Même geste · Haltères · En étirement · déjà fait » */
   rationale: string;
 }
 
@@ -67,6 +63,7 @@ export function suggestSubstitutions(input: SubstitutionInput): SubstitutionResu
   const { target, candidates, limit = 5 } = input;
   const moves = exerciseMoves(target.id);
   const timed = isTimedMeasure(exerciseMeasure(target));
+  const tension = exerciseTension(target);
   const done = new Set((input.done ?? []).map(bothSidesId));
   // Le même exercice d'un côté ou des deux n'est pas un remplacement.
   const exclude = new Set([target.id, ...(input.exclude ?? [])].map(bothSidesId));
@@ -88,7 +85,8 @@ export function suggestSubstitutions(input: SubstitutionInput): SubstitutionResu
       ? (shared === moves[0] ? 0.5 : 0.35) + 0.2 * moveCloseness(shared, target.id, id)
       : 0;
     const muscles = muscleMatch(musclesOf(target), musclesOf(c));
-    const score = move + muscles * 0.2 + (known ? 0.1 : rare ? -0.1 : 0);
+    const same = tension && exerciseTension(c) === tension ? 0.1 : 0;
+    const score = move + muscles * 0.2 + same + (known ? 0.1 : rare ? -0.1 : 0);
     // Même geste, puis même muscle principal, puis le reste.
     const level = shared ? 0 : main === itsMain ? 2 : 4;
     return [{ exercise: c, score: Math.round(score * 100) / 100, level, known, rare }];
@@ -116,9 +114,13 @@ export function suggestSubstitutions(input: SubstitutionInput): SubstitutionResu
 }
 
 function why(c: ExerciseLike, sameMove: boolean, known: boolean): string {
-  const equipment =
-    c.equipment === 'other' ? '' : EQUIPMENT_OPTIONS.find((o) => o.key === c.equipment)?.label;
-  return [sameMove ? 'Même geste' : 'Mêmes muscles', equipment, known ? 'déjà fait' : '']
+  const tension = exerciseTension(c);
+  return [
+    sameMove ? 'Même geste' : 'Mêmes muscles',
+    equipmentLabel(c.equipment),
+    tension && TENSION_LABEL[tension],
+    known ? 'déjà fait' : '',
+  ]
     .filter(Boolean)
     .join(' · ');
 }

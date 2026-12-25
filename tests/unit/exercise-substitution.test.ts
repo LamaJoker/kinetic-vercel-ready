@@ -6,6 +6,7 @@ import {
   EXERCISE_MOVES,
   exerciseMeasure,
   exerciseMoves,
+  exerciseTension,
   isTimedMeasure,
   otherSidesId,
   RARE_EXERCISE,
@@ -61,7 +62,7 @@ describe('suggestSubstitutions', () => {
   it('en tête, un vrai remplaçant (le bilan le propose dans les modèles)', () => {
     const first = {
       sq: 'fsq',
-      dl: 'rack_pull',
+      dl: 'sumo',
       rdl: 'db_rdl',
       hipthrust: 'hipthrust_m',
       hacksquat: 'legpress',
@@ -134,7 +135,25 @@ describe('suggestSubstitutions', () => {
   it('déjà fait : devant à égalité, et annoncé', () => {
     const r = ask('curl_bb', { done: ['curl_mach'] });
     expect(r[0]!.exercise.id).toBe('curl_mach');
-    expect(r[0]!.rationale).toBe('Même geste · Machine · déjà fait');
+    expect(r[0]!.rationale).toBe('Même geste · Machine · En contraction · déjà fait');
+  });
+
+  it('même tension d’abord : la séance garde son étirement et sa contraction', () => {
+    expect(ids('latraise')[0]).toBe('latraise_m');
+    expect(ids('cableleraise')[0]).toBe('latraise_cab1');
+    // Partout où un exercice courant du même geste charge au même endroit, il est en tête.
+    for (const e of CATALOG) {
+      const tension = exerciseTension(e);
+      const [move] = exerciseMoves(e.id);
+      const twin = CATALOG.some(
+        (c) =>
+          c.id !== e.id &&
+          exerciseMoves(c.id)[0] === move &&
+          exerciseTension(c) === tension &&
+          !RARE_EXERCISE.test(c.id),
+      );
+      if (tension && twin) expect(exerciseTension(ask(e.id)[0]!.exercise), e.id).toBe(tension);
+    }
   });
 
   it('écarte ceux de la séance, les masqués et l’autre façon de faire le même exercice', () => {
