@@ -16,6 +16,15 @@ import type { SeancesPage } from '../seances.page';
 /** Lignes du résumé affichées d'emblée. */
 const WRAP_FIRST = 4;
 
+/** Jour annoncé à la dernière visite (session de l'app). */
+let lastWhen = '';
+
+/**
+ * « Prochaine séance : vendredi » prend une ligne de plus que « Séance du jour » : écrit dès le
+ * premier affichage, un retour en bas de page retrouve sa hauteur exacte.
+ */
+export const initialTodayWhen = (): string => lastWhen;
+
 const TREND_CLASS: Readonly<Record<WrapRow['trend'], string>> = {
   mieux: 'text-kinetic-teal',
   premier: 'text-gray-300',
@@ -129,7 +138,8 @@ export function todaySlice(): TodaySlice {
         if (run !== this._todayRun) return;
         const id = next?.session.id ?? '';
         this.todayId = id;
-        this.todayWhen = next?.when ?? '';
+        lastWhen = next?.when ?? '';
+        this.todayWhen = lastWhen;
         this.todayMade = this.templates.some((t) => t.id === id) ? null : (next?.session ?? null);
         const { readCoachToday, readDay } = await import('../../lib/coach');
         const now = new Date();

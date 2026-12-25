@@ -108,7 +108,7 @@ import { measureTimerSlice } from './seances/measure-timer';
 import { pastSessionsSlice, type Undo } from './seances/past-sessions';
 import { progressSlice } from './seances/progress';
 import { targetsSlice } from './seances/targets';
-import { todaySlice } from './seances/today';
+import { initialTodayWhen, todaySlice } from './seances/today';
 import { warmupSlice } from './seances/warmup';
 
 import {
@@ -1421,7 +1421,7 @@ export function seances() {
     /** Séance du programme qui n'a pas encore son modèle (son identifiant est son nom). */
     todayMade: null as WorkoutTemplate | null,
     /** « demain », « vendredi » ; vide : la séance est pour aujourd'hui. */
-    todayWhen: '',
+    todayWhen: initialTodayWhen(),
     todayDay: null as DayDecision | null,
     /** Lecture finie (ou en échec) : la place réservée au conseil peut se refermer. */
     todayRead: false,

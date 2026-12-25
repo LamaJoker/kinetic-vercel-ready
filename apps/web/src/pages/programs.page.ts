@@ -27,6 +27,8 @@ const LIFTS: Record<LiftKey, readonly [id: string, label: string]> = {
 export function programsPage() {
   return {
     catalog: PROGRAMS_CATALOG,
+    /** Programme suivi lu : sans lui, la liste s'affichait un instant avant de lui laisser la place. */
+    ready: false,
     selectedProgram: null as ProgramCatalogEntry | null,
     oneRms: {} as OneRepMaxes,
     currentWeekIndex: 0,
@@ -66,6 +68,7 @@ export function programsPage() {
       } catch (err) {
         console.error('[programs] init failed:', err);
       }
+      this.ready = true;
     },
 
     /** Ouvre un programme, à sa semaine si c'est celui qu'on suit. Le lire ne le suit pas. */

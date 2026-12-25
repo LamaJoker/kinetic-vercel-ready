@@ -96,6 +96,25 @@ describe('programmes publiés', () => {
     expect(followed()).toBe('5/3/1 BBB');
   });
 
+  it('programme suivi : la page s’ouvre sur lui, la liste n’apparaît pas avant', async () => {
+    store.set(STORAGE_KEYS.ACTIVE_PROGRAM, { id: 'gzclp', weekIndex: 0 });
+    const p = programsPage();
+    const opening = p.init();
+    expect(p.ready).toBe(false);
+    await opening;
+    expect(p.ready).toBe(true);
+    expect(p.selectedProgram?.id).toBe('gzclp');
+  });
+
+  it('lecture en échec : la liste s’affiche quand même', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    storage.get.mockRejectedValueOnce(new Error('illisible')); // profil
+    storage.get.mockRejectedValueOnce(new Error('illisible')); // 1RM
+    const p = await page();
+    expect(p.ready).toBe(true);
+    expect(p.selectedProgram).toBeNull();
+  });
+
   it('écriture refusée : prévenu, et rien n’est annoncé comme suivi', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.stubGlobal('window', { dispatchEvent: vi.fn() });
