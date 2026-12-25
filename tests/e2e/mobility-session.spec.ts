@@ -64,7 +64,7 @@ test.describe('Mobilité et séance', () => {
     await page.goto(`${BASE}/seances`);
     await waitForApp(page);
     await page.getByRole('button', { name: /^Modèles/ }).click();
-    await page.getByRole('button', { name: /^Push A\s+3 ex$/ }).click();
+    await page.getByRole('button', { name: /^Push A\s+6 ex$/ }).click();
     await expect(page.getByRole('heading', { name: 'Séance en cours' })).toBeVisible();
 
     await page.getByRole('link', { name: /S’échauffer : mobilité ciblée/ }).click();

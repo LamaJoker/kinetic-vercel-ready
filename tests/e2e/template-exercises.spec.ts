@@ -4,7 +4,7 @@
  *
  * Démo (8 semaines de PPL, modèles par défaut) : tous les exercices pratiqués sont
  * dans les modèles → aucun groupe, aucun filtre (comportement d'avant). On supprime
- * ensuite le modèle « Jambes A » : la presse à cuisses (seulement dans ce modèle) passe dans
+ * ensuite le modèle « Jambes B » : la presse à cuisses (seulement dans ce modèle) passe dans
  * « Autres exercices » dans Records (filtre « Mes modèles / Tous » mémorisé),
  * Progression › Force et Séances › Progression & records (<optgroup>).
  */
@@ -47,7 +47,7 @@ async function open(page: Page, path: string): Promise<void> {
   await waitForApp(page);
 }
 
-/** Supprime le modèle « Jambes A » (Séances › Modèles). */
+/** Supprime le modèle « Jambes B » (Séances › Modèles). */
 async function deleteLegsTemplate(page: Page, navigate = true): Promise<void> {
   if (navigate) await open(page, '/seances');
   await page.getByRole('button', { name: /^Modèles/ }).click();
@@ -55,7 +55,7 @@ async function deleteLegsTemplate(page: Page, navigate = true): Promise<void> {
   const legs = page
     .locator('[data-k-menu]')
     .filter({ has: page.getByRole('button', { name: 'Supprimer ce modèle' }) })
-    .filter({ hasText: 'Jambes A' });
+    .filter({ hasText: 'Jambes B' });
   await expect(legs).toHaveCount(1);
   await legs.getByRole('button', { name: 'Supprimer ce modèle' }).click();
   await expect(legs).toHaveCount(0);
@@ -104,7 +104,7 @@ test.describe('Exercices de mes modèles en tête de l’historique', () => {
     await expect(all).toHaveAttribute('aria-pressed', 'false');
     // 10 records d'abord ; ici on veut la liste entière.
     await page.getByRole('button', { name: /^Voir les \d+ records$/ }).click();
-    // « Mes modèles » : pas de squat / soulevé de terre, pas d'intertitre.
+    // « Mes modèles » : ni presse à cuisses ni soulevé de terre roumain, pas d'intertitre.
     const onlyMine = await recordNames(page);
     expect(onlyMine.length).toBeGreaterThan(3);
     expect(onlyMine).not.toContain('Presse à cuisses');
@@ -114,7 +114,7 @@ test.describe('Exercices de mes modèles en tête de l’historique', () => {
     await expect(
       page.getByRole('heading', { name: 'Records de mes modèles · e1RM' }),
     ).toBeVisible();
-    const hint = page.getByRole('button', { name: '1 exercice masqué · Tout afficher' });
+    const hint = page.getByRole('button', { name: '2 exercices masqués · Tout afficher' });
     await expect(hint).toBeVisible();
     await hint.click();
     await expect(all).toHaveAttribute('aria-pressed', 'true');
@@ -194,10 +194,10 @@ test.describe('Exercices de mes modèles en tête de l’historique', () => {
     await open(page, '/seances');
     const progress = page.locator('select[x-model="progressExerciseId"]');
     await expect(progress.locator('optgroup').first()).toBeAttached();
-    // Presse à cuisses : seulement dans « Jambes A », donc dans « Dans mes modèles »…
+    // Presse à cuisses : seulement dans « Jambes B », donc dans « Dans mes modèles »…
     await progress.selectOption('legpress');
     await expect(progress).toHaveValue('legpress');
-    // …puis « Jambes A » est supprimé sur la même page : elle change de groupe.
+    // …puis « Jambes B » est supprimé sur la même page : elle change de groupe.
     await deleteLegsTemplate(page, false);
     await expect(
       progress.locator('optgroup[label="Dans mes modèles"] option[value="legpress"]'),

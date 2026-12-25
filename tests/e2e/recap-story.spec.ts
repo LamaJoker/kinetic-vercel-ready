@@ -27,11 +27,16 @@ const barAboveHead = (page: Page): Promise<boolean> =>
     return top('.ks-shaft') < top('.ks-head');
   });
 
-for (const small of [false, true])
-  test(`histoire${small ? ' (petit écran 320 × 568)' : ''} : pages, barre chargée, partage à la fin, fermeture`, async ({
+for (const [screen, text] of [
+  ['', 'normal'],
+  [' (petit écran 320 × 568)', 'normal'],
+  [' (petit écran, texte « Très grand »)', 'xlarge'],
+] as const)
+  test(`histoire${screen} : pages, barre chargée, partage à la fin, fermeture`, async ({
     page,
   }) => {
-    if (small) await page.setViewportSize({ width: 320, height: 568 });
+    if (screen) await page.setViewportSize({ width: 320, height: 568 });
+    await page.addInitScript((v) => localStorage.setItem('kinetic:text-size', v), text);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const errors = await openYear(page);
     const open = page.getByRole('button', { name: 'Voir en histoire' });

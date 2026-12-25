@@ -94,6 +94,18 @@ export function storySlice() {
     storyRackClass(this: StoryHost): string {
       return this.story[this.storyIndex]?.end ? 'is-lift' : '';
     },
+    /** Page plus haute que l'écran (petit téléphone, grand texte) : réduite d'un bloc. */
+    fitStory(page: HTMLElement): void {
+      // Mouvement réduit : toute transition dure un instant, et la mesure serait en retard d'un pas.
+      page.style.transitionProperty = 'none';
+      new ResizeObserver(() => {
+        const story = page.parentElement;
+        for (let size = 1; story && size > 0.5; size -= 0.05) {
+          page.style.setProperty('zoom', `${size}`);
+          if (story.scrollHeight <= story.clientHeight) break;
+        }
+      }).observe(page);
+    },
     /** Disque plus petit quand la page a autre chose à montrer dessous. */
     storyFaceClass(p: StorySlide): string {
       const more = p.rows.length > 0 || p.bars.length > 0 || p.muscles;

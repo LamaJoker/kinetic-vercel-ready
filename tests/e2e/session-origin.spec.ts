@@ -60,7 +60,7 @@ test.describe('Séance d’origine', () => {
     // « Toutes » : une courbe par séance, légende et chiffres globaux.
     await expect(page.getByText('Charge max estimée · Toutes les séances')).toBeVisible();
     await expect(
-      page.getByRole('img', { name: /Courbe e1RM : Legs [AB], Legs [AB]/ }),
+      page.getByRole('img', { name: /Courbe e1RM : Jambes [AB], Jambes [AB]/ }),
     ).toBeVisible();
     // Pastilles de la légende : boutons à bascule, comme les segments.
     await expect(page.getByRole('button', { name: 'Jambes B', exact: true })).toHaveAttribute(
@@ -96,11 +96,11 @@ test.describe('Séance d’origine', () => {
     await waitForApp(page);
     const record = page
       .locator('a[href^="/seances?seance="]')
-      .filter({ hasText: /Jambes A · / })
+      .filter({ hasText: /Jambes\sA · / })
       .first();
     await expect(record).toBeVisible();
     // Séance lisible en entier (2 lignes au plus, pas coupée par « … »).
-    const detail = record.locator('p', { hasText: /Jambes A · / });
+    const detail = record.locator('p', { hasText: /Jambes\sA · / });
     expect(
       await detail.evaluate(
         (el) => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1,

@@ -89,7 +89,7 @@ async function openPushAEditor(page: Page): Promise<void> {
   await openTemplates(page);
   await page
     .locator('[data-k-menu]')
-    .filter({ hasText: /^\s*Push A\b/ })
+    .filter({ hasText: /^\s*Push\sA\b/ })
     .first()
     .getByRole('button', { name: 'Modifier ce modèle' })
     .click();
@@ -136,7 +136,7 @@ test.describe('Objectifs de séance', () => {
       await openTemplates(page);
       await page
         .locator('[data-k-menu]')
-        .filter({ hasText: /^\s*Pull A\b/ })
+        .filter({ hasText: /^\s*Pull\sA\b/ })
         .first()
         .getByRole('button', { name: 'Modifier ce modèle' })
         .click();
@@ -145,8 +145,8 @@ test.describe('Objectifs de séance', () => {
     };
     await edit();
     const rpe = page.locator('[x-text="decimal(lineRpe(line))"]');
-    // Rowing, tirage : 8,5 ; curl : 9 (le 8 écrit d'office suit le type d'exercice).
-    await expect(rpe).toHaveText(['8,5', '8,5', '9']);
+    // Rowing, tirage : 8,5 ; isolations : 9 (le 8 écrit d'office suit le type d'exercice).
+    await expect(rpe).toHaveText(['8,5', '8,5', '9', '9', '9', '9']);
     const lower = page.getByRole('button', { name: 'RPE plus bas' }).last();
     await lower.click();
     await lower.click();
@@ -155,7 +155,7 @@ test.describe('Objectifs de séance', () => {
     await page.waitForURL('**/seances', { timeout: 10_000 });
     await waitForApp(page);
     await edit();
-    await expect(rpe).toHaveText(['8,5', '8,5', '8']);
+    await expect(rpe).toHaveText(['8,5', '8,5', '9', '9', '9', '8']);
     expect(errors).toEqual([]);
   });
 
