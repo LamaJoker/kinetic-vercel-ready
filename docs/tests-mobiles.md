@@ -36,7 +36,8 @@ iPhone, 3 sur Android) et termine par la ligne `PROBLÈMES: [...]`, reprise dans
 
 ## Problèmes détectés
 
-- stockage bloqué (la sonde ne répond pas « N clés, M séances ») ;
+- stockage bloqué (la sonde ne répond pas « N clés, M séances » en 9 s), ou lent plusieurs fois :
+  une seule réponse entre 3 et 9 s est notée sans faire échouer l'essai (machine chargée) ;
 - message de secours « stockage ne répond pas » affiché ;
 - parcours incomplet (plus de 7 min) ou abandonné (rechargements répétés) ;
 - application arrêtée pendant ou à la fin du parcours ;

@@ -105,6 +105,21 @@ function within<T>(p: Promise<T>, ms: number, label: string): Promise<T | string
 }
 
 /**
+ * Réponse d'une lecture du stockage. Au bout de 3 s, `diagnose` regarde ce qui la retarde et on
+ * l'attend encore : sur une machine de test chargée, une écriture peut tenir le stockage 5 s sans
+ * que l'app s'arrête. Abandon à 9 s, avant que l'app ne recharge la page (sync.md § 4.11).
+ */
+export async function patientRead(
+  read: Promise<string>,
+  diagnose: () => Promise<string>,
+): Promise<string> {
+  const quick = await within(read, 3000, '');
+  if (quick) return quick;
+  const [late, why] = await Promise.all([within(read, 6000, 'délai dépassé (9 s)'), diagnose()]);
+  return `${late} | lente : ${why}`;
+}
+
+/**
  * Diagnostic quand la lecture du stockage ne répond pas : type de stockage, bases
  * présentes, ouverture et lecture DIRECTES d'IndexedDB (hors code de l'app) — pour
  * distinguer un blocage d'IndexedDB d'une attente interne.
@@ -278,18 +293,12 @@ export async function runAutotest(openRoute: (route: string) => void): Promise<v
     try {
       const { getDeps } = await import('../deps');
       const deps = await getDeps();
-      const timeout = new Promise<string>((resolve) =>
-        setTimeout(() => resolve('délai dépassé (3 s)'), 3000),
-      );
-      const probe = (async () => {
-        const started = Date.now();
-        const keys = await deps.storage.keys();
+      const started = Date.now();
+      const read = deps.storage.keys().then((keys) => {
         const sessions = keys.filter((k) => k.includes('training:session')).length;
         return `${keys.length} clés, ${sessions} séances, ${Date.now() - started} ms`;
-      })();
-      const result = await Promise.race([probe, timeout]);
-      if (!result.startsWith('délai')) return result;
-      return `${result} | ${await rawIdbProbe(deps.storage)}`;
+      });
+      return await patientRead(read, () => rawIdbProbe(deps.storage));
     } catch (err) {
       return `échec : ${String(err).slice(0, 160)}`;
     }

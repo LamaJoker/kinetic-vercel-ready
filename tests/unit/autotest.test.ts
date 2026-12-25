@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { STORAGE_KEYS } from '@kinetic/core';
 import { Directory } from '@capacitor/filesystem';
 import {
@@ -8,6 +8,7 @@ import {
   MAX_AUTOTEST_RELOADS,
   demoAction,
   parsePlan,
+  patientRead,
   recoveryState,
   resumeStep,
 } from '../../apps/web/src/lib/autotest';
@@ -126,5 +127,55 @@ describe('demoAction : démo reprise si l’app a été tuée pendant son charge
     expect(parsePlan(JSON.stringify({ demo: true, demoStarted: 'oui' }))).not.toHaveProperty(
       'demoStarted',
     );
+  });
+});
+
+describe('patientRead : lenteur isolée ou vrai blocage du stockage', () => {
+  const after = <T>(ms: number, value: T) =>
+    new Promise<T>((done) => setTimeout(() => done(value), ms));
+  /** Réponse de la sonde, et le temps qu'elle a pris. */
+  const probe = async (read: Promise<string>, diagnose = async () => 'bases=x@1') => {
+    const from = Date.now();
+    const answer = patientRead(read, diagnose).then((text) => ({ text, ms: Date.now() - from }));
+    await vi.advanceTimersByTimeAsync(60_000);
+    return answer;
+  };
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  it('réponse normale : rendue telle quelle, sans diagnostic', async () => {
+    const diagnose = vi.fn(async () => 'inutile');
+    const { text } = await probe(after(80, '101 clés, 30 séances, 80 ms'), diagnose);
+    expect(text).toBe('101 clés, 30 séances, 80 ms');
+    expect(diagnose).not.toHaveBeenCalled();
+  });
+
+  it.each(['ios', 'android'])('%s : une réponse en 5 s est comptée comme lente', async (name) => {
+    const { text, ms } = await probe(after(5030, '101 clés, 30 séances, 5030 ms'));
+    expect(text).toBe('101 clés, 30 séances, 5030 ms | lente : bases=x@1');
+    expect(ms).toBe(5030);
+    const script = readFileSync(resolve(__dirname, `../${name}/drive.py`), 'utf8');
+    const [accepted, slow] = ['re.match(r"', 're.search(r"séances'].map((call) => {
+      const from = script.indexOf(call, script.indexOf('storage = str(diag'));
+      return new RegExp(/r"([^"]+)"/.exec(script.slice(from))![1]!, 'u');
+    });
+    expect(accepted!.test(text)).toBe(true);
+    expect(slow!.exec(text)![1]).toBe('5030');
+    expect(slow!.test('101 clés, 30 séances, 80 ms')).toBe(false);
+  });
+
+  it('sans réponse : signalé à 9 s, même si le diagnostic traîne', async () => {
+    const { text, ms } = await probe(new Promise(() => {}), () =>
+      after(4500, 'databases() bloqué'),
+    );
+    expect(text).toBe('délai dépassé (9 s) | lente : databases() bloqué');
+    expect(ms).toBe(9000);
+  });
+
+  it('lecture refusée : l’erreur remonte', async () => {
+    const read = after(4000, '').then(() => Promise.reject(new Error('fermé')));
+    const failed = expect(patientRead(read, async () => '')).rejects.toThrow('fermé');
+    await vi.advanceTimersByTimeAsync(10_000);
+    await failed;
   });
 });

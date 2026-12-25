@@ -42,6 +42,19 @@ def install():
         raise RuntimeError(f"installation : {p.stderr[:200]}")
 
 
+def launch():
+    """Ouvre l'app. Juste après une réinstallation, Android range la fenêtre de l'ancienne avec une
+    seconde de retard et peut fermer la nouvelle avec elle (journal : « remove task ») :
+    « am start -W » attend alors sans fin une app déjà fermée."""
+    for attempt in range(3):
+        try:
+            sh("am", "start", "-W", "-n", f"{PKG}/.MainActivity", timeout=60)
+            return
+        except subprocess.TimeoutExpired:
+            print(f"lancement {attempt + 1} sans réponse : nouvel essai", flush=True)
+    raise RuntimeError("l'app ne s'ouvre pas (3 essais)")
+
+
 def exists(path):
     return sh(f"run-as {PKG} sh -c '[ -f {path} ] && echo oui || echo non'").endswith("oui")
 
@@ -52,7 +65,7 @@ def round_trip(label, params, expected):
     sh("bmgr", "wipe", TRANSPORT, PKG)
     install()
     # Une app jamais ouverte n'est pas copiée par Android.
-    sh("am", "start", "-W", "-n", f"{PKG}/.MainActivity")
+    launch()
     time.sleep(6)
     subprocess.run(["adb", "push", FIXTURE, "/data/local/tmp/sauvegarde.json"],
                    capture_output=True, timeout=60)
@@ -111,7 +124,7 @@ def shot(name):
 
 def resume_backup():
     """L'app réinstallée propose la sauvegarde rendue par Android, puis la reprend."""
-    sh("am", "start", "-W", "-n", f"{PKG}/.MainActivity")
+    launch()
     where = wait_text("Reprendre mes données")
     shot("reprise-1-proposee")
     if screen().count("Reprendre mes données") > 1:

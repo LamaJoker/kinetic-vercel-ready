@@ -27,6 +27,7 @@ ROUTES = [
     "/mobilite?exo=st-couch",
 ]
 problems = []
+slow_reads = []
 
 
 def run(*args, check=False):
@@ -86,6 +87,10 @@ def run_once(it):
             storage = str(diag.get("storage", ""))
             if storage and not re.match(r"^\d+ clés, \d+ séances", storage):
                 problems.append(f"stockage bloqué à l'étape {seen} ({step['route']}) : {storage[:300]}")
+            slow = re.search(r"séances, (\d+) ms \| lente", storage)
+            if slow:
+                slow_reads.append(f"étape {seen} ({step['route']}) {slow.group(1)} ms")
+                print(f"  stockage lent : {slow_reads[-1]}", flush=True)
             # Reprise du stockage bloqué (sync.md § 4.11) : message affiché, rechargements subis.
             if diag.get("secours"):
                 problems.append(f"message « stockage ne répond pas » affiché à l'étape {seen}")
@@ -137,6 +142,9 @@ for it in range(REPEAT):
         run("xcrun", "simctl", "install", UDID, APP, check=True)
     run_once(it)
 
+# Une seule lecture lente : machine de GitHub chargée, l'app a continué. Plusieurs : un défaut.
+if len(slow_reads) > 1:
+    problems.append("stockage lent plusieurs fois : " + ", ".join(slow_reads))
 print("PROBLÈMES:", json.dumps(problems, ensure_ascii=False), flush=True)
 with open(f"{OUT}/problems.json", "w") as fh:
     json.dump(problems, fh, ensure_ascii=False, indent=2)
