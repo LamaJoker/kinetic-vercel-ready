@@ -815,7 +815,7 @@ export default defineConfig({
       ecma: 2020,
       module: true,
       compress: {
-        passes: 2,
+        passes: 3,
         pure_funcs: ['console.log', 'console.debug', 'console.info', 'console.trace'],
       },
       format: { comments: false },

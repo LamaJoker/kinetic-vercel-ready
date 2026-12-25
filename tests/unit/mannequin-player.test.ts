@@ -1,10 +1,14 @@
 /**
  * Lecteur 3D d'une fiche : une seule carte 3D, rien ne tourne pour rien (pause, hors écran,
- * mouvement réduit), rotation au doigt, reprise quand le téléphone retire la carte 3D.
+ * mouvement réduit), rotation au doigt, reprise quand le téléphone retire la carte 3D. Puis la
+ * carte des muscles : une image fixe, de face et de dos, et le muscle touché.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MUSCLE_REGIONS, type MuscleRegion } from '@kinetic/core';
+import { MUSCLES } from '../../scripts/generate-mannequin.mjs';
+import type { BodyView } from '../../apps/web/src/components/muscle-map-svg';
 import type { Mesh } from '../../apps/web/src/lib/mannequin/body';
 import type { Figure as FigureType } from '../../apps/web/src/lib/mannequin/player';
 
@@ -39,6 +43,7 @@ class FakeCanvas extends EventTarget {
   width = 0;
   height = 0;
   clientWidth = 100;
+  clientHeight = 100;
   held = false;
   copies = 0;
   /** Dernière image retournée (l'autre côté du corps). */
@@ -389,8 +394,8 @@ describe('dessin', () => {
     const colored = (id: string) => {
       const scene = stage.scene(moves[id]!, pieces);
       render.mockClear();
-      const palette = { colors: [grey, grey, grey, grey], accent: grey, shadow: 0.4 } as const;
-      stage.draw(scene, 0, 0, 0, 100, { ...palette, colors: [...palette.colors] });
+      const palette = { tones: [grey, grey], shadow: 0.4 };
+      stage.draw(scene, 0, 0, 0, 100, { ...palette, colors: [grey, grey, grey, grey] });
       // Seules les moitiés du corps reçoivent des couleurs de muscles.
       return render.mock.calls
         .filter((args) => args.length === 4)
@@ -439,7 +444,7 @@ describe('dessin', () => {
           const time = (key * scene.track.speed[0]) / 10;
           stage.draw(scene, time, scene.yaw + turn, scene.pitch, 100, {
             colors: [grey, grey, grey, grey],
-            accent: grey,
+            tones: [grey, grey],
             shadow: 0.4,
           });
           // Après l'ombre : la vue, puis moitié gauche, sa main, moitié droite, sa main.
@@ -470,5 +475,147 @@ describe('dessin', () => {
     expect(bound[0]).toBeTruthy();
     expect(bound[0]).not.toBe(shadow);
     expect(bound[1]).toBe(shadow);
+  });
+});
+
+describe('carte des muscles', () => {
+  /** Boîte de 250 × 244, comme la silhouette à plat : la face à gauche, le dos à droite. */
+  async function map() {
+    const { drawMap, zoneAt, ZONES } = await import('../../apps/web/src/lib/mannequin/map');
+    const { Stage } = await import('../../apps/web/src/lib/mannequin/stage');
+    const draw = vi.spyOn(Stage.prototype, 'draw').mockImplementation(() => undefined);
+    const canvas = Object.assign(new FakeCanvas(), {
+      clientWidth: 250,
+      clientHeight: 244,
+      getBoundingClientRect: () => ({ left: 20, top: 100, width: 250, height: 244 }),
+    });
+    const element = canvas as unknown as HTMLCanvasElement;
+    const show = (view: Partial<BodyView>) => drawMap(element, { tones: {}, label: '', ...view });
+    const touch = (x: number, y: number) => zoneAt(element, 20 + x, 100 + y);
+    return { show, touch, draw, canvas, ZONES };
+  }
+
+  it('chaque muscle du corps a sa zone, et les 16 zones y sont', async () => {
+    const { ZONES } = await map();
+    const keys = MUSCLE_REGIONS.map((r) => r.key as string);
+    expect(new Set(ZONES.filter(Boolean))).toEqual(new Set(keys));
+    expect(ZONES).toHaveLength(MUSCLES.length);
+    // Un muscle qui porte le nom d'une zone est dans cette zone.
+    MUSCLES.forEach((name, i) => {
+      if (keys.includes(name)) expect(ZONES[i], name).toBe(name);
+    });
+    expect(MUSCLES.filter((_, i) => !ZONES[i])).toEqual(['none', 'tibialis']);
+  });
+
+  it('toucher : chaque zone répond là où elle se voit, à gauche comme à droite', async () => {
+    const { touch } = await map();
+    const places: [MuscleRegion, number, number][] = [
+      ['traps', 51, 39],
+      ['shoulders', 28, 54],
+      ['chest', 50, 58],
+      ['biceps', 26, 78],
+      ['core', 58, 95],
+      ['forearms', 26, 100],
+      ['adductors', 59, 129],
+      ['quads', 38, 139],
+      ['calves', 43, 178],
+      ['traps', 182, 34],
+      ['rear_delts', 158, 58],
+      ['upper_back', 182, 58],
+      ['triceps', 156, 73],
+      ['lats', 171, 83],
+      ['lower_back', 186, 90],
+      ['forearms', 151, 100],
+      ['glutes', 176, 115],
+      ['hamstrings', 181, 149],
+      ['calves', 176, 183],
+    ];
+    for (const [zone, x, y] of places) {
+      const middle = x < 125 ? 62.5 : 187.5;
+      expect(await touch(x, y), `${zone} ${x}`).toBe(zone);
+      expect(await touch(2 * middle - x, y), `${zone}, de l’autre côté`).toBe(zone);
+    }
+    // Toutes les zones, sur chacune des vues où la carte les annonce.
+    const seen = new Set(places.map(([zone, x]) => `${zone} ${x < 125 ? 'front' : 'back'}`));
+    const wanted = MUSCLE_REGIONS.flatMap((r) => r.views.map((v) => `${r.key} ${v}`));
+    expect(seen).toEqual(new Set(wanted));
+  });
+
+  it('toucher à côté du corps, la tête ou les pieds : aucune zone', async () => {
+    const { touch } = await map();
+    for (const [x, y] of [
+      [3, 3],
+      [125, 20],
+      [62, 12],
+      [45, 232],
+      [247, 240],
+    ] as const)
+      expect(await touch(x, y), `${x}, ${y}`).toBeNull();
+  });
+
+  it('une image de face, une de dos, à la même échelle ; nette sans excès', async () => {
+    const { show, draw, canvas } = await map();
+    await show({ tones: { chest: 3 } });
+    expect(draw.mock.calls.map(([, time, yaw]) => [time, yaw])).toEqual([
+      [0, 0],
+      [0, 180],
+    ]);
+    expect(canvas.copies).toBe(2);
+    expect([canvas.width, canvas.height]).toEqual([750, 732]);
+    // 900 points au plus ; petite carte de l'accueil : deux fois plus fine que l'écran.
+    expect(draw.mock.lastCall![4]).toBe(900);
+    Object.assign(canvas, { clientWidth: 144, clientHeight: 140 });
+    await show({});
+    expect(draw.mock.lastCall![4]).toBe(840);
+    // Cadre symétrique d'avant en arrière.
+    const depth = draw.mock.lastCall![0].cloud.map(([, , z]) => z);
+    expect(Math.max(...depth)).toBeCloseTo(-Math.min(...depth));
+    expect(cards).toHaveLength(1);
+  });
+
+  it('une couleur par palier ; zone touchée : elle garde la sienne, les autres s’effacent', async () => {
+    const { show, draw } = await map();
+    const { Stage } = await import('../../apps/web/src/lib/mannequin/stage');
+    const scene = vi.spyOn(Stage.prototype, 'scene');
+    const names = () =>
+      scene.mock.lastCall![2]!.map((group) => group.map((m) => MUSCLES[m]).join(' '));
+    vi.stubGlobal('getComputedStyle', () => ({
+      getPropertyValue: (name: string) =>
+        ({ '--k-mm-body': '0 0 0', '--tx2-rgb': '99 99 99' })[name] ?? '255 255 255',
+    }));
+    const tones = { chest: 3, core: 1, quads: 1, glutes: 4, lats: 2, calves: 0 } as const;
+    await show({ tones });
+    expect(names()).toEqual([
+      'abs obliques quads hip_flexors',
+      'lats',
+      'chest',
+      'glutes abductors',
+      '',
+    ]);
+    const colors = () => draw.mock.lastCall![5].tones.map(([red]) => red);
+    expect(colors().slice(0, 4)).toEqual([1, 1, 1, 1]);
+    await show({ tones, selected: 'chest' });
+    expect(names()).toEqual([
+      'abs obliques quads hip_flexors',
+      'lats',
+      '',
+      'glutes abductors',
+      'chest',
+    ]);
+    expect(colors()).toEqual([0.3, 0.3, 0.3, 0.3, 1]);
+    // Pas travaillée : elle s'éclaire quand même.
+    await show({ tones, selected: 'calves' });
+    expect(names()[4]).toBe('calves');
+    expect(colors()[4]).toBeCloseTo((99 / 255) ** 2.2);
+  });
+
+  it('boîte pas encore à l’écran : rien n’est dessiné ; 3D refusée : l’appelant le sait', async () => {
+    const { show, draw, canvas } = await map();
+    canvas.clientWidth = 0;
+    await show({});
+    expect(draw).not.toHaveBeenCalled();
+    cards[0]!.lost = true;
+    refused = true;
+    await expect(show({})).rejects.toThrow('3D indisponible');
   });
 });

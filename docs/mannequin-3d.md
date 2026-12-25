@@ -18,6 +18,8 @@ bibliothèque, aucun appel réseau.
 | Dessin WebGL, une seule carte 3D pour toutes les fiches | `apps/web/src/lib/mannequin/stage.ts`                                   |
 | Lecture, pause, rotation, côté droit, maintien          | `apps/web/src/lib/mannequin/player.ts`                                  |
 | Cadre des fiches, schéma de secours                     | `apps/web/src/components/figure-box.ts`, `pages/shared/figure-box.html` |
+| Carte des muscles : deux vues fixes, zone touchée       | `apps/web/src/lib/mannequin/map.ts`                                     |
+| Carte à l'écran, silhouette de secours                  | `apps/web/src/components/body-figure.ts`, `muscle-map-svg.ts`           |
 
 `body.bin` et `moves.json` sont chargés à la première fiche ouverte, puis copiés avec l'app pour
 le mode hors ligne. Appareil sans WebGL : la fiche montre le schéma plat, s'il existe.
@@ -25,6 +27,11 @@ le mode hors ligne. Appareil sans WebGL : la fiche montre le schéma plat, s'il 
 Dans la routine guidée (Récup › Mobilité), le mannequin est dans l'anneau du décompte. Il attend
 « Commencer », s'arrête avec la pause, montre l'autre côté du corps au côté droit, et garde un
 étirement chronométré au lieu d'y revenir en boucle.
+
+La carte des muscles (accueil, Progression, bilan) montre le même corps debout, de face et de dos :
+une image, dessinée quand elle approche de l'écran, puis seulement si ses couleurs, sa taille ou le
+thème changent. `ZONES` (map.ts) range chaque muscle du corps dans une zone de la carte ; les
+couleurs sont celles de la légende et des barres (`--k-mm-…`, `visual-views.css`).
 
 ## Ajouter ou corriger un mouvement
 

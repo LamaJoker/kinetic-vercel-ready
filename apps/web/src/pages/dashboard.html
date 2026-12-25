@@ -1058,7 +1058,6 @@
       data-home-card="muscles"
       class="k-card mb-3"
       x-data="muscleMap"
-      data-compact="true"
       data-view="recovery"
       x-effect="sync(_allSessions, mmExercises)"
       aria-labelledby="mm-home-title"
@@ -1093,7 +1092,7 @@
         class="k-press flex flex-wrap items-center gap-4"
         aria-label="Carte des muscles : voir le détail"
       >
-        <div class="k-mm-box-sm w-36 flex-shrink-0" x-svg="svg()"></div>
+        <div class="w-36 flex-shrink-0" x-effect="paint($el)"></div>
         <!-- Texte et flèche ensemble : ils passent sous la carte si la place manque. -->
         <div class="flex flex-1 items-center gap-4">
           <div class="flex-1">
@@ -1101,7 +1100,7 @@
               <div>
                 <p class="text-sm font-semibold leading-snug text-white" x-text="freshLabel()"></p>
                 <ul class="mt-3 space-y-1.5" aria-label="Légende">
-                  <template x-for="l in recoveryLegend" :key="l.key">
+                  <template x-for="l in legend" :key="l.key">
                     <li class="flex items-center gap-1.5 text-xs text-gray-400">
                       <span :class="l.cls" aria-hidden="true"></span>
                       <span x-text="l.label"></span>

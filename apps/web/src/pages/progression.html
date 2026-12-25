@@ -787,16 +787,18 @@
             x-text="freshLabel()"
           ></p>
 
-          <!-- Toucher une zone : délégation (x-svg recrée les formes à chaque rendu) -->
-          <div class="k-mm-box" x-svg="svg()" @click="pickFromEvent($event)"></div>
-
-          <!-- Légende du mode récupération -->
+          <!-- Corps de face et de dos : toucher un muscle ouvre son détail -->
+          <div class="k-mm-box" x-effect="paint($el)" @click="pick($event)"></div>
           <div
-            x-show="isRecovery"
-            class="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5"
+            class="k-mm-box flex justify-around pt-1 text-xs font-semibold text-gray-500"
+            aria-hidden="true"
           >
-            <template x-for="l in recoveryLegend" :key="l.key">
-              <span class="inline-flex items-center gap-1.5 text-xs text-gray-400">
+            <span>AVANT</span><span>ARRIÈRE</span>
+          </div>
+          <div class="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5">
+            <span x-show="!isRecovery" class="text-xs text-gray-500">Séries / sem.</span>
+            <template x-for="l in legend" :key="l.key">
+              <span class="inline-flex items-center gap-1.5 text-xs text-gray-400 tabular-nums">
                 <span :class="l.cls" aria-hidden="true"></span>
                 <span x-text="l.label"></span>
               </span>
@@ -813,56 +815,6 @@
               <p class="mt-1 text-sm text-gray-400 tabular-nums" x-text="recoveryDetail.state"></p>
             </div>
           </template>
-
-          <!-- Liste du mode récupération -->
-          <div x-show="isRecovery" class="mt-4">
-            <h3 class="k-caption mb-1.5" x-show="recoveryRows().length > 0">
-              Fatigue estimée par zone
-            </h3>
-            <ul class="space-y-0.5">
-              <template x-for="r in recoveryRows()" :key="r.key">
-                <li>
-                  <button
-                    type="button"
-                    class="flex w-full items-center gap-3 rounded-xl px-1 py-1.5 text-left active:bg-kinetic-elevated"
-                    @click="select(r.key)"
-                    :aria-pressed="isSelected(r.key) ? 'true' : 'false'"
-                  >
-                    <span
-                      class="w-28 flex-shrink-0 truncate text-sm text-white"
-                      x-text="r.label"
-                    ></span>
-                    <span class="k-mm-track" aria-hidden="true">
-                      <span class="block" :class="r.barCls" :style="r.width"></span>
-                    </span>
-                    <span
-                      class="w-12 text-right text-sm font-semibold text-white tabular-nums"
-                      x-text="r.value"
-                    ></span>
-                  </button>
-                </li>
-              </template>
-            </ul>
-            <p class="mt-3 text-xs text-gray-500">
-              Estimation : séries de travail des 7 derniers jours × intensité (RPE), qui s'effacent
-              en 48 à 72 h selon la taille du muscle. Les courbatures déclarées au check-in du matin
-              l'augmentent.
-            </p>
-          </div>
-
-          <!-- Légende : séries de travail par semaine -->
-          <div
-            x-show="!isRecovery"
-            class="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5"
-          >
-            <span class="text-xs text-gray-500">Séries / sem.</span>
-            <template x-for="l in legend" :key="l.key">
-              <span class="inline-flex items-center gap-1.5 text-xs text-gray-400 tabular-nums">
-                <span :class="l.cls" aria-hidden="true"></span>
-                <span x-text="l.label"></span>
-              </span>
-            </template>
-          </div>
 
           <!-- Détail de la zone touchée -->
           <template x-if="!isRecovery && detail">
@@ -897,15 +849,15 @@
             </div>
           </template>
 
-          <!-- Liste accessible (même données que la silhouette) -->
-          <div x-show="!isRecovery && hasData()" class="mt-4">
-            <h3 class="k-caption mb-1.5">Séries effectives par zone</h3>
+          <!-- Liste accessible : mêmes données et mêmes couleurs que le corps -->
+          <div class="mt-4">
+            <h3 x-show="rows().length" class="k-caption !px-0 mb-1.5" x-text="listTitle"></h3>
             <ul class="space-y-0.5">
               <template x-for="r in rows()" :key="r.key">
                 <li>
                   <button
                     type="button"
-                    class="flex w-full items-center gap-3 rounded-xl px-1 py-1.5 text-left active:bg-kinetic-elevated"
+                    class="flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-1 py-1.5 text-left active:bg-kinetic-elevated"
                     @click="select(r.key)"
                     :aria-pressed="isSelected(r.key) ? 'true' : 'false'"
                   >
@@ -913,24 +865,32 @@
                       class="w-28 flex-shrink-0 truncate text-sm text-white"
                       x-text="r.label"
                     ></span>
-                    <span class="k-mm-track" aria-hidden="true">
-                      <span class="block" :class="r.barCls" :style="r.width"></span>
+                    <!-- Trop peu de place (petit téléphone, grand texte) : sous le nom. -->
+                    <span class="flex min-w-[6rem] flex-1 items-center gap-3">
+                      <span class="k-mm-track" aria-hidden="true">
+                        <span class="block" :class="r.barCls" :style="r.width"></span>
+                      </span>
+                      <span
+                        class="w-12 text-right text-sm font-semibold text-white tabular-nums"
+                        x-text="r.value"
+                      ></span>
                     </span>
-                    <span
-                      class="w-10 text-right text-sm font-semibold text-white tabular-nums"
-                      x-text="r.value"
-                    ></span>
                   </button>
                 </li>
               </template>
             </ul>
-            <p x-show="idleLabels()" class="mt-3 text-xs text-gray-500">
-              <span class="font-semibold text-gray-400">Pas travaillé :</span>
-              <span x-text="idleLabels()"></span>
+            <p x-show="isRecovery" class="mt-3 text-xs text-gray-500">
+              Estimation : séries de travail des 7 derniers jours × intensité (RPE), qui s'effacent
+              en 48 à 72 h selon la taille du muscle. Les courbatures déclarées au check-in du matin
+              l'augmentent.
             </p>
-            <p class="mt-2 text-xs text-gray-500">
-              Muscle principal : 1 série ; muscles secondaires : ½. Échauffements exclus.
-            </p>
+            <div x-show="!isRecovery && hasData()" class="mt-3 space-y-2 text-xs text-gray-500">
+              <p x-show="idleLabels()">
+                <span class="font-semibold text-gray-400">Pas travaillé :</span>
+                <span x-text="idleLabels()"></span>
+              </p>
+              <p>Muscle principal : 1 série ; muscles secondaires : ½. Échauffements exclus.</p>
+            </div>
           </div>
         </section>
       </template>

@@ -18,6 +18,7 @@ import { buildBody } from './mannequin/body.mjs';
 import { MOBILITY, MOVES, ROM } from './mannequin/moves.mjs';
 import { pack } from './mannequin/pack.mjs';
 
+export { MUSCLES } from './mannequin/sculpt.mjs';
 export { SKELETON } from './mannequin/skeleton.mjs';
 
 const path = (p) => new URL(`../apps/web/${p}`, import.meta.url);

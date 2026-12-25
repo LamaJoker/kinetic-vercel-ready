@@ -18,6 +18,7 @@ interface Library {
   moves: Record<string, Move>;
 }
 
+let body: Promise<Body> | null = null;
 let library: Promise<Library> | null = null;
 let stage: Stage | null = null;
 /** Finesse de l'image (points par pixel) ; téléphone lent : moins de points, mais fluide. */
@@ -32,29 +33,49 @@ async function file(url: string): Promise<Response> {
   return res;
 }
 
-/** Corps et mouvements, lus une seule fois ; un échec permet un nouvel essai. */
+/** Le corps seul (carte des muscles, map.ts), lu une seule fois ; un échec permet un nouvel essai. */
+export function loadBody(): Promise<Body> {
+  body ??= file(bodyUrl)
+    .then((r) => r.arrayBuffer())
+    .then(readBody);
+  body.catch(() => (body = null));
+  return body;
+}
+
+/** Corps et mouvements, de même. */
 export function loadFigures(): Promise<Library> {
   library ??= Promise.all([
-    file(bodyUrl).then((r) => r.arrayBuffer()),
+    loadBody(),
     file(movesUrl).then(
       (r) => r.json() as Promise<{ pieces: Piece[]; moves: Record<string, Entry> }>,
     ),
-  ]).then(([body, { pieces, moves }]) => ({ body: readBody(body), pieces, moves: unfold(moves) }));
+  ]).then(([body, { pieces, moves }]) => ({ body, pieces, moves: unfold(moves) }));
   library.catch(() => (library = null));
   return library;
 }
 
-/** Couleurs du thème (exercise-illustrations.css), en lumière linéaire. */
+/** Une seule carte 3D pour toute l'app, refaite si le téléphone l'a reprise. */
+export function sharedStage(body: Body): Stage {
+  if (!stage || stage.lost) stage = new Stage(body);
+  return stage;
+}
+
+/** Couleur du thème, en nombres de 0 à 255 (plusieurs à la suite pour --k-ill-3d). */
+export const readColor = (el: Element, name: string): number[] =>
+  getComputedStyle(el).getPropertyValue(name).trim().split(/\s+/).map(Number);
+/** La même en lumière linéaire, celle des calculs du dessin. */
+export const linear = (v: readonly number[]): Vec =>
+  v.map((c) => (c / 255) ** 2.2) as unknown as Vec;
+/** Mélange de deux couleurs : `part` de la seconde. */
+export const mix = (a: Vec, b: Vec, part: number): Vec =>
+  a.map((v, i) => v + (b[i]! - v) * part) as unknown as Vec;
+
+/** Couleurs du thème (exercise-illustrations.css) : muscles secondaires, puis principaux. */
 function readPalette(el: Element): Palette {
-  const css = getComputedStyle(el);
-  const read = (name: string) => css.getPropertyValue(name).trim().split(/\s+/).map(Number);
-  const linear = (v: number[]) => v.map((c) => (c / 255) ** 2.2) as unknown as Vec;
-  const c = read('--k-ill-3d');
-  return {
-    colors: [0, 3, 6, 9].map((i) => linear(c.slice(i, i + 3))) as Palette['colors'],
-    accent: linear(read('--kinetic-neon')),
-    shadow: c[12]!,
-  };
+  const c = readColor(el, '--k-ill-3d');
+  const colors = [0, 3, 6, 9].map((i) => linear(c.slice(i, i + 3))) as Palette['colors'];
+  const accent = linear(readColor(el, '--kinetic-neon'));
+  return { colors, tones: [mix(colors[0], accent, 0.5), accent], shadow: c[12]! };
 }
 
 export class Figure {
@@ -167,9 +188,8 @@ export class Figure {
     this.stage = null;
   }
 
-  /** Une seule carte 3D pour toutes les fiches, refaite si le téléphone l'a reprise. */
   private prepare(): void {
-    if (!stage || stage.lost) stage = new Stage(this.library.body);
+    const stage = sharedStage(this.library.body);
     if (this.stage === stage) return;
     this.stage = stage;
     this.scene = stage.scene(this.move, this.library.pieces);

@@ -36,7 +36,7 @@ import type { Exercise, WorkoutSession } from '../lib/training/types';
 import type { ScrubData } from '../lib/chart-scrub';
 import { hapticLight } from '../lib/haptics';
 import { rawOf } from '../lib/reactive-raw';
-import { muscleMapSvg } from '../components/muscle-map-svg';
+import { showBody } from '../components/body-figure';
 import '../components/visual-views.css';
 import '../styles/recap.css';
 import { notify } from '../lib/notify';
@@ -370,15 +370,11 @@ export function bilan() {
       const t = this.recap?.muscles.top;
       return t ? `${fmt(t.sets, 1)} séries effectives (secondaires comptées ½).` : '';
     },
-    muscleSvg(): string {
-      const r = this.recap;
-      if (!r?.muscles.top) return '';
-      return muscleMapSvg({
-        levels: r.muscles.levels,
-        selected: r.muscles.top.key,
-        compact: true,
-        label: `Muscles travaillés : ${r.muscles.top.label} en tête`,
-      });
+    paintMuscles(el: HTMLElement): void {
+      const m = this.recap?.muscles;
+      if (!m?.top) return;
+      const label = `Muscles travaillés : ${m.top.label} en tête`;
+      showBody(el, { tones: m.levels, selected: m.top.key, label });
     },
 
     // Exercice clé

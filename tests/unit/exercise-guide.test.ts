@@ -13,7 +13,7 @@ const three = vi.hoisted(() => ({
   ready: Promise.resolve(),
   shown: [] as { id: string; stopped: boolean; turns: number; fail: () => void }[],
 }));
-vi.mock('../../apps/web/src/lib/mannequin/player', () => ({
+vi.mock('../../apps/web/src/lib/mannequin/mannequin', () => ({
   loadFigures: async () => {
     three.asked++;
     await three.ready;

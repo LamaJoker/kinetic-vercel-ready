@@ -190,13 +190,11 @@ describe('carte des muscles : silhouette', () => {
   });
 
   it('SVG : paliers, sélection, libellé échappé, pas de style ni de script', () => {
-    const svg = muscleMapSvg({ levels: { chest: 3 }, selected: 'chest', label: 'A <b>' });
+    const svg = muscleMapSvg({ tones: { chest: 3 }, selected: 'chest', label: 'A <b>' });
     expect(svg).toContain('k-mm k-mm-l3 mm-r-chest k-mm-on');
     expect(svg).toContain('k-mm-l0 mm-r-quads');
     expect(svg).toContain('aria-label="A b"');
-    expect(svg).toContain('AVANT');
     expect(svg).not.toMatch(/style=|<script|href=/);
-    expect(muscleMapSvg({ levels: {}, compact: true })).not.toContain('AVANT');
   });
 
   it('regionFromClass lit la zone touchée', () => {
@@ -220,12 +218,15 @@ describe('carte des muscles : composant', () => {
     m.sync([session('a', '2026-11-17T18:00:00'), session('b', '2026-10-28T18:00:00')], EXERCISES);
     expect(m.summary()).toBe('2 séries de travail sur 7 jours');
     expect(m.topLabels()).toBe('Pectoraux · Triceps');
-    expect(m.svg()).toContain('mm-r-chest');
+    expect(m.body()).toMatchObject({
+      tones: { chest: 1, triceps: 1, quads: 0 },
+      selected: null,
+      label: 'Carte des muscles sur 7 jours. Plus travaillés : Pectoraux, Triceps.',
+    });
 
-    m.pickFromEvent({
-      target: { getAttribute: () => 'k-mm k-mm-l1 mm-r-chest' },
-    } as unknown as Event);
+    m.select('chest');
     expect(m.isSelected('chest')).toBe(true);
+    expect(m.body().selected).toBe('chest');
     expect(m.detail).toMatchObject({
       label: 'Pectoraux',
       sets: '2 séries en 7 j',
@@ -248,7 +249,7 @@ describe('carte des muscles : composant', () => {
     m.sync(undefined, undefined);
     expect(m.hasData()).toBe(false);
     expect(m.summary()).toBe('Aucune série de travail sur 7 jours');
-    expect(m.svg()).toContain('aucune série');
+    expect(m.body().label).toBe('Carte des muscles : aucune série sur 7 jours.');
   });
 
   it('regionDetail : niveau et pluriels', () => {

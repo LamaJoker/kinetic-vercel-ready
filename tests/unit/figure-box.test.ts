@@ -16,7 +16,7 @@ const three = vi.hoisted(() => ({
     fail: () => void;
   }[],
 }));
-vi.mock('../../apps/web/src/lib/mannequin/player', () => ({
+vi.mock('../../apps/web/src/lib/mannequin/mannequin', () => ({
   loadFigures: async () => {
     three.asked++;
     await three.ready;

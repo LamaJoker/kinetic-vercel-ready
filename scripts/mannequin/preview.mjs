@@ -63,7 +63,11 @@ await page.evaluate(
         [0.07, 0.08, 0.14],
         [0.04, 0.05, 0.1],
       ],
-      ...{ accent: [1, 0.2, 0.13], shadow: 0.55 },
+      tones: [
+        [0.68, 0.3, 0.35],
+        [1, 0.2, 0.13],
+      ],
+      shadow: 0.55,
     };
     titles.forEach(([id, title], i) => {
       const [x, y] = [(i % columns) * wide, Math.floor(i / columns) * (px + label)];

@@ -64,11 +64,11 @@ export function weekPlan() {
       const p = this.view?.plan;
       return p ? `${p.doneCount} / ${p.total} séances` : '';
     },
-    /** Messages : ↷ séance déplacée, ! semaine trop entamée / repos trop court. */
+    /** Messages : → séance déplacée, ! semaine trop entamée / repos trop court. */
     get messages(): Array<{ text: string; icon: string }> {
       const m = (this.view?.plan.messages ?? []).map((text) => ({
         text,
-        icon: /^(Semaine|Attention)/.test(text) ? '!' : '↷',
+        icon: /^(Semaine|Attention)/.test(text) ? '!' : '→',
       }));
       return this.compact ? m.slice(0, 2) : m;
     },
@@ -83,7 +83,7 @@ export function weekPlan() {
     get cells() {
       return (this.view?.plan.days ?? []).map((d) => {
         const it = d.item;
-        const mark = it?.status === 'done' ? '✓' : it?.status === 'moved' ? '↷' : '';
+        const mark = it?.status === 'done' ? '✓' : it?.status === 'moved' ? '→' : '';
         let cls = 'bg-white/5 text-gray-500';
         if (it?.status === 'done') cls = 'bg-kinetic-teal text-kinetic-on-accent';
         else if (it?.status === 'moved')

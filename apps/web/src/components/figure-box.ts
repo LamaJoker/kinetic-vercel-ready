@@ -5,7 +5,7 @@
  * `<div x-data="figureBox" x-effect="present(…)">`, gabarit pages/shared/figure-box.html.
  */
 import { loadIllustration } from '../lib/exercise-illustrations';
-import type { Figure } from '../lib/mannequin/player';
+import type { Figure } from '../lib/mannequin/mannequin';
 
 export interface Shown {
   /** Exercice du catalogue ou geste de mobilité. */
@@ -64,12 +64,12 @@ export function figureBox() {
         this.hasDrawing = svg !== '';
       };
       try {
-        const player = await import('../lib/mannequin/player');
-        const library = await player.loadFigures();
+        const mannequin = await import('../lib/mannequin/mannequin');
+        const library = await mannequin.loadFigures();
         if (!current()) return;
         const { figure: canvas } = (this as unknown as { $refs: Record<string, HTMLElement> })
           .$refs;
-        figure = new player.Figure(
+        figure = new mannequin.Figure(
           canvas as HTMLCanvasElement,
           library,
           next.id,

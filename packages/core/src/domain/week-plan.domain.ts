@@ -41,7 +41,7 @@ export interface WeekAdjust {
   unavailable?: readonly number[];
 }
 
-/** done ✓ · planned · moved ↷ · unplaced (proposé : sauter) · skipped */
+/** done ✓ · planned · moved → · unplaced (proposé : sauter) · skipped */
 export type PlanStatus = 'done' | 'planned' | 'moved' | 'unplaced' | 'skipped';
 
 export interface PlanItem {

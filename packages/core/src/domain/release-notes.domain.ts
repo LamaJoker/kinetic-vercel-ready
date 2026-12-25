@@ -22,6 +22,16 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '10.10.0',
+    date: '2026-12-25',
+    items: [
+      "Carte des muscles en 3D : de face et de dos, ce que tu as travaillé et ce qui récupère, sur l'accueil, dans Progression et dans le bilan.",
+      "Touche un muscle sur le corps : lui seul garde sa couleur, et ses séries s'affichent.",
+      'Corps, légende et barres ont maintenant exactement les mêmes couleurs.',
+      'Grand texte : dans la liste des muscles, chaque barre reste visible.',
+    ],
+  },
+  {
     version: '10.9.0',
     date: '2026-12-25',
     items: [
@@ -58,14 +68,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       'Import Strong et Hevy : la durée des séances est gardée, et les fichiers des téléphones en français sont bien lus.',
       'Minuteurs : « Effort », « Repos » et « Tours » se lisent en entier sur les petits téléphones ; plus de textes coupés en grand texte.',
       'Programmes : descriptions réécrites en français clair.',
-    ],
-  },
-  {
-    version: '10.7.1',
-    date: '2026-12-24',
-    items: [
-      "Sur le site, toute l'app s'ouvre sans réseau dès ta première visite, et une mise à jour coupée en route ne casse plus rien.",
-      'Progression : la régularité compte à partir de ta première séance.',
     ],
   },
 ];

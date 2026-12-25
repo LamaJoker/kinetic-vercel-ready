@@ -4,7 +4,7 @@
  * Les séances et exercices viennent de la page via
  * `x-effect="sync(sessions, exercises)"`.
  *
- * Silhouette avant / arrière (components/muscle-map-svg.ts), chaque zone colorée
+ * Corps de face et de dos (components/body-figure.ts), chaque zone colorée
  * selon les séries de travail par semaine sur 7 ou 30 jours ; toucher une zone
  * (ou une ligne de la liste) affiche ses séries, son tonnage et ses exercices.
  * Mode « Récupération » (`view`) : chaque zone colorée selon sa fatigue
@@ -37,7 +37,8 @@ import {
 import { getDeps } from '../deps';
 import { rawOf } from '../lib/reactive-raw';
 import type { Exercise, WorkoutSession } from '../lib/training/types';
-import { muscleMapSvg, regionFromClass } from './muscle-map-svg';
+import { showBody, touchedZone } from './body-figure';
+import type { BodyView } from './muscle-map-svg';
 import { formatTonnage } from './visual-format';
 import './visual-views.css';
 
@@ -80,7 +81,7 @@ export function regionDetail(
     perWeek: `${formatSets(r.setsPerWeek)} / sem.`,
     tonnage: formatTonnage(r.tonnageKg),
     levelLabel: LEVEL_LABELS[r.level],
-    levelCls: `k-mm-key k-mm-l${r.level}`,
+    levelCls: swatch(r.level),
     exercises: r.exercises.map((e) => ({
       id: e.exerciseId,
       name: exerciseName(e.exerciseId),
@@ -89,25 +90,43 @@ export function regionDetail(
   };
 }
 
+/** Ligne de la liste : une zone, sa valeur et sa barre (en % de la plus longue). */
+interface MuscleRow {
+  key: MuscleRegion;
+  label: string;
+  value: string;
+  barCls: string;
+  width: string;
+}
+function row(
+  { key, label }: { key: MuscleRegion; label: string },
+  value: string,
+  level: MuscleLevel,
+  percent: number,
+): MuscleRow {
+  const width = `width: ${Math.max(4, percent)}%`;
+  return { key, label, value, barCls: `k-mm-bar k-mm-l${level}`, width };
+}
+
+/** Pastille de la couleur d'un palier. */
+const swatch = (level: MuscleLevel) => `k-mm-key k-mm-l${level}`;
+
 /** Légende : de « pas travaillé » à « très élevé » (séries par semaine). */
 export function muscleLegend(): Array<{ key: string; label: string; cls: string }> {
-  return [
-    { key: 'l0', label: '0', cls: 'k-mm-key k-mm-l0' },
-    ...MUSCLE_LEVELS.map((l) => ({
-      key: `l${l.level}`,
-      label: l.label,
-      cls: `k-mm-key k-mm-l${l.level}`,
-    })),
-  ];
+  return [{ level: 0, label: '0' } as const, ...MUSCLE_LEVELS].map(({ level, label }) => ({
+    key: label,
+    label,
+    cls: swatch(level),
+  }));
 }
 
 export type MuscleMapView = 'volume' | 'recovery';
 
-/** Classe de couleur d'un état de récupération (silhouette, pastilles, barres). */
-export const RECOVERY_TONES: Readonly<Record<RecoveryState, string>> = {
-  fresh: 'k-mm-fresh',
-  recovering: 'k-mm-rec',
-  tired: 'k-mm-tired',
+/** Couleur d'un état de récupération, à l'échelle des paliers de volume. */
+const RECOVERY_LEVELS: Readonly<Record<RecoveryState, MuscleLevel>> = {
+  fresh: 1,
+  recovering: 3,
+  tired: 4,
 };
 const RECOVERY_LABELS: Readonly<Record<RecoveryState, string>> = {
   fresh: 'Récupéré',
@@ -120,7 +139,7 @@ export function recoveryLegend(): Array<{ key: string; label: string; cls: strin
   return (['fresh', 'recovering', 'tired'] as const).map((s) => ({
     key: s,
     label: RECOVERY_LABELS[s],
-    cls: `k-mm-key ${RECOVERY_TONES[s]}`,
+    cls: swatch(RECOVERY_LEVELS[s]),
   }));
 }
 
@@ -133,34 +152,51 @@ function readView(fallback: MuscleMapView): MuscleMapView {
   }
 }
 
+/**
+ * Carte calculée sur les séances, et gardée tant que rien ne change : elle est relue par plusieurs
+ * liaisons. `option` : période, ou courbatures du jour.
+ */
+function remembered<O, T>(build: (data: MapData, option: O) => T) {
+  let from: unknown[] = [];
+  let value: T;
+  return (sessions: WorkoutSession[], exercises: Exercise[], option: O): T => {
+    const now = new Date();
+    // À l'heure près : la fenêtre glissante avance sans recalcul à chaque lecture.
+    const next = [sessions, sessions.length, exercises, option, now.toISOString().slice(0, 13)];
+    if (next.some((v, i) => v !== from[i])) {
+      const muscles = new Map(rawOf(exercises).map((e) => [e.id, e.muscles ?? []]));
+      const musclesOf = (id: string) => muscles.get(id) ?? [];
+      value = build({ sessions: rawOf(sessions), musclesOf, now }, option);
+      from = next;
+    }
+    return value;
+  };
+}
+interface MapData {
+  sessions: WorkoutSession[];
+  musclesOf: (exerciseId: string) => readonly string[];
+  now: Date;
+}
+
 export function muscleMap() {
-  // Mémo hors état réactif : la carte est relue par plusieurs liaisons.
-  let memo: { key: string; sessions: unknown; exercises: unknown; value: MuscleMap } | null = null;
-  let fatigueMemo: {
-    key: string;
-    sessions: unknown;
-    exercises: unknown;
-    value: FatigueMap;
-  } | null = null;
+  const volume = remembered((data, days: number) => buildMuscleMap({ ...data, days }));
+  const recovery = remembered((data, soreness: Soreness | null) =>
+    buildFatigueMap({ ...data, soreness }),
+  );
   let onCheckIn: ((e: Event) => void) | null = null;
 
   return {
     days: 7 as MuscleMapDays,
     selected: null as MuscleRegion | null,
-    /** Aperçu de l'accueil (data-compact sur l'élément) : silhouette seule. */
-    compact: false,
     /** Volume de séries, ou récupération estimée. */
     view: 'volume' as MuscleMapView,
     /** Courbatures déclarées au check-in du jour. */
     soreness: null as Soreness | null,
     _sessions: [] as WorkoutSession[],
     _exercises: [] as Exercise[],
-    legend: muscleLegend(),
-    recoveryLegend: recoveryLegend(),
 
     init(): void {
       const el = (this as unknown as { $el?: HTMLElement }).$el;
-      this.compact = el?.dataset.compact === 'true';
       this.view = readView(el?.dataset.view === 'recovery' ? 'recovery' : 'volume');
       void this._loadSoreness();
       onCheckIn = (e: Event) => {
@@ -202,28 +238,12 @@ export function muscleMap() {
     get isRecovery(): boolean {
       return this.view === 'recovery';
     },
+    get legend() {
+      return this.isRecovery ? recoveryLegend() : muscleLegend();
+    },
 
     get fatigue(): FatigueMap {
-      const now = new Date();
-      // Clé à l'heure près, comme la carte du volume.
-      const key = `${this._sessions.length}-${this.soreness ?? ''}-${now.toISOString().slice(0, 13)}`;
-      if (
-        fatigueMemo &&
-        fatigueMemo.key === key &&
-        fatigueMemo.sessions === this._sessions &&
-        fatigueMemo.exercises === this._exercises
-      ) {
-        return fatigueMemo.value;
-      }
-      const muscles = new Map(rawOf(this._exercises).map((e) => [e.id, e.muscles ?? []]));
-      const value = buildFatigueMap({
-        sessions: rawOf(this._sessions),
-        musclesOf: (id) => muscles.get(id) ?? [],
-        now,
-        soreness: this.soreness,
-      });
-      fatigueMemo = { key, sessions: this._sessions, exercises: this._exercises, value };
-      return value;
+      return recovery(this._sessions, this._exercises, this.soreness);
     },
 
     /** « Muscles frais : dos, jambes ». */
@@ -240,28 +260,8 @@ export function muscleMap() {
         label: r.label,
         sentence: fatigueSentence(r),
         state: `${RECOVERY_LABELS[r.state]} · fatigue ~${r.fatigue} %`,
-        cls: `k-mm-key ${RECOVERY_TONES[r.state]}`,
+        cls: swatch(RECOVERY_LEVELS[r.state]),
       };
-    },
-
-    /** Zones encore chargées, les plus fatiguées d'abord. */
-    recoveryRows(): Array<{
-      key: MuscleRegion;
-      label: string;
-      value: string;
-      barCls: string;
-      width: string;
-    }> {
-      return Object.values(this.fatigue.regions)
-        .filter((r) => r.fatigue > 0)
-        .sort((a, b) => b.fatigue - a.fatigue || a.label.localeCompare(b.label))
-        .map((r) => ({
-          key: r.key,
-          label: r.label,
-          value: `${r.fatigue} %`,
-          barCls: `k-mm-bar ${RECOVERY_TONES[r.state]}`,
-          width: `width: ${Math.max(4, r.fatigue)}%`,
-        }));
     },
 
     sync(sessions: WorkoutSession[] | undefined, exercises: Exercise[] | undefined): void {
@@ -270,54 +270,31 @@ export function muscleMap() {
     },
 
     get map(): MuscleMap {
-      const now = new Date();
-      // Clé à l'heure près : la fenêtre glissante avance sans recalcul à chaque lecture.
-      const key = `${this.days}-${this._sessions.length}-${now.toISOString().slice(0, 13)}`;
-      if (
-        memo &&
-        memo.key === key &&
-        memo.sessions === this._sessions &&
-        memo.exercises === this._exercises
-      ) {
-        return memo.value;
-      }
-      const muscles = new Map(rawOf(this._exercises).map((e) => [e.id, e.muscles ?? []]));
-      const value = buildMuscleMap({
-        sessions: rawOf(this._sessions),
-        musclesOf: (id) => muscles.get(id) ?? [],
-        days: this.days,
-        now,
-      });
-      memo = { key, sessions: this._sessions, exercises: this._exercises, value };
-      return value;
+      return volume(this._sessions, this._exercises, this.days);
     },
 
-    svg(): string {
-      if (this.isRecovery) {
-        const tones: Partial<Record<MuscleRegion, string>> = {};
-        for (const r of Object.values(this.fatigue.regions)) tones[r.key] = RECOVERY_TONES[r.state];
-        return muscleMapSvg({
-          levels: {},
-          tones,
-          selected: this.selected,
-          compact: this.compact,
-          label: `Carte de récupération des muscles. ${this.freshLabel()}.`,
-        });
+    /** Ce que montre le corps : une couleur par zone. */
+    body(): BodyView {
+      const recovery = this.isRecovery;
+      const tones: BodyView['tones'] = {};
+      if (recovery) {
+        for (const r of Object.values(this.fatigue.regions))
+          tones[r.key] = RECOVERY_LEVELS[r.state];
+      } else {
+        for (const r of Object.values(this.map.regions)) tones[r.key] = r.level;
       }
-      const levels: Partial<Record<MuscleRegion, MuscleLevel>> = {};
-      for (const r of Object.values(this.map.regions)) levels[r.key] = r.level;
-      const top = this.map.ranked
-        .slice(0, 3)
-        .map((r) => r.label)
-        .join(', ');
-      return muscleMapSvg({
-        levels,
+      const top = this.topLabels().replace(/ · /g, ', ');
+      const volume = top
+        ? `Carte des muscles sur ${this.days} jours. Plus travaillés : ${top}.`
+        : `Carte des muscles : aucune série sur ${this.days} jours.`;
+      return {
+        tones,
         selected: this.selected,
-        compact: this.compact,
-        label: top
-          ? `Carte des muscles sur ${this.days} jours. Plus travaillés : ${top}.`
-          : `Carte des muscles : aucune série sur ${this.days} jours.`,
-      });
+        label: recovery ? `Carte de récupération des muscles. ${this.freshLabel()}.` : volume,
+      };
+    },
+    paint(el: HTMLElement): void {
+      showBody(el, this.body());
     },
 
     // ─── Période ─────────────────────────────────────────────
@@ -331,10 +308,9 @@ export function muscleMap() {
 
     // ─── Sélection ───────────────────────────────────────────
 
-    /** Toucher sur la silhouette (délégation : x-svg recrée les formes). */
-    pickFromEvent(e: Event): void {
-      const target = e.target as Element | null;
-      const region = regionFromClass(target?.getAttribute?.('class'));
+    /** Toucher sur le corps. */
+    async pick(e: MouseEvent): Promise<void> {
+      const region = await touchedZone(e);
       if (region) this.select(region);
     },
     select(region: MuscleRegion): void {
@@ -360,25 +336,21 @@ export function muscleMap() {
     hasData(): boolean {
       return this.map.ranked.length > 0;
     },
-    /** Zones travaillées, les plus sollicitées d'abord (liste accessible). */
-    rows(): Array<{
-      key: MuscleRegion;
-      label: string;
-      value: string;
-      cls: string;
-      barCls: string;
-      width: string;
-    }> {
-      const ranked = this.map.ranked;
-      const max = ranked[0]?.sets ?? 1;
-      return ranked.map((r) => ({
-        key: r.key,
-        label: r.label,
-        value: formatSets(r.sets),
-        cls: `k-mm-key k-mm-l${r.level}`,
-        barCls: `k-mm-bar k-mm-l${r.level}`,
-        width: `width: ${Math.max(4, Math.round((r.sets / max) * 100))}%`,
-      }));
+    get listTitle(): string {
+      return this.isRecovery ? 'Fatigue estimée par zone' : 'Séries effectives par zone';
+    },
+    /** Zones les plus travaillées, ou encore les plus chargées, d'abord (liste accessible). */
+    rows(): MuscleRow[] {
+      if (this.isRecovery) {
+        return Object.values(this.fatigue.regions)
+          .filter((r) => r.fatigue > 0)
+          .sort((a, b) => b.fatigue - a.fatigue || a.label.localeCompare(b.label))
+          .map((r) => row(r, `${r.fatigue} %`, RECOVERY_LEVELS[r.state], r.fatigue));
+      }
+      const { ranked } = this.map;
+      return ranked.map((r) =>
+        row(r, formatSets(r.sets), r.level, Math.round((r.sets / ranked[0]!.sets) * 100)),
+      );
     },
     /** Zones non travaillées sur la période (« À travailler »). */
     idleLabels(): string {

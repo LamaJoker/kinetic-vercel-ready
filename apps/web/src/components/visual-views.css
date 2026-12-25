@@ -6,112 +6,69 @@
   /* Corail fixe : « beaucoup » sur la carte et séances Push, quel que soit le
      thème d'accent choisi. */
   --k-hot: 255 122 102;
+  /* Carte des muscles : au repos, puis palier le plus léger (les autres : success, warning, hot). */
+  --k-mm-body: 123 128 152;
+  --k-mm-low: 47 143 134;
 }
 [data-mode='light'] {
   --k-hot: 236 94 72;
+  --k-mm-body: 188 193 209;
+  --k-mm-low: 150 214 200;
 }
 
-/* ─── Carte des muscles ─── */
+/* ─── Carte des muscles : en 3D (canvas, lib/mannequin/map.ts), ou à plat (SVG) ─── */
+.k-mm-3d,
 .k-mm-svg {
   display: block;
   width: 100%;
-  height: auto;
+  aspect-ratio: 125 / 122;
   -webkit-tap-highlight-color: transparent;
 }
-.k-mm-base {
-  fill: rgb(var(--k-fill) / 0.2);
+.k-mm-box {
+  max-width: 22rem;
+  margin: 0 auto;
 }
-.k-mm {
-  fill: rgb(var(--k-fill) / 0.32);
-  cursor: pointer;
-  transition:
-    fill 240ms ease,
-    opacity 240ms ease;
+/* Une couleur par palier : corps, pastilles de légende et barres de la liste. */
+.k-mm-l0 {
+  --k-mm: var(--k-mm-body);
 }
 .k-mm-l1 {
-  fill: rgb(var(--k-success) / 0.42);
+  --k-mm: var(--k-mm-low);
 }
 .k-mm-l2 {
-  fill: rgb(var(--k-success));
+  --k-mm: var(--k-success);
 }
 .k-mm-l3 {
-  fill: rgb(var(--k-warning));
+  --k-mm: var(--k-warning);
 }
 .k-mm-l4 {
-  fill: rgb(var(--k-hot));
+  --k-mm: var(--k-hot);
+}
+.k-mm-base {
+  fill: rgb(var(--k-mm-body) / 0.5);
+}
+.k-mm {
+  fill: rgb(var(--k-mm));
+  cursor: pointer;
 }
 .k-mm-on {
   stroke: rgb(var(--tx-rgb));
   stroke-width: 1.4;
   stroke-linejoin: round;
 }
-.k-mm-caption {
-  fill: rgb(var(--tx2-rgb));
-}
-[data-mode='light'] .k-mm-base {
-  fill: rgb(var(--k-fill) / 0.16);
-}
-/* Mode clair : seule la piste neutre (palier 0) s'éclaircit ; les paliers
-   colorés gardent leur règle (même spécificité, sinon ils seraient écrasés). */
-[data-mode='light'] .k-mm.k-mm-l0 {
-  fill: rgb(var(--k-fill) / 0.26);
-}
-[data-mode='light'] .k-mm.k-mm-l1 {
-  fill: rgb(var(--k-success) / 0.4);
-}
-
-/* Mode « Récupération » : récupéré (turquoise), en cours (ambre), fatigué (corail). */
-.k-mm-fresh {
-  fill: rgb(var(--k-success) / 0.55);
-}
-.k-mm-rec {
-  fill: rgb(var(--k-warning));
-}
-.k-mm-tired {
-  fill: rgb(var(--k-hot));
-}
-.k-mm-key.k-mm-fresh,
-.k-mm-bar.k-mm-fresh {
-  background: rgb(var(--k-success) / 0.7);
-}
-.k-mm-key.k-mm-rec,
-.k-mm-bar.k-mm-rec {
-  background: rgb(var(--k-warning));
-}
-.k-mm-key.k-mm-tired,
-.k-mm-bar.k-mm-tired {
-  background: rgb(var(--k-hot));
-}
-
-/* Pastille de légende et barres de la liste (même échelle que la silhouette). */
 .k-mm-key {
   display: inline-block;
   width: 0.75rem;
   height: 0.75rem;
   border-radius: 0.25rem;
   flex-shrink: 0;
-  background: rgb(var(--k-fill) / 0.32);
+  background: rgb(var(--k-mm));
 }
 .k-mm-bar {
   height: 100%;
   border-radius: 9999px;
+  background: rgb(var(--k-mm));
   transition: width 300ms ease;
-}
-.k-mm-key.k-mm-l1,
-.k-mm-bar.k-mm-l1 {
-  background: rgb(var(--k-success) / 0.42);
-}
-.k-mm-key.k-mm-l2,
-.k-mm-bar.k-mm-l2 {
-  background: rgb(var(--k-success));
-}
-.k-mm-key.k-mm-l3,
-.k-mm-bar.k-mm-l3 {
-  background: rgb(var(--k-warning));
-}
-.k-mm-key.k-mm-l4,
-.k-mm-bar.k-mm-l4 {
-  background: rgb(var(--k-hot));
 }
 .k-mm-track {
   height: 0.5rem;
@@ -119,13 +76,6 @@
   overflow: hidden;
   border-radius: 9999px;
   background: rgb(var(--k-fill) / 0.18);
-}
-.k-mm-box {
-  max-width: 22rem;
-  margin: 0 auto;
-}
-.k-mm-box-sm {
-  max-width: 9.5rem;
 }
 
 /* ─── Calendrier ─── */

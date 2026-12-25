@@ -398,7 +398,7 @@ describe('historique de forme', () => {
 });
 
 describe('carte des muscles : mode récupération', () => {
-  it('silhouette colorée par état, phrase au toucher', async () => {
+  it('corps coloré par état, phrase au toucher', async () => {
     const now = new Date();
     const m = muscleMap();
     m.sync(
@@ -433,15 +433,24 @@ describe('carte des muscles : mode récupération', () => {
     );
     m.setView('recovery');
     expect(m.isRecovery).toBe(true);
-    const svg = m.svg();
-    expect(svg).toMatch(/k-mm k-mm-tired mm-r-chest/);
-    expect(svg).toMatch(/k-mm k-mm-fresh mm-r-quads/);
+    // Même échelle de couleurs que la légende : récupéré, en cours, fatigué.
+    expect(m.body()).toMatchObject({ tones: { chest: 4, quads: 1 } });
+    expect(m.body().label).toMatch(/^Carte de récupération des muscles\. Muscles frais : .*jambes/);
+    expect(m.legend.map((l) => l.cls)).toEqual([
+      'k-mm-key k-mm-l1',
+      'k-mm-key k-mm-l3',
+      'k-mm-key k-mm-l4',
+    ]);
     expect(m.freshLabel()).toContain('jambes');
     m.select('chest');
     expect(m.recoveryDetail!.sentence).toMatch(/^Pectoraux : récupérés à ~0 %/);
-    expect(m.recoveryRows()[0]!.key).toBe('chest');
+    expect(m.listTitle).toBe('Fatigue estimée par zone');
+    expect(m.rows()[0]).toMatchObject({ key: 'chest', value: '100 %', barCls: 'k-mm-bar k-mm-l4' });
     expect(recoveryLegend().map((l) => l.label)).toEqual(['Récupéré', 'En cours', 'Fatigué']);
     m.setView('volume');
-    expect(m.svg()).toMatch(/k-mm-l\d mm-r-chest/);
+    expect(m.listTitle).toBe('Séries effectives par zone');
+    expect(m.rows()[0]).toMatchObject({ key: 'chest', value: '10', barCls: 'k-mm-bar k-mm-l3' });
+    expect(m.body().tones.chest).toBe(3);
+    expect(m.legend.map((l) => l.label)).toEqual(['0', '1-3', '4-9', '10-19', '20+']);
   });
 });

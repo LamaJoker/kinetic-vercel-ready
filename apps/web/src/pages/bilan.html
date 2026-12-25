@@ -234,7 +234,7 @@
           <p class="mt-2 text-xl font-bold leading-tight text-white" x-text="muscleLabel"></p>
           <p class="mt-1 text-sm text-gray-500 leading-snug" x-text="muscleDetail"></p>
         </div>
-        <div class="w-32 flex-shrink-0" x-svg="muscleSvg()"></div>
+        <div class="w-32 flex-shrink-0" x-effect="paintMuscles($el)"></div>
       </div>
     </section>
 
@@ -306,7 +306,7 @@
           <p x-show="!p.plate" class="k-recap-name k-story-title mt-3" x-text="p.title"></p>
           <p x-show="p.text" class="mt-3 text-lg leading-snug k-stage-muted" x-text="p.text"></p>
           <template x-if="p.muscles">
-            <div class="k-story-map" x-svg="muscleSvg()"></div>
+            <div class="k-story-map" x-effect="paintMuscles($el)"></div>
           </template>
           <template x-if="p.bars.length">
             <div class="mt-5 flex h-24 w-full items-end gap-1.5" aria-hidden="true">
