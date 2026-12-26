@@ -188,7 +188,7 @@ Toutes les variables, leurs valeurs par défaut et le comportement en échec fer
 
 ## Roadmap
 
-Voir [ROADMAP.md](ROADMAP.md) (livré jusqu'à v9.35, à venir : coach transversal).
+Voir [ROADMAP.md](ROADMAP.md) : ce qui vient, puis ce que chaque version a livré.
 
 ## Dépannage
 

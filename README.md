@@ -303,7 +303,8 @@ Version actuelle : **10.15.0**. Détail dans [`ROADMAP.md`](ROADMAP.md).
 - ✅ Nutrition dans la barre du bas et fil des amis enrichi (v9.37)
 - ✅ Exercices en 3D : un mannequin animé montre chaque geste (v10.8), voir [`docs/mannequin-3d.md`](docs/mannequin-3d.md)
 - ✅ Séances par paires : pour chaque muscle, un exercice en étirement et un en contraction (v10.12), voir [`docs/etirement-contraction.md`](docs/etirement-contraction.md)
-- 📋 À venir : affiner le coach avec l'usage réel des bêta-testeurs
+- ✅ Programme publié suivi : sa séance du jour, avec ses charges série par série (v10.15)
+- 📋 À venir : suite des programmes, images des succès et de la nutrition, relecture de la mobilité par un kinésithérapeute ; liste complète en tête de [`ROADMAP.md`](ROADMAP.md)
 
 ---
 

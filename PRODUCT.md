@@ -167,6 +167,10 @@
 | Carte des muscles en 3D                                                           | ✅ v10.10.0                    | Séries ou récupération de chaque zone sur le mannequin, de face et de dos : accueil, Progression, bilan ; toucher un muscle ouvre son détail                                                          |
 | Images 3D des exercices                                                           | ✅ v10.11.0                    | Le geste en petit dans les listes (choix, séance, historique, records, modèles, mobilité), les muscles de la séance du jour ; un doigt dessus ouvre la fiche                                          |
 | Séances par paires, étirement et contraction                                      | ✅ v10.12.0                    | Pour chaque muscle, un exercice de chaque sorte : générateur, « Mon programme », modèles fournis ; « À compléter » dans l'éditeur                                                                     |
+| Pages montrées complètes                                                          | ✅ v10.12.1                    | Titre d'abord, le reste une fois les données lues (deux secondes au plus) ; retour par glissement sur iPhone sans clignoter                                                                           |
+| Mensurations : où passer le mètre, et démo dans l'app publiée                     | ✅ v10.13.0                    | Le mannequin et son ruban pour les 11 mesures ; « Voir la démo » jamais mêlée à de vraies données                                                                                                     |
+| Programmes publiés en français, conseillés pour l'objectif                        | ✅ v10.14.0                    | `programs-catalog.domain.ts` : séances nommées d'après leur mouvement, un programme débutant et un intermédiaire par objectif                                                                         |
+| Programme publié suivi                                                            | ✅ v10.15.0                    | `program-progress.domain.ts`, `lib/today-session.ts` : séance du jour avec ses charges, série par série, qui avancent selon les règles du programme                                                   |
 | TestFlight (compte Apple payant)                                                  | 🧪 prêt, inactif sans secrets  | `.github/workflows/testflight.yml`, `docs/testflight.md`                                                                                                                                              |
 | Apple Santé direct (IPA d'essai HealthKit)                                        | 🧪 optionnelle (compte payant) | `lib/health.ts` (`healthPlatform`), `scripts/ios-health-test.mjs`                                                                                                                                     |
 | Estimation e1RM (Epley)                                                           | ✅ existant                    | `lib/training/rpe.ts`                                                                                                                                                                                 |
@@ -177,12 +181,12 @@
 
 ### 📅 Planification avancée
 
-| Feature                                                 | État                                                                                  |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Splits PPL / Upper-Lower / Full Body / Bro Split        | ✅ existant (`program.domain.ts`)                                                     |
-| Génération automatique depuis un split + objectifs      | ✅ existant (`workout-generator.domain.ts`)                                           |
-| Adaptation fatigue/récupération (insert deload semaine) | 🔄 coach transversal (`coach.domain.ts`, v9.36) ; `deload-advisor` retiré (code mort) |
-| Planning par jour de la semaine                         | ✅ existant (`todayFocus()`)                                                          |
+| Feature                                                 | État                                                                                        |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Splits PPL / Upper-Lower / Full Body / Bro Split        | ✅ existant (`program.domain.ts`)                                                           |
+| Génération automatique depuis un split + objectifs      | ✅ existant (`workout-generator.domain.ts`)                                                 |
+| Adaptation fatigue/récupération (insert deload semaine) | ✅ semaine allégée proposée (v9.60), séance allégée ou repos par le coach du jour (v9.99.6) |
+| Planning par jour de la semaine                         | ✅ existant (`todayFocus()`)                                                                |
 
 ### 📊 Analytics — _livré dans cette branche_
 
@@ -196,41 +200,41 @@
 
 ### 🔔 Engagement
 
-| Feature                                       | État                                                   |
-| --------------------------------------------- | ------------------------------------------------------ |
-| XP + niveaux (8 paliers)                      | ✅ existant                                            |
-| Streak quotidien                              | ✅ existant                                            |
-| **Timer de repos (vibration + notification)** | ✅ **NEW** (`lib/training/rest-timer.ts`)              |
-| Push Web réelle (Service Worker + VAPID)      | 🟡 codé, à déployer (`lib/push.ts` + Edge `send-push`) |
-| Objectifs hebdo (3 séances, X kg tonnage)     | ✅ existant (`goals.domain.ts` + store)                |
+| Feature                                       | État                                                                                 |
+| --------------------------------------------- | ------------------------------------------------------------------------------------ |
+| XP + niveaux (8 paliers)                      | ✅ existant                                                                          |
+| Streak quotidien                              | ✅ existant                                                                          |
+| **Timer de repos (vibration + notification)** | ✅ **NEW** (`lib/training/rest-timer.ts`)                                            |
+| Push Web réelle (Service Worker + VAPID)      | ❌ retirée (décembre 2026) : rappels de l'application installée (`lib/reminders.ts`) |
+| Objectifs hebdo (3 séances, X kg tonnage)     | ✅ existant (`goals.domain.ts` + store)                                              |
 
 ### 👤 UX
 
-| Feature                                           | État                        |
-| ------------------------------------------------- | --------------------------- |
-| Mobile-first, dark, minimal                       | ✅ existant                 |
-| Onboarding multi-étapes                           | ✅ existant                 |
-| Quick-start séance (dernière ou template du jour) | ✅ existant (quick-restart) |
-| Raccourci +1 rep / +incrément                     | ✅ existant                 |
-| Timer plein écran entre séries                    | 🟡 lié au nouveau module    |
+| Feature                                           | État                                  |
+| ------------------------------------------------- | ------------------------------------- |
+| Mobile-first, dark, minimal                       | ✅ existant                           |
+| Onboarding multi-étapes                           | ✅ existant                           |
+| Quick-start séance (dernière ou template du jour) | ✅ existant (quick-restart)           |
+| Raccourci +1 rep / +incrément                     | ✅ existant                           |
+| Timer plein écran entre séries                    | ✅ mode salle (`seances/gym-mode.ts`) |
 
-### 🌐 Social _(optionnel, phase 3)_
+### 🌐 Social — _livré_
 
-| Feature                             | Priorité              |
-| ----------------------------------- | --------------------- |
-| Profil public (best lifts, streaks) | Basse                 |
-| Défis entre amis (tonnage hebdo)    | Moyenne               |
-| Partage de template via lien        | Haute (viral, simple) |
+| Feature                             | État                                                                                           |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Profil public (best lifts, streaks) | ✅ amis et leurs records (v9.37) ; 🟡 profil par lien : rien ne l'affiche encore à l'arrivée   |
+| Défis entre amis                    | ✅ défi de la semaine, au nombre de séances (v9.70)                                            |
+| Partage de template via lien        | ✅ depuis le site (`workout-share.domain.ts`) ; 🟡 depuis l'app installée : adresse à corriger |
 
-### 🧩 Extras différenciants — _partiellement livré_
+### 🧩 Extras différenciants — _livré_
 
-| Feature                              | État                                   |
-| ------------------------------------ | -------------------------------------- |
-| Mode offline complet                 | ✅ existant                            |
-| Sync cloud (Supabase + RLS + outbox) | ✅ existant                            |
-| **Export JSON / CSV des séances**    | ✅ **NEW** (`lib/training/export.ts`)  |
-| Import depuis Strong / Hevy          | ✅ existant (`lib/training/import.ts`) |
-| Wearables (Apple Health, Google Fit) | 🟡 phase 3                             |
+| Feature                              | État                                                                 |
+| ------------------------------------ | -------------------------------------------------------------------- |
+| Mode offline complet                 | ✅ existant                                                          |
+| Sync cloud (Supabase + RLS + outbox) | ✅ existant                                                          |
+| **Export JSON / CSV des séances**    | ✅ **NEW** (`lib/training/export.ts`)                                |
+| Import depuis Strong / Hevy          | ✅ existant (`lib/training/import.ts`)                               |
+| Wearables (montres et balances)      | ✅ Health Connect, Apple Santé par Raccourcis, Garmin (v9.34, v9.35) |
 
 ---
 
@@ -560,6 +564,9 @@ interface SetEntry {
 
 ## 6. Optimisation business
 
+> **Abandonné en décembre 2026.** Kinetic est entièrement gratuit, sans offre payante ni limite.
+> Cette partie est gardée pour mémoire.
+
 ### Modèle de monétisation — **Freemium + abonnement**
 
 | Tier      | Prix                   | Ce qu'on débloque                                                                                                                          |
@@ -596,6 +603,8 @@ interface SetEntry {
 
 ## 7. Prochaines étapes (priorisées)
 
+> Ces trois phases sont closes. La suite est en tête de [`ROADMAP.md`](ROADMAP.md).
+
 ### Phase 1 — 2 semaines _(immédiat, bas risque)_
 
 - [x] Moteur de progression RPE (`progression.domain.ts`) ← livré
@@ -622,10 +631,10 @@ interface SetEntry {
 
 ### Phase 3 — 2-3 mois
 
-- [ ] Partage de template via lien public (viral)
-- [ ] Intégration Apple Health / Google Fit (poids, fréquence cardiaque)
-- [ ] Scanner code-barres pour nutrition (OpenFoodFacts gratuit)
-- [ ] Paywall + Stripe pour tier Pro
+- [x] Partage de template via lien public (site ; app installée : à corriger, voir la suite)
+- [x] Santé : Health Connect, Apple Santé par Raccourcis, Garmin (v9.34, v9.35)
+- [x] Scanner code-barres pour nutrition (OpenFoodFacts gratuit)
+- Paywall + Stripe pour tier Pro : abandonné, tout est gratuit
 
 ---
 

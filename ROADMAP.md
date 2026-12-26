@@ -1,142 +1,235 @@
 # Kinetic — Roadmap
 
-> **Décembre 2026 — usage personnel.** L'offre Pro (entitlements), le push web,
-> le coach IA et l'interface anglaise ont été retirés du client : tout est gratuit,
-> en français, et les rappels passent par l'application Android. Les fonctions
-> serveur (`supabase/functions`) et les migrations restent en place mais ne sont
-> plus appelées. Les sections ci-dessous qui les citent sont historiques.
+> **Usage personnel, gratuit, en français.** L'offre Pro, le push web, le coach IA et
+> l'interface anglaise ont été retirés en décembre 2026. Les rappels passent par l'application
+> installée. Côté serveur, seules `delete-account` et `report-error` servent encore ;
+> `ai-coach` et `send-push` restent dans `supabase/functions` sans être appelées.
 
-> Source de vérité produit/technique. Remplace le blueprint Codex (qui décrivait
-> un état du repo largement périmé : il listait en « à faire » des features déjà
-> livrées et dépassées). Dernière vérification : **2026-12-26** (v10.15.0).
+Mise à jour : **26 décembre 2026**, version **10.15.0**.
 
-## Livré de v9.28 à v9.37
+[Où en est Kinetic](#où-en-est-kinetic) · [À venir](#à-venir) · [Livré](#livré) · [Archives](#archives--le-plan-de-mai-et-juin-2026)
 
-Vérifié dans le journal git, `PRODUCT.md` et le code :
+## Où en est Kinetic
 
-- ✅ **v9.28 — Mobilité** (Récup › Mobilité, `/mobilite`) : 53 mouvements, 17 routines,
-  6 tests d'amplitude, lecteur guidé, échauffement suggéré d'après la séance.
-- ✅ **v9.29 — Montée en charge unifiée** : un seul moteur (`planNextLoad`) pour le
-  pré-remplissage, le coach, « Cible » et « Proposé · Pourquoi ? » ; le poids visé du
-  modèle n'est plus qu'un point de départ. Puis (v9.33) historique du modèle en cours :
-  jamais une séance légère comparée à une lourde.
-- ✅ **v9.30 — Historique et courbes par séance d'origine** (segments « Toutes | Legs A |
-  Legs B », séance du record sur `/records`).
-- ✅ **v9.31 — Muscle principal et secondaires** des exercices perso (½ série par
-  secondaire dans l'onglet Muscles).
-- ✅ **v9.32 — Mobilité** : noms usuels et schémas animés (35 mouvements).
-- ✅ **v9.33 — Essai Apple Santé** : IPA HealthKit séparée, inutilisable avec AltStore
-  gratuit (l'accès HealthKit est retiré) ; n'est plus publiée. `/achievements` allégée.
-- ✅ **v9.34 — Apple Santé via l'app Raccourcis** (compte Apple gratuit) : « Kinetic
-  Santé » importe pas, sommeil, FC au repos, VFC, pesées et mesures de séance ;
-  « Kinetic Pesée » (option) envoie les pesées à Santé. Voir `docs/iphone.md`,
-  `docs/raccourcis/`.
-- ✅ **v9.35 — Garmin** : Health Connect élargi sur Android (pesées, activités, cœur,
-  calories, sommeil par phases) et clé API Personal Garmin (Body Battery, stress, VFC ;
-  iPhone et Android). Priorité Garmin > Health Connect > Santé, saisies à la main jamais
-  remplacées. Voir `docs/android.md`.
-- ✅ **v9.35.1 et v9.35.2 — Retours bêta** : modifier un exercice perso depuis un modèle ou
-  une séance sans perdre sa progression ; une série seulement égale au record n'est plus un
-  PR ; « Préc. », « Dernière fois » et le pré-remplissage reprennent la dernière séance du
-  MÊME modèle (le skull crusher du Push ne reprend plus celui d'Épaules-bras).
-- ✅ **v9.36 — Coach transversal** : « Adapter la séance ? » sur Séances (lot 2) ; ligne du
-  coach sur l'accueil et carte « Lecture croisée » sur Récupération, chaque famille avec sa
-  nature (mesure, déclaration, interprétation), sa source et sa fiabilité, « Pourquoi ? »
-  partagé ; référence sur 4 semaines des cartes santé ; scores calculés marqués
-  « Estimation Kinetic » ; historique du coach synchronisé (lot 3, v9.36.0).
-- ✅ **v9.37 — Nutrition à portée de pouce et fil des amis** : onglet « Nutrition » dans la
-  barre du bas (6 onglets, lisibles dès 320 px) ; anneaux du jour étiquetés pour les lecteurs
-  d'écran, « + Ajouter un repas » sous les anneaux, jour vide engageant ; fil des amis qui
-  mêle séances et records récents (sans nouvel appel serveur) et carte « Fil des amis » sur
-  l'accueil (compte connecté, masquée sinon).
-- ✅ **v9.37.1 — Revue technique externe** : profil validé avant tout calcul nutritionnel
-  (plus de NaN), plancher calorique d'un déficit (métabolisme de base, 1200 / 1500 kcal),
-  protéines calculées sur le poids d'un IMC de 25 en surpoids, macros qui font toujours le
-  total annoncé, même cible à l'inscription et dans Nutrition ; titres des tâches perso
-  gardés en texte brut (« & » ne s'affiche plus « &amp; ») ; OpenFoodFacts autorisé par la
-  CSP web ; code mort (CSP et limite de débit côté client) retiré.
-- ✅ **v9.37.2 — Fiabilité, robustesse, ergonomie** : jours et semaines comptés en heure
-  locale (une séance à 0 h 30 n'est plus rangée la veille, ni un lundi 0 h 30 dans la
-  semaine d'avant : heatmap, série record, bilan de la semaine, séance de référence) ;
-  sauvegarde JSON nettoyée à l'import (date illisible ignorée, nombres en texte relus,
-  jamais de « NaN kg ») ; XP, routine, nutrition et récompenses relus après un changement
-  de compte sans rechargement et après une synchro d'un autre appareil ; Récup › Routine :
-  les tâches du jour avant les lectures (Forme, Lecture croisée, santé).
-- ✅ **v9.37.3 — Palier 3 : thème Cyber** : l'ex-« Coach Avancé », qui ne débloquait plus
-  rien (le coach est ouvert à tous), ouvre le choix de couleur avec Cyber ; Violet, Phoenix
-  et Fantôme restent au niveau 7.
-- ✅ **v9.38.0 — Coach : techniques d'intensification** : séries dégressives et rest-pause
-  (bouton « Technique » de la saisie, feuille de correction, marques « Dégr. » / « RP »,
-  import Strong « D » et Hevy « dropset », export CSV) : comptées dans le volume, jamais
-  référence de montée en charge (des mini-séries ne bloquent plus la hausse) ; plateau :
-  pistes « une série de plus » (1 à 5 séries, sans fatigue) et technique sur la dernière
-  série selon le matériel (dégressive machine/poulie, rest-pause haltères/kettlebell/poids
-  du corps ; jamais à la barre ni sur squat/soulevé/presse) ; poids du corps : lest ou
-  variante proposés au-delà de la fourchette.
-- ✅ **v9.39.0 — Évolution d'un modèle** (demande d'un bêta-testeur) : Séances › Historique
-  filtré sur un modèle (ou menu du modèle › « Évolution ») : courbe par séance de la force
-  (e1RM à exercices égaux, en % depuis la première séance de la période), du volume, des
-  reps et du RPE moyen ; bilan des 3 dernières séances contre les 3 premières ; périodes
-  3 mois / 6 mois / 1 an / tout ; détail par exercice (meilleure série, avant → après).
-- ✅ **v9.40.0 — Tests de mobilité mesurés au téléphone** : deux tests en degrés, « Angle du
-  tibia en fente » et « Bras levé, angle mesuré ». L'accéléromètre lit l'angle du segment
-  (téléphone posé sur le tibia ou tenu contre l'avant-bras), le retient une fois stable et
-  le situe face à la moyenne publiée (tibia ≈ 30° ± 5°, Banwell 2019 ; bras ≈ 160°, Gill
-  2020). Sources vérifiées : Bennell 1998, Banwell 2019, Shimizu 2022, Gill 2020, Fleisig 2022. Saisie à la main possible (appli de niveau). Pas de mesure de distance au mur (aucun
-  capteur fiable côté web) ni de vidéos d'autres applis (droits) : protocole et repères
-  sourcés à la place.
-- ✅ **v9.41.0 — Poids qui stagne : objectif recalculé** (perte et prise) : sur les 28
-  derniers jours (au moins 3 semaines notées, 4 pesées sur 14 jours), si le poids ne baisse
-  pas (perte) ou ne monte pas (prise) d'au moins 0,1 kg/sem, Nutrition affiche « Ton poids
-  ne baisse / monte pas ». Apports du mauvais côté de l'objectif : conseil de le tenir
-  d'abord. Sinon, nouvel objectif calculé sur la maintenance mesurée (apports − pente des
-  pesées × 7 700 kcal/kg), même écart que le plan et mêmes planchers, pas de 500 kcal au
-  plus ; « Passer à … kcal » l'applique (gardé et synchronisé), « Plus tard » l'écarte
-  7 jours, « Revenir au calcul standard » rend la formule. Pas de nouvelle proposition
-  pendant 3 semaines après un ajustement.
-- ✅ **v9.42.0 — Viandes et poissons cuits** : les valeurs de la base étaient celles du cru,
-  sans le dire ; elles s'appellent désormais « … cru(e) » et 8 versions cuites s'ajoutent
-  (poulet blanc et cuisse, bœuf haché 5 % et steak, dinde, porc, saumon, cabillaud ;
-  CIQUAL, steak calculé depuis le cru). Peser cuit et noter cru sous-estimait les calories
-  jusqu'à un quart environ. Les anciens noms gardent leurs portions (journal, récents, favoris).
-- ✅ **v9.43.0 — Nouveautés et consignes de mesure** : au premier lancement après une mise
-  à jour, l'accueil montre « Nouveautés de la version … » (versions plus récentes que la
-  dernière vue, 3 au plus ; rien après une première installation). Chaque version a son
-  entrée dans `RELEASE_NOTES`, vérifiée par un test. Mensurations : sous chaque mesure, où
-  placer le ruban (repère précis, lu avec le champ), et le guide « Comment mesurer » rappelle
-  les conditions (matin, à jeun, debout, ruban horizontal, miroir).
-- ✅ **v9.44.0 — Favoris par repas** : un favori garde les repas où il a été épinglé ou
-  ajouté ; l'onglet Favoris d'un repas ne montre que les siens (« Voir les favoris des autres
-  repas » pour le reste). L'étoile agit sur le repas en cours. Favoris d'avant : repas
-  retrouvés dans les 28 derniers jours du journal, sinon montrés partout.
-- ✅ **v9.45.0 — Routine modifiable, historique de mobilité** : Récupération › Routine,
-  « Modifier » puis une tâche ouvre sa fiche (titre, icône, XP, priorité ; retirer, ou revenir
-  à la tâche d'origine). Les tâches automatiques gardent leur titre. Modifications
-  synchronisées (`kinetic:vitalite:task-edits`, la plus récente gagne). Carte « Régularité »
-  par tâche. Mobilité : écran « Historique et progrès » (`?historique=1` : totaux, plus longue
-  série, minutes par semaine sur 12 semaines, progrès de chaque test, toutes les routines) et
-  courbe d'évolution sur chaque test d'amplitude.
-- ✅ **v9.46.0 — Repas pris dehors** : « Journée impossible à noter » dans le journal d'un jour
-  passé ou d'aujourd'hui : ses aliments restent, mais elle sort des moyennes, du graphique,
-  de la maintenance estimée, de l'alerte de stagnation et du coach (« Non comptée » dans
-  l'historique ; synchronisé, `kinetic:nutrition:unloggable`, la décision la plus récente
-  gagne). Base d'aliments : 190 plats ajoutés (boulangerie, restaurant, fast-food, desserts,
-  apéritif, boissons, sauces) avec portions usuelles ; recherche sans accents, en plusieurs
-  mots et par surnoms (« chocolatine », « mcdo ») ; calories d'une portion sous chaque
-  résultat.
-- ✅ **v9.47.0 — Navigation** : page « Tout Kinetic » (`/explorer`, bouton en haut de
-  l'accueil et Profil › Explorer) : chaque fonctionnalité par thème, où la trouver d'habitude
-  et une recherche par synonymes (`APP_MAP`, `searchAppMap`). « Retour » revient à l'écran
-  d'où l'on vient (sinon son lien habituel). Accueil : tuile Mobilité à la place de Poids
-  (déjà un onglet). Visite guidée réécrite : 10 étapes sur les fonctionnalités phares
-  (séance du jour, forme du jour, chaque onglet, progression, gestes, « Tout Kinetic »).
-- ✅ **v9.48.0 — Accueil et Profil allégés** : « Personnaliser l'accueil » (bas de l'accueil
-  ou Profil › Préférences) masque les cartes facultatives — amis, récupération, eau,
-  muscles, défi, objectif de force, objectifs semaine (`home-cards.domain.ts`, préférence
-  de l'appareil, masquage en CSS). Doublons retirés : carte Niveau (dans l'anneau
-  « Cette semaine » et en tête du Profil), série sur une ligne au lieu de deux tuiles, XP
-  non répétée dans le Profil. Profil : Explorer en tête, récompenses repliées (la prochaine
-  seulement), couleur d'accent dans Préférences.
+| Versions              | Ce qu'elles ont apporté                                                                                                              |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| 10.12, 10.14 et 10.15 | **Programmes** : séances par paires (étirement et contraction), noms en français, séance du jour du programme suivi avec ses charges |
+| 10.8 à 10.11, 10.13   | **3D** : les 244 exercices, la mobilité, la carte des muscles, les images des listes, l'endroit où mesurer                           |
+| 10.0 à 10.7           | **Coach du jour**, bilan de l'année animé, un côté à la fois, repas en une phrase, app Android de 12 à 4 Mo                          |
+| 9.87 à 9.99           | **Navigation en ordre**, pages raccourcies, données mieux protégées                                                                  |
+| 9.49 à 9.86           | **Fiabilité** : sauvegardes fusionnées, coach réglé sur de vraies séances, amis, import Strong et Hevy, démarrage plus rapide        |
+| 9.28 à 9.48           | **Santé et mobilité** : Health Connect, Apple Santé, Garmin, routines guidées, coach transversal, nutrition dans la barre du bas     |
+
+## À venir
+
+Des pistes, sans date promise. Dans chaque partie, le plus utile d'abord.
+
+### Partage, à corriger en premier
+
+- **« Partager ce modèle » depuis l'app installée** : le lien porte l'adresse interne de l'app
+  (`localhost`) et ne s'ouvre pas chez la personne qui le reçoit. Depuis le site, il fonctionne.
+- **« Partager » son profil** (Profil) : le lien ouvre bien Kinetic, mais aucun écran n'y montre
+  encore le profil reçu.
+
+### Programmes, la suite de la 10.15
+
+- **Arrêter de suivre un programme publié** sans devoir en choisir un autre.
+- **« Reprendre la dernière séance »** après une séance de programme : reprendre aussi ses
+  charges, pas seulement ses exercices.
+
+### Allure
+
+- **Succès et défis** : les mêmes images sur tous les téléphones (un emoji change d'une marque à
+  l'autre) et des badges verrouillés plus lisibles.
+- **Nutrition** : une image par famille d'aliments et par repas.
+- **Premiers jours** : Progression, Records et Amis n'affichent qu'une phrase tant qu'il n'y a
+  rien à montrer.
+- **Logo** : jaune sur l'icône, corail sur l'écran de bienvenue ; la couleur reste à choisir.
+
+### Petits défauts connus
+
+Aucun ne perd de données ni ne bloque une séance.
+
+- Fin de la toute première séance : plusieurs succès arrivent ensemble et couvrent le résumé
+  quelques secondes.
+- Écran de 320 px avec le texte « Très grand » : les séries faites et « Quitter le mode salle »
+  s'étalent sur quatre lignes.
+- Données lues en plus de deux secondes (démarrage à froid sur un téléphone lent) : la carte du
+  jour pousse le reste de la page en arrivant.
+- Hors ligne : le bandeau « Mode hors ligne » prend les appuis à l'endroit où il s'affiche.
+- Sur ordinateur : les anciennes valeurs sont coupées dans la saisie des mensurations.
+- Sauvegarde faite à la main pendant la démo : elle contient les données fictives.
+
+### Contenu
+
+- **Mobilité, relecture par un kinésithérapeute.** La fiche à remplir est prête
+  ([`docs/mobilite-relecture`](docs/mobilite-relecture/README.md), 80 éléments), aucune relecture
+  n'a été reçue. D'ici là, l'app écrit sous chaque élément « Pas encore relu par un professionnel
+  de santé ».
+- **Coach** : affiner ses seuils avec l'usage des bêta-testeurs. Déjà réglés sur de vraies séances
+  (v9.65), sur des mois simulés (v9.99.5) et sur les ouvrages (v10.1). Principe inchangé : chaque
+  élément dit sa nature, **mesure** (montre, balance), **déclaration** (saisie, ressenti) ou
+  **interprétation** (déduite par Kinetic). Des repères et des pistes, **jamais de diagnostic**.
+
+### Technique
+
+- **Place** : les limites de poids sont presque atteintes (code 536,5 Kio sur 538, contenu et
+  feuille de style au plus juste). Une nouvelle fonction devra d'abord en libérer ;
+  voir [`docs/architecture/code-quality.md`](docs/architecture/code-quality.md).
+- **Outils** : passer Vite, Vitest et TypeScript à leurs versions majeures suivantes ; trier les
+  mises à jour proposées par Dependabot.
+- **Fichiers chargés à la demande** : sur le site, quelques-uns n'ont pas de secours si le réseau
+  coupe à cet instant (compteur d'usage, rappel de protéines).
+- **CSP** : `style-src 'unsafe-inline'` reste nécessaire aux attributs `style` et `:style` ; risque
+  faible tant que `script-src` est `'self'` seul.
+
+### Écarté
+
+- **Compte développeur Apple payant** : AltStore ou SideStore, le site et l'app Raccourcis le
+  remplacent. Le workflow TestFlight et l'essai HealthKit restent prêts, inactifs.
+- **Offre payante, push web, coach IA, interface anglaise** : retirés, sans projet de retour.
+
+---
+
+## Livré
+
+La version la plus récente d'abord, depuis la 9.28 ; les plus anciennes restent dans l'historique git.
+
+### Version 10
+
+- ✅ **v10.15.0 — Programme publié suivi** : l'accueil, Séances, le rappel, les raccourcis et l'échauffement ciblé lancent sa séance du jour, avec ses exercices et ses charges, série par série (montée, séries légères, série au maximum « 5+ », dite aussi en mode salle). Les charges avancent selon les règles de chaque programme, relues dans leurs guides (sources en tête de [`programs-catalog.domain.ts`](packages/core/src/domain/programs-catalog.domain.ts), règles dans [`program-progress.domain.ts`](packages/core/src/domain/program-progress.domain.ts)) : réussite, répétitions manquées, semaine de récupération, reprise après une pause. Rien d'autre n'est enregistré que la marque posée sur chaque séance ; la semaine avance le lundi, si une séance a été faite. 1RM vide : estimé d'après les séances. Madcow et nSuns rétablis comme les originaux (vendredi de Madcow, second exercice de nSuns), Starting Strength aligné sur ses guides (+2,5 kg par séance réussie, −10 % après deux échecs). Programmes : « Commencer », « Faite ✓ », jours du planning, « Passer à cette semaine ». Des mois simulés avec chaque programme vérifient les charges annoncées, sans fausse baisse de force ni fausse stagnation. Corrigés : deux 1RM tapés coup sur coup (le premier pouvait se perdre), volume de la séance coupé sur petit écran.
+- ✅ **v10.14.0 — Programmes publiés** : séances nommées en français d'après leur mouvement (« Développé couché », « Jour léger »), sans jour de la semaine dans le nom, puisque le planning les déplace ; les anciens noms restent reconnus dans l'historique et les modèles. « Conseillé pour ton objectif » aide à choisir : par objectif, un programme débutant et un intermédiaire, ceux qui font la plus grande part de leurs répétitions dans la fourchette de l'objectif (recalculé par un test). Jour prévu à côté de chaque séance, noms de la semaine entiers sur petit écran et en grand texte, descriptions sans « AMRAP » ni « T1 / T2 », GZCLP classé « Débutant » comme dans ses guides. Android : « Continuer avec Google » ouvre toujours sa page ; sur un téléphone occupé à cet instant, un écran vide pouvait rester par-dessus l'app (plugin corrigé, [`ANDROID.md`](ANDROID.md)).
+- ✅ **v10.13.0 — Mensurations** : le mannequin montre où passer le mètre pour chacune des 11 mesures (image fixe, ouverte en grand sur place, tournée du doigt, ruban déroulé). « Voir la démo » proposée dans l'app publiée, à une app vide et sans compte : jamais mêlée à de vraies données, à la sauvegarde automatique ni à un compte, et sortie sans reste ([`docs/architecture/sync.md`](docs/architecture/sync.md), « Démo »). Safari 27 : les formulaires demandés arrivent à l'écran. « Très grand » texte sur petit écran : chaque champ se lit en entier. Corrigés : « Plus tard » sur l'accueil de bienvenue, total d'XP en retard après un bonus, semaine après une séance supprimée.
+- ✅ **v10.12.1 — Pages montrées complètes** : le titre d'abord, le reste une fois les données lues (deux secondes au plus), sans « Aucune séance », « Configurer mon profil » ni « 0 % » d'un instant ; un vrai profil vide garde ses écrans d'accueil. Lectures groupées : Séances, Progression et Mobilité plus rapides. iPhone, retour par glissement : la copie de la page d'avant, désormais identique à la page (titres, boutons choisis), reste à l'écran jusqu'à ce que la vraie soit complète et à sa place ; un onglet touché pendant le retour reste ouvert. Safari 15 et 16 : « Retour » retrouve la bonne hauteur, même quand la page quittée était plus courte. « Plus tard », sur la carte de mise à jour, est enregistré avant qu'elle parte.
+- ✅ **v10.12.0 — Séances par paires** : 202 des 244 exercices classés selon la partie du mouvement la plus dure (muscle étiré ou contracté, [`docs/etirement-contraction.md`](docs/etirement-contraction.md) ; restent à part cardio, maintiens et corps entier), étiquette dans les modèles, la recherche, la fiche et « Mon programme » ; générateur, programmes et modèles fournis mettent, pour chaque muscle, un exercice de chaque sorte. « À compléter » dit ce qui manque à un modèle ; un exercice remplacé l'est d'abord par un du même type. « Mon programme » : la séance correspond au jour prévu (dos = tirages), l'accueil, Séances, les raccourcis et le rappel la suivent ; lire un programme publié ne remplace plus celui qu'on suit. Écrans Programmes refaits : phrase courte, jours d'entraînement, corps en 3D. Bilan en histoire : chaque page tient à l'écran sur petit téléphone et en grand texte. Encart « Installer Kinetic » : ne prend plus un appui déjà parti. Démarrage un peu plus léger.
+- ✅ **v10.11.0 — Images 3D des exercices** : le mannequin à l'instant le plus parlant du geste dans le choix d'exercice, la séance, l'historique, les records, les modèles et la mobilité ; toucher l'image ouvre la fiche. Séance du jour : un corps montre les muscles qui vont travailler ; exercice perso : ses muscles en couleur. Dessinées une à une quand elles approchent de l'écran, sans fichier d'image ; sans 3D, les listes restent comme avant. Noms d'exercice entiers en séance, sans mot court coupé (« rou-main ») sur iPhone et Android, modèles sans débordement sur petit écran. App un peu plus légère : les fichiers du démarrage ne sont plus redemandés par chaque page.
+- ✅ **v10.10.0 — Carte des muscles sur le mannequin 3D** (accueil, Progression, bilan) : de face et de dos, volume ou récupération, un muscle touché ouvre son détail. Une image fixe, chargée et dessinée seulement quand elle approche de l'écran ; la silhouette à plat sans 3D. Corps, légende et barres : une seule échelle de couleurs. Programme : flèche « déplacée » nette sur iPhone.
+- ✅ **v10.9.0 — Mobilité en 3D** : les 53 mouvements et les 8 tests d'amplitude montrés par le même mannequin, dans leur fiche et pendant la routine guidée, où il suit le côté en cours. Petits écrans et grand texte : boutons de la routine et du minuteur toujours à l'écran, charge, reps, RPE et noms d'exercices lus en entier, titre jamais sur « Retour ». Textes secondaires plus contrastés (4,5:1 au moins, vérifié par un test). Pose tenue : trois fois moins d'images dessinées, pour la batterie. iPhone avant iOS 18 : flou des barres rétabli ; iOS 15 : anneaux, onglets et recherche d'aliments de marque (vérifiés dans un vrai Safari 15.4). Application iPhone : l'encart « Installer Kinetic », destiné au site, ne s'y affiche plus. 52 gestes d'exercices corrigés (membres dans le corps, genoux croisés, coudes trop hauts) : deux tests l'interdisent désormais. Textes : ni « : » ni « kg » seul en début de ligne.
+- ✅ **v10.8.0 — Exercices en 3D** : un mannequin animé fait le geste des 244 exercices, matériel compris, muscles travaillés en couleur ; pause, rotation au doigt, dans la recherche et en séance, hors réseau compris. Corps et mouvements faits pour Kinetic, sans bibliothèque ([`docs/mannequin-3d.md`](docs/mannequin-3d.md)). Appareil sans 3D : le schéma prend sa place. Aussi : petit écran et grand texte, plus aucun chiffre sur un bouton ou hors de son anneau (mode salle, minuteurs, séance).
+- ✅ **v10.7.3 — App allégée sans changement visible** : site −200 Ko (206 Ko de marge), Android de 12 à 4 Mo ; copie hors ligne réparée après une coupure (Safari).
+- ✅ **v10.7.2 — Import Strong et Hevy fidèle** (durées, exports français, dates en lettres) ; petits écrans et grand texte ; textes relus.
+- ✅ **v10.7.1 — Site** : app entière disponible hors ligne dès la première visite, mise à jour tout ou rien ; régularité comptée depuis la première séance.
+- ✅ **v10.7.0 — Un repas en une phrase**, le geste expliqué pour les 244 exercices, remplacement par un exercice du même geste (les séries faites restent sur l'exercice d'origine), séance générée équilibrée, import Strong et Hevy élargi, petits écrans et grand texte. Audit complet : restauration tout ou rien, connexion par lien protégée, séance commencée jamais effacée, records et jours d'affilée justes, poids tapés avec un point, débuts sur l'app, long historique plus fluide.
+- ✅ **v10.6.0 — Tout renseigner facilement** : catalogue de 244 exercices (tous avec schéma) et 578 aliments, recherche qui tolère les fautes, création sur place, aliments de marque à la demande.
+- ✅ **v10.5.0 — Exercices un côté à la fois** : choix en séance et dans les modèles, reps par côté, historique et records séparés, volume des deux côtés.
+- ✅ **v10.4.0 — Bilan de l'année sur la barre** : à chaque page un disque tombe avec sa statistique et se charge, un athlète la soulève à la fin.
+- ✅ **v10.3.0 — Séance plus rapide à noter** : la série faite est reproposée, « + Série » toujours à l'écran, exercice suivant en un appui ; parcours réels testés (app tuée, hors réseau, téléphone verrouillé).
+- ✅ **v10.2.0 — Point de la semaine** (Nutrition) : calories, protéines et poids résumés avec une seule correction ; objectif recalculé quand le poids a changé ; le coach regarde l'assiette avant de changer un exercice.
+- ✅ **v10.1.0 — Coach aligné sur les ouvrages de musculation** : effort et repos selon l'exercice, séries ajoutées par paliers, semaine allégée en séries, bases vérifiées avant de parler de stagnation.
+- ✅ **v10.0.0 — Version 10** : coach du jour (accueil, Séances, séance), conseils réglés sur six mois simulés, résumé de fin de séance, récapitulatif animé de l’année, pages longues raccourcies ; mise à jour depuis 9.99.0 et 9.99.5 vérifiée sans perte (séance en cours comprise).
+
+### Versions 9.87 à 9.99
+
+- ✅ **v9.99.7 — Séances** : séance du jour en tête (même décision que l’accueil), résumé de fin de séance (ce qui a progressé, la suite prévue par le coach) ; Bilan condensé (5,5 → 3,6 écrans) ; source AltStore gratuite publiée avec chaque version.
+- ✅ **v9.99.6 — Coach du jour** (séance normale, allégée ou repos) dans la carte de l’accueil, réglé sur six mois simulés ; signes de fatigue avant la semaine allégée ; récapitulatif animé de l’année et du mois (Bilan).
+- ✅ **v9.99.5 — Un coach qui ne se contredit plus** : une seule décision par exercice
+  (`exercise-decision.domain`), la même dans Séances et Progression : ordre fixe (reprise, deux échecs,
+  montée, fatigue, stagnation), séances allégées ignorées, effort non noté jamais pris pour une
+  baisse, reps en recul détectées, stagnation remise à zéro après trois semaines d'arrêt.
+  Vérifié sur huit profils simulés, 40 tirages chacun.
+- ✅ **v9.99.4 — Schémas des exercices** : les 132 exercices du catalogue ont un schéma (65 auparavant,
+  dont plusieurs empruntés à un exercice voisin), avec la position de départ et celle d'arrivée.
+- ✅ **v9.99.3 — De la place dans l'app** : pages secondaires livrées par groupes
+  (`page-groups.ts`, −15 KiB gzip), copies de `index.html` propres au site retirées de l'app
+  installée (−0,5 Mo avant compression). Aucun changement à l'écran.
+- ✅ **v9.99.2 — Données mieux protégées** : app installée, liste de serveurs autorisés ; copie Google limitée aux sauvegardes, chiffrées ; reprise proposée après une réinstallation ; « Effacer » emporte les sauvegardes automatiques ; chaque page ne se charge plus deux fois.
+- ✅ **v9.99.1 — Nouvelle version annoncée** : app installée par fichier (APK, IPA), l'accueil prévient quand une nouvelle version est publiée ; numéro de version en bas du Profil.
+- ✅ **v9.99.0 — Accueil et Progression dans l’ordre** : Accueil (forme en une question à la fois, journée avant semaine) et Progression (courbes avant les bilans, 2 objectifs d'abord).
+- ✅ **v9.98.0 — Séances dans l’ordre** (historique avant les courbes), Mobilité et historique nutrition raccourcis, vocabulaire unifié (« modèle », « série »).
+- ✅ **v9.97.0 — Bilan, Records et Récupération raccourcis** : la conclusion d'abord.
+- ✅ **v9.96.0 — Succès, Mensurations et Tout Kinetic raccourcis** : l'essentiel d'abord.
+- ✅ **v9.95.0 — Réglages touchés dès l'ouverture gardés** (objectif de poids, disques, eau).
+- ✅ **v9.94.0 — Eau, 1RM et objectifs de la semaine protégés** après une lecture ratée.
+- ✅ **v9.93.0 — Données protégées après une lecture ratée ou lente** (pesées, mensurations, favoris, réglages, tâches, modèles, minuteurs).
+- ✅ **v9.92.0 — Fluidité** : formateurs de dates et nombres réutilisés, mesures des rangées de filtres groupées.
+- ✅ **v9.91.0 — Poids saisi sur place** (« + Pesée ou objectif »), réglages et repères de Nutrition repliés sous le journal ; suite de l'historique toujours chargée après un changement de tri ; navigation Safari jamais annulée par un rechargement.
+- ✅ **v9.90.0 — Mensurations allégées** (saisie repliée, ouverte sur place par « + Mesures ») ; Séances et Succès affichent d'abord un écran, le reste suit.
+- ✅ **v9.89.0 — Accueil sans doublons** (quatre raccourcis) et onglet Séances complet : programmes, progression, records, outils, chargement et minuteurs au même endroit, courbes au-dessus de l'historique.
+- ✅ **v9.88.0 — Profil rangé en trois vues** : Moi, Réglages et Données, au lieu d'une page de près de cinq écrans.
+- ✅ **v9.87.0 — Navigation remise en ordre**, sans changer le style : « Retour » rouvre la page à la hauteur où on l'avait laissée, chaque page appartient à un onglet qui reste allumé, et Séances mène à Programmes, Progression, Records et Outils.
+
+### Versions 9.28 à 9.86
+
+- ✅ **v9.86.0 — Retour, capteur et publication** : le retour (Android, navigateur) ferme la feuille, le menu ou la visite ouverts au lieu de quitter la page ; mesure d'angle rétablie sur le site (Permissions-Policy) ; une version n'est publiée que si la CI du commit est verte.
+- ✅ **v9.85.0 — Fiabilité sur iPhone** : bouton du code-barres nommé « Chercher ce code-barres » (plus de doublon « Chercher ») ; suite e2e iPhone (WebKit) reproduite en local, huit tests instables corrigés à la cause (attente du vrai rechargement après « Voir la démo » ou une restauration, synchro automatique plus rapide que prévu, requêtes annulées par la navigation, horloge posée dès le départ).
+- ✅ **v9.84.0 — Champs de formulaire nommés** : 54 champs reçoivent un nom (saisie automatique, accessibilité, Lighthouse) ; test statique sur tous les gabarits et contrôle e2e du panneau Problèmes de Chrome sur 11 pages avec données de démo ; le décompte (mobilité, minuteur) se fige à l'instant exact de la pause.
+- ✅ **v9.83.0 — Pages plus fluides** : Séances ne construit plus le détail caché de chaque séance (6 500 → 1 400 éléments, blocage ÷ 6), Progression n'affiche que l'onglet ouvert (2 250 → 470) ; « + Mesures » et la remise en haut des pages ne s'annulent plus ; budget de DOM vérifié par les tests.
+- ✅ **v9.82.0 — Relecture professionnelle de la mobilité** : fiche de relecture générée depuis le contenu réel (80 éléments), relectures tracées (qui, profession, date, empreinte du texte relu), périmées dès que le texte change ; l'app affiche « Pas encore relu par un professionnel de santé » tant que ce n'est pas fait.
+- ✅ **v9.81.0 — Parcours réels testés de bout en bout** : synchronisation entre deux appareils (fusion sans perte), scan alimentaire (Open Food Facts : trouvé, inconnu, hors ligne), autorisations de notifications accordées, refusées ou déjà bloquées.
+- ✅ **v9.80.0 — Alertes techniques comprises et corrigées** : alerte « FencedFrame » venue d'Alpine (lecture de window.fence au démarrage) écartée au build ; lueur ambiante sortie de position fixed (page plus peinte deux fois : mémoire GPU des tuiles divisée par ~2).
+- ✅ **v9.79.0 — Rien de caché en bas d'écran** : contrôle automatique de chaque page (320 et 390 px, zone de sécurité iPhone simulée, bandeau de séance, minuteur de repos) ; notifications et « Série supprimée » passent au-dessus du minuteur de repos ; Android bord-à-bord annoncé d'avance (SystemBars).
+- ✅ **v9.78.0 — Démarrage plus rapide** : premier lancement direct sur l'accueil de bienvenue, feuille de style avant les scripts, pas de cascade au premier écran, message de démarrage lent avec « Recharger », écran de lancement natif gardé jusqu'à la première page (LCP mesuré 2,5 s → 1,6 s en 4G lente).
+- ✅ **v9.77.0 — Code et contenu mesurés à part** : mouvements de Mobilité, glossaire et consignes d'exécution dans des lots `data-…` avec leur propre budget (26,3 / 32 KiB) ; le budget du code repasse de 506,0 à 480,1 / 512 KiB. 5 méthodes jamais utilisées retirées.
+- ✅ **v9.76.0 — Corriger une série en un geste** : dans l'historique, toucher une série ouvre sa feuille ; « Enregistrer » corrige la séance aussitôt (64 × 10 → 64 × 6), sans passer par « Modifier ». Correctif : la liste se met à jour sans recharger.
+- ✅ **v9.75.0 — Aperçu de la prochaine séance** : dans Modèles, l'œil montre pour chaque exercice la cible du coach (charge × reps) et la dernière fois, plus l'échéance de la semaine allégée ; « Commencer cette séance » la lance.
+- ✅ **v9.74.0 — Import Strong et Hevy rattaché au catalogue** : « Bench Press (Barbell) », « Lat Pulldown (Cable) »… rejoignent les exercices de Kinetic (muscles, records, coach) au lieu de créer des doublons sans muscles ; rapport d'import plus lisible.
+- ✅ **v9.73.0 — Plus léger et e2e fiabilisés** : nouveautés limitées aux 5 dernières versions (−3,8 KiB de JS) ; le démarrage d'une séance ne vole plus le focus si l'utilisateur a déjà agi ; navigation hors ligne retentée dans le test.
+- ✅ **v9.72.0 — iPhone via le site** : connexion par le code du mail (le lien s'ouvre dans Safari, pas dans l'app de l'écran d'accueil), bannière d'installation pour iPad et Chrome/Firefox sur iPhone, encadré Rappels dans Profil.
+- ✅ **v9.71.0 — Réactions rapides 💪 🔥 👏** : une réaction par séance d'ami, changeable ou retirée ; migration 013 non destructive (react_with), l'app garde le 💪 seul tant qu'elle n'est pas appliquée.
+- ✅ **v9.70.0 — Défi de la semaine entre amis** : classement au nombre de séances depuis lundi (tonnage pour départager), toi compris, calculé sur l'appareil à partir des séances partagées.
+- ✅ **v9.69.0 — Carte « Tes données » sur l'accueil** : synchro à reprendre (reconnexion, éléments bloqués, hors ligne) ou rappel de sauvegarde après 30 jours sans compte, avec « Plus tard ».
+- ✅ **v9.68.0 — Volume dans l'historique d'exercice et tests à date fixe** : volume par séance et comparaison semaine contre semaine dans la fiche Historique ; démo e2e figée au mercredi 16 décembre 2026.
+- ✅ **v9.67.0 — Charge max disponible** : par exercice, depuis « Pourquoi ? » (« Je n'ai pas plus lourd », ±, Retirer), synchronisée champ par champ. Le coach ne la dépasse jamais ; une fois atteinte, il fait progresser en reps, puis tempo, pause ou série de plus.
+- ✅ **v9.66.0 — Montée à une charge bien plus lourde** : séries à +15 % ou plus, trop courtes pour la fourchette (dips 112,5 kg × 3) : progression sur cette charge de 6 à 10 reps (bas de l'hypertrophie), puis un pas, au lieu de « × 15 ».
+- ✅ **v9.65.0 — Coach réglé sur de vraies séances** : relu sur deux sauvegardes réelles. RPE 10 habituelle jugée aux reps et aux charges (plus de décharge en série), plage de reps qui suit un passage voulu à plus lourd, séries lestées de fin d'exercice hors référence, poulies et machines calées sur les plaques déjà notées, demi-reps arrondies.
+- ✅ **v9.64.0** — App plus légère : minification terser (−10,2 KiB de JS, −3,3 KiB au démarrage) et gabarits de pages compactés (−3,1 KiB). Guide du site web gratuit (Vercel) pour l'iPhone sans AltStore.
+- ✅ **v9.63.0** — Séances › Historique › Évolution d'un modèle : la liste par exercice suit la mesure choisie (Volume en kg, Reps, RPE), plus seulement la meilleure série.
+- ✅ **v9.62.1** — Coach : « reprise après une pause » seulement si l'écart dépasse d'une semaine ton rythme habituel sur l'exercice (une rotation où l'exercice revient tous les 10 jours n'est plus vue comme une pause).
+- ✅ **v9.62.0** — Coach plus clair : la semaine plus légère part de ta charge actuelle (plus jamais au-dessus) ; l'historique affiche ↑ quand la meilleure série est égale mais la séance plus fournie. Déploiement des fonctions Supabase depuis GitHub.
+- ✅ **v9.61.0 — Complexité 35 → 30 et comptes jetables** : six fonctions découpées
+  (synchro, charge proposée, bilan mensuel, semaine, rapport PDF), seuil ESLint à 30 ;
+  guide `docs/ops/MISE-EN-PRODUCTION.md` étape 7 (réglages Supabase sans code, étapes du
+  CAPTCHA Turnstile).
+- ✅ **v9.60.0 — Semaine allégée (périodisation)** : proposée dans Séances après 6 semaines
+  d'entraînement d'affilée (2 séances ou plus) ; 7 jours où chaque séance est « Alléger »
+  (−10 %, une série de moins, marquée allégée), « Plus tard », « Arrêter »
+  (`deload.domain.ts`).
+- ✅ **v9.59.0 — Bilan 16 semaines actionnable** : boutons « +1 série » (muscle sous-entraîné
+  sans progrès) et « Essayer une variante » (exercice qui stagne) appliqués au modèle le plus
+  utilisé, annulables ; pas de nouvelle proposition sur un modèle ou un muscle ajusté depuis
+  moins de 14 jours (`reviewActions`, `applyReviewAction`).
+- ✅ **v9.58.0 — Gabarit Séances découpé** : `seances.html` passe de 3 660 à moins de
+  1 000 lignes ; cinq blocs `pages/seances/*.html` recollés au build et en dev
+  (`apps/web/page-includes.ts`), HTML servi inchangé ; garde-fou `page-includes.test.ts`.
+- ✅ **v9.57.0 — Duplications retirées** (QA-14) : `lib/notify.ts` seul émetteur des
+  notifications, `lib/plain.ts` pour les copies sans proxy Alpine, `lib/platform.ts` pour
+  détecter l'app installée sans Capacitor ; garde-fou `qa14-duplication.test.ts`.
+- ✅ **v9.56.0 — Stockage plein guidé et fiabilité** (F9q, QA-08, QA-12, PERF-11) : encart
+  « Stockage plein » dans Séances (place occupée, photos à exporter, nettoyage sans
+  risque) ; échec des « récents » de nutrition signalé ; ids des pages via `ids.ts` ;
+  cache des séances invalidé par la restauration ; guide `docs/ops/MISE-EN-PRODUCTION.md`.
+- ✅ **v9.55.0 — Page Séances découpée** (QA-11) : `seances.page.ts` passe de 4 593 à
+  moins de 1 800 lignes ; 13 tranches thématiques `pages/seances/*.ts` (interface
+  `this: SeancesPage`), méthodes et gabarit inchangés ; garde-fou `seances-slices.test.ts`.
+- ✅ **v9.54.0 — Tests vérifiés par TypeScript** (QA-06) : `tsconfig.tests.json` et
+  `pnpm typecheck:tests`, ajouté à `pnpm typecheck` (CI, pre-push) ; les 475 erreurs de type
+  des tests corrigées (mocks typés, données de test complètes), sans assouplir de règle.
+- ✅ **v9.53.0 — Bilan d'entraînement 16 semaines** (Progression › Volume,
+  `training-review.domain.ts`) : niveau tiré de l'historique (débutant < 6 mois,
+  intermédiaire < 24, avancé) qui règle le seuil de stagnation durable (6, 8 ou 12 semaines
+  sans nouveau meilleur) ; charges proposées rejouées séance par séance (`planNextLoad`
+  avec l'historique d'avant) et comparées à la série de tête réelle (atteintes, dépassées,
+  manquées ; calibrage par exercice) ; volume par muscle confronté au progrès de ses
+  exercices (ajouter, varier, réduire, garder).
+- ✅ **v9.52.0 — Le coach rend des comptes** : bilan des conseils sur 90 jours
+  (`coach-outcomes.domain.ts`) à partir des données déjà gardées — niveau du jour, adaptation
+  choisie dans la séance, check-in du lendemain : conseils suivis ou non, séance suivante qui
+  tient la référence (e1RM à 2 % près), forme du lendemain, part de signaux sans conseil.
+  Affiché dans Récupération › Lecture croisée, joignable (case décochée par défaut, des
+  nombres seulement) au retour « Une idée, un souci ? » pour régler les seuils avec les
+  bêta-testeurs. Moins d'alertes : la ligne du coach n'apparaît sur l'accueil que si elle
+  change quelque chose (`coachOnHome`). Historique du coach gardé 120 jours.
+- ✅ **v9.51.0 — Accueil plus léger** : un seul compteur de séances (« Cette semaine »),
+  dont l'objectif suit le programme suivi (4 prévues → « /4 », bonus de la semaine compris ;
+  `effectiveSessionTarget`) ; Objectifs semaine, tonnage et série réunis dans cette carte ;
+  pas de deuxième rangée de jours quand le programme affiche déjà la sienne ; raccourcis
+  dans une seule carte de 8 pastilles (dont « Tout voir ») ; fil des amis sous les
+  raccourcis. Aucune fonctionnalité retirée.
+- ✅ **v9.50.0 — Compte et sauvegardes plus sûrs** : supprimer son compte demande une
+  connexion de moins de 10 minutes (claim `amr`, bouton « Me reconnecter » qui rouvre la
+  suppression) ; la restauration d'une sauvegarde fusionne clé par clé avec les règles de la
+  synchronisation (pesées, mensurations, photos et repas notés depuis la sauvegarde gardés,
+  suppressions respectées).
 - ✅ **v9.49.0 — Repères d'entraînement et retours** : séries dures par muscle et par
   semaine face à la plage de l'objectif (Progression › Volume, `weekly-volume.domain.ts`) ;
   objectif principal modifiable dans Profil, qui marque splits et programmes conseillés
@@ -146,155 +239,141 @@ Vérifié dans le journal git, `PRODUCT.md` et le code :
   par le téléphone, ticket GitHub) et comptage anonyme des écrans, facultatif et local ;
   workflow TestFlight prêt (inactif sans secrets Apple, `docs/testflight.md`) ; e2e : démo
   partagée (`tests/e2e/support/demo.ts`) et restauration complète de bout en bout.
-- ✅ **v9.50.0 — Compte et sauvegardes plus sûrs** : supprimer son compte demande une
-  connexion de moins de 10 minutes (claim `amr`, bouton « Me reconnecter » qui rouvre la
-  suppression) ; la restauration d'une sauvegarde fusionne clé par clé avec les règles de la
-  synchronisation (pesées, mensurations, photos et repas notés depuis la sauvegarde gardés,
-  suppressions respectées).
-- ✅ **v9.51.0 — Accueil plus léger** : un seul compteur de séances (« Cette semaine »),
-  dont l'objectif suit le programme suivi (4 prévues → « /4 », bonus de la semaine compris ;
-  `effectiveSessionTarget`) ; Objectifs semaine, tonnage et série réunis dans cette carte ;
-  pas de deuxième rangée de jours quand le programme affiche déjà la sienne ; raccourcis
-  dans une seule carte de 8 pastilles (dont « Tout voir ») ; fil des amis sous les
-  raccourcis. Aucune fonctionnalité retirée.
-- ✅ **v9.52.0 — Le coach rend des comptes** : bilan des conseils sur 90 jours
-  (`coach-outcomes.domain.ts`) à partir des données déjà gardées — niveau du jour, adaptation
-  choisie dans la séance, check-in du lendemain : conseils suivis ou non, séance suivante qui
-  tient la référence (e1RM à 2 % près), forme du lendemain, part de signaux sans conseil.
-  Affiché dans Récupération › Lecture croisée, joignable (case décochée par défaut, des
-  nombres seulement) au retour « Une idée, un souci ? » pour régler les seuils avec les
-  bêta-testeurs. Moins d'alertes : la ligne du coach n'apparaît sur l'accueil que si elle
-  change quelque chose (`coachOnHome`). Historique du coach gardé 120 jours.
-- ✅ **v9.53.0 — Bilan d'entraînement 16 semaines** (Progression › Volume,
-  `training-review.domain.ts`) : niveau tiré de l'historique (débutant < 6 mois,
-  intermédiaire < 24, avancé) qui règle le seuil de stagnation durable (6, 8 ou 12 semaines
-  sans nouveau meilleur) ; charges proposées rejouées séance par séance (`planNextLoad`
-  avec l'historique d'avant) et comparées à la série de tête réelle (atteintes, dépassées,
-  manquées ; calibrage par exercice) ; volume par muscle confronté au progrès de ses
-  exercices (ajouter, varier, réduire, garder).
-- ✅ **v9.54.0 — Tests vérifiés par TypeScript** (QA-06) : `tsconfig.tests.json` et
-  `pnpm typecheck:tests`, ajouté à `pnpm typecheck` (CI, pre-push) ; les 475 erreurs de type
-  des tests corrigées (mocks typés, données de test complètes), sans assouplir de règle.
-- ✅ **v9.55.0 — Page Séances découpée** (QA-11) : `seances.page.ts` passe de 4 593 à
-  moins de 1 800 lignes ; 13 tranches thématiques `pages/seances/*.ts` (interface
-  `this: SeancesPage`), méthodes et gabarit inchangés ; garde-fou `seances-slices.test.ts`.
-- ✅ **v9.56.0 — Stockage plein guidé et fiabilité** (F9q, QA-08, QA-12, PERF-11) : encart
-  « Stockage plein » dans Séances (place occupée, photos à exporter, nettoyage sans
-  risque) ; échec des « récents » de nutrition signalé ; ids des pages via `ids.ts` ;
-  cache des séances invalidé par la restauration ; guide `docs/ops/MISE-EN-PRODUCTION.md`.
-- ✅ **v9.57.0 — Duplications retirées** (QA-14) : `lib/notify.ts` seul émetteur des
-  notifications, `lib/plain.ts` pour les copies sans proxy Alpine, `lib/platform.ts` pour
-  détecter l'app installée sans Capacitor ; garde-fou `qa14-duplication.test.ts`.
-- ✅ **v9.58.0 — Gabarit Séances découpé** : `seances.html` passe de 3 660 à moins de
-  1 000 lignes ; cinq blocs `pages/seances/*.html` recollés au build et en dev
-  (`apps/web/page-includes.ts`), HTML servi inchangé ; garde-fou `page-includes.test.ts`.
-- ✅ **v9.59.0 — Bilan 16 semaines actionnable** : boutons « +1 série » (muscle sous-entraîné
-  sans progrès) et « Essayer une variante » (exercice qui stagne) appliqués au modèle le plus
-  utilisé, annulables ; pas de nouvelle proposition sur un modèle ou un muscle ajusté depuis
-  moins de 14 jours (`reviewActions`, `applyReviewAction`).
-- ✅ **v9.60.0 — Semaine allégée (périodisation)** : proposée dans Séances après 6 semaines
-  d'entraînement d'affilée (2 séances ou plus) ; 7 jours où chaque séance est « Alléger »
-  (−10 %, une série de moins, marquée allégée), « Plus tard », « Arrêter »
-  (`deload.domain.ts`).
-- ✅ **v9.61.0 — Complexité 35 → 30 et comptes jetables** : six fonctions découpées
-  (synchro, charge proposée, bilan mensuel, semaine, rapport PDF), seuil ESLint à 30 ;
-  guide `docs/ops/MISE-EN-PRODUCTION.md` étape 7 (réglages Supabase sans code, étapes du
-  CAPTCHA Turnstile).
-- ✅ **v9.62.0** — Coach plus clair : la semaine plus légère part de ta charge actuelle (plus jamais au-dessus) ; l'historique affiche ↑ quand la meilleure série est égale mais la séance plus fournie. Déploiement des fonctions Supabase depuis GitHub.
-- ✅ **v9.62.1** — Coach : « reprise après une pause » seulement si l'écart dépasse d'une semaine ton rythme habituel sur l'exercice (une rotation où l'exercice revient tous les 10 jours n'est plus vue comme une pause).
-- ✅ **v9.63.0** — Séances › Historique › Évolution d'un modèle : la liste par exercice suit la mesure choisie (Volume en kg, Reps, RPE), plus seulement la meilleure série.
-- ✅ **v9.64.0** — App plus légère : minification terser (−10,2 KiB de JS, −3,3 KiB au démarrage) et gabarits de pages compactés (−3,1 KiB). Guide du site web gratuit (Vercel) pour l'iPhone sans AltStore.
-- ✅ **v9.65.0 — Coach réglé sur de vraies séances** : relu sur deux sauvegardes réelles. RPE 10 habituelle jugée aux reps et aux charges (plus de décharge en série), plage de reps qui suit un passage voulu à plus lourd, séries lestées de fin d'exercice hors référence, poulies et machines calées sur les plaques déjà notées, demi-reps arrondies.
-- ✅ **v9.66.0 — Montée à une charge bien plus lourde** : séries à +15 % ou plus, trop courtes pour la fourchette (dips 112,5 kg × 3) : progression sur cette charge de 6 à 10 reps (bas de l'hypertrophie), puis un pas, au lieu de « × 15 ».
-- ✅ **v9.67.0 — Charge max disponible** : par exercice, depuis « Pourquoi ? » (« Je n'ai pas plus lourd », ±, Retirer), synchronisée champ par champ. Le coach ne la dépasse jamais ; une fois atteinte, il fait progresser en reps, puis tempo, pause ou série de plus.
-- ✅ **v9.68.0 — Volume dans l'historique d'exercice et tests à date fixe** : volume par séance et comparaison semaine contre semaine dans la fiche Historique ; démo e2e figée au mercredi 16 décembre 2026.
-- ✅ **v9.69.0 — Carte « Tes données » sur l'accueil** : synchro à reprendre (reconnexion, éléments bloqués, hors ligne) ou rappel de sauvegarde après 30 jours sans compte, avec « Plus tard ».
-- ✅ **v9.70.0 — Défi de la semaine entre amis** : classement au nombre de séances depuis lundi (tonnage pour départager), toi compris, calculé sur l'appareil à partir des séances partagées.
-- ✅ **v9.71.0 — Réactions rapides 💪 🔥 👏** : une réaction par séance d'ami, changeable ou retirée ; migration 013 non destructive (react_with), l'app garde le 💪 seul tant qu'elle n'est pas appliquée.
-- ✅ **v9.72.0 — iPhone via le site** : connexion par le code du mail (le lien s'ouvre dans Safari, pas dans l'app de l'écran d'accueil), bannière d'installation pour iPad et Chrome/Firefox sur iPhone, encadré Rappels dans Profil.
-- ✅ **v9.73.0 — Plus léger et e2e fiabilisés** : nouveautés limitées aux 5 dernières versions (−3,8 KiB de JS) ; le démarrage d'une séance ne vole plus le focus si l'utilisateur a déjà agi ; navigation hors ligne retentée dans le test.
-- ✅ **v9.74.0 — Import Strong et Hevy rattaché au catalogue** : « Bench Press (Barbell) », « Lat Pulldown (Cable) »… rejoignent les exercices de Kinetic (muscles, records, coach) au lieu de créer des doublons sans muscles ; rapport d'import plus lisible.
-- ✅ **v9.75.0 — Aperçu de la prochaine séance** : dans Modèles, l'œil montre pour chaque exercice la cible du coach (charge × reps) et la dernière fois, plus l'échéance de la semaine allégée ; « Commencer cette séance » la lance.
-- ✅ **v9.76.0 — Corriger une série en un geste** : dans l'historique, toucher une série ouvre sa feuille ; « Enregistrer » corrige la séance aussitôt (64 × 10 → 64 × 6), sans passer par « Modifier ». Correctif : la liste se met à jour sans recharger.
-- ✅ **v9.77.0 — Code et contenu mesurés à part** : mouvements de Mobilité, glossaire et consignes d'exécution dans des lots `data-…` avec leur propre budget (26,3 / 32 KiB) ; le budget du code repasse de 506,0 à 480,1 / 512 KiB. 5 méthodes jamais utilisées retirées.
-- ✅ **v9.78.0 — Démarrage plus rapide** : premier lancement direct sur l'accueil de bienvenue, feuille de style avant les scripts, pas de cascade au premier écran, message de démarrage lent avec « Recharger », écran de lancement natif gardé jusqu'à la première page (LCP mesuré 2,5 s → 1,6 s en 4G lente).
-- ✅ **v9.79.0 — Rien de caché en bas d'écran** : contrôle automatique de chaque page (320 et 390 px, zone de sécurité iPhone simulée, bandeau de séance, minuteur de repos) ; notifications et « Série supprimée » passent au-dessus du minuteur de repos ; Android bord-à-bord annoncé d'avance (SystemBars).
-- ✅ **v9.80.0 — Alertes techniques comprises et corrigées** : alerte « FencedFrame » venue d'Alpine (lecture de window.fence au démarrage) écartée au build ; lueur ambiante sortie de position fixed (page plus peinte deux fois : mémoire GPU des tuiles divisée par ~2).
-- ✅ **v9.81.0 — Parcours réels testés de bout en bout** : synchronisation entre deux appareils (fusion sans perte), scan alimentaire (Open Food Facts : trouvé, inconnu, hors ligne), autorisations de notifications accordées, refusées ou déjà bloquées.
-- ✅ **v9.82.0 — Relecture professionnelle de la mobilité** : fiche de relecture générée depuis le contenu réel (80 éléments), relectures tracées (qui, profession, date, empreinte du texte relu), périmées dès que le texte change ; l'app affiche « Pas encore relu par un professionnel de santé » tant que ce n'est pas fait.
-- ✅ **v9.83.0 — Pages plus fluides** : Séances ne construit plus le détail caché de chaque séance (6 500 → 1 400 éléments, blocage ÷ 6), Progression n'affiche que l'onglet ouvert (2 250 → 470) ; « + Mesures » et la remise en haut des pages ne s'annulent plus ; budget de DOM vérifié par les tests.
-- ✅ **v9.84.0 — Champs de formulaire nommés** : 54 champs reçoivent un nom (saisie automatique, accessibilité, Lighthouse) ; test statique sur tous les gabarits et contrôle e2e du panneau Problèmes de Chrome sur 11 pages avec données de démo ; le décompte (mobilité, minuteur) se fige à l'instant exact de la pause.
-- ✅ **v9.85.0 — Fiabilité sur iPhone** : bouton du code-barres nommé « Chercher ce code-barres » (plus de doublon « Chercher ») ; suite e2e iPhone (WebKit) reproduite en local, huit tests instables corrigés à la cause (attente du vrai rechargement après « Voir la démo » ou une restauration, synchro automatique plus rapide que prévu, requêtes annulées par la navigation, horloge posée dès le départ).
-- ✅ **v9.86.0 — Retour, capteur et publication** : le retour (Android, navigateur) ferme la feuille, le menu ou la visite ouverts au lieu de quitter la page ; mesure d'angle rétablie sur le site (Permissions-Policy) ; une version n'est publiée que si la CI du commit est verte.
-  **v9.87.0** : navigation remise en ordre, sans changer le style : « Retour » rouvre la page à la hauteur où on l'avait laissée, chaque page appartient à un onglet qui reste allumé, et Séances mène à Programmes, Progression, Records et Outils.
-  **v9.88.0** : Profil rangé en trois vues, Moi, Réglages et Données, au lieu d'une page de près de cinq écrans.
-  **v9.89.0** : accueil sans doublons (quatre raccourcis) et onglet Séances complet : programmes, progression, records, outils, chargement et minuteurs au même endroit, courbes au-dessus de l'historique.
-  **v9.90.0** : Mensurations allégées (saisie repliée, ouverte sur place par « + Mesures ») ; Séances et Succès affichent d'abord un écran, le reste suit.
-  **v9.91.0** : Poids saisi sur place (« + Pesée ou objectif »), réglages et repères de Nutrition repliés sous le journal ; suite de l'historique toujours chargée après un changement de tri ; navigation Safari jamais annulée par un rechargement.
-  v9.92.0 : fluidité — formateurs de dates et nombres réutilisés, mesures des rangées de filtres groupées
-  v9.93.0 : données protégées après une lecture ratée ou lente (pesées, mensurations, favoris, réglages, tâches, modèles, minuteurs)
-  v9.94.0 : eau, 1RM et objectifs de la semaine protégés après une lecture ratée
-  v9.95.0 : réglages touchés dès l'ouverture gardés (objectif de poids, disques, eau)
-  v9.96.0 : Succès, Mensurations et Tout Kinetic raccourcis, l'essentiel d'abord
-  v9.97.0 : Bilan, Records et Récupération raccourcis, la conclusion d'abord
-- [x] v9.98.0 : Séances (historique avant les courbes), Mobilité et historique nutrition raccourcis, vocabulaire unifié (« modèle », « série »)
-- [x] v9.99.0 : Accueil (forme en une question à la fois, journée avant semaine) et Progression (courbes avant les bilans, 2 objectifs d'abord)
-- [x] v9.99.1 : app installée par fichier (APK, IPA) : l'accueil prévient quand une nouvelle version est publiée ; numéro de version en bas du Profil
-- [x] v9.99.2 : données mieux protégées. App installée : liste de serveurs autorisés ; copie Google limitée aux sauvegardes, chiffrées ; reprise proposée après une réinstallation ; « Effacer » emporte les sauvegardes automatiques ; chaque page ne se charge plus deux fois
-- ✅ v9.99.3 : de la place dans l'app. Pages secondaires livrées par groupes
-  (`page-groups.ts`, −15 KiB gzip), copies de `index.html` propres au site retirées de l'app
-  installée (−0,5 Mo avant compression). Aucun changement à l'écran.
-- ✅ v9.99.4 : schémas des exercices. Les 132 exercices du catalogue ont un schéma (65 auparavant,
-  dont plusieurs empruntés à un exercice voisin), avec la position de départ et celle d'arrivée.
-- ✅ v9.99.5 : un coach qui ne se contredit plus. Une seule décision par exercice
-  (`exercise-decision.domain`), la même dans Séances et Progression : ordre fixe (reprise, deux échecs,
-  montée, fatigue, stagnation), séances allégées ignorées, effort non noté jamais pris pour une
-  baisse, reps en recul détectées, stagnation remise à zéro après trois semaines d'arrêt.
-  Vérifié sur huit profils simulés, 40 tirages chacun.
-- ✅ v9.99.6 — Coach du jour (séance normale, allégée ou repos) dans la carte de l’accueil, réglé sur six mois simulés ; signes de fatigue avant la semaine allégée ; récapitulatif animé de l’année et du mois (Bilan)
-- ✅ v9.99.7 — Séances : séance du jour en tête (même décision que l’accueil), résumé de fin de séance (ce qui a progressé, la suite prévue par le coach) ; Bilan condensé (5,5 → 3,6 écrans) ; source AltStore gratuite publiée avec chaque version
-- ✅ v10.0.0 — Version 10 : coach du jour (accueil, Séances, séance), conseils réglés sur six mois simulés, résumé de fin de séance, récapitulatif animé de l’année, pages longues raccourcies ; mise à jour depuis 9.99.0 et 9.99.5 vérifiée sans perte (séance en cours comprise)
-- ✅ v10.1.0 — coach aligné sur les ouvrages de musculation : effort et repos selon l'exercice, séries ajoutées par paliers, semaine allégée en séries, bases vérifiées avant de parler de stagnation
-- ✅ v10.2.0 — point de la semaine (Nutrition) : calories, protéines et poids résumés avec une seule correction ; objectif recalculé quand le poids a changé ; le coach regarde l'assiette avant de changer un exercice
-- ✅ v10.3.0 — Séance plus rapide à noter : la série faite est reproposée, « + Série » toujours à l'écran, exercice suivant en un appui ; parcours réels testés (app tuée, hors réseau, téléphone verrouillé)
-- ✅ v10.4.0 — Bilan de l'année sur la barre : à chaque page un disque tombe avec sa statistique et se charge, un athlète la soulève à la fin
-- ✅ v10.5.0 — exercices un côté à la fois : choix en séance et dans les modèles, reps par côté, historique et records séparés, volume des deux côtés
-- ✅ v10.6.0 — Tout renseigner facilement : catalogue de 244 exercices (tous avec schéma) et 578 aliments, recherche qui tolère les fautes, création sur place, aliments de marque à la demande
-- ✅ v10.7.0 — Un repas en une phrase, le geste expliqué pour les 244 exercices, remplacement par un exercice du même geste (les séries faites restent sur l'exercice d'origine), séance générée équilibrée, import Strong et Hevy élargi, petits écrans et grand texte. Audit complet : restauration tout ou rien, connexion par lien protégée, séance commencée jamais effacée, records et jours d'affilée justes, poids tapés avec un point, débuts sur l'app, long historique plus fluide.
-- ✅ v10.7.1 — Site : app entière disponible hors ligne dès la première visite, mise à jour tout ou rien ; régularité comptée depuis la première séance.
-- ✅ v10.7.2 — Import Strong et Hevy fidèle (durées, exports français, dates en lettres) ; petits écrans et grand texte ; textes relus.
-- ✅ v10.7.3 — App allégée sans changement visible : site −200 Ko (206 Ko de marge), Android de 12 à 4 Mo ; copie hors ligne réparée après une coupure (Safari).
-- ✅ v10.8.0 — Exercices en 3D : un mannequin animé fait le geste des 244 exercices, matériel compris, muscles travaillés en couleur ; pause, rotation au doigt, dans la recherche et en séance, hors réseau compris. Corps et mouvements faits pour Kinetic, sans bibliothèque ([`docs/mannequin-3d.md`](docs/mannequin-3d.md)). Appareil sans 3D : le schéma prend sa place. Aussi : petit écran et grand texte, plus aucun chiffre sur un bouton ou hors de son anneau (mode salle, minuteurs, séance).
-- ✅ v10.9.0 — Mobilité en 3D : les 53 mouvements et les 8 tests d'amplitude montrés par le même mannequin, dans leur fiche et pendant la routine guidée, où il suit le côté en cours. Petits écrans et grand texte : boutons de la routine et du minuteur toujours à l'écran, charge, reps, RPE et noms d'exercices lus en entier, titre jamais sur « Retour ». Textes secondaires plus contrastés (4,5:1 au moins, vérifié par un test). Pose tenue : trois fois moins d'images dessinées, pour la batterie. iPhone avant iOS 18 : flou des barres rétabli ; iOS 15 : anneaux, onglets et recherche d'aliments de marque (vérifiés dans un vrai Safari 15.4). Application iPhone : l'encart « Installer Kinetic », destiné au site, ne s'y affiche plus. 52 gestes d'exercices corrigés (membres dans le corps, genoux croisés, coudes trop hauts) : deux tests l'interdisent désormais. Textes : ni « : » ni « kg » seul en début de ligne.
-- ✅ v10.10.0 — Carte des muscles sur le mannequin 3D (accueil, Progression, bilan) : de face et de dos, volume ou récupération, un muscle touché ouvre son détail. Une image fixe, chargée et dessinée seulement quand elle approche de l'écran ; la silhouette à plat sans 3D. Corps, légende et barres : une seule échelle de couleurs. Programme : flèche « déplacée » nette sur iPhone.
-- ✅ v10.11.0 — Images 3D des exercices : le mannequin à l'instant le plus parlant du geste dans le choix d'exercice, la séance, l'historique, les records, les modèles et la mobilité ; toucher l'image ouvre la fiche. Séance du jour : un corps montre les muscles qui vont travailler ; exercice perso : ses muscles en couleur. Dessinées une à une quand elles approchent de l'écran, sans fichier d'image ; sans 3D, les listes restent comme avant. Noms d'exercice entiers en séance, sans mot court coupé (« rou-main ») sur iPhone et Android, modèles sans débordement sur petit écran. App un peu plus légère : les fichiers du démarrage ne sont plus redemandés par chaque page.
-- ✅ v10.12.0 — Séances par paires : 202 des 244 exercices classés selon la partie du mouvement la plus dure (muscle étiré ou contracté, [`docs/etirement-contraction.md`](docs/etirement-contraction.md) ; restent à part cardio, maintiens et corps entier), étiquette dans les modèles, la recherche, la fiche et « Mon programme » ; générateur, programmes et modèles fournis mettent, pour chaque muscle, un exercice de chaque sorte. « À compléter » dit ce qui manque à un modèle ; un exercice remplacé l'est d'abord par un du même type. « Mon programme » : la séance correspond au jour prévu (dos = tirages), l'accueil, Séances, les raccourcis et le rappel la suivent ; lire un programme publié ne remplace plus celui qu'on suit. Écrans Programmes refaits : phrase courte, jours d'entraînement, corps en 3D. Bilan en histoire : chaque page tient à l'écran sur petit téléphone et en grand texte. Encart « Installer Kinetic » : ne prend plus un appui déjà parti. Démarrage un peu plus léger.
-- ✅ v10.12.1 — Pages montrées complètes : le titre d'abord, le reste une fois les données lues (deux secondes au plus), sans « Aucune séance », « Configurer mon profil » ni « 0 % » d'un instant ; un vrai profil vide garde ses écrans d'accueil. Lectures groupées : Séances, Progression et Mobilité plus rapides. iPhone, retour par glissement : la copie de la page d'avant, désormais identique à la page (titres, boutons choisis), reste à l'écran jusqu'à ce que la vraie soit complète et à sa place ; un onglet touché pendant le retour reste ouvert. Safari 15 et 16 : « Retour » retrouve la bonne hauteur, même quand la page quittée était plus courte. « Plus tard », sur la carte de mise à jour, est enregistré avant qu'elle parte.
-- ✅ v10.13.0 — Mensurations : le mannequin montre où passer le mètre pour chacune des 11 mesures (image fixe, ouverte en grand sur place, tournée du doigt, ruban déroulé). « Voir la démo » proposée dans l'app publiée, à une app vide et sans compte : jamais mêlée à de vraies données, à la sauvegarde automatique ni à un compte, et sortie sans reste ([`docs/architecture/sync.md`](docs/architecture/sync.md), « Démo »). Safari 27 : les formulaires demandés arrivent à l'écran. « Très grand » texte sur petit écran : chaque champ se lit en entier. Corrigés : « Plus tard » sur l'accueil de bienvenue, total d'XP en retard après un bonus, semaine après une séance supprimée.
-- ✅ v10.14.0 — Programmes publiés : séances nommées en français d'après leur mouvement (« Développé couché », « Jour léger »), sans jour de la semaine dans le nom, puisque le planning les déplace ; les anciens noms restent reconnus dans l'historique et les modèles. « Conseillé pour ton objectif » aide à choisir : par objectif, un programme débutant et un intermédiaire, ceux qui font la plus grande part de leurs répétitions dans la fourchette de l'objectif (recalculé par un test). Jour prévu à côté de chaque séance, noms de la semaine entiers sur petit écran et en grand texte, descriptions sans « AMRAP » ni « T1 / T2 », GZCLP classé « Débutant » comme dans ses guides. Android : « Continuer avec Google » ouvre toujours sa page ; sur un téléphone occupé à cet instant, un écran vide pouvait rester par-dessus l'app (plugin corrigé, [`ANDROID.md`](ANDROID.md)).
-- ✅ v10.15.0 — Programme publié suivi : l'accueil, Séances, le rappel, les raccourcis et l'échauffement ciblé lancent sa séance du jour, avec ses exercices et ses charges, série par série (montée, séries légères, série au maximum « 5+ », dite aussi en mode salle). Les charges avancent selon les règles de chaque programme, relues dans leurs guides (sources en tête de [`programs-catalog.domain.ts`](packages/core/src/domain/programs-catalog.domain.ts), règles dans [`program-progress.domain.ts`](packages/core/src/domain/program-progress.domain.ts)) : réussite, répétitions manquées, semaine de récupération, reprise après une pause. Rien d'autre n'est enregistré que la marque posée sur chaque séance ; la semaine avance le lundi, si une séance a été faite. 1RM vide : estimé d'après les séances. Madcow et nSuns rétablis comme les originaux (vendredi de Madcow, second exercice de nSuns), Starting Strength aligné sur ses guides (+2,5 kg par séance réussie, −10 % après deux échecs). Programmes : « Commencer », « Faite ✓ », jours du planning, « Passer à cette semaine ». Des mois simulés avec chaque programme vérifient les charges annoncées, sans fausse baisse de force ni fausse stagnation. Corrigés : deux 1RM tapés coup sur coup (le premier pouvait se perdre), volume de la séance coupé sur petit écran.
-
-## À venir
-
-- **Coach transversal — suite** (lots 1 à 3 livrés en v9.36) : affiner les seuils avec
-  l'usage réel des bêta-testeurs. Principe inchangé :
-  croiser entraînement, poids, sommeil, FC, VFC, Body Battery et nutrition dans une même lecture. Chaque élément dit sa nature :
-  **mesure** (montre, balance), **déclaration** (saisie, ressenti) ou **interprétation**
-  (déduite par Kinetic). Des repères et des pistes, **jamais de diagnostic**.
-- **Mobilité — relecture par un kiné** : les niveaux de preuve A/B/C portent sur la méthode,
-  pas sur chaque geste. Avant de présenter la bibliothèque comme « validée », la faire relire
-  par un kinésithérapeute (choix, consignes, dose, contre-indications) et tracer qui a
-  validé quoi et quand. Aujourd'hui l'app la présente comme contenu éducatif.
-- **Accueil plus court** : 15 cartes à la suite (~4 écrans sur iPhone). Pistes : fusionner
-  « Cette semaine » et « Objectifs semaine » (deux compteurs de séances), aligner l'objectif
-  hebdomadaire (3) sur le programme (4 séances), regrouper les raccourcis. À décider.
-- **CSP** : `style-src 'unsafe-inline'` reste nécessaire (76 attributs `style` et 65
-  `:style` Alpine) ; risque faible tant que `script-src` est `'self'` seul. L'app native
-  (Capacitor) n'a pas de CSP : en ajouter une demande de recenser les hôtes appelés en natif.
+- ✅ **v9.48.0 — Accueil et Profil allégés** : « Personnaliser l'accueil » (bas de l'accueil
+  ou Profil › Préférences) masque les cartes facultatives — amis, récupération, eau,
+  muscles, défi, objectif de force, objectifs semaine (`home-cards.domain.ts`, préférence
+  de l'appareil, masquage en CSS). Doublons retirés : carte Niveau (dans l'anneau
+  « Cette semaine » et en tête du Profil), série sur une ligne au lieu de deux tuiles, XP
+  non répétée dans le Profil. Profil : Explorer en tête, récompenses repliées (la prochaine
+  seulement), couleur d'accent dans Préférences.
+- ✅ **v9.47.0 — Navigation** : page « Tout Kinetic » (`/explorer`, bouton en haut de
+  l'accueil et Profil › Explorer) : chaque fonctionnalité par thème, où la trouver d'habitude
+  et une recherche par synonymes (`APP_MAP`, `searchAppMap`). « Retour » revient à l'écran
+  d'où l'on vient (sinon son lien habituel). Accueil : tuile Mobilité à la place de Poids
+  (déjà un onglet). Visite guidée réécrite : 10 étapes sur les fonctionnalités phares
+  (séance du jour, forme du jour, chaque onglet, progression, gestes, « Tout Kinetic »).
+- ✅ **v9.46.0 — Repas pris dehors** : « Journée impossible à noter » dans le journal d'un jour
+  passé ou d'aujourd'hui : ses aliments restent, mais elle sort des moyennes, du graphique,
+  de la maintenance estimée, de l'alerte de stagnation et du coach (« Non comptée » dans
+  l'historique ; synchronisé, `kinetic:nutrition:unloggable`, la décision la plus récente
+  gagne). Base d'aliments : 190 plats ajoutés (boulangerie, restaurant, fast-food, desserts,
+  apéritif, boissons, sauces) avec portions usuelles ; recherche sans accents, en plusieurs
+  mots et par surnoms (« chocolatine », « mcdo ») ; calories d'une portion sous chaque
+  résultat.
+- ✅ **v9.45.0 — Routine modifiable, historique de mobilité** : Récupération › Routine,
+  « Modifier » puis une tâche ouvre sa fiche (titre, icône, XP, priorité ; retirer, ou revenir
+  à la tâche d'origine). Les tâches automatiques gardent leur titre. Modifications
+  synchronisées (`kinetic:vitalite:task-edits`, la plus récente gagne). Carte « Régularité »
+  par tâche. Mobilité : écran « Historique et progrès » (`?historique=1` : totaux, plus longue
+  série, minutes par semaine sur 12 semaines, progrès de chaque test, toutes les routines) et
+  courbe d'évolution sur chaque test d'amplitude.
+- ✅ **v9.44.0 — Favoris par repas** : un favori garde les repas où il a été épinglé ou
+  ajouté ; l'onglet Favoris d'un repas ne montre que les siens (« Voir les favoris des autres
+  repas » pour le reste). L'étoile agit sur le repas en cours. Favoris d'avant : repas
+  retrouvés dans les 28 derniers jours du journal, sinon montrés partout.
+- ✅ **v9.43.0 — Nouveautés et consignes de mesure** : au premier lancement après une mise
+  à jour, l'accueil montre « Nouveautés de la version … » (versions plus récentes que la
+  dernière vue, 3 au plus ; rien après une première installation). Chaque version a son
+  entrée dans `RELEASE_NOTES`, vérifiée par un test. Mensurations : sous chaque mesure, où
+  placer le ruban (repère précis, lu avec le champ), et le guide « Comment mesurer » rappelle
+  les conditions (matin, à jeun, debout, ruban horizontal, miroir).
+- ✅ **v9.42.0 — Viandes et poissons cuits** : les valeurs de la base étaient celles du cru,
+  sans le dire ; elles s'appellent désormais « … cru(e) » et 8 versions cuites s'ajoutent
+  (poulet blanc et cuisse, bœuf haché 5 % et steak, dinde, porc, saumon, cabillaud ;
+  CIQUAL, steak calculé depuis le cru). Peser cuit et noter cru sous-estimait les calories
+  jusqu'à un quart environ. Les anciens noms gardent leurs portions (journal, récents, favoris).
+- ✅ **v9.41.0 — Poids qui stagne : objectif recalculé** (perte et prise) : sur les 28
+  derniers jours (au moins 3 semaines notées, 4 pesées sur 14 jours), si le poids ne baisse
+  pas (perte) ou ne monte pas (prise) d'au moins 0,1 kg/sem, Nutrition affiche « Ton poids
+  ne baisse / monte pas ». Apports du mauvais côté de l'objectif : conseil de le tenir
+  d'abord. Sinon, nouvel objectif calculé sur la maintenance mesurée (apports − pente des
+  pesées × 7 700 kcal/kg), même écart que le plan et mêmes planchers, pas de 500 kcal au
+  plus ; « Passer à … kcal » l'applique (gardé et synchronisé), « Plus tard » l'écarte
+  7 jours, « Revenir au calcul standard » rend la formule. Pas de nouvelle proposition
+  pendant 3 semaines après un ajustement.
+- ✅ **v9.40.0 — Tests de mobilité mesurés au téléphone** : deux tests en degrés, « Angle du
+  tibia en fente » et « Bras levé, angle mesuré ». L'accéléromètre lit l'angle du segment
+  (téléphone posé sur le tibia ou tenu contre l'avant-bras), le retient une fois stable et
+  le situe face à la moyenne publiée (tibia ≈ 30° ± 5°, Banwell 2019 ; bras ≈ 160°, Gill
+  2020). Sources vérifiées : Bennell 1998, Banwell 2019, Shimizu 2022, Gill 2020, Fleisig 2022. Saisie à la main possible (appli de niveau). Pas de mesure de distance au mur (aucun
+  capteur fiable côté web) ni de vidéos d'autres applis (droits) : protocole et repères
+  sourcés à la place.
+- ✅ **v9.39.0 — Évolution d'un modèle** (demande d'un bêta-testeur) : Séances › Historique
+  filtré sur un modèle (ou menu du modèle › « Évolution ») : courbe par séance de la force
+  (e1RM à exercices égaux, en % depuis la première séance de la période), du volume, des
+  reps et du RPE moyen ; bilan des 3 dernières séances contre les 3 premières ; périodes
+  3 mois / 6 mois / 1 an / tout ; détail par exercice (meilleure série, avant → après).
+- ✅ **v9.38.0 — Coach : techniques d'intensification** : séries dégressives et rest-pause
+  (bouton « Technique » de la saisie, feuille de correction, marques « Dégr. » / « RP »,
+  import Strong « D » et Hevy « dropset », export CSV) : comptées dans le volume, jamais
+  référence de montée en charge (des mini-séries ne bloquent plus la hausse) ; plateau :
+  pistes « une série de plus » (1 à 5 séries, sans fatigue) et technique sur la dernière
+  série selon le matériel (dégressive machine/poulie, rest-pause haltères/kettlebell/poids
+  du corps ; jamais à la barre ni sur squat/soulevé/presse) ; poids du corps : lest ou
+  variante proposés au-delà de la fourchette.
+- ✅ **v9.37.3 — Palier 3 : thème Cyber** : l'ex-« Coach Avancé », qui ne débloquait plus
+  rien (le coach est ouvert à tous), ouvre le choix de couleur avec Cyber ; Violet, Phoenix
+  et Fantôme restent au niveau 7.
+- ✅ **v9.37.2 — Fiabilité, robustesse, ergonomie** : jours et semaines comptés en heure
+  locale (une séance à 0 h 30 n'est plus rangée la veille, ni un lundi 0 h 30 dans la
+  semaine d'avant : heatmap, série record, bilan de la semaine, séance de référence) ;
+  sauvegarde JSON nettoyée à l'import (date illisible ignorée, nombres en texte relus,
+  jamais de « NaN kg ») ; XP, routine, nutrition et récompenses relus après un changement
+  de compte sans rechargement et après une synchro d'un autre appareil ; Récup › Routine :
+  les tâches du jour avant les lectures (Forme, Lecture croisée, santé).
+- ✅ **v9.37.1 — Revue technique externe** : profil validé avant tout calcul nutritionnel
+  (plus de NaN), plancher calorique d'un déficit (métabolisme de base, 1200 / 1500 kcal),
+  protéines calculées sur le poids d'un IMC de 25 en surpoids, macros qui font toujours le
+  total annoncé, même cible à l'inscription et dans Nutrition ; titres des tâches perso
+  gardés en texte brut (« & » ne s'affiche plus « &amp; ») ; OpenFoodFacts autorisé par la
+  CSP web ; code mort (CSP et limite de débit côté client) retiré.
+- ✅ **v9.37 — Nutrition à portée de pouce et fil des amis** : onglet « Nutrition » dans la
+  barre du bas (6 onglets, lisibles dès 320 px) ; anneaux du jour étiquetés pour les lecteurs
+  d'écran, « + Ajouter un repas » sous les anneaux, jour vide engageant ; fil des amis qui
+  mêle séances et records récents (sans nouvel appel serveur) et carte « Fil des amis » sur
+  l'accueil (compte connecté, masquée sinon).
+- ✅ **v9.36 — Coach transversal** : « Adapter la séance ? » sur Séances (lot 2) ; ligne du
+  coach sur l'accueil et carte « Lecture croisée » sur Récupération, chaque famille avec sa
+  nature (mesure, déclaration, interprétation), sa source et sa fiabilité, « Pourquoi ? »
+  partagé ; référence sur 4 semaines des cartes santé ; scores calculés marqués
+  « Estimation Kinetic » ; historique du coach synchronisé (lot 3, v9.36.0).
+- ✅ **v9.35.1 et v9.35.2 — Retours bêta** : modifier un exercice perso depuis un modèle ou
+  une séance sans perdre sa progression ; une série seulement égale au record n'est plus un
+  PR ; « Préc. », « Dernière fois » et le pré-remplissage reprennent la dernière séance du
+  MÊME modèle (le skull crusher du Push ne reprend plus celui d'Épaules-bras).
+- ✅ **v9.35 — Garmin** : Health Connect élargi sur Android (pesées, activités, cœur,
+  calories, sommeil par phases) et clé API Personal Garmin (Body Battery, stress, VFC ;
+  iPhone et Android). Priorité Garmin > Health Connect > Santé, saisies à la main jamais
+  remplacées. Voir `docs/android.md`.
+- ✅ **v9.34 — Apple Santé via l'app Raccourcis** (compte Apple gratuit) : « Kinetic
+  Santé » importe pas, sommeil, FC au repos, VFC, pesées et mesures de séance ;
+  « Kinetic Pesée » (option) envoie les pesées à Santé. Voir `docs/iphone.md`,
+  `docs/raccourcis/`.
+- ✅ **v9.33 — Essai Apple Santé** : IPA HealthKit séparée, inutilisable avec AltStore
+  gratuit (l'accès HealthKit est retiré) ; n'est plus publiée. `/achievements` allégée.
+- ✅ **v9.32 — Mobilité** : noms usuels et schémas animés (35 mouvements).
+- ✅ **v9.31 — Muscle principal et secondaires** des exercices perso (½ série par
+  secondaire dans l'onglet Muscles).
+- ✅ **v9.30 — Historique et courbes par séance d'origine** (segments « Toutes | Legs A |
+  Legs B », séance du record sur `/records`).
+- ✅ **v9.29 — Montée en charge unifiée** : un seul moteur (`planNextLoad`) pour le
+  pré-remplissage, le coach, « Cible » et « Proposé · Pourquoi ? » ; le poids visé du
+  modèle n'est plus qu'un point de départ. Puis (v9.33) historique du modèle en cours :
+  jamais une séance légère comparée à une lourde.
+- ✅ **v9.28 — Mobilité** (Récup › Mobilité, `/mobilite`) : 53 mouvements, 17 routines,
+  6 tests d'amplitude, lecteur guidé, échauffement suggéré d'après la séance.
 
 ---
 
-## État vérifié au 2026-05-28 (historique)
+## Archives : le plan de mai et juin 2026
+
+Gardé pour mémoire, il ne sert plus de guide. Livré depuis : qualité du coach, Health Connect,
+Apple Santé, Garmin, scanner de code-barres, défi entre amis. Abandonné : offre payante, push web, coach IA.
+
+<details>
+<summary>Voir l'ancien plan</summary>
+
+### État vérifié au 2026-05-28 (historique)
 
 Côté **suivi d'entraînement, l'app est quasi feature-complete**. Constaté fichier
 par fichier dans `kinetic-prod` :
@@ -320,9 +399,7 @@ de templates, goals (domaine + store), streak-reminder, `suggestProgression()`
 branché dans seances, export branché dans profile, import Strong/Hevy, push web,
 AI coach (env-gated), i18n FR/EN, timer de repos plein écran, quick-restart.
 
----
-
-## P0 — Décisions stratégiques bloquantes
+### P0 — Décisions stratégiques bloquantes
 
 **1. Monétisation — EN COURS (2026-06-18).** Modèle free/Pro défini + **couche
 d'entitlement livrée** (`entitlements.domain.ts` : `effectiveTier`/`isPro`/`canUse`/
@@ -340,9 +417,7 @@ gates UI sur la couche insight + checkout Stripe + webhook (Edge Function Supaba
 Apple Santé par l'app Raccourcis sur iPhone (v9.34, HealthKit direct impossible
 avec un compte Apple gratuit), Garmin par Health Connect et l'API Personal (v9.35).
 
----
-
-## P1 — Activer ce qui est codé mais pas live (faible coût, fort impact)
+### P1 — Activer ce qui est codé mais pas live (faible coût, fort impact)
 
 - **Push web** : pipeline VAPID réel (`lib/push.ts` + table `push_subscriptions`
   - Edge `send-push`). Reste : déployer l'Edge Function, définir
@@ -351,9 +426,7 @@ avec un compte Apple gratuit), Garmin par Health Connect et l'API Personal (v9.3
   le quota (migration 008), garde-fou coût. **S.**
 - **Vérifier le déploiement des migrations 004→008 sur Supabase prod.** **S.**
 
----
-
-## P2 — Qualité du moteur d'autorégulation _(✅ LIVRÉ 2026-06-18)_
+### P2 — Qualité du moteur d'autorégulation _(✅ LIVRÉ 2026-06-18)_
 
 L'engine fonctionne (fenêtre deload 14j, charge de départ profil-aware, deload
 réduisant volume ET intensité). Les gaps identifiés sont désormais comblés :
@@ -367,9 +440,7 @@ réduisant volume ET intensité). Les gaps identifiés sont désormais comblés 
   `buildDeloadRecommendation()` combine volume hebdo/muscle vs MRV (repères RP/
   Israetel) ET `needsDeload()` (fatigue RPE) en une reco de planification.
 
----
-
-## P3 — Engagement (dépend de P1 push)
+### P3 — Engagement (dépend de P1 push)
 
 - **Bilan hebdo automatique** (tonnage + PR + streak) le dimanche. **S** une fois
   push live.
@@ -377,9 +448,7 @@ réduisant volume ET intensité). Les gaps identifiés sont désormais comblés 
   en PWA pure / iOS-PWA (limite inhérente).
 - **Referral** (1 mois Pro/ami) — dépend de P0-1 (entitlement). **M.**
 
----
-
-## P4 — Social & long terme
+### P4 — Social & long terme
 
 - **Profil public hébergé** (au-delà du token `workout-share`/`profile-share`
   déjà codé). **M.**
@@ -391,10 +460,10 @@ réduisant volume ET intensité). Les gaps identifiés sont désormais comblés 
   `scanBarcode` du store nutrition + champ code-barres dans la page. Recherche par
   saisie du code ; scan caméra (plugin ML Kit) = ajout futur trivial.
 
----
-
-## Séquencement recommandé
+### Séquencement recommandé
 
 - Objectif **lancer/monétiser** : P0-1 (entitlement + Stripe) → P1 (activer push +
   AI coach).
 - Objectif **qualité produit d'abord** : P2 (moteur, en cours) → P1.
+
+</details>
