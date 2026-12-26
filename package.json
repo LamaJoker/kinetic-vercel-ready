@@ -80,5 +80,10 @@
     "*.{json,md,yml,yaml,html,css}": [
       "prettier --write"
     ]
+  },
+  "pnpm": {
+    "patchedDependencies": {
+      "@capacitor/browser@8.0.3": "patches/@capacitor__browser@8.0.3.patch"
+    }
   }
 }

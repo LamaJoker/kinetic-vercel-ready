@@ -9,6 +9,7 @@ on:
     paths:
       - 'apps/web/**'
       - 'tests/ios/**'
+      - 'patches/**'
       - '.github/workflows/ios-test.yml'
 
 env:

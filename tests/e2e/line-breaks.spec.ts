@@ -21,6 +21,21 @@ async function ready(page: Page): Promise<void> {
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('kinetic:auth-ready')));
 }
 
+/** Page montrée en entier : routeur au repos, données lues, texte qui ne bouge plus. */
+async function settled(page: Page, path: string): Promise<void> {
+  const outlet = page.locator('#app-outlet');
+  await expect(outlet, path).toHaveAttribute('aria-busy', 'false');
+  await expect(outlet.locator('> .k-wait'), path).toHaveCount(0);
+  let last = 0;
+  const still = async () => {
+    const length = (await outlet.innerText()).length;
+    const same = length === last && length > 400;
+    last = length;
+    return same;
+  };
+  await expect.poll(still, { message: path, intervals: [250] }).toBe(true);
+}
+
 /** Ponctuation ou unité passée à la ligne, avec ce qui l'entoure. */
 const orphans = (page: Page) =>
   page.evaluate(() => {
@@ -54,8 +69,7 @@ test('textes : aucune ligne ne commence par une ponctuation ou une unité', asyn
   for (const path of SCREENS) {
     await page.goto(BASE + path);
     await ready(page);
-    const written = () => page.locator('#app-outlet').evaluate((el: HTMLElement) => el.innerText);
-    await expect.poll(async () => (await written()).length, { message: path }).toBeGreaterThan(600);
+    await settled(page, path);
     for (const width of [320, 360, 390, 412]) {
       await page.setViewportSize({ width, height: 844 });
       expect(await orphans(page), `${path} à ${width} px`).toEqual([]);

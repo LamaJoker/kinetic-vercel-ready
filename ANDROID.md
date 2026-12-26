@@ -131,6 +131,15 @@ pnpm android:sync       # copies dist/ into the Android project
 
 `android:build` does both automatically.
 
+## Patched plugin (`patches/`)
+
+`pnpm install` applies [`patches/@capacitor__browser@8.0.3.patch`](patches/@capacitor__browser@8.0.3.patch):
+`Browser.open` ("Continuer avec Google") registers its listener before starting its own screen.
+The published plugin (8.0.3, and still 9.0.3) does it after: on a busy phone that screen came
+first, found nothing to open and stayed, empty and transparent, over the app. When upgrading
+`@capacitor/browser`, redo the patch with `pnpm patch`, or drop it once the plugin is fixed:
+`tests/unit/android-browser-plugin.test.ts` reads the code Gradle compiles and tells which.
+
 ## App identity
 
 Defined in [`apps/web/capacitor.config.ts`](apps/web/capacitor.config.ts):

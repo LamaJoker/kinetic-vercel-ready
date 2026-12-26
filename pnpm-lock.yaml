@@ -4,6 +4,11 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  '@capacitor/browser@8.0.3':
+    hash: bibhdu56akvt6hhlcoiufyok2u
+    path: patches/@capacitor__browser@8.0.3.patch
+
 importers:
 
   .:
@@ -16,7 +21,7 @@ importers:
         version: 8.1.0(@capacitor/core@8.6.2)
       '@capacitor/browser':
         specifier: ^8.0.3
-        version: 8.0.3(@capacitor/core@8.6.2)
+        version: 8.0.3(patch_hash=bibhdu56akvt6hhlcoiufyok2u)(@capacitor/core@8.6.2)
       '@capacitor/core':
         specifier: 8.6.2
         version: 8.6.2
@@ -100,7 +105,7 @@ importers:
         version: 8.1.0(@capacitor/core@8.6.2)
       '@capacitor/browser':
         specifier: ^8.0.3
-        version: 8.0.3(@capacitor/core@8.6.2)
+        version: 8.0.3(patch_hash=bibhdu56akvt6hhlcoiufyok2u)(@capacitor/core@8.6.2)
       '@capacitor/core':
         specifier: 8.6.2
         version: 8.6.2
@@ -2884,7 +2889,7 @@ snapshots:
     dependencies:
       '@capacitor/core': 8.6.2
 
-  '@capacitor/browser@8.0.3(@capacitor/core@8.6.2)':
+  '@capacitor/browser@8.0.3(patch_hash=bibhdu56akvt6hhlcoiufyok2u)(@capacitor/core@8.6.2)':
     dependencies:
       '@capacitor/core': 8.6.2
 

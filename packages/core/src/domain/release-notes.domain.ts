@@ -29,6 +29,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       '« Conseillé pour ton objectif » aide enfin à choisir : deux programmes, un pour débuter et un pour continuer.',
       "Le jour prévu est écrit à côté de chaque séance, et sur l'accueil les noms de la semaine se lisent en entier.",
       'GZCLP est maintenant classé « Débutant », comme dans ses guides.',
+      "Android : « Continuer avec Google » ouvre la page à chaque fois. Très rarement, rien ne s'ouvrait.",
     ],
   },
   {
