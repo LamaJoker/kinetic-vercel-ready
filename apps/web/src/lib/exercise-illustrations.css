@@ -113,6 +113,8 @@
   .k-ill .k-fa {
     display: none;
   }
+  /* La pose cachée aussi : Safari y lançait l'animation un instant. */
+  .k-ill-anim .k-fa,
   .k-ill-anim .k-fa ~ .k-fb {
     animation: none;
   }

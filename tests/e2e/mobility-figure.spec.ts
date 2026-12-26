@@ -251,6 +251,8 @@ test.describe('appareil sans 3D', () => {
     await expect(fiche.locator('svg title')).toHaveText('Avant de cuisse, genou au mur');
     await expect(fiche.locator('g.k-fa')).toBeHidden();
     await expect(fiche.locator('g.k-fb')).toBeVisible();
+    // Cachée ne suffit pas : Safari lançait un instant l'animation de la pose de départ.
+    await expect(fiche.locator('g.k-fa')).toHaveCSS('animation-name', 'none');
     expect(await poses(page)).toEqual([]);
     expect(errors).toEqual([]);
   });
