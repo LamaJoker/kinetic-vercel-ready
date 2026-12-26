@@ -46,8 +46,9 @@ test('toutes les pages : rien de faux pendant la lecture des données', async ({
   await record(page);
   await openDemo(page);
   await page.goto(`${BASE}/program`);
-  await page.getByRole('button', { name: /^Haut \/ Bas/ }).click();
-  await expect(page.getByRole('heading', { name: 'Changer de programme' })).toBeVisible();
+  const split = page.getByRole('button', { name: /^Haut \/ Bas/ });
+  await split.click();
+  await expect(split).toHaveAttribute('aria-pressed', 'true'); // choix enregistré
   // Suivi depuis trois semaines : la semaine en cours a déjà des séances faites.
   await editStored<{ createdAt: string }>(page, 'kinetic:program:active', (split) => {
     split.createdAt = new Date(DEMO_NOW.getTime() - 20 * 86_400_000).toISOString();

@@ -6,7 +6,7 @@
  * avant toute navigation : sinon un `goto` peut être interrompu par lui
  * (« Navigation … is interrupted by another navigation to / », vu sous WebKit).
  */
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 const BASE = 'http://localhost:3000';
 
@@ -76,13 +76,29 @@ export async function reloadedBy(page: Page, action: () => Promise<unknown>): Pr
     (window as Window & { __kineticBeforeReload?: boolean }).__kineticBeforeReload = true;
   });
   await action();
-  await page.waitForFunction(
-    () =>
-      !(window as Window & { __kineticBeforeReload?: boolean }).__kineticBeforeReload &&
-      document.readyState === 'complete' &&
+  await expect
+    .poll(() => stateAfterReload(page), { timeout: 15_000, intervals: [100] })
+    .toBe(READY);
+}
+
+const READY = 'prête';
+
+/**
+ * Où en est la page rechargée : un échec le dit. Question courte, reposée par l'horloge :
+ * `waitForFunction` attend les images de la page, que WebKit sans carte graphique espace
+ * parfois d'une seconde.
+ */
+async function stateAfterReload(page: Page): Promise<string> {
+  try {
+    return await page.evaluate((ready) => {
+      if ((window as Window & { __kineticBeforeReload?: boolean }).__kineticBeforeReload)
+        return 'pas rechargée';
+      if (document.readyState !== 'complete') return 'en chargement';
       // Routeur démarré (son repère d'historique est posé) : il ne réécrira plus l'URL.
-      typeof (window.history.state as { kIdx?: unknown } | null)?.kIdx === 'number',
-    undefined,
-    { timeout: 15_000 },
-  );
+      const state = window.history.state as { kIdx?: unknown } | null;
+      return typeof state?.kIdx === 'number' ? ready : 'routeur pas démarré';
+    }, READY);
+  } catch {
+    return 'entre deux documents';
+  }
 }

@@ -40,7 +40,8 @@ test('retour : la page rouvre à la même hauteur, une page neuve commence en ha
 
   await page.locator('#app-outlet a.k-back').first().click();
   await expect(page).toHaveURL(`${BASE}/profile`);
-  await expect(link).toBeInViewport();
+  // WebKit sans carte graphique : plusieurs secondes sans dessiner, et la page attend son image.
+  await expect(link).toBeInViewport({ timeout: 15_000 });
   await page.waitForTimeout(1200); // la hauteur tient une fois la page posée
   expect(Math.abs((await top(page)) - before)).toBeLessThanOrEqual(2);
 
@@ -68,7 +69,8 @@ test('app rechargée entre-temps : « Retour » mène quand même au même endro
   await expect(page.getByRole('heading', { name: 'Glossaire', level: 1 })).toBeVisible();
   await page.locator('#app-outlet a.k-back').first().click();
   await expect(page).toHaveURL(`${BASE}/profile`);
-  await expect(link).toBeInViewport();
+  // WebKit sans carte graphique : plusieurs secondes sans dessiner, et la page attend son image.
+  await expect(link).toBeInViewport({ timeout: 15_000 });
   await page.waitForTimeout(1200);
   expect(Math.abs((await top(page)) - before)).toBeLessThanOrEqual(2);
 });
@@ -138,8 +140,10 @@ test('Séances : au retour, même place, et la carte du jour a d’emblée sa ha
   await clickDemoAndWaitForReload(page);
   // « Haut du corps A » et « Bas du corps A » prennent deux lignes sur téléphone.
   await page.goto(`${BASE}/program`);
-  await page.getByRole('button', { name: /^Haut \/ Bas/ }).click();
-  await expect(page.getByRole('list', { name: 'Jours de la semaine' })).toBeVisible();
+  const split = page.getByRole('button', { name: /^Haut \/ Bas/ });
+  await split.click();
+  // Marqué une fois le choix enregistré. Le planning, lui, est déjà là avant : la démo en suit un.
+  await expect(split).toHaveAttribute('aria-pressed', 'true');
   await page.goto(`${BASE}/seances`);
   const card = page.getByRole('region', { name: 'Séance du jour' });
   await expect(card.getByRole('heading')).toHaveText(/du\scorps/);
