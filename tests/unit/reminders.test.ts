@@ -46,7 +46,7 @@ import {
   syncWeeklyRecap,
   weeklyRecapBody,
 } from '../../apps/web/src/lib/reminders.js';
-import type { WeeklyReview } from '@kinetic/core';
+import { STORAGE_KEYS, type WeeklyReview } from '@kinetic/core';
 import { InMemoryStorage } from '../helpers/stubs.js';
 
 function stubLocalStorage(): Map<string, string> {
@@ -69,6 +69,7 @@ beforeEach(() => {
   vi.mocked(LocalNotifications.checkPermissions).mockResolvedValue(granted);
   vi.mocked(LocalNotifications.cancel).mockResolvedValue(undefined);
   vi.mocked(LocalNotifications.schedule).mockResolvedValue({ notifications: [] });
+  vi.mocked(getDeps).mockResolvedValue({ storage: new InMemoryStorage() } as never);
 });
 
 afterEach(() => {
@@ -227,6 +228,36 @@ describe('syncRoutineReminder', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     await expect(syncRoutineReminder({ done: 0, total: 5 }, noon)).resolves.toBeUndefined();
     warn.mockRestore();
+  });
+});
+
+describe('pendant la démo', () => {
+  it('aucun rappel sur des données fictives, et ceux déjà prévus sont retirés', async () => {
+    const storage = new InMemoryStorage();
+    await storage.set(STORAGE_KEYS.DEMO_MANIFEST, ['kinetic:xp']);
+    vi.mocked(getDeps).mockResolvedValue({ storage } as never);
+    vi.mocked(loadSessions).mockResolvedValue([]);
+    vi.mocked(loadTemplates).mockResolvedValue([]);
+    const noon = new Date(2026, 4, 16, 12, 0);
+    await syncRoutineReminder({ done: 2, total: 5 }, noon);
+    await syncWeeklyRecap(noon);
+    await syncSessionReminder(noon);
+    await syncBackupReminder(false, noon);
+    expect(LocalNotifications.schedule).not.toHaveBeenCalled();
+    const cancelled = vi
+      .mocked(LocalNotifications.cancel)
+      .mock.calls.map(([o]) => o.notifications[0]!.id);
+    expect(cancelled).toEqual([
+      ROUTINE_NOTIF_ID,
+      WEEKLY_NOTIF_ID,
+      SESSION_NOTIF_ID,
+      BACKUP_NOTIF_ID,
+    ]);
+    // Le réglage, lui, n'est pas montré comme refusé par le téléphone.
+    expect(await remindersPermitted()).toBe(true);
+    await storage.remove(STORAGE_KEYS.DEMO_MANIFEST);
+    await syncRoutineReminder({ done: 2, total: 5 }, noon);
+    expect(LocalNotifications.schedule).toHaveBeenCalledTimes(1);
   });
 });
 

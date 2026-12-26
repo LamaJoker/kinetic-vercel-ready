@@ -12,7 +12,7 @@ import {
   syncStatusLabel,
   type SyncStatus,
 } from '@kinetic/core';
-import { getSyncedStorage } from '../deps';
+import { getDeps, getSyncedStorage } from '../deps';
 import {
   backupSnoozedUntil,
   dataSafetyNotice,
@@ -41,7 +41,10 @@ export function syncStore() {
     busy: false,
     /** Fin du report « Plus tard » de la carte de sauvegarde (réactif). */
     snoozedUntil: null as number | null,
+    /** Démo en cours dans la base ouverte (y entrer ou en sortir recharge l'app). */
+    demo: false,
     _onStatus: null as ((ev: Event) => void) | null,
+    _onDepsReady: null as (() => void) | null,
 
     init(): void {
       this.snoozedUntil = backupSnoozedUntil();
@@ -50,12 +53,22 @@ export function syncStore() {
         if (detail && typeof detail === 'object') this.status = detail;
       };
       window.addEventListener(STORAGE_KEYS.EVENT_SYNC_STATUS, this._onStatus);
+      this._onDepsReady = () =>
+        void getDeps()
+          .then(({ storage }) => storage.get(STORAGE_KEYS.DEMO_MANIFEST))
+          .then((manifest) => (this.demo = manifest !== null))
+          .catch(() => undefined);
+      this._onDepsReady();
+      window.addEventListener(STORAGE_KEYS.EVENT_DEPS_READY, this._onDepsReady);
     },
 
     destroy(): void {
       if (this._onStatus)
         window.removeEventListener(STORAGE_KEYS.EVENT_SYNC_STATUS, this._onStatus);
+      if (this._onDepsReady)
+        window.removeEventListener(STORAGE_KEYS.EVENT_DEPS_READY, this._onDepsReady);
       this._onStatus = null;
+      this._onDepsReady = null;
     },
 
     get enabled(): boolean {
@@ -109,6 +122,7 @@ export function syncStore() {
       return dataSafetyNotice({
         status: this.status,
         signedIn: !!auth && auth.isAuthenticated && !auth.isGuest,
+        demo: this.demo,
         daysSinceBackup: daysSinceBackup(),
         everBackedUp: lastBackupAt() !== null,
         snoozedUntil: this.snoozedUntil,

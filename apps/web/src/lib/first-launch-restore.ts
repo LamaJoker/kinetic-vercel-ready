@@ -51,10 +51,11 @@ function el<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-export async function offerFirstLaunchRestore(storage: StoragePort): Promise<void> {
+/** Propose la sauvegarde trouvée sur le téléphone. Renvoie vrai s'il y en a une. */
+export async function offerFirstLaunchRestore(storage: StoragePort): Promise<boolean> {
   const found = await findRestorable(storage);
   const header = document.querySelector('#app-outlet [x-data="onboarding"] > header');
-  if (!found || !header) return;
+  if (!found || !header) return found !== null;
   const card = el('section', 'k-card mb-8', '');
   card.setAttribute('role', 'status');
   card.setAttribute('data-testid', 'first-launch-restore');
@@ -79,4 +80,5 @@ export async function offerFirstLaunchRestore(storage: StoragePort): Promise<voi
     button,
   );
   header.after(card);
+  return true;
 }

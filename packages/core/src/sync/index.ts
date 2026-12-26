@@ -26,6 +26,8 @@ export type {
   MergeRegistry,
 } from './merge-strategy.js';
 
+export { demoKeyTest, isAutomaticKey } from './own-data.js';
+
 // ─── Fusion par domaine (sync.md « Fusion par domaine ») ───
 export {
   SYNC_MERGE_RULES,

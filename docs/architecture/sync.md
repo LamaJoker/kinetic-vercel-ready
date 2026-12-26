@@ -292,7 +292,19 @@ réessaie (backoff existant), `sync_push` renvoie `deferred transient:40P01`. Au
   explicitement : « Ajouter les données de cet appareil à votre compte » (fusion par domaine,
   § 4.8, chaque clé fusionnée passe par l'outbox avec la `base` serveur) / « Ne pas les ajouter »
   (la base invité est conservée intacte, récupérable plus tard depuis le profil). Jamais
-  d'écrasement silencieux ni du cloud ni des données invité.
+  d'écrasement silencieux ni du cloud ni des données invité. Ce que l'app écrit d'elle-même
+  (catalogue, remise à zéro du matin…) et la démo ne sont pas des données utilisateur
+  (`isAutomaticKey`, `demoKeyTest` : `packages/core/src/sync/own-data.ts`).
+- **Démo** (« Voir la démo », `apps/web/src/lib/demo.ts`) : proposée seulement dans une app vide
+  (rien d'autre que des clés automatiques), sans compte, ni sauvegarde trouvée sur le téléphone ;
+  revérifié au moment d'écrire. Elle entre en un seul lot, avec `DEMO_MANIFEST` : les clés qu'elle
+  écrit et celles que l'app en déduira (`FOLLOWS_DEMO`, absentes jusque-là). Tant que cette liste
+  existe : ni sauvegarde automatique, ni rappel, ni liaison à un compte. La sortie (`demoExit`)
+  retire tout en un seul lot, la liste en dernier ; les séances, repas, pesées et mesures saisis
+  par la personne restent, sauf si elle demande de les effacer aussi. Restaurer une sauvegarde
+  passe d'abord par cette sortie, dans la même écriture : « Annuler la restauration » ne ramène
+  jamais la démo. Une nouvelle clé de `STORAGE_KEYS` doit être rangée (écrite par la démo, partie
+  avec elle ou gardée exprès) : `tests/unit/demo-exit.test.ts` le vérifie.
 - **Migration de la base existante** (une seule fois, au premier lancement de la nouvelle
   version) — base actuelle `keyval-store` / store `keyval` (idb-keyval par défaut) :
   1. si `meta.migratedFrom` est absent de la base cible et que `keyval-store` existe ;
@@ -765,7 +777,8 @@ deux historiques sont indépendants) : collections, ensembles, cartes → union 
 **somme** (XP invité + XP du compte) ; série → règle `streak` ; réglages → champ par champ, **le
 compte gagne** sur un même champ (les champs que seul l'invité a renseignés sont ajoutés) ; valeur
 d'un bloc → le compte gagne ; séance de même id au contenu différent → copie « (cet appareil) ».
-Exclus : clés propres à l'appareil, `DEMO_MANIFEST` et toutes les clés qu'il liste. Résultat :
+Exclus : clés propres à l'appareil, `DEMO_MANIFEST` et toutes les clés et familles de clés qu'il
+liste. Résultat :
 `writes` (clé → valeur, à écrire via l'outbox avec la `base` serveur), `extraWrites` (copies,
 `base: null`), `skipped`, `notices`. Aucune copie de récupération : la base invité est conservée
 intacte (§ 4.1).

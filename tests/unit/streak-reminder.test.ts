@@ -111,6 +111,24 @@ describe('scheduleStreakReminder', () => {
     expect(notifSpy).not.toHaveBeenCalled();
   });
 
+  it('does not remind about the fictitious streak of the demo', async () => {
+    vi.setSystemTime(new Date('2026-05-16T12:00:00'));
+    const storage = new InMemoryStorage();
+    await storage.set('kinetic:demo:manifest', ['kinetic:streak']);
+    vi.mocked(getDeps).mockResolvedValue(
+      makeDeps(storage) as unknown as Awaited<ReturnType<typeof getDeps>>,
+    );
+    const { scheduleStreakReminder } = await import('../../apps/web/src/lib/streak-reminder.js');
+    const notifSpy = vi.fn();
+    vi.stubGlobal('Notification', Object.assign(notifSpy, { permission: 'granted' }));
+
+    scheduleStreakReminder();
+    await vi.runAllTimersAsync();
+
+    expect(notifSpy).not.toHaveBeenCalled();
+    expect(await storage.keys()).toEqual(['kinetic:demo:manifest']);
+  });
+
   it('sends web notification when on PWA and shouldRemind is true', async () => {
     vi.setSystemTime(new Date('2026-05-16T12:00:00'));
     const storage = new InMemoryStorage();

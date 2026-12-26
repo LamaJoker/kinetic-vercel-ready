@@ -112,6 +112,46 @@ describe('invité → compte', () => {
     expect(live[XP]).toBeUndefined(); // refusée, inchangée : pas ajoutée
   });
 
+  it('démo sur l’appareil : rien n’est proposé au compte, et rien n’y entre', async () => {
+    const server = new FakeSyncServer();
+    server.seed(U1, XP, 200);
+    const dev = createDevice(server);
+    await guestWrites(dev, {
+      [SESSION('demo-2026-12-01')]: { name: 'Fictive' },
+      [XP]: 3000,
+      [STORAGE_KEYS.XP_EARNED('2026-12-16')]: 40,
+      [STORAGE_KEYS.TRAINING_EXERCISES]: [{ id: 'bp' }],
+      [STORAGE_KEYS.COACH_HISTORY]: [],
+      [STORAGE_KEYS.DEMO_MANIFEST]: [SESSION('demo-2026-12-01'), XP, STORAGE_KEYS.XP_EARNED_PREFIX],
+    });
+    const a = await open(dev, U1);
+    await a.sync();
+    expect(await a.guestDataSummary()).toEqual({ count: 0, decision: null });
+
+    // Une vraie séance faite pendant la démo : elle seule est proposée, puis ajoutée.
+    await guestWrites(dev, { [SESSION('vraie')]: { name: 'Vraie' } });
+    expect(await a.guestDataSummary()).toEqual({ count: 1, decision: null });
+    await a.importGuestData();
+    await a.flushPendingWrites();
+    const live = server.live(U1);
+    expect(sessionKeys(live)).toEqual([SESSION('vraie')]);
+    expect(live[XP]).toBe(200); // pas l'XP fictive
+    expect(live[STORAGE_KEYS.XP_EARNED('2026-12-16')]).toBeUndefined();
+    expect(live[STORAGE_KEYS.DEMO_MANIFEST]).toBeUndefined();
+  });
+
+  it('app ouverte sans rien saisir : rien à proposer', async () => {
+    const dev = createDevice(new FakeSyncServer());
+    await guestWrites(dev, {
+      [STORAGE_KEYS.TRAINING_EXERCISES]: [{ id: 'bp' }],
+      [STORAGE_KEYS.VITALITE_LAST_RESET]: '2026-12-16',
+      [STORAGE_KEYS.COACH_HISTORY]: [],
+    });
+    const a = await open(dev, U1);
+    await a.sync();
+    expect(await a.guestDataSummary()).toEqual({ count: 0, decision: null });
+  });
+
   it('décision prise pour un AUTRE compte : tout est proposé à ce compte', async () => {
     const server = new FakeSyncServer();
     const dev = createDevice(server);

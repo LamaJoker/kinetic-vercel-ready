@@ -1,6 +1,7 @@
 ﻿import { plural } from '../lib/plural';
 import {
   STORAGE_KEYS,
+  isAutomaticKey,
   encodeProfile,
   buildProfileShareUrl,
   computeXpState,
@@ -580,13 +581,15 @@ export function profile() {
     },
 
     demoActive: false,
+    /** Des saisies faites pendant la démo resteront après elle. */
+    demoKeeps: false,
 
     /** Retire le jeu de démo puis relance l'onboarding (rechargement complet). */
-    async exitDemo(): Promise<void> {
+    async exitDemo(everything = false): Promise<void> {
       try {
         const deps = await getDeps();
         const { clearDemoData } = await import('../lib/demo');
-        await clearDemoData(deps.storage);
+        await clearDemoData(deps.storage, everything);
         await fullReload('/onboarding');
       } catch (err) {
         console.error('[profile] exitDemo failed:', err);
@@ -623,12 +626,14 @@ export function profile() {
         });
       try {
         const deps = await getDeps();
-        void import('../lib/demo')
-          .then(({ isDemoActive }) => isDemoActive(deps.storage))
-          .then((active) => {
-            this.demoActive = active;
-          })
-          .catch(() => undefined);
+        this.demoActive = (await deps.storage.get(STORAGE_KEYS.DEMO_MANIFEST)) !== null;
+        if (this.demoActive)
+          void import('../lib/demo')
+            .then((m) => m.demoExit(deps.storage))
+            .then(async ({ storage }) => {
+              this.demoKeeps = !(await storage.keys()).every(isAutomaticKey);
+            })
+            .catch(() => undefined);
 
         // Lectures parallèles : 2 round-trips IDB → 1 batch
         const [profileData, stats] = await Promise.all([
@@ -664,7 +669,8 @@ export function profile() {
         this.reminderRoutine = permitted && reminders.routine;
         this.reminderTime = reminders.routineTime;
         this.reminderWeekly = permitted && reminders.weekly;
-        if (!hasChosenSessionDays()) {
+        // Jamais les jours du programme de la démo : le réglage resterait après elle.
+        if (!this.demoActive && !hasChosenSessionDays()) {
           const fromProgram = await programTrainingDays();
           if (fromProgram)
             reminders.sessionDays = setReminderPrefs({ sessionDays: fromProgram }).sessionDays;

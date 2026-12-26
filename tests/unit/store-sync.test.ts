@@ -12,15 +12,20 @@ import {
   type SyncStatus,
 } from '@kinetic/core';
 
+/** Liste de la démo dans la base ouverte (null : pas de démo). */
+let manifest: string[] | null = null;
+const local = { get: vi.fn(async () => manifest) };
+const account = { isAuthenticated: true, isGuest: false };
 const storage = {
   sync: vi.fn(async () => undefined),
   publishStatus: vi.fn(async () => EMPTY_SYNC_STATUS),
   retryBlocked: vi.fn(async () => undefined),
 };
-vi.mock('../../apps/web/src/deps', () => ({ getSyncedStorage: vi.fn(async () => storage) }));
-vi.mock('alpinejs', () => ({
-  default: { store: vi.fn(() => ({ isAuthenticated: true, isGuest: false })) },
+vi.mock('../../apps/web/src/deps', () => ({
+  getDeps: vi.fn(async () => ({ storage: local })),
+  getSyncedStorage: vi.fn(async () => storage),
 }));
+vi.mock('alpinejs', () => ({ default: { store: vi.fn(() => account) } }));
 
 const { syncStore, formatSyncTime } = await import('../../apps/web/src/stores/sync.js');
 
@@ -163,6 +168,28 @@ describe('syncStore', () => {
     store.destroy();
     publish(on({ pending: 9 }));
     expect(store.pending).toBe(0);
+    expect([...listeners.values()].every((set) => set.size === 0)).toBe(true);
+  });
+
+  it('démo : signalée sans compte, relue quand la base ouverte change', async () => {
+    const reopen = () => {
+      const ev = new Event(STORAGE_KEYS.EVENT_DEPS_READY);
+      listeners.get(STORAGE_KEYS.EVENT_DEPS_READY)?.forEach((fn) => fn(ev));
+    };
+    Object.assign(account, { isAuthenticated: false });
+    try {
+      await vi.waitFor(() => expect(local.get).toHaveBeenCalledWith(STORAGE_KEYS.DEMO_MANIFEST));
+      expect(store.notice).toBeNull();
+      manifest = ['kinetic:xp'];
+      reopen();
+      await vi.waitFor(() => expect(store.notice?.title).toBe('Tu explores la démo'));
+      manifest = null;
+      reopen();
+      await vi.waitFor(() => expect(store.notice).toBeNull());
+    } finally {
+      manifest = null;
+      Object.assign(account, { isAuthenticated: true });
+    }
   });
 
   it('éléments bloqués : libellés, erreur, reprise', () => {

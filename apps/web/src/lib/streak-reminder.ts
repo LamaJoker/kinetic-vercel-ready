@@ -25,6 +25,7 @@ function msUntil20h(): number {
 async function shouldRemind(): Promise<boolean> {
   try {
     const deps = await getDeps();
+    if ((await deps.storage.get(STORAGE_KEYS.DEMO_MANIFEST)) !== null) return false;
     const lastDate = await deps.storage.get<string>(KEY_REMINDER_DATE);
     if (lastDate === todayIso()) return false;
 

@@ -20,6 +20,7 @@ import {
   readMany,
 } from '@kinetic/core';
 import type { StoragePort } from '@kinetic/core';
+import type { DemoExit } from './demo';
 import { LOCAL_SCHEMA_VERSION } from './schema-version';
 import { batchWrites, undoJournal, type JournalEntry } from './write-journal';
 import { invalidateSessionsCache } from './training/storage';
@@ -44,6 +45,12 @@ const SKIP_KEYS = new Set<string>([
   STORAGE_KEYS.SYNC_FALLBACK_JOURNAL,
   STORAGE_KEYS.BACKUP_RESTORE_UNDO,
 ]);
+
+/** Démo en cours : l'appareil tel qu'il sera sans elle (rien n'est encore retiré). */
+async function demoExitOf(storage: StoragePort): Promise<DemoExit | null> {
+  if ((await storage.get<unknown>(STORAGE_KEYS.DEMO_MANIFEST)) === null) return null;
+  return (await import('./demo')).demoExit(storage);
+}
 
 export function isBackedUpKey(key: string): boolean {
   return (
@@ -153,6 +160,8 @@ export interface BackupPreview {
   keys: number;
   /** Sauvegarde faite par une version plus récente de l'app : restauration refusée. */
   tooNew: boolean;
+  /** Démo en cours : elle sera effacée, ses données ne sont pas comptées sur l'appareil. */
+  demo: boolean;
 }
 
 /** Préfixe des journaux de nutrition (`kinetic:nutrition:log:<date>`). */
@@ -195,14 +204,16 @@ export async function previewRestore(
   const data = Object.entries(bundle.data ?? {}).filter(
     ([key, value]) => isBackedUpKey(key) && value !== null && value !== undefined,
   );
-  const deviceKeys = (await storage.keys()).filter(isBackedUpKey);
+  const demo = await demoExitOf(storage);
+  const device = demo?.storage ?? storage;
+  const deviceKeys = (await device.keys()).filter(isBackedUpKey);
   const lines: BackupPreviewLine[] = [];
   for (const cat of CATEGORIES) {
     let inBackup = 0;
     for (const [key, value] of data) if (cat.match(key)) inBackup += countOf(key, value);
     let onDevice = 0;
     for (const key of deviceKeys) {
-      if (cat.match(key)) onDevice += countOf(key, await storage.get<unknown>(key));
+      if (cat.match(key)) onDevice += countOf(key, await device.get<unknown>(key));
     }
     if (inBackup > 0 || onDevice > 0) lines.push({ label: cat.label, inBackup, onDevice });
   }
@@ -215,6 +226,7 @@ export async function previewRestore(
     lines,
     keys: data.length,
     tooNew: isBackupTooNew(bundle),
+    demo: demo !== null,
   };
 }
 
@@ -243,7 +255,8 @@ function readUndo(raw: unknown): RestoreUndo | null {
  * Restaure une sauvegarde complète (données + séances via `mergeSessions`) en gardant
  * de quoi l'annuler. Refuse une sauvegarde d'une version plus récente. Tout est écrit en
  * une fois, copie de secours comprise : app fermée au milieu ou stockage plein, l'appareil
- * reste comme avant, jamais avec une partie des séances ni sans retour possible. Renvoie
+ * reste comme avant, jamais avec une partie des séances ni sans retour possible. Une démo en
+ * cours part dans le même lot : ni mélangée à la sauvegarde, ni remise en annulant. Renvoie
  * le nombre de clés restaurées.
  */
 export async function restoreBackup(
@@ -257,13 +270,15 @@ export async function restoreBackup(
       'Cette sauvegarde vient d’une version plus récente de Kinetic : mets l’app à jour pour la restaurer.',
     );
   }
-  const batch = batchWrites(storage);
+  const demo = await demoExitOf(storage);
+  const batch = batchWrites(demo?.storage ?? storage);
   let count = 0;
   try {
     count = await restoreStorage(batch.storage, bundle.data ?? {});
     if (bundle.sessions.length > 0) await mergeSessions(batch.storage);
     const undo: RestoreUndo = { at: now.toISOString(), entries: batch.entries() };
     await batch.commit([{ key: STORAGE_KEYS.BACKUP_RESTORE_UNDO, value: undo }]);
+    await demo?.commit();
   } catch (err) {
     // Ancienne base (repli), qui écrit clé par clé : ce qui l'a été est remis comme avant.
     const written: JournalEntry[] = [];

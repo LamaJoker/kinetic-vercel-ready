@@ -5,7 +5,7 @@
  * la sauvegarde complète (export JSON v2 + lib/backup.ts) est écrite sous
  * kinetic-sauvegarde-AAAA-MM-JJ.json dans `backupDirectory` ; seules les 4 dernières
  * sont gardées. Sans aucune séance, rien n'est écrit (un appareil vidé ne remplace pas
- * une bonne sauvegarde par une vide).
+ * une bonne sauvegarde par une vide) ; pendant la démo non plus (données fictives).
  *
  *  - iPhone : Documents, visible dans Fichiers › Sur mon iPhone › Kinetic (une
  *    réinstallation ratée, AltStore, n'efface plus tout).
@@ -130,6 +130,7 @@ export async function runAutoBackup(
   }
   running = true;
   try {
+    if ((await storage.get<unknown>(STORAGE_KEYS.DEMO_MANIFEST)) !== null) return false;
     // Aucune séance (appareil vidé, réinstallation) : rien à protéger, et surtout
     // pas question d'écraser ou de faire tomber une bonne sauvegarde par une vide.
     if ((await loadSessions(storage)).length === 0) return false;

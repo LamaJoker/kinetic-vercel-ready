@@ -566,6 +566,25 @@ describe('goalsStore session-saved event', () => {
     expect(store._sessionsCache).toHaveLength(1);
   });
 
+  it('séance supprimée : elle ne compte plus dans la semaine', async () => {
+    const now = new Date().toISOString();
+    vi.mocked(loadSessions).mockResolvedValue([
+      makeSession({ id: 'a', startedAt: now, endedAt: now }),
+    ]);
+    const store = goalsStore();
+    await store.init();
+    expect(store.doneSessions).toBe(1);
+
+    vi.mocked(loadSessions).mockResolvedValue([]);
+    fakeWindow.dispatchEvent(new CustomEvent('kinetic:session-deleted', { detail: { id: 'a' } }));
+    await vi.waitFor(() => expect(store.doneSessions).toBe(0));
+
+    store.destroy();
+    const reloadSpy = vi.spyOn(store, 'reload');
+    fakeWindow.dispatchEvent(new CustomEvent('kinetic:session-deleted', { detail: {} }));
+    expect(reloadSpy).not.toHaveBeenCalled();
+  });
+
   it('triggers full reload when event has no session payload', async () => {
     const store = goalsStore();
     await store.init();

@@ -18,6 +18,7 @@ import viteConfig, {
   LAZY_CORE_COMPANIONS,
   LAZY_CORE_MODULES,
   LAZY_TRAINING_MODULES,
+  SMALL_COMPANIONS,
   preloadedWith,
 } from '../../apps/web/vite.config';
 
@@ -150,6 +151,35 @@ describe('vite.config : modules sortis du démarrage', () => {
       const src = readFileSync(file, 'utf8');
       expect([...src.matchAll(/^ {2}\w+: [A-Za-z_$][\w$]*\(/gm)], m).toEqual([]);
     }
+  });
+});
+
+describe('vite.config : très petits modules regroupés (un fichier de 200 octets coûte autant en en-tête)', () => {
+  const output = (
+    viteConfig as { build: { rollupOptions: { output: { manualChunks(id: string): unknown } } } }
+  ).build.rollupOptions.output;
+  const root = resolve(__dirname, '../..');
+
+  it('chacun existe et part avec le lot qu’il demande de toute façon', () => {
+    for (const [m, host] of Object.entries(SMALL_COMPANIONS)) {
+      expect(existsSync(resolve(root, `${m}.ts`)), m).toBe(true);
+      expect(output.manualChunks(resolve(root, `${m}.ts`)), m).toBe(host);
+    }
+    // Hôtes venus de packages/core : toujours nommés ainsi.
+    const core = (m: string) => output.manualChunks(resolve(root, `packages/core/src/${m}.ts`));
+    expect(core('sync/domain-merge')).toBe('core-domain-merge');
+    expect(core('domain/recap.domain')).toBe('core-recap');
+  });
+
+  it('plugins de la coque ensemble ; jamais les notifications, demandées par des pages web', () => {
+    const plugin = (name: string) =>
+      output.manualChunks(`/x/node_modules/@${name}/dist/esm/index.js`);
+    for (const name of ['app', 'browser', 'haptics', 'splash-screen', 'status-bar'])
+      expect(plugin(`capacitor/${name}`), name).toBe('capacitor-plugins');
+    expect(plugin('capgo/capacitor-health')).toBe('capacitor-plugins');
+    expect(plugin('capacitor/core')).toBe('capacitor');
+    for (const name of ['local-notifications', 'filesystem', 'share'])
+      expect(plugin(`capacitor/${name}`), name).toBeUndefined();
   });
 });
 

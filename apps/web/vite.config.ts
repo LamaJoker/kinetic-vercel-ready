@@ -702,12 +702,45 @@ export const STARTUP_SHARED_LIBS = [
   'apps/web/src/lib/plain', // copie sans proxy Alpine : stockage des séances + pages
   'apps/web/src/lib/platform',
   'apps/web/src/lib/plural', // accord en nombre : accueil et démarrage + pages Amis
+  // Quelques lignes, demandées par six pages : moins cher ici que dans leur propre fichier.
+  'apps/web/src/lib/new-day',
+  'apps/web/src/components/visual-format',
 ];
+/** Quelques lignes chargées à la demande : rangées avec le lot qu'elles demandent de toute façon. */
+export const SMALL_COMPANIONS: Record<string, string> = {
+  'apps/web/src/lib/sync-merge': 'core-domain-merge',
+  'apps/web/src/lib/recap-teaser': 'core-recap',
+  'apps/web/src/pages/glossaire.page': 'help-tip', // même besoin : les termes du glossaire
+  'apps/web/src/components/help-tip': 'help-tip',
+};
 export const LAZY_TRAINING_MODULES = [
   'training/import', // import Strong / Hevy (Profil)
   'training/export', // export CSV / JSON (Profil, sauvegarde auto)
   'training/one-side', // un côté à la fois (Séances, éditeur de modèles)
 ];
+
+/**
+ * Plugins de la coque (barre d'état, écran de lancement, retour, vibrations, navigateur, Santé) :
+ * un fichier de 200 octets chacun, demandés ensemble à l'ouverture de l'app installée. Un seul
+ * lot à la demande : moins de fichiers à lire au démarrage du téléphone, ~1 Ko de moins. Jamais
+ * les notifications locales ici : importées par un store, elles l'amèneraient au démarrage.
+ */
+const CAPACITOR_SHELL_PLUGINS =
+  /@(?:capacitor|capgo)[\\/](?:app|browser|haptics|splash-screen|status-bar|capacitor-health)[\\/]/;
+
+/** Lot d'une bibliothèque : séparées de l'app, elles changent peu et restent en réserve. */
+function vendorChunk(id: string): string | undefined {
+  if (id.includes('alpinejs') || id.includes('@alpinejs')) return 'alpine';
+  if (id.includes('@supabase/supabase-js')) return 'supabase';
+  if (id.includes('idb-keyval')) return 'idb';
+  // Seulement le cœur Capacitor : les implémentations web des plugins
+  // (`web.js`, importées à la demande par registerPlugin) et les plugins
+  // chargés par import() restent des chunks séparés, hors démarrage.
+  if (/@capacitor[\\/](core|synapse)[\\/]/.test(id)) return 'capacitor';
+  if (CAPACITOR_SHELL_PLUGINS.test(id)) return 'capacitor-plugins';
+  if (id.includes('@capacitor') || id.includes('@capgo')) return undefined;
+  return 'vendor';
+}
 
 /** Version de l'app (apps/web/package.json) : « Nouveautés » après une mise à jour. */
 const APP_VERSION = (
@@ -848,18 +881,8 @@ export default defineConfig({
       input: { main: resolve(__dirname, 'index.html') },
       output: {
         manualChunks(id) {
-          // Vendors séparés pour caching long
-          if (id.includes('node_modules')) {
-            if (id.includes('alpinejs') || id.includes('@alpinejs')) return 'alpine';
-            if (id.includes('@supabase/supabase-js')) return 'supabase';
-            if (id.includes('idb-keyval')) return 'idb';
-            // Seulement le cœur Capacitor : les implémentations web des plugins
-            // (`web.js`, importées à la demande par registerPlugin) et les plugins
-            // chargés par import() restent des chunks séparés, hors démarrage.
-            if (/@capacitor[\\/](core|synapse)[\\/]/.test(id)) return 'capacitor';
-            if (id.includes('@capacitor') || id.includes('@capgo')) return undefined;
-            return 'vendor';
-          }
+          if (id.includes('node_modules')) return vendorChunk(id);
+          if (id.includes('apps/web/src/lib/capacitor-stubs/')) return 'capacitor-plugins';
           if (FRIENDS_MODULES.some((m) => id.includes(m))) return 'lib-friends';
           // Domain layer (packages/core) — pure logic, peut être caché agressivement
           // Sauf les données et la logique propres à des écrans rares (LAZY_CORE_MODULES).
@@ -893,6 +916,8 @@ export default defineConfig({
           if (STARTUP_SHARED_LIBS.some((m) => id.includes(m))) return 'lib-training';
           const text = Object.keys(CONTENT_WEB_CHUNKS).find((m) => id.includes(m));
           if (text) return CONTENT_WEB_CHUNKS[text]!;
+          const small = Object.keys(SMALL_COMPANIONS).find((m) => id.includes(m));
+          if (small) return SMALL_COMPANIONS[small]!;
           if (id.includes('apps/web/src/lib/training/')) {
             const lazy = LAZY_TRAINING_MODULES.find((m) => id.includes(m));
             return lazy ? `lib-training-${lazy.split('/').pop()!}` : 'lib-training';

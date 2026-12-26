@@ -229,6 +229,13 @@ async function canNotify(): Promise<boolean> {
   }
 }
 
+/** Un rappel peut-il partir ? Il faut l'autorisation ; et jamais pour les données de la démo. */
+export async function mayRemind(): Promise<boolean> {
+  if (!(await canNotify())) return false;
+  const { storage } = await getDeps();
+  return (await storage.get<unknown>(STORAGE_KEYS.DEMO_MANIFEST)) === null;
+}
+
 /** Vrai si l'application Android a le droit d'afficher des notifications. */
 export async function remindersPermitted(): Promise<boolean> {
   return Capacitor.isNativePlatform() && (await canNotify());
@@ -253,7 +260,7 @@ export async function syncRoutineReminder(
   try {
     await LocalNotifications.cancel({ notifications: [{ id: ROUTINE_NOTIF_ID }] });
     const prefs = getReminderPrefs();
-    if (!prefs.routine || routine.total === 0 || !(await canNotify())) return;
+    if (!prefs.routine || routine.total === 0 || !(await mayRemind())) return;
 
     const remaining = routine.total - routine.done;
     const done = remaining <= 0;
@@ -283,7 +290,7 @@ export async function syncWeeklyRecap(now: Date = new Date()): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
   try {
     await LocalNotifications.cancel({ notifications: [{ id: WEEKLY_NOTIF_ID }] });
-    if (!getReminderPrefs().weekly || !(await canNotify())) return;
+    if (!getReminderPrefs().weekly || !(await mayRemind())) return;
 
     const at = nextWeeklyRecapAt(now);
     const deps = await getDeps();
@@ -324,7 +331,7 @@ export async function syncSessionReminder(now: Date = new Date()): Promise<void>
   try {
     await LocalNotifications.cancel({ notifications: [{ id: SESSION_NOTIF_ID }] });
     const prefs = getReminderPrefs();
-    if (!prefs.session || !(await canNotify())) return;
+    if (!prefs.session || !(await mayRemind())) return;
 
     const deps = await getDeps();
     const [sessions, templates] = await Promise.all([
@@ -365,7 +372,7 @@ export async function syncBackupReminder(
   if (!Capacitor.isNativePlatform()) return;
   try {
     await LocalNotifications.cancel({ notifications: [{ id: BACKUP_NOTIF_ID }] });
-    if (cloudSynced || !getReminderPrefs().backup || !(await canNotify())) return;
+    if (cloudSynced || !getReminderPrefs().backup || !(await mayRemind())) return;
 
     daysSinceBackup(now);
     const reminded = readTime(STORAGE_KEYS.BACKUP_REMINDED_AT);

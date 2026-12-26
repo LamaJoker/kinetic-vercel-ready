@@ -14,6 +14,7 @@
 import { STORAGE_KEYS } from '../constants/storage-keys.js';
 import type { StorageWrite } from '../ports/storage.port.js';
 import { isPlainObject, jsonEqual } from './json.js';
+import { demoKeyTest } from './own-data.js';
 import {
   ABSENT_ANCESTOR,
   UNKNOWN_ANCESTOR,
@@ -531,16 +532,13 @@ export function planGuestMerge(
   previous?: ReadonlyMap<string, unknown>,
 ): GuestMergePlan {
   const entries = [...guestEntries];
-  const manifest = entries.find(([k]) => k === K.DEMO_MANIFEST)?.[1];
-  const demoKeys = new Set(
-    Array.isArray(manifest) ? manifest.filter((k): k is string => typeof k === 'string') : [],
-  );
+  const fromDemo = demoKeyTest(entries.find(([k]) => k === K.DEMO_MANIFEST)?.[1]);
   const writes: GuestMergeWrite[] = [];
   const extraWrites: ExtraWrite[] = [];
   const skipped: string[] = [];
   const notices: string[] = [];
   for (const [key, guestValue] of entries) {
-    if (isDeviceLocalKey(key) || key === K.DEMO_MANIFEST || demoKeys.has(key)) {
+    if (isDeviceLocalKey(key) || fromDemo(key)) {
       skipped.push(key);
       continue;
     }

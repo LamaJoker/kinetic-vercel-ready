@@ -20,7 +20,7 @@ import {
 } from '@kinetic/core';
 import { getDeps } from '../deps';
 import { ACCENT_HEX } from './palette';
-import { PROTEIN_NOTIF_ID, remindersPermitted } from './reminders';
+import { PROTEIN_NOTIF_ID, mayRemind } from './reminders';
 
 function localIso(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -44,7 +44,7 @@ export async function syncProteinReminder(now: Date = new Date()): Promise<void>
       targetG: plan?.macros?.proteinG ?? 0,
       loggedToday: items.length > 0,
     });
-    if (!reminder || !(await remindersPermitted())) return;
+    if (!reminder || !(await mayRemind())) return;
     await LocalNotifications.schedule({
       notifications: [
         {

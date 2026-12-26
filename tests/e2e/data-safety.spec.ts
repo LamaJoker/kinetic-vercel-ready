@@ -5,11 +5,18 @@
  *      « Sauvegarde tes données » s'affiche ; « Sauvegarder » mène à Profil › Données ;
  *   2. « Plus tard » la masque, et elle reste masquée au rechargement ;
  *   3. export récent : pas de carte ;
- *   4. axe sans violation grave sur l'accueil avec la carte.
+ *   4. axe sans violation grave sur l'accueil avec la carte ;
+ *   5. pendant la démo : la carte dit que tout est fictif et mène à la sortie, sans rappel de
+ *      sauvegarde (ailleurs, la démo passe ici pour de vraies données).
  */
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page } from '@playwright/test';
-import { clickDemoAndWaitForReload, DEMO_NOW, isIgnorablePageError } from './support/demo';
+import {
+  clickDemoAndWaitForReload,
+  DEMO_NOW,
+  demoAsRealData,
+  isIgnorablePageError,
+} from './support/demo';
 
 const BASE = 'http://localhost:3000';
 const DAY = 86_400_000;
@@ -26,8 +33,11 @@ async function waitForApp(page: Page): Promise<void> {
   await page.waitForTimeout(700);
 }
 
-/** Démo chargée, premier lancement il y a 40 jours ; `backupDaysAgo` : dernier export. */
-async function loadDemo(page: Page, backupDaysAgo: number | null): Promise<string[]> {
+/**
+ * Données de la démo prises pour de vraies (`real`), premier lancement il y a 40 jours ;
+ * `backupDaysAgo` : dernier export.
+ */
+async function loadDemo(page: Page, backupDaysAgo: number | null, real = true): Promise<string[]> {
   const errors: string[] = [];
   page.on('pageerror', (e) => {
     if (!isIgnorablePageError(e.message)) errors.push(e.message);
@@ -55,6 +65,7 @@ async function loadDemo(page: Page, backupDaysAgo: number | null): Promise<strin
   await page.goto(`${BASE}/onboarding`);
   await waitForApp(page);
   await clickDemoAndWaitForReload(page);
+  if (real) await demoAsRealData(page);
   await waitForApp(page);
   return errors;
 }
@@ -106,4 +117,22 @@ test('axe sans violation grave sur l’accueil avec la carte', async ({ page }) 
     (v) => v.impact === 'serious' || v.impact === 'critical',
   );
   expect(serious.map((v) => v.id)).toEqual([]);
+});
+
+test('pendant la démo : « tout est fictif », vers la sortie, sans rappel de sauvegarde', async ({
+  page,
+}) => {
+  const errors = await loadDemo(page, null, false);
+  const card = page.getByTestId('data-safety');
+  await expect(card).toContainText('Tu explores la démo');
+  await expect(card).toContainText('Ces séances et ces chiffres sont fictifs.');
+  await expect(card).not.toContainText('Sauvegarde');
+  await expect(card.getByRole('button', { name: 'Plus tard' })).toHaveCount(0);
+
+  await card.getByRole('link', { name: 'Quitter la démo' }).click();
+  await expect(page).toHaveURL(/\/profile$/);
+  await expect(
+    page.getByRole('button', { name: 'Effacer la démo et créer mon profil' }),
+  ).toBeInViewport();
+  expect(errors).toEqual([]);
 });

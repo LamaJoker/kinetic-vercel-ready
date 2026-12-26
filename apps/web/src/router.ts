@@ -267,6 +267,15 @@ function rememberOnboarded(done: boolean): void {
   }
 }
 
+/**
+ * « Plus tard » : entrer sans profil. Pour cette ouverture seulement (rien n'est retenu) :
+ * l'accueil de bienvenue revient au prochain lancement tant qu'il n'y a pas de profil.
+ */
+export function skipOnboarding(): void {
+  _onboardingKnown = true;
+  navigate('/', true);
+}
+
 async function hasCompletedOnboarding(): Promise<boolean> {
   // E2E test override: allow tests to skip the IDB onboarding check without
   // having to write USER_PROFILE to IDB (which causes a persistent IDB

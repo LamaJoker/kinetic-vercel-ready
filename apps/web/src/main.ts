@@ -425,6 +425,8 @@ function checkChallenges(): void {
 window.addEventListener(STORAGE_KEYS.EVENT_SESSION_SAVED, checkChallenges);
 window.addEventListener(STORAGE_KEYS.EVENT_CHECKIN_SAVED, checkChallenges);
 const reloadXp = (): Promise<void> => (Alpine.store('xp') as { reload(): Promise<void> }).reload();
+// Bonus de la semaine, défi réussi : le total affiché suit (il restait l'ancien jusqu'au redémarrage).
+window.addEventListener(STORAGE_KEYS.EVENT_XP_UPDATED, () => void reloadXp());
 window.addEventListener(STORAGE_KEYS.EVENT_STREAK_UPDATED, () => {
   void reloadXp();
   (Alpine.store('vitalite') as { _syncNative(): void })._syncNative();

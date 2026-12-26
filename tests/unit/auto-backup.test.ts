@@ -36,6 +36,7 @@ import {
   runAutoBackup,
   setAutoBackupEnabled,
 } from '../../apps/web/src/lib/auto-backup.js';
+import { clearDemoData, loadDemoData } from '../../apps/web/src/lib/demo.js';
 import { lastBackupAt } from '../../apps/web/src/lib/reminders.js';
 import { parseKineticJson } from '../../apps/web/src/lib/training/import.js';
 import { saveSession } from '../../apps/web/src/lib/training/storage.js';
@@ -125,6 +126,31 @@ describe('sauvegarde automatique (native)', () => {
     expect(await runAutoBackup(empty, new Date(2026, 10, 18, 9))).toBe(false);
     expect(fs.files.size).toBe(0);
     expect(lastAutoBackupAt()).toBeNull();
+  });
+
+  it('jamais pendant la démo, même demandée : les vraies sauvegardes ne bougent pas', async () => {
+    const start = new Date(2026, 9, 1, 9).getTime();
+    for (let week = 0; week < 4; week++)
+      expect(await runAutoBackup(storage, new Date(start + week * 7 * DAY))).toBe(true);
+    const files = new Map(fs.files);
+    const last = lastAutoBackupAt();
+
+    const demo = new InMemoryStorage();
+    expect(await loadDemoData(demo, new Date(start + 40 * DAY))).toBeGreaterThan(0);
+    expect(await runAutoBackup(demo, new Date(start + 40 * DAY))).toBe(false);
+    expect(await runAutoBackup(demo, new Date(start + 41 * DAY), true)).toBe(false);
+    expect(fs.files).toEqual(files);
+    expect(lastAutoBackupAt()).toEqual(last);
+
+    // Sortie de la démo, puis une vraie séance : elle reprend.
+    await clearDemoData(demo);
+    await saveSession(demo, {
+      id: 's2',
+      name: 'Pull',
+      startedAt: '2026-11-12T08:00:00.000Z',
+      entries: [],
+    } as WorkoutSession);
+    expect(await runAutoBackup(demo, new Date(start + 42 * DAY))).toBe(true);
   });
 
   it('libellé lisible à partir du nom de fichier', () => {

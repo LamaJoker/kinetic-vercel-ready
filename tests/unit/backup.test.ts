@@ -10,6 +10,7 @@ import {
   snapshotStorage,
   undoLastRestore,
 } from '../../apps/web/src/lib/backup.js';
+import { loadDemoData } from '../../apps/web/src/lib/demo.js';
 import { LOCAL_SCHEMA_VERSION } from '../../apps/web/src/lib/schema-version.js';
 import { buildJsonExport } from '../../apps/web/src/lib/training/export.js';
 import { mergeIntoStorage, parseKineticJson } from '../../apps/web/src/lib/training/import.js';
@@ -219,6 +220,97 @@ describe('F5 : restauration avec aperçu et annulation', () => {
       restoreBackup(s, backup, (j) => mergeIntoStorage(j, backup as never, 'kinetic-json')),
     ).rejects.toThrow('quota');
     expect(s.snapshot()).toEqual(before);
+  });
+});
+
+describe('restaurer une vraie sauvegarde pendant la démo', () => {
+  const NOW = new Date(2026, 8, 27, 12, 0);
+  const backup = {
+    sessions: [{ id: 'vraie', name: 'Vraie', startedAt: '2026-09-01T10:00:00Z', entries: [] }],
+    exercises: [],
+    createdExercises: [],
+    exportedAt: '2026-10-05T08:00:00.000Z',
+    data: {
+      [STORAGE_KEYS.BODYWEIGHT_ENTRIES]: [{ date: '2026-09-01', weight: 70 }],
+      [STORAGE_KEYS.XP]: { xp: 300 },
+    },
+  };
+  const merge = (j: Parameters<Parameters<typeof restoreBackup>[2]>[0]) =>
+    mergeIntoStorage(j, backup as never, 'kinetic-json');
+  async function inDemo(): Promise<InMemoryStorage> {
+    const s = new InMemoryStorage();
+    await s.set(STORAGE_KEYS.SCHEMA_VERSION, LOCAL_SCHEMA_VERSION);
+    expect(await loadDemoData(s, NOW)).toBeGreaterThan(0);
+    return s;
+  }
+
+  it('aperçu : la démo est annoncée, ses pesées ne passent pas pour celles de l’appareil', async () => {
+    const s = await inDemo();
+    const before = s.snapshot();
+    const preview = await previewRestore(s, backup);
+    expect(preview.demo).toBe(true);
+    expect(preview.lines).toEqual([
+      { label: 'Pesées', inBackup: 1, onDevice: 0 },
+      { label: 'Profil, niveau et réglages', inBackup: 1, onDevice: 0 },
+    ]);
+    expect(s.snapshot()).toEqual(before); // rien d'effacé avant la confirmation
+    expect((await previewRestore(new InMemoryStorage(), backup)).demo).toBe(false);
+  });
+
+  it('la démo part avant, en un seul lot : seules les vraies données restent', async () => {
+    const s = await inDemo();
+    const lots: string[][] = [];
+    const setMany = s.setMany.bind(s);
+    const { set, remove } = s;
+    s.set = async (key: string) => Promise.reject(new Error(`écriture isolée : ${key}`));
+    s.remove = async (key: string) => Promise.reject(new Error(`suppression isolée : ${key}`));
+    s.setMany = async (writes) => {
+      Object.assign(s, { set, remove });
+      await setMany(writes);
+      lots.push(writes.map((w) => w.key));
+    };
+    await restoreBackup(s, backup, merge, NOW);
+    expect(lots).toHaveLength(1);
+    expect((await s.keys()).slice().sort()).toEqual(
+      [
+        STORAGE_KEYS.BACKUP_RESTORE_UNDO,
+        STORAGE_KEYS.BODYWEIGHT_ENTRIES,
+        STORAGE_KEYS.SCHEMA_VERSION,
+        STORAGE_KEYS.TRAINING_SESSION('vraie'),
+        STORAGE_KEYS.XP,
+      ].sort(),
+    );
+    expect(await s.get(STORAGE_KEYS.BODYWEIGHT_ENTRIES)).toEqual([
+      { date: '2026-09-01', weight: 70 },
+    ]);
+    expect(await s.get(STORAGE_KEYS.XP)).toEqual({ xp: 300 }); // pas l'XP fictive
+  });
+
+  it('annuler la restauration : l’app redevient vide, la démo ne revient pas', async () => {
+    const s = await inDemo();
+    await restoreBackup(s, backup, merge, NOW);
+    await undoLastRestore(s);
+    expect(await s.keys()).toEqual([STORAGE_KEYS.SCHEMA_VERSION]);
+  });
+
+  it('ce que la personne a saisi pendant la démo est gardé avec la sauvegarde', async () => {
+    const s = await inDemo();
+    const demo = (await s.get<object[]>(STORAGE_KEYS.BODYWEIGHT_ENTRIES))!;
+    await s.set(STORAGE_KEYS.BODYWEIGHT_ENTRIES, [...demo, { date: '2026-09-28', weight: 71 }]);
+    await restoreBackup(s, backup, merge, NOW);
+    expect(await s.get(STORAGE_KEYS.BODYWEIGHT_ENTRIES)).toEqual([
+      { date: '2026-09-01', weight: 70 },
+      { date: '2026-09-28', weight: 71 },
+    ]);
+  });
+
+  it('restauration impossible (stockage plein) : la démo est toujours là, entière', async () => {
+    const s = await inDemo();
+    const before = s.snapshot();
+    s.setMany = async () => Promise.reject(new DOMException('quota', 'QuotaExceededError'));
+    await expect(restoreBackup(s, backup, merge, NOW)).rejects.toThrow('quota');
+    // Le retour en arrière (ancienne base, clé par clé) ne touche que ce qui a été écrit.
+    expect(await s.get(STORAGE_KEYS.DEMO_MANIFEST)).toEqual(before[STORAGE_KEYS.DEMO_MANIFEST]);
   });
 });
 

@@ -6,6 +6,8 @@
 import {
   STORAGE_KEYS,
   defaultMergeRegistry,
+  demoKeyTest,
+  isAutomaticKey,
   jsonEqual,
   resolveSyncConflict,
   validateStorageKey,
@@ -60,6 +62,14 @@ import {
   type EngineHost,
   type PullMode,
 } from './shared.js';
+
+/** Entrées de la base invité qui peuvent rejoindre un compte : ni réglages de l'appareil, ni démo. */
+function linkable(
+  entries: ReadonlyArray<readonly [string, unknown]>,
+): Array<readonly [string, unknown]> {
+  const fromDemo = demoKeyTest(entries.find(([k]) => k === STORAGE_KEYS.DEMO_MANIFEST)?.[1]);
+  return entries.filter(([k]) => !isLocalOnlyKey(k) && !fromDemo(k));
+}
 
 const FAILURE_NOTIFY_THRESHOLD = 3;
 const CONFLICT_BACKOFF_THRESHOLD = 3;
@@ -1004,7 +1014,8 @@ export class SyncEngine {
   }
 
   /**
-   * Données présentes dans la base invité de cet appareil (sans la créer). Après une décision
+   * Données présentes dans la base invité de cet appareil (sans la créer), hors démo et hors ce
+   * que l'app écrit seule : sans aucune saisie, rien n'est proposé. Après une décision
    * (ajoutées / refusées), seules les données invité saisies ou modifiées DEPUIS comptent :
    * s'il y en a, la décision ne vaut plus pour elles et elles sont de nouveau proposées.
    */
@@ -1013,7 +1024,9 @@ export class SyncEngine {
     if (!guest) return { count: 0, decision: null };
     try {
       return await guest.tx([S_KV, S_META], 'readonly', async (tx) => {
-        const entries = (await txEntries<unknown>(tx, S_KV)).filter(([k]) => !isLocalOnlyKey(k));
+        const entries = linkable(await txEntries<unknown>(tx, S_KV)).filter(
+          ([k]) => !isAutomaticKey(k),
+        );
         const meta = tx.objectStore(S_META);
         const link = await requestToPromise(meta.get(META_GUEST_LINK));
         const decision =
@@ -1057,7 +1070,7 @@ export class SyncEngine {
   ): Promise<void> {
     const snapshot: GuestLinkSnapshot = {
       owner: this.h.owner,
-      values: Object.fromEntries(entries.filter(([k]) => !isLocalOnlyKey(k))),
+      values: Object.fromEntries(linkable(entries)),
     };
     await guest.tx([S_META], 'readwrite', (tx) => {
       const meta = tx.objectStore(S_META);

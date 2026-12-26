@@ -3,6 +3,7 @@
  *
  * - Compte connecté : reconnexion demandée, éléments bloqués, synchro interrompue
  *   ou modifications en attente hors ligne. Rien quand tout est synchronisé.
+ * - Démo en cours : ce qu'on voit est fictif, et par où en sortir.
  * - Sans compte : rappel de sauvegarde après 30 jours sans export, repoussable 7 jours.
  *
  * Module pur pour la décision (`dataSafetyNotice`) ; le report se lit dans localStorage.
@@ -31,6 +32,8 @@ export interface SafetyInput {
   readonly status: SyncStatus;
   /** Compte connecté (hors invité) : le rappel de sauvegarde ne s'applique pas. */
   readonly signedIn: boolean;
+  /** Démo en cours sur cet appareil. */
+  readonly demo: boolean;
   /** Jours depuis le dernier export (ou le premier lancement sans export). */
   readonly daysSinceBackup: number;
   /** Un export a déjà été fait. */
@@ -88,6 +91,16 @@ function syncNotice(s: SyncStatus): SafetyNotice | null {
   return null;
 }
 
+const DEMO_NOTICE: SafetyNotice = {
+  tone: 'info',
+  title: 'Tu explores la démo',
+  detail: 'Ces séances et ces chiffres sont fictifs.',
+  action: 'link',
+  actionLabel: 'Quitter la démo',
+  href: '/profile',
+  snoozable: false,
+};
+
 function backupNotice(i: SafetyInput): SafetyNotice | null {
   if (i.daysSinceBackup < BACKUP_NUDGE_DAYS) return null;
   if (i.snoozedUntil !== null && i.snoozedUntil > i.now) return null;
@@ -110,7 +123,7 @@ export function dataSafetyNotice(i: SafetyInput): SafetyNotice | null {
   if (i.status.enabled) return syncNotice(i.status);
   // Connecté mais synchro pas encore démarrée : on attend son état plutôt que d'alerter.
   if (i.signedIn) return null;
-  return backupNotice(i);
+  return i.demo ? DEMO_NOTICE : backupNotice(i);
 }
 
 /** Fin du report « Plus tard » (ms), null sans report. */

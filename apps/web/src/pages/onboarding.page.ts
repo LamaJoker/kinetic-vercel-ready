@@ -1,11 +1,19 @@
-﻿import { Capacitor } from '@capacitor/core';
+﻿import Alpine from 'alpinejs';
+import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
-import { STORAGE_KEYS, localDay, parseTourState, tourStateAfterOnboarding } from '@kinetic/core';
+import {
+  STORAGE_KEYS,
+  isAutomaticKey,
+  localDay,
+  parseTourState,
+  tourStateAfterOnboarding,
+  type StoragePort,
+} from '@kinetic/core';
 import { getDeps } from '../deps';
 import type { ActivityLevel, UserGoal, UserProfile } from '../lib/user/types';
 import { saveUserProfile, loadUserProfile } from '../lib/user/storage';
 import { estimateTdeeKcal, estimateTargetCaloriesKcal } from '../lib/user/nutrition';
-import { navigate } from '../router';
+import { navigate, skipOnboarding } from '../router';
 import { fullReload } from '../lib/full-reload';
 import { notify } from '../lib/notify';
 
@@ -41,6 +49,10 @@ export function onboarding() {
     },
 
     saving: false,
+    /** Démo en cours d'ouverture : le bouton attend jusqu'au redémarrage de l'app. */
+    opening: false,
+    /** « Voir la démo » proposée : app vide, sans compte ni sauvegarde sur le téléphone. */
+    canDemo: false,
 
     // Form state
     goal: 'lose_fat' as UserGoal,
@@ -69,7 +81,9 @@ export function onboarding() {
         else if (Capacitor.isNativePlatform())
           void import('../lib/first-launch-restore')
             .then((m) => m.offerFirstLaunchRestore(deps.storage))
+            .then(async (found) => (this.canDemo = !found && (await this._isEmpty(deps.storage))))
             .catch((err: unknown) => console.warn('[onboarding] sauvegarde illisible :', err));
+        else this.canDemo = await this._isEmpty(deps.storage);
       } catch (err) {
         console.warn('[onboarding] init failed:', err);
       }
@@ -137,26 +151,41 @@ export function onboarding() {
       };
     },
 
-    /** Charge le jeu de démo (invité) puis ouvre le tableau de bord. */
+    /** Rien de saisi ici, et pas de compte : la démo ne peut se mêler à aucune vraie donnée. */
+    async _isEmpty(storage: StoragePort): Promise<boolean> {
+      const auth = Alpine.store('auth') as
+        | { isAuthenticated: boolean; isGuest: boolean }
+        | undefined;
+      if (auth?.isAuthenticated && !auth.isGuest) return false;
+      return (await storage.keys()).every(isAutomaticKey);
+    },
+
+    /** « Plus tard » : entrer sans profil. */
+    later: skipOnboarding,
+
+    /** Charge le jeu de démo puis ouvre le tableau de bord. */
     async startDemo(): Promise<void> {
-      this.saving = true;
+      this.saving = this.opening = true;
       try {
         const deps = await getDeps();
         const { loadDemoData } = await import('../lib/demo');
-        const count = await loadDemoData(deps.storage);
-        queueFirstRunTour();
-        window.dispatchEvent(new CustomEvent(STORAGE_KEYS.EVENT_ONBOARDING_COMPLETE));
-        console.info(`[onboarding] démo chargée : ${count} séances`);
-        // Rechargement complet : chaque store (XP, série, objectifs…) repart
-        // des données de démo au lieu de son état vide déjà en mémoire. Écritures de la
-        // démo terminées et bases fermées avant de partir (lib/full-reload.ts).
-        await fullReload('/');
+        // Vérifié au moment d'écrire : un compte ou un profil a pu arriver entre-temps.
+        const count = (await this._isEmpty(deps.storage)) ? await loadDemoData(deps.storage) : 0;
+        if (count > 0) {
+          queueFirstRunTour();
+          console.info(`[onboarding] démo chargée : ${count} séances`);
+          // Rechargement complet : chaque store (XP, série, objectifs…) repart
+          // des données de démo au lieu de son état vide déjà en mémoire. Écritures de la
+          // démo terminées et bases fermées avant de partir (lib/full-reload.ts).
+          return await fullReload('/');
+        }
+        this.canDemo = false;
+        notify('info', 'Tes données sont déjà là : la démo ne sera pas chargée.');
       } catch (err) {
         console.error('[onboarding] demo failed:', err);
         notify('error', 'Impossible de charger la démo.');
-      } finally {
-        this.saving = false;
       }
+      this.saving = this.opening = false;
     },
 
     async save(): Promise<void> {

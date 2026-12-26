@@ -21,6 +21,8 @@ import { notify } from '../lib/notify';
 import { rawOf } from '../lib/reactive-raw';
 
 const KEY_GOALS = STORAGE_KEYS.GOALS_WEEKLY;
+/** Une séance supprimée ne compte plus dans la semaine. */
+const SESSION_EVENTS = [STORAGE_KEYS.EVENT_SESSION_SAVED, STORAGE_KEYS.EVENT_SESSION_DELETED];
 type SessionList = Awaited<ReturnType<typeof loadSessions>>;
 type SessionItem = SessionList[number];
 
@@ -76,12 +78,12 @@ export function goalsStore() {
           // Le bonus XP éventuel est traité en async sans bloquer l'event loop
           void this._maybeAwardBonus();
         } else {
-          // Événement sans payload (ancienne version ou test) → reload complet
+          // Séance supprimée, ou événement sans payload → reload complet
           void this.reload();
         }
       };
 
-      window.addEventListener(STORAGE_KEYS.EVENT_SESSION_SAVED, this._sessionSavedHandler);
+      for (const type of SESSION_EVENTS) window.addEventListener(type, this._sessionSavedHandler);
 
       // Recharger depuis IDB quand les deps sont reconstruits (reset profil,
       // changement de compte) — évite un cache de sessions devenu fantôme.
@@ -96,7 +98,8 @@ export function goalsStore() {
 
     destroy(): void {
       if (this._sessionSavedHandler) {
-        window.removeEventListener(STORAGE_KEYS.EVENT_SESSION_SAVED, this._sessionSavedHandler);
+        for (const type of SESSION_EVENTS)
+          window.removeEventListener(type, this._sessionSavedHandler);
         this._sessionSavedHandler = null;
       }
       if (this._depsReadyHandler) {

@@ -1,7 +1,7 @@
 /** Premier lancement de l'app installée : sauvegarde déjà sur le téléphone. */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const fs = vi.hoisted(() => ({ files: new Map<string, string>(), stuck: false }));
 
@@ -27,7 +27,10 @@ vi.mock('@capacitor/filesystem', () => ({
 
 import { InMemoryStorage } from '../helpers/stubs.js';
 import { deleteNativeBackups } from '../../apps/web/src/lib/auto-backup.js';
-import { findRestorable } from '../../apps/web/src/lib/first-launch-restore.js';
+import {
+  findRestorable,
+  offerFirstLaunchRestore,
+} from '../../apps/web/src/lib/first-launch-restore.js';
 import { saveSession } from '../../apps/web/src/lib/training/storage.js';
 
 // La même que dans l'émulateur (tests/android/backup.py).
@@ -39,6 +42,14 @@ describe('reprise au premier lancement', () => {
     fs.files.clear();
     fs.stuck = false;
     storage = new InMemoryStorage();
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('dit s’il y a une sauvegarde : la démo n’est alors pas proposée', async () => {
+    vi.stubGlobal('document', { querySelector: () => null }); // page déjà quittée
+    expect(await offerFirstLaunchRestore(storage)).toBe(false);
+    fs.files.set('kinetic-sauvegarde-2026-12-01.json', GOOD);
+    expect(await offerFirstLaunchRestore(storage)).toBe(true);
   });
 
   it('propose la sauvegarde avec sa date et son nombre de séances', async () => {

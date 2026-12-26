@@ -1,19 +1,23 @@
 /**
- * demo.ts — jeu de données de démonstration (mode invité uniquement).
+ * demo.ts — jeu de données de démonstration (app encore vide, sans compte).
  *
  * Permet d'explorer Kinetic « rempli » sans rien saisir : 8 semaines de
  * Push/Pull/Legs avec surcharge progressive (sauf un plateau au développé
  * militaire), objectifs de force, pesées, mensurations, XP et série.
- * Déterministe (PRNG à graine fixe) et réversible : chaque clé écrite est listée
- * dans `DEMO_MANIFEST`, `clearDemoData()` retire exactement ces clés.
+ * Déterministe (PRNG à graine fixe) et réversible : ce qu'elle écrit, et ce que l'app en
+ * déduit, est listé dans `DEMO_MANIFEST` ; `clearDemoData()` le retire. Tant que cette liste
+ * existe : ni sauvegarde automatique, ni rappel, ni envoi vers un compte.
  */
 import {
   STORAGE_KEYS,
   autoChallenges,
+  demoKeyTest,
   evaluateChallenge,
+  isAutomaticKey,
   periodRange,
   recordCompleted,
   suggestedChallenges,
+  weekKey,
   type ChallengeData,
   type ChallengeDef,
   type StoragePort,
@@ -21,9 +25,10 @@ import {
 } from '@kinetic/core';
 import type { WorkoutSession, SetEntry } from './training/types';
 import { DEFAULT_TEMPLATES } from './training/seed';
-import { saveSession, sessionStorageKey } from './training/storage';
+import { sessionStorageKey } from './training/storage';
 import { localIsoDate } from './training/next-session';
 import { setCelebrationsMuted } from './celebration';
+import { batchWrites } from './write-journal';
 
 const DEMO_PHOTO_PREFIX = 'demo-photo-';
 /** Préfixe des clés de séance (une clé par séance, cf. training/storage.ts). */
@@ -478,6 +483,16 @@ export function buildDemoData(now: Date = new Date()): DemoDataset {
     [STORAGE_KEYS.MEASUREMENTS_ENTRIES, measurements],
     [STORAGE_KEYS.PROGRESS_PHOTOS, demoPhotos],
     [STORAGE_KEYS.XP, { xp: 2350 }],
+    // Bonus de la semaine déjà compté : pas de « +100 XP » en arrivant, sans avoir rien fait.
+    [
+      STORAGE_KEYS.GOALS_WEEKLY,
+      {
+        targetSessions: 3,
+        targetTonnageKg: 0,
+        xpAwardedWeek: weekKey(now),
+        planTarget: TRAINING_WEEKDAYS.length,
+      },
+    ],
     [
       STORAGE_KEYS.PROGRAM_ACTIVE,
       {
@@ -873,26 +888,72 @@ export function demoPhotoDataUrl(waist: number, pose: 'front' | 'side'): string 
   return 'data:image/svg+xml;base64,' + btoa(svg);
 }
 
-/** Écrit le jeu de démo et mémorise les clés pour pouvoir le retirer. */
+/**
+ * Ce que l'app calcule à partir de la démo, ou règle pour elle, pendant qu'on la parcourt : badges,
+ * niveau du jour, objectifs caloriques, programme suivi… Une entrée finie par « : » vaut pour toute
+ * la famille. Absent avant la démo : inscrit dans sa liste, et parti avec elle.
+ */
+const FOLLOWS_DEMO: readonly string[] = [
+  STORAGE_KEYS.ACHIEVEMENTS_UNLOCKED,
+  STORAGE_KEYS.ACTIVE_PROGRAM,
+  STORAGE_KEYS.AWARDED_IDS,
+  STORAGE_KEYS.BODYWEIGHT_GOAL_SINCE,
+  STORAGE_KEYS.COACH_HISTORY,
+  STORAGE_KEYS.COMPLETED_KEYS,
+  STORAGE_KEYS.HEALTH_DISMISSED_WEIGHTS,
+  STORAGE_KEYS.MOBILITY_PROGRAM,
+  STORAGE_KEYS.NUTRITION_PLAN,
+  STORAGE_KEYS.NUTRITION_UNLOGGABLE,
+  STORAGE_KEYS.PENDING_TASK_MUTATION,
+  STORAGE_KEYS.PLATEAU_DISMISSED,
+  STORAGE_KEYS.PROGRAM_GENERATED_COUNT,
+  STORAGE_KEYS.PROGRAM_ONE_RMS,
+  STORAGE_KEYS.REWARDS_FREEZE_TOKENS,
+  STORAGE_KEYS.REWARDS_FREEZE_WEEK,
+  STORAGE_KEYS.REWARDS_THEME,
+  STORAGE_KEYS.REWARDS_UNLOCKED,
+  STORAGE_KEYS.STATS,
+  STORAGE_KEYS.STRENGTH_SCORE_PROFILE,
+  STORAGE_KEYS.VITALITE_INTERVAL_LAST_DONE,
+  STORAGE_KEYS.PROGRAM_COMPLETED_DAYS(''),
+  STORAGE_KEYS.PROGRAM_TODO_STATUS(''),
+  STORAGE_KEYS.VITALITE_DONE_PREFIX,
+  STORAGE_KEYS.XP_EARNED_PREFIX,
+];
+
+/**
+ * Gardé hors de la base (localStorage) et lié à la démo : semaine allégée, séance adaptée, bilan de
+ * l'année déjà vu, filtres sur ses séances, date d'un export de données fictives…
+ */
+const DEVICE_LEFTOVERS: readonly string[] = [
+  STORAGE_KEYS.BACKUP_LAST_AT,
+  STORAGE_KEYS.DELOAD_WEEK,
+  STORAGE_KEYS.EXERCISE_SESSION_FILTER,
+  STORAGE_KEYS.FORM_LIGHTEN,
+  STORAGE_KEYS.HEALTH_AUTO_OFF,
+  STORAGE_KEYS.ONBOARDED_HINT,
+  STORAGE_KEYS.YEAR_STORY_SEEN,
+];
+
+/**
+ * Écrit le jeu de démo en un seul lot, avec la liste de ce qu'il faudra retirer : app fermée au
+ * milieu, il n'y a rien. Jamais par-dessus de vraies données : une séance, ou une seule des clés
+ * qu'elle écrit, est déjà là → rien n'est écrit. Renvoie le nombre de séances (0 : refusée).
+ */
 export async function loadDemoData(storage: StoragePort, now: Date = new Date()): Promise<number> {
   const { sessions, values } = buildDemoData(now);
-  const written: StorageKey[] = [];
-  // Alertes de plateau masquées pendant la démo (sur ses exercices) : parties avec
-  // elle, sauf si l'utilisateur en avait déjà avant.
-  if ((await storage.get(STORAGE_KEYS.PLATEAU_DISMISSED)) === null)
-    written.push(STORAGE_KEYS.PLATEAU_DISMISSED);
+  const all = [...values, ...sessions.map((s) => [sessionStorageKey(s.id), s] as const)];
+  const written = all.map(([key]) => key);
+  const before = await storage.keys();
+  if (before.some((k) => k.startsWith(SESSION_KEY_PREFIX) || written.includes(k))) return 0;
+  const follows = FOLLOWS_DEMO.filter((entry) => !before.some(demoKeyTest([entry])));
   // Pas de pluie de records / niveaux pendant l'écriture des 8 semaines de démo.
   setCelebrationsMuted(true);
   try {
-    for (const [key, value] of values) {
-      await storage.set(key, value);
-      written.push(key);
-    }
-    for (const s of sessions) {
-      await saveSession(storage, s);
-      written.push(sessionStorageKey(s.id));
-    }
-    await storage.set(STORAGE_KEYS.DEMO_MANIFEST, written);
+    await storage.setMany([
+      ...all.map(([key, value]) => ({ key, value })),
+      { key: STORAGE_KEYS.DEMO_MANIFEST, value: [...written, ...follows] },
+    ]);
   } finally {
     setCelebrationsMuted(false);
   }
@@ -960,34 +1021,64 @@ async function removeDemoKey(storage: StoragePort, key: StorageKey): Promise<voi
   await storage.remove(key);
 }
 
+/** Le stockage tel qu'il sera sans la démo ; rien n'est retiré avant `commit`. */
+export interface DemoExit {
+  readonly storage: StoragePort;
+  /** Tout part en un seul lot, avec ce qui a été écrit entre-temps dans `storage`. */
+  commit(): Promise<void>;
+}
+
 /**
- * Retire ce que la démo a écrit, plus ce qu'elle laisse ailleurs : images des photos
- * de démo (base d'images du compte), alertes de plateau masquées pendant la démo,
- * séance commencée pendant la démo. Les saisies réelles faites pendant la démo dans
- * des listes sont gardées (removeDemoKey).
+ * Sortie de la démo : ce qu'elle a écrit, ce que l'app en a déduit (`FOLLOWS_DEMO`), la séance
+ * commencée sur ses modèles et les images de ses photos. Ce que la personne a saisi elle-même est
+ * gardé (`removeDemoKey`), sauf si elle demande de tout effacer. Sans démo, rien n'est fait.
  */
-export async function clearDemoData(storage: StoragePort): Promise<void> {
-  const manifest = await storage.get<StorageKey[]>(STORAGE_KEYS.DEMO_MANIFEST);
-  if (!Array.isArray(manifest)) return;
-  // Images des photos de démo : la liste est lue avant d'effacer les métadonnées.
+export async function demoExit(storage: StoragePort, everything = false): Promise<DemoExit> {
+  const manifest = await storage.get<string[]>(STORAGE_KEYS.DEMO_MANIFEST);
+  if (!Array.isArray(manifest)) return { storage, commit: async () => undefined };
+  const batch = batchWrites(storage);
+  const left = batch.storage;
+  // Images des photos : la liste est lue avant d'effacer les métadonnées.
   const photos = await storage.get<Array<{ id?: unknown }>>(STORAGE_KEYS.PROGRESS_PHOTOS);
-  const photoIds = (Array.isArray(photos) ? photos : []).map((p) => p?.id).filter(isDemoPhotoId);
-  for (const key of manifest) await removeDemoKey(storage, key);
-  // Une séance commencée pendant la démo porte sur ses modèles : elle part avec.
-  await storage.remove(STORAGE_KEYS.TRAINING_ACTIVE_SESSION);
-  // Démo chargée par une version antérieure (manifeste sans cette clé) : sans
-  // aucune séance restante, un masquage d'alerte de plateau ne vient que d'elle.
-  if (!manifest.includes(STORAGE_KEYS.PLATEAU_DISMISSED)) {
-    const left = (await storage.keys()).some((k) => k.startsWith(SESSION_KEY_PREFIX));
-    if (!left) await storage.remove(STORAGE_KEYS.PLATEAU_DISMISSED);
+  const photoIds = (Array.isArray(photos) ? photos : [])
+    .map((p) => p?.id)
+    .filter((id): id is string => (everything ? typeof id === 'string' : isDemoPhotoId(id)));
+  const follows = demoKeyTest(manifest.filter((entry) => FOLLOWS_DEMO.includes(entry)));
+  for (const key of await storage.keys()) {
+    if (key === STORAGE_KEYS.DEMO_MANIFEST || (everything && isAutomaticKey(key))) continue;
+    if (everything || follows(key)) await left.remove(key);
+    else if (manifest.includes(key)) await removeDemoKey(left, key);
   }
-  await storage.remove(STORAGE_KEYS.DEMO_MANIFEST);
-  if (photoIds.length > 0) {
-    try {
-      const { deletePhotoBlobs } = await import('./photos');
-      await deletePhotoBlobs(storage, photoIds);
-    } catch (err) {
-      console.warn('[demo] images des photos de démo non effacées :', err);
-    }
+  await left.remove(STORAGE_KEYS.TRAINING_ACTIVE_SESSION);
+  // Démo chargée par une version antérieure, dont la liste ne dit rien de ce qui en a été déduit :
+  // sans aucune séance restante, un masquage d'alerte de plateau ne vient que d'elle.
+  if (!manifest.some((entry) => FOLLOWS_DEMO.includes(entry))) {
+    const trained = (await left.keys()).some((k) => k.startsWith(SESSION_KEY_PREFIX));
+    if (!trained) await left.remove(STORAGE_KEYS.PLATEAU_DISMISSED);
   }
+  // En dernier : tant que la liste est là, ce qui reste est reconnu comme fictif.
+  await left.remove(STORAGE_KEYS.DEMO_MANIFEST);
+  return {
+    storage: left,
+    async commit() {
+      if (photoIds.length > 0) {
+        try {
+          const { deletePhotoBlobs } = await import('./photos');
+          await deletePhotoBlobs(storage, photoIds);
+        } catch (err) {
+          console.warn('[demo] images des photos de démo non effacées :', err);
+        }
+      }
+      await batch.commit([]);
+      try {
+        for (const key of DEVICE_LEFTOVERS) localStorage.removeItem(key);
+      } catch {
+        /* localStorage indisponible : il n'y a rien à retirer */
+      }
+    },
+  };
+}
+
+export async function clearDemoData(storage: StoragePort, everything = false): Promise<void> {
+  await (await demoExit(storage, everything)).commit();
 }

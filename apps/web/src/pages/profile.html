@@ -24,10 +24,14 @@
       <p class="text-base font-semibold text-white">Tu explores des données de démo</p>
       <p class="text-sm text-gray-400 mt-1">
         Séances, pesées et mensurations sont fictives. Efface-les pour commencer avec ton propre
-        profil ; tes autres réglages sont conservés.
+        profil. Tes réglages restent, comme les séances, repas, pesées et mesures que tu as ajoutés
+        toi-même.
       </p>
       <button type="button" @click="exitDemo()" class="k-btn-primary mt-4">
         Effacer la démo et créer mon profil
+      </button>
+      <button type="button" x-show="demoKeeps" @click="exitDemo(true)" class="k-btn-2 mt-2">
+        Effacer aussi ce que j’ai ajouté
       </button>
     </div>
   </template>
@@ -316,14 +320,14 @@
         Un lien public avec tes records, ta série et ton niveau. Tout est encodé dans le lien, aucun
         serveur n'est appelé.
       </p>
-      <div class="flex gap-2">
+      <div class="flex flex-wrap gap-2">
         <input
           name="profilePseudo"
           x-model="profilePseudo"
           placeholder="Ton pseudo"
           aria-label="Pseudo affiché sur le profil partagé"
           maxlength="32"
-          class="flex-1 min-w-0 h-11 bg-kinetic-ink rounded-xl px-3 text-base text-white focus:outline-none focus:ring-2 focus:ring-kinetic-neon"
+          class="flex-1 min-w-[8rem] h-11 bg-kinetic-ink rounded-xl px-3 text-base text-white focus:outline-none focus:ring-2 focus:ring-kinetic-neon"
         />
         <button
           @click="shareProfile()"
@@ -2098,6 +2102,9 @@
           </p>
           <p class="mt-2 text-sm text-kinetic-electric" x-show="restorePreview.tooNew">
             Elle vient d’une version plus récente de Kinetic : mets l’app à jour pour la restaurer.
+          </p>
+          <p class="mt-3 text-sm text-white" x-show="restorePreview.demo">
+            Les données de démo seront effacées d’abord.
           </p>
           <p class="mt-3 text-sm text-gray-400">Ces données seront restaurées :</p>
           <ul class="mt-1 text-sm text-white space-y-1">

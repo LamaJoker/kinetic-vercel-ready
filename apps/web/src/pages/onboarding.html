@@ -1,11 +1,13 @@
 <div x-data="onboarding" class="max-w-md mx-auto px-4 pt-4 pb-10">
   <!-- Barre supérieure : passer -->
   <div class="flex justify-end -mr-2">
-    <a
-      href="/"
+    <button
+      type="button"
+      @click="later()"
       class="inline-flex h-11 items-center px-2 text-base font-medium text-gray-400 active:opacity-60 transition-opacity"
-      >Plus tard</a
     >
+      Plus tard
+    </button>
   </div>
 
   <!-- Titre -->
@@ -75,7 +77,11 @@
             <path d="M5 12.5l4.5 4.5L19 7.5" />
           </svg>
         </span>
-        <span class="mt-auto block pt-3 text-base font-semibold text-white">Perte de gras</span>
+        <span
+          class="mt-auto block pt-3 text-base font-semibold text-white"
+          style="font-size: min(1rem, 4.5vw)"
+          >Perte de gras</span
+        >
         <span class="block text-xs text-gray-400">Déficit contrôlé</span>
       </button>
       <button
@@ -114,7 +120,11 @@
             <path d="M5 12.5l4.5 4.5L19 7.5" />
           </svg>
         </span>
-        <span class="mt-auto block pt-3 text-base font-semibold text-white">Prise de masse</span>
+        <span
+          class="mt-auto block pt-3 text-base font-semibold text-white"
+          style="font-size: min(1rem, 4.5vw)"
+          >Prise de masse</span
+        >
         <span class="block text-xs text-gray-400">Surplus modéré</span>
       </button>
       <button
@@ -153,7 +163,11 @@
             <path d="M5 12.5l4.5 4.5L19 7.5" />
           </svg>
         </span>
-        <span class="mt-auto block pt-3 text-base font-semibold text-white">Recomposition</span>
+        <span
+          class="mt-auto block pt-3 text-base font-semibold text-white"
+          style="font-size: min(1rem, 4.5vw)"
+          >Recomposition</span
+        >
         <span class="block text-xs text-gray-400">Déficit léger</span>
       </button>
       <button
@@ -192,7 +206,11 @@
             <path d="M5 12.5l4.5 4.5L19 7.5" />
           </svg>
         </span>
-        <span class="mt-auto block pt-3 text-base font-semibold text-white">Performance</span>
+        <span
+          class="mt-auto block pt-3 text-base font-semibold text-white"
+          style="font-size: min(1rem, 4.5vw)"
+          >Performance</span
+        >
         <span class="block text-xs text-gray-400">Maintien de l'énergie</span>
       </button>
     </div>
@@ -297,15 +315,15 @@
   <section class="mb-8">
     <h2 class="k-section mb-2.5">Ton estimation</h2>
     <div class="k-hero">
-      <div class="flex items-end justify-between gap-4">
-        <div class="min-w-0">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
           <p class="text-sm text-gray-400">Calories cible / jour</p>
           <p class="k-stat mt-2 text-[2.75rem] text-kinetic-neon">
             <span x-text="targetCalories ? targetCalories : '--'"></span
             ><span class="k-unit" x-show="targetCalories">kcal</span>
           </p>
         </div>
-        <div class="text-right flex-shrink-0">
+        <div class="ml-auto text-right">
           <p class="text-sm text-gray-400">Dépense (TDEE)</p>
           <p class="k-stat mt-2 text-xl">
             <span x-text="tdee ? tdee : '--'"></span
@@ -378,8 +396,8 @@
 
   <!-- Valider -->
   <button type="button" @click="save()" :disabled="saving" class="k-btn-primary">
-    <span x-show="!saving">Créer mon profil</span>
-    <span x-show="saving" class="inline-flex items-center gap-2">
+    <span x-show="!saving || opening">Créer mon profil</span>
+    <span x-show="saving && !opening" class="inline-flex items-center gap-2">
       <svg class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <circle
           cx="12"
@@ -400,15 +418,21 @@
     </span>
   </button>
 
-  <!-- Démo : explorer l'app remplie sans rien saisir (mode invité uniquement) -->
-  <template x-if="$store.auth.isGuest">
+  <!-- Démo : explorer l'app remplie sans rien saisir (app encore vide, sans compte) -->
+  <template x-if="canDemo">
     <div class="mt-8 text-center">
       <p class="text-base font-semibold text-white">Juste curieux ?</p>
       <p class="mx-auto mt-1 mb-4 max-w-xs text-sm text-gray-500">
         Parcours Kinetic avec 8 semaines d'entraînement fictives. Tu pourras tout effacer depuis ton
         profil.
       </p>
-      <button type="button" @click="startDemo()" :disabled="saving" class="k-btn-2">
+      <button
+        type="button"
+        @click="startDemo()"
+        :disabled="saving"
+        class="k-btn-2"
+        x-text="opening ? 'Ouverture…' : 'Voir la démo'"
+      >
         Voir la démo
       </button>
     </div>

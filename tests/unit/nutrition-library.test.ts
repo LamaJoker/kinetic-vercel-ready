@@ -117,6 +117,14 @@ describe('rappel « protéines du soir »', () => {
     expect(LocalNotifications.schedule).not.toHaveBeenCalled();
   });
 
+  it('jamais sur les repas fictifs de la démo', async () => {
+    await storage.set(STORAGE_KEYS.NUTRITION_LOG('2026-11-21'), log(400));
+    await storage.set(STORAGE_KEYS.DEMO_MANIFEST, [STORAGE_KEYS.NUTRITION_LOG('2026-11-21')]);
+    await syncProteinReminder(now);
+    expect(LocalNotifications.cancel).toHaveBeenCalledTimes(1);
+    expect(LocalNotifications.schedule).not.toHaveBeenCalled();
+  });
+
   it('ne fait rien sur le web', async () => {
     vi.mocked(Capacitor.isNativePlatform).mockReturnValue(false);
     await syncProteinReminder(now);

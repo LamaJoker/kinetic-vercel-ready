@@ -15,6 +15,7 @@ function input(patch: Partial<SafetyInput> = {}, status: Partial<SyncStatus> = {
   return {
     status: { ...EMPTY_SYNC_STATUS, ...status },
     signedIn: false,
+    demo: false,
     daysSinceBackup: 0,
     everBackedUp: false,
     snoozedUntil: null,
@@ -24,6 +25,26 @@ function input(patch: Partial<SafetyInput> = {}, status: Partial<SyncStatus> = {
 }
 
 const ON = { enabled: true, lastPushAt: '2026-12-19T10:00:00Z' } as const;
+
+describe('dataSafetyNotice : démo', () => {
+  it('dit que tout est fictif et par où sortir, à la place du rappel de sauvegarde', () => {
+    expect(dataSafetyNotice(input({ demo: true, daysSinceBackup: 400 }))).toEqual({
+      tone: 'info',
+      title: 'Tu explores la démo',
+      detail: 'Ces séances et ces chiffres sont fictifs.',
+      action: 'link',
+      actionLabel: 'Quitter la démo',
+      href: '/profile',
+      snoozable: false,
+    });
+  });
+
+  it('même « Plus tard » appuyé avant ; jamais dans un compte', () => {
+    expect(dataSafetyNotice(input({ demo: true, snoozedUntil: NOW + DAY }))).not.toBeNull();
+    expect(dataSafetyNotice(input({ demo: true, signedIn: true }))).toBeNull();
+    expect(dataSafetyNotice(input({ demo: true, signedIn: true }, ON))).toBeNull();
+  });
+});
 
 describe('dataSafetyNotice : compte connecté', () => {
   it('rien quand tout est synchronisé, même sans export depuis longtemps', () => {
