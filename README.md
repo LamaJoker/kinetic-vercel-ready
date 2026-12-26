@@ -30,7 +30,7 @@ Les données arrivent dans Récupération, Séances, Pesées et la routine ; une
 
 ## 👀 Aperçu
 
-_Captures de la v9.37 en mode démo (iPhone, thème sombre)._
+_Captures de la 10.15 en mode démo (données fictives, thème sombre)._
 
 <table>
   <tr>
