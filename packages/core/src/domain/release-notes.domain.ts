@@ -22,6 +22,16 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '10.14.0',
+    date: '2026-12-26',
+    items: [
+      'Programmes : des noms de séances en français, « Développé couché » au lieu de « Bench Day ». Tes séances déjà faites et tes modèles restent reconnus.',
+      '« Conseillé pour ton objectif » aide enfin à choisir : deux programmes, un pour débuter et un pour continuer.',
+      "Le jour prévu est écrit à côté de chaque séance, et sur l'accueil les noms de la semaine se lisent en entier.",
+      'GZCLP est maintenant classé « Débutant », comme dans ses guides.',
+    ],
+  },
+  {
     version: '10.13.0',
     date: '2026-12-26',
     items: [
@@ -50,16 +60,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "Mon programme : la séance correspond enfin au jour prévu (le dos, c'est des tirages). L'accueil et Séances proposent la même.",
       "Programmes : une phrase courte, les jours d'entraînement, les muscles en 3D. En lire un ne remplace plus celui que tu suis.",
       'Tes modèles : « À compléter » montre, muscle par muscle, ce qui manque, et propose des exercices à ajouter.',
-    ],
-  },
-  {
-    version: '10.11.0',
-    date: '2026-12-25',
-    items: [
-      "Une petite image 3D montre le geste de chaque exercice : quand tu le choisis, en séance, dans l'historique, les records et les modèles. La mobilité aussi.",
-      "Touche l'image, en séance ou en choisissant un exercice : sa fiche s'ouvre.",
-      'Séance du jour : un corps en 3D montre les muscles qui vont travailler.',
-      "En séance, le nom de l'exercice se lit en entier, sans mot coupé. Sur petit écran, rien ne dépasse plus dans les modèles.",
     ],
   },
 ];
