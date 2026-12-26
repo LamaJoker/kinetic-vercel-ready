@@ -233,7 +233,7 @@ for (const width of [320, 360, 390]) {
       await page.reload();
       await ready(page);
       // Le programme suivi se rouvre : ses quatre mouvements, nommés en français.
-      await expect(page.getByLabel('Développé militaire')).toBeVisible();
+      await expect(page.getByLabel('Développé militaire', { exact: true })).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       for (const lift of ['overhead_press', 'deadlift', 'bench', 'squat'])
         expect(await cutNumber(page, `#f-programs-${lift}`), `${lift}, texte ${size}`).toBe(0);

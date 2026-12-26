@@ -111,6 +111,15 @@ test('5/3/1 : la montée, la série au maximum et les séries légères, dans l�
   await expect(reserve).toBeHidden();
   await set(page, '40', '5');
   await expect(load(page)).toHaveValue('45');
+  await expect
+    .poll(() => stored(page, 'kinetic:training:active-session'))
+    .toMatchObject({
+      session: { program: { id: '531-bbb' }, entries: [{ sets: [{}, {}] }, { sets: [] }] },
+    });
+  // App fermée par le téléphone pendant le repos : la séance reprend à la même série.
+  await page.reload();
+  await expect(inSession(page)).toBeVisible();
+  await expect(load(page)).toHaveValue('45');
   await expect(reserve).toHaveText(/^Série au maximum/);
   await reps(page).fill('8');
   await addSet(page).click();

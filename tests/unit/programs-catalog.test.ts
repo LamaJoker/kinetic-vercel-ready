@@ -229,7 +229,16 @@ describe('compléments des autres programmes', () => {
 describe('exercices des programmes', () => {
   const catalog = JSON.parse(
     readFileSync(resolve(__dirname, '../../apps/web/public/exercises.v1.json'), 'utf8'),
-  ) as { id: string }[];
+  ) as { id: string; equipment?: string }[];
+
+  // Avec des haltères, « un côté à la fois » changerait l'exercice sans changer sa charge.
+  it('à charge calculée : toujours à la barre', () => {
+    const ids = PROGRAMS_CATALOG.flatMap((p) => p.weeks)
+      .flatMap((w) => w.sessions)
+      .flatMap((s) => s.exercises.map((e) => e.exerciseId ?? LIFT_EXERCISES[e.liftRef]));
+    for (const id of new Set(ids))
+      expect(catalog.find((e) => e.id === id)?.equipment, id).toBe('barbell');
+  });
 
   it('chaque exercice existe au catalogue', () => {
     const used = new Set(
