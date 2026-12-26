@@ -97,7 +97,8 @@ test('app vide : démo proposée, essayée, quittée ; l’appareil redevient co
   browserName,
 }) => {
   const errors = await firstLaunch(page);
-  await expect(page.getByRole('button', { name: DEMO })).toBeVisible();
+  // Visible dès l'ouverture : tout en bas, après le formulaire, personne ne la trouvait.
+  await expect(page.getByRole('button', { name: DEMO })).toBeInViewport({ ratio: 1 });
   const before = await deviceContent(page);
   await startDemo(page);
   await expect(page.getByTestId('data-safety')).toContainText('fictifs');

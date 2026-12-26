@@ -1,10 +1,22 @@
 <div x-data="onboarding" class="max-w-md mx-auto px-4 pt-4 pb-10">
-  <!-- Barre supérieure : passer -->
-  <div class="flex justify-end -mr-2">
+  <!-- Barre supérieure : l'app remplie sans rien saisir (tant qu'elle est vide, sans compte), et
+       passer. La démo s'affiche une fois le stockage lu : ici, rien ne bouge. -->
+  <div class="-mx-2 flex justify-between">
+    <template x-if="canDemo">
+      <button
+        type="button"
+        @click="startDemo()"
+        :disabled="saving"
+        class="inline-flex h-11 items-center px-2 text-base font-semibold text-kinetic-neon active:opacity-60 transition-opacity"
+        x-text="opening ? 'Ouverture…' : 'Voir la démo'"
+      >
+        Voir la démo
+      </button>
+    </template>
     <button
       type="button"
       @click="later()"
-      class="inline-flex h-11 items-center px-2 text-base font-medium text-gray-400 active:opacity-60 transition-opacity"
+      class="ml-auto inline-flex h-11 items-center px-2 text-base font-medium text-gray-400 active:opacity-60 transition-opacity"
     >
       Plus tard
     </button>
@@ -417,24 +429,4 @@
       Enregistrement…
     </span>
   </button>
-
-  <!-- Démo : explorer l'app remplie sans rien saisir (app encore vide, sans compte) -->
-  <template x-if="canDemo">
-    <div class="mt-8 text-center">
-      <p class="text-base font-semibold text-white">Juste curieux ?</p>
-      <p class="mx-auto mt-1 mb-4 max-w-xs text-sm text-gray-500">
-        Parcours Kinetic avec 8 semaines d'entraînement fictives. Tu pourras tout effacer depuis ton
-        profil.
-      </p>
-      <button
-        type="button"
-        @click="startDemo()"
-        :disabled="saving"
-        class="k-btn-2"
-        x-text="opening ? 'Ouverture…' : 'Voir la démo'"
-      >
-        Voir la démo
-      </button>
-    </div>
-  </template>
 </div>
