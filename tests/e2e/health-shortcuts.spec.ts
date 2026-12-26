@@ -14,10 +14,11 @@
  * Pesées ; démo web : cartes et mesures de la montre dans Séances ; web sans la section.
  * Lot C (Kinetic → Santé) : option « Envoyer mes pesées à Santé », lancement de « Kinetic
  * Pesée » avec le JSON de la pesée, retour « Pesée envoyée à Santé » (2e retour ignoré).
- * Les dates sont calculées DANS la page (jour local du navigateur).
+ * Les dates sont calculées DANS la page (jour local du navigateur), à une date fixe : lancé à
+ * minuit moins une seconde, un parcours importait « aujourd'hui » et le relisait le lendemain.
  */
 import { test, expect, type Page } from '@playwright/test';
-import { clickDemoAndWaitForReload, isIgnorablePageError } from './support/demo';
+import { clickDemoAndWaitForReload, isIgnorablePageError, setDemoDate } from './support/demo';
 
 const BASE = 'http://localhost:3000';
 const PREFIX = 'com.lamajoker.kinetic://open/sante?d=';
@@ -35,6 +36,7 @@ async function waitForApp(page: Page): Promise<void> {
 }
 
 async function goto(page: Page, path: string, iphone: boolean): Promise<void> {
+  await setDemoDate(page);
   await page.addInitScript((on) => {
     (window as Window & { __kineticSkipOnboarding?: boolean }).__kineticSkipOnboarding = true;
     if (on)

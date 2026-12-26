@@ -29,19 +29,22 @@ export const DEMO_NOW = new Date('2026-12-16T12:00:00');
 /**
  * `DEMO_NOW` sans l'horloge simulée (`page.clock`), qui rejoue aussi les images : un bloc retiré
  * avec l'affichage d'une page y reste une image de trop. À appeler avant d'ouvrir la page, puis
- * `ownClock` ; seule la date change, minuteurs et images restent les vrais.
+ * `ownClock` ; seule la date change, minuteurs et images restent les vrais. Demandée plusieurs fois
+ * pour une page, elle n'est décalée qu'une.
  */
 export async function setDemoDate(page: Page): Promise<void> {
   await page.addInitScript((shift) => {
     const RealDate = Date;
+    if ('shifted' in RealDate) return;
     window.Date = class extends RealDate {
+      static readonly shifted = true;
       constructor(...args: [number]) {
         super(...(args.length ? args : ([RealDate.now() + shift] as [number])));
       }
       static override now(): number {
         return RealDate.now() + shift;
       }
-    } as DateConstructor;
+    } as unknown as DateConstructor;
   }, DEMO_NOW.getTime() - Date.now());
 }
 

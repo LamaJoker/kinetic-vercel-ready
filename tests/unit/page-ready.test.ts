@@ -26,7 +26,10 @@ const storage = {
 const week = vi.hoisted(() => ({ load: async (): Promise<unknown> => null }));
 vi.mock('../../apps/web/src/deps', () => ({ getDeps: async () => ({ storage }) }));
 vi.mock('../../apps/web/src/router', () => ({ navigate: vi.fn() }));
-vi.mock('../../apps/web/src/lib/lazy-component', () => ({
+// Les modules de pages importent Alpine (MutationObserver absent sous Node).
+vi.mock('alpinejs', () => ({ default: { store: () => undefined, data: () => undefined } }));
+vi.mock('../../apps/web/src/lib/lazy-component', async (original) => ({
+  ...(await original<object>()),
   loadTrainingCalendar: async () => undefined,
   loadMuscleMap: async () => undefined,
   loadWeekPlan: async () => undefined,
@@ -37,7 +40,8 @@ vi.mock('../../apps/web/src/lib/program-week', async (original) => ({
   loadProgramWeek: () => week.load(),
 }));
 
-import { withReady } from '../../apps/web/src/page-components';
+import { PAGE_COMPONENTS, withReady } from '../../apps/web/src/page-components';
+import { LAZY_COMPONENTS } from '../../apps/web/src/lib/lazy-component';
 import { achievements } from '../../apps/web/src/pages/achievements.page';
 import { program } from '../../apps/web/src/pages/program.page';
 import { seances } from '../../apps/web/src/pages/seances.page';
@@ -141,10 +145,59 @@ describe('withReady', () => {
   it('composant sans lecture : rien d’ajouté', () => {
     expect(page({ open: false })).toEqual({ open: false });
   });
+});
 
-  it('le routeur l’applique à toutes les pages', () => {
-    const router = readFileSync(resolve(__dirname, '../../apps/web/src/router.ts'), 'utf8');
-    expect(router).toContain('Alpine.data(name, withReady(factory)');
+/** Qui lit `ready` ou `calm` dans un gabarit : le bloc (x-data), l'expression, ce qu'elle insère. */
+function readers(html: string): { block: string; code: string; inserts?: string }[] {
+  const found: ReturnType<typeof readers> = [];
+  const open: { tag: string; block: string }[] = [];
+  const tags = /<(\/?)([a-z][\w-]*)((?:"[^"]*"|'[^']*'|[^"'>])*)>/gi;
+  let opener: (typeof found)[number] | undefined; // <template x-if> dont on attend le contenu
+  for (const [, closing, tag, attrs] of html.replace(/<!--[\s\S]*?-->/g, '').matchAll(tags)) {
+    if (closing) {
+      while (open.length > 0 && open.pop()!.tag !== tag);
+      continue;
+    }
+    const data = /\sx-data="([\w$]+)"/.exec(attrs!)?.[1];
+    if (opener && data) opener.inserts = data;
+    opener = undefined;
+    const block = data ?? open.at(-1)?.block ?? '';
+    for (const [, name, code] of attrs!.matchAll(/\s((?:x-|:|@)[\w.:-]+)="([^"]*)"/g)) {
+      if (!/\b(ready|calm)\b/.test(code!.replace(/'[^']*'/g, ''))) continue; // pas « === 'ready' »
+      found.push({ block, code: code! });
+      if (name === 'x-if') opener = found.at(-1);
+    }
+    if (!/\/$|^(?:br|hr|img|input|meta|link)$/i.test(`${tag}${attrs}`))
+      open.push({ tag: tag!, block });
+  }
+  return found;
+}
+
+describe('qui l’attend', () => {
+  const read = Object.keys(PAGE_COMPONENTS).flatMap((file) =>
+    readers(pageHtml(file.replace('./pages/', ''))).map((reader) => ({ file, ...reader })),
+  );
+  const dataOf = async (file: string, block: string) => {
+    const factory = (await PAGE_COMPONENTS[file]!())[block] ?? (await LAZY_COMPONENTS[block]!());
+    return (factory as () => Shown)();
+  };
+
+  it.each(read)('$file, $block : « $code »', async ({ file, block, code, inserts }) => {
+    const data = await dataOf(file, block);
+    // Donné par ce bloc, pas par celui qui le contient : ses données arrivent plus tard.
+    for (const word of ['ready', 'calm'].filter((w) => new RegExp(`\\b${w}\\b`).test(code))) {
+      expect(data, `${block} doit passer par withReady`).toHaveProperty(word, false);
+    }
+    // Un bloc chargé à la demande attend SON chargement, pas la fin d'une lecture.
+    if (inserts && inserts in LAZY_COMPONENTS) expect(data).not.toHaveProperty('calm');
+  });
+
+  it('Récupération sans montre : pas de cartes santé, même après deux secondes', async () => {
+    const host = await dataOf('./pages/vitalite.html', 'healthVitalsHost');
+    vi.useFakeTimers();
+    await host.init();
+    vi.advanceTimersByTime(5000);
+    expect(host.ready).toBe(false);
   });
 });
 

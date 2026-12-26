@@ -2,9 +2,10 @@
  * Parcours e2e avec la démo : date figée (mercredi midi, `DEMO_NOW`) installée par
  * l'aide partagée, pour qu'aucun parcours n'échoue seulement un jour de la semaine.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { DEMO_NOW, setDemoDate } from '../e2e/support/demo';
 
 const DIR = join(__dirname, '../e2e');
 const helper = readFileSync(join(DIR, 'support/demo.ts'), 'utf8');
@@ -39,6 +40,22 @@ describe('e2e : date figée avec la démo', () => {
     const own = body.slice(0, body.indexOf('\n}\n'));
     expect(own).toContain('DEMO_NOW.getTime() - Date.now()');
     expect(own).not.toMatch(/setTimeout|requestAnimationFrame|clock\./);
+  });
+
+  it('date seule demandée deux fois pour une page : décalée une seule fois', async () => {
+    const scripts: (() => void)[] = [];
+    const addInitScript = async (run: (shift: number) => void, shift: number) =>
+      void scripts.push(() => run(shift));
+    await setDemoDate({ addInitScript } as never);
+    await setDemoDate({ addInitScript } as never);
+    vi.stubGlobal('Date', Date);
+    vi.stubGlobal('window', globalThis);
+    for (const run of scripts) run();
+    const now = Date.now();
+    const today = new Date();
+    vi.unstubAllGlobals();
+    expect(Math.abs(now - DEMO_NOW.getTime())).toBeLessThan(5000);
+    expect(today.toDateString()).toBe(DEMO_NOW.toDateString());
   });
 
   it('un second appareil (nouveau contexte) d’un parcours démo prend aussi DEMO_NOW', () => {

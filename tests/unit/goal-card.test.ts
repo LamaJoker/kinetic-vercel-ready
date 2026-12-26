@@ -85,7 +85,7 @@ describe('carte « Ton objectif »', () => {
   });
 
   it('enregistrée avec la page Profil, placée avant Explorer', () => {
-    expect(read('apps/web/src/page-components.ts')).toContain('goalCard: g.goalCard');
+    expect(read('apps/web/src/page-components.ts')).toContain('goalCard: withReady(g.goalCard)');
     const html = read('apps/web/src/pages/profile.html');
     expect(html.indexOf('x-data="goalCard"')).toBeGreaterThan(0);
     expect(html.indexOf('x-data="goalCard"')).toBeLessThan(html.indexOf('<!-- Explorer -->'));

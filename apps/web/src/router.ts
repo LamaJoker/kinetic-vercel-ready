@@ -17,7 +17,7 @@ import {
 } from './lib/scroll-guard';
 import { finishCountUps } from './lib/count-up';
 import { closeTopOverlay, overlayIsOpen } from './lib/overlay-back';
-import { loadPageComponents, withReady } from './page-components';
+import { loadPageComponents } from './page-components';
 import {
   type NavDirection,
   navDirection,
@@ -168,7 +168,7 @@ const LOAD_ERROR_HTML = `
 
 /** Enregistre un composant de page chargé à la demande (page-components.ts). */
 function registerComponent(name: string, factory: (...args: never[]) => unknown): void {
-  Alpine.data(name, withReady(factory) as never);
+  Alpine.data(name, factory as never);
 }
 
 /**
