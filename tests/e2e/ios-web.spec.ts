@@ -7,6 +7,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page } from '@playwright/test';
 import { clickDemoAndWaitForReload, isIgnorablePageError } from './support/demo';
+import { exerciseSearch } from './support/pick-exercise';
 
 const BASE = 'http://localhost:3000';
 const IPHONE_CHROME =
@@ -90,6 +91,33 @@ test('bannière qui arrive sous le doigt : l’appui va au bouton du dessous', a
       timeout: 12_000,
     })
     .toEqual([false, true]);
+});
+
+test('bannière qui arrive pendant un appui : il finit sur le bouton visé', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await loadDemo(page, false);
+  const banner = page.locator('[x-data="pwaInstallPrompt"]');
+  const free = page.getByRole('button', { name: /^Séance libre/ });
+  // Bouton placé là où la bannière va se poser, et touché avant elle.
+  let y = 0;
+  await expect(async () => {
+    await page.goto(`${BASE}/seances`);
+    await waitForApp(page);
+    await free.evaluate((el) =>
+      window.scrollBy(0, el.getBoundingClientRect().y - innerHeight + 180),
+    );
+    const box = (await free.boundingBox())!;
+    y = box.y + box.height / 2;
+    await page.mouse.move(box.x + box.width / 2, y);
+    await expect(banner).toBeHidden({ timeout: 1 });
+  }).toPass();
+  await page.mouse.down();
+  await expect(banner).toBeVisible({ timeout: 10_000 });
+  await page.waitForTimeout(1000);
+  const over = (await banner.boundingBox())!;
+  expect(y > over.y && y < over.y + over.height, 'bannière sur le bouton').toBe(true);
+  await page.mouse.up();
+  await expect(exerciseSearch(page)).toBeVisible();
 });
 
 test('Profil sur iPhone (site) : encadré Rappels, sans violation axe grave', async ({ page }) => {

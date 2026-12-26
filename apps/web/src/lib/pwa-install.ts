@@ -88,6 +88,7 @@ function dismissedRecently(): boolean {
  *   - ET (deferredPrompt dispo OU iPhone / iPad)
  */
 export function pwaInstallPrompt() {
+  let pressing = false;
   return {
     visible: false,
     /** Vient d'apparaître : ne prend pas encore les appuis. */
@@ -105,6 +106,8 @@ export function pwaInstallPrompt() {
         if (this._busy) this.visible = false;
         else if (wasBusy) this._evaluate();
       });
+      for (const type of ['pointerdown', 'pointerup', 'pointercancel'])
+        window.addEventListener(type, () => (pressing = type === 'pointerdown'), true);
       // Délai léger pour laisser le user atterir avant le pop-up
       setTimeout(() => this._evaluate(), 4000);
     },
@@ -118,7 +121,18 @@ export function pwaInstallPrompt() {
       if (!deferredPrompt && !this.isIos) return;
       this.arriving = true;
       this.visible = true;
-      setTimeout(() => (this.arriving = false), ARRIVAL_MS);
+      this._land();
+    },
+
+    /**
+     * Prend les appuis, mais jamais au milieu d'un : commencé sur un bouton et relâché sur
+     * l'encart, il ne faisait rien (« Séance libre » touché, aucune séance ouverte).
+     */
+    _land(): void {
+      setTimeout(() => {
+        if (pressing) this._land();
+        else this.arriving = false;
+      }, ARRIVAL_MS);
     },
 
     async install(): Promise<void> {

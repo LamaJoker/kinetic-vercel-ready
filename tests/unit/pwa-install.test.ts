@@ -184,6 +184,31 @@ describe('pwa-install', () => {
     expect(inst).toMatchObject({ visible: true, arriving: false });
   });
 
+  it('attend la fin d’un appui en cours : relâché sur elle, il ne ferait rien', async () => {
+    installNavigator({
+      ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Safari',
+    });
+    const { pwaInstallPrompt } = await import('../../apps/web/src/lib/pwa-install.js');
+    const inst = pwaInstallPrompt();
+    const finger = (type: string) =>
+      windowListeners.get(type)!.forEach((listener) => listener(new Event(type)));
+    vi.useFakeTimers();
+    inst.init();
+    vi.advanceTimersByTime(4000);
+    finger('pointerdown');
+    vi.advanceTimersByTime(5000);
+    expect(inst).toMatchObject({ visible: true, arriving: true });
+    finger('pointerup');
+    vi.advanceTimersByTime(600);
+    expect(inst).toMatchObject({ visible: true, arriving: false });
+    // Défilement : l'appui est annulé, pas relâché.
+    inst._evaluate();
+    finger('pointerdown');
+    finger('pointercancel');
+    vi.advanceTimersByTime(600);
+    expect(inst.arriving).toBe(false);
+  });
+
   it('Chrome sur iPhone : bannière iOS avec le conseil Safari', async () => {
     installNavigator({
       ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 CriOS/120.0 Mobile/15E148 Safari/604.1',

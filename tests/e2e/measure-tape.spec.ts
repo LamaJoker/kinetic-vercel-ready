@@ -154,8 +154,11 @@ test('appareil sans 3D : la consigne écrite reste, sans case vide', async ({ pa
   await hint.scrollIntoViewIfNeeded();
   await expect(hint).toBeVisible();
   await expect(see(page, 'Taille')).toBeHidden();
-  await page.getByRole('heading', { name: 'Mensurations' }).scrollIntoViewIfNeeded();
-  await expect(thumbs(page.locator('.k-hero').first())).toHaveCount(0);
+  // La page descend d'elle-même à la saisie : on remonte une fois ce trajet fini.
+  await expect(async () => {
+    await page.getByRole('heading', { name: 'Mensurations' }).scrollIntoViewIfNeeded();
+    await expect(thumbs(page.locator('.k-hero').first())).toHaveCount(0, { timeout: 1_500 });
+  }).toPass({ timeout: 15_000 });
   expect(errors).toEqual([]);
 });
 
