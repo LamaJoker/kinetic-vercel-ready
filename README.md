@@ -294,7 +294,7 @@ Fonctionnalités offline :
 
 ## 🗺️ Roadmap
 
-Version actuelle : **10.15.0**. Détail dans [`ROADMAP.md`](ROADMAP.md).
+Version actuelle : **10.15.0**. Détail et nouveautés en images dans [`ROADMAP.md`](ROADMAP.md).
 
 - ✅ Entraînement : montée en charge expliquée (v9.29), historique par séance d'origine (v9.30), muscles principal et secondaires (v9.31), retours bêta (v9.35.1–9.35.2)
 - ✅ Récupération : mobilité guidée, gestes montrés en 3D (v9.28, v10.9)
