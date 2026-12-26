@@ -160,6 +160,7 @@ export function templateEditor() {
           this.picking = this.lines.length === 0;
         }
       } catch (err) {
+        this.templateId = ''; // modèle non lu : un brouillon ne doit pas le remplacer
         console.error('[template-editor] init failed:', err);
       } finally {
         this.loading = false;

@@ -24,7 +24,10 @@ const storage = {
   keys: vi.fn(async () => [...db.data.keys()]),
 };
 const week = vi.hoisted(() => ({ load: async (): Promise<unknown> => null }));
-vi.mock('../../apps/web/src/deps', () => ({ getDeps: async () => ({ storage }) }));
+vi.mock('../../apps/web/src/deps', () => ({
+  getDeps: async () => ({ storage }),
+  getSyncedStorage: async () => null,
+}));
 vi.mock('../../apps/web/src/router', () => ({ navigate: vi.fn() }));
 // Les modules de pages importent Alpine (MutationObserver absent sous Node).
 vi.mock('alpinejs', () => ({ default: { store: () => undefined, data: () => undefined } }));
@@ -83,6 +86,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
+  storage.get.mockRestore(); // une lecture en échec ne vaut que pour son test
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -191,6 +195,22 @@ describe('qui l’attend', () => {
     // Un bloc chargé à la demande attend SON chargement, pas la fin d'une lecture.
     if (inserts && inserts in LAZY_COMPONENTS) expect(data).not.toHaveProperty('calm');
   });
+
+  it.each(read.filter(({ code }) => code.includes('k-wait')))(
+    '$file, $block : lecture sans fin, montré au bout de deux secondes',
+    async ({ file, block }) => {
+      const data = await dataOf(file, block);
+      const { reading, arrive } = held();
+      storage.get.mockReturnValue(reading);
+      vi.useFakeTimers();
+      const opening = data.init().catch(() => undefined);
+      vi.advanceTimersByTime(2000);
+      expect(data.ready).toBe(true);
+      vi.useRealTimers();
+      arrive(); // rien d'en suspens pour les essais suivants
+      await opening;
+    },
+  );
 
   it('Récupération sans montre : pas de cartes santé, même après deux secondes', async () => {
     const host = await dataOf('./pages/vitalite.html', 'healthVitalsHost');
@@ -304,6 +324,12 @@ describe('Éditeur de modèle', () => {
 
   it('modèle supprimé entre-temps : un nouveau modèle', async () => {
     expect((await opened('ancien'))[1]).toEqual(['template', '']);
+  });
+
+  it('lecture en échec : un brouillon ne remplacera pas le modèle', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    storage.get.mockRejectedValue(new Error('illisible'));
+    expect((await opened('push'))[1]).toEqual(['template', '']);
   });
 });
 

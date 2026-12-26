@@ -392,6 +392,7 @@ export function waterTracker() {
 
     async init(): Promise<void> {
       this.date = localDay(new Date());
+      setTimeout(() => (this.ready = true), 2000); // lecture sans fin : pas de carte vide
       try {
         const deps = await getDeps();
         const [log, prefs, profile, entries] = await Promise.all([
