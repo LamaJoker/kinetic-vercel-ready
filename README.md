@@ -32,13 +32,35 @@ Les données arrivent dans Récupération, Séances, Pesées et la routine ; une
 
 _Captures de la v9.37 en mode démo (iPhone, thème sombre)._
 
-|                                                  Accueil                                                   |                                                            Séances                                                             |                                                        Nutrition                                                         |                                                       Coach : lecture croisée                                                       |
-| :--------------------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------------------------------: | :---------------------------------------------------------------------------------------------------------------------------------: |
-| <img src="docs/screenshots/01-accueil.jpg" width="200" alt="Accueil : séance du jour et conseil du coach"> | <img src="docs/screenshots/02-seances.jpg" width="200" alt="Séances : séance du jour, muscles travaillés, reprendre, modèles"> | <img src="docs/screenshots/03-nutrition.jpg" width="200" alt="Nutrition : anneaux calories et macros, ajouter un repas"> | <img src="docs/screenshots/04-lecture-croisee.jpg" width="200" alt="Récupération : forme sur 30 jours et lecture croisée du coach"> |
+<table>
+  <tr>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Accueil&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Séances&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Nutrition&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
+    <th>&nbsp;Coach&nbsp;:&nbsp;lecture&nbsp;croisée&nbsp;</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/01-accueil.jpg" width="183" alt="Accueil : séance du jour et conseil du coach"></td>
+    <td align="center"><img src="docs/screenshots/02-seances.jpg" width="183" alt="Séances : séance du jour, muscles travaillés, reprendre, modèles"></td>
+    <td align="center"><img src="docs/screenshots/03-nutrition.jpg" width="183" alt="Nutrition : anneaux calories et macros, ajouter un repas"></td>
+    <td align="center"><img src="docs/screenshots/04-lecture-croisee.jpg" width="183" alt="Récupération : forme sur 30 jours et lecture croisée du coach"></td>
+  </tr>
+</table>
 
-|                                           Progression                                            |                                         Poids corporel                                         |                                         Fil des amis                                          |                                                           Exercices en 3D                                                           |
-| :----------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------: | :---------------------------------------------------------------------------------------------------------------------------------: |
-| <img src="docs/screenshots/05-progression.jpg" width="200" alt="Courbe e1RM par type de séance"> | <img src="docs/screenshots/06-corps.jpg" width="200" alt="Poids actuel, tendance et objectif"> | <img src="docs/screenshots/07-amis.jpg" width="200" alt="Amis : records et séances des amis"> | <img src="docs/screenshots/08-exercice-3d.jpg" width="200" alt="Fiche du squat : mannequin en 3D, muscles en couleur et consignes"> |
+<table>
+  <tr>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Progression&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Poids&nbsp;corporel&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Fil&nbsp;des&nbsp;amis&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Exercices&nbsp;en&nbsp;3D&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/05-progression.jpg" width="183" alt="Courbe e1RM par type de séance"></td>
+    <td align="center"><img src="docs/screenshots/06-corps.jpg" width="183" alt="Poids actuel, tendance et objectif"></td>
+    <td align="center"><img src="docs/screenshots/07-amis.jpg" width="183" alt="Amis : records et séances des amis"></td>
+    <td align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/roadmap/10.8-exercice.jpg"><img src="docs/screenshots/roadmap/10.8-exercice.webp" width="183" alt="Fiche du squat : le mannequin fait le geste, muscles en couleur"></picture></td>
+  </tr>
+</table>
 
 ## ✨ Fonctionnalités
 
@@ -304,7 +326,7 @@ Version actuelle : **10.15.0**. Détail et nouveautés en images dans [`ROADMAP.
 - ✅ Exercices en 3D : un mannequin animé montre chaque geste (v10.8), voir [`docs/mannequin-3d.md`](docs/mannequin-3d.md)
 - ✅ Séances par paires : pour chaque muscle, un exercice en étirement et un en contraction (v10.12), voir [`docs/etirement-contraction.md`](docs/etirement-contraction.md)
 - ✅ Programme publié suivi : sa séance du jour, avec ses charges série par série (v10.15)
-- 📋 À venir : suite des programmes, images des succès et de la nutrition, relecture de la mobilité par un kinésithérapeute ; liste complète en tête de [`ROADMAP.md`](ROADMAP.md)
+- 📋 À venir : suite des programmes, images des succès et de la nutrition, relecture de la mobilité par un kinésithérapeute ; liste complète dans [`ROADMAP.md`](ROADMAP.md#à-venir)
 
 ---
 
