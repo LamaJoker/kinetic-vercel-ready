@@ -6,7 +6,7 @@
 [![CodeQL](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/codeql.yml/badge.svg)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/codeql.yml)
 [![Tests](https://img.shields.io/badge/tests-6073%20passing-brightgreen)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml)
 [![Coverage](https://img.shields.io/badge/coverage-91%25%20lines-brightgreen)](#-tests)
-[![Version](https://img.shields.io/badge/version-10.12.1-ff7a59)](https://github.com/LamaJoker/kinetic-vercel-ready/releases/latest)
+[![Version](https://img.shields.io/badge/version-10.13.0-ff7a59)](https://github.com/LamaJoker/kinetic-vercel-ready/releases/latest)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.5-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![License](https://img.shields.io/badge/license-MIT-blue)](#-licence)
 
@@ -53,14 +53,15 @@ _Captures de la v9.37 en mode démo (iPhone, thème sombre)._
   de diagnostic.
 - **Nutrition** : onglet dédié, anneaux calories et macros, journal par repas, scanner de code-barres
   (Open Food Facts), historique.
-- **Corps** : poids et tendance, mensurations, photos de progression.
+- **Corps** : poids et tendance, mensurations (où passer le mètre, montré en 3D), photos de
+  progression.
 - **Récupération** : routine du jour, mobilité guidée, forme sur 30 jours (« Estimation Kinetic »),
   valeurs de la montre avec leur référence sur 4 semaines.
 - **Amis** : invitation par code ou QR, fil des séances et des records de tes amis, 💪 ; rien n'est
   partagé par défaut.
 - **Hors ligne et synchronisation** entre appareils (optionnelle, avec un compte).
 
-**Essayer sans compte :** ouvre l'app, puis sur l'écran de démarrage choisis **Voir la démo**. Kinetic se remplit avec 8 semaines d'entraînement fictives (Push/Pull/Legs, pesées, mensurations). Tout s'efface depuis le profil.
+**Essayer sans compte :** ouvre l'app, puis sur l'écran de démarrage choisis **Voir la démo** (proposée tant que l'app est vide). Kinetic se remplit avec 8 semaines d'entraînement fictives (Push/Pull/Legs, pesées, mensurations). Tout s'efface depuis le profil, et rien n'en reste.
 
 **Étude de cas :** [comment la synchro hors-ligne a été rendue fiable](docs/case-study-sync.md).
 
@@ -293,7 +294,7 @@ Fonctionnalités offline :
 
 ## 🗺️ Roadmap
 
-Version actuelle : **10.12.1**. Détail dans [`ROADMAP.md`](ROADMAP.md).
+Version actuelle : **10.13.0**. Détail dans [`ROADMAP.md`](ROADMAP.md).
 
 - ✅ Entraînement : montée en charge expliquée (v9.29), historique par séance d'origine (v9.30), muscles principal et secondaires (v9.31), retours bêta (v9.35.1–9.35.2)
 - ✅ Récupération : mobilité guidée, gestes montrés en 3D (v9.28, v10.9)

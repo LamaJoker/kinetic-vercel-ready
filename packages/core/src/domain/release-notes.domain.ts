@@ -22,6 +22,17 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '10.13.0',
+    date: '2026-12-26',
+    items: [
+      'Mensurations : une image 3D montre où passer le mètre, mesure par mesure. Touche-la pour la voir en grand et la tourner du doigt.',
+      'Pour tes amis : au premier lancement, « Voir la démo » montre Kinetic avec 8 semaines fictives, effacées en un geste.',
+      "iPhone à jour : « Modifier » une pesée ou des mesures amène de nouveau le formulaire à l'écran.",
+      'Texte « Très grand » sur petit téléphone : le poids, la date et les noms que tu tapes se lisent en entier.',
+      "Ton total d'XP suit tout de suite le bonus de la semaine et les défis réussis.",
+    ],
+  },
+  {
     version: '10.12.1',
     date: '2026-12-25',
     items: [
@@ -49,16 +60,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "Touche l'image, en séance ou en choisissant un exercice : sa fiche s'ouvre.",
       'Séance du jour : un corps en 3D montre les muscles qui vont travailler.',
       "En séance, le nom de l'exercice se lit en entier, sans mot coupé. Sur petit écran, rien ne dépasse plus dans les modèles.",
-    ],
-  },
-  {
-    version: '10.10.0',
-    date: '2026-12-25',
-    items: [
-      "Carte des muscles en 3D : de face et de dos, ce que tu as travaillé et ce qui récupère, sur l'accueil, dans Progression et dans le bilan.",
-      "Touche un muscle sur le corps : lui seul garde sa couleur, et ses séries s'affichent.",
-      'Corps, légende et barres ont maintenant exactement les mêmes couleurs.',
-      'Grand texte : dans la liste des muscles, chaque barre reste visible.',
     ],
   },
 ];
