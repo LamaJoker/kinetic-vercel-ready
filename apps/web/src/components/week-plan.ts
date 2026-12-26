@@ -30,12 +30,13 @@ export interface PlanTodayDetail {
 }
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
-/** Sous le rond d'un jour, la place d'un mot : « Haut A », « Full B », « Pecs », « Squat T1 ». */
+/** Sous le rond d'un jour, la place d'un mot : « Haut A », « Full B », « Pecs », « Couché ». */
 export const shortName = (name: string): string =>
-  name
-    .replace(/^\S+di — /, '')
-    .replace(/ du corps| Body| Day$/, '')
-    .replace('Pectoraux', 'Pecs');
+  cap(
+    name
+      .replace(/^(Développé|Soulevé de|Corps entier|Jour( de)?) | du corps| Body| lourd$/g, '')
+      .replace('Pectoraux', 'Pecs'),
+  );
 
 export function weekPlan() {
   return {
@@ -98,6 +99,7 @@ export function weekPlan() {
           cls += ' ring-2 ring-inset ring-kinetic-neon';
         }
         if (d.unavailable && !it) cls = 'bg-transparent text-gray-600 line-through';
+        const short = it ? shortName(it.name) : '';
         const what = it
           ? `${it.name}${it.status === 'done' ? ', faite' : it.status === 'moved' ? ', déplacée' : ', prévue'}`
           : d.unavailable
@@ -106,8 +108,8 @@ export function weekPlan() {
         return {
           day: d.day,
           short: d.short,
-          name: it ? shortName(it.name) : d.unavailable ? 'indispo' : '',
-          mark: mark || (it ? it.name.charAt(0) : d.unavailable ? '×' : '·'),
+          name: short || (d.unavailable ? 'indispo' : ''),
+          mark: mark || short.charAt(0) || (d.unavailable ? '×' : '·'),
           cls,
           dayCls: d.isToday ? 'text-kinetic-neon font-bold' : 'text-gray-500 font-medium',
           aria: `${cap(d.name)}${d.isToday ? " (aujourd'hui)" : ''} : ${what}`,
@@ -205,7 +207,7 @@ export function weekPlan() {
       return this._edit([this.sheetKey ?? ''], null, `${this.sheetTitle} : comme prévu`);
     },
     skipItem(): Promise<void> {
-      return this._edit([this.sheetKey ?? ''], 'skip', `${this.sheetTitle} sautée cette semaine`);
+      return this._edit([this.sheetKey ?? ''], 'skip', `${this.sheetTitle} : sautée cette semaine`);
     },
     skipUnplaced(): Promise<void> {
       const keys = this.unplaced.map((i) => i.key);

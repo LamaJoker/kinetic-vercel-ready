@@ -1,5 +1,8 @@
 import {
+  LIFT_NAMES,
+  PLAN_DAY_NAMES,
   PROGRAMS_CATALOG,
+  defaultTrainingDays,
   findProgram,
   programFitsGoal,
   resolveProgramSession,
@@ -15,13 +18,13 @@ import { resolveFollowedProgram } from '../lib/program-week';
 import { tensionTag, type TensionTag } from '../lib/tension-tag';
 import { notifyWriteFailed } from '../lib/write-errors';
 
-/** Mouvement de référence → exercice du catalogue (image, tension) et nom affiché. */
-const LIFTS: Record<LiftKey, readonly [id: string, label: string]> = {
-  squat: ['sq', 'Squat'],
-  bench: ['bp', 'Développé couché'],
-  deadlift: ['dl', 'Soulevé de terre'],
-  overhead_press: ['ohp', 'Développé militaire'],
-  row: ['row', 'Rowing barre'],
+/** Mouvement de référence → exercice du catalogue (image, tension). */
+const LIFT_IDS: Record<LiftKey, string> = {
+  squat: 'sq',
+  bench: 'bp',
+  deadlift: 'dl',
+  overhead_press: 'ohp',
+  row: 'row',
 };
 
 export function programsPage() {
@@ -40,7 +43,7 @@ export function programsPage() {
     userGoal: null as string | null,
 
     fitsGoal(p: ProgramCatalogEntry): boolean {
-      return programFitsGoal(p.goal, this.userGoal);
+      return programFitsGoal(p.id, this.userGoal);
     },
 
     async init(): Promise<void> {
@@ -138,18 +141,23 @@ export function programsPage() {
 
     /** Sept jours, du lundi au dimanche : vrai, séance (mêmes jours que le planning). */
     weekDots(count: number): boolean[] {
-      const days = count > 4 ? '0123456' : count === 4 ? '0134' : '024';
-      return Array.from({ length: 7 }, (_, d) => days.slice(0, count).includes(`${d}`));
+      const days = defaultTrainingDays(count);
+      return PLAN_DAY_NAMES.map((_, d) => days.includes(d));
+    },
+    /** Jour où le planning place la séance : « lundi ». */
+    sessionDay(index: number): string {
+      const days = defaultTrainingDays(this.selectedProgram?.daysPerWeek ?? 0);
+      return PLAN_DAY_NAMES[days[index] ?? index] ?? '';
     },
 
     liftLabel(key: LiftKey): string {
-      return LIFTS[key][1];
+      return LIFT_NAMES[key];
     },
     liftId(key: LiftKey): string {
-      return LIFTS[key][0];
+      return LIFT_IDS[key];
     },
     liftTag(key: LiftKey): TensionTag {
-      return tensionTag({ id: LIFTS[key][0] });
+      return tensionTag({ id: LIFT_IDS[key] });
     },
 
     get requiredLifts(): LiftKey[] {

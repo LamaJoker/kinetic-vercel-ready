@@ -70,10 +70,35 @@ describe('conseillé pour ton objectif', () => {
     expect(splitRankForGoal('ppl', null)).toBe(-1);
   });
 
-  it('catalogue : la force conseille les programmes de force', () => {
-    const fits = PROGRAMS_CATALOG.filter((p) => programFitsGoal(p.goal, 'performance'));
-    expect(fits.length).toBe(PROGRAMS_CATALOG.length);
-    expect(programFitsGoal('strength', 'gain_muscle')).toBe(false);
-    expect(programFitsGoal('strength', undefined)).toBe(false);
+  const fits = (goal: unknown) =>
+    PROGRAMS_CATALOG.filter((p) => programFitsGoal(p.id, goal)).map((p) => p.name);
+
+  it('programmes publiés : deux par objectif, un pour débuter, un pour continuer', () => {
+    expect(fits('gain_muscle')).toEqual(['5/3/1 BBB', 'GZCLP']);
+    expect(fits('recomp')).toEqual(['5/3/1 BBB', 'GZCLP']);
+    expect(fits('performance')).toEqual(['Starting Strength', 'Madcow 5x5']);
+    expect(fits('lose_fat')).toEqual(['Starting Strength', 'Madcow 5x5']);
+    // Objectif inconnu ou absent : rien n'est conseillé.
+    for (const none of [undefined, null, 'maintain']) expect(fits(none)).toEqual([]);
+  });
+
+  it('le choix vient du contenu : à chaque niveau, le plus de répétitions dans la fourchette de l’objectif', () => {
+    for (const { label, reps, programs } of Object.values(GOAL_GUIDES)) {
+      const share = (p: (typeof PROGRAMS_CATALOG)[number]): number => {
+        const sets = p.weeks.flatMap((w) =>
+          w.sessions.flatMap((s) => s.exercises.flatMap((e) => e.sets.map((x) => x.reps))),
+        );
+        const sum = (l: number[]) => l.reduce((a, b) => a + b, 0);
+        return sum(sets.filter((r) => r >= reps[0] && r <= reps[1])) / sum(sets);
+      };
+      const best = (['beginner', 'intermediate'] as const).map((level) => {
+        const [first, second] = PROGRAMS_CATALOG.filter((p) => p.level === level).sort(
+          (a, b) => share(b) - share(a),
+        );
+        expect(share(first!), `${label}, ${level}`).toBeGreaterThan(share(second!));
+        return first!.id;
+      });
+      expect(programs, label).toEqual(best);
+    }
   });
 });

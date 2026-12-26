@@ -80,6 +80,27 @@ describe('loadProgramWeek', () => {
     expect(view.plan.messages).toContain('Bas du corps A déplacé à mercredi');
   });
 
+  it('programme publié suivi avant la 10.14 : séance faite et modèle, sous leur nom anglais', async () => {
+    const storage = new InMemoryStorage();
+    await storage.set(STORAGE_KEYS.ACTIVE_PROGRAM, { id: '531-bbb', weekIndex: 0 });
+    await saveSession(storage, workout('Deadlift Day', new Date(2026, 10, 16, 18)));
+    await saveTemplates(storage, [
+      { id: 'mien', name: 'Press Day', createdAt: '', exercises: [] },
+      { id: 'autre', name: 'Bench Day', createdAt: '', exercises: [] },
+    ]);
+    const view = (await loadProgramWeek(storage, WED))!;
+    expect(view.plan.items.map((i) => [i.name, i.status])).toEqual([
+      ['Développé militaire', 'moved'],
+      ['Soulevé de terre', 'done'],
+      ['Développé couché', 'moved'],
+      ['Squat', 'moved'],
+    ]);
+    expect(await programSession(storage, WED)).toMatchObject({
+      session: { id: 'mien', name: 'Press Day' },
+      when: '',
+    });
+  });
+
   it('compte les jours cochés dans /program', async () => {
     const storage = new InMemoryStorage();
     await storage.set(STORAGE_KEYS.PROGRAM_ACTIVE, ul);

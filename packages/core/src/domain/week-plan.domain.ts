@@ -95,17 +95,30 @@ export function mondayIndex(jsDay: number): number {
   return (jsDay + 6) % 7;
 }
 
+/**
+ * Un même nom en français et en anglais, dans l'ordre. Les programmes publiés s'affichaient
+ * jusqu'à la 10.13 sous « Press Day », « Lundi — A » ou « Jeudi — Bench T1 / Squat T2 » : ces
+ * noms restent dans l'historique et les modèles de ceux qui les ont suivis.
+ */
+const SAME_NAMES: readonly (readonly [RegExp, string])[] = [
+  [/^\S+di [—-] (?=[ab]$)/, 'corps entier '],
+  [/^\S+di [—-] | day$/g, ''],
+  [/ t1 \/.*/, ' lourd'],
+  [/^pr$/, 'record'],
+  [/^ohp\b|^press$/, 'developpe militaire'],
+  [/^bench\b/, 'developpe couche'],
+  [/^deadlift\b/, 'souleve de terre'],
+  [/^jambes\b/, 'legs'],
+  [/^haut du corps\b/, 'upper'],
+  [/^bas du corps\b/, 'lower'],
+];
+
 /** Nom comparable : sans accents ni majuscules, « Jambes A » et « Legs A » identiques. */
 export function sessionNameKey(s: string): string {
-  return s
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/^jambes\b/, 'legs')
-    .replace(/^haut du corps\b/, 'upper')
-    .replace(/^bas du corps\b/, 'lower');
+  return SAME_NAMES.reduce(
+    (key, [from, to]) => key.replace(from, to),
+    s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(),
+  );
 }
 
 /** Séances des découpages : ce qu'elles travaillent, par nom comparable et sans leur lettre. */

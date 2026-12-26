@@ -15,7 +15,7 @@ const notify = vi.fn();
 vi.mock('../../apps/web/src/lib/notify', () => ({ notify: (...a: unknown[]) => notify(...a) }));
 vi.mock('../../apps/web/src/router', () => ({ navigate: vi.fn() }));
 
-const { STORAGE_KEYS } = await import('@kinetic/core');
+const { STORAGE_KEYS, TRAINING_GOAL_IDS } = await import('@kinetic/core');
 const { goalCard } = await import('../../apps/web/src/components/goal-card.js');
 
 const read = (p: string) => readFileSync(resolve(__dirname, '../..', p), 'utf8');
@@ -105,12 +105,14 @@ describe('Programme et Programmes : « Conseillé pour ton objectif »', () => {
     expect(p.splitBadge('ppl')).toBe('');
   });
 
-  it('Programmes : programmes de force pour l’objectif force', async () => {
+  it('Programmes : un débutant et un intermédiaire, quel que soit l’objectif', async () => {
     const { programsPage } = await import('../../apps/web/src/pages/programs.page.js');
     const p = programsPage();
-    p.userGoal = 'performance';
-    expect(p.catalog.every((x) => p.fitsGoal(x))).toBe(true);
-    p.userGoal = 'gain_muscle';
     expect(p.catalog.some((x) => p.fitsGoal(x))).toBe(false);
+    for (const goal of TRAINING_GOAL_IDS) {
+      p.userGoal = goal;
+      const levels = p.catalog.filter((x) => p.fitsGoal(x)).map((x) => p.levelLabel(x.level));
+      expect(levels.sort(), goal).toEqual(['Débutant', 'Intermédiaire']);
+    }
   });
 });

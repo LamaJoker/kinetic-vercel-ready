@@ -18,7 +18,6 @@
  *   (Helms 2014) ; voir nutrition.domain pour les cibles calculées.
  */
 import type { SplitType } from './program.domain.js';
-import type { ProgramCatalogEntry } from './programs-catalog.domain.js';
 
 export type TrainingGoalId = 'lose_fat' | 'gain_muscle' | 'recomp' | 'performance';
 
@@ -40,8 +39,12 @@ export interface GoalGuide {
   readonly proteinGPerKg: readonly [number, number];
   /** Découpages (page Programme) les mieux adaptés, du plus conseillé au moins. */
   readonly splits: readonly SplitType[];
-  /** Familles de programmes du catalogue (page Programmes) adaptées. */
-  readonly catalogGoals: readonly ProgramCatalogEntry['goal'][];
+  /**
+   * Programmes publiés (page Programmes) conseillés : un pour débuter, un pour continuer. À
+   * chaque niveau, celui qui fait la plus grande part de ses répétitions dans la fourchette
+   * `reps` (recalculé par un test : un programme ajouté ou corrigé oblige à revoir le choix).
+   */
+  readonly programs: readonly string[];
 }
 
 export const GOAL_GUIDES: Readonly<Record<TrainingGoalId, GoalGuide>> = {
@@ -56,7 +59,7 @@ export const GOAL_GUIDES: Readonly<Record<TrainingGoalId, GoalGuide>> = {
     calories: 'Déficit modéré : −0,5 à −1 % du poids par semaine.',
     proteinGPerKg: [1.8, 2.4],
     splits: ['full_body', 'upper_lower', 'ppl'],
-    catalogGoals: ['general', 'hypertrophy', 'strength'],
+    programs: ['starting-strength', 'madcow-5x5'],
   },
   gain_muscle: {
     id: 'gain_muscle',
@@ -69,7 +72,7 @@ export const GOAL_GUIDES: Readonly<Record<TrainingGoalId, GoalGuide>> = {
     calories: 'Léger surplus : prise lente (≈ 0,25 kg par semaine débutant, moins ensuite).',
     proteinGPerKg: [1.6, 2.2],
     splits: ['ppl', 'upper_lower', 'bro_split', 'full_body'],
-    catalogGoals: ['hypertrophy', 'general'],
+    programs: ['gzclp', '531-bbb'],
   },
   recomp: {
     id: 'recomp',
@@ -82,7 +85,7 @@ export const GOAL_GUIDES: Readonly<Record<TrainingGoalId, GoalGuide>> = {
     calories: 'Autour de la maintenance, ou un très léger déficit.',
     proteinGPerKg: [1.8, 2.2],
     splits: ['upper_lower', 'full_body', 'ppl'],
-    catalogGoals: ['general', 'hypertrophy', 'strength'],
+    programs: ['gzclp', '531-bbb'],
   },
   performance: {
     id: 'performance',
@@ -95,7 +98,7 @@ export const GOAL_GUIDES: Readonly<Record<TrainingGoalId, GoalGuide>> = {
     calories: 'Maintenance : l’énergie sert la performance.',
     proteinGPerKg: [1.6, 2.0],
     splits: ['upper_lower', 'full_body'],
-    catalogGoals: ['strength', 'powerlifting'],
+    programs: ['starting-strength', 'madcow-5x5'],
   },
 };
 
@@ -132,8 +135,7 @@ export function splitRankForGoal(split: SplitType, goal: unknown): number {
   return guide ? guide.splits.indexOf(split) : -1;
 }
 
-/** Programme du catalogue adapté à l'objectif ? */
-export function programFitsGoal(programGoal: ProgramCatalogEntry['goal'], goal: unknown): boolean {
-  const guide = goalGuide(goal);
-  return guide ? guide.catalogGoals.includes(programGoal) : false;
+/** Programme publié conseillé pour l'objectif ? */
+export function programFitsGoal(programId: string, goal: unknown): boolean {
+  return goalGuide(goal)?.programs.includes(programId) ?? false;
 }

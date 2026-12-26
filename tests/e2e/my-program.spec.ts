@@ -175,6 +175,40 @@ test('lire un programme publié ne remplace pas celui qu’on suit', async ({ pa
   await expect(home).not.toHaveText('Pectoraux');
 });
 
+test('programme publié suivi : sa semaine se lit en français, en entier même en « Très grand »', async ({
+  page,
+}) => {
+  await newProfile(page);
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.evaluate(() => localStorage.setItem('kinetic:text-size', 'xlarge'));
+  // Un mercredi, rien de fait : les séances du début de semaine ont glissé.
+  for (const [id, names, message] of [
+    ['gzclp', ['Squat', 'Militaire', 'Couché'], 'Développé militaire lourd déplacé à vendredi'],
+    ['madcow-5x5', ['Lourd', 'Léger', 'Record'], 'Jour lourd déplacé à mercredi'],
+    ['531-bbb', ['Militaire', 'Terre', 'Couché', 'Squat'], 'Soulevé de terre déplacé à jeudi'],
+  ] as const) {
+    await stored(page, 'kinetic:active-program', { id, weekIndex: 0 });
+    await open(page, '/');
+    await expect(page.getByText(message, { exact: true })).toBeVisible();
+    const under = page
+      .getByRole('list', { name: 'Planning de la semaine' })
+      .locator('li > span:last-child');
+    expect((await under.allInnerTexts()).filter(Boolean), id).toEqual(names);
+    const cut = await under.evaluateAll((all) =>
+      all.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent),
+    );
+    expect(cut, id).toEqual([]);
+  }
+  // Sur sa page, le jour prévu reste écrit à côté du nom.
+  await open(page, '/programs');
+  await expect(page.locator('.k-stagger > .k-card > div:first-child')).toHaveText([
+    /^\s*Développé militaire\s*lundi\s*$/,
+    /^\s*Soulevé de terre\s*mardi\s*$/,
+    /^\s*Développé couché\s*jeudi\s*$/,
+    /^\s*Squat\s*vendredi\s*$/,
+  ]);
+});
+
 test('modèles créés par une ancienne version : refaits sur demande, l’historique garde son modèle', async ({
   page,
 }) => {

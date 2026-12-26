@@ -147,6 +147,15 @@ describe('programmes publiés', () => {
     }
   });
 
+  it('jour prévu à côté de chaque séance : les mêmes que les pastilles et le planning', () => {
+    const p = programsPage();
+    const days = () => p.resolvedSessions.map((_, i) => p.sessionDay(i));
+    p.select('starting-strength');
+    expect(days()).toEqual(['lundi', 'mercredi', 'vendredi']);
+    p.select('531-bbb');
+    expect(days()).toEqual(['lundi', 'mardi', 'jeudi', 'vendredi']);
+  });
+
   it('une phrase courte par programme dans la liste', () => {
     for (const { id, summary } of programsPage().catalog) {
       expect(summary.length, id).toBeLessThanOrEqual(42);

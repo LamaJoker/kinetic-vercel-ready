@@ -203,7 +203,13 @@
       <div class="space-y-3 k-stagger">
         <template x-for="(session, sIdx) in resolvedSessions" :key="sIdx">
           <div class="k-card">
-            <p class="font-display text-lg font-bold text-white mb-1" x-text="session.name"></p>
+            <div class="mb-1 flex items-baseline justify-between gap-3">
+              <p class="font-display text-lg font-bold text-white" x-text="session.name"></p>
+              <span
+                class="flex-shrink-0 text-xs font-semibold text-gray-400"
+                x-text="sessionDay(sIdx)"
+              ></span>
+            </div>
             <template x-for="(ex, exIdx) in session.exercises" :key="exIdx">
               <div class="pt-3 mt-3 border-t border-white/10">
                 <div class="mb-2.5 flex items-center gap-3">

@@ -53,7 +53,7 @@ describe('PROGRAMS_CATALOG', () => {
               ).toBeLessThanOrEqual(percentOf1RM(set.reps, 10));
   });
 
-  it('5/3/1 BBB : 5×10 à 50 % du training max après les séries principales, sauf en deload', () => {
+  it('5/3/1 BBB : 5×10 à 50 % du training max après les séries principales, sauf semaine allégée', () => {
     const weeks = findProgram('531-bbb')!.weeks;
     for (const w of weeks.slice(0, 3))
       for (const s of w.sessions) {
@@ -65,7 +65,7 @@ describe('PROGRAMS_CATALOG', () => {
     for (const s of weeks[3]!.sessions) expect(s.exercises).toHaveLength(1);
   });
 
-  it('5/3/1 deload semaine 4 est strictement plus léger que semaine 3', () => {
+  it('5/3/1 : la semaine 4, allégée, est strictement plus légère que la 3', () => {
     const program = findProgram('531-bbb')!;
     const week3 = program.weeks[2]!;
     const week4 = program.weeks[3]!;
@@ -83,6 +83,54 @@ describe('PROGRAMS_CATALOG', () => {
   });
 });
 
+describe('noms des séances', () => {
+  const names = (id: string, week = 0) => findProgram(id)!.weeks[week]!.sessions.map((s) => s.name);
+
+  it('en français, chacune d’après ce qu’elle travaille', () => {
+    expect(names('531-bbb')).toEqual([
+      'Développé militaire',
+      'Soulevé de terre',
+      'Développé couché',
+      'Squat',
+    ]);
+    expect(names('starting-strength')).toEqual([
+      'Corps entier A',
+      'Corps entier B',
+      'Corps entier A',
+    ]);
+    expect(names('starting-strength', 1)).toEqual([
+      'Corps entier B',
+      'Corps entier A',
+      'Corps entier B',
+    ]);
+    expect(names('gzclp')).toEqual([
+      'Squat lourd',
+      'Développé militaire lourd',
+      'Développé couché lourd',
+      'Soulevé de terre lourd',
+    ]);
+    expect(names('madcow-5x5')).toEqual(['Jour lourd', 'Jour léger', 'Jour de record']);
+    expect(names('nsuns-531-lp')).toEqual([
+      'Développé couché',
+      'Squat',
+      'Développé militaire',
+      'Soulevé de terre',
+    ]);
+    expect(findProgram('531-bbb')!.weeks[3]!.label).toBe('Semaine 4 — Allégée');
+  });
+
+  it('ni mot anglais dans les textes, ni jour de la semaine dans un nom : le planning le déplace', () => {
+    for (const p of PROGRAMS_CATALOG) {
+      const sessions = p.weeks.flatMap((w) => w.sessions.map((s) => s.name));
+      for (const text of [p.summary, p.description, ...p.weeks.map((w) => w.label), ...sessions])
+        expect(text, p.id).not.toMatch(
+          /\b(day|press|bench|deadlift|ohp|pr|deload|amrap|upper|lower|t[123])\b/i,
+        );
+      for (const name of sessions) expect(name).not.toMatch(/(lun|mar|mercre|jeu|vendre)di/i);
+    }
+  });
+});
+
 describe('findProgram', () => {
   it('retourne null pour un id inconnu', () => {
     expect(findProgram('xxx')).toBeNull();
@@ -96,7 +144,7 @@ describe('findProgram', () => {
 describe('resolveProgramSession', () => {
   it("calcule des charges multiples de l'incrément à partir du 1RM", () => {
     const program = findProgram('531-bbb')!;
-    const session = program.weeks[0]!.sessions[0]!; // press day
+    const session = program.weeks[0]!.sessions[0]!; // développé militaire
     const resolved = resolveProgramSession(
       session,
       { overhead_press: 60 },
@@ -113,7 +161,7 @@ describe('resolveProgramSession', () => {
 
   it('met 0 kg si le 1RM manque pour la lift référencée', () => {
     const program = findProgram('531-bbb')!;
-    const session = program.weeks[0]!.sessions[1]!; // deadlift day
+    const session = program.weeks[0]!.sessions[1]!; // soulevé de terre
     const resolved = resolveProgramSession(session, {}, 0.9, 2.5);
     expect(resolved.exercises[0]!.sets[0]!.weightKg).toBe(0);
   });

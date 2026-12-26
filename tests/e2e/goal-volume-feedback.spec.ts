@@ -37,6 +37,18 @@ test.describe('Objectif, volume par muscle, retours', () => {
     page,
   }) => {
     const errors = await demo(page);
+    /** Page Programmes : « nom, niveau » de ceux qui portent la pastille. */
+    const advised = page
+      .getByRole('button')
+      .filter({ hasText: 'Conseillé pour ton objectif' })
+      .locator('span.items-baseline');
+    const programs = async () => {
+      await page.goto(`${BASE}/programs`);
+      await waitForApp(page);
+    };
+    await programs();
+    await expect(advised).toHaveText([/5\/3\/1 BBB\s*Intermédiaire/, /GZCLP\s*Débutant/]);
+
     await page.goto(`${BASE}/profile`);
     await waitForApp(page);
     const card = page.locator('[data-profile-goal]');
@@ -55,9 +67,11 @@ test.describe('Objectif, volume par muscle, retours', () => {
     await waitForApp(page);
     await expect(page.locator('[data-profile-goal]')).toContainText('Force et performance');
 
-    await page.goto(`${BASE}/programs`);
-    await waitForApp(page);
-    await expect(page.getByText('Conseillé pour ton objectif').first()).toBeVisible();
+    await programs();
+    await expect(advised).toHaveText([
+      /Starting Strength\s*Débutant/,
+      /Madcow 5x5\s*Intermédiaire/,
+    ]);
     expect(errors).toEqual([]);
   });
 

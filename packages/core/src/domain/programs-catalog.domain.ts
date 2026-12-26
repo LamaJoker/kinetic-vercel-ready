@@ -18,14 +18,21 @@
 
 export type LiftKey = 'squat' | 'bench' | 'deadlift' | 'overhead_press' | 'row';
 
+/** Nom affiché de chaque mouvement ; il sert aussi à nommer les séances qui lui sont consacrées. */
+export const LIFT_NAMES: Readonly<Record<LiftKey, string>> = {
+  squat: 'Squat',
+  bench: 'Développé couché',
+  deadlift: 'Soulevé de terre',
+  overhead_press: 'Développé militaire',
+  row: 'Rowing barre',
+};
+
 export interface ProgramSetSpec {
   /** Fraction du 1RM de la lift de référence (0.55–1.05). */
   intensity: number;
   reps: number;
   /** Vrai si l'utilisateur doit pousser jusqu'à l'échec ou +AMRAP (As Many Reps As Possible). */
   amrap?: boolean;
-  /** Notes pédagogiques courtes pour l'UI. */
-  note?: string;
 }
 
 export interface ProgramExerciseSpec {
@@ -36,6 +43,7 @@ export interface ProgramExerciseSpec {
 }
 
 export interface ProgramSessionSpec {
+  /** Sans jour de la semaine : le planning place la séance, et la déplace au besoin. */
   name: string;
   exercises: ProgramExerciseSpec[];
 }
@@ -45,8 +53,6 @@ export interface ProgramWeekSpec {
   index: number;
   label: string;
   sessions: ProgramSessionSpec[];
-  /** Note pour l'utilisateur (ex: "Semaine de deload, RPE 6"). */
-  note?: string;
 }
 
 export interface ProgramCatalogEntry {
@@ -54,7 +60,6 @@ export interface ProgramCatalogEntry {
   name: string;
   durationWeeks: number;
   daysPerWeek: number;
-  goal: 'strength' | 'hypertrophy' | 'powerlifting' | 'general';
   level: 'beginner' | 'intermediate' | 'advanced';
   /**
    * Coefficient training-max : 5/3/1 utilise 0.9 × 1RM "vrai" comme base.
@@ -81,129 +86,76 @@ export interface OneRepMaxes {
 /**
  * 5/3/1 BBB (Boring But Big) — Jim Wendler, 4 semaines.
  *
- * Cycle : 65/75/85 → 70/80/90 → 75/85/95 → deload.
- * BBB : 5x10 @ 50% TM en accessoire après les sets principaux (pas en semaine de deload).
+ * Cycle : 65/75/85 → 70/80/90 → 75/85/95 → semaine allégée.
+ * BBB : 5x10 @ 50% TM en accessoire après les sets principaux (pas en semaine allégée), et
+ * 5x10 de tirage les jours de développé (jimwendler.com, « Boring But Big »).
  */
 const FIVE_THREE_ONE: ProgramCatalogEntry = {
   id: '531-bbb',
   name: '5/3/1 BBB',
   durationWeeks: 4,
   daysPerWeek: 4,
-  goal: 'strength',
   level: 'intermediate',
   trainingMaxFactor: 0.9,
   summary: 'Une barre lourde, puis du volume léger',
   description:
-    '4 jours/semaine, charges calées sur 90 % de ton vrai 1RM (« training max »). Dernière série en AMRAP : fais-en le plus possible. BBB ajoute ensuite 5 × 10 léger, pour le volume.',
+    '4 jours/semaine, charges calées sur 90 % de ton vrai 1RM (« training max »). Série marquée « + » : fais le plus de répétitions possible. Viennent ensuite 5 × 10 légers, pour le volume. Les jours de développé, ajoute 5 × 10 de tirage pour le dos.',
   citation: 'Jim Wendler — 5/3/1 for Powerlifting (2009)',
-  weeks: [
-    {
-      index: 1,
-      label: 'Semaine 1 — 5/5/5+',
-      sessions: [
-        bbbDay('Press Day', 'overhead_press', [
-          { intensity: 0.65, reps: 5 },
-          { intensity: 0.75, reps: 5 },
-          { intensity: 0.85, reps: 5, amrap: true, note: 'Pousse au max — minimum 5' },
-        ]),
-        bbbDay('Deadlift Day', 'deadlift', [
-          { intensity: 0.65, reps: 5 },
-          { intensity: 0.75, reps: 5 },
-          { intensity: 0.85, reps: 5, amrap: true },
-        ]),
-        bbbDay('Bench Day', 'bench', [
-          { intensity: 0.65, reps: 5 },
-          { intensity: 0.75, reps: 5 },
-          { intensity: 0.85, reps: 5, amrap: true },
-        ]),
-        bbbDay('Squat Day', 'squat', [
-          { intensity: 0.65, reps: 5 },
-          { intensity: 0.75, reps: 5 },
-          { intensity: 0.85, reps: 5, amrap: true },
-        ]),
-      ],
-    },
-    {
-      index: 2,
-      label: 'Semaine 2 — 3/3/3+',
-      sessions: [
-        bbbDay('Press Day', 'overhead_press', [
-          { intensity: 0.7, reps: 3 },
-          { intensity: 0.8, reps: 3 },
-          { intensity: 0.9, reps: 3, amrap: true },
-        ]),
-        bbbDay('Deadlift Day', 'deadlift', [
-          { intensity: 0.7, reps: 3 },
-          { intensity: 0.8, reps: 3 },
-          { intensity: 0.9, reps: 3, amrap: true },
-        ]),
-        bbbDay('Bench Day', 'bench', [
-          { intensity: 0.7, reps: 3 },
-          { intensity: 0.8, reps: 3 },
-          { intensity: 0.9, reps: 3, amrap: true },
-        ]),
-        bbbDay('Squat Day', 'squat', [
-          { intensity: 0.7, reps: 3 },
-          { intensity: 0.8, reps: 3 },
-          { intensity: 0.9, reps: 3, amrap: true },
-        ]),
-      ],
-    },
-    {
-      index: 3,
-      label: 'Semaine 3 — 5/3/1+',
-      sessions: [
-        bbbDay('Press Day', 'overhead_press', [
-          { intensity: 0.75, reps: 5 },
-          { intensity: 0.85, reps: 3 },
-          { intensity: 0.95, reps: 1, amrap: true, note: 'Top set : pousse pour 3+ reps' },
-        ]),
-        bbbDay('Deadlift Day', 'deadlift', [
-          { intensity: 0.75, reps: 5 },
-          { intensity: 0.85, reps: 3 },
-          { intensity: 0.95, reps: 1, amrap: true },
-        ]),
-        bbbDay('Bench Day', 'bench', [
-          { intensity: 0.75, reps: 5 },
-          { intensity: 0.85, reps: 3 },
-          { intensity: 0.95, reps: 1, amrap: true },
-        ]),
-        bbbDay('Squat Day', 'squat', [
-          { intensity: 0.75, reps: 5 },
-          { intensity: 0.85, reps: 3 },
-          { intensity: 0.95, reps: 1, amrap: true },
-        ]),
-      ],
-    },
-    {
-      index: 4,
-      label: 'Semaine 4 — Deload',
-      note: 'Repos actif : technique uniquement, jamais à l’échec.',
-      sessions: [
-        oneLiftDay('Press Day', 'overhead_press', [
-          { intensity: 0.4, reps: 5 },
-          { intensity: 0.5, reps: 5 },
-          { intensity: 0.6, reps: 5 },
-        ]),
-        oneLiftDay('Deadlift Day', 'deadlift', [
-          { intensity: 0.4, reps: 5 },
-          { intensity: 0.5, reps: 5 },
-          { intensity: 0.6, reps: 5 },
-        ]),
-        oneLiftDay('Bench Day', 'bench', [
-          { intensity: 0.4, reps: 5 },
-          { intensity: 0.5, reps: 5 },
-          { intensity: 0.6, reps: 5 },
-        ]),
-        oneLiftDay('Squat Day', 'squat', [
-          { intensity: 0.4, reps: 5 },
-          { intensity: 0.5, reps: 5 },
-          { intensity: 0.6, reps: 5 },
-        ]),
-      ],
-    },
-  ],
+  weeks: /* @__PURE__ */ makeBbbWeeks(),
 };
+
+function makeBbbWeeks(): ProgramWeekSpec[] {
+  const lifts: LiftKey[] = ['overhead_press', 'deadlift', 'bench', 'squat'];
+  const light: ProgramSetSpec[] = Array.from({ length: 5 }, () => ({ intensity: 0.5, reps: 10 }));
+  /** Trois séries en montant, les mêmes pour chaque mouvement ; `max` : la dernière au maximum. */
+  const week = (
+    index: number,
+    label: string,
+    main: readonly (readonly [intensity: number, reps: number])[],
+    max = true,
+  ): ProgramWeekSpec => ({
+    index,
+    label: `Semaine ${index} — ${label}`,
+    sessions: lifts.map((lift) => ({
+      name: LIFT_NAMES[lift],
+      exercises: [
+        oneLift(
+          lift,
+          main.map(([intensity, reps], i) => ({ intensity, reps, amrap: max && i === 2 })),
+        ),
+        ...(max ? [oneLift(lift, light)] : []),
+      ],
+    })),
+  });
+  return [
+    week(1, '5/5/5+', [
+      [0.65, 5],
+      [0.75, 5],
+      [0.85, 5],
+    ]),
+    week(2, '3/3/3+', [
+      [0.7, 3],
+      [0.8, 3],
+      [0.9, 3],
+    ]),
+    week(3, '5/3/1+', [
+      [0.75, 5],
+      [0.85, 3],
+      [0.95, 1],
+    ]),
+    // Repos actif : technique uniquement, jamais à l'échec.
+    week(
+      4,
+      'Allégée',
+      [
+        [0.4, 5],
+        [0.5, 5],
+        [0.6, 5],
+      ],
+      false,
+    ),
+  ];
+}
 
 /**
  * Starting Strength — 3 jours/semaine, full body alternant A/B.
@@ -214,7 +166,6 @@ const STARTING_STRENGTH: ProgramCatalogEntry = {
   name: 'Starting Strength',
   durationWeeks: 12,
   daysPerWeek: 3,
-  goal: 'strength',
   level: 'beginner',
   trainingMaxFactor: 1.0,
   summary: 'Corps entier, plus lourd à chaque séance',
@@ -227,77 +178,62 @@ const STARTING_STRENGTH: ProgramCatalogEntry = {
 function makeStartingStrengthWeeks(): ProgramWeekSpec[] {
   // Sur 12 semaines on alterne A (Squat / Bench / Deadlift) et B (Squat / OHP / Power Clean ≈ Row).
   // L'utilisateur ajustera ses charges manuellement (progression linéaire chaque séance).
-  const sessionA = (label: string): ProgramSessionSpec => ({
-    name: `${label} — A`,
+  const threeByFive = Array.from({ length: 3 }, () => ({ intensity: 0.8, reps: 5 }));
+  const a: ProgramSessionSpec = {
+    name: 'Corps entier A',
     exercises: [
-      oneLift('squat', threeByFive()),
-      oneLift('bench', threeByFive()),
-      oneLift('deadlift', [{ intensity: 0.82, reps: 5, note: '1×5 lourd' }]),
+      oneLift('squat', threeByFive),
+      oneLift('bench', threeByFive),
+      oneLift('deadlift', [{ intensity: 0.82, reps: 5 }]),
     ],
-  });
-  const sessionB = (label: string): ProgramSessionSpec => ({
-    name: `${label} — B`,
+  };
+  const b: ProgramSessionSpec = {
+    name: 'Corps entier B',
     exercises: [
-      oneLift('squat', threeByFive()),
-      oneLift('overhead_press', threeByFive()),
-      oneLift('row', threeByFive()),
+      oneLift('squat', threeByFive),
+      oneLift('overhead_press', threeByFive),
+      oneLift('row', threeByFive),
     ],
-  });
-  return Array.from({ length: 12 }, (_, i) => {
-    const idx = i + 1;
-    return {
-      index: idx,
-      label: `Semaine ${idx}`,
-      sessions: [
-        idx % 2 === 1 ? sessionA('Lundi') : sessionB('Lundi'),
-        idx % 2 === 1 ? sessionB('Mercredi') : sessionA('Mercredi'),
-        idx % 2 === 1 ? sessionA('Vendredi') : sessionB('Vendredi'),
-      ],
-    };
-  });
-}
-
-function threeByFive(): ProgramSetSpec[] {
-  return [
-    { intensity: 0.8, reps: 5 },
-    { intensity: 0.8, reps: 5 },
-    { intensity: 0.8, reps: 5, note: 'Si 3×5 propre : +2.5 kg upper / +5 kg lower demain' },
-  ];
+  };
+  return Array.from({ length: 12 }, (_, i) => ({
+    index: i + 1,
+    label: `Semaine ${i + 1}`,
+    sessions: i % 2 === 0 ? [a, b, a] : [b, a, b],
+  }));
 }
 
 /**
- * GZCLP — Cody Lefever, linéaire pour intermédiaire.
- * Tier 1 : 5x3 (T1), Tier 2 : 3x10 (T2), Tier 3 : 3x15 (T3).
+ * GZCLP — Cody Lefever, progression linéaire pour débuter (thefitness.wiki, Lift Vault).
+ * Tier 1 : 5x3 (T1), Tier 2 : 3x10 (T2), Tier 3 : 3x15 (T3, un tirage : poulie ou haltère).
  */
 const GZCLP: ProgramCatalogEntry = {
   id: 'gzclp',
   name: 'GZCLP',
   durationWeeks: 12,
   daysPerWeek: 4,
-  goal: 'strength',
-  level: 'intermediate',
+  level: 'beginner',
   trainingMaxFactor: 0.85,
   summary: 'Un mouvement lourd, un modéré, un léger',
   description:
-    'Force et volume. T1 : mouvement principal, 5 × 3 lourd ; T2 : 3 × 10 modéré ; T3 : 3 × 15 léger. Toutes les séries réussies : +5 kg pour le bas du corps, +2.5 kg pour le haut ; sinon, moins de répétitions par série.',
+    'Force et volume : un mouvement lourd en 5 × 3, un second modéré en 3 × 10, puis un tirage léger à ajouter, en 3 × 15. Toutes les séries réussies : +5 kg pour le bas du corps, +2.5 kg pour le haut ; sinon, moins de répétitions par série.',
   citation: 'Cody Lefever — GZCLP (/r/weightroom, 2013)',
   weeks: /* @__PURE__ */ makeGzclpWeeks(),
 };
 
 function makeGzclpWeeks(): ProgramWeekSpec[] {
   // 4 séances/semaine, rotation A1/B1/A2/B2 sur 4 jours
-  const day = (label: string, t1: LiftKey, t2: LiftKey): ProgramSessionSpec => ({
-    name: label,
+  const day = (t1: LiftKey, t2: LiftKey): ProgramSessionSpec => ({
+    name: `${LIFT_NAMES[t1]} lourd`,
     exercises: [
       oneLift(t1, [
-        { intensity: 0.85, reps: 3, note: 'T1 : 5×3 puis 1×3+ AMRAP au dernier' },
+        { intensity: 0.85, reps: 3 },
         { intensity: 0.85, reps: 3 },
         { intensity: 0.85, reps: 3 },
         { intensity: 0.85, reps: 3 },
         { intensity: 0.85, reps: 3, amrap: true },
       ]),
       oneLift(t2, [
-        { intensity: 0.65, reps: 10, note: 'T2 : 3×10 modéré' },
+        { intensity: 0.65, reps: 10 },
         { intensity: 0.65, reps: 10 },
         { intensity: 0.65, reps: 10 },
       ]),
@@ -307,10 +243,10 @@ function makeGzclpWeeks(): ProgramWeekSpec[] {
     index: i + 1,
     label: `Semaine ${i + 1}`,
     sessions: [
-      day('Lundi — Squat T1 / Bench T2', 'squat', 'bench'),
-      day('Mardi — OHP T1 / Deadlift T2', 'overhead_press', 'deadlift'),
-      day('Jeudi — Bench T1 / Squat T2', 'bench', 'squat'),
-      day('Vendredi — Deadlift T1 / OHP T2', 'deadlift', 'overhead_press'),
+      day('squat', 'bench'),
+      day('overhead_press', 'deadlift'),
+      day('bench', 'squat'),
+      day('deadlift', 'overhead_press'),
     ],
   }));
 }
@@ -326,7 +262,6 @@ const MADCOW: ProgramCatalogEntry = {
   name: 'Madcow 5x5',
   durationWeeks: 12,
   daysPerWeek: 3,
-  goal: 'strength',
   level: 'intermediate',
   trainingMaxFactor: 0.86,
   summary: 'Lourd, léger, puis un record à tenter',
@@ -339,11 +274,11 @@ const MADCOW: ProgramCatalogEntry = {
 function makeMadcowWeeks(): ProgramWeekSpec[] {
   const heavy = (lift: LiftKey): ProgramExerciseSpec =>
     oneLift(lift, [
-      { intensity: 0.5, reps: 5, note: 'Ramp-up' },
+      { intensity: 0.5, reps: 5 },
       { intensity: 0.625, reps: 5 },
       { intensity: 0.75, reps: 5 },
       { intensity: 0.875, reps: 5 },
-      { intensity: 1.0, reps: 5, amrap: true, note: 'Top set 5RM' },
+      { intensity: 1.0, reps: 5, amrap: true },
     ]);
   const light = (lift: LiftKey): ProgramExerciseSpec =>
     oneLift(lift, [
@@ -358,32 +293,22 @@ function makeMadcowWeeks(): ProgramWeekSpec[] {
     index: i + 1,
     label: `Semaine ${i + 1}`,
     sessions: [
-      { name: 'Lundi — Lourd', exercises: [heavy('squat'), heavy('bench'), heavy('row')] },
+      { name: 'Jour lourd', exercises: [heavy('squat'), heavy('bench'), heavy('row')] },
       {
-        name: 'Mercredi — Léger',
+        name: 'Jour léger',
         exercises: [
           light('squat'),
           light('overhead_press'),
           oneLift('deadlift', [
             { intensity: 0.5, reps: 5 },
             { intensity: 0.625, reps: 5 },
-            { intensity: 0.75, reps: 5, note: '1×5 deadlift seulement, technique' },
+            { intensity: 0.75, reps: 5 },
           ]),
         ],
       },
       {
-        name: 'Vendredi — PR',
-        exercises: [
-          heavy('squat'),
-          heavy('bench'),
-          oneLift('deadlift', [
-            { intensity: 0.5, reps: 5 },
-            { intensity: 0.625, reps: 5 },
-            { intensity: 0.75, reps: 5 },
-            { intensity: 0.875, reps: 5 },
-            { intensity: 1.0, reps: 5, amrap: true, note: 'Top set deadlift PR' },
-          ]),
-        ],
+        name: 'Jour de record',
+        exercises: [heavy('squat'), heavy('bench'), heavy('deadlift')],
       },
     ],
   }));
@@ -397,24 +322,23 @@ const NSUNS: ProgramCatalogEntry = {
   name: 'nSuns 5/3/1 LP',
   durationWeeks: 8,
   daysPerWeek: 4,
-  goal: 'powerlifting',
   level: 'intermediate',
   trainingMaxFactor: 0.9,
   summary: 'Beaucoup de séries sur un seul mouvement',
   description:
-    'Version du 5/3/1 avec plus de volume : 9 séries sur le mouvement principal, la plus lourde en AMRAP. Objectif de répétitions atteint : +2.5 kg par semaine pour le haut du corps, +5 kg pour le bas.',
+    'Version du 5/3/1 avec plus de volume : 9 séries sur le mouvement principal, la plus lourde, marquée « + », au maximum de répétitions. Objectif de répétitions atteint : +2.5 kg par semaine pour le haut du corps, +5 kg pour le bas.',
   citation: 'reddit.com/r/nSuns — adapté de Wendler 5/3/1',
   weeks: /* @__PURE__ */ makeNsunsWeeks(),
 };
 
 function makeNsunsWeeks(): ProgramWeekSpec[] {
-  const nsunsDay = (label: string, lift: LiftKey): ProgramSessionSpec => ({
-    name: label,
+  const nsunsDay = (lift: LiftKey): ProgramSessionSpec => ({
+    name: LIFT_NAMES[lift],
     exercises: [
       oneLift(lift, [
         { intensity: 0.65, reps: 8 },
         { intensity: 0.75, reps: 6 },
-        { intensity: 0.85, reps: 4, amrap: true, note: 'Top set AMRAP' },
+        { intensity: 0.85, reps: 4, amrap: true },
         { intensity: 0.85, reps: 4 },
         { intensity: 0.8, reps: 4 },
         { intensity: 0.75, reps: 5 },
@@ -428,10 +352,10 @@ function makeNsunsWeeks(): ProgramWeekSpec[] {
     index: i + 1,
     label: `Semaine ${i + 1}`,
     sessions: [
-      nsunsDay('Lundi — Bench', 'bench'),
-      nsunsDay('Mardi — Squat', 'squat'),
-      nsunsDay('Jeudi — OHP', 'overhead_press'),
-      nsunsDay('Vendredi — Deadlift', 'deadlift'),
+      nsunsDay('bench'),
+      nsunsDay('squat'),
+      nsunsDay('overhead_press'),
+      nsunsDay('deadlift'),
     ],
   }));
 }
@@ -456,7 +380,6 @@ export interface ResolvedSet {
   weightKg: number;
   reps: number;
   amrap: boolean;
-  note?: string;
 }
 
 export interface ResolvedExercise {
@@ -494,7 +417,6 @@ export function resolveProgramSession(
           weightKg: Math.max(0, Math.round((tm * set.intensity) / step) * step),
           reps: set.reps,
           amrap: !!set.amrap,
-          ...(set.note ? { note: set.note } : {}),
         })),
       };
     }),
@@ -505,17 +427,4 @@ export function resolveProgramSession(
 
 function oneLift(liftRef: LiftKey, sets: ProgramSetSpec[]): ProgramExerciseSpec {
   return { liftRef, sets };
-}
-
-function oneLiftDay(name: string, liftRef: LiftKey, sets: ProgramSetSpec[]): ProgramSessionSpec {
-  return { name, exercises: [{ liftRef, sets }] };
-}
-
-/**
- * Jour « Boring But Big » : les séries principales, puis 5×10 léger sur le même mouvement.
- * Pas d'`Array.from` : appelé au chargement du module, il ferait partir le catalogue au démarrage.
- */
-function bbbDay(name: string, liftRef: LiftKey, sets: ProgramSetSpec[]): ProgramSessionSpec {
-  const set = { intensity: 0.5, reps: 10 };
-  return { name, exercises: [oneLift(liftRef, sets), oneLift(liftRef, [set, set, set, set, set])] };
 }

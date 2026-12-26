@@ -6,6 +6,7 @@ import {
   catalogPlanSessions,
   defaultTrainingDays,
   mondayIndex,
+  findBySessionName,
   sameSessionName,
   type PlanSession,
   type WeekPlan,
@@ -270,23 +271,86 @@ describe('programme du catalogue à semaines numérotées', () => {
   it('5/3/1 semaine 2 : 4 séances lundi, mardi, jeudi, vendredi', () => {
     const sessions = catalogPlanSessions(p531.weeks[1]!);
     expect(sessions.map((s) => [s.name, s.day])).toEqual([
-      ['Press Day', 0],
-      ['Deadlift Day', 1],
-      ['Bench Day', 3],
-      ['Squat Day', 4],
+      ['Développé militaire', 0],
+      ['Soulevé de terre', 1],
+      ['Développé couché', 3],
+      ['Squat', 4],
     ]);
     expect(sessions[1]!.muscles).toContain('ischio');
   });
 
-  it('5/3/1 : Deadlift raté mardi → mercredi, Bench vendredi, Squat samedi', () => {
+  it('5/3/1 : soulevé de terre raté mardi → mercredi, le reste à son jour', () => {
     const plan = planWeek(catalogPlanSessions(p531.weeks[0]!), [{ day: 0 }], 2);
     expect(layout(plan)).toEqual([
-      'Press Day@0:done',
-      'Deadlift Day@2:moved',
-      'Bench Day@3:planned',
-      // Squat vendredi possible (deadlift mercredi = 1 jour de repos jeudi).
-      'Squat Day@4:planned',
+      'Développé militaire@0:done',
+      'Soulevé de terre@2:moved',
+      'Développé couché@3:planned',
+      // Squat vendredi possible (soulevé de terre mercredi = 1 jour de repos jeudi).
+      'Squat@4:planned',
     ]);
+    expect(plan.messages).toEqual(['Soulevé de terre déplacé à mercredi']);
+  });
+
+  /** Noms affichés jusqu'à la 10.13 : dans l'historique et les modèles de ceux qui les ont suivis. */
+  const OLD_NAMES: Record<string, string[]> = {
+    '531-bbb': ['Press Day', 'Deadlift Day', 'Bench Day', 'Squat Day'],
+    'starting-strength': ['Lundi — A', 'Mercredi — B', 'Vendredi — A'],
+    gzclp: [
+      'Lundi — Squat T1 / Bench T2',
+      'Mardi — OHP T1 / Deadlift T2',
+      'Jeudi — Bench T1 / Squat T2',
+      'Vendredi — Deadlift T1 / OHP T2',
+    ],
+    'madcow-5x5': ['Lundi — Lourd', 'Mercredi — Léger', 'Vendredi — PR'],
+    'nsuns-531-lp': ['Lundi — Bench', 'Mardi — Squat', 'Jeudi — OHP', 'Vendredi — Deadlift'],
+  };
+  const namesOf = (id: string) => findProgram(id)!.weeks[0]!.sessions.map((s) => s.name);
+
+  it('anciens noms anglais : chacun reconnaît sa séance, et elle seule', () => {
+    for (const [id, old] of Object.entries(OLD_NAMES)) {
+      const names = namesOf(id);
+      expect(old).toHaveLength(names.length);
+      old.forEach((was, i) =>
+        expect(new Set(names.filter((n) => sameSessionName(n, was))), `${id} ${was}`).toEqual(
+          new Set([names[i]]),
+        ),
+      );
+    }
+  });
+
+  it('séance faite sous l’ancien nom, un autre jour : c’est bien elle qui est cochée', () => {
+    for (const [id, old] of Object.entries(OLD_NAMES)) {
+      const sessions = catalogPlanSessions(findProgram(id)!.weeks[0]!);
+      const at = sessions.findIndex((s) => s.name !== sessions[0]!.name);
+      const plan = planWeek(sessions, [{ day: 0, name: old[at]! }], 0);
+      expect(
+        plan.items.filter((i) => i.status === 'done').map((i) => i.key),
+        id,
+      ).toEqual([sessions[at]!.key]);
+    }
+  });
+
+  it('modèles à soi aux noms courts, anglais ou français : proposés le bon jour', () => {
+    const mine = ['Press', 'Deadlift', 'Bench', 'Squat'].map((name) => ({ name }));
+    expect(namesOf('531-bbb').map((n) => findBySessionName(n, mine)?.name)).toEqual(
+      mine.map((t) => t.name),
+    );
+    const short = ['OHP', 'Deadlift lourd', 'Bench press', 'Squat'].map((name) => ({ name }));
+    expect(namesOf('531-bbb').map((n) => findBySessionName(n, short)?.name)).toEqual(
+      short.map((t) => t.name),
+    );
+    expect(['A', 'B'].map((n) => findBySessionName(`Full Body ${n}`, [{ name: n }])?.name)).toEqual(
+      ['A', 'B'],
+    );
+  });
+
+  it('une séance sans rapport n’est pas prise pour une autre', () => {
+    const all = Object.keys(OLD_NAMES).flatMap(namesOf);
+    for (const other of ['Abdos', 'Séance abdos', 'Leg press', 'Course', 'Pectoraux', 'Push A'])
+      expect(
+        all.filter((n) => sameSessionName(n, other)),
+        other,
+      ).toEqual([]);
   });
 
   it('Starting Strength : séances A/B, jamais deux squats d’affilée', () => {
