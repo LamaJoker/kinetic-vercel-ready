@@ -183,22 +183,22 @@
       </div>
     </div>
 
-    <!-- Moi -->
-    <div class="k-card mb-3 flex items-center gap-3">
+    <!-- Moi (grand texte sur petit écran : le bouton passe dessous, le pseudo reste entier) -->
+    <div class="k-card mb-3 flex flex-wrap items-center gap-3">
       <span
         class="w-12 h-12 flex-shrink-0 rounded-full flex items-center justify-center text-2xl"
         :style="avatarStyle(me)"
         aria-hidden="true"
         x-text="me ? me.avatar_emoji : ''"
       ></span>
-      <span class="flex-1 min-w-0">
+      <span class="min-w-0" style="flex: 1 1 5.5rem">
         <span
           class="block text-base font-semibold text-white truncate"
           x-text="me ? me.handle : ''"
         ></span>
         <span class="block text-xs text-gray-500" x-text="'Je partage : ' + visibilityLabel"></span>
       </span>
-      <button type="button" class="k-pill" @click="openPrivacy()">Réglage</button>
+      <button type="button" class="k-pill ml-auto" @click="openPrivacy()">Réglage</button>
     </div>
     <p class="text-xs text-gray-500 mb-5 px-1" x-show="sharesNothing">
       Tu ne partages rien : tes amis voient seulement ton pseudo et ton avatar.
@@ -452,13 +452,14 @@
       ></p>
       <div class="mt-4 grid grid-cols-2 gap-2">
         <button type="button" class="k-btn-primary" @click="shareInvite()">Partager</button>
-        <button type="button" class="k-btn-2" @click="copyCode()">Copier le code</button>
+        <button type="button" class="k-btn-2" @click="copyCode()">Copier le&nbsp;code</button>
       </div>
       <p class="mt-3 text-[11px] text-gray-500 break-all" x-show="webLink" x-text="webLink"></p>
       <p class="text-[11px] text-gray-500 break-all" x-text="appLink"></p>
 
       <label class="k-label mt-6" for="friend-code">Tu as le code d’un ami ?</label>
-      <div class="flex gap-2">
+      <!-- Grand texte sur petit écran : le code se lit en entier, le bouton passe dessous -->
+      <div class="flex flex-wrap gap-2">
         <input
           id="friend-code"
           x-model="codeInput"
@@ -469,12 +470,13 @@
           placeholder="XXXX-XXXX"
           enterkeyhint="send"
           @keydown.enter.prevent="sendCode()"
-          class="k-field flex-1 uppercase tracking-widest"
+          class="k-field uppercase tracking-widest"
+          style="flex: 99 1 9.5em"
           data-testid="friends-code-input"
         />
         <button
           type="button"
-          class="k-pill-accent h-auto"
+          class="k-pill-accent h-auto min-h-11 flex-1"
           :disabled="sending || !codeValid"
           @click="sendCode()"
         >

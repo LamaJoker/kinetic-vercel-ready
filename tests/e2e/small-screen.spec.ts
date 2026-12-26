@@ -2,6 +2,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { clickDemoAndWaitForReload } from './support/demo';
 import { pickExercise } from './support/pick-exercise';
+import { missingRoom } from './support/room';
 
 const BASE = 'http://localhost:3000';
 const SCREENS = ['/', '/nutrition', '/mensurations', '/achievements', '/vitalite', '/seances'];
@@ -127,23 +128,6 @@ const cutNumber = (page: Page, id: string) =>
     return Math.max(0, Math.round(ctx.measureText('102,5').width - room));
   });
 
-/** Place pour lire `text` dans un champ (marges retirées), en pixels manquants ; 0 : tout tient. */
-const missingRoom = (page: Page, selector: string, text: string) =>
-  page
-    .locator(selector)
-    .filter({ visible: true })
-    .evaluate((el, sample) => {
-      const st = getComputedStyle(el);
-      const copy = document.createElement('span');
-      copy.style.cssText = `position:absolute;white-space:nowrap;visibility:hidden;font:${st.font};font-variant-numeric:${st.fontVariantNumeric};letter-spacing:${st.letterSpacing}`;
-      copy.textContent = sample;
-      document.body.append(copy);
-      const need = copy.getBoundingClientRect().width;
-      copy.remove();
-      const room = el.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight);
-      return Math.max(0, Math.round(need - room));
-    }, text);
-
 for (const width of [320, 360]) {
   test(`${width} px, « Très grand » : on lit ce qu’on tape dans chaque formulaire`, async ({
     page,
@@ -159,7 +143,11 @@ for (const width of [320, 360]) {
       await page.evaluate(() => document.fonts.ready);
     };
     const fits = (selector: string, text: string) =>
-      expect.poll(() => missingRoom(page, selector, text), { message: selector }).toBe(0);
+      expect
+        .poll(() => missingRoom(page.locator(selector).filter({ visible: true }), text), {
+          message: selector,
+        })
+        .toBe(0);
 
     // Le poids s'affichait « 10 » pour 102,5 kg (360 px), et plus du tout en 320 px.
     await open('/bodyweight');
@@ -169,7 +157,7 @@ for (const width of [320, 360]) {
     await fits('#f-bodyweight-2', 'Optionnel');
 
     await open('/profile');
-    await fits('[name="profilePseudo"]', 'Camille');
+    await fits('[name="profilePseudo"]', 'Alexandrine');
 
     await open('/vitalite');
     await page.getByRole('button', { name: 'Modifier', exact: true }).first().click();

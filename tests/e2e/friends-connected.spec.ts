@@ -14,6 +14,7 @@
  * RPC) ; carte « Fil des amis » sur l'accueil, masquée sans ami ou hors ligne.
  */
 import { isIgnorablePageError } from './support/demo';
+import { missingRoom, textSpill } from './support/room';
 import { cutByVisit, reload, visit } from './support/visit';
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
@@ -570,6 +571,40 @@ test.describe('Amis (connecté)', () => {
     await expect(page.getByRole('alert')).toHaveCount(0);
     expect(errors).toEqual([]);
   });
+
+  for (const width of [320, 360]) {
+    test(`${width} px, « Très grand » : pseudo et code d’un ami lus en entier`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 740 });
+      await page.addInitScript(() => localStorage.setItem('kinetic:text-size', 'xlarge'));
+      const fits = async (id: string, text: string) => {
+        const field = page.getByTestId(id);
+        await expect(field).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+        await expect.poll(() => missingRoom(field, text), { message: id }).toBe(0);
+      };
+      const be = seed({ withMe: false });
+      const errors = await openApp(page, be, '/amis');
+      await fits('friends-handle', 'Alexandrine');
+      await page.getByTestId('friends-handle').fill('Alexandrine');
+      await page.getByTestId('friends-handle').press('Enter');
+      // Mon pseudo se lisait « A… », serré par le bouton « Réglage ».
+      const mine = page.getByTestId('friends-ready').getByText('Alexandrine', { exact: true });
+      await expect(mine).toBeVisible();
+      await expect.poll(() => mine.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+
+      await page.getByTestId('friends-invite').click();
+      const sheet = page.getByRole('dialog', { name: 'Inviter un ami' });
+      // Des lettres larges : le code le plus long à lire. Il s'affichait « C-9DE2 » (320 px).
+      await fits('friends-code-input', 'WMQX-MWQ8');
+      for (const name of ['Partager', 'Copier le code', 'Envoyer', 'Fermer'])
+        expect(await textSpill(sheet.getByRole('button', { name, exact: true })), name).toBe(0);
+      const send = await sheet.getByRole('button', { name: 'Envoyer', exact: true }).boundingBox();
+      expect(send?.height).toBeGreaterThanOrEqual(44);
+      expect(errors).toEqual([]);
+    });
+  }
 
   for (const theme of ['dark', 'light'] as const) {
     test(`accessibilité (${theme}) : Amis, feuille d’invitation, profil d’un ami`, async ({
