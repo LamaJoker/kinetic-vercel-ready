@@ -157,6 +157,7 @@ test('toucher l’écran retire la copie, même si la page attend encore', async
 });
 
 test('onglet touché pendant le retour : sa page s’ouvre, et y reste', async ({ page }) => {
+  test.setTimeout(90_000); // plusieurs pages à la suite, chacune attendue jusqu'à être posée
   const profile = page.getByRole('heading', { name: 'Profil', level: 1 });
   const tapProfile = () =>
     page.evaluate(() => document.querySelector<HTMLElement>('.k-tab[href="/profile"]')!.click());
