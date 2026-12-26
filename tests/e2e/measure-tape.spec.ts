@@ -151,10 +151,13 @@ test('appareil sans 3D : la consigne écrite reste, sans case vide', async ({ pa
   await refuse3d(page);
   const errors = await openForm(page);
   const hint = page.getByText('Au nombril, en fin d’expiration, ventre relâché.');
-  await hint.scrollIntoViewIfNeeded();
+  // Une case ne se retire qu'à l'approche de l'écran, et la page descend d'elle-même à la
+  // saisie : on va à chaque endroit une fois ce trajet fini.
+  await expect(async () => {
+    await hint.scrollIntoViewIfNeeded();
+    await expect(see(page, 'Taille')).toBeHidden({ timeout: 1_500 });
+  }).toPass({ timeout: 15_000 });
   await expect(hint).toBeVisible();
-  await expect(see(page, 'Taille')).toBeHidden();
-  // La page descend d'elle-même à la saisie : on remonte une fois ce trajet fini.
   await expect(async () => {
     await page.getByRole('heading', { name: 'Mensurations' }).scrollIntoViewIfNeeded();
     await expect(thumbs(page.locator('.k-hero').first())).toHaveCount(0, { timeout: 1_500 });
