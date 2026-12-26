@@ -109,6 +109,18 @@ describe('Séances et Progression : une seule décision par exercice', () => {
     expect(p.plateau('sq')).toMatchObject({ exerciseId: 'sq', sessions: 4 });
   });
 
+  it('charges d’un programme publié : c’est lui qui décide, aucune alerte de stagnation', () => {
+    const lifts = [{ ref: 'squat' as const, role: 0, exerciseId: 'sq', base: 90, oneRm: 100 }];
+    const planned = four(70, 13, 8).map((s) => ({
+      ...s,
+      program: { id: '531-bbb', week: 0, session: 3, lifts },
+    }));
+    expect(pages(planned).p.plateau('sq')).toBeNull();
+    // Programme quitté : le coach reprend la main dès la séance suivante.
+    const { program: _program, ...own } = planned.at(-1)!;
+    expect(pages([...planned.slice(0, -1), own]).p.plateau('sq')).not.toBeNull();
+  });
+
   it('fatigue : une séance plus légère proposée, expliquée, sans alerte en plus', () => {
     const { s, p } = pages(four(70, 13, 9));
     expect(s._planFor('sq')!.weightKg).toBeLessThan(70);

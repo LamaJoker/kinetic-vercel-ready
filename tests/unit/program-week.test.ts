@@ -228,20 +228,22 @@ describe('séance du programme (accueil, Séances, raccourcis, rappel, échauffe
     const storage = await follow('full_body');
     const view = (await loadProgramWeek(storage, day(16)))!;
     const moved = await saveProgramWeekAdjust(storage, view, { unavailable: [0] });
-    expect(nextPlanned(moved)).toEqual({ name: 'Full Body A', when: 'demain' });
+    expect(nextPlanned(moved)).toEqual({
+      name: 'Full Body A',
+      when: 'demain',
+      index: 0,
+      nextWeek: false,
+    });
     expect(await programSession(storage, day(16))).toMatchObject({ when: 'demain' });
   });
 
-  it('programme du catalogue sans modèle à son nom, ou aucun programme : la rotation', async () => {
+  it('aucun programme : la rotation des modèles', async () => {
     const storage = new InMemoryStorage();
     expect(await programSession(storage, WED)).toBeNull();
     expect(await todaySession(storage, WED)).toMatchObject({
       session: { id: 'tpl-push-a' },
       when: '',
     });
-    await storage.set(STORAGE_KEYS.ACTIVE_PROGRAM, { id: '531-bbb', weekIndex: 0 });
-    expect(await programSession(storage, WED)).toBeNull();
-    expect((await todaySession(storage, WED))?.session.id).toBe('tpl-push-a');
   });
 
   it('chaque séance de chaque découpage se démarre, modèles créés ou non', async () => {

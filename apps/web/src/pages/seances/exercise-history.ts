@@ -287,9 +287,10 @@ export function exerciseHistorySlice(records: DerivedCache): ExerciseHistorySlic
      * Série de la dernière fois qui correspond à la prochaine série de travail, adaptée au
      * choix « Adapter la séance ? » comme le plan (adaptPlan). Séance allégée : la série
      * de référence (non allégée), −10 % — comme le pré-remplissage, « Même chose » ne
-     * propose jamais la charge pleine.
+     * propose jamais la charge pleine. Programme publié : rien, chaque séance a ses charges.
      */
     _sameAsLast(entry: SessionExerciseEntry): SetEntry | null {
+      if (entry.target?.plan) return null;
       const id = entry.exerciseId;
       const n = workSetsOf(entry.sets).length;
       const choice = this.adaptChoice();

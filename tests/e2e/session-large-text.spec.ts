@@ -7,6 +7,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { clickDemoAndWaitForReload } from './support/demo';
 import { pickExercise } from './support/pick-exercise';
+import { covers } from './support/room';
 
 const BASE = 'http://localhost:3000';
 
@@ -40,20 +41,6 @@ const missing = (field: Locator, text: string) =>
 
 const pageOverflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-
-/** Le texte dessiné (qui peut dépasser de sa boîte) recouvre-t-il cet élément ? */
-async function covers(text: Locator, other: Locator): Promise<boolean> {
-  const target = await other.boundingBox();
-  if (!target) throw new Error('élément absent de l’écran');
-  return text.evaluate((node, box) => {
-    const range = document.createRange();
-    range.selectNodeContents(node);
-    const r = range.getBoundingClientRect();
-    const x = Math.min(r.right, box.x + box.width) - Math.max(r.left, box.x);
-    const y = Math.min(r.bottom, box.y + box.height) - Math.max(r.top, box.y);
-    return x > 1 && y > 1;
-  }, target);
-}
 
 /** Largeur que le texte prend en trop par rapport au conteneur `selector` (0 : il tient). */
 const spill = (text: Locator, selector: string) =>
@@ -138,6 +125,15 @@ for (const [width, size, label] of [
     const clock = page.locator('.k-hero .k-stat').filter({ hasText: /^10\d:\d\d$/ });
     await expect(clock).toBeVisible();
     expect(await covers(clock, save), 'chrono caché par « Sauver »').toBe(false);
+
+    // Grosse séance : le volume se lit en entier (« 5 230 kg » finissait en « 5… »).
+    await page.locator('#f-seances-kg').fill('220');
+    await page.locator('#f-seances-reps').fill('20');
+    await button('+ Série').click();
+    const volume = page.locator('.k-hero dd').filter({ hasText: /\d\s\d{3}\s*kg/ });
+    await expect(volume).toBeVisible();
+    const cut = await volume.evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(cut, 'volume coupé').toBeLessThanOrEqual(0);
   });
 }
 

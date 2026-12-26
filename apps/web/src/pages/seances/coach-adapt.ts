@@ -15,11 +15,11 @@ import {
   type CoachSession,
   type DeloadState,
   type FatigueSigns,
-  type StrengthSession,
   STORAGE_KEYS,
   deloadReason,
   deloadState,
   fatigueSigns,
+  strengthHistories,
 } from '@kinetic/core';
 import { type SessionExerciseEntry } from '../../lib/training/types';
 import { getDeps } from '../../deps';
@@ -199,8 +199,12 @@ export function coachAdaptSlice(): CoachAdaptSlice {
       const from = plan?.referenceWeightKg ?? this._planFor(entry.exerciseId)?.weightKg ?? 0;
       // −10 % impossible (poids du corps, pas de charge trop gros) : seule une série saute.
       const kept = choice === 'alleger_10' && !!plan && plan.weightKg >= from;
+      // Jamais fait (programme : 1RM inconnu) : aucun repère à alléger.
+      const first = entry.target?.plan
+        ? plan?.action === 'first'
+        : !this._refTime(entry.exerciseId);
       const tag =
-        /^(?:garder|moins_de_series|alleger_10)$/.test(choice) && !this._refTime(entry.exerciseId)
+        first && /^(?:garder|moins_de_series|alleger_10)$/.test(choice)
           ? ADAPT_TAG_FIRST
           : ADAPT_TAGS[kept ? 'moins_une_serie' : choice];
       return `${n === null ? done : `${done}/${n}`} série${(n ?? done) > 1 ? 's' : ''} · ${tag}`;
@@ -224,14 +228,7 @@ export function coachAdaptSlice(): CoachAdaptSlice {
 
     /** Recul des charges sur l'ensemble des exercices : la raison d'une semaine allégée. */
     _fatigueSigns(): FatigueSigns {
-      const lists = new Map<string, StrengthSession[]>();
-      for (const s of this._pastSessionsSorted())
-        for (const e of s.entries) {
-          const list = lists.get(e.exerciseId) ?? [];
-          list.push({ startedAt: s.startedAt, lightened: s.lightened, sets: e.sets });
-          lists.set(e.exerciseId, list);
-        }
-      return fatigueSigns([...lists.values()], Date.now());
+      return fatigueSigns(strengthHistories(this._pastSessionsSorted()), Date.now());
     },
 
     /** « 8 exercices sur 14 reculent en même temps : … » */

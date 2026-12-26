@@ -92,6 +92,25 @@ describe('Progression › Bilan 16 semaines', () => {
     expect(rows.every((r) => typeof r.c === 'string' && r.k)).toBe(true);
   });
 
+  it('charges d’un programme publié : pas de conseil du coach à comparer', () => {
+    const lifts = [{ ref: 'bench' as const, role: 0, exerciseId: 'bench', base: 90, oneRm: 100 }];
+    const review = buildTrainingReview({
+      sessions: sessions.map((s) => ({
+        ...s,
+        ...(s.entries[0]!.exerciseId === 'bench' && {
+          program: { id: '531-bbb', week: 0, session: 2, lifts },
+        }),
+      })),
+      exercises,
+      templates: [],
+      volume: [],
+      goal: 'hypertrophie',
+      now: NOW,
+    });
+    expect(review.proposals.compared).toBeLessThan(10); // le squat seul
+    expect(review.proposals.compared).toBeGreaterThan(0);
+  });
+
   it('rien à dire sans séances suivies : pas de carte', () => {
     const review = buildTrainingReview({
       sessions: [session(1, 'bench', 80)],

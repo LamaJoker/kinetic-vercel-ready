@@ -1390,6 +1390,10 @@ export function adaptPlan(
 ): LoadPlan {
   if (!Object.prototype.hasOwnProperty.call(ADAPT_DETAIL, choix)) return plan;
   const out = adapted(plan, choix as keyof typeof ADAPT_DETAIL, opts);
+  if (plan.max) {
+    delete out.max;
+    out.reserve = `Séance adaptée : arrête-toi à ${out.reps} rep${out.reps > 1 ? 's' : ''}, pas de série au maximum.`;
+  }
   if (out.weightKg !== plan.weightKg || out.reps !== plan.reps)
     out.reason = `Séance adaptée : ${dose(out)} au lieu de ${dose(plan)}.`;
   return out;
@@ -1427,7 +1431,7 @@ function adapted(
   } else if (choix === 'rpe_moins_1') {
     out.rpe = Math.min(plan.rpe, Math.max(6, plan.rpe - 1));
     out.reps = Math.max(Math.min(plan.minReps, plan.reps), plan.reps - 1);
-  } else if (choix === 'alleger_10') {
+  } else if (choix === 'alleger_10' && plan.action !== 'first') {
     // Charge déjà réduite (décharge, reprise) : −10 % de la référence, jamais deux fois.
     const base = ref !== null && ref > plan.weightKg ? ref : plan.weightKg;
     out.weightKg = Math.min(plan.weightKg, lightenWeight(base, opts.incrementKg));

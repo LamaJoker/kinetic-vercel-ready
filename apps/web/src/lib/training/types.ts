@@ -1,4 +1,10 @@
-import type { AdaptationChoix, ExerciseTarget, SetKind } from '@kinetic/core';
+import type {
+  AdaptationChoix,
+  ExerciseTarget,
+  ExerciseVerdict,
+  ProgramStamp,
+  SetKind,
+} from '@kinetic/core';
 
 export type IsoDateTime = string;
 
@@ -50,6 +56,20 @@ export interface WorkoutTemplate {
   /** Dernière modification (départage la synchro quand deux appareils modifient le modèle). */
   updatedAt?: IsoDateTime;
   exercises: readonly TemplateExercise[];
+}
+
+/**
+ * Séance prête à démarrer : un modèle, ou une séance composée pour un jour du programme (son
+ * identifiant est alors son nom). Jamais enregistrée telle quelle.
+ */
+export interface SessionPlan extends WorkoutTemplate {
+  exercises: ReadonlyArray<
+    TemplateExercise & Pick<ExerciseTarget, 'plan' | 'why'> & { verdict?: ExerciseVerdict }
+  >;
+  /** Programme publié : marque à garder dans la séance. */
+  program?: ProgramStamp;
+  /** Semaine de récupération du programme. */
+  light?: boolean;
 }
 
 export interface SetEntry {
@@ -116,4 +136,9 @@ export interface WorkoutSession {
    * sans règle de synchro propre (la séance entière est fusionnée en keep-both).
    */
   adapted?: AdaptationChoix;
+  /**
+   * Lancée depuis un programme publié : semaine, séance et base de chaque mouvement. La suite du
+   * programme se calcule à partir de ces marques (program-progress.domain).
+   */
+  program?: ProgramStamp;
 }

@@ -199,13 +199,13 @@ test('programme publié suivi : sa semaine se lit en français, en entier même 
     );
     expect(cut, id).toEqual([]);
   }
-  // Sur sa page, le jour prévu reste écrit à côté du nom.
+  // Sur sa page, les mêmes jours qu'à l'accueil, écrits à côté du nom.
   await open(page, '/programs');
   await expect(page.locator('.k-stagger > .k-card > div:first-child')).toHaveText([
-    /^\s*Développé militaire\s*lundi\s*$/,
-    /^\s*Soulevé de terre\s*mardi\s*$/,
-    /^\s*Développé couché\s*jeudi\s*$/,
-    /^\s*Squat\s*vendredi\s*$/,
+    /^\s*Développé militaire\s*mercredi\s*$/,
+    /^\s*Soulevé de terre\s*jeudi\s*$/,
+    /^\s*Développé couché\s*vendredi\s*$/,
+    /^\s*Squat\s*samedi\s*$/,
   ]);
 });
 

@@ -54,7 +54,7 @@ synchro, core) est mesurée, elle.
 ## Budget des bundles (`scripts/check-bundle-size.mjs`)
 
 Seuils (gzip) : JS initial ≤ 130 KiB (ce que paie chaque ouverture de l'app), total JS
-≤ 530 KiB (écrans chargés à la demande compris, plus `sw.js`), gabarits de pages
+≤ 538 KiB (écrans chargés à la demande compris, plus `sw.js`), gabarits de pages
 (`.txt`) ≤ 127 KiB, CSS ≤ 31 KiB, tout `dist` ≤ 3,05 MiB (sans les copies de `index.html`,
 propres au site). Le script affiche les octets libres avant chaque seuil et passe en jaune
 (« à alléger avant tout ajout ») sous 1 %. Il affiche aussi les

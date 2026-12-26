@@ -18,6 +18,7 @@ const storage = {
   keys: vi.fn(async () => [...store.keys()]),
 };
 vi.mock('../../apps/web/src/deps', () => ({ getDeps: async () => ({ storage }) }));
+vi.mock('../../apps/web/src/router', () => ({ navigate: vi.fn() }));
 vi.mock('../../apps/web/src/lib/haptics', () => ({
   hapticLight: vi.fn(),
   hapticMedium: vi.fn(),
@@ -79,6 +80,10 @@ describe('Programmes : 1RM', () => {
     await page.setOneRm('squat', '150');
     expect(page.oneRms).toEqual({ squat: 140 });
     expect(notices).toEqual([{ kind: 'error', message: writeFailedMessage('ton 1RM') }]);
+
+    // Tapé chiffre par chiffre : la valeur enregistrée aussi, pas la frappe d'avant.
+    await Promise.all(['1', '15', '155'].map((typed) => page.setOneRm('squat', typed)));
+    expect(page.oneRms).toEqual({ squat: 140 });
   });
 });
 

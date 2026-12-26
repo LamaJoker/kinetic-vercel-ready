@@ -34,3 +34,17 @@ export const textSpill = (button: Locator): Promise<number> =>
     ];
     return Math.max(0, Math.round(Math.max(...out)));
   });
+
+/** Le texte dessiné (qui peut dépasser de sa boîte) recouvre-t-il cet élément ? */
+export async function covers(text: Locator, other: Locator): Promise<boolean> {
+  const target = await other.boundingBox();
+  if (!target) throw new Error('élément absent de l’écran');
+  return text.evaluate((node, box) => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const r = range.getBoundingClientRect();
+    const x = Math.min(r.right, box.x + box.width) - Math.max(r.left, box.x);
+    const y = Math.min(r.bottom, box.y + box.height) - Math.max(r.top, box.y);
+    return x > 1 && y > 1;
+  }, target);
+}

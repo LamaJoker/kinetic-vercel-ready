@@ -39,6 +39,13 @@ import { hapticLight } from '../../lib/haptics';
 import { rawOf } from '../../lib/reactive-raw';
 import type { DerivedCache } from '../../lib/derived-cache';
 
+/** Exercice d'un programme publié : ses séries, pas la zone de l'objectif. */
+const PROGRAM_PRESET = {
+  label: 'Programme',
+  science: 'ton programme, détaillé dans Programmes',
+  rpeZone: 'ton programme',
+};
+
 export interface ProgressSlice {
   setCoachGoal(this: SeancesPage, goal: CoachGoal): void;
   coachAdvice(
@@ -48,6 +55,8 @@ export interface ProgressSlice {
     weightKg: number;
     reps: number;
     rpe: number;
+    /** « 5 », ou « 5+ » : 5 au moins (série au maximum d'un programme). */
+    aim: string;
     message: string;
     goalLabel: string;
     science: string;
@@ -110,16 +119,21 @@ export function progressSlice(records: DerivedCache): ProgressSlice {
       weightKg: number;
       reps: number;
       rpe: number;
+      aim: string;
       message: string;
       goalLabel: string;
       science: string;
     } | null {
       const plan = this._adaptedPlan(exerciseId);
       if (!plan) return null;
-      const preset = COACH_GOALS[this.coachGoal as CoachGoal];
+      const target = this._entryOf(exerciseId)?.target;
+      const preset = target?.plan ? PROGRAM_PRESET : COACH_GOALS[this.coachGoal as CoachGoal];
       const now = this._planNow(exerciseId);
-      const base = { goalLabel: preset.label, science: preset.science };
-      const target = this.currentEntries.find((e) => e.exerciseId === exerciseId)?.target;
+      const base = {
+        goalLabel: preset.label,
+        science: preset.science,
+        aim: `${plan.reps}${plan.max ? '+' : ''}`,
+      };
 
       if (!now) {
         // Objectif du modèle, affiché juste au-dessus : il prime sur la zone générale.
@@ -131,19 +145,23 @@ export function progressSlice(records: DerivedCache): ProgressSlice {
           weightKg: 0,
           reps: plan.reps,
           rpe: plan.rpe,
-          message: `Première fois. Commence léger (RPE 6–7) pour trouver ta charge, puis vise ${aim}.`,
+          message: target?.plan
+            ? '1RM inconnu. Commence léger (RPE 6–7) : les séries suivantes se calent sur ta charge.'
+            : `Première fois. Commence léger (RPE 6–7) pour trouver ta charge, puis vise ${aim}.`,
         };
       }
 
       // Message : la valeur réellement proposée (celle du pré-remplissage et d'« Appliquer »).
-      const aim = now.weightKg > 0 ? `${loc(now.weightKg)} kg × ${now.reps}` : `${now.reps} reps`;
+      const aim = now.weightKg > 0 ? this.planLabel(exerciseId) : `${now.reps} reps`;
       // Zone : fourchette réellement utilisée (celle du modèle prime sur l'objectif).
-      const zone = target?.reps
-        ? `fourchette de ton modèle : ${plan.minReps}–${plan.maxReps} reps`
-        : preset.rpeZone;
-      const message = `${plan.reason.replace(/\.?$/, '.')} Vise ${aim} @ RPE ${loc(now.rpe)} (${zone}).`;
+      const zone =
+        target?.reps && !target.plan
+          ? `fourchette de ton modèle : ${plan.minReps}–${plan.maxReps} reps`
+          : preset.rpeZone;
+      const why = plan.reason && plan.reason.replace(/\.?$/, '. ');
+      const message = `${why}Vise ${aim} @ RPE ${loc(now.rpe)} (${zone}).`;
 
-      return { ...base, ...now, message };
+      return { ...base, ...now, aim: `${now.reps}${now.max ? '+' : ''}`, message };
     },
 
     // ─── Progression ─────────────────────────────────────────

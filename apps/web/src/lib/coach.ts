@@ -26,6 +26,7 @@ import {
   recordCoachDay,
   sessionTypeMap,
   shiftLocalDay,
+  strengthHistories,
   weightPoints,
   type CoachNiveau,
   type CoachOutcomeReport,
@@ -36,7 +37,7 @@ import {
   type StoragePort,
   type Synthese,
 } from '@kinetic/core';
-import { exerciseContexts, readCoachGoalKey, templateContexts } from './exercise-contexts';
+import { readCoachGoalKey, templateContexts } from './exercise-contexts';
 import { buildTrainingSnapshot } from './training/next-session';
 import { loadExercises, loadSessions, loadTemplates } from './training/storage';
 
@@ -174,8 +175,8 @@ export async function readCoachToday(storage: StoragePort, now: Date): Promise<S
  * Coach du jour (day-decision.domain) : séance normale, allégée ou repos, et ce que feront
  * les exercices de la prochaine séance. Mêmes décisions par exercice que Séances. Null sans
  * séance prévue ou sans historique (première séance : rien à conseiller). `templateId` : la
- * séance affichée (modèle, ou nom d'une séance du programme qui n'en a pas encore) ; sinon la
- * prochaine de la rotation.
+ * séance affichée (modèle, ou nom d'une séance du programme) ; sinon la prochaine de la
+ * rotation.
  */
 export async function readDay(
   storage: StoragePort,
@@ -195,13 +196,10 @@ export async function readDay(
     .sort((a, b) => a.startedAt.localeCompare(b.startedAt));
   const id = templateId || buildTrainingSnapshot(past, templates, now).next?.templateId;
   if (!id || past.length === 0) return null;
-  const template =
-    templates.find((t) => t.id === id) ??
-    (await (await import('./split-sessions')).composeSession(storage, id));
+  const template = await (await import('./today-session')).sessionById(storage, id, now);
   if (!template) return null;
   const goal = readCoachGoalKey();
   const ms = now.getTime();
-  const contexts = exerciseContexts(past, exercises, templates, goal);
   const byId = new Map(exercises.map((e) => [e.id, e]));
   return decideDay({
     now,
@@ -210,16 +208,14 @@ export async function readDay(
       sessions: past,
       stored: readStoredDeload(),
       now: ms,
-      signs: fatigueSigns(
-        [...contexts.values()].map((c) => c.lastSessions),
-        ms,
-      ),
+      signs: fatigueSigns(strengthHistories(past), ms),
     }),
     coach,
     exercises: templateContexts(template, past, exercises, templates, goal)
       .filter((x) => exerciseMeasure(byId.get(x.exerciseId) ?? { id: x.exerciseId }) === 'reps')
       .map(
-        ({ exerciseId, ctx }) =>
+        ({ exerciseId, ctx, verdict }) =>
+          verdict ??
           decideExercise(
             { ...ctx, now: ms, maxKg: Number(rawCaps?.[exerciseId]) || undefined },
             { plateauMuted: isPlateauDismissed(dismissed ?? {}, exerciseId, ms) },

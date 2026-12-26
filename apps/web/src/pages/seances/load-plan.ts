@@ -14,6 +14,8 @@ import {
   decideExercise,
   deloadOutlook,
   exerciseKind,
+  keptLoad,
+  plannedLoad,
   targetFromLine,
   targetRpeFor,
   type ExerciseTarget,
@@ -26,7 +28,7 @@ import {
   planForSetIndex,
   repRangeFor,
 } from '@kinetic/core';
-import { type WorkoutSession } from '../../lib/training/types';
+import { type SessionExerciseEntry, type WorkoutSession } from '../../lib/training/types';
 import { rawOf } from '../../lib/reactive-raw';
 
 export interface LoadPlanSlice {
@@ -49,7 +51,7 @@ export interface LoadPlanSlice {
   _planNow(
     this: SeancesPage,
     exerciseId: string,
-  ): { weightKg: number; reps: number; rpe: number } | null;
+  ): { weightKg: number; reps: number; rpe: number; max?: true } | null;
   _draftNow(this: SeancesPage, exerciseId: string): { weightKg: number; reps: number } | null;
   hasPlan(this: SeancesPage, exerciseId: string): boolean;
   planLabel(this: SeancesPage, exerciseId: string): string;
@@ -58,6 +60,7 @@ export interface LoadPlanSlice {
   planReason(this: SeancesPage, exerciseId: string): string;
   planDetails(this: SeancesPage, exerciseId: string): string[];
   planRef(this: SeancesPage, exerciseId: string): string;
+  _entryOf(this: SeancesPage, exerciseId: string): SessionExerciseEntry | undefined;
   loadCapLabel(this: SeancesPage, exerciseId: string): string;
   hasLoadCap(this: SeancesPage, exerciseId: string): boolean;
   setLoadCap(this: SeancesPage, exerciseId: string): Promise<void>;
@@ -102,18 +105,32 @@ export function loadPlanSlice(): LoadPlanSlice {
       return key === HISTORY_FREE ? '' : key;
     },
 
-    /** Charge du jour : celle de la décision unique du coach (_decisionFor). */
+    _entryOf(exerciseId: string): SessionExerciseEntry | undefined {
+      return this.currentEntries.find((e) => e.exerciseId === exerciseId);
+    },
+
+    /**
+     * Charge du jour : celle que le programme publié écrit pour la série à faire, sinon celle
+     * de la décision unique du coach (_decisionFor).
+     */
     _planFor(exerciseId: string): LoadPlan | null {
-      return this._decisionFor(exerciseId)?.plan ?? null;
+      const entry = this._entryOf(exerciseId);
+      const done = loadSetsOf(entry?.sets ?? []);
+      return (
+        plannedLoad(entry?.target, done, this.loadCaps[exerciseId]) ??
+        this._decisionFor(exerciseId)?.plan ??
+        null
+      );
     },
 
     /**
      * Décision du coach pour l'exercice : charge ET alerte de stagnation ensemble (seule
      * source du pré-remplissage, du coach et de la « Cible ») : séances terminées, fourchette du modèle ou de l'objectif du coach,
-     * poids visé comme point de départ. Null : exercice chronométré.
+     * poids visé comme point de départ. Null : exercice chronométré, ou charges d'un programme.
      */
     _decisionFor(exerciseId: string): ExerciseDecision | null {
-      if (!exerciseId || this.isTimed(exerciseId)) return null;
+      const t = this._entryOf(exerciseId)?.target;
+      if (!exerciseId || t?.plan || this.isTimed(exerciseId)) return null;
       const version = sessionsCacheVersion(this.sessions);
       const types = this._typeMap();
       if (this._suggestionCacheVersion !== version || rawOf(this._planTypes) !== types) {
@@ -121,8 +138,6 @@ export function loadPlanSlice(): LoadPlanSlice {
         this._suggestionCacheVersion = version;
         this._planTypes = types;
       }
-      const entry = this.currentEntries.find((e) => e.exerciseId === exerciseId);
-      const t = entry?.target;
       const cap = this.loadCaps[exerciseId];
       const key = `${exerciseId}|${this.currentSession?.id}|${this.coachGoal}|${t?.reps}|${t?.rpe}|${t?.rpeChosen}|${t?.weightKg}|${cap}|${isPlateauDismissed(this.plateauDismissed, exerciseId, Date.now())}`;
       if (this._planCache.has(key)) return this._planCache.get(key) ?? null;
@@ -263,11 +278,18 @@ export function loadPlanSlice(): LoadPlanSlice {
      * Charge et reps proposées pour la prochaine série de travail (plan adapté).
      * Null sans référence ni poids visé : rien à proposer.
      */
-    _planNow(exerciseId: string): { weightKg: number; reps: number; rpe: number } | null {
+    _planNow(
+      exerciseId: string,
+    ): { weightKg: number; reps: number; rpe: number; max?: true } | null {
       const plan = this._adaptedPlan(exerciseId);
-      if (!plan || plan.action === 'first') return null;
-      const entry = this.currentEntries.find((e) => e.exerciseId === exerciseId);
+      const entry = this._entryOf(exerciseId);
       const today = loadSetsOf(entry?.sets ?? []);
+      if (plan && entry?.target?.plan) {
+        const weightKg = keptLoad(entry.target.plan, today) ?? plan.weightKg;
+        const { reps, rpe, max } = plan;
+        return weightKg > 0 ? { weightKg, reps, rpe, ...(max && { max }) } : null;
+      }
+      if (!plan || plan.action === 'first') return null;
       // Adapté AVANT de reprendre la charge d'une série du jour : jamais deux fois −10 %.
       const next = planForSetIndex(plan, today, today.length);
       return { weightKg: next.weightKg, reps: next.reps, rpe: plan.rpe };
@@ -276,7 +298,8 @@ export function loadPlanSlice(): LoadPlanSlice {
     /** Pré-remplissage de la prochaine série : la série précédente du jour, sinon le plan. */
     _draftNow(exerciseId: string): { weightKg: number; reps: number } | null {
       const plan = this._adaptedPlan(exerciseId);
-      const entry = this.currentEntries.find((e) => e.exerciseId === exerciseId);
+      const entry = this._entryOf(exerciseId);
+      if (entry?.target?.plan) return this._planNow(exerciseId);
       return nextSetDraft(plan?.action === 'first' ? null : plan, loadSetsOf(entry?.sets ?? []));
     },
 
@@ -285,21 +308,24 @@ export function loadPlanSlice(): LoadPlanSlice {
       return (this._planNow(exerciseId)?.weightKg ?? 0) > 0;
     },
 
-    /** « 30 kg × 12 » (vide sans proposition). */
+    /** « 30 kg × 12 » (vide sans proposition) ; « 85 kg × 5+ » : 5 au moins. */
     planLabel(exerciseId: string): string {
       const p = this._planNow(exerciseId);
-      return p ? `${loc(p.weightKg)} kg × ${p.reps}` : '';
+      return p ? `${loc(p.weightKg)} kg × ${p.reps}${p.max ? '+' : ''}` : '';
     },
 
     /** « Cible : 30 kg × 12 @ RPE 8 » (encart avancé). */
     planTarget(exerciseId: string): string {
       const p = this._planNow(exerciseId);
-      return p ? `Cible : ${loc(p.weightKg)} kg × ${p.reps} @ RPE ${loc(p.rpe)}` : '';
+      return p ? `Cible : ${this.planLabel(exerciseId)} @ RPE ${loc(p.rpe)}` : '';
     },
 
-    /** « Garde 1 à 2 reps en réserve… » pour qui va toujours à l'échec ; vide sinon. */
+    /**
+     * « Garde 1 à 2 reps en réserve… » pour qui va toujours à l'échec, « Série au maximum… »
+     * pour celle d'un programme ; vide sinon.
+     */
     planReserve(exerciseId: string): string {
-      return this.draftWarmup ? '' : (this._planFor(exerciseId)?.reserve ?? '');
+      return this.draftWarmup ? '' : (this._adaptedPlan(exerciseId)?.reserve ?? '');
     },
 
     /** Raison de la charge proposée, adaptation du jour comprise. */

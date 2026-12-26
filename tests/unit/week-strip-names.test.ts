@@ -37,7 +37,7 @@ describe('noms de la semaine', () => {
       'starting-strength': ['A', 'B', 'A'],
       gzclp: ['Squat', 'Militaire', 'Couché', 'Terre'],
       'madcow-5x5': ['Lourd', 'Léger', 'Record'],
-      'nsuns-531-lp': ['Couché', 'Squat', 'Militaire', 'Terre'],
+      'nsuns-531-lp': ['Volume', 'Squat', 'Couché', 'Terre'],
     });
   });
 

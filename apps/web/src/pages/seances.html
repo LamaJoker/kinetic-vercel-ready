@@ -206,7 +206,8 @@
               ><span class="k-unit" x-text="'/' + currentEntries.length"></span>
             </p>
           </div>
-          <dl class="grid min-w-0 flex-1 grid-cols-2 gap-3">
+          <!-- Petit écran ou très grand texte : l'un sous l'autre, le volume jamais coupé -->
+          <dl class="grid min-w-0 flex-1 grid-cols-[repeat(auto-fit,minmax(5.6rem,1fr))] gap-3">
             <div class="sr-only">
               <dt>Exercices</dt>
               <dd x-text="currentEntries.length"></dd>

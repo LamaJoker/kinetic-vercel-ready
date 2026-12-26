@@ -12,6 +12,7 @@ import {
   exerciseKind,
   normalizeTarget,
   targetRpeFor,
+  planSummary,
   targetSummary,
 } from '@kinetic/core';
 import { type SessionExerciseEntry } from '../../lib/training/types';
@@ -28,6 +29,7 @@ export interface TargetsSlice {
   openTarget(this: SeancesPage, exerciseId: string): void;
   closeTarget(this: SeancesPage): void;
   targetTitle(this: SeancesPage): string;
+  _targetPlanned(this: SeancesPage): boolean;
   targetCanKeep(this: SeancesPage): boolean;
   targetKeepHint(this: SeancesPage): string;
   targetHint(this: SeancesPage): string;
@@ -38,9 +40,13 @@ export function targetsSlice(): TargetsSlice {
   return {
     // ─── Objectifs de l'exercice (feuille « Objectif ») ──────────────────────
 
-    /** « Objectif 4 × 8 · 80 kg · RPE 8 » sous le nom de l'exercice (vide sans objectif). */
+    /**
+     * « Objectif 4 × 8 · 80 kg · RPE 8 » sous le nom de l'exercice (vide sans objectif), ou
+     * « Programme : 65×5 · 75×5 · 85×5+ ».
+     */
     targetLabel(entry: SessionExerciseEntry): string {
       const t = entry.target;
+      if (t?.plan) return `Programme : ${planSummary(t.plan)}`;
       return targetSummary(
         t && { ...t, rpe: this._targetRpe(entry.exerciseId, t) },
         this.isTimed(entry.exerciseId),
@@ -94,13 +100,19 @@ export function targetsSlice(): TargetsSlice {
       return this.targetForm ? this.targetAria(this.targetForm.exerciseId) : '';
     },
 
+    /** Exercice de la feuille dont les séries viennent d'un programme publié. */
+    _targetPlanned(): boolean {
+      return !!this._entryOf(this.targetForm?.exerciseId ?? '')?.target?.plan;
+    },
+
     /** « Garder pour les prochaines fois » : seulement si la séance vient d'un modèle. */
     targetCanKeep(): boolean {
       const id = this.currentSession?.templateId;
-      return !!id && this.templates.some((t) => t.id === id);
+      return !!id && !this._targetPlanned() && this.templates.some((t) => t.id === id);
     },
 
     targetKeepHint(): string {
+      if (this._targetPlanned()) return 'Les prochaines fois suivent ton programme.';
       if (!this.targetCanKeep()) return 'Séance sans modèle : l’objectif vaut pour cette séance.';
       const tpl = this.templates.find((t) => t.id === this.currentSession?.templateId);
       return `Met aussi à jour le modèle « ${tpl?.name ?? ''} ».`;
@@ -110,6 +122,8 @@ export function targetsSlice(): TargetsSlice {
     targetHint(): string {
       const id = this.targetForm?.exerciseId;
       if (!id) return '';
+      if (this._targetPlanned())
+        return 'Enregistrer remplace les séries du programme, aujourd’hui seulement.';
       const entry = this.currentSession?.entries.find((e) => e.exerciseId === id);
       const coach = this.coachSummary(id);
       const prev = entry ? this.draftPreviousLabel(entry) : '';

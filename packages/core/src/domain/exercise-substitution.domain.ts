@@ -131,14 +131,14 @@ interface SwappableEntry {
   exerciseId: string;
   sets: readonly { kind?: string }[];
   group?: string;
-  target?: { sets: number; weightKg?: number };
+  target?: { sets: number; weightKg?: number; plan?: readonly unknown[]; why?: string };
 }
 
 /**
  * Remplace un exercice de la séance. Les séries déjà faites restent sur l'exercice avec
  * lequel elles ont été faites (sinon son historique et ses records seraient faux) : le nouveau
- * le suit, avec les séries qui restent à faire. Le poids visé ne suit jamais : il valait pour
- * l'autre exercice.
+ * le suit, avec les séries qui restent à faire. Ni le poids visé ni les charges d'un programme
+ * ne suivent : ils valaient pour l'autre exercice.
  */
 export function replaceExercise<E extends SwappableEntry>(
   entries: readonly E[],
@@ -155,11 +155,16 @@ export function replaceExercise<E extends SwappableEntry>(
   if (target) {
     next.target = { ...target, sets: Math.max(1, target.sets - work) };
     delete next.target.weightKg;
+    delete next.target.plan;
+    delete next.target.why;
   }
   const out = entries.map((e, i) => (i === at ? next : e));
   if (work > 0) {
     const kept: E = { ...old };
-    if (target) kept.target = { ...target, sets: work };
+    if (target) {
+      kept.target = { ...target, sets: work };
+      if (target.plan) kept.target.plan = target.plan.slice(0, work);
+    }
     delete kept.group;
     // Avant tout le superset, qui continue avec le nouveau : au milieu, il le couperait en deux.
     out.splice(group ? entries.findIndex((e) => e.group === group) : at, 0, kept);

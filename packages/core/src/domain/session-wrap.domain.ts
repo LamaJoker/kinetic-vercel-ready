@@ -17,6 +17,8 @@ export interface WrapInput {
   /** Contexte de charge, séance du jour comprise (la dernière). */
   ctx: ProgressionContext;
   plateauMuted?: boolean | undefined;
+  /** Mouvement d'un programme publié : c'est lui qui décide de la suite (programOutcome). */
+  planned?: Pick<WrapRow, 'trend' | 'change' | 'next'> | undefined;
 }
 
 export interface WrapRow {
@@ -26,7 +28,8 @@ export interface WrapRow {
   change: string;
   /** « Prochaine fois : 82,5 kg × 8 ». */
   next: string;
-  verdict: ExerciseVerdict;
+  /** Décision du coach ; absente quand un programme publié décide. */
+  verdict?: ExerciseVerdict;
 }
 
 export interface SessionWrap {
@@ -62,6 +65,7 @@ export function compareHeads(now: Head, before: Head | null): Pick<WrapRow, 'tre
 }
 
 function rowOf(x: WrapInput): WrapRow | null {
+  if (x.planned) return { exerciseId: x.exerciseId, ...x.planned };
   const same = preferSessionType(x.ctx.lastSessions, x.ctx.typeKey, (s) => s.typeKey);
   const last = same.at(-1);
   const now = last ? headOf(last.sets) : null;

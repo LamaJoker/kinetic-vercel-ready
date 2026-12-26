@@ -6,7 +6,8 @@
  *
  * Rejeu des charges : même `planNextLoad` que Séances, avec la fourchette et la RPE de la
  * dernière consigne connue de l'exercice (objectif de la séance, sinon le réglage
- * Force / Hypertrophie / Endurance) et la référence du même type de séance.
+ * Force / Hypertrophie / Endurance) et la référence du même type de séance. Un mouvement
+ * dont les charges viennent d'un programme publié n'est pas rejoué : le coach ne les propose pas.
  */
 import {
   TRAINING_AGE_LABELS,
@@ -41,7 +42,8 @@ function replays(
   now: number,
 ): ReplayStats[] {
   return [...exerciseContexts(done, exercises, templates, goal)]
-    .map(([exerciseId, { lastSessions, typeKey: _type, ...ctx }]) => ({
+    .filter(([, ctx]) => !ctx.planned)
+    .map(([exerciseId, { lastSessions, typeKey: _type, planned: _planned, ...ctx }]) => ({
       exerciseId,
       ctx,
       sessions: lastSessions

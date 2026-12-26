@@ -34,7 +34,10 @@ const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 export const shortName = (name: string): string =>
   cap(
     name
-      .replace(/^(Développé|Soulevé de|Corps entier|Jour( de)?) | du corps| Body| lourd$/g, '')
+      .replace(
+        /^(Développé( couché(?= volume))?|Soulevé de|Corps entier|Jour( de)?) | du corps| Body| lourd$/g,
+        '',
+      )
       .replace('Pectoraux', 'Pecs'),
   );
 

@@ -191,7 +191,7 @@
         <!-- Objectif de la séance (poids, reps… visés) : feuille « Objectif » -->
         <div class="mt-1 flex items-center gap-2">
           <p
-            class="min-w-0 flex-1 truncate text-xs text-gray-400 tabular-nums"
+            class="min-w-0 flex-1 text-xs text-gray-400 tabular-nums"
             x-text="targetLabel(entry)"
           ></p>
           <button
@@ -650,10 +650,10 @@
                   <template
                     x-if="coachAdvice(entry.exerciseId) && coachAdvice(entry.exerciseId).weightKg > 0"
                   >
-                    <div class="flex items-center gap-3 border-t border-white/10 pt-3">
+                    <div class="flex flex-wrap items-center gap-3 border-t border-white/10 pt-3">
                       <div class="min-w-0">
                         <p class="text-xs text-gray-500">Cible du coach</p>
-                        <p class="mt-0.5 flex items-baseline gap-1 tabular-nums">
+                        <p class="mt-0.5 flex flex-wrap items-baseline gap-1 tabular-nums">
                           <span
                             class="text-xl font-semibold text-white"
                             x-text="$num.loc(coachAdvice(entry.exerciseId).weightKg + ' kg')"
@@ -661,7 +661,7 @@
                           <span class="text-gray-500" aria-hidden="true">×</span>
                           <span
                             class="text-xl font-semibold text-white"
-                            x-text="coachAdvice(entry.exerciseId).reps"
+                            x-text="coachAdvice(entry.exerciseId).aim"
                           ></span>
                           <span class="ml-1 text-sm text-gray-400">
                             @ RPE

@@ -2,23 +2,33 @@
  * Séance à proposer, la même partout (accueil, Séances, raccourcis, rappel, échauffement) :
  *  - programme suivi : celle prévue aujourd'hui, sinon (repos, déjà faite) la prochaine ;
  *  - pas de programme : la suivante de la rotation des modèles.
- * Jour d'un découpage sans modèle : la séance que l'app composerait (split-sessions). Rien n'est
- * écrit avant qu'elle démarre. À la demande.
+ * Programme publié : ses exercices et ses charges (program-sessions). Jour d'un découpage sans
+ * modèle : la séance que l'app composerait (split-sessions). Rien n'est écrit avant qu'elle
+ * démarre. À la demande.
  */
 import type { StoragePort } from '@kinetic/core';
-import { loadProgramWeek, nextPlanned, templateFor } from './program-week';
+import { programSessions } from './program-sessions';
+import { loadProgramWeek, mondayOf, nextPlanned, templateFor } from './program-week';
 import { buildTrainingSnapshot } from './training/next-session';
 import { loadSessions, loadTemplates } from './training/storage';
-import type { WorkoutTemplate } from './training/types';
+import type { SessionPlan } from './training/types';
 
 export interface DaySession {
-  /** Modèle, ou séance composée (son identifiant est alors son nom). */
-  session: WorkoutTemplate;
+  session: SessionPlan;
   /** Vide : aujourd'hui ; sinon « demain », « vendredi ». */
   when: string;
 }
 
-/** Séance du programme suivi ; null : pas de programme, ou aucun modèle ne porte son nom. */
+const compose = async (storage: StoragePort, name: string): Promise<SessionPlan | null> =>
+  (await import('./split-sessions')).composeSession(storage, name);
+
+/** Midi, le lundi de la semaine prochaine. */
+function nextMonday(now: Date): Date {
+  const m = mondayOf(now);
+  return new Date(m.getFullYear(), m.getMonth(), m.getDate() + 7, 12);
+}
+
+/** Séance du programme suivi ; null : pas de programme. */
 export async function programSession(
   storage: StoragePort,
   now: Date = new Date(),
@@ -27,11 +37,11 @@ export async function programSession(
   const next = week && nextPlanned(week);
   if (!next) return null;
   const session =
-    templateFor(next.name, await loadTemplates(storage)) ??
-    (week.href === '/program'
-      ? await (await import('./split-sessions')).composeSession(storage, next.name)
-      : null);
-  return session && { session, when: next.when };
+    week.href === '/programs'
+      ? (await programSessions(storage, next.nextWeek ? nextMonday(now) : now))[next.index]
+      : (templateFor(next.name, await loadTemplates(storage)) ??
+        (await compose(storage, next.name)));
+  return session ? { session, when: next.when } : null;
 }
 
 export async function todaySession(
@@ -44,4 +54,20 @@ export async function todaySession(
   const { next } = buildTrainingSnapshot(sessions, templates, now);
   const session = templates.find((t) => t.id === next?.templateId);
   return session ? { session, when: '' } : null;
+}
+
+/**
+ * Séance choisie sur une autre page (accueil, Programmes, raccourci, « S'échauffer ») : celle
+ * qu'elle montrait, avec les charges du programme si elle en vient.
+ */
+export async function sessionById(
+  storage: StoragePort,
+  id: string,
+  now: Date = new Date(),
+): Promise<SessionPlan | null> {
+  const next = (await programSession(storage, now).catch(() => null))?.session;
+  // Même séance deux fois dans la semaine (Starting Strength) : la première faite, c'est l'autre.
+  const week = next?.program ? (await programSessions(storage, now)).reverse() : [];
+  const known = [...(next ? [next] : []), ...week, ...(await loadTemplates(storage))];
+  return known.find((s) => s.id === id) ?? (await compose(storage, id));
 }

@@ -122,7 +122,7 @@
       <!-- 1RMs -->
       <h3 class="k-section mb-1">Tes 1RM</h3>
       <p class="k-caption !px-0 mb-2.5">
-        Remplis seulement les mouvements utilisés par le programme, en kilos.
+        En kilos. Case vide : 1RM estimé (≈) d'après tes séances des trois derniers mois.
       </p>
       <div class="k-list mb-8">
         <template x-for="lift in requiredLifts" :key="lift">
@@ -141,7 +141,7 @@
               :value="oneRms[lift] || ''"
               @input="setOneRm(lift, $event.target.value)"
               class="flex-1 min-w-[4rem] h-11 -my-2.5 bg-transparent text-right text-base text-white tabular-nums placeholder:text-gray-500 focus:outline-none"
-              placeholder="kg"
+              :placeholder="oneRmHint(lift)"
             />
           </div>
         </template>
@@ -199,54 +199,78 @@
         </div>
       </div>
       <p class="text-sm text-gray-500 mb-3" x-text="$num.loc(currentWeekLabel)"></p>
+      <!-- Programme suivi, regardé à une autre semaine que celle où il en est -->
+      <div x-show="offWeek()" class="mb-3 flex flex-wrap items-center justify-between gap-x-3">
+        <p
+          class="text-sm text-gray-400"
+          x-text="'Tu en es à la semaine ' + (liveWeek + 1) + '.'"
+        ></p>
+        <button type="button" class="k-link min-h-[2.75rem] text-sm" @click="useWeek()">
+          Passer à cette semaine
+        </button>
+      </div>
 
       <div class="space-y-3 k-stagger">
-        <template x-for="(session, sIdx) in resolvedSessions" :key="sIdx">
+        <template x-for="(session, sIdx) in cards" :key="sIdx">
           <div class="k-card">
             <div class="mb-1 flex items-baseline justify-between gap-3">
               <p class="font-display text-lg font-bold text-white" x-text="session.name"></p>
               <span
                 class="flex-shrink-0 text-xs font-semibold text-gray-400"
-                x-text="sessionDay(sIdx)"
+                x-text="session.day"
               ></span>
             </div>
-            <template x-for="(ex, exIdx) in session.exercises" :key="exIdx">
+            <template x-for="ex in session.exercises" :key="ex.id">
               <div class="pt-3 mt-3 border-t border-white/10">
-                <div class="mb-2.5 flex items-center gap-3">
-                  <span x-thumb="liftId(ex.liftRef)" class="k-thumb" aria-hidden="true"></span>
-                  <div class="min-w-0">
-                    <p
-                      class="text-sm font-semibold text-white"
-                      x-text="$num.loc(liftLabel(ex.liftRef))"
-                    ></p>
-                    <p
-                      class="mt-0.5"
-                      :class="liftTag(ex.liftRef).cls"
-                      x-text="liftTag(ex.liftRef).text"
-                    ></p>
+                <div class="flex items-center gap-3">
+                  <span x-thumb="ex.id" class="k-thumb" aria-hidden="true"></span>
+                  <div class="min-w-0 flex-1">
+                    <p class="text-sm font-semibold text-white" x-text="ex.name"></p>
+                    <p class="mt-0.5" :class="ex.tag.cls" x-text="ex.tag.text"></p>
                   </div>
+                  <!-- Complément : à la charge que propose le coach -->
+                  <span
+                    class="flex-shrink-0 text-sm text-gray-300 tabular-nums"
+                    x-text="ex.dose"
+                  ></span>
                 </div>
-                <div class="grid grid-cols-3 gap-2 text-xs text-gray-500 pb-1">
-                  <span>Série</span><span>Charge</span><span class="text-right">Reps</span>
-                </div>
-                <template x-for="(set, setIdx) in ex.sets" :key="setIdx">
-                  <div class="grid grid-cols-3 gap-2 py-1 text-sm text-white">
-                    <span class="text-gray-500 tabular-nums" x-text="setIdx + 1"></span>
-                    <span
-                      class="font-display text-base font-bold tabular-nums"
-                      x-text="$num.loc(loadLabel(set.weightKg))"
-                    ></span>
-                    <span
-                      class="tabular-nums text-right"
-                      :class="set.amrap ? 'text-kinetic-electric font-semibold' : ''"
-                    >
-                      <span x-text="set.reps"></span>
-                      <span x-show="set.amrap">+</span>
-                    </span>
+                <template x-if="ex.rows.length">
+                  <div class="mt-2.5">
+                    <div class="grid grid-cols-3 gap-2 text-xs text-gray-500 pb-1">
+                      <span>Série</span><span>Charge</span><span class="text-right">Reps</span>
+                    </div>
+                    <template x-for="row in ex.rows" :key="row.at">
+                      <div class="grid grid-cols-3 gap-2 py-1 text-sm text-white">
+                        <span class="text-gray-500 tabular-nums" x-text="row.at"></span>
+                        <span
+                          class="font-display text-base font-bold tabular-nums"
+                          x-text="$num.loc(row.load)"
+                        ></span>
+                        <span
+                          class="tabular-nums text-right"
+                          :class="row.max ? 'text-kinetic-electric font-semibold' : ''"
+                          x-text="row.reps"
+                        ></span>
+                      </div>
+                    </template>
+                    <p
+                      x-show="ex.why"
+                      class="mt-1.5 text-xs leading-snug text-gray-400"
+                      x-text="ex.why"
+                    ></p>
                   </div>
                 </template>
               </div>
             </template>
+            <button
+              type="button"
+              x-show="session.startable"
+              @click="start(session.id)"
+              class="k-link mt-2 min-h-[2.75rem]"
+              :aria-label="'Commencer : ' + session.name"
+            >
+              Commencer
+            </button>
           </div>
         </template>
       </div>

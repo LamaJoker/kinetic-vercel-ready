@@ -104,6 +104,29 @@ export interface StrengthSession {
   sets: ReadonlyArray<ProgressionSet>;
 }
 
+/**
+ * Séances de chaque exercice. Programme publié : chaque jour de la semaine à part, car un même
+ * mouvement y est lourd un jour et léger le lendemain sans que la force ait changé.
+ */
+export function strengthHistories(
+  sessions: ReadonlyArray<{
+    startedAt: string;
+    lightened?: boolean | undefined;
+    program?: { session: number } | undefined;
+    entries: ReadonlyArray<{ exerciseId: string; sets: ReadonlyArray<ProgressionSet> }>;
+  }>,
+): StrengthSession[][] {
+  const lists = new Map<string, StrengthSession[]>();
+  for (const { startedAt, lightened, program, entries } of sessions)
+    for (const { exerciseId, sets } of entries) {
+      const key = program ? `${exerciseId}#${program.session}` : exerciseId;
+      const list = lists.get(key) ?? [];
+      list.push({ startedAt, lightened, sets });
+      lists.set(key, list);
+    }
+  return [...lists.values()];
+}
+
 const median = (l: readonly number[]): number => {
   const s = [...l].sort((a, b) => a - b);
   const m = s.length >> 1;

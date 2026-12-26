@@ -302,7 +302,6 @@ describe('programme du catalogue à semaines numérotées', () => {
       'Vendredi — Deadlift T1 / OHP T2',
     ],
     'madcow-5x5': ['Lundi — Lourd', 'Mercredi — Léger', 'Vendredi — PR'],
-    'nsuns-531-lp': ['Lundi — Bench', 'Mardi — Squat', 'Jeudi — OHP', 'Vendredi — Deadlift'],
   };
   const namesOf = (id: string) => findProgram(id)!.weeks[0]!.sessions.map((s) => s.name);
 
@@ -328,6 +327,27 @@ describe('programme du catalogue à semaines numérotées', () => {
         id,
       ).toEqual([sessions[at]!.key]);
     }
+  });
+
+  it('nSuns : deux jours de développé couché depuis la 10.15, et plus de jour de militaire', () => {
+    const sessions = catalogPlanSessions(findProgram('nsuns-531-lp')!.weeks[0]!);
+    const done = (...names: string[]) =>
+      planWeek(
+        sessions,
+        names.map((name, day) => ({ day, name })),
+        6,
+      )
+        .items.filter((i) => i.status === 'done')
+        .map((i) => i.key);
+    // Noms de la 10.13, puis de la 10.14 : la semaine commencée avant la mise à jour reste juste.
+    expect(done('Lundi — Bench', 'Mardi — Squat')).toEqual(['s0', 's1']);
+    expect(done('Développé couché', 'Squat')).toEqual(['s0', 's1']);
+    expect(done('Vendredi — Deadlift')).toEqual(['s3']);
+    // Le jour de militaire n'existe pas dans l'original : fait, il compte pour la suivante.
+    expect(done('Lundi — Bench', 'Mardi — Squat', 'Jeudi — OHP')).toEqual(['s0', 's1', 's2']);
+    // Et les deux nouveaux ne se confondent pas, dans un sens comme dans l'autre.
+    expect(done('Développé couché lourd')).toEqual(['s2']);
+    expect(done('Développé couché volume')).toEqual(['s0']);
   });
 
   it('modèles à soi aux noms courts, anglais ou français : proposés le bon jour', () => {

@@ -53,6 +53,7 @@ import type {
   Exercise,
   SetEntry,
   SessionExerciseEntry,
+  SessionPlan,
   WorkoutSession,
   WorkoutTemplate,
 } from '../lib/training/types';
@@ -75,6 +76,7 @@ import type { UserProfile } from '../lib/user/types';
 import { loadUserProfile } from '../lib/user/storage';
 import { cancelRestAlert } from '../lib/training/rest-alert';
 import { hapticMedium, hapticSuccess } from '../lib/haptics';
+import { onNewDay } from '../lib/new-day';
 import { afterShow, glideTo } from '../lib/scroll-guard';
 import { sessionShareSheet } from '../lib/session-share-sheet';
 import { hasIllustration } from '../lib/exercise-drawings';
@@ -653,13 +655,10 @@ export function seances() {
           // Une séance est déjà en cours : on ne l'écrase pas.
           notify('info', 'Séance en cours reprise.');
         } else if (autoTemplateId) {
-          const id = autoTemplateId;
-          // Jour du programme sans modèle : `id` est le nom de sa séance.
-          if (!this.templates.some((t) => t.id === id)) {
-            const { composeSession } = await import('../lib/split-sessions');
-            this.todayMade = await composeSession(deps.storage, id);
-          }
-          if (this.startFromTemplate(id)) {
+          // Modèle, ou nom d'une séance du programme : la même que la page d'où l'on vient.
+          const { sessionById } = await import('../lib/today-session');
+          const plan = await sessionById(storage, autoTemplateId);
+          if (plan && this._start(plan)) {
             notify('info', `Séance « ${this.currentSession!.name} » prête`);
             if (dayChoice) this.applyDayChoice(dayChoice);
           }
@@ -682,6 +681,8 @@ export function seances() {
       }
       this._watchActiveSession();
       this._observeHistoryEnd();
+      // Restée ouverte jusqu'au lendemain : autre séance, autres charges.
+      this._stopNewDay = onNewDay(() => void this._loadToday());
       // Page montrée avec la séance du jour : son nom, sur deux lignes, décalait le reste.
       await new Promise<void>((named) => void this._loadToday(named).finally(named));
     },
@@ -927,6 +928,7 @@ export function seances() {
       // Minuteurs seulement : le repos reste enregistré et son alerte système
       // programmée sonne même si on a quitté l'écran Séances.
       this._clearRestTimers();
+      this._stopNewDay?.();
       historyIo?.disconnect();
       historyIo = null;
     },
@@ -969,6 +971,8 @@ export function seances() {
     isNewPr(exerciseId: string, weightKg: number, reps: number): boolean {
       if (exerciseId && this.isTimed(exerciseId)) return this.isNewTimedPr(exerciseId);
       if (!exerciseId || !weightKg || !reps) return false;
+      // Première séance d'un programme : ses séries montent, aucune ne bat encore un record.
+      if (this._entryOf(exerciseId)?.target?.plan && !this._historyPr(exerciseId)) return false;
       const current = estimateE1rmKg(weightKg, reps);
       const best = this.pr(exerciseId);
       return best !== null && current > best;
@@ -1147,14 +1151,23 @@ export function seances() {
      * fermeture déplace le focus.
      */
     startFromTemplate(templateId: string, force = false): boolean {
-      const made = this.todayMade?.id === templateId ? { ...this.todayMade, id: newId() } : null;
-      const t = made ?? this.templates.find((x) => x.id === templateId);
-      if (!t || this._sessionKept()) return false;
+      const t = this.templates.find((x) => x.id === templateId);
+      return !!t && this._start(t, force);
+    },
+
+    /** Modèle, ou séance du programme. Celle d'un découpage sans modèle en crée un. */
+    _start(t: SessionPlan, force = false): boolean {
+      if (this._sessionKept()) return false;
+      const own = this.templates.some((x) => x.id === t.id);
+      const made = own || t.program ? null : { ...t, id: newId() };
       if (made) this._keepToday(made);
       this.currentSession = {
         id: newId(),
         name: t.name,
-        templateId: t.id,
+        ...(own ? { templateId: t.id } : made ? { templateId: made.id } : {}),
+        ...(t.program ? { program: t.program } : {}),
+        // Semaine de récupération du programme : jamais une référence pour la suite.
+        ...(t.light ? { lightened: true } : {}),
         startedAt: nowIso(),
         entries: normalizeSupersets(
           t.exercises.map((ex) => ({
@@ -1421,6 +1434,7 @@ export function seances() {
     ...initialToday(),
     /** Lectures de cette carte depuis l'ouverture de la page. */
     _todayRun: 0,
+    _stopNewDay: null as (() => void) | null,
     wrap: null as SessionWrap | null,
     wrapAll: false,
 

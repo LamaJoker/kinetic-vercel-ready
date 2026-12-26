@@ -11,7 +11,7 @@ import { currentHistoryIdx, scrollAt } from '../../lib/nav-motion';
 import { plural } from '../../lib/plural';
 import { rawOf } from '../../lib/reactive-raw';
 import { loadTemplates, saveTemplates } from '../../lib/training/storage';
-import type { WorkoutSession, WorkoutTemplate } from '../../lib/training/types';
+import type { SessionPlan, WorkoutSession, WorkoutTemplate } from '../../lib/training/types';
 import { notifyWriteFailed } from '../../lib/write-errors';
 import type { SeancesPage } from '../seances.page';
 
@@ -21,8 +21,11 @@ const WRAP_FIRST = 4;
 /** Ce que montre la carte « Séance du jour ». */
 export interface TodayCard {
   todayId: string;
-  /** Séance du programme qui n'a pas encore son modèle (son identifiant est son nom). */
-  todayMade: WorkoutTemplate | null;
+  /**
+   * Séance du programme : celle d'un jour sans modèle (son identifiant est son nom), ou celle
+   * d'un programme publié, avec ses charges.
+   */
+  todayMade: SessionPlan | null;
   /** « demain », « vendredi » ; vide : la séance est pour aujourd'hui. */
   todayWhen: string;
   todayDay: DayDecision | null;
@@ -59,8 +62,9 @@ const TREND_CLASS: Readonly<Record<WrapRow['trend'], string>> = {
 
 /** Contrat écrit : `SeancesPage` se lit dans ses propres méthodes. */
 export interface TodaySlice {
+  _todayFree(this: SeancesPage): boolean;
   todayWanted(this: SeancesPage): boolean;
-  _today(this: SeancesPage): WorkoutTemplate | null;
+  _today(this: SeancesPage): SessionPlan | null;
   _keepToday(this: SeancesPage, template: WorkoutTemplate): void;
   todayKicker(this: SeancesPage): string;
   todayName(this: SeancesPage): string;
@@ -82,14 +86,18 @@ export interface TodaySlice {
 
 export function todaySlice(): TodaySlice {
   return {
-    /** Carte « Séance du jour » : rien en cours, des modèles, pas encore entraîné aujourd'hui. */
-    todayWanted(this: SeancesPage): boolean {
-      if (this.currentSession || this.loading || !this.templates.length) return false;
+    /** Rien en cours, et pas encore entraîné aujourd'hui. */
+    _todayFree(this: SeancesPage): boolean {
+      if (this.currentSession || this.loading) return false;
       const today = localDayKey();
       return !this.sessions.some((s) => s.endedAt && localDayKey(new Date(s.startedAt)) === today);
     },
-    _today(this: SeancesPage): WorkoutTemplate | null {
-      return this.templates.find((t) => t.id === this.todayId) ?? this.todayMade;
+    /** Carte « Séance du jour » : des modèles, ou un programme suivi. */
+    todayWanted(this: SeancesPage): boolean {
+      return (this.templates.length > 0 || !!this.todayMade) && this._todayFree();
+    },
+    _today(this: SeancesPage): SessionPlan | null {
+      return this.todayMade ?? this.templates.find((t) => t.id === this.todayId) ?? null;
     },
     /** Séance du programme sans modèle : il est créé quand elle démarre. */
     _keepToday(this: SeancesPage, template: WorkoutTemplate): void {
@@ -147,13 +155,14 @@ export function todaySlice(): TodaySlice {
     startTodaySession(this: SeancesPage, follow: boolean): void {
       const d = this.todayDay;
       const lighter = follow && this.todayLighter();
-      if (!this.startFromTemplate(this.todayId)) return;
+      const session = this._today();
+      if (!session || !this._start(session)) return;
       if (lighter && d) this.applyDayChoice(d.semaine ? 'semaine' : d.choix);
       else if (d?.conseil) this.applyDayChoice('normal');
     },
     /** `named` : appelée dès que la séance est connue ; l'avis du coach, plus long, suit. */
     async _loadToday(this: SeancesPage, named?: () => void): Promise<void> {
-      if (!this.todayWanted()) return;
+      if (!this._todayFree()) return;
       const run = ++this._todayRun;
       try {
         const [{ storage }, { todaySession }] = await Promise.all([
@@ -162,11 +171,14 @@ export function todaySlice(): TodaySlice {
         ]);
         const next = await todaySession(storage);
         if (run !== this._todayRun) return;
-        const id = next?.session.id ?? '';
+        const session = next?.session;
+        const id = session?.id ?? '';
+        // Le modèle suffit, sauf si un programme publié y met ses exercices et ses charges.
+        const made = session?.program || !this.templates.some((t) => t.id === id);
         const card = {
           todayId: id,
           todayWhen: next?.when ?? '',
-          todayMade: this.templates.some((t) => t.id === id) ? null : (next?.session ?? null),
+          todayMade: made ? (session ?? null) : null,
         };
         Object.assign(this, card);
         named?.();

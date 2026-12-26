@@ -4,12 +4,20 @@
  * Chaque programme est décrit comme une suite de séances qui prennent un 1RM
  * de référence pour les big lifts et calculent les charges en % 1RM.
  *
- * Sources :
- *   - Jim Wendler — 5/3/1 (2009 + Beyond 5/3/1, 2013)
+ * Sources, vérifiées séance par séance (tests/unit/programs-catalog.test.ts) :
+ *   - Jim Wendler — 5/3/1, « Boring But Big »
+ *     https://jimwendler.com/blogs/jimwendler-com/101077382-boring-but-big
+ *     https://thefitness.wiki/5-3-1-primer/
  *   - Mark Rippetoe — Starting Strength (3rd ed, 2011)
- *   - Cody Lefever — GZCLP (Reddit /r/weightroom, 2013)
- *   - Sheiko Powerlifting (Boris Sheiko, classique russe)
- *   - Bill Starr — Madcow 5x5
+ *     https://barbell-logic.com/starting-strength-novice-linear-progression/
+ *     https://legionathletics.com/starting-strength-program
+ *     https://liftosaur.com/programs/ss1
+ *   - Cody Lefever — GZCLP
+ *     https://thefitness.wiki/routines/gzclp/
+ *   - Madcow 5x5, d'après Bill Starr : la page d'origine
+ *     https://www.oocities.org/elitemadcow1/5x5_Program/Linear_5x5.htm
+ *   - nSuns 5/3/1 LP, 4 jours : la feuille d'origine
+ *     https://docs.google.com/spreadsheets/d/1O0scKzbV22jNs3yYcNYymon4fsY7b7PQbWPjstorM4o/edit
  *
  * Pur — aucune dépendance, aucun I/O.
  */
@@ -27,8 +35,17 @@ export const LIFT_NAMES: Readonly<Record<LiftKey, string>> = {
   row: 'Rowing barre',
 };
 
+/** Exercice du catalogue (exercises.v1.json) de chaque mouvement de référence. */
+export const LIFT_EXERCISES: Readonly<Record<LiftKey, string>> = {
+  squat: 'sq',
+  bench: 'bp',
+  deadlift: 'dl',
+  overhead_press: 'ohp',
+  row: 'row',
+};
+
 export interface ProgramSetSpec {
-  /** Fraction du 1RM de la lift de référence (0.55–1.05). */
+  /** Fraction de la base du mouvement de référence (1RM × trainingMaxFactor). */
   intensity: number;
   reps: number;
   /** Vrai si l'utilisateur doit pousser jusqu'à l'échec ou +AMRAP (As Many Reps As Possible). */
@@ -38,14 +55,26 @@ export interface ProgramSetSpec {
 export interface ProgramExerciseSpec {
   /** Big lift référence : on calcule la charge à partir du 1RM de cette lift. */
   liftRef: LiftKey;
+  /** Variante du mouvement (soulevé sumo, squat avant…), id du catalogue. Absent : lui-même. */
+  exerciseId?: string;
   /** Sets prescrits dans l'ordre. */
   sets: ProgramSetSpec[];
+}
+
+/** Complément du programme d'origine (tirage, abdominaux, bras) : sans charge calculée. */
+export interface ProgramExtraSpec {
+  exerciseId: string;
+  sets: number;
+  reps: number;
+  /** Dernière série au maximum de répétitions. */
+  amrap?: boolean;
 }
 
 export interface ProgramSessionSpec {
   /** Sans jour de la semaine : le planning place la séance, et la déplace au besoin. */
   name: string;
   exercises: ProgramExerciseSpec[];
+  extras?: ProgramExtraSpec[];
 }
 
 export interface ProgramWeekSpec {
@@ -53,6 +82,10 @@ export interface ProgramWeekSpec {
   index: number;
   label: string;
   sessions: ProgramSessionSpec[];
+  /** Semaine de récupération : ses séances sont allégées, jamais une référence. */
+  light?: true;
+  /** Madcow : série la plus lourde de la semaine, en part de la base (1.025 ** (semaine − 4)). */
+  growth?: number;
 }
 
 export interface ProgramCatalogEntry {
@@ -87,8 +120,8 @@ export interface OneRepMaxes {
  * 5/3/1 BBB (Boring But Big) — Jim Wendler, 4 semaines.
  *
  * Cycle : 65/75/85 → 70/80/90 → 75/85/95 → semaine allégée.
- * BBB : 5x10 @ 50% TM en accessoire après les sets principaux (pas en semaine allégée), et
- * 5x10 de tirage les jours de développé (jimwendler.com, « Boring But Big »).
+ * BBB : 5x10 @ 50% TM en accessoire après les sets principaux (pas en semaine allégée), puis
+ * « Lat work 5x10 » les jours de développé et « Abs 5 sets » les jours de squat et de soulevé.
  */
 const FIVE_THREE_ONE: ProgramCatalogEntry = {
   id: '531-bbb',
@@ -99,7 +132,7 @@ const FIVE_THREE_ONE: ProgramCatalogEntry = {
   trainingMaxFactor: 0.9,
   summary: 'Une barre lourde, puis du volume léger',
   description:
-    '4 jours/semaine, charges calées sur 90 % de ton vrai 1RM (« training max »). Série marquée « + » : fais le plus de répétitions possible. Viennent ensuite 5 × 10 légers, pour le volume. Les jours de développé, ajoute 5 × 10 de tirage pour le dos.',
+    '4 jours/semaine, charges calées sur 90 % de ton vrai 1RM (« training max »). Série marquée « + » : fais le plus de répétitions possible. Viennent ensuite 5 × 10 légers, pour le volume, puis du tirage ou des abdominaux. À chaque cycle de 4 semaines : +2.5 kg pour les développés, +5 kg pour le squat et le soulevé de terre.',
   citation: 'Jim Wendler — 5/3/1 for Powerlifting (2009)',
   weeks: /* @__PURE__ */ makeBbbWeeks(),
 };
@@ -116,6 +149,7 @@ function makeBbbWeeks(): ProgramWeekSpec[] {
   ): ProgramWeekSpec => ({
     index,
     label: `Semaine ${index} — ${label}`,
+    ...(!max && { light: true }),
     sessions: lifts.map((lift) => ({
       name: LIFT_NAMES[lift],
       exercises: [
@@ -125,6 +159,7 @@ function makeBbbWeeks(): ProgramWeekSpec[] {
         ),
         ...(max ? [oneLift(lift, light)] : []),
       ],
+      ...(max && { extras: [extra(upper(lift) ? 'lat' : 'situp', 5, 10)] }),
     })),
   });
   return [
@@ -159,7 +194,7 @@ function makeBbbWeeks(): ProgramWeekSpec[] {
 
 /**
  * Starting Strength — 3 jours/semaine, full body alternant A/B.
- * Linear progression : +2.5 kg upper / +5 kg lower par séance.
+ * Progression linéaire (program-progress.domain) : +5 livres, soit 2,5 kg, par séance réussie.
  */
 const STARTING_STRENGTH: ProgramCatalogEntry = {
   id: 'starting-strength',
@@ -170,14 +205,13 @@ const STARTING_STRENGTH: ProgramCatalogEntry = {
   trainingMaxFactor: 1.0,
   summary: 'Corps entier, plus lourd à chaque séance',
   description:
-    '3 jours/semaine, corps entier, charges en hausse à chaque séance tant que c’est possible : +2.5 kg pour le haut du corps, +5 kg pour le bas. Idéal pour débuter. Dans Kinetic, les charges suggérées sont à 80 % du 1RM (environ 5 répétitions).',
+    '3 jours/semaine, corps entier, +2.5 kg à chaque séance réussie, mouvement par mouvement. Répétitions manquées : même charge ; deux séances de suite, −10 %. Idéal pour débuter. Départ à 80 % du 1RM (environ 5 répétitions).',
   citation: 'Mark Rippetoe — Starting Strength (3rd ed, 2011)',
   weeks: /* @__PURE__ */ makeStartingStrengthWeeks(),
 };
 
 function makeStartingStrengthWeeks(): ProgramWeekSpec[] {
   // Sur 12 semaines on alterne A (Squat / Bench / Deadlift) et B (Squat / OHP / Power Clean ≈ Row).
-  // L'utilisateur ajustera ses charges manuellement (progression linéaire chaque séance).
   const threeByFive = Array.from({ length: 3 }, () => ({ intensity: 0.8, reps: 5 }));
   const a: ProgramSessionSpec = {
     name: 'Corps entier A',
@@ -204,7 +238,7 @@ function makeStartingStrengthWeeks(): ProgramWeekSpec[] {
 
 /**
  * GZCLP — Cody Lefever, progression linéaire pour débuter (thefitness.wiki, Lift Vault).
- * Tier 1 : 5x3 (T1), Tier 2 : 3x10 (T2), Tier 3 : 3x15 (T3, un tirage : poulie ou haltère).
+ * Tier 1 : 5x3 (T1), Tier 2 : 3x10 (T2), Tier 3 : 3x15 (T3, un tirage : poulie puis haltères).
  */
 const GZCLP: ProgramCatalogEntry = {
   id: 'gzclp',
@@ -215,14 +249,14 @@ const GZCLP: ProgramCatalogEntry = {
   trainingMaxFactor: 0.85,
   summary: 'Un mouvement lourd, un modéré, un léger',
   description:
-    'Force et volume : un mouvement lourd en 5 × 3, un second modéré en 3 × 10, puis un tirage léger à ajouter, en 3 × 15. Toutes les séries réussies : +5 kg pour le bas du corps, +2.5 kg pour le haut ; sinon, moins de répétitions par série.',
+    'Force et volume : un mouvement lourd en 5 × 3, un second modéré en 3 × 10, puis un tirage léger en 3 × 15. Toutes les répétitions réussies : +5 kg pour le bas du corps, +2.5 kg pour le haut. Sinon, même charge et moins de répétitions par série : 6 × 2 puis 10 × 1, ou 3 × 8 puis 3 × 6.',
   citation: 'Cody Lefever — GZCLP (/r/weightroom, 2013)',
   weeks: /* @__PURE__ */ makeGzclpWeeks(),
 };
 
 function makeGzclpWeeks(): ProgramWeekSpec[] {
   // 4 séances/semaine, rotation A1/B1/A2/B2 sur 4 jours
-  const day = (t1: LiftKey, t2: LiftKey): ProgramSessionSpec => ({
+  const day = (t1: LiftKey, t2: LiftKey, t3: string): ProgramSessionSpec => ({
     name: `${LIFT_NAMES[t1]} lourd`,
     exercises: [
       oneLift(t1, [
@@ -238,24 +272,26 @@ function makeGzclpWeeks(): ProgramWeekSpec[] {
         { intensity: 0.65, reps: 10 },
       ]),
     ],
+    extras: [extra(t3, 3, 15, true)],
   });
   return Array.from({ length: 12 }, (_, i) => ({
     index: i + 1,
     label: `Semaine ${i + 1}`,
     sessions: [
-      day('squat', 'bench'),
-      day('overhead_press', 'deadlift'),
-      day('bench', 'squat'),
-      day('deadlift', 'overhead_press'),
+      day('squat', 'bench', 'lat'),
+      day('overhead_press', 'deadlift', 'row_db'),
+      day('bench', 'squat', 'lat'),
+      day('deadlift', 'overhead_press', 'row_db'),
     ],
   }));
 }
 
 /**
- * Madcow 5x5 — Bill Starr (variante intermédiaire).
+ * Madcow 5x5 — Bill Starr (variante intermédiaire), comme la page d'origine l'écrit.
  *
- * Ses pourcentages portent sur le 5RM (série lourde = 100 % du 5RM), pas sur le 1RM :
- * 5 reps à 100 % du 1RM sont impossibles. 5RM ≈ 86 % du 1RM (charte RTS).
+ * Ses pourcentages portent sur la série de 5 la plus lourde du lundi (« top set of 5 »), par
+ * sauts de 12,5 %. Le 5RM du moment (≈ 86 % du 1RM, charte RTS) est atteint en semaine 4, puis
+ * +2,5 % par semaine : le triple du vendredi est « always the next week's Monday set of 5 ».
  */
 const MADCOW: ProgramCatalogEntry = {
   id: 'madcow-5x5',
@@ -266,56 +302,57 @@ const MADCOW: ProgramCatalogEntry = {
   trainingMaxFactor: 0.86,
   summary: 'Lourd, léger, puis un record à tenter',
   description:
-    'Niveau intermédiaire, d’après la méthode de Bill Starr : 3 séances/semaine, lourde le lundi (5 × 5 en montant), légère le mercredi, moyenne le vendredi avec un record à tenter. Progression : +2.5 kg par semaine. Charges calées sur ton 5RM estimé (86 % du 1RM).',
-  citation: 'Bill Starr — Strongest Shall Survive (1976) / Glenn Pendlay (madcow.com)',
+    'D’après la méthode de Bill Starr, 3 jours/semaine. Jour lourd : 5 séries de 5 en montant. Jour léger : le squat s’arrête plus tôt. Jour de record : une série de 3 à +2.5 %, qui devient ta plus lourde série de 5 la semaine d’après. Tu retrouves ton maximum actuel sur 5 répétitions (86 % du 1RM) en semaine 4 ; ensuite, un record par semaine. Raté : la charge attend que tu réussisses.',
+  citation: 'Bill Starr — Strongest Shall Survive (1976) / Madcow (geocities.com/elitemadcow1)',
   weeks: /* @__PURE__ */ makeMadcowWeeks(),
 };
 
 function makeMadcowWeeks(): ProgramWeekSpec[] {
-  const heavy = (lift: LiftKey): ProgramExerciseSpec =>
-    oneLift(lift, [
-      { intensity: 0.5, reps: 5 },
-      { intensity: 0.625, reps: 5 },
-      { intensity: 0.75, reps: 5 },
-      { intensity: 0.875, reps: 5 },
-      { intensity: 1.0, reps: 5, amrap: true },
-    ]);
-  const light = (lift: LiftKey): ProgramExerciseSpec =>
-    oneLift(lift, [
-      { intensity: 0.5, reps: 5 },
-      { intensity: 0.625, reps: 5 },
-      { intensity: 0.75, reps: 5 },
-      { intensity: 0.75, reps: 5 },
-      { intensity: 0.75, reps: 5 },
-    ]);
-
-  return Array.from({ length: 12 }, (_, i) => ({
-    index: i + 1,
-    label: `Semaine ${i + 1}`,
-    sessions: [
-      { name: 'Jour lourd', exercises: [heavy('squat'), heavy('bench'), heavy('row')] },
-      {
-        name: 'Jour léger',
-        exercises: [
-          light('squat'),
-          light('overhead_press'),
-          oneLift('deadlift', [
-            { intensity: 0.5, reps: 5 },
-            { intensity: 0.625, reps: 5 },
-            { intensity: 0.75, reps: 5 },
-          ]),
-        ],
-      },
-      {
-        name: 'Jour de record',
-        exercises: [heavy('squat'), heavy('bench'), heavy('deadlift')],
-      },
-    ],
-  }));
+  return Array.from({ length: 12 }, (_, i) => {
+    /** Série de 5 la plus lourde de la semaine, en part du 5RM de départ. */
+    const top = 1.025 ** (i - 3);
+    const fives = (...shares: number[]): ProgramSetSpec[] =>
+      shares.map((share) => ({ intensity: share * top, reps: 5 }));
+    const heavy = fives(0.5, 0.625, 0.75, 0.875, 1);
+    const own = fives(0.625, 0.75, 0.875, 1);
+    const record = [
+      ...heavy.slice(0, 4),
+      { intensity: 1.025 * top, reps: 3 },
+      { intensity: 0.75 * top, reps: 8 },
+    ];
+    const main: LiftKey[] = ['squat', 'bench', 'row'];
+    return {
+      index: i + 1,
+      label: `Semaine ${i + 1}`,
+      growth: top,
+      sessions: [
+        {
+          name: 'Jour lourd',
+          exercises: main.map((lift) => oneLift(lift, heavy)),
+          extras: [extra('hyper_ext', 2, 10), extra('situp', 4, 10)],
+        },
+        {
+          name: 'Jour léger',
+          exercises: [
+            oneLift('squat', fives(0.5, 0.625, 0.75, 0.75)),
+            oneLift('overhead_press', own),
+            oneLift('deadlift', own),
+          ],
+          extras: [extra('situp', 3, 10)],
+        },
+        {
+          name: 'Jour de record',
+          exercises: main.map((lift) => oneLift(lift, record)),
+          extras: [extra('dip', 3, 8), extra('curl_bb', 3, 8), extra('skull', 3, 8)],
+        },
+      ],
+    };
+  });
 }
 
 /**
- * nSuns 5/3/1 LP — variante moderne avec volume plus élevé.
+ * nSuns 5/3/1 LP, 4 jours — comme la feuille d'origine : 9 séries du mouvement du jour, puis
+ * 8 séries plus légères d'un second (« T2 »), en pourcentage du mouvement dont il est proche.
  */
 const NSUNS: ProgramCatalogEntry = {
   id: 'nsuns-531-lp',
@@ -324,39 +361,59 @@ const NSUNS: ProgramCatalogEntry = {
   daysPerWeek: 4,
   level: 'intermediate',
   trainingMaxFactor: 0.9,
-  summary: 'Beaucoup de séries sur un seul mouvement',
+  summary: 'Deux mouvements, beaucoup de séries',
   description:
-    'Version du 5/3/1 avec plus de volume : 9 séries sur le mouvement principal, la plus lourde, marquée « + », au maximum de répétitions. Objectif de répétitions atteint : +2.5 kg par semaine pour le haut du corps, +5 kg pour le bas.',
-  citation: 'reddit.com/r/nSuns — adapté de Wendler 5/3/1',
+    'Version du 5/3/1 avec bien plus de volume : 9 séries du mouvement du jour, puis 8 plus légères d’un second. Série marquée « + » : le plus de répétitions possible. Celle à 95 % règle la semaine suivante : +2.5 kg dès 2 répétitions, jusqu’à +5 kg pour le développé couché et +7.5 kg pour le squat et le soulevé de terre à partir de 6. Ajoute ce que tu veux de léger : dos, bras, abdominaux.',
+  citation: 'reddit.com/r/nSuns — feuille 5/3/1 LP 4 jours, d’après Wendler',
   weeks: /* @__PURE__ */ makeNsunsWeeks(),
 };
 
 function makeNsunsWeeks(): ProgramWeekSpec[] {
-  const nsunsDay = (lift: LiftKey): ProgramSessionSpec => ({
-    name: LIFT_NAMES[lift],
-    exercises: [
-      oneLift(lift, [
-        { intensity: 0.65, reps: 8 },
-        { intensity: 0.75, reps: 6 },
-        { intensity: 0.85, reps: 4, amrap: true },
-        { intensity: 0.85, reps: 4 },
-        { intensity: 0.8, reps: 4 },
-        { intensity: 0.75, reps: 5 },
-        { intensity: 0.7, reps: 6 },
-        { intensity: 0.65, reps: 7 },
-        { intensity: 0.6, reps: 8 },
-      ]),
-    ],
-  });
+  /** « 65×8 75×6 85×1+ » → séries. */
+  const sets = (text: string): ProgramSetSpec[] =>
+    text.split(' ').map((one) => {
+      const [percent, reps] = one.split('×') as [string, string];
+      return {
+        intensity: Number(percent) / 100,
+        reps: parseInt(reps, 10),
+        ...(reps.endsWith('+') && { amrap: true }),
+      };
+    });
+  const second = '50×6 60×5 70×3 70×5 70×7 70×4 70×6 70×8';
+  const sessions: ProgramSessionSpec[] = [
+    {
+      name: 'Développé couché volume',
+      exercises: [
+        oneLift('bench', sets('65×8 75×6 85×4 85×4 85×4 80×5 75×6 70×7 65×8+')),
+        oneLift('overhead_press', sets(second)),
+      ],
+    },
+    {
+      name: LIFT_NAMES.squat,
+      exercises: [
+        oneLift('squat', sets('75×5 85×3 95×1+ 90×3 85×3 80×3 75×5 70×5 65×5+')),
+        oneLift('deadlift', sets(second.replace('6', '5')), 'sumo'),
+      ],
+    },
+    {
+      name: 'Développé couché lourd',
+      exercises: [
+        oneLift('bench', sets('75×5 85×3 95×1+ 90×3 85×5 80×3 75×5 70×3 65×5+')),
+        oneLift('bench', sets('40×6 50×5 60×3 60×5 60×7 60×4 60×6 60×8'), 'cgbp'),
+      ],
+    },
+    {
+      name: LIFT_NAMES.deadlift,
+      exercises: [
+        oneLift('deadlift', sets('75×5 85×3 95×1+ 90×3 85×3 80×3 75×3 70×3 65×3+')),
+        oneLift('squat', sets('35×5 45×5 55×3 55×5 55×7 55×4 55×6 55×8'), 'fsq'),
+      ],
+    },
+  ];
   return Array.from({ length: 8 }, (_, i) => ({
     index: i + 1,
     label: `Semaine ${i + 1}`,
-    sessions: [
-      nsunsDay('bench'),
-      nsunsDay('squat'),
-      nsunsDay('overhead_press'),
-      nsunsDay('deadlift'),
-    ],
+    sessions,
   }));
 }
 
@@ -374,57 +431,21 @@ export function findProgram(id: string): ProgramCatalogEntry | null {
   return PROGRAMS_CATALOG.find((p) => p.id === id) ?? null;
 }
 
-// ─── Calcul des charges à partir des 1RM ────────────────────────────────────
-
-export interface ResolvedSet {
-  weightKg: number;
-  reps: number;
-  amrap: boolean;
-}
-
-export interface ResolvedExercise {
-  liftRef: LiftKey;
-  sets: ResolvedSet[];
-}
-
-export interface ResolvedSession {
-  name: string;
-  exercises: ResolvedExercise[];
-}
-
-/**
- * resolveProgramSession — calcule les charges absolues d'une séance pour
- * un set de 1RM donnés et un pas d'arrondi (2.5 kg par défaut).
- *
- * Si un 1RM manque pour une lift référencée, la séance contient toujours
- * la lift mais avec weightKg = 0 — l'UI doit afficher un avertissement.
- */
-export function resolveProgramSession(
-  session: ProgramSessionSpec,
-  oneRms: OneRepMaxes,
-  trainingMaxFactor: number,
-  incrementKg = 2.5,
-): ResolvedSession {
-  const step = incrementKg > 0 ? incrementKg : 2.5;
-  return {
-    name: session.name,
-    exercises: session.exercises.map((ex) => {
-      const raw1Rm = oneRms[ex.liftRef] ?? 0;
-      const tm = raw1Rm * trainingMaxFactor;
-      return {
-        liftRef: ex.liftRef,
-        sets: ex.sets.map((set) => ({
-          weightKg: Math.max(0, Math.round((tm * set.intensity) / step) * step),
-          reps: set.reps,
-          amrap: !!set.amrap,
-        })),
-      };
-    }),
-  };
-}
-
 // ─── Helpers internes ────────────────────────────────────────────────────────
 
-function oneLift(liftRef: LiftKey, sets: ProgramSetSpec[]): ProgramExerciseSpec {
-  return { liftRef, sets };
+function oneLift(
+  liftRef: LiftKey,
+  sets: ProgramSetSpec[],
+  exerciseId?: string,
+): ProgramExerciseSpec {
+  return { liftRef, ...(exerciseId && { exerciseId }), sets };
+}
+
+function extra(exerciseId: string, sets: number, reps: number, amrap = false): ProgramExtraSpec {
+  return { exerciseId, sets, reps, ...(amrap && { amrap }) };
+}
+
+/** Développés : le haut du corps monte par pas plus petits que le squat et le soulevé. */
+function upper(lift: LiftKey): boolean {
+  return lift === 'bench' || lift === 'overhead_press';
 }

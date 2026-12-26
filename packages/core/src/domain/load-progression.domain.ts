@@ -112,8 +112,10 @@ export interface LoadPlan {
   maxReps: number;
   /** Séries de tête presque toujours à l'échec (RPE 9,5-10). */
   toFailure?: boolean;
-  /** Marge conseillée, dite pendant la séance : seulement pour qui va toujours à l'échec. */
+  /** Dit pendant la séance : marge conseillée à qui va toujours à l'échec, série au maximum. */
   reserve?: string;
+  /** Programme publié, « + » : le plus de répétitions possible. */
+  max?: true;
 }
 
 export type CoachGoalKey = 'force' | 'hypertrophie' | 'endurance';

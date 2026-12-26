@@ -15,6 +15,7 @@ import {
   findProgram,
   mondayIndex,
   planWeek,
+  programWeekIndex,
   sessionNameKey,
   splitPlanSessions,
   type PlanDone,
@@ -117,9 +118,13 @@ export async function loadProgramWeek(
     storage.get<StoredWeekAdjust>(STORAGE_KEYS.PROGRAM_WEEK_PLAN),
     storage.get<number[]>(STORAGE_KEYS.PROGRAM_COMPLETED_DAYS(programWeekKey(monday))),
   ]);
-  const program = resolveFollowedProgram(split, catalog);
-  if (!program) return null;
+  if (!split && !catalog) return null;
   const sessions = await loadSessions(storage);
+  const program = resolveFollowedProgram(
+    split,
+    catalog && { ...catalog, weekIndex: programWeekIndex(catalog, sessions, now) },
+  );
+  if (!program) return null;
 
   const today = mondayIndex(now.getDay());
   const start = monday.getTime();
@@ -162,15 +167,25 @@ export interface PlannedSession {
   when: string;
 }
 
+export interface NextPlanned extends PlannedSession {
+  /** Rang de la séance dans sa semaine. */
+  index: number;
+  /** Semaine finie : c'est la première de la suivante. */
+  nextWeek: boolean;
+}
+
 /** Séance prévue aujourd'hui ; repos ou déjà faite : la prochaine, au besoin la semaine suivante. */
-export function nextPlanned({ plan, today, sessions }: ProgramWeekView): PlannedSession | null {
-  const day = plan.days.find((d) => d.day >= today && d.item && d.item.status !== 'done');
-  if (day?.day === today) return { name: day.item!.name, when: '' };
-  const next = day ? { name: day.item!.name, day: day.day } : sessions[0];
-  if (!next) return null;
+export function nextPlanned({ plan, today, sessions }: ProgramWeekView): NextPlanned | null {
+  const found = plan.days.find((d) => d.day >= today && d.item && d.item.status !== 'done');
+  const first = sessions[0];
+  if (!first) return null;
+  const { name, key } = found?.item ?? first;
+  const day = found?.day ?? first.day;
   return {
-    name: next.name,
-    when: next.day === (today + 1) % 7 ? 'demain' : PLAN_DAY_NAMES[next.day]!,
+    name,
+    index: sessions.findIndex((s) => s.key === key),
+    nextWeek: !found,
+    when: found && day === today ? '' : day === (today + 1) % 7 ? 'demain' : PLAN_DAY_NAMES[day]!,
   };
 }
 

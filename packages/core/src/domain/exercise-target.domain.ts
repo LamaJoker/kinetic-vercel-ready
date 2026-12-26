@@ -7,11 +7,24 @@
  * Les séries prévues sont un nombre : le baisser ne supprime jamais une série faite.
  * Pur, zéro I/O.
  */
+import type { LoadPlan } from './load-progression.domain.js';
 import {
   clampTemplateLine,
   parseTargetWeight,
   type TemplateLine,
 } from './template-editor.domain.js';
+
+/** Série écrite par un programme publié : chacune a sa charge et ses répétitions. */
+export interface PlannedSet {
+  /** 0 : 1RM inconnu, la charge reste à trouver. */
+  weightKg: number;
+  reps: number;
+  rpe: number;
+  /** « + » : le plus de répétitions possible, `reps` au moins. */
+  max?: true;
+  /** 1RM inconnu : part de la base, pour caler chaque série sur celle d'avant. */
+  share?: number;
+}
 
 export interface ExerciseTarget {
   sets: number;
@@ -24,6 +37,10 @@ export interface ExerciseTarget {
    * que l'historique est plus lourd. Absent : pas d'objectif de charge.
    */
   weightKg?: number;
+  /** Programme publié : une entrée par série. Un objectif enregistré à la main le remplace. */
+  plan?: readonly PlannedSet[];
+  /** D'où viennent ses charges : « Réussi à 80 kg : +2,5 kg. » */
+  why?: string;
 }
 
 /** Saisie brute de la feuille « Objectif » (champs numériques, éventuellement vides). */
@@ -35,8 +52,10 @@ export interface TargetInput {
   weightKg?: unknown;
 }
 
-/** Objectif d'une ligne de modèle. */
-export function targetFromLine(line: TemplateLine): ExerciseTarget {
+/** Objectif d'une ligne de modèle, ou d'une séance de programme (`plan`). */
+export function targetFromLine(
+  line: TemplateLine & Pick<ExerciseTarget, 'plan' | 'why'>,
+): ExerciseTarget {
   const l = clampTemplateLine(line);
   return {
     sets: l.sets,
@@ -44,6 +63,7 @@ export function targetFromLine(line: TemplateLine): ExerciseTarget {
     rpe: l.targetRpe,
     ...(l.rpeChosen ? { rpeChosen: true } : {}),
     ...(l.targetWeightKg !== undefined ? { weightKg: l.targetWeightKg } : {}),
+    ...(line.plan?.length ? { plan: line.plan, ...(line.why ? { why: line.why } : {}) } : {}),
   };
 }
 
@@ -100,6 +120,82 @@ export function applyTargetToTemplate<T extends { exercises: readonly TemplateLi
 }
 
 const dec = (v: number): string => String(v).replace('.', ',');
+
+/** Série du programme à faire après `done` séries de travail ; au-delà du plan, la dernière. */
+const plannedAt = (plan: readonly PlannedSet[], done: number): PlannedSet =>
+  plan[Math.min(done, plan.length - 1)]!;
+
+type DoneSets = ReadonlyArray<{ weightKg: number }>;
+
+/** 1RM inconnu : 60 kg faits à 65 % donnent 70 kg à 75 % ; rien de fait, rien à proposer. */
+function loadFromLast(plan: readonly PlannedSet[], done: DoneSets): number {
+  const { share = 0 } = plannedAt(plan, done.length);
+  const { share: before = 0 } = plannedAt(plan, Math.max(0, done.length - 1));
+  const last = done.at(-1)?.weightKg ?? 0;
+  return before > 0 ? Math.round(((last / before) * share) / 2.5) * 2.5 : 0;
+}
+
+/**
+ * Série à faire après celles du jour (`done`), dans la forme des propositions du coach : le
+ * programme décide, rien n'est recalculé. Null : cet exercice ne vient pas d'un programme.
+ */
+export function plannedLoad(
+  target: ExerciseTarget | undefined,
+  done: DoneSets,
+  maxKg = 0,
+): LoadPlan | null {
+  if (!target?.plan?.length) return null;
+  const { weightKg: written, reps, rpe, max } = plannedAt(target.plan, done.length);
+  const asked = written || loadFromLast(target.plan, done);
+  const weightKg = maxKg > 0 ? Math.min(asked, maxKg) : asked;
+  const reserve = max
+    ? `Série au maximum : le plus de répétitions propres possible, ${reps} au moins.`
+    : !written && !done.length
+      ? '1RM inconnu : commence léger, chaque série se cale sur celle d’avant.'
+      : '';
+  return {
+    weightKg,
+    reps,
+    rpe,
+    action: written ? 'planned' : 'first',
+    reason: target.why ?? '',
+    details: weightKg < asked ? [`Le programme demande ${dec(asked)} kg.`] : [],
+    referenceLabel: '',
+    referenceWeightKg: null,
+    minReps: Math.max(1, reps - 1),
+    maxReps: reps,
+    ...(max && { max }),
+    ...(reserve && { reserve }),
+  };
+}
+
+/**
+ * Même charge écrite que la série d'avant : celle qu'on vient de mettre est gardée, rien à
+ * retaper. Null : première série, ou autre charge.
+ */
+export function keptLoad(plan: readonly PlannedSet[], done: DoneSets): number | null {
+  const prev = done.at(-1)?.weightKg ?? 0;
+  if (!(prev > 0)) return null;
+  const before = plannedAt(plan, done.length - 1);
+  const next = plannedAt(plan, done.length);
+  return before.weightKg === next.weightKg && before.share === next.share ? prev : null;
+}
+
+/** « 65×5 · 75×5 · 85×5+ · 50×10 (5 fois) » ; charges inconnues : « 5 · 5 · 5+ répétitions ». */
+export function planSummary(plan: readonly PlannedSet[]): string {
+  const known = plan.some((p) => p.weightKg > 0);
+  const runs: Array<{ text: string; n: number }> = [];
+  for (const p of plan) {
+    const text = `${known ? `${dec(p.weightKg)}×` : ''}${p.reps}${p.max ? '+' : ''}`;
+    const last = runs.at(-1);
+    if (last?.text === text) last.n++;
+    else runs.push({ text, n: 1 });
+  }
+  const list = runs
+    .map(({ text, n }) => (n > 1 ? `${text}\u00a0(${n}\u00a0fois)` : text))
+    .join('\u00a0· '); // jamais un point médian en début de ligne
+  return known ? list : `${list} répétitions`;
+}
 
 /** « Objectif 4 × 8 · 80 kg · RPE 8 » (chronométré : « Objectif 3 séries · RPE 8 »). */
 export function targetSummary(target: ExerciseTarget | null | undefined, timed = false): string {

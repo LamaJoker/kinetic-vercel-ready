@@ -606,11 +606,11 @@ export function mobilityPage() {
             })),
           };
         } else {
-          // Jour du programme sans modèle : `want` est le nom de sa séance.
+          // Séance d'un programme : `want` est son nom.
+          const { sessionById, todaySession } = await import('../lib/today-session');
           const tpl = want
-            ? (templates.find((t) => t.id === want) ??
-              (await (await import('../lib/split-sessions')).composeSession(deps.storage, want)))
-            : (await (await import('../lib/today-session')).todaySession(deps.storage))?.session;
+            ? await sessionById(deps.storage, want)
+            : (await todaySession(deps.storage))?.session;
           if (tpl) {
             info = {
               templateId: tpl.id,

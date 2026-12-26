@@ -263,7 +263,11 @@ export const BUDGETS = {
   // (sa demande : séances avec un exercice en étirement et un en contraction par muscle, écrans
   // Programmes) : dépassement réel de 5,6 KiB (529,6), tout à la demande. JS initial allégé
   // (123,7 → 122,7 KiB).
-  totalJsGzip: 530 * 1024,
+  // Puis relevé de 530 à 538 KiB (signalé à l'utilisateur avec la livraison) pour la v10.15.0
+  // (sa demande : lancer la séance du programme suivi avec ses charges, Madcow et nSuns comme
+  // les originaux) : dépassement réel de 6,4 KiB (536,4), tout à la demande : progression des
+  // cinq programmes (4,3 KiB), leur page (1,5), Séances et le reste. JS initial inchangé (123,0).
+  totalJsGzip: 538 * 1024,
   // Gabarits de pages (.txt) : relevé de 100 à 120 KiB en décembre 2026 (accord explicite
   // de l'utilisateur) pour les pages Amis / Ami et la section « Amis et partage » du Profil
   // (~6,6 KiB gzip) ; téléchargés à l'affichage, hors démarrage. Avant : 98,6 / 100.

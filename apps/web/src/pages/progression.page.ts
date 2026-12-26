@@ -890,14 +890,16 @@ export function progression() {
         cache.map.clear();
       }
       if (!cache.map.has(exerciseId)) {
-        // Même décision que Séances : pas d'alerte quand le coach fait monter ou alléger.
+        // Même décision que Séances : pas d'alerte quand le coach fait monter ou alléger, ni
+        // quand un programme publié décide des charges.
         const ctx = this._loadContexts().get(exerciseId);
-        const report = ctx
-          ? decideExercise(
-              { ...ctx, now, maxKg: Number(this._loadCaps[exerciseId]) || undefined },
-              { weeklySets: this._weeklySets(exerciseId) },
-            ).plateau
-          : null;
+        const report =
+          ctx && !ctx.planned
+            ? decideExercise(
+                { ...ctx, now, maxKg: Number(this._loadCaps[exerciseId]) || undefined },
+                { weeklySets: this._weeklySets(exerciseId) },
+              ).plateau
+            : null;
         cache.map.set(exerciseId, report && { ...report, exerciseId });
         if (report) {
           const facts = { ...this._life, ...this._muscleMap().facts(exerciseId) };

@@ -22,6 +22,17 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '10.15.0',
+    date: '2026-12-26',
+    items: [
+      "Tu suis un programme (5/3/1, GZCLP, nSuns…) ? L'accueil et Séances lancent enfin sa séance du jour, avec ses exercices, ses séries et ses charges.",
+      "Les charges montent d'une séance à l'autre selon les règles du programme. Répétitions manquées : même charge, ou un peu moins.",
+      'Madcow et nSuns sont comme les originaux : le vendredi de Madcow, et le deuxième exercice de chaque jour de nSuns.',
+      'Programmes : « Commencer » lance une séance de la semaine, « Faite ✓ » marque les autres. Case 1RM vide : il est estimé avec tes séances.',
+      'Petit écran : le volume de la séance se lit en entier.',
+    ],
+  },
+  {
     version: '10.14.0',
     date: '2026-12-26',
     items: [
@@ -51,16 +62,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "Séances, Progression et Mobilité s'affichent plus vite.",
       "iPhone : glisse le doigt pour revenir, la page d'avant reste en place, sans clignoter ni sauter.",
       "Nouvelle version proposée : « Plus tard » est retenu, même si tu fermes l'app aussitôt.",
-    ],
-  },
-  {
-    version: '10.12.0',
-    date: '2026-12-25',
-    items: [
-      'Séances créées par Kinetic : pour chaque muscle, un exercice à forte tension en étirement et un à forte tension en contraction. Une étiquette le dit sur chaque exercice.',
-      "Mon programme : la séance correspond enfin au jour prévu (le dos, c'est des tirages). L'accueil et Séances proposent la même.",
-      "Programmes : une phrase courte, les jours d'entraînement, les muscles en 3D. En lire un ne remplace plus celui que tu suis.",
-      'Tes modèles : « À compléter » montre, muscle par muscle, ce qui manque, et propose des exercices à ajouter.',
     ],
   },
 ];

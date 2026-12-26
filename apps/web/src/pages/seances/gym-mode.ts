@@ -132,8 +132,11 @@ export function gymModeSlice(): GymModeSlice {
       return id ? this.exerciseName(id) : '';
     },
 
+    /** « Reps », ou « Reps : 5 ou plus » pour la série au maximum d'un programme. */
     gymRepsLabel(): string {
-      return this.repsLabel(this.gymExerciseId());
+      const id = this.gymExerciseId();
+      const p = id && !this.draftWarmup ? this._planNow(id) : null;
+      return p?.max ? `Reps : ${p.reps} ou plus` : this.repsLabel(id);
     },
 
     /** 'rest' (minuteur géant), 'reps', 'time', 'distance' ou 'empty'. */

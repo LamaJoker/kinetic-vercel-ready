@@ -594,6 +594,8 @@ export const LAZY_CORE_COMPANIONS: Record<string, string> = {
   'domain/exercise-tension.domain': 'domain/exercise-moves.domain',
   // évolution d'un modèle (Séances › Historique) — avec les séances passées, même page
   'domain/template-progress.domain': 'domain/past-session.domain',
+  // programme publié suivi : semaine en cours et charges — avec les programmes
+  'domain/program-progress.domain': 'domain/programs-catalog.domain',
   // séance générée (Séances) — avec le mode salle, chargé par la même page
   'domain/workout-generator.domain': 'domain/gym-mode.domain',
   // semaine allégée (Séances) — avec le mode salle, chargé par la même page
@@ -923,8 +925,8 @@ export default defineConfig({
             return lazy ? `lib-training-${lazy.split('/').pop()!}` : 'lib-training';
           }
           if (id.includes('apps/web/src/lib/user/')) return 'lib-user';
-          // Pages secondaires (programmes, photos) — déchargent main de ~30 KB
-          if (id.includes('apps/web/src/pages/programs.page')) return 'page-programs';
+          // Pages secondaires. Rollup range avec elles tout ce qu'elles importent : jamais une
+          // page qui se sert du routeur, il partirait du démarrage avec elle.
           if (id.includes('apps/web/src/pages/photos.page')) return 'page-photos';
           if (id.includes('apps/web/src/pages/achievements.page')) return 'page-achievements';
           if (id.includes('apps/web/src/pages/plates.page')) return 'page-plates';
