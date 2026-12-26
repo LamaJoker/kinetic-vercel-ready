@@ -76,3 +76,34 @@ export function outline(canvas: Locator, flip = false): Promise<string> {
 /** Part des points qui diffèrent entre deux silhouettes (0 : les mêmes). */
 export const difference = (a: string, b: string): number =>
   [...a].filter((point, i) => point !== b[i]).length / a.length;
+
+/** L'image : part peinte, part en corail (muscles principaux, mètre ruban), et clarté moyenne de 0 à 255. */
+export const tint = (canvas: Locator) =>
+  canvas.evaluate((el) => {
+    const { width, height } = el as HTMLCanvasElement;
+    const pen = (el as HTMLCanvasElement).getContext('2d')!;
+    const { data } = pen.getImageData(0, 0, width || 1, height || 1);
+    let [painted, coral, light] = [0, 0, 0];
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3]! < 200) continue;
+      painted++;
+      if (data[i]! - data[i + 2]! > 50) coral++;
+      light += (data[i]! + data[i + 1]! + data[i + 2]!) / 3;
+    }
+    const all = width * height || 1;
+    return { painted: painted / all, coral: coral / all, light: light / (painted || 1) };
+  });
+
+/** La case montre un corps et ses muscles en couleur. La page peut encore se remplir au-dessus. */
+export async function expectThumb(box: Locator): Promise<void> {
+  const canvas = box.locator('canvas');
+  await expect(async () => {
+    await box.scrollIntoViewIfNeeded();
+    await expect(canvas).toHaveCSS('opacity', '1', { timeout: 1_500 });
+  }).toPass({ timeout: 15_000 });
+  const { painted, coral } = await tint(canvas);
+  expect(painted, 'corps').toBeGreaterThan(0.05);
+  expect(coral, 'muscles en couleur').toBeGreaterThan(0.001);
+}
+/** Petites images affichées dans une partie de la page. */
+export const thumbs = (area: Page | Locator) => area.locator('.k-thumb').filter({ visible: true });

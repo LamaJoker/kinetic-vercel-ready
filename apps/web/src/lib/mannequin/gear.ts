@@ -4,7 +4,20 @@
  * machine). Chaque pièce suit un repère : le sol, une main, les deux mains, le buste, le bassin…
  */
 import type { Mesh } from './body';
-import { add, bone, cross, dot, scale, size, unit, type Frame, type Side, type Vec } from './pose';
+import { TAPE_TURNS, through } from './move';
+import {
+  RAD,
+  add,
+  bone,
+  cross,
+  dot,
+  scale,
+  size,
+  unit,
+  type Frame,
+  type Side,
+  type Vec,
+} from './pose';
 
 /** Repères qui portent le matériel, dans l'ordre de leurs numéros. */
 export const ANCHORS = [
@@ -19,6 +32,7 @@ const RODS = ANCHORS.length;
  * - pavé `b` : centre (3), demi-côtés (3), arrondi, inclinaison en avant (degrés) ;
  * - mur `w` : un pavé, toujours en dernier ; vu de derrière, il s'efface ;
  * - anneau `o` : centre (3), axe (3), rayon, épaisseur ;
+ * - mètre ruban `m` : centre (3), axe (3), départ (degrés), demi-hauteur, puis ses rayons ;
  * - tige `r` : départ (3), repère d'arrivée, arrivée (3), rayon.
  */
 export type Piece = [shape: string, material: number, anchor: number, ...measures: number[]];
@@ -134,6 +148,45 @@ function ring(m: Builder, c: Vec, axis: Vec, r: number, thick: number): void {
   m.weave(from, 29, 9);
 }
 
+/**
+ * Mètre ruban tendu autour du corps (scripts/mannequin/moves/tapes.mjs) : il descend d'une hauteur
+ * par tour. Gradué, une rangée après l'autre : on peut n'en dessiner que le début (stage.ts).
+ */
+function tape(m: Builder, slot: number, c: Vec, axis: Vec, v: number[]): void {
+  const [start, half, ...radii] = v as [number, number, ...number[]];
+  const [x, y, z] = bone(c, axis, [0, 0, 1]);
+  const radius = through(radii);
+  const at = (a: number): Vec => {
+    const t = start * RAD + a;
+    const out = add(scale(x, Math.sin(t)), z, Math.cos(t));
+    return add(add(c, out, radius((a / TAU) * radii.length)), y, half * (1 - a / Math.PI));
+  };
+  const from = m.next;
+  let rows = 0;
+  for (let a = 0; a < TAU * TAPE_TURNS; rows++) {
+    const p = at(a);
+    const along = add(at(a + 0.01), p, -1);
+    const out = unit(cross(along, y));
+    // Un trait par centimètre, plus long tous les cinq.
+    const [ink, mark] = [rows % 4 < 2 ? 5 : 4, rows % 20 < 4 ? 0.5 : -0.2];
+    for (const [h, d, n, material] of [
+      [1, 0, y, 4],
+      [1, 0.25, y, 4],
+      [1, 0.25, out, 4],
+      [mark, 0.25, out, 4],
+      [mark, 0.25, out, ink],
+      [-1, 0.25, out, ink],
+      [-1, 0.25, y, 4],
+      [-1, 0, y, 4],
+    ] as const) {
+      m.use(slot, material);
+      m.point(add(add(p, y, h * half), out, d), n);
+    }
+    a += [0.0018, 0, 0.0082, 0][rows % 4]! / size(along);
+  }
+  m.weave(from, rows, 8);
+}
+
 /** Tige tendue : la même forme unité pour toutes, étirée à chaque image. */
 type Rod = [from: number, a: Vec, to: number, b: Vec, r: number];
 
@@ -143,6 +196,8 @@ export interface Gear {
   /** Direction du mur vu du mannequin, et numéro où il commence dans `mesh.index`. */
   wall: Vec | null;
   solid: number;
+  /** Un mètre ruban : il se déroule avec le mouvement. */
+  tape: boolean;
 }
 
 export function buildGear(pieces: readonly Piece[]): Gear {
@@ -160,6 +215,7 @@ export function buildGear(pieces: readonly Piece[]): Gear {
     if (kind === 't') tube(m, vec(v, 0), vec(v, 3), v[6]!);
     else if (kind === 'b' || kind === 'w') block(m, vec(v, 0), vec(v, 3), v[6]!, v[7] ?? 0);
     else if (kind === 'o') ring(m, vec(v, 0), vec(v, 3), v[6]!, v[7]!);
+    else if (kind === 'm') tape(m, anchor, vec(v, 0), vec(v, 3), v.slice(6));
     else {
       m.use(RODS + rods.length, material);
       rods.push([anchor, vec(v, 0), v[3]!, vec(v, 4), v[7]!]);
@@ -177,6 +233,7 @@ export function buildGear(pieces: readonly Piece[]): Gear {
     rods,
     wall,
     solid,
+    tape: pieces[0]?.[0] === 'm',
   };
 }
 

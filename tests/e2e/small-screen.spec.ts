@@ -252,12 +252,12 @@ const collisions = (page: Page) =>
       boxes = boxes.filter((b) => b.right - b.left > 1 && b.bottom - b.top > 1);
       if (shown && boxes.length > 0) texts.push({ el, label: label.slice(0, 30), boxes });
     }
-    // Boutons à icône seule (flèches, corbeille…) : jamais posés sur un mot ni l'un sur l'autre.
-    // Un bouton sans icône couvre exprès toute sa carte (photo à modifier).
-    for (const icon of root.querySelectorAll('button[aria-label] > svg')) {
-      const el = icon.parentElement!;
+    // Boutons à icône seule (flèches, corbeille…), − et + : jamais posés sur un mot ni l'un sur
+    // l'autre. Un bouton sans icône couvre exprès toute sa carte (photo à modifier).
+    for (const part of root.querySelectorAll('button[aria-label] > svg, .k-step-btn')) {
+      const el = part.closest('button')!;
       const box = el.getBoundingClientRect();
-      if (box.width > 0 && !el.textContent!.trim() && !el.closest('.fixed, .sticky'))
+      if (box.width > 0 && /^[−+]?$/.test(el.textContent!.trim()) && !el.closest('.fixed, .sticky'))
         texts.push({ el, label: el.getAttribute('aria-label')!, boxes: [box] });
     }
     const found = new Set<string>();
@@ -280,6 +280,13 @@ const collisions = (page: Page) =>
     });
     return [...found];
   });
+
+/** Saisie des mensurations : onze noms à côté de leurs boutons, et une figure ouverte. */
+async function openMeasures(page: Page): Promise<void> {
+  await page.getByRole('button', { name: '+ Mesures' }).click();
+  await page.getByRole('button', { name: 'Où placer le ruban : Taille' }).click();
+  await expect(page.getByRole('button', { name: 'Tourner la vue' })).toBeVisible();
+}
 
 for (const [width, size, label] of [
   [320, 'normal', 'taille normale'],
@@ -315,6 +322,7 @@ for (const [width, size, label] of [
       }
       if (path === '/program')
         await expect(outlet.getByRole('list', { name: 'Jours de la semaine' })).toBeVisible();
+      if (path === '/mensurations') await openMeasures(page);
       await page.evaluate(() => document.fonts.ready);
       await expect.poll(() => collisions(page), { message: path }).toEqual([]);
     }
@@ -325,7 +333,7 @@ for (const [width, size] of [
   [320, 'xlarge'],
   [360, 'normal'],
 ] as const) {
-  test(`${width} px, texte ${size} : modèles et séance, noms entiers et boutons à leur place`, async ({
+  test(`${width} px, texte ${size} : modèles, séance et mensurations, noms entiers et boutons à leur place`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 740 });
@@ -339,6 +347,11 @@ for (const [width, size] of [
       const wide = () => page.evaluate(() => document.documentElement.scrollWidth);
       expect(await wide(), where).toBeLessThanOrEqual(width);
     };
+    await page.goto(`${BASE}/mensurations`);
+    await ready(page);
+    await openMeasures(page);
+    await tidy('saisie des mensurations');
+
     await page.goto(`${BASE}/seances`);
     await ready(page);
     await page.getByRole('button', { name: /^Modèles/ }).click();

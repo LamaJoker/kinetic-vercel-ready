@@ -9,7 +9,7 @@ import { RAD, add, dot, place, solve, type Frame, type Pose, type Side, type Vec
 
 const VERTEX = `
 attribute vec3 P,N;attribute vec4 B,W,H;attribute float S;
-uniform vec4 uB[60];uniform mat4 uV;uniform float uX;uniform vec3 uC[4];
+uniform vec4 uB[60];uniform mat4 uV;uniform float uX;uniform vec3 uC[6];
 varying vec3 n,w,c;varying vec4 h;varying vec2 g;
 void main(){
 vec4 p=vec4(P.x*uX,P.yz,1.);vec3 m=vec3(N.x*uX,N.yz);w=vec3(0.);n=vec3(0.);
@@ -244,7 +244,7 @@ export class Stage {
       buffers: gear.mesh.index.length ? this.upload(gear.mesh) : null,
       hot: this.store(this.gl.ARRAY_BUFFER, hot),
       only: move.o ?? 0,
-      cloud: this.cloud(track, gear, alone ? still : null),
+      cloud: move.z ?? this.cloud(track, gear, alone ? still : null),
       still: (still * speed[0]) / 10,
       yaw: move.v ?? 50,
       pitch: move.u ?? 9,
@@ -413,11 +413,12 @@ export class Stage {
   draw(s: Scene, t: number, yaw: number, pitch: number, px: number, p: Palette): void {
     const gl = this.gl;
     if (this.canvas.height < px) this.canvas.width = this.canvas.height = px;
-    const pose = toPose(keyAt(s.track, progress(s.track, t)), s.track);
+    const at = progress(s.track, t);
+    const pose = toPose(keyAt(s.track, at), s.track);
     // Il respire : une position tenue n'est jamais figée.
     if (!s.track.loop) pose.chestLean += 0.7 * Math.sin((t + s.breath) * 1.7);
     const sides = solve(pose, this.body.skeleton);
-    const { wall, rods, solid } = s.gear;
+    const { wall, rods, solid, tape } = s.gear;
     const { X, Y, Z, eye, m } = this.camera(s, yaw, pitch);
     const skins = this.skin(sides);
     const all = () => {
@@ -428,7 +429,8 @@ export class Stage {
       });
       if (!s.buffers) return;
       // Vu de derrière, le mur cacherait le mannequin.
-      const count = wall && dot(wall, Z) > 0.08 ? solid : s.buffers.count;
+      const full = wall && dot(wall, Z) > 0.08 ? solid : s.buffers.count;
+      const count = tape ? Math.round((full * at) / 6) * 6 : full;
       this.render(s.buffers, anchorFrames(sides, rods, pose.turn), 1, this.none, count);
     };
 
@@ -458,7 +460,8 @@ export class Stage {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.uniform1f(this.at.uS!, 0);
     gl.uniformMatrix4fv(this.at.uV!, false, m);
-    gl.uniform3fv(this.at.uC!, p.colors.flat());
+    // Matériaux 4 et 5 : le mètre ruban, de la couleur des muscles principaux, et ses traits.
+    gl.uniform3fv(this.at.uC!, [...p.colors, p.tones[1]!, [0, 0, 0]].flat());
     gl.uniform3fv(this.at.uA!, p.tones.flat());
     gl.uniform3fv(this.at.uE!, eye as unknown as number[]);
     const key = add(add(add([0, 0.62, 0], X, -0.5), Z, 0.62), Y, 0.12);

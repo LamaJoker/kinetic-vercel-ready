@@ -102,6 +102,7 @@ beforeEach(() => {
     removeEventListener: (type: string, fn: () => void) => winListeners.get(type)?.delete(fn),
   });
   vi.stubGlobal('document', { getElementById: (id: string) => el(id) });
+  vi.stubGlobal('requestAnimationFrame', (cb: () => void) => cb());
 });
 
 afterEach(() => {
@@ -362,6 +363,38 @@ describe('textes', () => {
       }
     expect(female.fieldHint('neck')).toMatch(/pomme d’Adam/);
     expect(female.fieldHint('leftThigh')).toBe(female.fieldHint('rightThigh'));
+  });
+
+  it('la même consigne en image : un mètre ruban par mesure, plus haut à la taille pour une femme', async () => {
+    const { moves } = JSON.parse(
+      readFileSync(resolve(__dirname, '../../apps/web/src/lib/mannequin/moves.json'), 'utf8'),
+    ) as { moves: Record<string, unknown> };
+    const male = await loaded([]);
+    const female = await loaded([], {
+      [STORAGE_KEYS.USER_PROFILE]: { version: 1, sex: 'female', heightCm: 165 },
+    });
+    const fields = male.formGroups.flatMap((g) => g.fields);
+    const ids = (page: typeof male) => fields.map((f) => page.tapeId(f.key));
+    for (const id of [...ids(male), ...ids(female)]) expect(moves, id).toHaveProperty(id);
+    expect(new Set(ids(male)).size).toBe(11);
+    expect(ids(male).filter((id) => !ids(female).includes(id))).toEqual(['tape-waist']);
+    expect(female.tapeId('waist')).toBe('tape-waist-narrow');
+
+    const waist = fields.find((f) => f.key === 'waist')!;
+    expect(male.tapeFigure(waist)).toEqual({
+      id: 'tape-waist',
+      name: 'Où placer le ruban : Taille',
+      tape: true,
+    });
+    // Une à la fois ; la toucher encore la referme, enregistrer ou annuler aussi.
+    male.toggleTape('waist');
+    male.toggleTape('neck');
+    expect(male.tapeFor).toBe('neck');
+    male.toggleTape('neck');
+    expect(male.tapeFor).toBe('');
+    male.toggleTape('waist');
+    male.cancelEdit();
+    expect(male.tapeFor).toBe('');
   });
 });
 

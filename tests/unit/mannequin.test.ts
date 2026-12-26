@@ -1,6 +1,6 @@
 /**
  * Mannequin 3D : fichiers à jour, un mouvement juste par exercice, geste de mobilité et test
- * d'amplitude.
+ * d'amplitude ; un mètre ruban bien placé pour chaque tour de corps.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -52,6 +52,8 @@ const catalogue = (
   ) as { id: string }[]
 ).map((e) => e.id);
 const gap = (a: Vec, b: Vec) => size(add(a, b, -1));
+/** Mètre ruban de la page Mensurations : il a son propre cadre et ne colore aucun muscle. */
+const isTape = (id: string) => id.startsWith('tape-');
 
 /** Instants d'un mouvement : ses poses clés, et deux entre chacune. */
 function* moments(move: Move) {
@@ -102,6 +104,26 @@ const ALL_SKIN = solve(REST, S).map(({ bones }, side) => {
 /** Un sur cinq : assez pour savoir où passe la peau. */
 const SKIN = ALL_SKIN.map((points) => points.filter((_, n) => n % 5 === 0));
 
+const TRUNK = [0, 1, 2, 5, 6, 10];
+/**
+ * Les onze tours de corps de la page, et la taille au plus étroit (femmes) : os dont la peau est
+ * mesurée, et côté d'un membre.
+ */
+const GIRTHS: Record<string, { bones: number[]; side?: 0 | 1 }> = {
+  'tape-neck': { bones: [2, 3, 4, 5] },
+  'tape-shoulders': { bones: [...TRUNK, 7] },
+  'tape-chest': { bones: TRUNK },
+  'tape-waist': { bones: TRUNK },
+  'tape-waist-narrow': { bones: TRUNK },
+  'tape-hips': { bones: [...TRUNK, 11] },
+  'tape-leftBicep': { bones: [6, 7, 8], side: 0 },
+  'tape-rightBicep': { bones: [6, 7, 8], side: 1 },
+  'tape-leftThigh': { bones: [10, 11, 12], side: 0 },
+  'tape-rightThigh': { bones: [10, 11, 12], side: 1 },
+  'tape-leftCalf': { bones: [12, 13, 14], side: 0 },
+  'tape-rightCalf': { bones: [12, 13, 14], side: 1 },
+};
+
 describe('fichiers générés', () => {
   it('moves.json est à jour (node scripts/generate-mannequin.mjs moves)', () => {
     expect(movesFile() === text).toBe(true);
@@ -132,14 +154,18 @@ describe('fichiers générés', () => {
 describe('un mouvement par exercice, geste de mobilité et test d’amplitude', () => {
   it('tous, et aucun de trop', () => {
     const drills = [...MOBILITY_DRILLS, ...ROM_TESTS].map((d) => d.id);
-    expect(Object.keys(moves).sort()).toEqual([...catalogue, ...drills].sort());
+    expect(Object.keys(moves).sort()).toEqual(
+      [...catalogue, ...drills, ...Object.keys(GIRTHS)].sort(),
+    );
   });
 
   it('muscles à colorer : toujours un principal, tous présents sur le corps', () => {
     const drawn = new Set(body.half.muscles.map((m) => m.a));
     expect(
       faults((id, { w: [main, help] }) =>
-        main.length && [...main, ...help].every((m) => drawn.has(m)) ? undefined : id,
+        !!main.length !== isTape(id) && [...main, ...help].every((m) => drawn.has(m))
+          ? undefined
+          : id,
       ),
     ).toEqual([]);
   });
@@ -215,7 +241,7 @@ describe('un mouvement par exercice, geste de mobilité et test d’amplitude', 
       }
       return best;
     };
-    expect(faults((id, m) => (facing(m) < 0.1 ? id : undefined))).toEqual([]);
+    expect(faults((id, m) => (!isTape(id) && !(facing(m) >= 0.1) ? id : undefined))).toEqual([]);
   });
 
   it('matériel : pièces connues et toutes utiles, huit tiges au plus (limite du dessin)', () => {
@@ -223,8 +249,10 @@ describe('un mouvement par exercice, geste de mobilité et test d’amplitude', 
     expect(used.size).toBe(pieces.length);
     expect(Math.max(...used)).toBe(pieces.length - 1);
     for (const [shape, material, anchor, ...v] of pieces) {
-      expect(['t', 'b', 'o', 'r', 'w']).toContain(shape);
-      expect(material).toBeLessThan(4);
+      expect(['t', 'b', 'o', 'r', 'w', 'm']).toContain(shape);
+      // Le mètre ruban a sa couleur, et lui seul.
+      if (shape === 'm') expect(material).toBe(4);
+      else expect(material).toBeLessThan(4);
       expect(anchor).toBeLessThan(ANCHORS.length);
       expect(v.every(Number.isFinite)).toBe(true);
     }
@@ -474,6 +502,231 @@ describe('un mouvement par exercice, geste de mobilité et test d’amplitude', 
         return jump > 0.5 ? `${id} ${jump.toFixed(1)}` : undefined;
       }),
     ).toEqual([]);
+  });
+});
+
+describe('mètre ruban : là où se prend chaque tour de corps', () => {
+  const turn = 2 * Math.PI;
+  /** Écart entre deux directions, de 0 à un demi-tour. */
+  const apart = (a: number, b: number) => {
+    const d = (((a - b) % turn) + turn) % turn;
+    return Math.min(d, turn - d);
+  };
+  /** Ruban et peau d'un tour, `breath` degrés de souffle, dans le repère du ruban. */
+  function wrapped(id: string, breath = 0) {
+    const move = moves[id]!;
+    const track = buildTrack(move);
+    const pose = toPose(keyAt(track, 1), track);
+    const sides = solve({ ...pose, chestLean: pose.chestLean + breath }, S);
+    const gear = buildGear(move.g!.map((i) => pieces[i]!));
+    const [, , anchor, ...v] = pieces[move.g![0]!]!;
+    const carrier = anchorFrames(sides, gear.rods)[anchor]!;
+    const [c, axis] = [v.slice(0, 3), v.slice(3, 6)] as unknown as [Vec, Vec];
+    const tape = frame(place(carrier, c), add(place(carrier, axis), carrier[3], -1), carrier[2]);
+    const read = (p: Vec): Vec => {
+      const d = add(p, tape[3], -1);
+      return [dot(tape[0], d), dot(tape[1], d), dot(tape[2], d)];
+    };
+    const { shape } = gear.mesh;
+    const point = (n: number) =>
+      read(place(carrier, [shape[n * 6]!, shape[n * 6 + 1]!, shape[n * 6 + 2]!]));
+    /** Rangées de 8 points (gear.ts) : bords du haut et du bas, côté peau. */
+    const rows = Array.from({ length: shape.length / 48 }, (_, r) => {
+      const [top, low] = [point(r * 8), point(r * 8 + 7)];
+      return { at: Math.atan2(top[0], top[2]), far: Math.hypot(top[0], top[2]), top, low };
+    });
+    /** Rayon du ruban dans la direction `at`, s'il y passe à la hauteur `h` (deux fois au plus). */
+    const over = (at: number, h: number) =>
+      rows.slice(1).flatMap((b, i) => {
+        const a = rows[i]!;
+        const step = apart(a.at, b.at);
+        const u = apart(a.at, at) / step;
+        if (step < 1e-9 || u > 1 || apart(b.at, at) > step) return [];
+        const mix = (k: (row: typeof a) => number) => k(a) + (k(b) - k(a)) * u;
+        return mix((r) => r.low[1]) <= h && h <= mix((r) => r.top[1]) ? [mix((r) => r.far)] : [];
+      });
+    const { bones, side } = GIRTHS[id]!;
+    const lists = ALL_SKIN.flatMap((points, i) =>
+      i === (side ?? i)
+        ? [
+            points.map(({ parts }) => {
+              const share = parts.reduce((n, p) => n + (bones.includes(p.bone) ? p.share : 0), 0);
+              if (share < 0.5) return null;
+              return read(
+                parts.reduce<Vec>(
+                  (sum, { bone, share, own }) =>
+                    add(sum, place(sides[i]!.bones[bone]!, own), share),
+                  [0, 0, 0],
+                ),
+              );
+            }),
+          ]
+        : [],
+    );
+    /** Points où la peau croise la hauteur `h`. */
+    const cut = (h: number): { at: number; far: number; x: number; z: number }[] =>
+      lists.flatMap((points) =>
+        Array.from(body.half.index).flatMap((n, t, index) => {
+          const [a, b] = [points[n], points[index[t % 3 === 2 ? t - 2 : t + 1]!]];
+          if (!a || !b || a[1] < h === b[1] < h) return [];
+          const u = (h - a[1]) / (b[1] - a[1]);
+          const [x, z] = [a[0] + (b[0] - a[0]) * u, a[2] + (b[2] - a[2]) * u];
+          return [{ at: Math.atan2(x, z), far: Math.hypot(x, z), x, z }];
+        }),
+      );
+    /** Tour de la peau à cette hauteur, ruban tendu : le plus loin dans chaque direction. */
+    const girth = (h: number) => {
+      const points = cut(h);
+      const wide = (t: number) =>
+        Math.max(...points.map(({ x, z }) => x * Math.sin(t) + z * Math.cos(t)));
+      // Périmètre d'un contour convexe : largeurs moyennes, sur un tour (formule de Cauchy).
+      return Array.from({ length: 72 }, (_, i) => wide((i * turn) / 72) * (turn / 72)).reduce(
+        (a, b) => a + b,
+      );
+    };
+    const tall = v[7]!;
+    return { move, rows, over, cut, girth, tall, tape, sides };
+  }
+
+  it('n’entre jamais dans la peau, souffle compris, et la serre de tous les côtés', () => {
+    const wrong: string[] = [];
+    for (const id of Object.keys(GIRTHS))
+      for (const breath of [-0.7, 0, 0.7]) {
+        const { over, cut, tall } = wrapped(id, breath);
+        let deep = 0;
+        const held: number[] = [];
+        for (let i = -8; i <= 8; i++) {
+          const h = (i * tall) / 4;
+          for (const { at, far } of cut(h))
+            for (const tape of over(at, h)) {
+              deep = Math.max(deep, far - tape);
+              if (tape - far < 0.6) held.push(at);
+            }
+        }
+        if (deep > 0) wrong.push(`${id} ${breath} : enfoncé de ${deep.toFixed(2)}`);
+        for (let t = 0; t < 24; t++)
+          if (!held.some((at) => apart(at, (t * turn) / 24) < turn / 4))
+            wrong.push(`${id} ${breath} : lâche vers ${t * 15}°`);
+      }
+    expect(wrong).toEqual([]);
+  });
+
+  it('la peau des bras reste dehors : le ruban passe sous les aisselles', () => {
+    for (const id of ['tape-chest', 'tape-waist', 'tape-waist-narrow', 'tape-hips']) {
+      const { over, sides, tape } = wrapped(id);
+      const inside: string[] = [];
+      ALL_SKIN.forEach((points, i) =>
+        points.forEach(({ parts }) => {
+          if (parts.some((p) => p.share > 0.4 && !(p.bone >= 7 && p.bone <= 9))) return;
+          const p = parts.reduce<Vec>(
+            (sum, { bone, share, own }) => add(sum, place(sides[i]!.bones[bone]!, own), share),
+            [0, 0, 0],
+          );
+          const d = add(p, tape[3], -1);
+          const [x, y, z] = [dot(tape[0], d), dot(tape[1], d), dot(tape[2], d)];
+          if (over(Math.atan2(x, z), y).some((far) => Math.hypot(x, z) < far))
+            inside.push(`${x.toFixed(1)} ${y.toFixed(1)} ${z.toFixed(1)}`);
+        }),
+      );
+      expect(inside, id).toEqual([]);
+    }
+  });
+
+  it('à l’endroit que dit la consigne écrite', () => {
+    /** Tours de la peau, de `from` à `to` centimètres au-dessus du ruban. */
+    const around = (id: string, from: number, to: number) => {
+      const { girth } = wrapped(id);
+      const all = Array.from({ length: to - from + 1 }, (_, i) => girth(from + i));
+      return { own: girth(0), max: Math.max(...all), min: Math.min(...all) };
+    };
+    // « Au plus large » : épaules, fesses, biceps (plus haut, c'est déjà l'épaule), mollet.
+    for (const [id, up] of [
+      ...([
+        ['shoulders', 5],
+        ['hips', 5],
+        ['leftBicep', 3],
+        ['rightBicep', 3],
+      ] as const),
+      ...([
+        ['leftCalf', 5],
+        ['rightCalf', 5],
+      ] as const),
+    ]) {
+      const { own, max } = around(`tape-${id}`, -5, up);
+      expect(own / max, id).toBeGreaterThan(0.98);
+    }
+    // « Au plus étroit, entre les côtes et le nombril ».
+    const narrow = around('tape-waist-narrow', -8, 12);
+    expect(narrow.own / narrow.min).toBeLessThan(1.02);
+    const height = (id: string) => wrapped(id).tape[3][1];
+    expect(height('tape-waist-narrow')).toBeGreaterThan(height('tape-waist') + 2);
+    // Nombril : aux trois cinquièmes de la taille.
+    const tall = place(wrapped('tape-waist').sides[0].bones[4]!, [0, 23, 0])[1];
+    expect(height('tape-waist') / tall).toBeGreaterThan(0.58);
+    expect(height('tape-waist') / tall).toBeLessThan(0.62);
+    // Mamelons : là où la poitrine avance le plus.
+    const chest = wrapped('tape-chest');
+    const ahead = (h: number) => Math.max(...chest.cut(h).map((p) => p.z));
+    expect(ahead(0)).toBeGreaterThan(Math.max(...[-6, -4, -2, 2, 4, 6].map(ahead)) - 0.5);
+    // « Juste sous le pli de la fesse » : elle dépasse au-dessus du ruban, plus en dessous.
+    for (const id of ['tape-leftThigh', 'tape-rightThigh']) {
+      const { cut } = wrapped(id);
+      const behind = (h: number) => Math.max(...cut(h).map((p) => -p.z));
+      expect(behind(7) - behind(0), id).toBeGreaterThan(1.5);
+      expect(Math.abs(behind(-5) - behind(0)), id).toBeLessThan(1);
+    }
+    // Sous la pomme d'Adam, « un peu incliné vers l'avant ».
+    const neck = wrapped('tape-neck');
+    const front = place(neck.tape, [0, 0, 7])[1];
+    expect(place(neck.tape, [0, 0, -7])[1] - front).toBeGreaterThan(3);
+    const [low, chin] = [neck.sides[0].bones[3]![3][1], neck.sides[0].bones[4]![3][1]];
+    expect(front).toBeGreaterThan(low);
+    expect(front).toBeLessThan(chin);
+    // Les autres sont droits : perpendiculaires au corps, ou au membre qui pend.
+    for (const id of Object.keys(GIRTHS).filter((id) => id !== 'tape-neck'))
+      expect(wrapped(id).tape[1][1], id).toBeGreaterThan(0.95);
+  });
+
+  it('tours plausibles pour ce corps d’un mètre quatre-vingts', () => {
+    const about: Record<string, [number, number]> = {
+      ...{ neck: [38, 50], shoulders: [115, 135], chest: [92, 106], waist: [76, 90] },
+      ...{ 'waist-narrow': [74, 88], hips: [88, 102], leftBicep: [32, 42], leftThigh: [44, 58] },
+      ...{ leftCalf: [33, 41] },
+    };
+    for (const [name, [from, to]] of Object.entries(about)) {
+      const long = wrapped(`tape-${name}`).girth(0);
+      expect(long, name).toBeGreaterThan(from);
+      expect(long, name).toBeLessThan(to);
+    }
+  });
+
+  it('gauche et droite : chacun son côté, l’un reflet de l’autre', () => {
+    for (const name of ['Bicep', 'Thigh', 'Calf']) {
+      const [left, right] = [wrapped(`tape-left${name}`), wrapped(`tape-right${name}`)];
+      expect(left.tape[3][0], name).toBeGreaterThan(8);
+      expect(left.tape[3][0] + right.tape[3][0], name).toBeCloseTo(0, 1);
+      expect(left.move.v! + right.move.v!, name).toBe(0);
+    }
+  });
+
+  it('il se déroule du début à la fin, reste le temps d’être regardé, et se ferme face à l’œil', () => {
+    for (const id of Object.keys(GIRTHS)) {
+      const { move, rows } = wrapped(id);
+      const track = buildTrack(move);
+      const held = Array.from({ length: 200 }, (_, i) => progress(track, i / 20)).filter(
+        (at) => at === 1,
+      );
+      expect(held.length / 20, id).toBeGreaterThan(5);
+      // Un peu plus d'un tour, toujours dans le même sens : on peut n'en dessiner que le début.
+      const turns = rows.slice(1).map(({ at }, i) => {
+        const d = at - rows[i]!.at;
+        return d < -Math.PI ? d + turn : d;
+      });
+      expect(Math.min(...turns), id).toBeGreaterThanOrEqual(-1e-9);
+      expect(turns.reduce((a, b) => a + b) / turn, id).toBeCloseTo(1.1, 1);
+      const middle = (rows[0]!.at + rows.at(-1)!.at) / 2;
+      expect(apart(middle, move.v! * RAD), id).toBeLessThan(0.3);
+    }
   });
 });
 

@@ -5,7 +5,7 @@
       <h1 data-large-title class="text-3xl font-display font-bold tracking-tight text-white">
         Mensurations
       </h1>
-      <p class="text-gray-500">Tours de corps et évolution, en cm</p>
+      <p class="text-gray-500">Tours de corps et évolution, en&nbsp;cm</p>
     </div>
   </div>
 
@@ -18,23 +18,39 @@
 
   <!-- Mesure active : valeur, évolution, période, courbe -->
   <section class="k-hero k-enter mb-3" aria-labelledby="mens-active-title">
-    <div class="flex items-center gap-2">
+    <div class="flex items-center gap-3">
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center gap-2">
+          <span
+            class="w-2.5 h-2.5 rounded-full flex-shrink-0"
+            :style="metricDot(activeMetric)"
+            aria-hidden="true"
+          ></span>
+          <h2
+            id="mens-active-title"
+            class="k-card-title scroll-mt-[calc(env(safe-area-inset-top)+3.5rem)]"
+            x-text="$num.loc(activeMetricDef.label)"
+          ></h2>
+        </div>
+
+        <p class="k-stat text-[3.5rem] tracking-tight mt-3">
+          <span x-text="$num.loc(formatCm(currentValue(activeMetric)))" x-count></span
+          ><span x-show="currentValue(activeMetric) !== null" class="k-unit">cm</span>
+        </p>
+      </div>
+      <!-- Où elle se prend. De 0 à 6rem de large : jamais au détriment de la valeur -->
       <span
-        class="w-2.5 h-2.5 rounded-full flex-shrink-0"
-        :style="metricDot(activeMetric)"
+        x-thumb="tapeId(activeMetric)"
+        class="k-thumb"
+        style="
+          width: clamp(0px, min(100% - 13.5rem, (100% - 17rem) * 999), 6rem);
+          height: auto;
+          aspect-ratio: 1;
+          border-radius: 1.25rem;
+        "
         aria-hidden="true"
       ></span>
-      <h2
-        id="mens-active-title"
-        class="k-card-title scroll-mt-[calc(env(safe-area-inset-top)+3.5rem)]"
-        x-text="$num.loc(activeMetricDef.label)"
-      ></h2>
     </div>
-
-    <p class="k-stat text-[3.5rem] tracking-tight mt-3">
-      <span x-text="$num.loc(formatCm(currentValue(activeMetric)))" x-count></span
-      ><span x-show="currentValue(activeMetric) !== null" class="k-unit">cm</span>
-    </p>
     <p
       class="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1"
       x-show="metricDelta(activeMetric) !== null"
@@ -224,7 +240,10 @@
 
   <!-- Formulaire d'enregistrement / modification -->
   <div id="mens-form-body" x-show="formShown" style="display: none">
-    <div id="mens-form" class="flex items-baseline justify-between mb-2.5 scroll-mt-4">
+    <div
+      id="mens-form"
+      class="flex items-baseline justify-between mb-2.5 scroll-mt-[calc(env(safe-area-inset-top)+3.5rem)]"
+    >
       <h2 class="k-section" x-text="formTitle">Nouvelle mesure</h2>
       <button type="button" x-show="editingId" class="k-link text-sm" @click="cancelEdit()">
         Annuler la modification
@@ -294,7 +313,9 @@
           <p>Le matin à jeun, après être passé aux toilettes, avant de boire ou manger.</p>
           <p class="mt-1">Debout, détendu, ruban à plat sur la peau, horizontal, sans serrer.</p>
           <p class="mt-1">Face à un miroir pour vérifier que le ruban est droit.</p>
-          <p class="mt-1">Où placer le ruban : indiqué sous chaque mesure.</p>
+          <p class="mt-1">
+            Où placer le ruban : indiqué sous chaque mesure. Touche l'image pour l'agrandir.
+          </p>
         </div>
       </details>
 
@@ -314,7 +335,8 @@
           <div class="k-list mb-5">
             <template x-for="f in g.fields" :key="f.key">
               <div class="k-row flex-wrap !gap-y-0">
-                <label :for="f.id" class="flex-1 min-w-0 pr-2 text-base text-white"
+                <!-- Texte agrandi : un nom qui n'a pas la place passe au-dessus de ses boutons -->
+                <label :for="f.id" class="flex-1 min-w-min text-base text-white"
                   ><span x-text="f.label"></span><span class="sr-only"> en cm</span></label
                 >
                 <span class="flex items-center flex-shrink-0">
@@ -338,7 +360,7 @@
                     :max="f.max"
                     step="0.1"
                     :placeholder="placeholderFor(f.key)"
-                    class="w-24 min-w-0 bg-transparent text-center text-base text-white tabular-nums placeholder:text-sm placeholder:text-gray-500 caret-kinetic-neon focus:outline-none"
+                    class="w-[5.25rem] min-w-0 bg-transparent text-center text-base text-white tabular-nums placeholder:text-sm placeholder:text-gray-500 caret-kinetic-neon focus:outline-none"
                   />
                   <button
                     type="button"
@@ -350,11 +372,28 @@
                     +
                   </button>
                 </span>
-                <p
-                  :id="f.id + '-hint'"
-                  class="basis-full text-xs text-gray-400 text-pretty"
-                  x-text="fieldHint(f.key)"
-                ></p>
+                <div class="mt-1 flex basis-full items-center gap-3">
+                  <button
+                    type="button"
+                    x-thumb="tapeId(f.key)"
+                    class="k-thumb transition active:scale-95"
+                    :class="tapeFor === f.key ? 'ring-2 ring-kinetic-neon' : ''"
+                    :aria-expanded="tapeFor === f.key ? 'true' : 'false'"
+                    :aria-label="f.where"
+                    @click="toggleTape(f.key)"
+                  ></button>
+                  <p
+                    :id="f.id + '-hint'"
+                    class="min-w-0 flex-1 text-xs text-gray-400 text-pretty"
+                    x-text="fieldHint(f.key)"
+                  ></p>
+                </div>
+                <!-- Le même, en grand : le mètre se déroule autour du corps -->
+                <template x-if="tapeFor === f.key">
+                  <div class="mt-2 basis-full" x-data="figureBox" x-effect="present(tapeFigure(f))">
+                    <!-- @include shared/figure-box.html -->
+                  </div>
+                </template>
               </div>
             </template>
           </div>

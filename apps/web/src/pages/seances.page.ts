@@ -75,7 +75,7 @@ import type { UserProfile } from '../lib/user/types';
 import { loadUserProfile } from '../lib/user/storage';
 import { cancelRestAlert } from '../lib/training/rest-alert';
 import { hapticMedium, hapticSuccess } from '../lib/haptics';
-import { prefersReducedMotion } from '../lib/nav-motion';
+import { afterShow, glideTo } from '../lib/scroll-guard';
 import { sessionShareSheet } from '../lib/session-share-sheet';
 import { hasIllustration } from '../lib/exercise-drawings';
 import {
@@ -122,7 +122,6 @@ import {
   type CoachLib,
   type WhyRow,
   _readGymMode,
-  _afterShow,
   _userMovedOn,
   _readHistoryPrefs,
   _readExSessionPrefs,
@@ -1194,15 +1193,12 @@ export function seances() {
       this.pastSheet = null;
       this.confirmDeleteId = null;
       const before = typeof document === 'undefined' ? null : document.activeElement;
-      _afterShow(() => {
+      afterShow(() => {
         const title = document.getElementById('seances-current');
         if (!title) return;
         const sheetOpen = document.documentElement?.classList.contains('k-sheet-open') ?? false;
         if (!force && _userMovedOn(before, document.activeElement, sheetOpen)) return;
-        title.scrollIntoView({
-          behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-          block: 'start',
-        });
+        glideTo(title);
         title.focus({ preventScroll: true });
       });
     },

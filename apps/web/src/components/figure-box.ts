@@ -1,20 +1,23 @@
 /**
  * Mouvement montré : le mannequin 3D, qu'on tourne du doigt, ou le schéma quand la 3D est
  * impossible. Le même dans la fiche d'un exercice (exercise-guide.ts), la fiche d'un geste de
- * mobilité et la routine guidée (pages/mobility.html) :
+ * mobilité et la routine guidée (pages/mobility.html), et pour placer le mètre ruban
+ * (pages/mensurations.html) :
  * `<div x-data="figureBox" x-effect="present(…)">`, gabarit pages/shared/figure-box.html.
  */
 import { loadIllustration } from '../lib/exercise-illustrations';
 import type { Figure } from '../lib/mannequin/mannequin';
 
 export interface Shown {
-  /** Exercice du catalogue ou geste de mobilité. */
+  /** Exercice du catalogue, geste de mobilité ou mètre ruban (`tape-…`). */
   id: string;
   name: string;
   /** Schéma de secours (public/exercises), s'il y en a un. */
   drawing?: string | undefined;
   /** L'autre côté du corps. */
   mirror?: boolean;
+  /** Mètre ruban : `name` dit tout, et aucun muscle n'est en couleur. */
+  tape?: boolean;
   /** Routine guidée : en pause avec elle, position prise et gardée. */
   paused?: boolean;
   held?: boolean;
@@ -37,6 +40,7 @@ export function figureBox() {
     /** Le mannequin est affiché ; sinon le schéma, quand la 3D est impossible. */
     is3d: false,
     playing: false,
+    tape: false,
     drawingLabel: '',
 
     /**
@@ -51,7 +55,8 @@ export function figureBox() {
       this.hasDrawing = next !== null;
       if (!next) return;
       key = wanted;
-      this.drawingLabel = `Mouvement : ${next.name}`;
+      this.tape = next.tape === true;
+      this.drawingLabel = next.tape ? next.name : `Mouvement : ${next.name}`;
       // Un mouvement changé entre-temps : la réponse tardive est ignorée.
       const mine = turn;
       const current = () => mine === turn;

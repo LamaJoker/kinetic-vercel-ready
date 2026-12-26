@@ -1,7 +1,7 @@
 /**
  * Mouvements du mannequin : `MOVES` par exercice du catalogue (exercises.v1.json) ; `MOBILITY` par
  * geste d'échauffement ou d'étirement, `ROM` par test d'amplitude (packages/core,
- * mobility-library.domain.ts).
+ * mobility-library.domain.ts) ; `tapes` par tour de corps (page Mensurations).
  */
 import { ARMS } from './moves/arms.mjs';
 import { CARDIO } from './moves/cardio.mjs';
@@ -14,6 +14,7 @@ import { PUSH } from './moves/push.mjs';
 
 export { MOBILITY } from './moves/mobility.mjs';
 export { ROM } from './moves/rom.mjs';
+export { tapes } from './moves/tapes.mjs';
 
 export const MOVES = {
   ...{ ...LEGS, ...HINGE, ...POWER, ...PUSH },

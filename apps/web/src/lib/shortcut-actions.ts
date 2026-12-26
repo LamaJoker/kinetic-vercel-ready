@@ -23,6 +23,7 @@ import { hapticLight, hapticSuccess } from './haptics';
 import { loadActiveSession } from './training/active-session';
 import { todaySession } from './today-session';
 import { notify } from './notify';
+import { glideTo } from './scroll-guard';
 
 type OpenRoute = (route: string) => void;
 
@@ -38,8 +39,7 @@ function revealWhenReady(selector: string, timeoutMs = 4000): void {
       if (Date.now() - started < timeoutMs) window.setTimeout(tryReveal, 150);
       return;
     }
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    el.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+    glideTo(el, 'center');
     if (!el.hasAttribute('tabindex') && !/^(INPUT|BUTTON|A|SELECT|TEXTAREA)$/.test(el.tagName)) {
       el.setAttribute('tabindex', '-1');
     }

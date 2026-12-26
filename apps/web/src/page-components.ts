@@ -72,9 +72,14 @@ export const PAGE_COMPONENTS: Record<string, () => Promise<ComponentMap>> = {
   './pages/progression.html': () =>
     import('./pages/progression.page').then((m) => ({ progression: m.progression })),
   './pages/mensurations.html': () =>
-    Promise.all([import('./pages/mensurations.page'), bodyFatCard()]).then(([m, b]) => ({
+    Promise.all([
+      import('./pages/mensurations.page'),
+      bodyFatCard(),
+      import('./components/figure-box'),
+    ]).then(([m, b, f]) => ({
       mensurations: withReady(m.mensurations),
       ...b,
+      figureBox: f.figureBox,
     })),
   './pages/records.html': () =>
     Promise.all([import('./pages/records.page'), helpTip()]).then(([m, h]) => ({

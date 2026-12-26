@@ -1,7 +1,8 @@
 # Mannequin 3D des exercices et de la mobilité
 
 Chaque exercice du catalogue, chaque geste de mobilité et chaque test d'amplitude est montré par un
-mannequin animé : le geste, le matériel, les muscles travaillés ou étirés en couleur. Tout est fait
+mannequin animé : le geste, le matériel, les muscles travaillés ou étirés en couleur. Le même montre
+où passer le mètre ruban pour chaque tour de corps (Corps › Mensurations). Tout est fait
 pour Kinetic (corps, mouvements, dessin) : aucun modèle ni animation venus d'ailleurs, aucune
 bibliothèque, aucun appel réseau.
 
@@ -11,10 +12,11 @@ bibliothèque, aucun appel réseau.
 | ------------------------------------------------------- | ----------------------------------------------------------------------- |
 | Corps sculpté, muscle par muscle → `body.bin`           | `scripts/mannequin/sculpt.mjs`, `body.mjs`                              |
 | Mouvements écrits à la main → `moves.json`              | `scripts/mannequin/moves/*.mjs` (vocabulaire : `kit.mjs`)               |
+| Mètre ruban de chaque mesure, calculé sur le corps      | `scripts/mannequin/moves/tapes.mjs`                                     |
 | Muscles du catalogue → muscles du corps                 | `scripts/mannequin/muscles.mjs`                                         |
 | Pose → articulations, coudes et genoux calculés         | `apps/web/src/lib/mannequin/pose.ts`                                    |
 | Poses clés → pose à chaque instant                      | `apps/web/src/lib/mannequin/move.ts`                                    |
-| Matériel (barres, bancs, câbles)                        | `apps/web/src/lib/mannequin/gear.ts`                                    |
+| Matériel (barres, bancs, câbles, mètre ruban)           | `apps/web/src/lib/mannequin/gear.ts`                                    |
 | Dessin WebGL, une seule carte 3D pour toutes les fiches | `apps/web/src/lib/mannequin/stage.ts`                                   |
 | Lecture, pause, rotation, côté droit, maintien          | `apps/web/src/lib/mannequin/player.ts`                                  |
 | Cadre des fiches, schéma de secours                     | `apps/web/src/components/figure-box.ts`, `pages/shared/figure-box.html` |
@@ -42,6 +44,11 @@ quand elle approche de l'écran ; redessinée si le thème change. Un exercice p
 le corps debout, coupé au bassin, avec ses muscles en couleur. Appareil sans 3D : la case disparaît,
 ou garde son icône.
 
+Sur la page Mensurations, un mètre ruban (`tape-neck`, `tape-waist`…) entoure le corps là où le dit
+la consigne écrite (`MEASURE_HINTS`, `pages/mensurations.page.ts`) : une petite image à côté d'elle,
+la même en grand et animée quand on la touche, et celle de la mesure choisie en haut de la page. La
+taille se prend au nombril (`tape-waist`), ou au plus étroit pour une femme (`tape-waist-narrow`).
+
 ## Ajouter ou corriger un mouvement
 
 1. Écrire l'exercice dans le fichier de sa famille (`legs.mjs`, `push.mjs`… ; `mobility.mjs` pour
@@ -66,6 +73,15 @@ aussi, à tout instant : longueur des os, mains et pieds sur leur appui, rien so
 membre à travers le corps, genoux jamais croisés ni rentrés, boucles sans saut, muscle principal
 tourné vers la vue de départ, corps entier dans l'image sous tous les angles.
 
+## Mètre ruban
+
+`tapes.mjs` coupe la peau à la hauteur voulue et tend le ruban autour de la coupe, comme un vrai : il
+ne suit pas les creux. Le résultat, 36 rayons, est rangé dans `moves.json` ; rien n'est calculé sur
+le téléphone, sinon les graduations. Corps ou consigne modifiés : ajuster `MEASURES`, puis
+régénérer. Les tests vérifient que le ruban n'entre jamais dans la peau, qu'il serre de tous les
+côtés, qu'il laisse les bras dehors et qu'il est bien là où le dit la consigne (au plus large, au
+plus étroit, sous le pli de la fesse…).
+
 ## Repères
 
 - Centimètres et degrés ; x vers sa gauche, y vers le haut, z devant lui.
@@ -79,6 +95,7 @@ tourné vers la vue de départ, corps entier dans l'image sous tous les angles.
 - `v` : angle de vue (0 de face, 90 de profil, 180 de dos) ; `s` : durée de l'aller, du retour,
   puis du maintien à l'arrivée s'il y en a un, en dixièmes de seconde.
 - Un mur (`wall`) disparaît quand on le regarde de derrière : toujours la dernière pièce.
+- `z` : points à garder dans l'image, à la place du corps entier (mètre ruban).
 
 Le geste doit suivre les consignes de la fiche : `apps/web/public/exercise-cues.fr.json` pour un
 exercice, `packages/core/src/domain/mobility-library.domain.ts` pour la mobilité et les tests.

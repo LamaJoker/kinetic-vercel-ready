@@ -1,6 +1,7 @@
-<!-- Mannequin 3D ou schéma d'un mouvement (components/figure-box.ts) : fiches d'exercice et de mobilité -->
+<!-- Mannequin 3D ou schéma d'un mouvement (components/figure-box.ts) : fiches d'exercice et de mobilité, mètre ruban des mensurations -->
 <figure x-show="hasDrawing" x-cloak class="k-ill-frame">
-  <div class="k-ill k-ill-anim relative">
+  <!-- Mètre ruban : une partie du corps seulement, elle va jusqu'au bord du cadre -->
+  <div class="k-ill k-ill-anim relative" :style="tape ? 'padding:0;overflow:hidden' : ''">
     <canvas
       x-ref="figure"
       x-show="!svg"
@@ -51,6 +52,6 @@
   </div>
   <figcaption
     class="mt-1 text-center text-[11px] text-gray-500"
-    x-text="is3d ? 'Muscles en couleur · glisse pour tourner' : 'Muscle principal en couleur'"
+    x-text="tape ? 'Glisse pour tourner' : is3d ? 'Muscles en couleur · glisse pour tourner' : 'Muscle principal en couleur'"
   ></figcaption>
 </figure>

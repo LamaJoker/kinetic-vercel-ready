@@ -7,7 +7,7 @@ import { add, dot, place, solve, toward } from '../../apps/web/src/lib/mannequin
 import { SKELETON as S } from './skeleton.mjs';
 
 /** Matériaux (Palette.colors, apps/web/src/lib/mannequin/stage.ts). */
-export const [METAL, PLATE, PAD] = [1, 2, 3];
+export const [METAL, PLATE, PAD, TAPE] = [1, 2, 3, 4];
 /** Repères porteurs (ANCHORS, apps/web/src/lib/mannequin/gear.ts). */
 export const [FLOOR, LEFT, RIGHT, HANDS, CHEST, PELVIS] = [0, 1, 2, 3, 4, 5];
 export const [LFOOT, RFOOT, FEET, HEAD, LTHIGH, RTHIGH] = [6, 7, 8, 9, 10, 11];

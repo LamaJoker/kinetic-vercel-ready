@@ -1,5 +1,5 @@
 /** Mouvement : quelques poses clés, et la pose exacte à chaque instant entre elles. */
-import type { Limb, Pose } from './pose';
+import type { Limb, Pose, Vec } from './pose';
 
 /** Pose clé de moves.json. Un champ absent garde la valeur de la pose clé précédente. */
 export interface Key {
@@ -53,6 +53,8 @@ export interface Move {
   /** Instant le plus parlant, pour une image fixe : 0 le départ, 1 l'arrivée (l'arrivée, ou le milieu
    *  d'une boucle, s'il est absent). */
   i?: number;
+  /** Points à garder dans l'image, si ce n'est pas tout le corps. */
+  z?: Vec[];
 }
 
 export interface Track {
@@ -164,7 +166,10 @@ export function progress({ keys, loop, speed }: Track, t: number): number {
  * Pose dépliée à la place `at`. La courbe passe par toutes les poses clés sans jamais les dépasser :
  * un pied posé ne glisse pas et ne traverse pas le sol, un aller-retour s'arrête en douceur.
  */
-export function keyAt({ keys, loop, spin }: Track, at: number): number[] {
+export function keyAt(
+  { keys, loop, spin }: Pick<Track, 'keys' | 'loop' | 'spin'>,
+  at: number,
+): number[] {
   const n = keys.length;
   const i = Math.min(Math.floor(at), loop ? n - 1 : Math.max(0, n - 2));
   const u = at - i;
@@ -184,6 +189,14 @@ export function keyAt({ keys, loop, spin }: Track, at: number): number[] {
     return v + u * (m1 + u * (3 * d - 2 * m1 - m2 + u * (m1 + m2 - 2 * d)));
   });
 }
+
+/** Courbe fermée par ces nombres : sa valeur à la place `at` (1,5 = entre le 2e et le 3e). */
+export function through(values: readonly number[]): (at: number) => number {
+  const loop = { keys: values.map((v) => [v]), loop: true, spin: [0] };
+  return (at) => keyAt(loop, at % values.length)[0]!;
+}
+/** Tours que fait le mètre ruban (gear.ts) : son bout repasse sous son début. */
+export const TAPE_TURNS = 1.1;
 
 /** Pose dépliée → pose à résoudre, et rotation de l'objet tenu. */
 export function toPose(

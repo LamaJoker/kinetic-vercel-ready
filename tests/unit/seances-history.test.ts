@@ -89,6 +89,8 @@ beforeEach(() => {
   vi.stubGlobal('window', {
     dispatchEvent: vi.fn(),
     matchMedia: () => ({ matches: reduced }),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
   });
   vi.stubGlobal('localStorage', {
     getItem: (k: string) => ls.get(k) ?? null,

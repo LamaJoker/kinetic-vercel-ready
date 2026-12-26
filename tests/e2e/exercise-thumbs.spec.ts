@@ -7,9 +7,9 @@
  *   4. exercice perso : un corps debout, ses muscles en couleur ;
  *   5. thème clair : l'image suit, sans recharger ; appareil sans 3D : aucune case vide.
  */
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { clickDemoAndWaitForReload, isIgnorablePageError } from './support/demo';
-import { expectFigure, refuse3d } from './support/figure';
+import { expectFigure, expectThumb, refuse3d, thumbs, tint } from './support/figure';
 import { exerciseSearch } from './support/pick-exercise';
 
 const BASE = 'http://localhost:3000';
@@ -34,36 +34,6 @@ async function show(page: Page, path: string): Promise<void> {
   await page.waitForFunction(() => 'Alpine' in window, { timeout: 10_000 });
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('kinetic:auth-ready')));
 }
-
-/** L'image : part peinte, part en corail (muscles principaux), et clarté moyenne de 0 à 255. */
-const tint = (canvas: Locator) =>
-  canvas.evaluate((el) => {
-    const { width, height } = el as HTMLCanvasElement;
-    const pen = (el as HTMLCanvasElement).getContext('2d')!;
-    const { data } = pen.getImageData(0, 0, width || 1, height || 1);
-    let [painted, coral, light] = [0, 0, 0];
-    for (let i = 0; i < data.length; i += 4) {
-      if (data[i + 3]! < 200) continue;
-      painted++;
-      if (data[i]! - data[i + 2]! > 50) coral++;
-      light += (data[i]! + data[i + 1]! + data[i + 2]!) / 3;
-    }
-    const all = width * height || 1;
-    return { painted: painted / all, coral: coral / all, light: light / (painted || 1) };
-  });
-
-/** La case montre un corps et ses muscles en couleur. La page peut encore se remplir au-dessus. */
-async function expectThumb(box: Locator): Promise<void> {
-  const canvas = box.locator('canvas');
-  await expect(async () => {
-    await box.scrollIntoViewIfNeeded();
-    await expect(canvas).toHaveCSS('opacity', '1', { timeout: 1_500 });
-  }).toPass({ timeout: 15_000 });
-  const { painted, coral } = await tint(canvas);
-  expect(painted, 'corps').toBeGreaterThan(0.05);
-  expect(coral, 'muscles en couleur').toBeGreaterThan(0.001);
-}
-const thumbs = (area: Page | Locator) => area.locator('.k-thumb').filter({ visible: true });
 
 test('choix d’un exercice : une image par ligne, la toucher ouvre la fiche', async ({ page }) => {
   const errors = await openDemo(page);

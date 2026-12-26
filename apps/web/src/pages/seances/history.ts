@@ -3,7 +3,7 @@
  * Tranche de `seances()` (seances.page.ts) : méthodes seulement, l’état reste dans la page.
  */
 import type { SeancesPage } from '../seances.page';
-import { HISTORY_FIRST, HISTORY_PAGE, type HistorySection, _afterShow } from './shared';
+import { HISTORY_FIRST, HISTORY_PAGE, type HistorySection } from './shared';
 import { loc } from '../../lib/num';
 import {
   frDate,
@@ -34,7 +34,8 @@ import { loadTrainingCalendar } from '../../lib/lazy-component';
 import { localDayKey } from '../../lib/derived-cache';
 import { notify } from '../../lib/notify';
 import { plural } from '../../lib/plural';
-import { currentHistoryIdx, prefersReducedMotion, scrollAt } from '../../lib/nav-motion';
+import { currentHistoryIdx, scrollAt } from '../../lib/nav-motion';
+import { bringIntoView } from '../../lib/scroll-guard';
 import { rawOf } from '../../lib/reactive-raw';
 import type { DerivedCache } from '../../lib/derived-cache';
 
@@ -301,12 +302,7 @@ export function historySlice(records: DerivedCache): HistorySlice {
         notify('info', 'Aucune séance faite avec ce modèle pour l’instant.');
         return;
       }
-      _afterShow(() => {
-        document.getElementById('template-progress')?.scrollIntoView({
-          behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-          block: 'start',
-        });
-      });
+      bringIntoView('template-progress');
     },
 
     /** Séances du filtre, de la plus récente à la plus ancienne (liste et calendrier). */
@@ -419,12 +415,7 @@ export function historySlice(records: DerivedCache): HistorySlice {
         .findIndex((s) => s.id === id);
       if (rank >= this.historyShown) this.historyShown = rank + 1;
       this.historyView = 'list';
-      _afterShow(() => {
-        document.getElementById(`history-${id}`)?.scrollIntoView({
-          behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-          block: 'start',
-        });
-      });
+      bringIntoView(`history-${id}`);
     },
 
     /**

@@ -1,6 +1,7 @@
 ﻿import { writeBodyweight } from '../lib/health';
 import { healthShortcutsAvailable } from '../lib/health-shortcut-gate';
 import { onNewDay } from '../lib/new-day';
+import { bringIntoView } from '../lib/scroll-guard';
 import { localIsoDate } from '../lib/widget';
 import { loc } from '../lib/num';
 import {
@@ -264,11 +265,8 @@ export function bodyweight() {
     startEntry(): void {
       this.entryOpen = true;
       showFormNow();
-      const el = document.getElementById('f-bodyweight-1');
-      if (!el) return;
-      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      el.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
-      el.focus({ preventScroll: true });
+      document.getElementById('f-bodyweight-1')?.focus({ preventScroll: true });
+      bringIntoView('f-bodyweight-1', 'center');
     },
     /**
      * Objectif hors bornes plausibles (ex. 15 kg) : message, sinon chaîne vide.
@@ -576,7 +574,7 @@ export function bodyweight() {
       this.pendingReplaceDate = '';
       hapticLight();
       showFormNow();
-      document.getElementById('bw-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      bringIntoView('bw-form');
     },
 
     cancelEdit(): void {

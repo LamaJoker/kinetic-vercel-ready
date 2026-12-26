@@ -3,11 +3,12 @@
  * différé du routeur ; un défilement doux qui s'arrête à côté (contenu chargé au-dessus
  * pendant le trajet) est rattrapé. Cause de l'échec intermittent de
  * tests/e2e/mensurations-history.spec.ts (« + Mesures »). Une page rouverte garde sa place
- * jusqu'à l'arrivée de sa dernière carte.
+ * jusqu'à l'arrivée de sa dernière carte. Dans les navigateurs : tests/e2e/reveal.spec.ts.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   _resetScrollGuardForTesting,
+  bringIntoView,
   interactionClock,
   isInViewport,
   pageFilling,
@@ -176,6 +177,18 @@ describe('revealAfterScroll', () => {
     await expect(p).resolves.toBe(true);
   });
 
+  it('la personne a repris la main pendant le trajet : sa place est respectée', async () => {
+    _resetScrollGuardForTesting();
+    const [win, el] = [new FakeTarget(), fakeEl(1400)];
+    trackUserInteraction(win as unknown as Window);
+    const p = revealAfterScroll(el as unknown as Element, { win: win as unknown as Window });
+    vi.advanceTimersByTime(200);
+    win.fire('touchstart');
+    win.fire('scrollend');
+    await expect(p).resolves.toBe(false);
+    expect(el.scrollIntoView).not.toHaveBeenCalled();
+  });
+
   it('élément retiré entre-temps (page quittée) : rien', async () => {
     const win = new FakeTarget();
     const el = fakeEl(1400);
@@ -184,5 +197,70 @@ describe('revealAfterScroll', () => {
     win.fire('scrollend');
     await expect(p).resolves.toBe(false);
     expect(el.scrollIntoView).not.toHaveBeenCalled();
+  });
+});
+
+describe('bringIntoView', () => {
+  let frames: Array<() => void>;
+  let reduced: boolean;
+  const win = new FakeTarget();
+  const frame = () => frames.splice(0).forEach((cb) => cb());
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    _resetScrollGuardForTesting();
+    [frames, reduced] = [[], false];
+    vi.stubGlobal('requestAnimationFrame', (cb: () => void) => frames.push(cb));
+    vi.stubGlobal('window', Object.assign(win, { matchMedia: () => ({ matches: reduced }) }));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('part une fois la page redessinée, en douceur, et rattrape un défilement coupé', async () => {
+    const form = fakeEl(1400);
+    // Moteur qui abandonne le trajet : le formulaire reste où il était.
+    form.scrollIntoView.mockImplementationOnce(() => undefined);
+    vi.stubGlobal('document', { getElementById: (id: string) => (id === 'form' ? form : null) });
+    bringIntoView('form');
+    frame(); // image où la page change de hauteur
+    expect(form.scrollIntoView).not.toHaveBeenCalled();
+    frame();
+    expect(form.scrollIntoView.mock.calls).toEqual([[{ behavior: 'smooth', block: 'start' }]]);
+    win.fire('scrollend');
+    expect(form.scrollIntoView.mock.calls.slice(1)).toEqual([
+      [{ behavior: 'auto', block: 'start' }],
+    ]);
+    expect(form.top).toBe(380);
+  });
+
+  it('mouvement réduit : d’un coup, à la place demandée', () => {
+    reduced = true;
+    const field = fakeEl(1400);
+    vi.stubGlobal('document', { getElementById: () => field });
+    bringIntoView('field', 'center');
+    frame();
+    frame();
+    expect(field.scrollIntoView.mock.calls).toEqual([[{ behavior: 'auto', block: 'center' }]]);
+  });
+
+  it('la personne a déjà touché autre chose : rien ne bouge', () => {
+    trackUserInteraction(win as unknown as Window);
+    const field = fakeEl(1400);
+    vi.stubGlobal('document', { getElementById: () => field });
+    bringIntoView('field');
+    frame();
+    vi.advanceTimersByTime(400); // téléphone chargé : la deuxième image tarde
+    win.fire('pointerdown');
+    frame();
+    expect(field.scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it('élément absent : rien', () => {
+    vi.stubGlobal('document', { getElementById: () => null });
+    bringIntoView('absent');
+    frame();
+    expect(frame).not.toThrow();
   });
 });

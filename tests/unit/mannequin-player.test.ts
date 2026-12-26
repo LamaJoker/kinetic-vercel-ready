@@ -20,11 +20,16 @@ const served = {
 };
 
 /** Carte 3D factice : tout répond, rien n'est dessiné. */
-let cards: { lost: boolean; bound: unknown[]; sent: [string, Float32Array | number[]][] }[];
+let cards: {
+  lost: boolean;
+  bound: unknown[];
+  sent: [string, Float32Array | number[]][];
+  colors: number[][];
+}[];
 let refused: boolean;
 function fakeCard() {
-  /** `bound` : images branchées ; `sent` : os et vue envoyés. Dans l'ordre. */
-  const card: (typeof cards)[number] = { lost: false, bound: [], sent: [] };
+  /** `bound` : images branchées ; `sent` : os et vue envoyés ; `colors` : couleurs. Dans l'ordre. */
+  const card: (typeof cards)[number] = { lost: false, bound: [], sent: [], colors: [] };
   cards.push(card);
   return new Proxy(card, {
     get: (_, name) => {
@@ -35,6 +40,8 @@ function fakeCard() {
         return (_at: unknown, v: Float32Array) => void card.sent.push(['os', v.slice()]);
       if (name === 'uniformMatrix4fv')
         return (_at: unknown, _flip: boolean, v: number[]) => void card.sent.push(['vue', v]);
+      if (name === 'uniform3fv')
+        return (_at: unknown, v: ArrayLike<number>) => void card.colors.push(Array.from(v));
       if (/^[A-Z_0-9]+$/.test(String(name))) return 1;
       return () => ({});
     },
@@ -425,6 +432,12 @@ function farthest(body: Body, open: boolean, sent: (typeof cards)[number]['sent'
   );
 }
 
+/** Mètre ruban de la dernière image (après le corps et les mains) : son point le plus loin. */
+function tapeReach(mesh: Mesh, sent: (typeof cards)[number]['sent']): number {
+  const from = sent.map(([kind]) => kind).lastIndexOf('vue');
+  return reach(mesh, sent[from + 5]![1], 1, sent[from]![1]);
+}
+
 describe('dessin', () => {
   it('un seul côté travaille : l’autre garde la couleur du corps', async () => {
     const { loadFigures } = await import('../../apps/web/src/lib/mannequin/player');
@@ -450,7 +463,7 @@ describe('dessin', () => {
     expect(colored('side_bend')).toEqual([false, true]);
   });
 
-  it('le corps entier tient dans l’image, tout au long du geste et sous tous les angles', async () => {
+  it('le corps entier (ou le mètre ruban) tient dans l’image, tout au long du geste et sous tous les angles', async () => {
     const { loadFigures } = await import('../../apps/web/src/lib/mannequin/player');
     const { Stage } = await import('../../apps/web/src/lib/mannequin/stage');
     const { body, moves, pieces } = await loadFigures();
@@ -470,12 +483,49 @@ describe('dessin', () => {
             tones: [grey, grey],
             shadow: 0.4,
           });
-          far = Math.max(far, farthest(body, scene.track.open, sent));
+          const { tape, mesh } = scene.gear;
+          far = Math.max(
+            far,
+            tape ? tapeReach(mesh, sent) : farthest(body, scene.track.open, sent),
+          );
         }
       if (far > 1) cut.push(`${id} ${far.toFixed(2)}`);
     }
     expect(cut).toEqual([]);
   }, 60_000);
+
+  it('mètre ruban : il se déroule avec le temps, de la couleur de l’accent, traits noirs', async () => {
+    const { loadFigures } = await import('../../apps/web/src/lib/mannequin/player');
+    const { Stage } = await import('../../apps/web/src/lib/mannequin/stage');
+    const { body, moves, pieces } = await loadFigures();
+    const stage = new Stage(body);
+    const render = vi.spyOn(stage as unknown as { render(...a: unknown[]): void }, 'render');
+    const [grey, red] = [[0.5, 0.5, 0.5] as const, [1, 0.25, 0.125] as const];
+    /** Part du ruban dessinée à cet instant (secondes). */
+    const drawn = (id: string, time: number) => {
+      const scene = stage.scene(moves[id]!, pieces, undefined, true);
+      stage.draw(scene, time, 0, 0, 100, {
+        ...{ tones: [grey, red], colors: [grey, grey, grey, grey], shadow: 0 },
+      });
+      const [{ count: full }, , , , count] = render.mock.lastCall as [
+        { count: number },
+        ...[unknown, unknown, unknown, number],
+      ];
+      expect(count % 6, 'triangles entiers').toBe(0);
+      return count / full;
+    };
+    const { s, i = 1 } = moves['tape-waist']!;
+    const go = s![0] / 10;
+    expect(i).toBe(1); // image fixe : le tour complet
+    expect(drawn('tape-waist', 0)).toBe(0);
+    expect(drawn('tape-waist', go / 2)).toBeCloseTo(0.5, 2);
+    expect(drawn('tape-waist', go)).toBe(1);
+    expect(drawn('tape-waist', go + 5)).toBe(1);
+    const [colors] = cards.at(-1)!.colors.slice(-3);
+    expect(colors!.slice(12)).toEqual([...red, 0, 0, 0]);
+    // Le matériel d'un exercice, lui, est toujours entier.
+    expect(drawn('bp', 0)).toBe(1);
+  });
 
   it('ombre : jamais lue pendant qu’elle est dessinée, et jamais rien de débranché', async () => {
     const { last } = await open();
@@ -596,7 +646,7 @@ describe('petite image d’un exercice', () => {
     await expect(show('sq')).rejects.toThrow('3D indisponible');
   });
 
-  it('le corps entier y tient, et il l’occupe : le grand matériel est coupé', async () => {
+  it('le corps entier (ou le mètre ruban) y tient, et il l’occupe : le grand matériel est coupé', async () => {
     const { loadFigures } = await import('../../apps/web/src/lib/mannequin/player');
     const { Stage } = await import('../../apps/web/src/lib/mannequin/stage');
     const { body, moves, pieces } = await loadFigures();
@@ -614,8 +664,11 @@ describe('petite image d’un exercice', () => {
       });
       // Une seule vue : pas de passe pour l'ombre.
       if (sent.filter(([kind]) => kind === 'vue').length !== 1) faults.push(`${id} ombre`);
-      const far = farthest(body, scene.track.open, sent);
-      if (far > 1 || far < 0.6) faults.push(`${id} ${far.toFixed(2)}`);
+      const { tape, mesh } = scene.gear;
+      const far = tape ? tapeReach(mesh, sent) : farthest(body, scene.track.open, sent);
+      // Un ruban laisse voir autour de lui à quel endroit du corps il est.
+      const [least, most] = tape ? [0.2, 0.85] : [0.6, 1];
+      if (far > most || far < least) faults.push(`${id} ${far.toFixed(2)}`);
     }
     expect(faults).toEqual([]);
   }, 60_000);

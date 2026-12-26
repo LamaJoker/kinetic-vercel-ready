@@ -22,7 +22,7 @@ import {
 import { type SessionExerciseEntry } from '../../lib/training/types';
 import { hapticLight, hapticMedium } from '../../lib/haptics';
 import { prefersReducedMotion } from '../../lib/nav-motion';
-import { _afterShow } from './shared';
+import { afterShow } from '../../lib/scroll-guard';
 
 export interface GymModeSlice {
   entryBlocks(this: SeancesPage): SupersetBlock<SessionExerciseEntry>[];
@@ -230,7 +230,7 @@ export function gymModeSlice(): GymModeSlice {
      */
     _revealAddSet(): void {
       if (this.gymOn()) return;
-      _afterShow(() => {
+      afterShow(() => {
         const box = document.getElementById('seances-add-set')?.parentElement;
         if (!box) return;
         const { style } = document.documentElement;

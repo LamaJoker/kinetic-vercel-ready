@@ -68,6 +68,20 @@ describe('figureBox', () => {
     expect(three.shown[0]!.follows).toEqual([]);
   });
 
+  it('mètre ruban : la figure dit où il se place, sans parler de muscles ; sans 3D, rien', async () => {
+    const b = box();
+    const waist = { id: 'tape-waist', name: 'Où placer le ruban : Taille', tape: true };
+    await b.present(waist);
+    expect(b).toMatchObject({ is3d: true, tape: true, drawingLabel: waist.name });
+    // La même boîte peut ensuite montrer un exercice.
+    await b.present(couch);
+    expect(b).toMatchObject({ tape: false, drawingLabel: 'Mouvement : Avant de cuisse' });
+    await b.present(null);
+    three.blocked = true;
+    await b.present(waist);
+    expect(b).toMatchObject({ is3d: false, hasDrawing: false, svg: '' });
+  });
+
   it('routine : rappelée à chaque instant, une seule figure, qui suit pause et maintien', async () => {
     const b = box();
     await b.present(step());

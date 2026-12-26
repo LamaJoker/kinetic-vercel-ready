@@ -3,7 +3,7 @@
  * Tranche de `seances()` (seances.page.ts) : méthodes seulement, l’état reste dans la page.
  */
 import type { SeancesPage } from '../seances.page';
-import { _afterShow, defaultSessionName, newId } from './shared';
+import { defaultSessionName, newId } from './shared';
 import {
   STORAGE_KEYS,
   buildPastSession,
@@ -44,6 +44,7 @@ import { getDeps } from '../../deps';
 import { hapticLight, hapticMedium, hapticSuccess } from '../../lib/haptics';
 import { notify } from '../../lib/notify';
 import { rawOf } from '../../lib/reactive-raw';
+import { bringIntoView } from '../../lib/scroll-guard';
 import { saveSession } from '../../lib/training/storage';
 import { plain } from '../../lib/plain';
 import type { ExercisePick } from '../../components/exercise-picker';
@@ -547,11 +548,7 @@ export function pastSessionsSlice(): PastSessionsSlice {
       this.expandedSessionId = draft.id;
       this.pastSheet = null;
       hapticLight();
-      _afterShow(() => {
-        document
-          .getElementById(`history-${draft.id}`)
-          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
+      bringIntoView(`history-${draft.id}`);
     },
 
     editingExerciseIds(): string[] {

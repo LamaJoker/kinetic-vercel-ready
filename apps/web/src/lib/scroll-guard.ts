@@ -6,7 +6,9 @@
  *    déjà touché l'écran entre-temps (« + Mesures » tapé dès l'arrivée), ce retour en haut
  *    annulait son geste : `userActedSince()` permet au routeur de s'en abstenir.
  * 2. Un défilement doux calcule sa cible au départ ; si du contenu au-dessus finit de se
- *    charger pendant qu'il roule (courbes, cartes), il s'arrête à côté. `revealAfterScroll()`
+ *    charger pendant qu'il roule (courbes, cartes), il s'arrête à côté. Depuis Safari 27, une
+ *    hauteur qui change au-dessus l'arrête net : « Modifier » une pesée ne montrait plus le
+ *    formulaire. `bringIntoView()` part une fois la page redessinée, puis `revealAfterScroll()`
  *    vérifie à la fin et amène l'élément à l'écran sans animation si besoin.
  * 3. « Retour » rouvre la page à la hauteur quittée : `pageFilling()` dit jusqu'à quand la
  *    tenir, le temps que ses cartes soient toutes arrivées.
@@ -14,6 +16,7 @@
  * Cause observée : tests/e2e/mensurations-history.spec.ts échouait par intermittence
  * (champ « Cou » focalisé mais hors de l'écran) pour ces deux raisons.
  */
+import { prefersReducedMotion } from './nav-motion';
 
 let lastInteraction = Number.NEGATIVE_INFINITY;
 let tracking = false;
@@ -91,8 +94,8 @@ const SCROLL_SETTLE_MS = 900;
 
 /**
  * Après un `scrollIntoView` doux : à la fin du défilement, si l'élément n'est toujours pas
- * à l'écran (contenu chargé au-dessus pendant le trajet), l'y amène sans animation.
- * Résout vrai si une correction a été nécessaire.
+ * à l'écran (contenu chargé au-dessus pendant le trajet), l'y amène sans animation, sauf si
+ * la personne a repris la main entre-temps. Résout vrai si une correction a été nécessaire.
  */
 export function revealAfterScroll(
   el: Element,
@@ -100,6 +103,7 @@ export function revealAfterScroll(
 ): Promise<boolean> {
   const win = opts.win ?? window;
   const settleMs = opts.settleMs ?? SCROLL_SETTLE_MS;
+  const since = now();
   return new Promise((resolve) => {
     let done = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -108,7 +112,7 @@ export function revealAfterScroll(
       done = true;
       win.removeEventListener('scrollend', finish);
       if (timer !== null) clearTimeout(timer);
-      if (!el.isConnected || isInViewport(el, win.innerHeight)) {
+      if (!el.isConnected || userActedSince(since) || isInViewport(el, win.innerHeight)) {
         resolve(false);
         return;
       }
@@ -117,5 +121,34 @@ export function revealAfterScroll(
     };
     win.addEventListener('scrollend', finish, { once: true });
     timer = setTimeout(finish, settleMs);
+  });
+}
+
+/** Amène un élément à l'écran, en douceur si l'appareil anime, et vérifie à l'arrivée. */
+export function glideTo(el: Element, block: ScrollLogicalPosition = 'start'): void {
+  const smooth = !prefersReducedMotion();
+  el.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block });
+  if (smooth) void revealAfterScroll(el, { block });
+}
+
+/**
+ * Une fois la page redessinée. Alpine n'affiche une zone `x-show` (séance en cours, liste de
+ * l'historique) qu'à l'image suivante ; masquée, elle ne défilerait pas et refuserait le focus.
+ * D'où deux images.
+ */
+export function afterShow(cb: () => void): void {
+  if (typeof requestAnimationFrame !== 'function') return;
+  requestAnimationFrame(() => requestAnimationFrame(cb));
+}
+
+/**
+ * `glideTo` après un changement de la page (formulaire ouvert, liste filtrée…), sauf si la
+ * personne a déjà touché autre chose : sur un téléphone chargé, deux images peuvent tarder.
+ */
+export function bringIntoView(id: string, block?: ScrollLogicalPosition): void {
+  const since = now();
+  afterShow(() => {
+    const el = document.getElementById(id);
+    if (el && !userActedSince(since)) glideTo(el, block);
   });
 }

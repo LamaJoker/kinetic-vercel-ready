@@ -1,4 +1,4 @@
-﻿import { revealAfterScroll } from '../lib/scroll-guard';
+﻿import { bringIntoView } from '../lib/scroll-guard';
 import { ROLE_COLORS } from '../lib/palette';
 import {
   frDate,
@@ -30,7 +30,6 @@ import { getDeps } from '../deps';
 import { BODY_CHANGED_EVENT } from '../components/body-fat';
 import type { ScrubData } from '../lib/chart-scrub';
 import { notify } from '../lib/notify';
-import { prefersReducedMotion } from '../lib/nav-motion';
 import { onNewDay } from '../lib/new-day';
 import { loadPhotos } from '../lib/photos';
 import { loadUserProfile } from '../lib/user/storage';
@@ -279,6 +278,8 @@ export interface FormFieldView {
   max: number;
   minus: string;
   plus: string;
+  /** Bouton et figure du mannequin, et ce que lit un lecteur d'écran. */
+  where: string;
 }
 
 /** Groupes du formulaire (message d'erreur affiché sous chaque groupe). */
@@ -306,6 +307,7 @@ const FORM_GROUPS: ReadonlyArray<{ id: IssueGroup; label: string; fields: FormFi
           max,
           minus: `Diminuer ${ARIA_NAMES[key]} de 0,5 cm`,
           plus: `Augmenter ${ARIA_NAMES[key]} de 0,5 cm`,
+          where: `Où placer le ruban : ${FULL_LABELS[key]}`,
         },
       ];
     }),
@@ -514,6 +516,8 @@ export function mensurations() {
     editingId: null as string | null,
     /** Saisie ouverte par « + Mesures ». */
     entryOpen: false,
+    /** Mesure dont le mannequin montre le ruban en grand ('' : aucune). */
+    tapeFor: '' as MetricKey | '',
     /** Mesures relues (avant : ni formulaire vide ni bouton, rien ne saute). */
     entriesRead: false,
     /** De quoi montrer la page est lu (page-components.ts). */
@@ -723,10 +727,7 @@ export function mensurations() {
     selectMetric(key: MetricKey): void {
       this.activeMetric = key;
       writePrefs({ m: key });
-      document.getElementById('mens-active-title')?.scrollIntoView({
-        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-        block: 'start',
-      });
+      bringIntoView('mens-active-title');
     },
 
     toggleEntry(): void {
@@ -738,13 +739,8 @@ export function mensurations() {
     startEntry(): void {
       this.entryOpen = true;
       showFormNow();
-      const el = document.getElementById('f-mensurations-1');
-      if (!el) return;
-      const smooth = !prefersReducedMotion();
-      el.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' });
-      el.focus({ preventScroll: true });
-      // Courbes ou cartes chargées au-dessus pendant le trajet : le champ finit à l'écran.
-      if (smooth) void revealAfterScroll(el);
+      document.getElementById('f-mensurations-1')?.focus({ preventScroll: true });
+      bringIntoView('f-mensurations-1', 'center');
     },
 
     /**
@@ -817,6 +813,17 @@ export function mensurations() {
     /** Où placer le ruban pour cette mesure (sous son libellé). */
     fieldHint(key: MetricKey): string {
       return key === 'waist' ? this.waistHowTo : MEASURE_HINTS[key];
+    },
+
+    /** La même consigne, montrée par le mannequin (scripts/mannequin/moves/tapes.mjs). */
+    tapeId(key: MetricKey): string {
+      return `tape-${key === 'waist' && this.sex === 'female' ? 'waist-narrow' : key}`;
+    },
+    tapeFigure(f: FormFieldView) {
+      return { id: this.tapeId(f.key), name: f.where, tape: true };
+    },
+    toggleTape(key: MetricKey): void {
+      this.tapeFor = this.tapeFor === key ? '' : key;
     },
 
     setRemind(days: number): void {
@@ -1235,7 +1242,7 @@ export function mensurations() {
       this.pendingMergeDate = '';
       hapticLight();
       showFormNow();
-      document.getElementById('mens-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      bringIntoView('mens-form');
     },
 
     cancelEdit(): void {
@@ -1300,6 +1307,7 @@ export function mensurations() {
       this.fDate = localIsoDay(new Date());
       this.editingId = null;
       this.pendingMergeDate = '';
+      this.tapeFor = '';
     },
 
     // ── Formatting ────────────────────────────────────────────
