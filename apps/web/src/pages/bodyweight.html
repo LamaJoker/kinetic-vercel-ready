@@ -185,7 +185,7 @@
         </button>
       </div>
       <div class="k-list mb-3">
-        <label for="f-bodyweight-date" class="k-row">
+        <label for="f-bodyweight-date" class="k-row flex-wrap">
           <span class="text-base text-white flex-shrink-0">Date de la pesée</span>
           <input
             id="f-bodyweight-date"
@@ -196,7 +196,7 @@
             required
             :aria-invalid="dateError ? 'true' : 'false'"
             aria-describedby="bw-date-help"
-            class="flex-1 min-w-0 bg-transparent text-right text-base text-white tabular-nums focus:outline-none"
+            class="flex-1 min-w-[7rem] bg-transparent text-right text-base text-white tabular-nums focus:outline-none"
           />
         </label>
       </div>
@@ -210,55 +210,60 @@
         x-text="dateError"
       ></p>
       <div class="k-list">
-        <div class="k-row">
+        <!-- Grand texte sur petit écran : le champ passe sous son libellé plutôt que d'être coupé. -->
+        <div class="k-row flex-wrap">
           <label for="f-bodyweight-1" class="text-base text-white flex-shrink-0">Poids</label>
-          <button
-            type="button"
-            x-hold="bumpWeight(-1)"
-            aria-label="Retirer 0,1 kg"
-            class="k-step-btn k-step-btn-sm flex-shrink-0 ml-auto"
-          >
-            −
-          </button>
-          <input
-            id="f-bodyweight-1"
-            type="number"
-            inputmode="decimal"
-            x-model.number="newWeight"
-            min="30"
-            max="300"
-            step="0.1"
-            :placeholder="weightPlaceholder"
-            :aria-invalid="weightIssue ? 'true' : 'false'"
-            aria-describedby="bw-weight-error"
-            class="w-16 min-w-0 bg-transparent text-center text-base text-white tabular-nums placeholder:text-gray-500 focus:outline-none"
-          />
-          <button
-            type="button"
-            x-hold="bumpWeight(1)"
-            aria-label="Ajouter 0,1 kg"
-            class="k-step-btn k-step-btn-sm flex-shrink-0"
-          >
-            +
-          </button>
-          <span class="text-base text-gray-500 flex-shrink-0 w-6">kg</span>
+          <div class="flex min-w-0 items-center justify-end gap-2.5" style="flex: 1 1 12rem">
+            <button
+              type="button"
+              x-hold="bumpWeight(-1)"
+              aria-label="Retirer 0,1 kg"
+              class="k-step-btn k-step-btn-sm flex-shrink-0"
+            >
+              −
+            </button>
+            <input
+              id="f-bodyweight-1"
+              type="number"
+              inputmode="decimal"
+              x-model.number="newWeight"
+              min="30"
+              max="300"
+              step="0.1"
+              :placeholder="weightPlaceholder"
+              :aria-invalid="weightIssue ? 'true' : 'false'"
+              aria-describedby="bw-weight-error"
+              class="w-16 min-w-0 bg-transparent text-center text-base text-white tabular-nums placeholder:text-gray-500 focus:outline-none"
+            />
+            <button
+              type="button"
+              x-hold="bumpWeight(1)"
+              aria-label="Ajouter 0,1 kg"
+              class="k-step-btn k-step-btn-sm flex-shrink-0"
+            >
+              +
+            </button>
+            <span class="text-base text-gray-500 flex-shrink-0 w-6">kg</span>
+          </div>
         </div>
-        <label for="f-bodyweight-2" class="k-row">
+        <label for="f-bodyweight-2" class="k-row flex-wrap">
           <span class="text-base text-white flex-shrink-0">Masse grasse</span>
-          <input
-            id="f-bodyweight-2"
-            type="number"
-            inputmode="decimal"
-            x-model.number="newBf"
-            min="3"
-            max="60"
-            step="0.1"
-            placeholder="Optionnel"
-            :aria-invalid="bfIssue ? 'true' : 'false'"
-            aria-describedby="bw-bf-error"
-            class="flex-1 min-w-0 bg-transparent text-right text-base text-white tabular-nums placeholder:text-gray-500 focus:outline-none"
-          />
-          <span class="text-base text-gray-500 flex-shrink-0 w-6">%</span>
+          <span class="flex min-w-[7rem] flex-1 items-center gap-3">
+            <input
+              id="f-bodyweight-2"
+              type="number"
+              inputmode="decimal"
+              x-model.number="newBf"
+              min="3"
+              max="60"
+              step="0.1"
+              placeholder="Optionnel"
+              :aria-invalid="bfIssue ? 'true' : 'false'"
+              aria-describedby="bw-bf-error"
+              class="flex-1 min-w-0 bg-transparent text-right text-base text-white tabular-nums placeholder:text-gray-500 focus:outline-none"
+            />
+            <span class="text-base text-gray-500 flex-shrink-0 w-6">%</span>
+          </span>
         </label>
         <label for="f-bodyweight-3" class="k-row">
           <span class="text-base text-white flex-shrink-0">Objectif</span>

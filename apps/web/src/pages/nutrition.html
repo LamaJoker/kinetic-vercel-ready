@@ -1143,9 +1143,9 @@
           >
             <template x-for="food in foodResults" :key="food.id">
               <button type="button" @click="selectFood(food)" class="k-row">
-                <span class="flex-1 min-w-0 text-base text-white" x-text="food.name"></span>
+                <span class="flex-1 min-w-min text-base text-white" x-text="food.name"></span>
                 <span
-                  class="text-xs text-gray-500 tabular-nums flex-shrink-0"
+                  class="text-right text-xs text-gray-500 tabular-nums"
                   x-text="foodHint(food)"
                 ></span>
               </button>

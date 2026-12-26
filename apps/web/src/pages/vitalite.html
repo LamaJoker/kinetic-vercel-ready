@@ -340,8 +340,8 @@
         ></p>
       </div>
 
-      <div class="grid grid-cols-3 gap-3 mb-6">
-        <div>
+      <div class="flex flex-wrap gap-3 mb-6">
+        <div class="flex-1 min-w-[4rem]">
           <label for="vit-edit-icon" class="k-label">Icône</label>
           <input
             id="vit-edit-icon"
@@ -351,7 +351,7 @@
             class="k-field text-center text-lg"
           />
         </div>
-        <div>
+        <div class="flex-1 min-w-[4rem]">
           <label for="vit-edit-xp" class="k-label">XP</label>
           <input
             id="vit-edit-xp"
@@ -364,7 +364,7 @@
             class="k-field tabular-nums"
           />
         </div>
-        <div>
+        <div class="flex-1 min-w-[8rem]">
           <label for="vit-edit-prio" class="k-label">Priorité</label>
           <select id="vit-edit-prio" x-model="$store.vitalite.editPriority" class="k-field">
             <option value="high">Haute</option>

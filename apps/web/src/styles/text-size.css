@@ -75,6 +75,11 @@ html[data-text-size='xl'] .k-seg-item {
   white-space: normal;
   overflow-wrap: anywhere;
 }
+/* « Déjeuner » entier sur 320 px, sans une dernière lettre seule à la ligne. */
+html[data-text-size='xl'] .k-seg:not(.k-seg-fit) > .k-seg-item {
+  padding-inline: 1px;
+  letter-spacing: -0.02em;
+}
 /* Commande segmentée à libellés inégaux : chaque option prend la place de son texte. */
 .k-seg-fit .k-seg-item {
   flex: 1 1 auto;
