@@ -133,6 +133,10 @@ const READ_LIMIT_MS = 2000;
  * alors que tout était là. Seulement pour qui l'attend : ailleurs, `ready` peut dire autre chose
  * (« ce bloc est chargé », healthVitalsHost), et le bloc s'afficherait sans lui.
  *
+ * Alpine n'affiche un bloc `x-show` qu'à l'image suivante : la page l'attend. Sinon elle prenait
+ * déjà les appuis sans la séance du jour, qui arrivait entre l'appui et le relâchement et
+ * poussait le bouton visé : « Séance libre » touché, aucune séance ouverte.
+ *
  * Puis `calm` : page montrée et au calme, les listes fermées ou loin en bas peuvent se dessiner.
  */
 export function withReady(factory: ComponentFactory): ComponentFactory {
@@ -150,7 +154,8 @@ export function withReady(factory: ComponentFactory): ComponentFactory {
         try {
           await init.call(this);
         } finally {
-          show();
+          if (document.visibilityState === 'visible') requestAnimationFrame(show);
+          else show();
         }
       };
     }

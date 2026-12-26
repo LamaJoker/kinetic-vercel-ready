@@ -93,6 +93,39 @@ test('ouverture directe : rien de faux non plus au premier affichage', async ({ 
   expect(wrong).toEqual({});
 });
 
+test('appui dès que la page se montre : il finit sur le bouton visé', async ({ page }) => {
+  await openDemo(page);
+  // Téléphone chargé : un bloc qu'Alpine affiche « à l'image suivante » arrive bien plus tard.
+  await page.addInitScript(() => {
+    const draw = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (callback) => window.setTimeout(() => draw(callback), 500);
+  });
+  await page.goto(`${BASE}/seances`);
+  // Première position où le bouton prend les appuis.
+  const target = await page.waitForFunction(
+    () => {
+      const button = [...document.querySelectorAll('button')].find((b) =>
+        b.textContent?.includes('Séance libre'),
+      );
+      const { x, y, width, height } = button?.getBoundingClientRect() ?? new DOMRect();
+      const at = { x: x + width / 2, y: y + height / 2 };
+      return width > 0 && button?.contains(document.elementFromPoint(at.x, at.y)) ? at : null;
+    },
+    null,
+    { polling: 10 },
+  );
+  const { x, y } = (await target.jsonValue())!;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.waitForTimeout(700); // le temps que le reste s'affiche, s'il restait quelque chose
+  await page.mouse.up();
+  await expect(
+    page
+      .getByRole('searchbox', { name: 'Chercher un exercice à ajouter' })
+      .filter({ visible: true }),
+  ).toBeVisible();
+});
+
 test('vrai nouveau profil : les écrans vides s’affichent toujours', async ({ page }) => {
   await page.addInitScript(() => {
     (window as Window & { __kineticSkipOnboarding?: boolean }).__kineticSkipOnboarding = true;

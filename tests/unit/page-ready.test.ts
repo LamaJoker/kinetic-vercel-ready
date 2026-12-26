@@ -130,6 +130,17 @@ describe('withReady', () => {
     expect(p.calm).toBe(true);
   });
 
+  it('attend l’image où s’affichent les blocs arrivés avec la lecture', async () => {
+    const images: (() => void)[] = [];
+    vi.stubGlobal('requestAnimationFrame', (draw: () => void) => images.push(draw));
+    vi.stubGlobal('document', { visibilityState: 'visible' });
+    const p = page({ init: async () => undefined });
+    await p.init();
+    expect([p.ready, images.length]).toEqual([false, 1]);
+    images[0]!();
+    expect(p.ready).toBe(true);
+  });
+
   it('lecture en échec : la page se montre, l’erreur reste signalée', async () => {
     const p = page({ init: () => Promise.reject(new Error('illisible')) });
     await expect(p.init()).rejects.toThrow('illisible');
