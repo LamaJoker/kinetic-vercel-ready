@@ -53,6 +53,8 @@ jobs:
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           # Facultatif : sans lui, l'app revient par le lien profond com.lamajoker.kinetic://auth-callback.
           VITE_PUBLIC_SITE_URL: ${{ secrets.VITE_PUBLIC_SITE_URL || vars.VITE_PUBLIC_SITE_URL || '' }}
+          # Parcours automatique (lib/autotest.ts) : dans l'app d'essai, pas dans l'app publiée.
+          VITE_AUTOTEST: 'true'
 
       # Mêmes versions que le job « APK Android » de apps.yml.
       - uses: actions/setup-java@v4
@@ -88,7 +90,7 @@ jobs:
           sed -i 's/"clientSideEncryption"/"fakeClientSideEncryption"/' $f
           grep -q '"fakeClientSideEncryption"' $f
 
-      # APK d'essai (build.gradle) : exactement le code publié, allégé par R8, mais ouvert au
+      # APK d'essai (build.gradle) : le code publié (et le parcours), allégé par R8, mais ouvert au
       # pilote (stockage interne par « adb shell run-as », outils de la WebView). Jamais de clé
       # de signature ici. Un code retiré à tort se voit donc avant les testeurs.
       - name: Build test APK

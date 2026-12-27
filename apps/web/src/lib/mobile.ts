@@ -132,9 +132,11 @@ export async function initMobile(): Promise<void> {
     /* ignore */
   }
 
-  void import('./autotest')
-    .then(({ runAutotest }) => runAutotest(openRoute))
-    .catch((err) => debugLog(`autotest: ${String(err).slice(0, 200)}`));
+  // Apps d'essai du simulateur et de l'émulateur seulement : absent des apps publiées.
+  if (import.meta.env.VITE_AUTOTEST === 'true')
+    void import('./autotest')
+      .then(({ runAutotest }) => runAutotest(openRoute))
+      .catch((err) => debugLog(`autotest: ${String(err).slice(0, 200)}`));
 
   // Écran de lancement retiré quand la première page est réellement affichée (et non
   // dès l'arrivée du script) : plus d'écran vide entre le logo et l'application sur un

@@ -85,9 +85,12 @@ fonction retirée : l'enlever de la liste correspondante.
 Pistes examinées et écartées : fusion automatique des petits lots
 (`experimentalMinChunkSize` : le JS initial passait à 133-137 KiB), minification
 terser (nouvelle dépendance), cible ES plus récente (déjà `es2022`, rien à gagner),
-autotest iOS (activé à l'exécution par un fichier déposé par la CI dans le build de
-production : il doit rester), données (glossaire, consignes, noms français) : déjà
-bien compressées par gzip, gain de quelques centaines d'octets pour beaucoup de risque.
+données (glossaire, consignes, noms français) : déjà bien compressées par gzip, gain de
+quelques centaines d'octets pour beaucoup de risque.
+
+Parcours automatique (`lib/autotest.ts`, 3,4 Ko gzip) : jusqu'à la 10.15.0, il était dans
+l'app publiée, qui le chargeait et cherchait son plan à chaque ouverture. Depuis la 10.15.1,
+`VITE_AUTOTEST` ne le met que dans les apps d'essai (`android-test.yml`, `ios-test.yml`).
 
 Décembre 2026 (système d'amis, accord explicite de l'utilisateur) : total JS relevé de
 350 à 400 KiB et gabarits de 100 à 120 KiB ; tout le code des amis est dans un seul lot

@@ -24,6 +24,27 @@ describe('autotestDirectory', () => {
   });
 });
 
+describe('parcours réservé aux apps d’essai', () => {
+  const read = (path: string): string => readFileSync(resolve(__dirname, '../..', path), 'utf8');
+
+  it('chargé seulement avec VITE_AUTOTEST : absent des apps publiées et du site', () => {
+    expect(read('apps/web/src/lib/mobile.ts')).toMatch(
+      /if \(import\.meta\.env\.VITE_AUTOTEST === 'true'\)\s+void import\('\.\/autotest'\)/,
+    );
+    for (const name of ['apps.yml', 'ci.yml']) {
+      expect(read(`.github/workflows/${name}`), name).not.toContain('VITE_AUTOTEST');
+    }
+  });
+
+  it('présent dans l’app du simulateur iPhone et celle de l’émulateur Android', () => {
+    for (const name of ['android-test.yml', 'ios-test.yml']) {
+      expect(read(`.github/workflows/${name}`), name).toMatch(
+        /@kinetic\/web build\n\s+env:\n(?:\s+(?:#|VITE_).*\n)*\s+VITE_AUTOTEST: 'true'\n/,
+      );
+    }
+  });
+});
+
 describe('parsePlan', () => {
   it('garde les routes internes valides et borne la durée', () => {
     expect(
