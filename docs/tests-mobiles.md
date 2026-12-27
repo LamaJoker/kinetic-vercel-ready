@@ -18,6 +18,9 @@ neuve, puis affiche chaque route. Avant chaque capture, l'app écrit
 stockage, message de secours, rechargements) et attend `kinetic-autotest-ack.json`.
 Le plan survit aux rechargements de la page. Sans plan, rien ne se passe.
 
+Ce module n'est que dans les apps d'essai : les deux workflows construisent l'app avec
+`VITE_AUTOTEST=true` ; les apps publiées (`apps.yml`) et le site ne le contiennent pas.
+
 Dernière étape, « fiche » : l'app ouvre un exercice depuis la recherche et dit si son
 mannequin 3D est dessiné (`mannequin`) ; c'est la vue web du téléphone qui le dessine.
 
@@ -28,7 +31,7 @@ Dossier du plan (`autotestDirectory`) :
   (`/data/data/com.lamajoker.kinetic/files`). `Documents` y serait le dossier public du
   téléphone (autorisations, stockage restreint d'Android 10+). Le pilote y accède par
   `adb shell run-as`, possible seulement sur l'**APK d'essai** (`assembleEssai`) : le code
-  exact de l'APK publié, ouvert au pilote par son manifeste (`src/essai`).
+  de l'APK publié, plus ce parcours, ouvert au pilote par son manifeste (`src/essai`).
 
 Chaque pilote enchaîne plusieurs installations neuves (`KINETIC_REPEAT` : 6 sur
 iPhone, 3 sur Android) et termine par la ligne `PROBLÈMES: [...]`, reprise dans
@@ -62,7 +65,7 @@ l'usage ; trois contrôles l'attrapent avant :
   chaque fonction du téléphone appelée par l'app est essayée par le pilote ;
 - `tests/android/plugins.mjs`, dans les trois émulateurs : fichiers, rappels (et leur
   icône), vibrations, widget, scanner, Health Connect (une pesée écrite puis relue),
-  partage, navigateur, photos, appels web, icône de l'app ;
+  partage, séance reçue par un lien puis renvoyée, navigateur, photos, appels web, icône ;
 - le journal complet du test : aucune classe ni ressource introuvable (en l'écrivant, les
   journaux de la 10.7.2 n'en contenaient aucune).
 

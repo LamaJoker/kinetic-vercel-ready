@@ -22,6 +22,16 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '10.15.1',
+    date: '2026-12-27',
+    items: [
+      "« Partager ce modèle » marche enfin depuis l'app : le lien s'ouvre chez l'autre, qui voit la séance avant de l'ajouter à ses modèles.",
+      'Tes exercices créés, les supersets et les poids visés partent avec la séance.',
+      '« Partager » ton profil : en ouvrant le lien, on voit ton niveau, ta série et tes trois meilleures charges.',
+      "Lien reçu sur ton téléphone : « Ouvrir dans l'app Kinetic » l'amène dans ton app.",
+    ],
+  },
+  {
     version: '10.15.0',
     date: '2026-12-26',
     items: [
@@ -52,16 +62,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "iPhone à jour : « Modifier » une pesée ou des mesures amène de nouveau le formulaire à l'écran.",
       'Texte « Très grand » sur petit téléphone : le poids, la date et les noms que tu tapes se lisent en entier.',
       "Ton total d'XP suit tout de suite le bonus de la semaine et les défis réussis.",
-    ],
-  },
-  {
-    version: '10.12.1',
-    date: '2026-12-25',
-    items: [
-      'Chaque page arrive complète : plus de « Aucune séance » ni de « 0 % » un instant avant tes données, même sur un téléphone lent.',
-      "Séances, Progression et Mobilité s'affichent plus vite.",
-      "iPhone : glisse le doigt pour revenir, la page d'avant reste en place, sans clignoter ni sauter.",
-      "Nouvelle version proposée : « Plus tard » est retenu, même si tu fermes l'app aussitôt.",
     ],
   },
 ];

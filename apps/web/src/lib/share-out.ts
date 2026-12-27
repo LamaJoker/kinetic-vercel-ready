@@ -1,8 +1,11 @@
 /**
- * Amis : partager le lien d'invitation (feuille de partage native, Web Share, sinon
- * copie dans le presse-papiers).
+ * Partager un lien ou un texte : feuille de partage du téléphone, celle du navigateur, sinon
+ * copie. Séance (Séances), profil (Profil), invitation (Amis), retour (« Une idée ? »).
  */
 import { Capacitor } from '@capacitor/core';
+import { shareAppLink, shareWebLink, type ShareKind } from '@kinetic/core';
+import { isNativeApp, isPublicHttpsUrl } from '@kinetic/adapters-web';
+import { notify } from './notify';
 
 export interface ShareTarget {
   title: string;
@@ -79,4 +82,40 @@ export async function copyText(text: string, env: ShareEnv = realEnv()): Promise
   } catch {
     return 'failed';
   }
+}
+
+const PUBLIC_SITE_URL = import.meta.env['VITE_PUBLIC_SITE_URL'] as string | undefined;
+
+/**
+ * Site public pour les liens envoyés : VITE_PUBLIC_SITE_URL, sinon l'origine courante si
+ * elle est publique (web). Dans l'app sans site configuré : null (lien de l'app seulement).
+ */
+export function publicSiteUrl(
+  configured: string | undefined = PUBLIC_SITE_URL,
+  origin: string = typeof window !== 'undefined' ? window.location.origin : '',
+  native: boolean = isNativeApp(),
+): string | null {
+  const site = configured?.trim().replace(/\/+$/, '');
+  if (site && isPublicHttpsUrl(site)) return site;
+  if (!native && isPublicHttpsUrl(origin)) return origin;
+  return null;
+}
+
+/**
+ * Envoie une séance ou un profil, et dit si le lien est copié. L'adresse de la page ne convient
+ * que sur le site : dans l'app installée, c'est « localhost », qui n'ouvre rien chez l'autre.
+ * Renvoie le lien si rien n'a marché, pour l'afficher.
+ */
+export async function sendShare(
+  kind: ShareKind,
+  token: string,
+  title: string,
+  text: string,
+): Promise<string> {
+  const site = publicSiteUrl() ?? (isNativeApp() ? null : window.location.origin);
+  const url = site ? shareWebLink(site, kind, token) : shareAppLink(kind, token);
+  const outcome = await shareLink({ title, text, url });
+  if (outcome === 'copied') notify('success', 'Lien copié : colle-le dans un message.');
+  if (outcome === 'failed') notify('error', 'Ton appareil refuse le partage et la copie.');
+  return outcome === 'failed' ? url : '';
 }

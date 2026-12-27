@@ -9,7 +9,6 @@ import {
   exerciseUses,
   generateWorkout,
   encodeWorkout,
-  buildShareUrl,
   recentExerciseIds,
   replaceExercise,
   suggestSubstitutions,
@@ -79,6 +78,7 @@ import { hapticMedium, hapticSuccess } from '../lib/haptics';
 import { onNewDay } from '../lib/new-day';
 import { afterShow, glideTo } from '../lib/scroll-guard';
 import { sessionShareSheet } from '../lib/session-share-sheet';
+import { sendShare } from '../lib/share-out';
 import { hasIllustration } from '../lib/exercise-drawings';
 import {
   type ActiveSessionSnapshot,
@@ -594,43 +594,6 @@ export function seances() {
 
         this._adapt = readAdaptChoice();
 
-        // ── Import partagé en attente (depuis ?import=… au boot) ─────────
-        try {
-          const pending = sessionStorage.getItem(STORAGE_KEYS.PENDING_SHARED_IMPORT);
-          if (pending) {
-            sessionStorage.removeItem(STORAGE_KEYS.PENDING_SHARED_IMPORT);
-            const workout = JSON.parse(pending) as {
-              name: string;
-              exercises: Array<{
-                exerciseId: string;
-                sets: number;
-                targetReps: number;
-                targetRpe: number;
-              }>;
-            };
-            // Crée un template à partir du payload partagé
-            const newTemplate = {
-              id: newId(),
-              name: `${workout.name} (partagé)`,
-              createdAt: nowIso(),
-              exercises: workout.exercises,
-            };
-            let updated: WorkoutTemplate[];
-            try {
-              // Relus avant d'écrire : la liste en mémoire peut ne pas être chargée.
-              updated = [...(await loadTemplates(deps.storage)), newTemplate];
-              await saveTemplates(deps.storage, updated);
-            } catch (err) {
-              notifyWriteFailed('le modèle partagé', err);
-              throw err;
-            }
-            this.templates = updated;
-            notify('success', `Modèle "${workout.name}" importé depuis le lien partagé.`);
-          }
-        } catch (err) {
-          console.warn('[seances] shared import handling failed:', err);
-        }
-
         // ── Reprise de la séance en cours (changement d'onglet, rechargement,
         // app fermée par l'OS) : automatique sous 12 h, sinon on demande.
         if (saved && !this.currentSession) {
@@ -1106,44 +1069,21 @@ export function seances() {
       return this.sessions.some((s) => s.endedAt);
     },
 
-    /**
-     * Partage un template via URL. On utilise targetReps/Rpe=8 comme défaut
-     * si non renseigné — l'app destinataire les recevra et pourra les ajuster.
-     */
+    /** Partage un modèle par un lien ; ceux de « Mes exercices » y sont décrits en entier. */
     async shareTemplate(templateId: string): Promise<void> {
       const t = this.templates.find((x) => x.id === templateId);
       if (!t) return;
-      const token = encodeWorkout({
-        name: t.name,
-        exercises: t.exercises.map((ex) => ({
-          exerciseId: ex.exerciseId,
-          sets: ex.sets,
-          targetReps: ex.targetReps,
-          targetRpe: ex.targetRpe,
-          ...(ex.targetWeightKg !== undefined ? { targetWeightKg: ex.targetWeightKg } : {}),
-        })),
-      });
-      const origin = typeof window !== 'undefined' ? window.location.origin : '';
-      const url = buildShareUrl(origin, token);
-
-      // Tentative API Web Share native, fallback clipboard
-      try {
-        const nav = navigator as Navigator & {
-          share?: (data: { title?: string; text?: string; url?: string }) => Promise<void>;
-        };
-        if (typeof nav.share === 'function') {
-          await nav.share({ title: `Séance Kinetic — ${t.name}`, url });
-          return;
-        }
-      } catch {
-        /* L'utilisateur a annulé OU pas supporté → fallback clipboard */
-      }
-      try {
-        await navigator.clipboard.writeText(url);
-        notify('success', 'Lien copié dans le presse-papier ✓');
-      } catch {
-        notify('info', `Lien : ${url.slice(0, 60)}…`);
-      }
+      const mine = rawOf(this.exercises).filter((e) => e.custom);
+      const exercises = t.exercises.map((ex) => ({
+        ...ex,
+        own: mine.find((e) => e.id === ex.exerciseId),
+      }));
+      await sendShare(
+        'import',
+        encodeWorkout({ name: t.name, exercises }),
+        `Séance Kinetic : ${t.name}`,
+        `Ma séance « ${t.name} » sur Kinetic :`,
+      );
     },
 
     /**

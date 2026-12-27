@@ -18,7 +18,7 @@ import {
   type FeedbackKind,
 } from '@kinetic/core';
 import { getDeps } from '../deps';
-import { shareLink } from '../lib/friends/share';
+import { shareLink } from '../lib/share-out';
 import { notify } from '../lib/notify';
 import { readUsage, setUsageEnabled, usageEnabled } from '../lib/usage-stats';
 

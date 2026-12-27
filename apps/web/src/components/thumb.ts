@@ -11,6 +11,8 @@ import '../lib/exercise-illustrations.css';
 
 /** Cases de la page, et l'exercice que chacune montre. */
 const boxes = new Map<HTMLElement, string>();
+/** Muscles d'exercices que l'appareil n'a pas encore (séance reçue par un lien). */
+const received = new Map<string, readonly string[]>();
 /** Cases à l'écran qui attendent leur image. */
 const waiting = new Set<HTMLElement>();
 let drawing = false;
@@ -72,6 +74,8 @@ async function draw(box: HTMLElement): Promise<void> {
 
 /** Muscles d'un exercice créé par l'utilisateur, qui n'a pas de mouvement. */
 async function musclesOf(id: string): Promise<readonly string[] | undefined> {
+  const given = received.get(id);
+  if (given) return given;
   const [{ storage }, { loadCustomExercises }] = await Promise.all([
     getDeps(),
     import('../lib/training/storage'),
@@ -80,8 +84,9 @@ async function musclesOf(id: string): Promise<readonly string[] | undefined> {
 }
 
 /** Montre l'exercice `id` dans la case ; rappelée quand elle en change. */
-export function showThumb(box: HTMLElement, id: string): void {
+export function showThumb(box: HTMLElement, id: string, muscles?: readonly string[]): void {
   const shown = bothSidesId(id);
+  if (muscles) received.set(shown, muscles);
   if (boxes.get(box) === shown) return;
   boxes.set(box, shown);
   watcher.observe(box);

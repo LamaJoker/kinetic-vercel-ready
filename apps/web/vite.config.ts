@@ -548,6 +548,7 @@ export const LAZY_CORE_MODULES = [
   'domain/training-calendar.domain', // calendrier du mois (Séances › Historique)
   'domain/muscle-map.domain', // carte des muscles (Progression, aperçu accueil)
   'domain/session-share-card.domain', // carte « Partager en image » (Séances)
+  'domain/share-link.domain', // séance et profil partagés par lien (envoi, réception)
   'domain/superset.domain', // supersets (Séances, éditeur de modèles)
   'domain/exercise-measure.domain', // exercices chronométrés / distance (Séances, Records)
   'domain/week-plan.domain', // semaine qui s'adapte (Programme, accueil si programme suivi)
@@ -606,6 +607,8 @@ export const LAZY_CORE_COMPANIONS: Record<string, string> = {
   'domain/weekly-volume.domain': 'domain/muscle-map.domain',
   // bilan 16 semaines : stagnation durable, charges proposées rejouées, volume × progrès
   'domain/training-review.domain': 'domain/muscle-map.domain',
+  'domain/workout-share.domain': 'domain/share-link.domain',
+  'domain/profile-share.domain': 'domain/share-link.domain',
   // récapitulatif animé (Bilan) — avec le bilan
   'domain/recap-story.domain': 'domain/recap.domain',
   // coach du jour : une décision (normale, allégée, repos) — avec le coach transversal
@@ -706,6 +709,7 @@ export const STARTUP_SHARED_LIBS = [
   'apps/web/src/lib/plural', // accord en nombre : accueil et démarrage + pages Amis
   // Quelques lignes, demandées par six pages : moins cher ici que dans leur propre fichier.
   'apps/web/src/lib/new-day',
+  'apps/web/src/lib/shared-link', // séance ou profil reçus : démarrage + accueil
   'apps/web/src/components/visual-format',
 ];
 /** Quelques lignes chargées à la demande : rangées avec le lot qu'elles demandent de toute façon. */

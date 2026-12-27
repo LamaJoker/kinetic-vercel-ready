@@ -327,9 +327,9 @@ test.describe('Lien de partage de modèle', () => {
     const errors = await openDemo(page);
     const token = (e: object[]): string =>
       'v1.' + Buffer.from(JSON.stringify({ n: 'Lien', e })).toString('base64url');
+    const add = page.getByRole('button', { name: 'Ajouter à mes modèles' });
     await page.goto(`${BASE}/seances?import=${token([{ i: 'bp', s: 4, r: 6, p: 8, w: 97.5 }])}`);
-    await waitForApp(page);
-    await openTemplates(page);
+    await add.click();
     await page.getByRole('button', { name: /^Lien \(partagé\) \d+ ex$/ }).click();
     await expect(page.getByText('Objectif 4 × 6 · 97,5 kg · RPE 8')).toBeVisible();
     await expect(weightInput(page)).toHaveValue('97.5');
@@ -340,12 +340,9 @@ test.describe('Lien de partage de modèle', () => {
     });
 
     await page.goto(`${BASE}/seances?import=${token([{ i: 'bp', s: 3, r: 10, p: 7 }])}`);
-    await waitForApp(page);
-    await openTemplates(page);
-    // Le second modèle arrive après la lecture des données : attendu, sinon `.last()` est le premier.
-    const links = page.getByRole('button', { name: /^Lien \(partagé\) \d+ ex$/ });
-    await expect(links).toHaveCount(2);
-    await links.last().click();
+    await add.click();
+    // Une autre séance du même nom : numérotée, pour les distinguer dans la liste.
+    await page.getByRole('button', { name: /^Lien \(partagé 2\) \d+ ex$/ }).click();
     await expect(page.getByText('Objectif 3 × 10 · RPE 7')).toBeVisible();
     expect(errors).toEqual([]);
   });

@@ -6,8 +6,6 @@
 import {
   FriendsRemote,
   getLocalSessionUser,
-  isNativeApp,
-  isPublicHttpsUrl,
   supabase,
   type FriendsRpcClient,
 } from '@kinetic/adapters-web';
@@ -40,21 +38,4 @@ export function friendsRemote(
   const id = accountId();
   if (!client || !id || id === 'guest') return null;
   return new FriendsRemote(client, id, accountId);
-}
-
-const PUBLIC_SITE_URL = import.meta.env['VITE_PUBLIC_SITE_URL'] as string | undefined;
-
-/**
- * Site public pour le lien d'invitation : VITE_PUBLIC_SITE_URL, sinon l'origine courante si
- * elle est publique (web). Dans l'app sans site configuré : null (lien de l'app seulement).
- */
-export function publicSiteUrl(
-  configured: string | undefined = PUBLIC_SITE_URL,
-  origin: string = typeof window !== 'undefined' ? window.location.origin : '',
-  native: boolean = isNativeApp(),
-): string | null {
-  const site = configured?.trim().replace(/\/+$/, '');
-  if (site && isPublicHttpsUrl(site)) return site;
-  if (!native && isPublicHttpsUrl(origin)) return origin;
-  return null;
 }

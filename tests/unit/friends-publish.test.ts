@@ -58,8 +58,8 @@ const state = await import('../../apps/web/src/lib/friends/state');
 const { publishFriends, refreshVisibility } =
   await import('../../apps/web/src/lib/friends/publish');
 const auto = await import('../../apps/web/src/lib/friends/auto-publish');
-const { friendsRemote, publicSiteUrl } = await import('../../apps/web/src/lib/friends/client');
-const { shareLink, copyText } = await import('../../apps/web/src/lib/friends/share');
+const { friendsRemote } = await import('../../apps/web/src/lib/friends/client');
+const { copyText, publicSiteUrl, shareLink } = await import('../../apps/web/src/lib/share-out');
 const actions = await import('../../apps/web/src/lib/friends/actions');
 
 function session(id: string, startedAt: string, kg = 100): ShareableSession {

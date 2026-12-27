@@ -797,6 +797,7 @@
     <div class="space-y-2" x-show="templates.length > 0">
       <template x-for="t in calm ? templates : []" :key="t.id">
         <div
+          :id="'modele-' + t.id"
           class="flex flex-wrap items-center justify-end gap-2"
           data-k-menu
           @k-menu="templateMenu($event.detail, t.id)"

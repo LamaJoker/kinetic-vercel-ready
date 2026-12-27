@@ -7,6 +7,7 @@
  */
 import type { StoragePort } from '@kinetic/core';
 import { listNativeBackups, readBackupFile } from './auto-backup';
+import { button, el } from './code-sheet';
 import { previewRestore, restoreBackup } from './backup';
 import { fullReload } from './full-reload';
 import { mergeIntoStorage, parseKineticJson, type ImportBundle } from './training/import';
@@ -40,45 +41,31 @@ export async function findRestorable(storage: StoragePort): Promise<Found | null
   return null;
 }
 
-function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className: string,
-  text: string,
-): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  node.className = className;
-  node.textContent = text;
-  return node;
-}
-
 /** Propose la sauvegarde trouvée sur le téléphone. Renvoie vrai s'il y en a une. */
 export async function offerFirstLaunchRestore(storage: StoragePort): Promise<boolean> {
   const found = await findRestorable(storage);
   const header = document.querySelector('#app-outlet [x-data="onboarding"] > header');
   if (!found || !header) return found !== null;
-  const card = el('section', 'k-card mb-8', '');
-  card.setAttribute('role', 'status');
-  card.setAttribute('data-testid', 'first-launch-restore');
-  const button = el('button', 'k-btn-primary mt-4', 'Reprendre mes données');
-  button.type = 'button';
-  button.addEventListener('click', () => {
-    button.disabled = true;
+  const resume = button('k-btn-primary mt-4', 'Reprendre mes données', () => {
+    resume.disabled = true;
     restoreBackup(storage, found.bundle, (journaled) =>
       mergeIntoStorage(journaled, found.bundle, 'kinetic-json'),
     ).then(
       () => fullReload('/'),
       (err: unknown) => {
         console.error('[first-launch-restore]', err);
-        button.disabled = false;
+        resume.disabled = false;
         notify('error', 'Reprise impossible. Réessaie, ou restaure-la plus tard depuis Profil.');
       },
     );
   });
-  card.append(
+  const card = el('section', 'k-card mb-8', [
     el('h2', 'text-lg font-semibold text-white', 'Déjà venu ici ?'),
     el('p', 'mt-1 text-sm text-gray-400', found.text),
-    button,
-  );
+    resume,
+  ]);
+  card.setAttribute('role', 'status');
+  card.setAttribute('data-testid', 'first-launch-restore');
   header.after(card);
   return true;
 }

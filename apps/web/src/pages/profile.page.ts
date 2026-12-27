@@ -3,9 +3,6 @@ import {
   STORAGE_KEYS,
   isAutomaticKey,
   encodeProfile,
-  buildProfileShareUrl,
-  computeXpState,
-  type SharedProfile,
   type ProfileBestLift,
   type ReportPeriodKey,
   type TextSizePref,
@@ -26,6 +23,7 @@ import { getTextSizePref, setTextSizePref } from '../lib/text-size';
 import { navigate } from '../router';
 import { PAGE_SETTLED_EVENT } from '../lib/nav-motion';
 import { isIosWeb } from '../lib/pwa-install';
+import { sendShare } from '../lib/share-out';
 import { hapticsEnabled, setHapticsEnabled, hapticTap } from '../lib/haptics';
 import { wakeLockEnabled, setWakeLockEnabled, wakeLockSupported } from '../lib/wake-lock';
 import {
@@ -952,89 +950,39 @@ export function profile() {
       }
     },
 
-    /**
-     * Construit un profil partagé compact (3 best lifts par e1RM) et
-     * encode-le dans une URL. Tente l'API Web Share native, fallback clipboard.
-     */
+    /** Partage un résumé du profil par un lien : niveau, série et trois meilleures charges. */
     async shareProfile(): Promise<void> {
       if (this.sharingProfile) return;
       this.sharingProfile = true;
       try {
-        const deps = await getDeps();
-        const [sessions, exercises, xpTotal] = await Promise.all([
-          loadSessions(deps.storage),
-          loadExercises(deps.storage),
-          deps.storage.get<{ xp: number } | number>(STORAGE_KEYS.XP),
+        const { storage } = await getDeps();
+        const [sessions, exercises] = await Promise.all([
+          loadSessions(storage),
+          loadExercises(storage),
         ]);
-
-        // Best lift par exercice (par e1RM Epley, sets et séances confondus)
-        const bestByEx = new Map<string, ProfileBestLift>();
-        for (const s of sessions) {
-          for (const entry of s.entries) {
-            for (const set of workSetsOf(entry.sets)) {
-              const e1 = estimateE1rmKg(set.weightKg, set.reps);
-              if (!(e1 > 0)) continue; // série chronométrée / distance : pas de « meilleure charge »
-              const prev = bestByEx.get(entry.exerciseId);
-              if (!prev || e1 > prev.e1rmKg) {
-                bestByEx.set(entry.exerciseId, {
-                  exerciseId: entry.exerciseId,
-                  weightKg: set.weightKg,
-                  reps: set.reps,
-                  e1rmKg: Math.round(e1 * 10) / 10,
-                });
-              }
-            }
+        const best = new Map<string, ProfileBestLift>();
+        for (const { exerciseId, sets } of sessions.flatMap((s) => s.entries))
+          for (const { weightKg, reps } of workSetsOf(sets)) {
+            // Série chronométrée ou en distance : pas de « meilleure charge ».
+            const e1rmKg = estimateE1rmKg(weightKg, reps);
+            if (!(e1rmKg > (best.get(exerciseId)?.e1rmKg ?? 0))) continue;
+            const name = exercises.find((e) => e.id === exerciseId)?.name ?? exerciseId;
+            best.set(exerciseId, { name, weightKg, reps, e1rmKg });
           }
-        }
-        const bestLifts = [...bestByEx.values()].sort((a, b) => b.e1rmKg - a.e1rmKg).slice(0, 3);
-
-        // Niveau XP (recalcule depuis totalXp pour rester fiable)
-        // Format stocké : { xp } (xp store, use cases) — nombre brut toléré (ancien format).
-        const rawXp = typeof xpTotal === 'number' ? xpTotal : xpTotal?.xp;
-        const totalXp = typeof rawXp === 'number' && Number.isFinite(rawXp) ? rawXp : 0;
-        const xp = computeXpState(Math.max(0, totalXp));
-
-        const pseudo = (this.profilePseudo || this.displayName || 'Athlète Kinetic')
-          .trim()
-          .slice(0, 32);
-
-        const payload: SharedProfile = {
-          pseudo,
-          level: xp.currentLevel,
-          streak: (Alpine.store('xp') as { streak: number }).streak,
-          totalSessions: sessions.length,
-          bestLifts: bestLifts.map((b) => ({
-            // remplace l'id par un libellé court lisible (chez le destinataire,
-            // si l'exercice n'existe pas dans son catalogue, on garde le label brut)
-            exerciseId:
-              exercises.find((e) => e.id === b.exerciseId)?.name?.slice(0, 32) ?? b.exerciseId,
-            weightKg: b.weightKg,
-            reps: b.reps,
-            e1rmKg: b.e1rmKg,
-          })),
-        };
-        const token = encodeProfile(payload);
-        const origin = typeof window !== 'undefined' ? window.location.origin : '';
-        const url = buildProfileShareUrl(origin, token);
-        this.profileShareUrl = url;
-
-        const nav = navigator as Navigator & {
-          share?: (data: { title?: string; url?: string }) => Promise<void>;
-        };
-        try {
-          if (typeof nav.share === 'function') {
-            await nav.share({ title: `${pseudo} — Profil Kinetic`, url });
-            return;
-          }
-        } catch {
-          /* annulé ou non supporté → fallback clipboard */
-        }
-        try {
-          await navigator.clipboard.writeText(url);
-          notify('success', 'Lien profil copié ✓');
-        } catch {
-          /* le lien est de toute façon affiché dans l'UI */
-        }
+        const xp = Alpine.store('xp') as { currentLevel: number; streak: number };
+        const pseudo = (this.profilePseudo || this.displayName || 'Athlète Kinetic').trim();
+        this.profileShareUrl = await sendShare(
+          'profile',
+          encodeProfile({
+            pseudo,
+            level: xp.currentLevel,
+            streak: xp.streak,
+            totalSessions: sessions.length,
+            bestLifts: [...best.values()].sort((a, b) => b.e1rmKg - a.e1rmKg).slice(0, 3),
+          }),
+          `Profil Kinetic de ${pseudo}`,
+          'Mon profil Kinetic :',
+        );
       } catch (err) {
         console.error('[profile] shareProfile failed:', err);
         notify('error', 'Impossible de générer le lien — réessaie.');

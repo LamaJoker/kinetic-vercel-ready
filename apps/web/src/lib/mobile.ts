@@ -6,6 +6,7 @@ import { closeAllLocalDatabases, supabase } from '@kinetic/adapters-web';
 import { createDeepLinkGate, firstLaunchUrl, maskHealthLink, parseDeepLink } from './deep-link';
 import { currentHistoryIdx } from './nav-motion';
 import { closeTopOverlay } from './overlay-back';
+import { takeShare } from './shared-link';
 import { pageBackground } from './palette';
 import { notify } from './notify';
 import { whenFirstRender } from './performance';
@@ -66,6 +67,7 @@ export function handleDeepLink(url: string): boolean {
   const link = parseDeepLink(url);
   if (!link) return false;
   if (!deepLinkGate(url)) return true;
+  takeShare(url); // séance ou profil reçus : montrés une fois la page affichée
   if (!link.action) {
     openRoute(link.route);
     return true;

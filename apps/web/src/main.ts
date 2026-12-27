@@ -3,7 +3,7 @@
  * FIX: auth-ready dispatché même en guest mode
  */
 import Alpine from 'alpinejs';
-import { STORAGE_KEYS, resetDailyTasks, decodeWorkout } from '@kinetic/core';
+import { STORAGE_KEYS, resetDailyTasks } from '@kinetic/core';
 
 // ─── Redirect vers le domaine canonique ─────────────────────────────────────
 // Vercel génère une URL preview unique par déploiement (kinetic-prod-XXX-...).
@@ -98,6 +98,7 @@ import { initTheme } from './lib/theme';
 import { initDisplayDensity } from './lib/display-mode';
 import { initHomeCards } from './lib/home-cards';
 import { initTextSize } from './lib/text-size';
+import { initSharedLink } from './lib/shared-link';
 
 // ─── Theme + densité : appliquer avant tout pour éviter le flash ─────────
 initTheme();
@@ -342,29 +343,8 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   });
 }
 
-// ─── Import de séance partagée par URL ──────────────────────────────────────
-// Détecte `?import=<token>` au boot, décode, et stocke en sessionStorage pour
-// que la page Séances l'attrape au prochain rendu. On nettoie l'URL pour ne
-// pas re-importer en boucle si l'utilisateur navigue.
-try {
-  const params = new URLSearchParams(window.location.search);
-  const token = params.get('import');
-  if (token) {
-    const workout = decodeWorkout(token);
-    if (workout) {
-      sessionStorage.setItem(STORAGE_KEYS.PENDING_SHARED_IMPORT, JSON.stringify(workout));
-      params.delete('import');
-      const cleanQs = params.toString();
-      const cleanUrl =
-        window.location.pathname + (cleanQs ? '?' + cleanQs : '') + window.location.hash;
-      window.history.replaceState(null, '', cleanUrl);
-    } else {
-      console.warn('[kinetic] shared workout token invalid');
-    }
-  }
-} catch (err) {
-  console.warn('[kinetic] shared import detection failed:', err);
-}
+// ─── Séance ou profil reçus par un lien ──────────────────────
+initSharedLink();
 
 // ─── Exposition globale Alpine ───────────────────────────────
 window.Alpine = Alpine;

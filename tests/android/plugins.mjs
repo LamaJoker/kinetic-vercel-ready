@@ -214,6 +214,24 @@ const expect = (ok, message) => {
   if (!ok) throw new Error(message);
 };
 
+/** Attend que l'expression donne quelque chose dans la page, malgré un rechargement. */
+async function until(expression) {
+  for (let i = 0; i < 40; i++) {
+    const value = await page.run(expression).catch(() => null);
+    if (value) return value;
+    await pause(500);
+  }
+  const seen = await page.run("location.pathname + ' ' + document.body.innerText.slice(0, 200)");
+  throw new Error(`rien pour ${expression.slice(0, 120)} ; à l'écran : ${seen}`);
+}
+
+/** Touche le dernier bouton de ce nom. */
+const press = (name) =>
+  until(
+    `((b) => b && (b.click(), true))([...document.querySelectorAll('#app-outlet button')]` +
+      `.filter((b) => [b.ariaLabel, b.textContent.trim()].includes(${JSON.stringify(name)})).at(-1))`,
+  );
+
 /* ── Vérifications ──────────────────────────────────────────────────────── */
 
 async function files() {
@@ -353,6 +371,34 @@ async function share() {
   return seen;
 }
 
+/** Lien d'un message : il ouvre l'app sur la séance. Ajoutée, puis renvoyée à quelqu'un d'autre. */
+async function sharedSession() {
+  const wire = { n: 'Essai', e: [{ i: 'bp', s: 4, r: 6, p: 8 }] };
+  const token = `v1.${Buffer.from(JSON.stringify(wire)).toString('base64url')}`;
+  sh(`am start -W -a android.intent.action.VIEW -d '${PKG}://open/seances?import=${token}'`);
+  const sheet = "document.querySelector('[data-received-share]')?.innerText";
+  const text = await until(sheet);
+  expect(/Séance reçue\s: 1\sexercice, 4\sséries/.test(text), `séance reçue : ${text}`);
+  // Première ouverture : la séance attend que l'on soit entré dans l'app.
+  await press('C’est noté');
+  await press('Voir la démo');
+  await press('Ajouter à mes modèles');
+  await until(
+    "location.pathname === '/seances' && !document.querySelector('[data-received-share]')",
+  );
+  await page.run(
+    '((real) => { Capacitor.nativePromise = (...a) => { window.__envoi = a[2]; return real(...a); }; })' +
+      '(Capacitor.nativePromise.bind(Capacitor))',
+  );
+  await press('Partager ce modèle');
+  const seen = await closeScreen();
+  const { url } = await page.run('window.__envoi ?? {}');
+  expect(seen !== MAIN, `feuille de partage absente : ${url}`);
+  // Chez l'autre, seule l'adresse du site ou de l'app s'ouvre ; « localhost », jamais.
+  expect(/^(https:\/\/(?!localhost).+\/#|com\.lamajoker\.kinetic:.+\?)import=v1\./.test(url), url);
+  return url.split('v1.')[0];
+}
+
 async function browser() {
   const { seen, answer } = await screen(native('Browser', 'open', { url: SITE }));
   expect('ok' in answer && seen !== MAIN, `navigateur : ${seen} ${JSON.stringify(answer)}`);
@@ -427,6 +473,7 @@ async function main(apk, out) {
     'code-barres': () => scanner(api),
     'Health Connect': () => health(api),
     partage: share,
+    'séance partagée': sharedSession,
     navigateur: browser,
     photos,
     'appels web du téléphone': http,

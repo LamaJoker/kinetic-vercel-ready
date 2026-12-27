@@ -44,7 +44,7 @@ import {
   type SendRequestStatus,
   type SocialProfile,
 } from '../lib/friends/client';
-import { friendsRemote, publicSiteUrl } from '../lib/friends/client';
+import { friendsRemote } from '../lib/friends/client';
 import {
   NEVER_SHARED,
   VISIBILITY_OPTIONS,
@@ -58,7 +58,13 @@ import {
   peekPendingInvite,
   rememberPendingInvite,
 } from '../lib/friends/state';
-import { copyText, shareLink, type ShareOutcome, type ShareTarget } from '../lib/friends/share';
+import {
+  copyText,
+  publicSiteUrl,
+  shareLink,
+  type ShareOutcome,
+  type ShareTarget,
+} from '../lib/share-out';
 import {
   loadFriendRecords,
   mergeFeed,

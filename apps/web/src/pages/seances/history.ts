@@ -421,9 +421,20 @@ export function historySlice(records: DerivedCache): HistorySlice {
     /**
      * Lien direct « /seances?seance=<id> » (Records, Progression) : séance dépliée
      * dans l'historique, puis paramètre retiré de l'adresse. Id inconnu : simple avis.
+     * « ?modele=<id> » (séance reçue, received-share.ts) : ce modèle, dans la liste dépliée.
      */
     _openLinkedSession(): void {
-      const id = new URLSearchParams(window.location?.search ?? '').get('seance');
+      const params = new URLSearchParams(window.location?.search ?? '');
+      const model = params.get('modele');
+      if (model) {
+        window.history.replaceState(window.history.state, '', '/seances');
+        this.showTemplates = true;
+        // Liste dessinée une fois la page au calme (page-components.ts), déjà ou bientôt.
+        const reveal = (): void => bringIntoView(`modele-${model}`, 'center');
+        reveal();
+        this.$watch?.('calm', reveal);
+      }
+      const id = params.get('seance');
       if (!id) return;
       window.history.replaceState(window.history.state, '', '/seances');
       if (!this.sessions.some((s) => s.id === id)) {

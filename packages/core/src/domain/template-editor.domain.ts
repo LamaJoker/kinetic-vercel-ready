@@ -174,7 +174,8 @@ export const EQUIPMENT_OPTIONS: readonly LabeledOption[] = [
   { key: 'other', label: 'Autre' },
 ];
 
-function fold(s: string): string {
+/** Nom pour comparer : sans casse, accents ni espaces superflus. */
+export function foldLabel(s: string): string {
   return cleanLabel(s)
     .toLowerCase()
     .normalize('NFD')
@@ -191,9 +192,9 @@ export function validateCustomExercise(
   input: CustomExerciseInput,
   otherNames: readonly string[],
 ): string | null {
-  const name = fold(input.name);
+  const name = foldLabel(input.name);
   if (!name) return 'Donne un nom à l’exercice.';
-  if (otherNames.some((n) => fold(n) === name)) return 'Un exercice porte déjà ce nom.';
+  if (otherNames.some((n) => foldLabel(n) === name)) return 'Un exercice porte déjà ce nom.';
   // Le muscle principal (muscles[0]) est obligatoire.
   if (!input.muscles[0]) return 'Choisis le muscle principal.';
   const inc = Number(input.incrementKg);
@@ -204,7 +205,7 @@ export function validateCustomExercise(
 /** Identifiant stable et unique : `custom-<nom-simplifié>[-n]`. */
 export function customExerciseId(name: string, existingIds: readonly string[]): string {
   const slug =
-    fold(name)
+    foldLabel(name)
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '')
       .slice(0, 40) || 'exercice';

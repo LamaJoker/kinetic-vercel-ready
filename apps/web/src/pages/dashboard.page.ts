@@ -30,6 +30,7 @@ import { hapticLight } from '../lib/haptics';
 import { ric } from '../lib/performance';
 import { plural } from '../lib/plural';
 import { isNativeShell } from '../lib/platform';
+import { pendingShare } from '../lib/shared-link';
 import type { UpdateNotice } from '../lib/app-update';
 import {
   loadChallengeCard,
@@ -392,8 +393,10 @@ export function dashboard() {
       } catch (err) {
         console.error('[dashboard] init failed:', err);
       }
+      // Séance ou profil reçus : rien d'autre ne s'ouvre par-dessus, le reste au prochain passage.
+      const busy = pendingShare() !== null;
       // Visite guidée après l'onboarding ou « Revoir la visite » (module chargé seulement alors).
-      const tour = firstRunTourQueued();
+      const tour = !busy && firstRunTourQueued();
       if (tour) {
         void import('../lib/first-run-tour')
           .then((m) => m.startFirstRunTourIfQueued())
@@ -409,7 +412,7 @@ export function dashboard() {
           .catch((err: unknown) => console.warn('[dashboard] mise à jour inconnue :', err));
       }
       // Nouveautés après une mise à jour (module chargé seulement si la version a changé).
-      if (whatsNewPending()) {
+      if (!busy && whatsNewPending()) {
         void import('../lib/whats-new')
           .then((m) => m.showWhatsNewIfNeeded(tour))
           .catch((err: unknown) => console.warn('[dashboard] nouveautés indisponibles :', err));

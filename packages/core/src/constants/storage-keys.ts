@@ -191,10 +191,9 @@ export const STORAGE_KEYS = {
   // ─── Plate calculator ─────────────────────────────────────────
   PLATE_PREFS: 'kinetic:plate-prefs' as const,
 
-  // ─── Import en attente depuis ?import=<token> ─────────────────
-  // sessionStorage : ne survit pas au rechargement complet, on consomme
-  // dès que la page Séances est rendue.
-  PENDING_SHARED_IMPORT: 'kinetic:pending-shared-import' as const,
+  // ─── Séance ou profil reçus par un lien (lib/shared-link.ts) ──
+  // sessionStorage, le temps d'entrer dans l'app et de répondre.
+  PENDING_SHARE: 'kinetic:pending-share' as const,
 
   // ─── Tâches internes (usecases) ───────────────────────────────
   AWARDED_IDS: 'kinetic:awarded-ids' as const,

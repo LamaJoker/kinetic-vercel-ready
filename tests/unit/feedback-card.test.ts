@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const shared: Array<{ title: string; text: string; url: string }> = [];
-vi.mock('../../apps/web/src/lib/friends/share', () => ({
+vi.mock('../../apps/web/src/lib/share-out', () => ({
   shareLink: vi.fn(async (t: { title: string; text: string; url: string }) => {
     shared.push(t);
     return 'shared';

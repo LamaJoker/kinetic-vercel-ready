@@ -1,0 +1,288 @@
+/**
+ * Partager une séance ou un profil : du bouton « Partager » d'une personne à l'écran de l'autre.
+ *
+ * Avant la 10.15.1, l'app installée envoyait l'adresse de sa propre page (« localhost »), une
+ * séance reçue s'ajoutait sans rien montrer et un profil reçu n'affichait rien.
+ */
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Browser, type Page } from '@playwright/test';
+import { DEMO_NOW, clickDemoAndWaitForReload, isIgnorablePageError } from './support/demo';
+import { textSpill } from './support/room';
+import { stored } from './support/stored';
+
+const TEMPLATES = 'kinetic:training:templates';
+const OWN = 'kinetic:training:custom-exercises';
+const MINE = {
+  id: 'custom-tirage-maison',
+  name: 'Tirage maison',
+  muscles: ['back'],
+  equipment: 'other',
+  incrementKg: 1,
+  custom: true,
+};
+const LINES = [
+  {
+    exerciseId: 'row',
+    sets: 4,
+    targetReps: 8,
+    targetRpe: 9,
+    rpeChosen: true,
+    targetWeightKg: 62.5,
+  },
+  { exerciseId: 'latraise', sets: 3, targetReps: 12, targetRpe: 8, group: 'ss1' },
+  { exerciseId: MINE.id, sets: 3, targetReps: 15, targetRpe: 8, group: 'ss1' },
+];
+const token = (version: string, wire: object): string =>
+  version + Buffer.from(JSON.stringify(wire)).toString('base64url');
+/** Lien écrit par une version d'avant : catalogue seulement. */
+const OLD = token('v1.', { n: 'Lien d’avant', e: [{ i: 'bp', s: 4, r: 6, p: 8, w: 97.5 }] });
+const PROFILE = token('kp1.', {
+  p: 'Paul',
+  l: 14,
+  k: 23,
+  t: 187,
+  b: [{ i: 'Soulevé de terre', w: 180, r: 3, e: 198 }],
+});
+
+type Row = { id: string; name: string; exercises: unknown[] };
+type Shared = Window & { __shared: string[] };
+
+const errors: string[] = [];
+test.beforeEach(() => void errors.splice(0));
+test.afterEach(() => expect(errors).toEqual([]));
+
+/** Téléphone d'une autre personne : rien n'y est partagé avec le premier. */
+async function device(browser: Browser): Promise<Page> {
+  const page = await (await browser.newContext({ serviceWorkers: 'block' })).newPage();
+  await page.clock.install({ time: DEMO_NOW });
+  watch(page);
+  return page;
+}
+
+function watch(page: Page): void {
+  page.on('pageerror', (e) => {
+    if (!isIgnorablePageError(e.message)) errors.push(e.message);
+  });
+  page.on('console', (m) => {
+    if (/Alpine|Content Security|is not defined/i.test(m.text()) && m.type() !== 'log')
+      errors.push(m.text());
+  });
+}
+
+/** App déjà utilisée, avec des modèles et des séances. */
+async function openDemo(page: Page): Promise<void> {
+  await page.goto('/onboarding');
+  await clickDemoAndWaitForReload(page);
+}
+
+/** « Partager » sans ouvrir la feuille du système : le lien est gardé dans la page. */
+async function catchLinks(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    (window as unknown as Shared).__shared = [];
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: async (d: { url: string }) => void (window as unknown as Shared).__shared.push(d.url),
+    });
+  });
+}
+const caught = (page: Page): Promise<string | undefined> =>
+  page.evaluate(() => (window as unknown as Shared).__shared.at(-1));
+
+const openTemplates = async (page: Page): Promise<void> => {
+  await page.goto('/seances');
+  await page.getByRole('button', { name: /^Modèles/ }).click();
+};
+const APP_LINK = 'Ouvrir dans l’app Kinetic';
+/** Texte d'une ligne : ses espaces peuvent être insécables, ou une fin de colonne. */
+const says = (text: string): RegExp => new RegExp(`^${text.replaceAll(' ', '\\s*')}$`, 'u');
+
+test('une séance part de chez l’un et rejoint les modèles de l’autre', async ({
+  page,
+  browser,
+}) => {
+  watch(page);
+  await openDemo(page);
+  await stored(page, OWN, [MINE]);
+  await stored(page, TEMPLATES, [
+    { id: 'mardi', name: 'Dos du mardi', createdAt: '2026-12-01T08:00:00.000Z', exercises: LINES },
+  ]);
+  await catchLinks(page);
+  await openTemplates(page);
+  await page.getByRole('button', { name: 'Partager ce modèle' }).click();
+  await expect.poll(() => caught(page)).toMatch(/^http:\/\/localhost:3000\/#import=v1\.[\w-]+$/);
+  const link = (await caught(page))!;
+
+  const other = await device(browser);
+  await openDemo(other);
+  const before = (await stored<Row[]>(other, TEMPLATES))?.length;
+  await other.goto(link);
+  const sheet = other.getByRole('dialog', { name: 'Dos du mardi' });
+  await expect(sheet).toContainText('Séance reçue : 3 exercices, 10 séries.');
+  await expect(sheet).toContainText('Celui que tu n’as pas rejoindra « Mes exercices ».');
+  const rows = sheet.getByRole('listitem');
+  await expect(rows.nth(0)).toHaveText(says('Rowing barre 4 × 8 62,5 kg visés · RPE 9'));
+  await expect(rows.nth(2)).toHaveText(says('Tirage maison 3 × 15 superset A2'));
+  // Le lien a quitté l'adresse, et rien n'est ajouté sans accord.
+  await expect(other).toHaveURL('http://localhost:3000/');
+  expect((await stored<Row[]>(other, TEMPLATES))?.length).toBe(before);
+
+  await sheet.getByRole('button', { name: 'Ajouter à mes modèles' }).dblclick();
+  const added = other.getByRole('button', { name: /^Dos du mardi \(partagé\) 3 ex$/ });
+  await expect(added).toBeInViewport();
+  await expect(other).toHaveURL('http://localhost:3000/seances');
+  const kept = (await stored<Row[]>(other, TEMPLATES))!.filter((t) => /^Dos du/.test(t.name));
+  expect(kept.map((t) => t.exercises)).toEqual([LINES]);
+  expect(await stored(other, OWN)).toEqual([MINE]);
+
+  // Elle se lance, avec l'exercice créé par l'autre.
+  await added.click();
+  await expect(other.getByRole('heading', { name: 'Séance en cours' })).toBeVisible();
+  await expect(other.getByText('Tirage maison').first()).toBeVisible();
+
+  // Même lien rouvert : elle est reconnue.
+  await other.goto(link);
+  await expect(sheet).toContainText('Elle est déjà dans tes modèles.');
+  await sheet.getByRole('button', { name: 'Voir mes modèles' }).click();
+  await expect(added).toHaveCount(1);
+  await other.context().close();
+});
+
+test('jamais venu : la séance se regarde tout de suite, et attend l’entrée dans l’app', async ({
+  page,
+  isMobile,
+}) => {
+  watch(page);
+  await page.goto(`/#import=${OLD}`);
+  const sheet = page.getByRole('dialog', { name: 'Lien d’avant' });
+  await expect(sheet).toContainText('Développé couché');
+  await expect(sheet.getByRole('button', { name: 'Ajouter à mes modèles' })).toHaveCount(0);
+  // Téléphone : l'app installée est peut-être juste à côté.
+  if (isMobile)
+    await expect(sheet.getByRole('link', { name: APP_LINK })).toHaveAttribute(
+      'href',
+      `com.lamajoker.kinetic://open/seances?import=${OLD}`,
+    );
+  await sheet.getByRole('button', { name: isMobile ? 'Continuer ici' : 'C’est noté' }).click();
+  await expect(sheet).toHaveCount(0);
+
+  await clickDemoAndWaitForReload(page);
+  await sheet.getByRole('button', { name: 'Non merci' }).click();
+  await expect(sheet).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('region', { name: 'Séance du jour' })).toBeVisible();
+  await page.waitForTimeout(800);
+  await expect(sheet).toHaveCount(0);
+  expect((await stored<Row[]>(page, TEMPLATES))?.some((t) => /avant/.test(t.name))).toBeFalsy();
+});
+
+test('liens d’avant la 10.15.1, et lien coupé par une messagerie', async ({ page }) => {
+  watch(page);
+  await openDemo(page);
+  await page.goto(`/seances?import=${OLD}`);
+  const sheet = page.getByRole('dialog', { name: 'Lien d’avant' });
+  await expect(sheet).toContainText('97,5');
+  await expect(page).toHaveURL('http://localhost:3000/seances');
+  // Échap, ou le retour du téléphone : la séance est laissée.
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+
+  await page.goto(`/?profile=${PROFILE}`);
+  await expect(page.getByRole('dialog', { name: 'Profil de Paul' })).toBeVisible();
+  await page.goto(`/#import=${OLD.slice(0, 40)}`);
+  await expect(page.getByText('Ce lien de partage est abîmé ou coupé')).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('un profil part de chez l’un et s’affiche chez l’autre', async ({ page, browser }) => {
+  watch(page);
+  await openDemo(page);
+  await catchLinks(page);
+  await page.goto('/profile');
+  await page.getByLabel('Pseudo affiché sur le profil partagé').fill('Paul');
+  const card = page.locator('.k-card', { hasText: 'Partager mon profil' });
+  await card.getByRole('button', { name: 'Partager' }).click();
+  await expect.poll(() => caught(page)).toMatch(/\/#profile=kp1\.[\w-]+$/);
+  await expect(card).not.toContainText('kp1.');
+
+  const other = await device(browser);
+  await other.goto((await caught(page))!);
+  const sheet = other.getByRole('dialog', { name: 'Profil de Paul' });
+  await expect(sheet).toContainText('Meilleures charges');
+  await expect(sheet.getByRole('listitem')).toHaveCount(3);
+  await expect(sheet.getByRole('listitem').first()).toHaveText(
+    says('[\\p{L} ]+ [\\d,]+ kg × \\d+ ≈ [\\d,]+ kg sur une seule répétition'),
+  );
+  await sheet.getByRole('button', { name: 'Fermer' }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(other.getByRole('heading', { name: 'Bienvenue' })).toBeVisible();
+  await other.context().close();
+});
+
+test('app installée : le lien envoyé s’ouvre ailleurs, et celui reçu s’ouvre dans l’app', async ({
+  page,
+  context,
+  browserName,
+}) => {
+  test.skip(browserName === 'webkit', 'Presse-papiers lisible dans Chromium seulement');
+  watch(page);
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await openDemo(page);
+  await page.addInitScript(() => {
+    // `@capacitor/core` réécrit ces fonctions à son chargement : valeurs figées.
+    const cap = {};
+    Object.defineProperty(cap, 'isNativePlatform', { get: () => () => true, set() {} });
+    Object.defineProperty(cap, 'getPlatform', { get: () => () => 'android', set() {} });
+    Object.assign(window, { Capacitor: cap });
+  });
+  await openTemplates(page);
+  // Sans la feuille du téléphone (absente ici), le lien est copié : on le lit.
+  await page.getByRole('button', { name: 'Partager ce modèle' }).first().click();
+  await expect(page.getByText('Lien copié').first()).toBeVisible();
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  expect(link).toMatch(/^com\.lamajoker\.kinetic:\/\/open\/seances\?import=v1\./);
+  expect(link).not.toContain('localhost');
+
+  await page.evaluate(
+    (url) =>
+      (window as Window & { __kineticTestDeepLink?: (u: string) => boolean })
+        .__kineticTestDeepLink!(url),
+    link,
+  );
+  const sheet = page.getByRole('dialog');
+  await expect(sheet).toContainText('Séance reçue');
+  await expect(sheet.getByRole('link', { name: APP_LINK })).toHaveCount(0);
+});
+
+for (const mode of ['dark', 'light'] as const)
+  test(`petit écran, texte « Très grand » : tout se lit et se touche (${mode})`, async ({
+    page,
+  }) => {
+    watch(page);
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.addInitScript((m) => {
+      localStorage.setItem('kinetic:text-size', 'xlarge');
+      localStorage.setItem('kinetic:theme-mode', m);
+    }, mode);
+    await openDemo(page);
+    const check = async (): Promise<void> => {
+      const sheet = page.getByRole('dialog');
+      await expect(sheet).toBeVisible();
+      expect(await sheet.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+      for (const action of await sheet.locator('button, a').all()) {
+        await action.scrollIntoViewIfNeeded();
+        await expect(action).toBeInViewport({ ratio: 0.97 });
+        expect(await textSpill(action), (await action.textContent()) ?? '').toBeLessThanOrEqual(1);
+      }
+      await sheet.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+      const axe = await new AxeBuilder({ page })
+        .include('[role="dialog"]')
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        .analyze();
+      expect(axe.violations.map((v) => `${v.id} ${v.nodes[0]?.target.join(' ')}`)).toEqual([]);
+    };
+    await page.goto(`/#import=${OLD}`);
+    await check();
+    await page.goto(`/#profile=${PROFILE}`);
+    await expect(page.getByRole('dialog', { name: 'Profil de Paul' })).toBeVisible();
+    await check();
+  });

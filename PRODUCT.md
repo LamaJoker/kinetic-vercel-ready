@@ -171,6 +171,7 @@
 | Mensurations : où passer le mètre, et démo dans l'app publiée                     | ✅ v10.13.0                    | Le mannequin et son ruban pour les 11 mesures ; « Voir la démo » jamais mêlée à de vraies données                                                                                                     |
 | Programmes publiés en français, conseillés pour l'objectif                        | ✅ v10.14.0                    | `programs-catalog.domain.ts` : séances nommées d'après leur mouvement, un programme débutant et un intermédiaire par objectif                                                                         |
 | Programme publié suivi                                                            | ✅ v10.15.0                    | `program-progress.domain.ts`, `lib/today-session.ts` : séance du jour avec ses charges, série par série, qui avancent selon les règles du programme                                                   |
+| Séance et profil partagés par un lien                                             | ✅ v10.15.1                    | `share-link.domain.ts`, `lib/received-share.ts` : tout est dans le lien, sans serveur ; la séance se regarde avant de rejoindre les modèles                                                           |
 | TestFlight (compte Apple payant)                                                  | 🧪 prêt, inactif sans secrets  | `.github/workflows/testflight.yml`, `docs/testflight.md`                                                                                                                                              |
 | Apple Santé direct (IPA d'essai HealthKit)                                        | 🧪 optionnelle (compte payant) | `lib/health.ts` (`healthPlatform`), `scripts/ios-health-test.mjs`                                                                                                                                     |
 | Estimation e1RM (Epley)                                                           | ✅ existant                    | `lib/training/rpe.ts`                                                                                                                                                                                 |
@@ -220,11 +221,11 @@
 
 ### 🌐 Social — _livré_
 
-| Feature                             | État                                                                                           |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Profil public (best lifts, streaks) | ✅ amis et leurs records (v9.37) ; 🟡 profil par lien : rien ne l'affiche encore à l'arrivée   |
-| Défis entre amis                    | ✅ défi de la semaine, au nombre de séances (v9.70)                                            |
-| Partage de template via lien        | ✅ depuis le site (`workout-share.domain.ts`) ; 🟡 depuis l'app installée : adresse à corriger |
+| Feature                             | État                                                                                    |
+| ----------------------------------- | --------------------------------------------------------------------------------------- |
+| Profil public (best lifts, streaks) | ✅ amis et leurs records (v9.37) ; profil par lien, montré à l'arrivée (v10.15.1)       |
+| Défis entre amis                    | ✅ défi de la semaine, au nombre de séances (v9.70)                                     |
+| Partage de template via lien        | ✅ site et app installée, exercices créés compris (`workout-share.domain.ts`, v10.15.1) |
 
 ### 🧩 Extras différenciants — _livré_
 
@@ -631,7 +632,7 @@ interface SetEntry {
 
 ### Phase 3 — 2-3 mois
 
-- [x] Partage de template via lien public (site ; app installée : à corriger, voir la suite)
+- [x] Partage de template via lien public (site ; app installée depuis la v10.15.1)
 - [x] Santé : Health Connect, Apple Santé par Raccourcis, Garmin (v9.34, v9.35)
 - [x] Scanner code-barres pour nutrition (OpenFoodFacts gratuit)
 - Paywall + Stripe pour tier Pro : abandonné, tout est gratuit

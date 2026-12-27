@@ -4,9 +4,9 @@
 
 [![CI](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml/badge.svg)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/codeql.yml/badge.svg)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/codeql.yml)
-[![Tests](https://img.shields.io/badge/tests-6261%20passing-brightgreen)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/tests-6284%20passing-brightgreen)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml)
 [![Coverage](https://img.shields.io/badge/coverage-92%25%20lines-brightgreen)](#-tests)
-[![Version](https://img.shields.io/badge/version-10.15.0-ff7a59)](https://github.com/LamaJoker/kinetic-vercel-ready/releases/latest)
+[![Version](https://img.shields.io/badge/version-10.15.1-ff7a59)](https://github.com/LamaJoker/kinetic-vercel-ready/releases/latest)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.5-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![License](https://img.shields.io/badge/license-MIT-blue)](#-licence)
 
@@ -216,16 +216,16 @@ pnpm e2e:headed
 
 ### Couverture réelle (CI bloquant)
 
-`6261 tests` répartis sur `442 fichiers` (décembre 2026, v10.15) — couverture mesurée sur `packages/*/src` et `apps/web/src` (hors pages et adapters couverts en E2E) :
+`6284 tests` répartis sur `444 fichiers` (décembre 2026, v10.15.1) — couverture mesurée sur `packages/*/src` et `apps/web/src` (hors pages et adapters couverts en E2E) :
 
 | Métrique   | Seuil CI | Réel   |
 | ---------- | -------- | ------ |
-| Lines      | 83%      | 92.24% |
-| Statements | 83%      | 92.24% |
-| Functions  | 88%      | 92.65% |
-| Branches   | 87%      | 92.74% |
+| Lines      | 83%      | 91.88% |
+| Statements | 83%      | 91.88% |
+| Functions  | 88%      | 92.81% |
+| Branches   | 87%      | 92.82% |
 
-Seuils plus stricts sur le domaine pur (`packages/core/src`) : 97 % des lignes et des fonctions. 435
+Seuils plus stricts sur le domaine pur (`packages/core/src`) : 97 % des lignes et des fonctions. 442
 scénarios Playwright, joués sur trois navigateurs, et à chaque version des tests sur émulateur Android
 et simulateur iPhone.
 
@@ -316,7 +316,7 @@ Fonctionnalités offline :
 
 ## 🗺️ Roadmap
 
-Version actuelle : **10.15.0**. Détail et nouveautés en images dans [`ROADMAP.md`](ROADMAP.md).
+Version actuelle : **10.15.1**. Détail et nouveautés en images dans [`ROADMAP.md`](ROADMAP.md).
 
 - ✅ Entraînement : montée en charge expliquée (v9.29), historique par séance d'origine (v9.30), muscles principal et secondaires (v9.31), retours bêta (v9.35.1–9.35.2)
 - ✅ Récupération : mobilité guidée, gestes montrés en 3D (v9.28, v10.9)
@@ -326,6 +326,7 @@ Version actuelle : **10.15.0**. Détail et nouveautés en images dans [`ROADMAP.
 - ✅ Exercices en 3D : un mannequin animé montre chaque geste (v10.8), voir [`docs/mannequin-3d.md`](docs/mannequin-3d.md)
 - ✅ Séances par paires : pour chaque muscle, un exercice en étirement et un en contraction (v10.12), voir [`docs/etirement-contraction.md`](docs/etirement-contraction.md)
 - ✅ Programme publié suivi : sa séance du jour, avec ses charges série par série (v10.15)
+- ✅ Séance ou profil partagés par un lien, sans serveur : on voit la séance, puis on l'ajoute à ses modèles (v10.15.1)
 - 📋 À venir : suite des programmes, images des succès et de la nutrition, relecture de la mobilité par un kinésithérapeute ; liste complète dans [`ROADMAP.md`](ROADMAP.md#à-venir)
 
 ---

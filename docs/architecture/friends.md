@@ -201,7 +201,7 @@ startedAt) / 60 000)` borné à 1440.
 | État local par compte                   | `apps/web/src/lib/friends/state.ts`                                              |
 | Publication (quoi, quand, reprise)      | `apps/web/src/lib/friends/publish.ts`, `auto-publish.ts`                         |
 | Textes de confidentialité, réglage      | `apps/web/src/lib/friends/actions.ts`                                            |
-| Partage du lien                         | `apps/web/src/lib/friends/share.ts`                                              |
+| Partage du lien                         | `apps/web/src/lib/share-out.ts` (aussi séances et profil)                        |
 | Fil : séances + records, carte accueil  | `apps/web/src/lib/friends/feed.ts`, `feed-card.ts` (v9.37.0)                     |
 | Pages                                   | `pages/friends.{html,page.ts}` (`/amis`), `pages/friend.{html,page.ts}` (`/ami`) |
 | Profil › Amis et partage                | `components/friends-sharing.ts` (section de `pages/profile.html`)                |

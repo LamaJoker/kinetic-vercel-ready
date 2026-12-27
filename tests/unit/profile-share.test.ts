@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import {
   encodeProfile,
   decodeProfile,
-  buildProfileShareUrl,
   type SharedProfile,
 } from '../../packages/core/src/domain/profile-share.domain.js';
 
@@ -12,9 +11,9 @@ const sample: SharedProfile = {
   streak: 21,
   totalSessions: 142,
   bestLifts: [
-    { exerciseId: 'Back Squat', weightKg: 160, reps: 3, e1rmKg: 176 },
-    { exerciseId: 'Bench Press', weightKg: 110, reps: 5, e1rmKg: 128.3 },
-    { exerciseId: 'Deadlift', weightKg: 200, reps: 2, e1rmKg: 213.3 },
+    { name: 'Back Squat', weightKg: 160, reps: 3, e1rmKg: 176 },
+    { name: 'Bench Press', weightKg: 110, reps: 5, e1rmKg: 128.3 },
+    { name: 'Deadlift', weightKg: 200, reps: 2, e1rmKg: 213.3 },
   ],
 };
 
@@ -49,7 +48,7 @@ describe('encodeProfile / decodeProfile', () => {
 
   it('limite à 10 best lifts', () => {
     const many = Array.from({ length: 20 }, (_, i) => ({
-      exerciseId: `ex-${i}`,
+      name: `ex-${i}`,
       weightKg: 100,
       reps: 5,
       e1rmKg: 116,
@@ -73,19 +72,34 @@ describe('encodeProfile / decodeProfile', () => {
   });
 });
 
-describe('buildProfileShareUrl', () => {
-  it('utilise le query ?profile=', () => {
-    const url = buildProfileShareUrl('https://kinetic.app', 'kp1.xxx');
-    expect(url).toBe('https://kinetic.app/?profile=kp1.xxx');
+describe('ce qui part et ce qui arrive', () => {
+  it('garde le nom entier de l’exercice (60 caractères), sur une seule ligne', () => {
+    const lift = { weightKg: 60, reps: 8, e1rmKg: 76 };
+    const name = 'Développé couché aux haltères\nprise neutre, banc incliné';
+    const back = decodeProfile(encodeProfile({ ...sample, bestLifts: [{ ...lift, name }] }))!;
+    expect(back.bestLifts[0]!.name).toBe(
+      'Développé couché aux haltères prise neutre, banc incliné',
+    );
   });
 
-  it("enlève le slash final de l'origin", () => {
-    const url = buildProfileShareUrl('https://kinetic.app/', 'kp1.xxx');
-    expect(url).toBe('https://kinetic.app/?profile=kp1.xxx');
+  it('un emoji coupé en deux par la limite ne casse pas le lien', () => {
+    const pseudo = `${'a'.repeat(31)}💪`;
+    expect(decodeProfile(encodeProfile({ ...sample, pseudo }))!.pseudo).toBe(pseudo);
+    const broken = pseudo.slice(0, 32); // moitié d'emoji
+    expect(decodeProfile(encodeProfile({ ...sample, pseudo: broken }))!.pseudo).toBe(
+      'a'.repeat(31),
+    );
   });
 
-  it('encode le token (qui peut contenir des =)', () => {
-    const url = buildProfileShareUrl('https://k.app', 'kp1.A=B');
-    expect(url).toContain('kp1.A%3DB');
+  it('lignes sans nom ou illisibles : écartées', () => {
+    const wire = { p: 'Lea', l: 'x', b: [null, 3, { i: '' }, { i: {} }, { i: 'Squat', w: 'NaN' }] };
+    const token = `kp1.${Buffer.from(JSON.stringify(wire)).toString('base64url')}`;
+    expect(decodeProfile(token)).toEqual({
+      pseudo: 'Lea',
+      level: 1,
+      streak: 0,
+      totalSessions: 0,
+      bestLifts: [{ name: 'Squat', weightKg: 0, reps: 1, e1rmKg: 0 }],
+    });
   });
 });
