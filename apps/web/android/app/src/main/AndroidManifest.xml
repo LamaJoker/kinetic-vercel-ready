@@ -33,7 +33,7 @@
 
             <!--
               Liens reçus dans un message, ouverts par l'app au lieu du navigateur : séance ou profil
-              partagés (SHARE_PATH, share-link.domain.ts) et invitation d'un ami. Ces adresses
+              partagés (SHARE_PATH, share-address.domain.ts) et invitation d'un ami. Ces adresses
               exactes seulement : le reste du site, retour de connexion compris, reste au
               navigateur. Android ne donne ces liens à l'app que si le site la reconnaît
               (public/.well-known/assetlinks.json : même nom, même signature).

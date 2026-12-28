@@ -248,12 +248,12 @@ async function until(what, expression) {
   throw new Error(`${what} : rien en 20 s ; à l'écran : ${seen}`);
 }
 
-/** Touche le dernier bouton de ce nom. */
+/** Touche le dernier bouton de ce nom, ou de ce texte visible : un autre libellé peut y être caché. */
 const press = (name) =>
   until(
     `bouton « ${name} »`,
-    `((b) => b && (b.click(), true))([...document.querySelectorAll('#app-outlet button')]` +
-      `.filter((b) => [b.ariaLabel, b.textContent.trim()].includes(${JSON.stringify(name)})).at(-1))`,
+    `((b) => b && (b.click(), true))([...document.querySelectorAll('#app-outlet button')].filter((b) =>` +
+      `[b.ariaLabel, b.textContent.trim(), b.innerText.trim()].includes(${JSON.stringify(name)})).at(-1))`,
   );
 
 /* ── Vérifications ──────────────────────────────────────────────────────── */
@@ -453,6 +453,11 @@ async function siteLink(api) {
   await launch(tap(session));
   const text = await until('séance reçue, app fermée', `${SHEET}?.innerText`);
   expect(/Séance reçue\s: 1\sexercice, 3\sséries/.test(text), `séance reçue : ${text}`);
+  // « Plus tard » ne valait que pour l'ouverture d'avant. Avec un profil, la suite des essais ouvre
+  // l'app directement sur la page demandée ; la visite guidée laisse la séance devant.
+  await press('C’est noté');
+  await press('Créer mon profil');
+  await until('séance reçue, profil créé', `location.pathname === '/' && !!${SHEET}`);
   await pause(2000); // le temps de l'image 3D
   picture('lien-du-site');
   await press('Non merci');

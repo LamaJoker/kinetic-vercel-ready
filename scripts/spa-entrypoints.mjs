@@ -17,7 +17,7 @@ const repoRoot = resolve(here, '..');
 
 /**
  * Adresses sans page à elles : anciens liens de connexion, et liens partagés (SHARE_PATH,
- * share-link.domain.ts). Sans ce fichier, Vercel répondrait « introuvable » à qui les ouvre.
+ * share-address.domain.ts). Servies comme les pages, sans compter sur le secours de vercel.json.
  */
 const OTHER_ADDRESSES = ['/auth/callback', '/partage'];
 
