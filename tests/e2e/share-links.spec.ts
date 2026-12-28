@@ -144,6 +144,32 @@ test('une séance part de chez l’un et rejoint les modèles de l’autre', asy
   await other.context().close();
 });
 
+test('lien ouvert dans un onglet où Kinetic tourne déjà : montré, et le suivant le remplace', async ({
+  page,
+}) => {
+  watch(page);
+  // Safari chargé : « hashchange » n'arrive qu'une fois la page réaffichée. Le premier lien
+  // n'ouvrait rien, et il revenait à la place du second.
+  await page.addInitScript(() =>
+    window.addEventListener(
+      'hashchange',
+      (e) => {
+        if (!e.isTrusted) return;
+        e.stopImmediatePropagation();
+        setTimeout(() => window.dispatchEvent(new HashChangeEvent('hashchange')), 1500);
+      },
+      true,
+    ),
+  );
+  await openDemo(page);
+  await page.goto(`/#profile=${PROFILE}`);
+  await expect(page.getByRole('dialog', { name: 'Profil de Paul' })).toBeVisible();
+  await page.goto(LINK);
+  await expect(page.getByRole('dialog', { name: 'Dos du mardi' })).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(1);
+  await expect(page).toHaveURL('http://localhost:3000/');
+});
+
 test('séance reçue : le même lien rouvert la reconnaît, et elle se lance', async ({ page }) => {
   watch(page);
   await openDemo(page);

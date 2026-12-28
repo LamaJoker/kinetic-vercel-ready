@@ -50,8 +50,10 @@ export function initSharedLink(): void {
       window.history.replaceState(window.history.state, '', window.location.pathname);
   };
   readAddress();
-  // Lien ouvert dans un onglet où l'app tourne déjà : seule la fin de l'adresse change.
-  window.addEventListener('hashchange', readAddress);
+  // Lien ouvert dans un onglet où l'app tourne déjà : seule la fin de l'adresse change. Lue dès
+  // « popstate », et avant le routeur (initRouter vient après) : « hashchange » arrive parfois une
+  // fois la page réaffichée (Safari), le lien reçu n'était alors pas montré.
+  window.addEventListener('popstate', readAddress);
   window.addEventListener(STORAGE_KEYS.EVENT_ROUTE_CHANGED, () => {
     if (!pendingShare()) return;
     void import('./received-share')

@@ -161,7 +161,7 @@ describe('arrivée : le partage est retiré de l’adresse et gardé', () => {
     href = 'https://k.app/';
     again.initSharedLink();
     href = `https://k.app/#import=${TOKEN}`;
-    listeners.get('hashchange')!();
+    listeners.get('popstate')!();
     expect(again.pendingShare()?.token).toBe(TOKEN);
     expect(kept.get(STORAGE_KEYS.PENDING_SHARE)).toBe(`import=${TOKEN}`);
   });
