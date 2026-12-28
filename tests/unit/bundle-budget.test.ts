@@ -13,6 +13,7 @@ import {
   serverSettingsShare,
   unexpectedInitial,
 } from '../../scripts/check-bundle-size.mjs';
+import { STARTUP_CHUNKS } from '../../scripts/startup-chunks.mjs';
 import viteConfig, {
   CONTENT_CORE_CHUNKS,
   LAZY_CORE_COMPANIONS,
@@ -80,13 +81,13 @@ describe('check-bundle-size : JS du chargement initial', () => {
   });
 
   it('accepte un lot de démarrage vide (build sans serveur)', () => {
-    // Copie publique et demandes Dependabot : VITE_SUPABASE_URL y est vide, et Rollup écrit
-    // quand même `supabase` et `vendor`, d'un octet, que rien ne charge.
+    // Copie publique et demandes Dependabot : VITE_SUPABASE_URL y est vide. Un lot qui n'a plus
+    // de code est quand même écrit par Rollup, d'un octet, et rien ne le charge.
     const files = missingInitial([]).map((n) => `static/chunks/${n}-DSoz8ZvU.js`);
-    const empty = files.filter((f) => /\/(supabase|vendor)-/.test(f));
+    const empty = files.filter((f) => f.includes('/vendor-'));
     const initial = files.filter((f) => !empty.includes(f));
-    expect(empty).toHaveLength(2);
-    expect(missingInitial(initial)).toEqual(['supabase', 'vendor']);
+    expect(empty).toHaveLength(1);
+    expect(missingInitial(initial)).toEqual(['vendor']);
     expect(missingInitial(initial, empty)).toEqual([]);
     expect(missingInitial(initial.slice(1), empty)).toHaveLength(1);
   });
@@ -171,13 +172,42 @@ describe('vite.config : très petits modules regroupés (un fichier de 200 octet
     expect(core('domain/recap.domain')).toBe('core-recap');
   });
 
+  it('ce qui est toujours demandé ensemble tient dans un seul fichier (10.17)', () => {
+    const core = (m: string) => output.manualChunks(resolve(root, `packages/core/src/${m}.ts`));
+    for (const m of ['coach', 'plateau', 'exercise-target', 'gym-mode', 'exercise-decision'])
+      expect(core(`domain/${m}.domain`), m).toBe('core-coach');
+    expect(core('sync/merge-strategies')).toBe(core('sync/domain-merge'));
+    expect(core('domain/pdf-writer.domain')).toBe(core('domain/progress-report.domain'));
+  });
+
+  it('démarrage : le cœur avec le stockage, les stores avec l’entraînement, les bibliothèques', () => {
+    const lot = (file: string) => {
+      const path = resolve(root, file);
+      expect(existsSync(path), file).toBe(true);
+      return output.manualChunks(path);
+    };
+    expect(lot('packages/core/src/index.ts')).toBe('kinetic-core');
+    expect(lot('packages/core/src/domain/superset.domain.ts')).toBe('kinetic-core');
+    expect(lot('packages/adapter-web/src/index.ts')).toBe('kinetic-core');
+    expect(lot('apps/web/src/stores/xp.ts')).toBe('stores');
+    expect(lot('apps/web/src/lib/training/storage.ts')).toBe('stores');
+    expect(lot('apps/web/src/lib/device-store.ts')).toBe('stores');
+    const library = (name: string) => output.manualChunks(`/x/node_modules/${name}/dist/index.js`);
+    for (const name of ['@supabase/supabase-js', '@supabase/auth-js', '@capacitor/core'])
+      expect(library(name), name).toBe('vendor');
+    expect(library('@alpinejs/csp')).toBe('alpine');
+    expect(STARTUP_CHUNKS).toEqual(['main', 'alpine', 'kinetic-core', 'stores', 'vendor']);
+    // Le moteur de synchro, après le premier écran seulement.
+    expect(lot('packages/adapter-web/src/sync/engine.ts')).toBe('kinetic-sync-engine');
+  });
+
   it('plugins de la coque ensemble ; jamais les notifications, demandées par des pages web', () => {
     const plugin = (name: string) =>
       output.manualChunks(`/x/node_modules/@${name}/dist/esm/index.js`);
     for (const name of ['app', 'browser', 'haptics', 'splash-screen', 'status-bar'])
       expect(plugin(`capacitor/${name}`), name).toBe('capacitor-plugins');
     expect(plugin('capgo/capacitor-health')).toBe('capacitor-plugins');
-    expect(plugin('capacitor/core')).toBe('capacitor');
+    expect(plugin('capacitor/core')).toBe('vendor');
     for (const name of ['local-notifications', 'filesystem', 'share'])
       expect(plugin(`capacitor/${name}`), name).toBeUndefined();
   });
@@ -200,10 +230,8 @@ describe('vite.config : tendance du poids (body-trend) hors du démarrage', () =
   });
 
   it('montée en charge (load-progression) rangée avec les objectifs de séance, hors démarrage', () => {
-    expect(LAZY_CORE_COMPANIONS['domain/load-progression.domain']).toBe(
-      'domain/exercise-target.domain',
-    );
-    expect(chunkOf('domain/load-progression.domain.ts')).toBe('core-exercise-target');
+    expect(chunkOf('domain/load-progression.domain.ts')).toBe('core-coach');
+    expect(chunkOf('domain/exercise-target.domain.ts')).toBe('core-coach');
   });
 
   it('Apple Santé via Raccourcis (health-import) : lot à la demande, hors démarrage', () => {

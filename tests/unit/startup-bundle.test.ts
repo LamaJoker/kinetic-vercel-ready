@@ -15,7 +15,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { build, type Rollup } from 'vite';
-import { LAZY_CORE_MODULES } from '../../apps/web/vite.config';
+import { LAZY_CORE_COMPANIONS, LAZY_CORE_MODULES } from '../../apps/web/vite.config';
 
 const ROOT = resolve(__dirname, '../..');
 
@@ -50,7 +50,7 @@ async function sideEffectsOf(file: string): Promise<string> {
 describe('lot de démarrage', () => {
   it('règles de fusion de la synchro : sans effet de bord, donc hors démarrage', async () => {
     expect(LAZY_CORE_MODULES).toContain('sync/domain-merge');
-    expect(LAZY_CORE_MODULES).toContain('sync/merge-strategies');
+    expect(LAZY_CORE_COMPANIONS['sync/merge-strategies']).toBe('sync/domain-merge');
     for (const m of ['sync/domain-merge', 'sync/merge-strategies']) {
       const code = await sideEffectsOf(join(ROOT, `packages/core/src/${m}.ts`));
       expect(code, m).toBe('');

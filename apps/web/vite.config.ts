@@ -514,7 +514,7 @@ function stubNativeOnlyCapacitorWeb(): Plugin {
 
 /**
  * Modules sortis des chunks partagés chargés au démarrage (kinetic-core,
- * lib-training) : chacun dans son propre chunk, chargé seulement avec les pages
+ * stores) : chacun dans son propre chunk, chargé seulement avec les pages
  * qui l'importent. (Un module simplement non assigné serait aspiré dans le chunk
  * de son importeur, le barrel index.ts de kinetic-core.) À compléter pour toute donnée ou logique qui ne sert pas au
  * premier écran (voir docs dans scripts/check-bundle-size.mjs).
@@ -531,46 +531,49 @@ export const LAZY_CORE_MODULES = [
   'domain/muscle-map.domain', // carte des muscles (Progression, aperçu accueil)
   'domain/session-share-card.domain', // carte « Partager en image » (Séances)
   'domain/share-link.domain', // séance et profil partagés par lien (envoi, réception)
-  'domain/superset.domain', // supersets (Séances, éditeur de modèles)
   'domain/exercise-measure.domain', // exercices chronométrés / distance (Séances, Records)
   'domain/week-plan.domain', // semaine qui s'adapte (Programme, accueil si programme suivi)
   'domain/strength-goals.domain', // objectifs de force (Progression, accueil, Séances)
-  'domain/plateau.domain', // alerte de stagnation (Séances, Progression)
   'domain/strength-tools.domain', // calculateurs 1RM / % / RPE (page Outils)
   'domain/period-compare.domain', // comparer deux périodes (Progression)
   'domain/wellness.domain', // forme du jour, eau (accueil, Récupération, Séances)
   'domain/muscle-fatigue.domain', // fatigue par muscle (carte des muscles, accueil)
   'domain/nutrition-library.domain', // récents, favoris, recettes, protéines par repas (Nutrition)
   'domain/body-composition.domain', // masse grasse estimée, comparateur photos (Corps)
-  'domain/pdf-writer.domain', // générateur PDF minimal (bilan PDF, Profil / Bilan)
   'domain/progress-report.domain', // bilan de progression en PDF (Profil / Bilan)
   'domain/challenges.domain', // défis hebdo / mensuels (Succès, accueil)
   'domain/recap.domain', // bilan du mois / de l'année (page Bilan)
   'domain/interval-timer.domain', // minuteurs HIIT (page Minuteurs)
-  'domain/gym-mode.domain', // mode salle grand format (Séances)
   'domain/past-session.domain', // séance passée ajoutée / déplacée (Séances)
   'domain/exercise-history.domain', // « Précédent » et feuille Historique (Séances)
-  'domain/exercise-target.domain', // objectifs d'exercice en séance (Séances)
   'domain/session-history.domain', // historique par mois / par modèle, filtres (Séances)
   'domain/release-notes.domain', // nouveautés après une mise à jour (accueil, à la demande)
   'domain/mobility.domain', // Récup › Mobilité : échauffements, amplitude, souplesse
   'domain/health-import.domain', // Apple Santé via Raccourcis (iPhone, import par lien)
-  // coach transversal : constats croisés, synthèse, adaptation de séance (Séances, accueil, Récupération)
+  // coach transversal : constats croisés, synthèse, adaptation de séance (Séances, accueil,
+  // Récupération), avec tout ce que ces écrans demandent en même temps que lui
   'domain/coach.domain',
   'domain/text-search.domain', // recherche d'un exercice ou d'un aliment (Séances, modèles, Nutrition)
   // règles de fusion de la synchro (premier conflit, réconciliation : lib/sync-merge.ts)
   'sync/domain-merge',
-  'sync/merge-strategies',
 ];
 /**
  * Petits modules à la demande rangés dans le lot d'un module de LAZY_CORE_MODULES
  * (module → module hôte) : pas de lot de plus à nommer dans le JS de démarrage.
  */
 export const LAZY_CORE_COMPANIONS: Record<string, string> = {
+  // Toujours demandés avec le coach (Séances, accueil, Progression) : un seul fichier au lieu
+  // de quatre, 3,4 Ko gzip de moins, aucun écran n'en télécharge davantage (10.17).
+  'domain/plateau.domain': 'domain/coach.domain', // alerte de stagnation
+  'domain/exercise-target.domain': 'domain/coach.domain', // objectifs d'exercice en séance
+  'domain/gym-mode.domain': 'domain/coach.domain', // mode salle grand format
+  // l'un ne va jamais sans l'autre : fusion de la synchro, bilan PDF et son générateur
+  'sync/merge-strategies': 'sync/domain-merge',
+  'domain/pdf-writer.domain': 'domain/progress-report.domain',
   // choix d'un exercice : filtres par muscle, création rapide — avec les gestes (tension)
   'domain/exercise-search.domain': 'domain/exercise-moves.domain',
-  // remplacer un exercice (Séances, Progression) — avec l'alerte de stagnation, mêmes pages
-  'domain/exercise-substitution.domain': 'domain/plateau.domain',
+  // remplacer un exercice (Séances, Progression) — avec le coach, mêmes pages
+  'domain/exercise-substitution.domain': 'domain/coach.domain',
   // visite de première utilisation (accueil) — avec les nouveautés, même page, à la demande
   'domain/first-run-tour.domain': 'domain/release-notes.domain',
   // étirement ou contraction (Mon programme, modèles, fiche d'un exercice) — avec les gestes
@@ -579,10 +582,10 @@ export const LAZY_CORE_COMPANIONS: Record<string, string> = {
   'domain/template-progress.domain': 'domain/past-session.domain',
   // programme publié suivi : semaine en cours et charges — avec les programmes
   'domain/program-progress.domain': 'domain/programs-catalog.domain',
-  // séance générée (Séances) — avec le mode salle, chargé par la même page
-  'domain/workout-generator.domain': 'domain/gym-mode.domain',
-  // semaine allégée (Séances) — avec le mode salle, chargé par la même page
-  'domain/deload.domain': 'domain/gym-mode.domain',
+  // séance générée (Séances) — avec le coach, chargé par la même page
+  'domain/workout-generator.domain': 'domain/coach.domain',
+  // semaine allégée (Séances) — avec le coach, chargé par la même page
+  'domain/deload.domain': 'domain/coach.domain',
   // « Une idée / un souci ? » et comptage anonyme des écrans (Profil) — avec les repères d'objectif
   'domain/feedback.domain': 'domain/goal-guide.domain',
   // séries par muscle et par semaine, plage visée (Progression › Volume) — avec la carte
@@ -619,16 +622,16 @@ export const LAZY_CORE_COMPANIONS: Record<string, string> = {
   'domain/body-trend.domain': 'domain/body-composition.domain',
   // types de photo, regroupement pose par pose, date EXIF des photos ajoutées (Photos)
   'domain/progress-photos.domain': 'domain/body-composition.domain',
-  // charges déjà notées sur une poulie / machine (plaques de 4-5 kg) — avec l'alerte de stagnation
-  'domain/used-loads.domain': 'domain/plateau.domain',
-  // montée en charge (charge proposée, « Pourquoi ce poids ? ») — avec les objectifs (Séances)
-  'domain/load-progression.domain': 'domain/exercise-target.domain',
+  // charges déjà notées sur une poulie / machine (plaques de 4-5 kg) — avec le coach
+  'domain/used-loads.domain': 'domain/coach.domain',
+  // montée en charge (charge proposée, « Pourquoi ce poids ? ») — avec le coach (Séances)
+  'domain/load-progression.domain': 'domain/coach.domain',
   // effort, reps et repos selon le type d'exercice — avec la montée en charge
-  'domain/effort-guide.domain': 'domain/exercise-target.domain',
-  // décision unique du coach par exercice (charge ou alerte) — avec l'alerte de stagnation
-  'domain/exercise-decision.domain': 'domain/plateau.domain',
+  'domain/effort-guide.domain': 'domain/coach.domain',
+  // décision unique du coach par exercice (charge ou alerte) — avec le coach
+  'domain/exercise-decision.domain': 'domain/coach.domain',
   // résumé de fin de séance (Séances) — avec la décision par exercice
-  'domain/session-wrap.domain': 'domain/plateau.domain',
+  'domain/session-wrap.domain': 'domain/coach.domain',
   // tests d'amplitude suivis, programmes sur plusieurs semaines, minutes par muscle
   'domain/mobility-tests.domain': 'domain/mobility.domain',
   'domain/mobility-review.domain': 'domain/mobility.domain', // relectures professionnelles
@@ -721,12 +724,11 @@ const CAPACITOR_SHELL_PLUGINS =
 /** Lot d'une bibliothèque : séparées de l'app, elles changent peu et restent en réserve. */
 function vendorChunk(id: string): string | undefined {
   if (id.includes('alpinejs') || id.includes('@alpinejs')) return 'alpine';
-  if (id.includes('@supabase/supabase-js')) return 'supabase';
   if (id.includes('idb-keyval')) return 'idb';
   // Seulement le cœur Capacitor : les implémentations web des plugins
   // (`web.js`, importées à la demande par registerPlugin) et les plugins
   // chargés par import() restent des chunks séparés, hors démarrage.
-  if (/@capacitor[\\/](core|synapse)[\\/]/.test(id)) return 'capacitor';
+  if (/@capacitor[\\/](core|synapse)[\\/]/.test(id)) return 'vendor';
   if (CAPACITOR_SHELL_PLUGINS.test(id)) return 'capacitor-plugins';
   if (id.includes('@capacitor') || id.includes('@capgo')) return undefined;
   return 'vendor';
@@ -875,8 +877,10 @@ export default defineConfig({
           if (id.includes('node_modules')) return vendorChunk(id);
           if (id.includes('apps/web/src/lib/capacitor-stubs/')) return 'capacitor-plugins';
           if (FRIENDS_MODULES.some((m) => id.includes(m))) return 'lib-friends';
-          // Domain layer (packages/core) — pure logic, peut être caché agressivement
-          // Sauf les données et la logique propres à des écrans rares (LAZY_CORE_MODULES).
+          // Démarrage : deux lots, le cœur (domaine et stockage) et les stores (avec les libs
+          // d'entraînement). D'une version à l'autre, chacun change d'un bloc : un seul lot
+          // ferait retélécharger le cœur pour rien, cinq coûtaient 3 Ko gzip (10.17).
+          // Hors du cœur : données et logique propres à des écrans (LAZY_CORE_MODULES).
           if (id.includes('packages/core/')) {
             const content = Object.keys(CONTENT_CORE_CHUNKS).find((m) => id.includes(m));
             if (content) return CONTENT_CORE_CHUNKS[content];
@@ -897,21 +901,21 @@ export default defineConfig({
           ) {
             return 'kinetic-sync-migration';
           }
-          if (id.includes('packages/adapter-web/')) return 'kinetic-adapters';
+          if (id.includes('packages/adapter-web/')) return 'kinetic-core';
           // Stores Alpine — partagés entre toutes les pages
           if (id.includes('apps/web/src/stores/')) return 'stores';
           // Libs utilitaires
           // Petits modules partagés entre le démarrage (migrations, lecture des séances)
           // et des lots à la demande (export, sauvegarde) : rangés avec le démarrage.
           // Sinon Rollup les met dans le lot à la demande, alors chargé au démarrage.
-          if (STARTUP_SHARED_LIBS.some((m) => id.includes(m))) return 'lib-training';
+          if (STARTUP_SHARED_LIBS.some((m) => id.includes(m))) return 'stores';
           const text = Object.keys(CONTENT_WEB_CHUNKS).find((m) => id.includes(m));
           if (text) return CONTENT_WEB_CHUNKS[text]!;
           const small = Object.keys(SMALL_COMPANIONS).find((m) => id.includes(m));
           if (small) return SMALL_COMPANIONS[small]!;
           if (id.includes('apps/web/src/lib/training/')) {
             const lazy = LAZY_TRAINING_MODULES.find((m) => id.includes(m));
-            return lazy ? `lib-training-${lazy.split('/').pop()!}` : 'lib-training';
+            return lazy ? `lib-training-${lazy.split('/').pop()!}` : 'stores';
           }
           if (id.includes('apps/web/src/lib/user/')) return 'lib-user';
           // Pages secondaires. Rollup range avec elles tout ce qu'elles importent : jamais une

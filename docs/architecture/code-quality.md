@@ -104,6 +104,26 @@ et serveur de développement lisent toujours la liste. Un nom changé par erreur
 donnée : `tests/unit/storage-names.test.ts` compare les 179 noms écrits à la liste, et refuse un
 usage qui la ramènerait entière (`Object.keys(STORAGE_KEYS)`).
 
+Place retrouvée avant la 10.17 (la 10.16.0 finissait à 6,4 Ko des 3,05 MiB et à 4,8 Ko du
+total JS) : 38 Ko en tout, dont 7,5 Ko de code gzip et 2,6 Ko au démarrage. Aucun écran
+retiré, aucun seuil relevé.
+
+- **Moins de fichiers, mieux compressés.** Ce qui est toujours demandé ensemble tient dans un
+  seul fichier : les stores avec les calculs d'entraînement, le cœur avec son stockage, les
+  bibliothèques entre elles, le coach avec ses compagnons (`apps/web/vite.config.ts`). Un lot
+  de démarrage unique ferait gagner 1,7 Ko de plus, mais une mise à jour sur deux ferait
+  retélécharger le cœur (29 Ko) pour rien : il change une fois sur deux, les stores toujours.
+  Aucun écran ne télécharge davantage qu'avant.
+- **Dessins d'exercices.** `shortPath()` (`scripts/exercise-illustrations/kit.mjs`) écrit
+  chaque segment sous sa forme la plus courte, et la largeur de trait la plus courante est
+  donnée une fois pour toutes sur la racine : −25 Ko. Comparés point par point dans Chrome et
+  Safari : même image. La mettre dans la feuille de style aurait gagné bien plus, mais une
+  version déjà installée lirait les nouveaux fichiers sans elle et tracerait des traits fins.
+- **Feuille de style.** Les outils Tailwind dont l'app ne se sert pas (`corePlugins`) et deux
+  animations mortes : −0,5 Ko. On écrit `bg-kinetic-ink/50`, jamais `bg-opacity-50`.
+
+Garde-fous : `tests/unit/bundle-budget.test.ts` et `tests/unit/app-weight.test.ts`.
+
 Décembre 2026 (système d'amis, accord explicite de l'utilisateur) : total JS relevé de
 350 à 400 KiB et gabarits de 100 à 120 KiB ; tout le code des amis est dans un seul lot
 à la demande (`lib-friends`, `FRIENDS_MODULES` dans `apps/web/vite.config.ts`), JS initial

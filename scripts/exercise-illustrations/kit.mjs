@@ -92,7 +92,7 @@ export function rawJoints(pose) {
 }
 
 /** Vrai pour tous les traits : écrit une fois sur la racine, hérité (fichiers plus légers). */
-const TRAITS = 'fill="none" stroke-linecap="round" stroke-linejoin="round"';
+const TRAITS = `fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="${W.ua}"`;
 export const line = (a, b, w, cls) =>
   `<path class="${cls}" d="M${r2(a[0])} ${r2(a[1])}L${r2(b[0])} ${r2(b[1])}"${strokeOf(cls)} stroke-width="${w}"/>`;
 export const poly = (pts, w, cls) =>
@@ -194,8 +194,64 @@ export const bench = (x1, x2, y) =>
   `${rect(x1, y, x2 - x1, 7, 3.5, 'g')}${line([x1 + 8, y + 6], [x1 + 8, FLOOR], 4, 'g')}${line([x2 - 8, y + 6], [x2 - 8, FLOOR], 4, 'g')}`;
 
 // ─── Assemblage ─────────────────────────────────────────────────────────────
+/** « 12.0 » → « 12 », « -0.5 » → « -.5 ». */
+const short = (n) => String(r2(n)).replace(/^(-?)0\./, '$1.');
+/** Suite de nombres, avec une espace seulement là où elle sépare vraiment (« 4-3.5.2 »). */
+const run = (numbers) =>
+  numbers.map(short).reduce((out, n) => {
+    const glued = n[0] === '-' || (n[0] === '.' && /\.\d*$/.test(out));
+    return out + (out && !glued ? ' ' : '') + n;
+  }, '');
+
+/**
+ * Même tracé, écrit au plus court : chaque segment en coordonnées absolues ou relatives, la
+ * lettre omise quand elle se répète. Coordonnées arrondies au dixième avant le calcul des
+ * écarts : aucune erreur ne s'ajoute d'un point à l'autre.
+ */
+export function shortPath(d) {
+  if (/[^MLQCZ\d\s.,-]/.test(d)) return d;
+  let out = '';
+  let letter = ''; // commande encore valable pour les nombres qui suivent
+  let at = [0, 0];
+  for (const [, c, args] of d.matchAll(/([MLQCZ])([^MLQCZ]*)/g)) {
+    const n = (args.match(/-?[\d.]+/g) ?? []).map((x) => r2(Number(x)));
+    if (c === 'Z') {
+      out += 'z';
+      letter = '';
+      continue;
+    }
+    const size = { M: 2, L: 2, Q: 4, C: 6 }[c];
+    for (let i = 0; i < n.length; i += size) {
+      const abs = n.slice(i, i + size);
+      const rel = abs.map((v, k) => r2(v - at[k % 2]));
+      const command = c === 'M' && i > 0 ? 'L' : c;
+      const write = (l, numbers) => {
+        const text = run(numbers);
+        if (l !== letter) return l + text;
+        const glued = text[0] === '-' || (text[0] === '.' && /\.\d*$/.test(out));
+        return (glued ? '' : ' ') + text;
+      };
+      const lower = command.toLowerCase();
+      const ways = [[command, write(command, abs)]];
+      if (command !== 'M') ways.push([lower, write(lower, rel)]);
+      if (command === 'L' && rel[1] === 0) ways.push(['h', write('h', [rel[0]])]);
+      if (command === 'L' && rel[0] === 0) ways.push(['v', write('v', [rel[1]])]);
+      const [chosen, text] = ways.reduce((x, y) => (y[1].length < x[1].length ? y : x));
+      out += text;
+      // Après un M, des nombres sans lettre sont un L.
+      letter = chosen === 'M' ? 'L' : chosen;
+      at = abs.slice(-2);
+    }
+  }
+  return out;
+}
+
 export function svg(title, parts) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" ${TRAITS}><title>${title}</title>${parts.join('')}</svg>\n`;
+  const body = parts
+    .join('')
+    .replace(/ d="([^"]*)"/g, (_, d) => ` d="${shortPath(d)}"`)
+    .replaceAll(` stroke-width="${W.ua}"`, '');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" ${TRAITS}><title>${title}</title>${body}</svg>\n`;
 }
 
 // ─── Mobilité : schémas à deux poses ────────────────────────────────────────

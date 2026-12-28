@@ -343,7 +343,7 @@ export function unexpectedInitial(files) {
 /**
  * Lots attendus au démarrage mais absents : à la demande, ils ne seraient plus préchargés avec
  * la page qui s'en sert (elle les découvrirait un aller-retour plus tard). Un lot vide n'a rien
- * à charger : sans serveur (copie publique, demandes Dependabot), `supabase` et `vendor` le sont.
+ * à charger : sans serveur (copie publique, demandes Dependabot), une bibliothèque peut disparaître.
  * @param {string[]} files sortie d'initialJsFiles
  * @param {string[]} [empty] fichiers JS du build qui ne contiennent rien
  * @returns {string[]}

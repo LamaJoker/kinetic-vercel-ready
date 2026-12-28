@@ -135,5 +135,20 @@ export default {
       },
     },
   },
+  // Jamais utilisés ici : sans eux, chaque couleur s'écrit d'un trait au lieu de passer par une
+  // variable d'opacité (0,5 Ko gzip de moins, mêmes couleurs). Une transparence s'écrit
+  // `bg-kinetic-ink/50`, jamais `bg-opacity-50`, qui ne ferait plus rien
+  // (tests/unit/app-weight.test.ts).
+  corePlugins: {
+    backgroundOpacity: false,
+    textOpacity: false,
+    borderOpacity: false,
+    divideOpacity: false,
+    placeholderOpacity: false,
+    ringOpacity: false,
+    borderSpacing: false,
+    scrollSnapType: false,
+    contain: false,
+  },
   plugins: [],
 };
