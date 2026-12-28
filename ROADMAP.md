@@ -188,7 +188,7 @@ Des pistes, sans date promise. Dans chaque partie, le plus utile d'abord.
 
 ### Technique
 
-- **Place** : les limites de poids sont proches (code 531,3 Kio sur 538 depuis la 10.15.3, contenu
+- **Place** : les limites de poids sont proches (code 531,4 Kio sur 538 depuis la 10.15.3, contenu
   et feuille de style au plus juste) ; voir [`docs/architecture/code-quality.md`](docs/architecture/code-quality.md).
 - **Outils** : passer Vite, Vitest et TypeScript à leurs versions majeures suivantes ; trier les
   mises à jour proposées par Dependabot.

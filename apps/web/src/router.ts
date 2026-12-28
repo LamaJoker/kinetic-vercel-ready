@@ -154,7 +154,7 @@ const NOT_FOUND_HTML = `
     <div>
       <p class="text-5xl mb-3">404</p>
       <p class="text-gray-300 font-medium mb-1">Page introuvable</p>
-      <a href="/" class="text-kinetic-purple underline text-sm">Retour au dashboard</a>
+      <a href="/" class="text-kinetic-purple underline text-sm">Retour à l’accueil</a>
     </div>
   </div>`;
 
@@ -163,7 +163,7 @@ const LOAD_ERROR_HTML = `
     <div>
       <p class="text-gray-300 font-medium mb-2">Impossible de charger cette page.</p>
       <p class="text-gray-500 text-sm mb-4">Vérifie ta connexion puis réessaie.</p>
-      <a href="/" class="text-kinetic-purple underline text-sm">Retour au dashboard</a>
+      <a href="/" class="text-kinetic-purple underline text-sm">Retour à l’accueil</a>
     </div>
   </div>`;
 

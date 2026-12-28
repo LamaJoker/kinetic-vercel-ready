@@ -56,5 +56,9 @@ describe('spa-entrypoints', () => {
       '/.well-known/x',
     ])
       expect(caught(path)).toBe(false);
+    // La page de Kinetic parle français jusqu'au bout (« Retour au dashboard », avant).
+    expect(routerSource).toMatch(
+      /Page introuvable<\/p>\s*<a href="\/"[^>]*>Retour à l’accueil<\/a>/,
+    );
   });
 });
