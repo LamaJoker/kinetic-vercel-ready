@@ -494,8 +494,12 @@ body:has(.k-rest-capsule:not([style*='display: none'])) .k-undo-bar {
     bottom: calc(env(safe-area-inset-bottom) + 12.5rem);
   }
 }
-/* Feuille ouverte (lib/sheets.ts) : en haut de l'écran, trois lignes au plus. En bas, elles se
-   posaient sur ses boutons ; plus hautes, sur sa croix (320 px, texte « Très grand »). */
+/* Feuille ouverte (lib/sheets.ts) : en haut de l'écran, la plus récente seulement, trois lignes au
+   plus. En bas, elles se posaient sur ses boutons ; à deux ou plus hautes, sur sa croix (320 px,
+   texte « Très grand »). */
+:root.k-sheet-open .k-toast-stack > :not(:last-child) {
+  display: none;
+}
 :root.k-sheet-open body .k-toast-stack {
   top: calc(env(safe-area-inset-top) + 0.25rem);
   bottom: auto;

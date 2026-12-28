@@ -178,17 +178,16 @@ test('aucun message ne cache un bouton ou un champ d’une feuille ouverte', asy
       await page.getByRole('button', { name: open }).first().click();
       if (notch) await simulateNotch(page);
       await expect(page.getByRole('dialog')).toBeVisible();
-      await page.evaluate(() =>
-        window.dispatchEvent(
-          new CustomEvent('kinetic:notify', {
-            detail: {
-              kind: 'info',
-              message: 'Hors ligne : ta saisie est gardée sur cet appareil et partira plus tard.',
-              duration: 30_000,
-            },
-          }),
-        ),
-      );
+      // Deux au même moment : seul le dernier s'affiche.
+      await page.evaluate(() => {
+        for (const message of [
+          'Open Food Facts ne répond pas. Réessaie avec du réseau.',
+          'Hors ligne : ta saisie est gardée sur cet appareil et partira plus tard.',
+        ]) {
+          const detail = { kind: 'info', message, duration: 30_000 };
+          window.dispatchEvent(new CustomEvent('kinetic:notify', { detail }));
+        }
+      });
       await expect(message(page, 'Hors ligne')).toBeVisible();
       expect(
         await underMessage(page),

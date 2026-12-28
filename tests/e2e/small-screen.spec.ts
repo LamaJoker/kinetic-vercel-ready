@@ -542,7 +542,7 @@ test('records : l’image ne prend rien au nom, qui se lit en entier à toutes l
   }
 });
 
-test('320 px, « Très grand » : un long message se lit en entier, et ne cache aucun bouton d’aucune feuille', async ({
+test('320 px, « Très grand » : un long message se lit en entier ; ni lui ni un second ne cachent un bouton d’une feuille', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
@@ -558,7 +558,7 @@ test('320 px, « Très grand » : un long message se lit en entier, et ne cache 
       const detail = { kind: 'info', message, duration: 60_000 };
       window.dispatchEvent(new CustomEvent('kinetic:notify', { detail }));
     }, text);
-    await expect(message).toBeVisible();
+    await expect(message.last()).toBeVisible();
   };
   const hidden: string[] = [];
   const seen = new Set<string>();
@@ -566,8 +566,9 @@ test('320 px, « Très grand » : un long message se lit en entier, et ne cache 
     await page.goto(BASE + path);
     await ready(page);
     await expect(page.locator('#app-outlet')).toHaveAttribute('aria-busy', 'false');
-    // Le nom d'un produit scanné peut être très long : c'est lui qui est coupé.
-    await say(`${'Yaourt à la grecque nature sans sucres ajoutés '.repeat(3)}ajouté ✓`);
+    // Le nom d'un produit scanné peut être très long : c'est lui qui est coupé. Deux à la fois.
+    for (const name of ['Yaourt à la grecque nature sans sucres ajoutés ', 'Lait demi-écrémé bio '])
+      await say(`${name.repeat(4)}ajouté ✓`);
     const sheets = page.locator('#app-outlet .k-backdrop:has(.k-sheet)');
     for (let i = 0; i < (await sheets.count()); i++) {
       const name = await sheets.nth(i).evaluate((el: HTMLElement) => {
@@ -599,6 +600,13 @@ test('320 px, « Très grand » : un long message se lit en entier, et ne cache 
   await say('Aucune séance dans ce fichier. Choisis l’export .csv de Strong ou Hevy.');
   const cut = await message.locator('.flex-1').evaluate((el) => el.scrollHeight - el.clientHeight);
   expect(cut).toBeLessThanOrEqual(1);
+
+  // Un second au même moment : il se lit seul ; fermé, il rend la place au premier.
+  await say('Valeurs invalides (doivent être ≥ 0).');
+  const shown = message.filter({ visible: true });
+  await expect(shown).toHaveText(/^\s*Valeurs invalides/);
+  await shown.getByRole('button', { name: 'Fermer la notification' }).click();
+  await expect(shown).toHaveText(/^\s*Aucune séance dans ce fichier/);
   await page.getByRole('dialog').getByRole('button', { name: 'Fermer', exact: true }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
 });

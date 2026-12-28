@@ -63,8 +63,8 @@ export async function covers(text: Locator, other: Locator): Promise<boolean> {
 }
 
 /**
- * Boutons et champs de la feuille ouverte qu'un message bref cache, même en partie. Mesuré une
- * fois la feuille et le message à leur place : pendant qu'elle monte, rien n'est encore caché.
+ * Boutons et champs de la feuille ouverte que les messages brefs cachent, même en partie. Mesuré
+ * une fois la feuille et eux à leur place : pendant qu'elle monte, rien n'est encore caché.
  */
 export const underMessage = (page: Page): Promise<string[]> =>
   page.evaluate(async () => {
@@ -78,14 +78,17 @@ export const underMessage = (page: Page): Promise<string[]> =>
       .flatMap((el) => el.getAnimations({ subtree: true }))
       .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity);
     await Promise.allSettled(moving.map((a) => a.finished));
-    const message = box(stack.querySelector('.k-toast')!);
+    const messages = [...stack.querySelectorAll('.k-toast')].map(box).filter((m) => m.height > 0);
+    if (messages.length === 0) throw new Error('aucun message affiché');
     return [...sheet.querySelectorAll('button, a, input, select, textarea, label')].flatMap(
       (el) => {
         const [r, s] = [box(el), box(sheet)];
-        const width = Math.min(r.right, message.right) - Math.max(r.left, message.left);
-        const height =
-          Math.min(r.bottom, s.bottom, message.bottom) - Math.max(r.top, s.top, message.top);
-        return width > 1 && height > 1 ? [(el.ariaLabel ?? el.textContent ?? '').trim()] : [];
+        const hidden = messages.some((m) => {
+          const width = Math.min(r.right, m.right) - Math.max(r.left, m.left);
+          const height = Math.min(r.bottom, s.bottom, m.bottom) - Math.max(r.top, s.top, m.top);
+          return width > 1 && height > 1;
+        });
+        return hidden ? [(el.ariaLabel ?? el.textContent ?? '').trim()] : [];
       },
     );
   });
