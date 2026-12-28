@@ -77,6 +77,7 @@ export * from './domain/muscle-balance.domain.js';
 export * from './domain/plate-calculator.domain.js';
 export * from './domain/achievements.domain.js';
 export * from './domain/heatmap.domain.js';
+export * from './domain/share-address.domain.js';
 export * from './domain/share-link.domain.js';
 export * from './domain/workout-share.domain.js';
 export * from './domain/profile-share.domain.js';

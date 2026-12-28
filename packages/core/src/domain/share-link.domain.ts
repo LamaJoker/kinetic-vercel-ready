@@ -8,27 +8,14 @@
  * c'était un JSON en base64url (encodeToken), deux à trois fois plus long, lu lui aussi.
  * Pur, Node et navigateur (btoa, atob).
  */
+import { SHARE_PATH } from './share-address.domain.js';
 
 /** Paramètre de l'adresse : une séance (`import`) ou un profil. */
 export type ShareKind = 'import' | 'profile';
 
-/**
- * Adresse réservée aux liens envoyés, sans page à elle : le site affiche l'accueil. Android ouvre
- * l'app installée pour elle seule (AndroidManifest.xml, assetlinks.json) : un lien vers une page du
- * site, ou un retour de connexion, reste dans le navigateur. Avant la 10.15.3, les liens partaient
- * vers l'accueil (`/#import=…`) : ils restent lus.
- */
-export const SHARE_PATH = '/partage';
-const SHARE_ADDRESS = /^https?:\/\/[^/]+\/partage\b/;
-
 /** Lien à envoyer : il ouvre l'app installée sur Android, le site partout ailleurs. */
 export function shareWebLink(site: string, kind: ShareKind, token: string): string {
   return `${site.replace(/\/+$/, '')}${SHARE_PATH}#${kind}=${token}`;
-}
-
-/** L'adresse est celle d'un lien envoyé, même coupé avant son contenu. */
-export function isShareAddress(address: string): boolean {
-  return SHARE_ADDRESS.test(address);
 }
 
 /** Le même partage, ouvert dans l'app installée (avant la 10.15.1 : la page seule). */
