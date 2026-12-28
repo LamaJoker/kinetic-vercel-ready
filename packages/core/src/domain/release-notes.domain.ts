@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '10.16.0',
+    date: '2026-12-28',
+    items: [
+      "Progression, Records et Amis ne sont plus vides les premiers jours : un exemple, clairement marqué, montre ce qui va s'y afficher.",
+      "Tu viens de Strong ou de Hevy ? « Importer mon historique » est maintenant aussi sur Progression et Records tant qu'elles sont vides. La page se remplit aussitôt.",
+      'Les messages brefs (« Profil créé »…) passent en haut quand une feuille est ouverte : ils ne cachent plus ses boutons.',
+    ],
+  },
+  {
     version: '10.15.3',
     date: '2026-12-28',
     items: [
@@ -51,17 +60,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       '« Partager » ton profil : en ouvrant le lien, on voit ton niveau, ta série et tes trois meilleures charges.',
       "Lien reçu sur ton téléphone : « Ouvrir dans l'app Kinetic » l'amène dans ton app.",
       "iPhone : un verre d'eau ajouté par un raccourci n'est plus compté deux fois si l'app se recharge.",
-    ],
-  },
-  {
-    version: '10.15.0',
-    date: '2026-12-26',
-    items: [
-      "Tu suis un programme (5/3/1, GZCLP, nSuns…) ? L'accueil et Séances lancent enfin sa séance du jour, avec ses exercices, ses séries et ses charges.",
-      "Les charges montent d'une séance à l'autre selon les règles du programme. Répétitions manquées : même charge, ou un peu moins.",
-      'Madcow et nSuns sont comme les originaux : le vendredi de Madcow, et le deuxième exercice de chaque jour de nSuns.',
-      'Programmes : « Commencer » lance une séance de la semaine, « Faite ✓ » marque les autres. Case 1RM vide : il est estimé avec tes séances.',
-      'Petit écran : le volume de la séance se lit en entier.',
     ],
   },
 ];

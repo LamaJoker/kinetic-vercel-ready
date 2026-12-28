@@ -5,7 +5,7 @@
 > installée. Côté serveur, seules `delete-account` et `report-error` servent encore ;
 > `ai-coach` et `send-push` restent dans `supabase/functions` sans être appelées.
 
-Mise à jour : **28 décembre 2026**, version **10.15.3**.
+Mise à jour : **28 décembre 2026**, version **10.16.0**.
 
 [Où en est Kinetic](#où-en-est-kinetic) · [En images](#en-images) · [À venir](#à-venir) · [Livré](#livré) · [Archives](#archives--le-plan-de-mai-et-juin-2026)
 
@@ -13,6 +13,7 @@ Mise à jour : **28 décembre 2026**, version **10.15.3**.
 
 | Versions              | Ce qu'elles ont apporté                                                                                                                                                                    |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 10.16                 | **Premiers jours** : un exemple sur les pages encore vides, l'historique de Strong ou Hevy importé sur place, des messages brefs qui ne cachent plus les boutons                           |
 | 10.12, 10.14 et 10.15 | **Programmes** : séances par paires (étirement et contraction), noms en français, séance du jour du programme suivi avec ses charges ; **partage** d'une séance ou d'un profil par un lien |
 | 10.8 à 10.11, 10.13   | **3D** : les 244 exercices, la mobilité, la carte des muscles, les images des listes, l'endroit où mesurer                                                                                 |
 | 10.0 à 10.7           | **Coach du jour**, bilan de l'année animé, un côté à la fois, repas en une phrase, app Android de 12 à 4 Mo                                                                                |
@@ -22,7 +23,30 @@ Mise à jour : **28 décembre 2026**, version **10.15.3**.
 
 ## En images
 
-Captures de la démo : toutes les séances et tous les chiffres sont fictifs.
+Captures de la démo ou d'un profil neuf : toutes les séances et tous les chiffres sont fictifs.
+
+### La 10.16 : les premiers jours
+
+<table>
+  <tr>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;10.16&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>Progression</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;10.16&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>Records</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;10.16&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>Amis</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;10.16&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>Venir de Strong</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/roadmap/10.16-progression.jpg" width="183" alt="Progression encore vide : un exemple encadré, la courbe du développé couché et la carte des muscles"></td>
+    <td align="center"><img src="docs/screenshots/roadmap/10.16-records.jpg" width="183" alt="Records encore vides : trois records en exemple, avec l’image 3D de chaque exercice"></td>
+    <td align="center"><img src="docs/screenshots/roadmap/10.16-amis.jpg" width="183" alt="Amis, sans ami pour l’instant : le défi de la semaine et le fil, en exemple"></td>
+    <td align="center"><img src="docs/screenshots/roadmap/10.16-import.jpg" width="183" alt="Progression après l’import : la courbe du squat et les dernières séances, avec « 24 séances importées »"></td>
+  </tr>
+  <tr>
+    <td align="center">Un exemple, dit comme tel, tant qu'il n'y a rien</td>
+    <td align="center">Il laisse la place au premier record</td>
+    <td align="center">Des noms et des chiffres inventés</td>
+    <td align="center">Le fichier choisi, la page se remplit</td>
+  </tr>
+</table>
 
 ### La 10.15.3 : un lien qui ouvre l'app, une séance reprise avec ses charges
 
@@ -169,11 +193,9 @@ Des pistes, sans date promise. Dans chaque partie, le plus utile d'abord.
 - **Succès et défis** : les mêmes images sur tous les téléphones (un emoji change d'une marque à
   l'autre) et des badges verrouillés plus lisibles.
 - **Nutrition** : une image par famille d'aliments et par repas.
-- **Premiers jours** : Progression, Records et Amis n'affichent qu'une phrase tant qu'il n'y a
-  rien à montrer.
 - **Logo** : jaune sur l'icône, corail sur l'écran de bienvenue ; la couleur reste à choisir.
-- **Message bref devant un bouton** : au tout premier lancement par un lien reçu, « Profil créé »
-  cache 3,5 secondes le bouton « Ajouter à mes modèles ».
+- **Message bref, très petit écran** : 320 px de large et texte « Très grand », un message de quatre
+  lignes cache encore un bouton ou un champ dans 4 feuilles sur 20.
 
 ### Contenu
 
@@ -188,7 +210,7 @@ Des pistes, sans date promise. Dans chaque partie, le plus utile d'abord.
 
 ### Technique
 
-- **Place** : les limites de poids sont proches (code 531,4 Kio sur 538 depuis la 10.15.3, contenu
+- **Place** : les limites de poids sont proches (code 533,3 Kio sur 538 depuis la 10.16, contenu
   et feuille de style au plus juste) ; voir [`docs/architecture/code-quality.md`](docs/architecture/code-quality.md).
 - **Outils** : passer Vite, Vitest et TypeScript à leurs versions majeures suivantes ; trier les
   mises à jour proposées par Dependabot.
@@ -211,6 +233,7 @@ La version la plus récente d'abord, depuis la 9.28 ; les plus anciennes restent
 
 ### Version 10
 
+- ✅ **v10.16.0 — Les premiers jours** : tant que rien n'est enregistré, Progression (courbe de force, carte des muscles), Records et Amis (défi de la semaine, fil) montrent un exemple : encadré, titré « Exemple », avec des noms et des chiffres inventés, et la page le dit. Rien ne s'y touche ; il s'en va avec la première séance, le premier record ou le premier ami. « Importer mon historique », sur Progression et Records encore vides : le fichier de Strong ou de Hevy est lu sur l'appareil, et la page se remplit aussitôt ; un autre fichier est refusé en disant lequel choisir, et une sauvegarde Kinetic est renvoyée au Profil, qui la montre avant de remplacer quoi que ce soit ([`import-shortcut.ts`](apps/web/src/components/import-shortcut.ts)). Messages brefs : quand une feuille est ouverte, ils passent en haut de l'écran. En bas, un message de trois lignes couvrait un bouton ou un champ dans 16 feuilles sur 20, et « Profil créé » le faisait au premier lancement par un lien reçu.
 - ✅ **v10.15.3 — Un lien reçu ouvre l'app sur Android, une séance reprise avec ses charges** : sur Android, une séance, un profil ou l'invitation d'un ami touchés dans un message s'ouvrent directement dans l'app installée, plus dans le navigateur (l'adresse `/partage` est réservée aux liens envoyés, et le site déclare la signature de l'app : [`ANDROID.md`](ANDROID.md), « Links opened by the app ») ; les anciens liens restent lus partout, et sur iPhone, Apple réserve cette ouverture directe aux comptes développeur payants. « Reprendre la dernière séance » et « Refaire » : une séance du programme suivi revient avec ses séries et ses charges du jour, allégées en semaine de récupération, et compte pour lui. Corrigés : Safari, un lien ouvert dans un onglet où Kinetic tournait déjà n'était pas toujours montré ; lien coupé par une messagerie, l'accueil s'ouvrait sans un mot ; Android, app arrêtée par le téléphone puis rouverte, son premier raccourci ou lien était rejoué (un verre d'eau pouvait compter deux fois) ; adresse inconnue du site, « Page introuvable » de Kinetic au lieu d'une page en anglais ; Health Connect, le lien vers la page de confidentialité ne menait plus nulle part. Code de l'app allégé de 6 Kio, sans rien changer à l'écran.
 - ✅ **v10.15.2 — Arrêter un programme, coller un lien reçu** : « Arrêter ce programme » (Programmes, Mon programme) rend l'accueil et Séances aux modèles, sans en choisir un autre ; séances et 1RM gardés, et il peut être repris. « Coller un lien reçu » (Séances, Modèles) ouvre la séance ou le profil envoyés, même collés avec tout le message : sur iPhone, le site placé sur l'écran d'accueil garde ses données à part et un lien s'y ouvre dans Safari, qui propose désormais « Copier le lien ». Petits défauts corrigés : tous les succès d'une séance dans un seul message, et la page remonte au résumé ; écran de 320 px avec le texte « Très grand », les séries faites et « Quitter le mode salle » ne s'étalent plus ; téléphone lent, la place de la carte du jour est prise d'avance, et une réponse donnée à « Forme du jour » pendant la lecture compte ; le bandeau « Mode hors ligne » laisse passer les appuis ; anciennes mesures entières sur ordinateur ; sauvegarde faite pendant la démo sans ses données fictives.
 - ✅ **v10.15.1 — Une séance ou un profil partagés par un lien** : « Partager ce modèle » envoie un lien qui s'ouvre chez l'autre, depuis l'app installée aussi (il portait l'adresse interne de l'app, `localhost`). La séance reçue se regarde avant de rejoindre les modèles, avec ses images 3D, ses supersets, ses poids visés et les exercices créés à la main ; elle attend si l'on n'est pas encore entré dans l'app. Le profil partagé s'affiche à l'arrivée : niveau, séances, série, meilleures charges. Tout est dans le lien, après le « # », que le navigateur n'envoie pas au site ; il est deux fois plus court qu'avant (200 caractères pour sept exercices), un lien coupé en route est reconnu, les anciens restent lus ([`share-link.domain.ts`](packages/core/src/domain/share-link.domain.ts)). iPhone : un lien ou un raccourci déjà traité ne revient plus quand l'app se recharge (un verre d'eau pouvait compter deux fois).

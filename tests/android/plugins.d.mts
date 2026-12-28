@@ -2,3 +2,4 @@
 export declare function missingCode(log: string): string[];
 export declare function notificationIcon(dump: string, id: number): string | null;
 export declare function topActivity(dump: string): string;
+export declare function screenItems(xml: string): { name: string; x: number; y: number }[];

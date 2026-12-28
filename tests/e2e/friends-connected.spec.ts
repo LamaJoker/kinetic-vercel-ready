@@ -194,6 +194,10 @@ test.describe('Amis (connecté)', () => {
     expect(count(be, 'set_social_visibility')).toBe(0);
     expect(count(be, 'publish_shared_stats') + count(be, 'publish_shared_session')).toBe(0);
     expect(count(be, 'list_friends')).toBe(2); // chargement + rechargement après création
+    // Pas encore d'ami : ce que la page montrera, marqué comme exemple, et pas de fil vide en plus.
+    await expect(page.getByRole('region', { name: 'Exemple' })).toContainText('sont inventés');
+    await expect(page.getByRole('heading', { name: 'Fil de tes amis' })).toBeHidden();
+    await expect(page.getByText('Rien pour l’instant', { exact: true })).toBeHidden();
 
     // Inviter : feuille, focus à l'intérieur, code, QR, lien de l'app.
     const inviteBtn = page.getByTestId('friends-invite');
@@ -323,10 +327,9 @@ test.describe('Amis (connecté)', () => {
     await expect(page.locator('a.k-row[href^="/ami?id="]').filter({ hasText: 'Bob' })).toHaveCount(
       0,
     );
-    // Plus d'ami : la page montre de nouveau ce qu'elle sera, marqué comme exemple.
-    await expect(page.getByRole('region', { name: 'Exemple' })).toContainText('sont inventés');
-    await expect(page.getByRole('heading', { name: 'Fil de tes amis' })).toBeHidden();
-    await expect(page.getByText('Rien pour l’instant', { exact: true })).toBeHidden();
+    // Chloé reste, et ne partage rien : le fil est vide, sans exemple à la place.
+    await expect(page.getByText('Rien pour l’instant', { exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Exemple' })).toHaveCount(0);
     expect(be.areFriends(ME, BOB)).toBe(false);
     expect(be.reactions.get(be.sessions[0]!.id)?.has(ME)).toBe(false);
 

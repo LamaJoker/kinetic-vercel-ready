@@ -581,6 +581,7 @@ async function importedHistory() {
   const field = "document.querySelector('[name=importHistory]')";
   sh(`am start -W ${tap(`${PKG}://open/progression`)}`);
   await until('Progression encore vide', `!!${field}`);
+  await pause(2500); // le temps de l'image 3D
   picture('progression-vide');
   await page.run(`${field}.click()`);
   await pause(4000);
@@ -598,6 +599,7 @@ async function importedHistory() {
     'historique importé',
     `!${field} && /2\\sséances importées/.test(document.body.innerText)`,
   );
+  await pause(2500);
   picture('historique-importe');
   expect(top() === MAIN, `à l'écran : ${top()}`);
   return seen;

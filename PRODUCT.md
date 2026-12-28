@@ -172,6 +172,7 @@
 | Programmes publiés en français, conseillés pour l'objectif                        | ✅ v10.14.0                    | `programs-catalog.domain.ts` : séances nommées d'après leur mouvement, un programme débutant et un intermédiaire par objectif                                                                         |
 | Programme publié suivi                                                            | ✅ v10.15.0                    | `program-progress.domain.ts`, `lib/today-session.ts` : séance du jour avec ses charges, qui avancent selon ses règles ; s'arrête (v10.15.2), se reprend et se refait avec ses charges (v10.15.3)      |
 | Séance et profil partagés par un lien                                             | ✅ v10.15.1                    | `share-link.domain.ts`, `lib/received-share.ts` : tout est dans le lien, sans serveur ; un lien reçu se colle aussi dans l'app (v10.15.2), et s'ouvre directement dans l'app Android (v10.15.3)       |
+| Premiers jours : exemples et import sur les pages encore vides                    | ✅ v10.16.0                    | `progression.html`, `records.html`, `friends.html` : exemple encadré, chiffres inventés et dits comme tels ; `components/import-shortcut.ts` : fichier de Strong ou Hevy lu sur place                 |
 | TestFlight (compte Apple payant)                                                  | 🧪 prêt, inactif sans secrets  | `.github/workflows/testflight.yml`, `docs/testflight.md`                                                                                                                                              |
 | Apple Santé direct (IPA d'essai HealthKit)                                        | 🧪 optionnelle (compte payant) | `lib/health.ts` (`healthPlatform`), `scripts/ios-health-test.mjs`                                                                                                                                     |
 | Estimation e1RM (Epley)                                                           | ✅ existant                    | `lib/training/rpe.ts`                                                                                                                                                                                 |
@@ -229,13 +230,13 @@
 
 ### 🧩 Extras différenciants — _livré_
 
-| Feature                              | État                                                                 |
-| ------------------------------------ | -------------------------------------------------------------------- |
-| Mode offline complet                 | ✅ existant                                                          |
-| Sync cloud (Supabase + RLS + outbox) | ✅ existant                                                          |
-| **Export JSON / CSV des séances**    | ✅ **NEW** (`lib/training/export.ts`)                                |
-| Import depuis Strong / Hevy          | ✅ existant (`lib/training/import.ts`)                               |
-| Wearables (montres et balances)      | ✅ Health Connect, Apple Santé par Raccourcis, Garmin (v9.34, v9.35) |
+| Feature                              | État                                                                     |
+| ------------------------------------ | ------------------------------------------------------------------------ |
+| Mode offline complet                 | ✅ existant                                                              |
+| Sync cloud (Supabase + RLS + outbox) | ✅ existant                                                              |
+| **Export JSON / CSV des séances**    | ✅ **NEW** (`lib/training/export.ts`)                                    |
+| Import depuis Strong / Hevy          | ✅ Profil › Données, et sur Progression et Records encore vides (v10.16) |
+| Wearables (montres et balances)      | ✅ Health Connect, Apple Santé par Raccourcis, Garmin (v9.34, v9.35)     |
 
 ---
 

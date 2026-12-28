@@ -68,6 +68,9 @@ export async function covers(text: Locator, other: Locator): Promise<boolean> {
  */
 export const underMessage = (page: Page): Promise<string[]> =>
   page.evaluate(async () => {
+    // L'app range le message avant de dessiner la feuille : mesuré plus tôt (navigateur chargé,
+    // aucune image depuis une demi-seconde), il était encore à une place que personne ne voit.
+    await new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn)));
     const box = (el: Element): DOMRect => el.getBoundingClientRect();
     const stack = document.querySelector('.k-toast-stack')!;
     const sheet = [...document.querySelectorAll('.k-sheet')].find((s) => box(s).height > 0)!;
