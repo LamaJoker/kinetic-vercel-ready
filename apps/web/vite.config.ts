@@ -3,7 +3,9 @@ import { basename, dirname, resolve } from 'path';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'fs';
 import { joinPages, pageFile } from './page-groups';
 import { compactHtml, includedFiles, readPageHtml } from './page-includes';
+import { applyEdits, isAstNode, nameOf, type AstNode, type Edit } from './ast';
 import { pageCspPlugin } from './csp';
+import { storageNames } from './storage-names';
 import { isStartupChunk } from '../../scripts/startup-chunks.mjs';
 
 /**
@@ -361,18 +363,6 @@ export const SUPABASE_CUTS: readonly LibraryCut[] = [
   },
 ];
 
-/** Nœud ESTree tel que le rend `parseAst` (positions `start` / `end` dans le source). */
-interface AstNode {
-  type: string;
-  start: number;
-  end: number;
-  [key: string]: unknown;
-}
-
-function isAstNode(value: unknown): value is AstNode {
-  return typeof value === 'object' && value !== null && typeof (value as AstNode).type === 'string';
-}
-
 /**
  * Applique `cut` au source d'une bibliothèque : méthodes et champs retirés, corps de
  * fonctions remplacés. `missing` liste ce qui n'a pas été trouvé (nouvelle version de la
@@ -383,12 +373,8 @@ export function cutLibraryCode(
   ast: unknown,
   cut: Omit<LibraryCut, 'file'>,
 ): { code: string; missing: string[] } {
-  const edits: { start: number; end: number; text: string }[] = [];
+  const edits: Edit[] = [];
   const found = new Set<string>();
-  const nameOf = (node: unknown): string => {
-    const id = isAstNode(node) && node.type === 'Identifier' ? node['name'] : null;
-    return typeof id === 'string' ? id : '';
-  };
   const edit = (name: string, node: AstNode, text: string): void => {
     found.add(name);
     edits.push({ start: node.start, end: node.end, text });
@@ -420,16 +406,12 @@ export function cutLibraryCode(
     }
   };
   visit(ast);
-  let out = code;
-  for (const e of edits.sort((x, y) => y.start - x.start)) {
-    out = out.slice(0, e.start) + e.text + out.slice(e.end);
-  }
   const wanted = [
     ...(cut.methods ?? []),
     ...(cut.fields ?? []),
     ...Object.keys(cut.functions ?? {}),
   ];
-  return { code: out, missing: wanted.filter((n) => !found.has(n)) };
+  return { code: applyEdits(code, edits), missing: wanted.filter((n) => !found.has(n)) };
 }
 
 function cutUnusedSupabase(): Plugin {
@@ -844,6 +826,7 @@ export default defineConfig({
     cutUnusedSupabase(),
     stubNativeOnlyCapacitorWeb(),
     alpineSkipFenceGlobal(),
+    storageNames(),
     injectSwVersion(),
     stylesheetFirstPlugin(),
     pageCspPlugin(),

@@ -119,13 +119,13 @@ export default [
 
   // ─── Fichiers de config (pas de projet TS) ───────────────────
   {
-    // page-includes.ts, csp.ts : outils de build (Node) importés par vite.config.ts ; typé via les
-    // tests (tsconfig.tests.json), qui l'importent.
+    // page-includes.ts, csp.ts… : outils de build (Node) importés par vite.config.ts ; typés via
+    // les tests (tsconfig.tests.json), qui les importent.
     files: [
       '**/*.config.{js,mjs,ts}',
       'scripts/**/*.{js,mjs}',
       'tests/android/*.mjs',
-      'apps/web/{page-includes,page-groups,csp}.ts',
+      'apps/web/{page-includes,page-groups,csp,ast,storage-names}.ts',
     ],
     languageOptions: {
       globals: globals.node,
