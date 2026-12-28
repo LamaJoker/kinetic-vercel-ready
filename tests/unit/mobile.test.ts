@@ -694,6 +694,8 @@ describe('initMobile — kinetic:// launch URL with non-null supabase (covers li
 
 describe('page rechargée : le système redonne un lien déjà traité', () => {
   const RECU = 'com.lamajoker.kinetic://open/seances?import=v2.X.bp.3.10.8.z';
+  /** Le même, touché dans un message et ouvert par l'app installée (Android). */
+  const RECU_DU_SITE = 'https://k.app/partage#import=v2.X.bp.3.10.8.z';
   const RAPPEL = 'com.lamajoker.kinetic://open/vitalite';
   const replaceState = vi.fn();
   /** Lien que rendrait getLaunchUrl, et lien ouvert app déjà lancée. */
@@ -746,6 +748,25 @@ describe('page rechargée : le système redonne un lien déjà traité', () => {
     // Le même lien touché de nouveau, lui, s'ouvre.
     await open(RECU);
     expect(replaceState).toHaveBeenCalledTimes(2);
+  });
+
+  it('Android : lien du site qui lance l’app, puis lien reçu app lancée', async () => {
+    vi.mocked(Capacitor.getPlatform).mockReturnValue('android');
+    given = RECU_DU_SITE;
+    await start();
+    expect(replaceState).toHaveBeenCalledWith(expect.anything(), '', '/seances');
+    const { pendingShare, clearShare } = await import('../../apps/web/src/lib/shared-link.js');
+    expect(pendingShare()).toEqual({ kind: 'import', token: 'v2.X.bp.3.10.8.z' });
+    clearShare();
+
+    await start();
+    expect(replaceState).toHaveBeenCalledTimes(1);
+
+    await open('https://k.app/partage#profile=kp2.X.z');
+    expect(replaceState).toHaveBeenLastCalledWith(expect.anything(), '', '/profile');
+    const now = await import('../../apps/web/src/lib/shared-link.js');
+    expect(now.pendingShare()).toEqual({ kind: 'profile', token: 'kp2.X.z' });
+    now.clearShare();
   });
 
   it('Android : le lien du lancement, même si un autre a été ouvert depuis', async () => {

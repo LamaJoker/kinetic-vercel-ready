@@ -2,15 +2,17 @@
  * Liens internes `com.lamajoker.kinetic://open/<page>` : widget, notifications,
  * raccourcis de l'icône (Android : res/xml/shortcuts.xml ; iPhone :
  * UIApplicationShortcutItems d'Info.plist) et app Raccourcis d'iPhone (« Ouvrir l'URL »).
+ * Sur Android, aussi les liens du site que l'app installée ouvre elle-même (AndroidManifest.xml) :
+ * séance ou profil partagés, invitation d'un ami.
  *
  * Fonctions pures, testées dans tests/unit/deep-link.test.ts. Les actions
  * elles-mêmes vivent dans lib/shortcut-actions.ts (chargé à la demande).
  */
-import { STORAGE_KEYS } from '@kinetic/core';
+import { STORAGE_KEYS, isShareAddress } from '@kinetic/core';
 
 export const DEEP_LINK_PREFIX = 'com.lamajoker.kinetic://open/';
-/** Invitation d'un ami : `com.lamajoker.kinetic://amis?invite=CODE` (page Amis). */
-export const FRIEND_INVITE_PREFIX = 'com.lamajoker.kinetic://amis';
+/** Invitation d'un ami (page Amis) : `com.lamajoker.kinetic://amis?invite=CODE`, ou le site. */
+const FRIEND_INVITE = /^(?:com\.lamajoker\.kinetic:\/\/|https?:\/\/[^/]+\/)amis(?:[/?#]|$)/;
 /** Code d'invitation lisible dans un lien (alphabet sans ambiguïté, tiret toléré). */
 const INVITE_PARAM = /[?&](?:invite|code)=([23456789A-Za-z-]{8,9})(?:[&#]|$)/;
 
@@ -60,7 +62,11 @@ export function shortcutUrl(slug: string): string {
  * lien, dont le retour de connexion (com.lamajoker.kinetic://auth-callback…).
  */
 export function parseDeepLink(url: string): DeepLink | null {
-  if (url === FRIEND_INVITE_PREFIX || /^com\.lamajoker\.kinetic:\/\/amis[/?#]/.test(url)) {
+  // Séance ou profil : la page où ils se rangent, comme le lien de l'app (shareAppLink).
+  if (isShareAddress(url)) {
+    return { route: /[?#&]profile=/.test(url) ? '/profile' : '/seances', action: null };
+  }
+  if (FRIEND_INVITE.test(url)) {
     // Seul un code au bon format est transmis à la page ; le reste du lien est ignoré.
     const code = INVITE_PARAM.exec(url)?.[1]?.replace('-', '').toUpperCase();
     return { route: code ? `/amis?invite=${code}` : '/amis', action: null };

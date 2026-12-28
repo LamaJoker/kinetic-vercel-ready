@@ -118,11 +118,23 @@ jobs:
           mv "$apk" "$GITHUB_WORKSPACE/kinetic-v${{ steps.version.outputs.version }}.apk"
           rm -f keystore.properties "$RUNNER_TEMP/kinetic-release.jks"
 
+      # Le site annonce à Android la signature de l'app (assetlinks.json) : c'est elle qui permet à un
+      # lien reçu de s'ouvrir dans l'app. Une autre clé couperait ces liens sans rien dire, et
+      # aucun téléphone n'accepterait la mise à jour : la publication s'arrête.
       - name: Check APK signature
         if: steps.signing.outputs.signed == 'true'
         run: |
           apksigner=$(ls $ANDROID_HOME/build-tools/*/apksigner | tail -1)
-          $apksigner verify --print-certs kinetic-v${{ steps.version.outputs.version }}.apk | grep -i "SHA-256"
+          $apksigner verify --print-certs kinetic-v${{ steps.version.outputs.version }}.apk | grep -i "SHA-256" | tee signature.txt
+          node -e '
+            const [{ target }] = require("./apps/web/public/.well-known/assetlinks.json");
+            const signed = require("fs").readFileSync("signature.txt", "utf8").toUpperCase();
+            const announced = target.sha256_cert_fingerprints.map((f) => f.replaceAll(":", ""));
+            if (!announced.some((f) => signed.includes(f))) {
+              console.log("::error::Signature différente de celle annoncée par assetlinks.json.");
+              process.exit(1);
+            }
+          '
 
       # Environ 4 Mo depuis que R8 retire le code jamais appelé (12 Mo avant). Une bibliothèque
       # lourde ajoutée sans y penser se voit ici, pas sur les téléphones.

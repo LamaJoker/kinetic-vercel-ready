@@ -22,7 +22,7 @@ la Play Console (titre 30 caractères, description courte 80, longue 4000).
 | Description courte | `Séances, charges, records et routine. Fonctionne hors ligne, sans publicité.` |
 | Catégorie          | Santé et remise en forme                                                       |
 | Coordonnées        | ton adresse e-mail de contact (obligatoire)                                    |
-| Confidentialité    | `https://kinetic-prod.vercel.app/legal/confidentialite`                        |
+| Confidentialité    | `https://kinetic-xi-ten.vercel.app/legal/confidentialite`                      |
 
 ### Description longue
 

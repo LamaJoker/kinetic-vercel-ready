@@ -31,6 +31,24 @@
                 <data android:scheme="com.lamajoker.kinetic" />
             </intent-filter>
 
+            <!--
+              Liens reçus dans un message, ouverts par l'app au lieu du navigateur : séance ou profil
+              partagés (SHARE_PATH, share-link.domain.ts) et invitation d'un ami. Ces adresses
+              exactes seulement : le reste du site, retour de connexion compris, reste au
+              navigateur. Android ne donne ces liens à l'app que si le site la reconnaît
+              (public/.well-known/assetlinks.json : même nom, même signature).
+            -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:scheme="http" />
+                <data android:host="kinetic-xi-ten.vercel.app" />
+                <data android:path="/partage" />
+                <data android:path="/amis" />
+            </intent-filter>
+
         </activity>
 
         <!--

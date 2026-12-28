@@ -175,6 +175,24 @@ describe('parseDeepLink : invitation d’un ami', () => {
     });
   });
 
+  it('lien du site ouvert par l’app installée (Android) : même page, même code', () => {
+    for (const url of [
+      'https://k.app/amis?invite=abcd-2345',
+      'https://k.app/amis/?utm_source=x&invite=ABCD2345#a',
+    ])
+      expect(parseDeepLink(url), url).toEqual({ route: '/amis?invite=ABCD2345', action: null });
+    expect(parseDeepLink('https://k.app/amis')).toEqual({ route: '/amis', action: null });
+    // Android ne donne à l'app que les adresses du manifeste ; le reste du site n'est pas à elle.
+    for (const url of [
+      'https://k.app/',
+      'https://k.app/ami?id=x',
+      'https://k.app/seances',
+      'https://k.app/auth-callback?code=abc',
+      'https://k.app/x/amis?invite=ABCD2345',
+    ])
+      expect(parseDeepLink(url), url).toBeNull();
+  });
+
   it('ignore un code invalide ou un paramètre piégé', () => {
     expect(parseDeepLink('com.lamajoker.kinetic://amis')).toEqual({ route: '/amis', action: null });
     expect(parseDeepLink('com.lamajoker.kinetic://amis?invite=<script>')).toEqual({

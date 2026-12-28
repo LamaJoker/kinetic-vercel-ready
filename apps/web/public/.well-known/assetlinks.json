@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.lamajoker.kinetic",
+      "sha256_cert_fingerprints": [
+        "5C:6F:9A:C2:78:56:F5:5C:1C:CA:9F:08:A6:93:B4:FB:08:13:17:A6:4A:CD:D4:7C:54:5E:F2:0A:82:96:EB:15"
+      ]
+    }
+  }
+]

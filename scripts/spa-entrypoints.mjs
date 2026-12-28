@@ -15,8 +15,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, '..');
 
-/** Routes historiques encore référencées (anciens magic links). */
-const LEGACY_ALIASES = ['/auth/callback'];
+/**
+ * Adresses sans page à elles : anciens liens de connexion, et liens partagés (SHARE_PATH,
+ * share-link.domain.ts). Sans ce fichier, Vercel répondrait « introuvable » à qui les ouvre.
+ */
+const OTHER_ADDRESSES = ['/auth/callback', '/partage'];
 
 /** Extrait les clés de `const ROUTES: Record<RouteKey, string> = { ... }`. */
 export function extractRoutes(routerSource) {
@@ -31,7 +34,7 @@ export async function writeEntrypoints(distDir, routes) {
   const indexPath = resolve(distDir, 'index.html');
   await stat(indexPath);
   const written = [];
-  for (const route of [...routes, ...LEGACY_ALIASES]) {
+  for (const route of [...routes, ...OTHER_ADDRESSES]) {
     if (route === '/') continue;
     const target = resolve(distDir, `${route.slice(1)}.html`);
     await mkdir(dirname(target), { recursive: true });

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { mkdtempSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { SHARE_PATH } from '@kinetic/core';
 // @ts-expect-error — script Node en .mjs sans déclarations de types
 import { extractRoutes, writeEntrypoints } from '../../scripts/spa-entrypoints.mjs';
 
@@ -26,13 +27,15 @@ describe('spa-entrypoints', () => {
     }
   });
 
-  it('génère un .html par route (hors /) et l alias legacy /auth/callback', async () => {
+  it('génère un .html par route (hors /), l alias legacy /auth/callback et les liens partagés', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'kinetic-dist-'));
     writeFileSync(join(dir, 'index.html'), '<!doctype html>');
     await writeEntrypoints(dir, ['/', '/records', '/auth-callback']);
     expect(existsSync(join(dir, 'records.html'))).toBe(true);
     expect(existsSync(join(dir, 'auth-callback.html'))).toBe(true);
     expect(existsSync(join(dir, 'auth', 'callback.html'))).toBe(true);
+    // Vercel répond « introuvable » à une adresse sans fichier : aucun lien reçu ne s'ouvrirait.
+    expect(existsSync(join(dir, `${SHARE_PATH}.html`))).toBe(true);
     expect(existsSync(join(dir, '.html'))).toBe(false);
   });
 });

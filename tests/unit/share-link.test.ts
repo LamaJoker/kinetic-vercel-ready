@@ -6,6 +6,7 @@ import {
   STORAGE_KEYS,
   decodeWorkout,
   encodeWorkout,
+  isShareAddress,
   shareAppLink,
   shareWebLink,
   sharedText,
@@ -25,21 +26,40 @@ const TOKEN = encodeWorkout({
 describe('adresses', () => {
   it('site : contenu après le « # », jamais envoyé au serveur', () => {
     expect(shareWebLink('https://kinetic.app/', 'import', 'v1.abc')).toBe(
-      'https://kinetic.app/#import=v1.abc',
+      'https://kinetic.app/partage#import=v1.abc',
     );
     const url = new URL(shareWebLink('https://kinetic.app', 'profile', 'kp1.abc'));
-    expect([url.pathname, url.search, url.hash]).toEqual(['/', '', '#profile=kp1.abc']);
+    expect([url.pathname, url.search, url.hash]).toEqual(['/partage', '', '#profile=kp1.abc']);
   });
 
-  it('app installée : ouvre la bonne page, aussi dans une version plus ancienne', () => {
-    expect(parseDeepLink(shareAppLink('import', TOKEN))).toEqual({
-      route: '/seances',
-      action: null,
-    });
-    expect(parseDeepLink(shareAppLink('profile', 'kp1.a'))).toEqual({
-      route: '/profile',
-      action: null,
-    });
+  it('app installée : le lien du site et celui de l’app ouvrent la même page', () => {
+    for (const [kind, route] of [
+      ['import', '/seances'],
+      ['profile', '/profile'],
+    ] as const)
+      for (const link of [
+        shareAppLink(kind, TOKEN),
+        shareWebLink('https://kinetic.app', kind, TOKEN),
+      ])
+        expect(parseDeepLink(link), link).toEqual({ route, action: null });
+  });
+
+  it('adresse réservée : celle des liens envoyés, rien d’autre du site', () => {
+    for (const address of [
+      shareWebLink('https://k.app', 'import', TOKEN),
+      shareWebLink('http://localhost:3000', 'profile', TOKEN),
+      'https://k.app/partage',
+      'https://k.app/partage/?fbclid=abc',
+    ])
+      expect(isShareAddress(address), address).toBe(true);
+    for (const address of [
+      `https://k.app/#import=${TOKEN}`,
+      'https://k.app/partager',
+      'https://k.app/seances?de=/partage',
+      'com.lamajoker.kinetic://open/partage',
+      'Regarde https://k.app/partage',
+    ])
+      expect(isShareAddress(address), address).toBe(false);
   });
 
   it('un lien ne se termine jamais par un tiret : les messageries le couperaient', () => {
@@ -96,8 +116,11 @@ describe('arrivée : le partage est retiré de l’adresse et gardé', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('lien neuf, lien d’avant, paramètre ajouté par une messagerie', () => {
+  it('lien neuf, liens d’avant, paramètre ajouté par une messagerie', () => {
     for (const address of [
+      shareWebLink('https://k.app', 'import', TOKEN),
+      `https://k.app/partage?fbclid=abc#import=${TOKEN}`,
+      `https://k.app/partage/#import=${TOKEN}.`,
       `https://k.app/#import=${TOKEN}`,
       `https://k.app/?import=${TOKEN}`,
       `https://k.app/seances?import=${TOKEN}`,
@@ -119,9 +142,27 @@ describe('arrivée : le partage est retiré de l’adresse et gardé', () => {
     }
   });
 
+  it('lien coupé avant son contenu : gardé pour le dire, et l’accueil s’affiche', () => {
+    for (const address of [
+      'https://k.app/partage',
+      'https://k.app/partage#',
+      'https://k.app/partage#impo',
+      'https://k.app/partage#import=',
+    ]) {
+      href = address;
+      load.initSharedLink();
+      const { kind, token } = load.pendingShare()!;
+      expect(kind).toBe('import');
+      expect(decodeWorkout(token), address).toBeNull();
+      expect(href).toBe('https://k.app/');
+      load.clearShare();
+    }
+  });
+
   it('message collé en entier : le lien y est trouvé, quoi qu’il y ait autour', () => {
-    const link = `https://k.app/#import=${TOKEN}`;
+    const link = shareWebLink('https://k.app', 'import', TOKEN);
     for (const text of [
+      `Lien d’avant la 10.15.3 : https://k.app/#import=${TOKEN} !`,
       `Ma séance de mardi : ${link} Bonne séance !`,
       `${link}\n\nEnvoyé de mon iPhone`,
       `Regarde (${link}).`,
@@ -131,7 +172,13 @@ describe('arrivée : le partage est retiré de l’adresse et gardé', () => {
       expect(load.pendingShare()).toEqual({ kind: 'import', token: TOKEN });
       load.clearShare();
     }
-    for (const text of ['', 'On se voit demain ?', 'https://k.app/seances', TOKEN])
+    for (const text of [
+      '',
+      'On se voit demain ?',
+      'https://k.app/seances',
+      'Le partage : https://k.app/partage',
+      TOKEN,
+    ])
       expect(load.takeShare(text), text).toBe(false);
   });
 

@@ -35,10 +35,12 @@ const LINES = [
 const b64 = (wire: unknown): string => Buffer.from(JSON.stringify(wire)).toString('base64url');
 /** Le lien de cette séance, écrit à la main : un lien envoyé un jour doit rester lisible. */
 const LINK = [
-  `/#import=v2.-${b64('Dos du mardi')}`,
+  `/partage#import=v2.-${b64('Dos du mardi')}`,
   'row.4.8.9.1.62_5.latraise.3.12.8.2.custom-tirage-maison.3.15.8.2',
   `-${b64([MINE.name, MINE.muscles, MINE.equipment, MINE.incrementKg, null, null])}.z`,
 ].join('.');
+/** Le même, envoyé avant la 10.15.3 : il arrive sur l'accueil. */
+const LINK_BEFORE = LINK.replace('/partage', '/');
 /** Liens écrits par une version d'avant : catalogue seulement. */
 const OLD = `v1.${b64({ n: 'Lien d’avant', e: [{ i: 'bp', s: 4, r: 6, p: 8, w: 97.5 }] })}`;
 /** Modèle de départ, tel que Kinetic l'envoie. */
@@ -164,8 +166,14 @@ test('lien ouvert dans un onglet où Kinetic tourne déjà : montré, et le suiv
   await openDemo(page);
   await page.goto(`/#profile=${PROFILE}`);
   await expect(page.getByRole('dialog', { name: 'Profil de Paul' })).toBeVisible();
-  await page.goto(LINK);
+  await page.goto(LINK_BEFORE);
   await expect(page.getByRole('dialog', { name: 'Dos du mardi' })).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(1);
+  await expect(page).toHaveURL('http://localhost:3000/');
+
+  // Lien d'aujourd'hui : sa propre adresse, donc une page chargée à neuf.
+  await page.goto(`/partage#profile=${PROFILE}`);
+  await expect(page.getByRole('dialog', { name: 'Profil de Paul' })).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(1);
   await expect(page).toHaveURL('http://localhost:3000/');
 });
@@ -245,7 +253,7 @@ test('jamais venu, séance fournie par Kinetic : elle l’attend dans ses modèl
   await expect(page.getByRole('button', { name: /partagé/ })).toHaveCount(0);
 });
 
-test('liens d’avant la 10.15.1, et lien coupé par une messagerie', async ({ page }) => {
+test('liens d’avant, et lien coupé par une messagerie', async ({ page }) => {
   watch(page);
   await openDemo(page);
   await page.goto(`/seances?import=${OLD}`);
@@ -258,9 +266,18 @@ test('liens d’avant la 10.15.1, et lien coupé par une messagerie', async ({ p
 
   await page.goto(`/?profile=${PROFILE}`);
   await expect(page.getByRole('dialog', { name: 'Profil de Paul' })).toBeVisible();
-  await page.goto(`/#import=${OLD.slice(0, 40)}`);
-  await expect(page.getByText('Ce lien de partage est abîmé ou coupé')).toBeVisible();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  // Coupé dans son contenu, ou juste après l'adresse : dit, et l'accueil s'affiche.
+  for (const cut of [
+    `/#import=${OLD.slice(0, 40)}`,
+    `/partage#import=${OLD.slice(0, 40)}`,
+    '/partage',
+  ]) {
+    await page.goto(cut);
+    await expect(page.getByText('Ce lien de partage est abîmé ou coupé')).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page).toHaveURL('http://localhost:3000/');
+    await expect(page.getByRole('region', { name: 'Séance du jour' })).toBeVisible();
+  }
 });
 
 test('lien collé : du message entier au modèle ajouté', async ({ page }) => {
@@ -330,7 +347,7 @@ test('iPhone : du navigateur au site posé sur l’écran d’accueil', async ({
   const copied = await page.evaluate(
     () => (window as unknown as { __copied: string[] }).__copied[0]!,
   );
-  expect(copied).toBe(`http://localhost:3000/#import=${OLD}`);
+  expect(copied).toBe(`http://localhost:3000/partage#import=${OLD}`);
   await sheet.getByRole('button', { name: 'Non merci' }).click();
 
   // Le site ouvert depuis l'écran d'accueil : on est déjà dans l'app.
@@ -353,7 +370,7 @@ test('un profil part de chez l’un et s’affiche chez l’autre', async ({ pag
   await page.getByLabel('Pseudo affiché sur le profil partagé').fill('Paul');
   const card = page.locator('.k-card', { hasText: 'Partager mon profil' });
   await card.getByRole('button', { name: 'Partager' }).click();
-  await expect.poll(() => caught(page)).toMatch(/\/#profile=kp2\.[\w.-]+\.z$/);
+  await expect.poll(() => caught(page)).toMatch(/\/partage#profile=kp2\.[\w.-]+\.z$/);
   await expect(card).not.toContainText('kp1.');
 
   const other = await device(browser);
@@ -394,15 +411,31 @@ test('app installée : le lien envoyé s’ouvre ailleurs, et celui reçu s’ou
   expect(link).toMatch(/^com\.lamajoker\.kinetic:\/\/open\/seances\?import=v2\./);
   expect(link).not.toContain('localhost');
 
-  await page.evaluate(
-    (url) =>
-      (window as Window & { __kineticTestDeepLink?: (u: string) => boolean })
-        .__kineticTestDeepLink!(url),
-    link,
-  );
+  const open = (url: string): Promise<boolean> =>
+    page.evaluate(
+      (u) =>
+        (window as Window & { __kineticTestDeepLink?: (u: string) => boolean })
+          .__kineticTestDeepLink!(u),
+      url,
+    );
+  expect(await open(link)).toBe(true);
   const sheet = page.getByRole('dialog');
   await expect(sheet).toContainText('Séance reçue');
   await expect(sheet.getByRole('link', { name: APP_LINK })).toHaveCount(0);
+
+  // Lien du site touché dans un message : Android le donne à l'app installée.
+  const site = 'https://kinetic-xi-ten.vercel.app';
+  expect(await open(site + LINK)).toBe(true);
+  await expect(page.getByRole('dialog', { name: 'Dos du mardi' })).toBeVisible();
+  await expect(sheet).toHaveCount(1);
+  expect(await open(`${site}/partage#profile=${PROFILE}`)).toBe(true);
+  await expect(page.getByRole('dialog', { name: 'Profil de Paul' })).toBeVisible();
+  await expect(page).toHaveURL('http://localhost:3000/profile');
+  // Invitation d'un ami : la page Amis, où son compte est peut-être déjà ouvert.
+  expect(await open(`${site}/amis?invite=ABCD-2345`)).toBe(true);
+  await expect(page).toHaveURL(/\/amis/);
+  await expect(page.getByRole('heading', { name: 'Amis', exact: true })).toBeVisible();
+  expect(await open(`${site}/seances`)).toBe(false);
 });
 
 /** Feuille ouverte : rien ne déborde, tout se touche, contrastes et noms corrects. */

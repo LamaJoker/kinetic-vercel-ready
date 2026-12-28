@@ -45,7 +45,7 @@ describe('sendShare', () => {
     browser({});
     expect(await send(SITE, 'https://localhost')).toBe('');
     expect(nativeShare).toHaveBeenCalledWith(
-      expect.objectContaining({ url: `${SITE}/#import=v1.abc`, text: 'Ma séance' }),
+      expect.objectContaining({ url: `${SITE}/partage#import=v1.abc`, text: 'Ma séance' }),
     );
     expect(notify).not.toHaveBeenCalled();
   });
@@ -64,7 +64,9 @@ describe('sendShare', () => {
     const writeText = vi.fn(async () => undefined);
     browser({ share, clipboard: { writeText } });
     await send('', SITE);
-    expect(share).toHaveBeenCalledWith(expect.objectContaining({ url: `${SITE}/#import=v1.abc` }));
+    expect(share).toHaveBeenCalledWith(
+      expect.objectContaining({ url: `${SITE}/partage#import=v1.abc` }),
+    );
     share.mockRejectedValueOnce(Object.assign(new Error('stop'), { name: 'AbortError' }));
     expect(await send('', SITE)).toBe('');
     expect(writeText).not.toHaveBeenCalled();
@@ -75,13 +77,13 @@ describe('sendShare', () => {
     const writeText = vi.fn(async () => undefined);
     browser({ clipboard: { writeText } });
     expect(await send('', SITE)).toBe('');
-    expect(writeText).toHaveBeenCalledWith(`${SITE}/#import=v1.abc`);
+    expect(writeText).toHaveBeenCalledWith(`${SITE}/partage#import=v1.abc`);
     expect(notify).toHaveBeenCalledWith('success', expect.stringContaining('Lien copié'));
   });
 
   it('ni partage ni copie : le lien est rendu, pour l’afficher', async () => {
     browser({});
-    expect(await send('', SITE)).toBe(`${SITE}/#import=v1.abc`);
+    expect(await send('', SITE)).toBe(`${SITE}/partage#import=v1.abc`);
     expect(notify).toHaveBeenCalledWith('error', expect.any(String));
   });
 });
