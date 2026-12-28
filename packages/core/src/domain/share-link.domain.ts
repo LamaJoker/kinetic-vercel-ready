@@ -4,7 +4,9 @@
  * Il est placé après le « # » : un navigateur n'envoie jamais cette partie au site qu'il
  * ouvre. Les liens d'avant la 10.15.1 le mettaient après le « ? » : ils restent lus.
  *
- * Jeton : `<version>.<base64url>` d'un JSON minifié. Pur, Node et navigateur (btoa, atob).
+ * Un message montre le lien en entier : il est le plus court possible (encodeFields). Avant,
+ * c'était un JSON en base64url (encodeToken), deux à trois fois plus long, lu lui aussi.
+ * Pur, Node et navigateur (btoa, atob).
  */
 
 /** Paramètre de l'adresse : une séance (`import`) ou un profil. */
@@ -29,17 +31,41 @@ export function encodeToken(version: string, content: unknown): string {
   return version + btoa(utf8).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-/** Contenu du jeton ; `null` s'il est abîmé, d'une autre version, ou n'est pas un objet. */
-export function decodeToken(version: string, token: string): Record<string, unknown> | null {
-  if (typeof token !== 'string' || !token.startsWith(version)) return null;
+/** Contenu du jeton ; `null` s'il est abîmé ou d'une autre version. */
+export function decodeToken(version: string, token: string): unknown {
+  if (!token.startsWith(version)) return null;
   try {
     const bytes = atob(token.slice(version.length).replace(/-/g, '+').replace(/_/g, '/'));
     const utf8 = bytes.replace(/[^]/g, (c) => `%${c.charCodeAt(0).toString(16).padStart(2, '0')}`);
-    const content: unknown = JSON.parse(decodeURIComponent(utf8));
-    return content && typeof content === 'object' ? (content as Record<string, unknown>) : null;
+    return JSON.parse(decodeURIComponent(utf8));
   } catch {
     return null;
   }
+}
+
+/**
+ * Jeton court : des champs séparés par des points. Nombres et identifiants y sont tels quels
+ * (42,5 s'écrit `42_5`), le reste en base64url derrière un tiret. `z` le ferme : sans lui, le
+ * lien a été coupé en route.
+ */
+export function encodeFields(version: string, fields: readonly unknown[]): string {
+  const written = fields.map((field) => {
+    if (typeof field === 'number' && field >= 0) return String(field).replace('.', '_');
+    return typeof field === 'string' && /^[a-z][\w-]*$/i.test(field)
+      ? field
+      : encodeToken('-', field);
+  });
+  return `${version}${written.join('.')}.z`;
+}
+
+/** Champs d'un jeton court ; `null` s'il est coupé ou d'une autre version. */
+export function decodeFields(version: string, token: string): unknown[] | null {
+  if (!token.startsWith(version) || !token.endsWith('.z')) return null;
+  const fields = token.slice(version.length, -2).split('.');
+  return fields.map((field) => {
+    if (/^\d/.test(field)) return Number(field.replace('_', '.'));
+    return field.startsWith('-') ? decodeToken('-', field) : field;
+  });
 }
 
 /**

@@ -1,13 +1,16 @@
 /**
- * Partager une séance (un modèle) par un lien — jeton `v1.` (share-link.domain).
+ * Partager une séance (un modèle) par un lien — jeton court `v2.` (share-link.domain) :
  *
- *   { n: nom, e: [{ i: exercice, s: séries, r: répétitions, p: RPE, w?: poids visé,
- *                   h?: 1 si la RPE a été réglée à la main, g?: numéro du superset,
- *                   x?: exercice créé par la personne qui partage }] }
+ *   v2.Bras.curl.3.10.8.pushdown.3.12.9.1.27_5.z
+ *
+ * Le nom, puis par exercice : identifiant, séries, répétitions, RPE, et s'il y a lieu les
+ * options (1 si la RPE a été réglée à la main, plus deux fois le numéro du superset) et le
+ * poids visé.
  *
  * Les exercices du catalogue n'y sont que par leur identifiant : l'autre a les mêmes. Ceux
  * que l'on a créés soi-même y sont décrits, sinon l'autre ne verrait qu'un nom technique.
- * Champs facultatifs absents des liens d'avant la 10.15.1, et ignorés par une app plus ancienne.
+ *
+ * Avant la 10.15.1, jeton `v1.` : { n: nom, e: [{ i: exercice, s, r, p, w? }] }.
  */
 import {
   EQUIPMENT_OPTIONS,
@@ -19,7 +22,13 @@ import {
   type ExerciseEquipment,
   type TemplateLine,
 } from './template-editor.domain.js';
-import { decodeToken, encodeToken, sharedNumber, sharedText } from './share-link.domain.js';
+import {
+  decodeFields,
+  decodeToken,
+  encodeFields,
+  sharedNumber,
+  sharedText,
+} from './share-link.domain.js';
 import { normalizeSupersets } from './superset.domain.js';
 
 export interface SharedWorkout {
@@ -28,46 +37,67 @@ export interface SharedWorkout {
   exercises: ReadonlyArray<TemplateLine & { own?: CustomExerciseInput | undefined }>;
 }
 
-const VERSION = 'v1.';
+const VERSION = 'v2.';
+const OLD_VERSION = 'v1.';
 /** Au-delà, ce n'est plus une séance. */
 const MAX_EXERCISES = 40;
 
 /** Jeton de la séance, sans adresse (shareWebLink, shareAppLink). */
 export function encodeWorkout(workout: SharedWorkout): string {
   const groups = [...new Set(workout.exercises.map((ex) => ex.group))].filter(Boolean);
-  return encodeToken(VERSION, {
-    n: sharedText(workout.name, 60),
-    e: workout.exercises.map(({ own, ...ex }) => ({
-      i: ex.exerciseId,
-      s: ex.sets,
-      r: ex.targetReps,
-      p: ex.targetRpe,
-      // `undefined` : JSON.stringify n'écrit pas le champ.
-      w: ex.targetWeightKg,
-      h: ex.rpeChosen ? 1 : undefined,
-      g: ex.group ? groups.indexOf(ex.group) + 1 : undefined,
-      x: own && {
-        n: sharedText(own.name, 60),
-        m: own.muscles,
-        q: own.equipment,
-        c: own.incrementKg,
-        u: own.measure,
-        t: own.tension,
-      },
+  const fields: unknown[] = [sharedText(workout.name, 60)];
+  for (const { own, ...ex } of workout.exercises) {
+    const options = (ex.rpeChosen ? 1 : 0) + (ex.group ? 2 * (groups.indexOf(ex.group) + 1) : 0);
+    fields.push(ex.exerciseId, ex.sets, ex.targetReps, ex.targetRpe);
+    // 0 kg est un poids visé (poids du corps) : seule son absence ne s'écrit pas.
+    if (ex.targetWeightKg !== undefined) fields.push(options, ex.targetWeightKg);
+    else if (options) fields.push(options);
+    if (own)
+      fields.push([
+        sharedText(own.name, 60),
+        own.muscles,
+        own.equipment,
+        own.incrementKg,
+        own.measure,
+        own.tension,
+      ]);
+  }
+  return encodeFields(VERSION, fields);
+}
+
+type Wire = Record<string, unknown>;
+
+/** Champs du jeton court, rangés comme dans l'ancien : un texte ouvre un exercice. */
+function readFields(token: string): Wire | null {
+  const fields = decodeFields(VERSION, token);
+  if (!fields) return null;
+  const e: Array<{ id: string; numbers: number[]; own?: unknown }> = [];
+  for (const field of fields.slice(1)) {
+    const line = e[e.length - 1];
+    if (typeof field === 'string') e.push({ id: field, numbers: [] });
+    else if (typeof field === 'number') line?.numbers.push(field);
+    else if (line) line.own = field;
+  }
+  return {
+    n: fields[0],
+    e: e.map(({ id, numbers: [s, r, p, options = 0, w], own }) => ({
+      ...{ i: id, s, r, p, w, x: own },
+      h: options % 2,
+      g: Math.floor(options / 2),
     })),
-  });
+  };
 }
 
 function decodeOwn(value: unknown): CustomExerciseInput | undefined {
-  if (!value || typeof value !== 'object') return undefined;
-  const x = value as Record<string, unknown>;
-  const name = cleanLabel(sharedText(x['n'], 60));
+  if (!Array.isArray(value)) return undefined;
+  const [label, given, equipment, incrementKg, by, hardest] = value as unknown[];
+  const name = cleanLabel(sharedText(label, 60));
   if (!name) return undefined;
-  const pick = <T extends string>(key: string, allowed: readonly T[]): T | undefined =>
-    allowed.find((a) => a === x[key]);
-  const measure = pick('u', ['reps', 'time', 'distance']);
-  const tension = pick('t', ['stretch', 'contraction']);
-  const muscles = Array.isArray(x['m']) ? (x['m'] as unknown[]) : [];
+  const pick = <T extends string>(value: unknown, allowed: readonly T[]): T | undefined =>
+    allowed.find((a) => a === value);
+  const measure = pick(by, ['reps', 'time', 'distance']);
+  const tension = pick(hardest, ['stretch', 'contraction']);
+  const muscles = Array.isArray(given) ? (given as unknown[]) : [];
   return {
     name,
     muscles: muscles
@@ -75,10 +105,10 @@ function decodeOwn(value: unknown): CustomExerciseInput | undefined {
       .slice(0, 6),
     equipment:
       pick(
-        'q',
+        equipment,
         EQUIPMENT_OPTIONS.map((o) => o.key as ExerciseEquipment),
       ) ?? 'other',
-    incrementKg: sharedNumber(x['c'], 0.25, 50, 2.5),
+    incrementKg: sharedNumber(incrementKg, 0.25, 50, 2.5),
     ...(measure ? { measure } : {}),
     ...(tension ? { tension } : {}),
   };
@@ -86,7 +116,7 @@ function decodeOwn(value: unknown): CustomExerciseInput | undefined {
 
 /** Séance d'un jeton ; `null` s'il est abîmé ou vide. Tout est vérifié : il vient d'ailleurs. */
 export function decodeWorkout(token: string): SharedWorkout | null {
-  const wire = decodeToken(VERSION, token);
+  const wire = readFields(token) ?? (decodeToken(OLD_VERSION, token) as Wire | null);
   const list = wire?.['e'];
   if (typeof wire?.['n'] !== 'string' || !Array.isArray(list)) return null;
   const lines = (list as unknown[])
@@ -104,7 +134,7 @@ export function decodeWorkout(token: string): SharedWorkout | null {
           targetRpe: e['p'] as number,
           rpeChosen: e['h'] === 1,
           targetWeightKg: e['w'] as number,
-          group: typeof e['g'] === 'number' ? `ss${e['g']}` : '',
+          group: typeof e['g'] === 'number' && e['g'] > 0 ? `ss${e['g']}` : '',
         }),
         ...(own ? { own } : {}),
       };

@@ -32,17 +32,22 @@ const LINES = [
   { exerciseId: 'latraise', sets: 3, targetReps: 12, targetRpe: 8, group: 'ss1' },
   { exerciseId: MINE.id, sets: 3, targetReps: 15, targetRpe: 8, group: 'ss1' },
 ];
-const token = (version: string, wire: object): string =>
-  version + Buffer.from(JSON.stringify(wire)).toString('base64url');
-/** Lien écrit par une version d'avant : catalogue seulement. */
-const OLD = token('v1.', { n: 'Lien d’avant', e: [{ i: 'bp', s: 4, r: 6, p: 8, w: 97.5 }] });
-const PROFILE = token('kp1.', {
+const b64 = (wire: unknown): string => Buffer.from(JSON.stringify(wire)).toString('base64url');
+/** Le lien de cette séance, écrit à la main : un lien envoyé un jour doit rester lisible. */
+const LINK = [
+  `/#import=v2.-${b64('Dos du mardi')}`,
+  'row.4.8.9.1.62_5.latraise.3.12.8.2.custom-tirage-maison.3.15.8.2',
+  `-${b64([MINE.name, MINE.muscles, MINE.equipment, MINE.incrementKg, null, null])}.z`,
+].join('.');
+/** Liens écrits par une version d'avant : catalogue seulement. */
+const OLD = `v1.${b64({ n: 'Lien d’avant', e: [{ i: 'bp', s: 4, r: 6, p: 8, w: 97.5 }] })}`;
+const PROFILE = `kp1.${b64({
   p: 'Paul',
   l: 14,
   k: 23,
   t: 187,
   b: [{ i: 'Soulevé de terre', w: 180, r: 3, e: 198 }],
-});
+})}`;
 
 type Row = { id: string; name: string; exercises: unknown[] };
 type Shared = Window & { __shared: string[] };
@@ -109,13 +114,12 @@ test('une séance part de chez l’un et rejoint les modèles de l’autre', asy
   await catchLinks(page);
   await openTemplates(page);
   await page.getByRole('button', { name: 'Partager ce modèle' }).click();
-  await expect.poll(() => caught(page)).toMatch(/^http:\/\/localhost:3000\/#import=v1\.[\w-]+$/);
-  const link = (await caught(page))!;
+  await expect.poll(() => caught(page)).toBe(`http://localhost:3000${LINK}`);
 
   const other = await device(browser);
   await openDemo(other);
   const before = (await stored<Row[]>(other, TEMPLATES))?.length;
-  await other.goto(link);
+  await other.goto(LINK);
   const sheet = other.getByRole('dialog', { name: 'Dos du mardi' });
   await expect(sheet).toContainText('Séance reçue : 3 exercices, 10 séries.');
   await expect(sheet).toContainText('Celui que tu n’as pas rejoindra « Mes exercices ».');
@@ -133,18 +137,29 @@ test('une séance part de chez l’un et rejoint les modèles de l’autre', asy
   const kept = (await stored<Row[]>(other, TEMPLATES))!.filter((t) => /^Dos du/.test(t.name));
   expect(kept.map((t) => t.exercises)).toEqual([LINES]);
   expect(await stored(other, OWN)).toEqual([MINE]);
+  await other.context().close();
+});
 
-  // Elle se lance, avec l'exercice créé par l'autre.
-  await added.click();
-  await expect(other.getByRole('heading', { name: 'Séance en cours' })).toBeVisible();
-  await expect(other.getByText('Tirage maison').first()).toBeVisible();
-
-  // Même lien rouvert : elle est reconnue.
-  await other.goto(link);
+test('séance reçue : le même lien rouvert la reconnaît, et elle se lance', async ({ page }) => {
+  watch(page);
+  await openDemo(page);
+  await stored(page, OWN, [MINE]);
+  const name = 'Dos du mardi (partagé)';
+  await stored(page, TEMPLATES, [
+    { id: 'recue', name, createdAt: '2026-12-16T11:00:00.000Z', exercises: LINES },
+  ]);
+  await page.goto(LINK);
+  const sheet = page.getByRole('dialog', { name: 'Dos du mardi' });
   await expect(sheet).toContainText('Elle est déjà dans tes modèles.');
   await sheet.getByRole('button', { name: 'Voir mes modèles' }).click();
-  await expect(added).toHaveCount(1);
-  await other.context().close();
+  const added = page.getByRole('button', { name: /^Dos du mardi \(partagé\) 3 ex$/ });
+  await expect(added).toBeInViewport();
+  expect(await stored<Row[]>(page, TEMPLATES)).toHaveLength(1);
+
+  // Avec l'exercice créé par l'autre.
+  await added.click();
+  await expect(page.getByRole('heading', { name: 'Séance en cours' })).toBeVisible();
+  await expect(page.getByText('Tirage maison').first()).toBeVisible();
 });
 
 test('jamais venu : la séance se regarde tout de suite, et attend l’entrée dans l’app', async ({
@@ -201,7 +216,7 @@ test('un profil part de chez l’un et s’affiche chez l’autre', async ({ pag
   await page.getByLabel('Pseudo affiché sur le profil partagé').fill('Paul');
   const card = page.locator('.k-card', { hasText: 'Partager mon profil' });
   await card.getByRole('button', { name: 'Partager' }).click();
-  await expect.poll(() => caught(page)).toMatch(/\/#profile=kp1\.[\w-]+$/);
+  await expect.poll(() => caught(page)).toMatch(/\/#profile=kp2\.[\w.-]+\.z$/);
   await expect(card).not.toContainText('kp1.');
 
   const other = await device(browser);
@@ -239,7 +254,7 @@ test('app installée : le lien envoyé s’ouvre ailleurs, et celui reçu s’ou
   await page.getByRole('button', { name: 'Partager ce modèle' }).first().click();
   await expect(page.getByText('Lien copié').first()).toBeVisible();
   const link = await page.evaluate(() => navigator.clipboard.readText());
-  expect(link).toMatch(/^com\.lamajoker\.kinetic:\/\/open\/seances\?import=v1\./);
+  expect(link).toMatch(/^com\.lamajoker\.kinetic:\/\/open\/seances\?import=v2\./);
   expect(link).not.toContain('localhost');
 
   await page.evaluate(

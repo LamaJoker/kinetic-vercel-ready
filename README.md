@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml/badge.svg)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/codeql.yml/badge.svg)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/codeql.yml)
-[![Tests](https://img.shields.io/badge/tests-6284%20passing-brightgreen)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/tests-6290%20passing-brightgreen)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml)
 [![Coverage](https://img.shields.io/badge/coverage-92%25%20lines-brightgreen)](#-tests)
 [![Version](https://img.shields.io/badge/version-10.15.1-ff7a59)](https://github.com/LamaJoker/kinetic-vercel-ready/releases/latest)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.5-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -216,16 +216,16 @@ pnpm e2e:headed
 
 ### Couverture réelle (CI bloquant)
 
-`6284 tests` répartis sur `444 fichiers` (décembre 2026, v10.15.1) — couverture mesurée sur `packages/*/src` et `apps/web/src` (hors pages et adapters couverts en E2E) :
+`6290 tests` répartis sur `444 fichiers` (décembre 2026, v10.15.1) — couverture mesurée sur `packages/*/src` et `apps/web/src` (hors pages et adapters couverts en E2E) :
 
 | Métrique   | Seuil CI | Réel   |
 | ---------- | -------- | ------ |
-| Lines      | 83%      | 91.88% |
-| Statements | 83%      | 91.88% |
-| Functions  | 88%      | 92.81% |
-| Branches   | 87%      | 92.82% |
+| Lines      | 83%      | 91.89% |
+| Statements | 83%      | 91.89% |
+| Functions  | 88%      | 92.82% |
+| Branches   | 87%      | 92.84% |
 
-Seuils plus stricts sur le domaine pur (`packages/core/src`) : 97 % des lignes et des fonctions. 442
+Seuils plus stricts sur le domaine pur (`packages/core/src`) : 97 % des lignes et des fonctions. 443
 scénarios Playwright, joués sur trois navigateurs, et à chaque version des tests sur émulateur Android
 et simulateur iPhone.
 

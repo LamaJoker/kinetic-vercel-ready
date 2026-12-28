@@ -201,7 +201,8 @@ test.describe('appareil sans 3D', () => {
   test('le schéma : deux poses, figées en pause, retournées au côté droit', async ({ page }) => {
     const errors = await openDemo(page, 'mobilite?exo=dyn-chat-vache');
     const fiche = sheet(page);
-    await expect(fiche.getByRole('img', { name: 'Schéma : Dos rond, dos creux' })).toBeVisible();
+    // Une seule image : le schéma prend la place du cadre 3D (une image d'affichage plus tard).
+    await expect(fiche.getByRole('img', { name: 'Schéma : Dos rond, dos creux' })).toHaveCount(1);
     await expect(fiche.locator('.k-ill svg > g.k-fa')).toHaveCount(1);
     await expect(fiche.getByRole('button', { name: 'Tourner la vue' })).toBeHidden();
     await expect.poll(() => poses(page)).toEqual(['running', 'running']);

@@ -29,15 +29,19 @@ describe('encodeProfile / decodeProfile', () => {
     expect(decoded!.bestLifts).toEqual(sample.bestLifts);
   });
 
-  it('préfixe le token avec kp1.', () => {
-    const token = encodeProfile(sample);
-    expect(token.startsWith('kp1.')).toBe(true);
+  it('jeton court, préfixé kp2.', () => {
+    const squat = { name: 'Squat', weightKg: 140, reps: 5, e1rmKg: 163.3 };
+    expect(encodeProfile({ ...sample, bestLifts: [squat] })).toBe(
+      'kp2.Valentin.7.21.142.Squat.140.5.163_3.z',
+    );
   });
 
   it('refuse un token invalide', () => {
     expect(decodeProfile('garbage')).toBeNull();
     expect(decodeProfile('v1.abc')).toBeNull(); // mauvais préfixe
     expect(decodeProfile('kp1.!!!')).toBeNull(); // base64 invalide
+    const whole = encodeProfile(sample); // coupé en route, où que ce soit
+    for (let n = 0; n < whole.length; n++) expect(decodeProfile(whole.slice(0, n))).toBeNull();
   });
 
   it('tronque le pseudo à 32 caractères', () => {
@@ -91,15 +95,24 @@ describe('ce qui part et ce qui arrive', () => {
     );
   });
 
-  it('lignes sans nom ou illisibles : écartées', () => {
+  it('lignes sans nom ou illisibles : écartées, dans les anciens liens aussi', () => {
     const wire = { p: 'Lea', l: 'x', b: [null, 3, { i: '' }, { i: {} }, { i: 'Squat', w: 'NaN' }] };
-    const token = `kp1.${Buffer.from(JSON.stringify(wire)).toString('base64url')}`;
-    expect(decodeProfile(token)).toEqual({
-      pseudo: 'Lea',
-      level: 1,
-      streak: 0,
-      totalSessions: 0,
-      bestLifts: [{ name: 'Squat', weightKg: 0, reps: 1, e1rmKg: 0 }],
-    });
+    const old = `kp1.${Buffer.from(JSON.stringify(wire)).toString('base64url')}`;
+    for (const token of [old, 'kp2.Lea.x.0.0.7.1.2.3.Squat.z']) {
+      expect(decodeProfile(token)).toEqual({
+        pseudo: 'Lea',
+        level: 1,
+        streak: 0,
+        totalSessions: 0,
+        bestLifts: [{ name: 'Squat', weightKg: 0, reps: 1, e1rmKg: 0 }],
+      });
+    }
+  });
+
+  it('lien d’avant : lu comme les nouveaux', () => {
+    const b = sample.bestLifts.map((x) => ({ i: x.name, w: x.weightKg, r: x.reps, e: x.e1rmKg }));
+    const wire = { p: 'Valentin', l: 7, k: 21, t: 142, b };
+    const old = `kp1.${Buffer.from(JSON.stringify(wire)).toString('base64url')}`;
+    expect(decodeProfile(old)).toEqual(sample);
   });
 });

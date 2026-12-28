@@ -43,7 +43,7 @@ describe('adresses', () => {
         name: '~'.repeat(n),
         exercises: [{ exerciseId: 'bp', sets: 1, targetReps: 1, targetRpe: 8 }],
       });
-      expect(token).toMatch(/^v1\.[\w-]*\w$/);
+      expect(token).toMatch(/^v2\.[\w.-]*\w$/);
       expect(decodeWorkout(token)!.name).toBe('~'.repeat(n));
     }
   });

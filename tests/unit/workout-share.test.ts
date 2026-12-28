@@ -6,9 +6,10 @@ import {
   type SharedWorkout,
 } from '../../packages/core/src/domain/workout-share.domain.js';
 
-/** Jeton écrit à la main : ce qu'une app plus ancienne, ou un curieux, peut envoyer. */
-const token = (wire: unknown): string =>
-  `v1.${Buffer.from(JSON.stringify(wire)).toString('base64url')}`;
+/** Jetons écrits à la main : ce qu'une app plus ancienne, ou un curieux, peut envoyer. */
+const b64 = (wire: unknown): string => Buffer.from(JSON.stringify(wire)).toString('base64url');
+const token = (wire: unknown): string => `v1.${b64(wire)}`;
+const short = (...fields: Array<string | number>): string => `v2.${fields.join('.')}.z`;
 const CURL = {
   name: 'Curl marteau maison',
   muscles: ['biceps', 'forearms'],
@@ -35,10 +36,8 @@ describe('encodeWorkout / decodeWorkout', () => {
     expect(decoded!.exercises).toEqual(sample.exercises);
   });
 
-  it('produit un token compact préfixé v1.', () => {
-    const token = encodeWorkout(sample);
-    expect(token.startsWith('v1.')).toBe(true);
-    expect(token.length).toBeLessThan(300);
+  it('produit un token compact préfixé v2., lisible à l’œil', () => {
+    expect(encodeWorkout(sample)).toBe(`v2.-${b64(sample.name)}.bp.4.8.8.ohp.3.10.7_5.z`);
   });
 
   it('décode null sur token sans préfixe', () => {
@@ -48,6 +47,12 @@ describe('encodeWorkout / decodeWorkout', () => {
 
   it('décode null sur base64 corrompu', () => {
     expect(decodeWorkout('v1.!!!not-valid-base64!!!')).toBeNull();
+    expect(decodeWorkout('v2.-!!!.bp.3.8.8.z')).toBeNull();
+  });
+
+  it('coupé par la messagerie, où que ce soit : refusé, jamais une séance incomplète', () => {
+    const whole = encodeWorkout(sample);
+    for (let n = 0; n < whole.length; n++) expect(decodeWorkout(whole.slice(0, n))).toBeNull();
   });
 
   it('décode null si JSON invalide', () => {
@@ -99,10 +104,35 @@ describe('séance entière dans le lien (10.15.1)', () => {
 
   it('un exercice du catalogue n’alourdit pas le lien', () => {
     const plain = encodeWorkout({ name: 'X', exercises: [{ ...line, exerciseId: 'bp' }] });
-    expect(JSON.parse(Buffer.from(plain.slice(3), 'base64url').toString())).toEqual({
-      n: 'X',
-      e: [{ i: 'bp', s: 3, r: 10, p: 8 }],
-    });
+    expect(plain).toBe('v2.X.bp.3.10.8.z');
+  });
+
+  it('options : seulement jusqu’à la dernière qui sert', () => {
+    const write = (more: object): string =>
+      encodeWorkout({ name: 'X', exercises: [{ ...line, exerciseId: 'bp', ...more }] });
+    expect(write({ targetWeightKg: 42.5 })).toBe('v2.X.bp.3.10.8.0.42_5.z');
+    expect(write({ rpeChosen: true })).toBe('v2.X.bp.3.10.8.1.z');
+    expect(write({ rpeChosen: false, group: '' })).toBe('v2.X.bp.3.10.8.z');
+    expect(write({ rpeChosen: true, group: 'ss7', targetWeightKg: 80 })).toBe(
+      'v2.X.bp.3.10.8.3.80.z',
+    );
+  });
+
+  it('0 kg visé (poids du corps) n’est pas « aucun poids »', () => {
+    const exercises = [
+      { ...line, exerciseId: 'pullup', targetWeightKg: 0 },
+      { ...line, exerciseId: 'dips' },
+    ];
+    expect(decodeWorkout(encodeWorkout({ name: 'X', exercises }))!.exercises).toEqual(exercises);
+  });
+
+  it('identifiant qui n’est pas un simple mot : gardé', () => {
+    for (const exerciseId of ['7e57-uuid', 'a.b:c', '42']) {
+      const back = decodeWorkout(
+        encodeWorkout({ name: 'X', exercises: [{ ...line, exerciseId }] }),
+      );
+      expect(back!.exercises).toEqual([{ ...line, exerciseId }]);
+    }
   });
 
   it('lien d’avant : lu comme avant', () => {
@@ -126,23 +156,34 @@ describe('séance entière dans le lien (10.15.1)', () => {
           { i: 'constructor' },
           { i: 'x'.repeat(151) },
           { i: 'bp', s: -4, r: 1e9, p: 'dix', w: -20, g: { a: 1 } },
-          {
-            i: 'custom-a',
-            x: { n: ' A\nB ', m: ['biceps', 7, '<b>'], q: 'laser', c: 1e9, u: 'x', t: 3 },
-          },
-          { i: 'custom-b', x: { n: '', m: 'biceps' } },
         ],
       }),
     )!;
     expect(back.name).toBe('Push A');
+    expect(back.exercises).toEqual([{ exerciseId: 'bp', sets: 1, targetReps: 50, targetRpe: 8 }]);
+  });
+
+  it('jeton court piégé : pareil', () => {
+    const back = decodeWorkout(
+      short(
+        `-${b64('  Push\u202e\u0000\n\t A ')}`,
+        ...[9, `-${b64(['perdu'])}`], // avant tout exercice
+        ...['constructor', 3, 10, 8, 'bp', 0, 1e9, 99, 7, 12000, 5],
+        ...['custom-a', `-${b64([' A\nB ', ['biceps', 7, '<b>'], 'laser', 1e9, 'x', 3])}`],
+        ...['custom-b', `-${b64(['', 'biceps'])}`, 'custom-c', `-${b64({ n: 'objet' })}`, '-!!!'],
+        `-${b64('<img src=x>')}`,
+      ),
+    )!;
+    expect(back.name).toBe('Push A');
+    const made = { muscles: ['biceps'], equipment: 'other', incrementKg: 50 };
     expect(back.exercises).toEqual([
-      { exerciseId: 'bp', sets: 1, targetReps: 50, targetRpe: 8 },
       {
-        exerciseId: 'custom-a',
-        ...line,
-        own: { name: 'A B', muscles: ['biceps'], equipment: 'other', incrementKg: 50 },
+        ...{ exerciseId: 'bp', sets: 1, targetReps: 50, targetRpe: 10 },
+        ...{ rpeChosen: true, targetWeightKg: 1000 }, // superset 3, seul : dissous
       },
+      { exerciseId: 'custom-a', ...line, own: { name: 'A B', ...made } },
       { exerciseId: 'custom-b', ...line },
+      { exerciseId: 'custom-c', ...line },
     ]);
   });
 
@@ -152,7 +193,9 @@ describe('séance entière dans le lien (10.15.1)', () => {
     for (const e of [[], [null], [{ i: '' }], 'bp', {}]) {
       expect(decodeWorkout(token({ n: 'Vide', e }))).toBeNull();
     }
-    expect(decodeWorkout(token([1, 2]))).toBeNull();
+    for (const wire of [[1, 2], 'texte', 7, null]) expect(decodeWorkout(token(wire))).toBeNull();
+    for (const bad of [short(), short('Vide'), short(3, 'bp', 3, 10, 8), 'v2.z'])
+      expect(decodeWorkout(bad)).toBeNull();
   });
 });
 
