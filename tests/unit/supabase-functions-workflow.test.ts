@@ -87,6 +87,7 @@ describe('supabase-functions.yml', () => {
     };
     expect(vercel.buildCommand).toBe('pnpm --filter @kinetic/web build');
     expect(vercel.outputDirectory).toBe('apps/web/dist');
-    expect(vercel.rewrites[0]!.destination).toBe('/index.html');
+    // « / » et non « /index.html » : cette adresse n'existe pas avec cleanUrls (spa-entrypoints.test.ts).
+    expect(vercel.rewrites[0]!.destination).toBe('/');
   });
 });

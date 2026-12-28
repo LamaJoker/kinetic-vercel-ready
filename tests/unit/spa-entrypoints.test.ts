@@ -38,4 +38,23 @@ describe('spa-entrypoints', () => {
     expect(existsSync(join(dir, `${SHARE_PATH}.html`))).toBe(true);
     expect(existsSync(join(dir, '.html'))).toBe(false);
   });
+
+  it('adresse inconnue : l app et sa page « introuvable » ; fichier absent : une vraie erreur', () => {
+    const { cleanUrls, rewrites } = JSON.parse(
+      readFileSync(resolve(__dirname, '../../vercel.json'), 'utf8'),
+    ) as { cleanUrls: boolean; rewrites: { source: string; destination: string }[] };
+    expect(cleanUrls).toBe(true);
+    // Avec cleanUrls, « /index.html » n'existe plus : Vercel affichait sa propre page, en anglais.
+    expect(rewrites).toEqual([{ source: expect.any(String), destination: '/' }]);
+    const caught = (path: string): boolean => new RegExp(`^${rewrites[0]!.source}$`).test(path);
+    for (const path of ['/seance', '/nimporte/quoi', '/partage/']) expect(caught(path)).toBe(true);
+    // Une page HTML rendue à la place d'un script serait gardée un an par le navigateur.
+    for (const path of [
+      '/static/ancien-abc.js',
+      '/static/page.txt',
+      '/exercises/x.svg',
+      '/.well-known/x',
+    ])
+      expect(caught(path)).toBe(false);
+  });
 });

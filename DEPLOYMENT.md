@@ -60,7 +60,8 @@ VITE_PUBLIC_SITE_URL=https://kinetic.example.com
 
 - `buildCommand: pnpm --filter @kinetic/web build` — monorepo-aware
 - `outputDirectory: apps/web/dist`
-- Entrées SPA : `scripts/spa-entrypoints.mjs` génère un `<route>.html` par route lue dans `router.ts` (servis via `cleanUrls`), plus une rewrite de secours vers `/index.html`
+- Entrées SPA : `scripts/spa-entrypoints.mjs` génère un `<route>.html` par route lue dans `router.ts` (servis via `cleanUrls`), et `partage.html` pour les liens envoyés. Une adresse inconnue ouvre l'app, qui affiche « Page introuvable » ; un fichier absent reste une erreur 404
+- `apps/web/public/.well-known/assetlinks.json` : l'app Android que le site reconnaît, par sa signature (liens reçus ouverts par l'app, voir ANDROID.md)
 - Cache immutable 1 an sur `/static/*`, `no-store` sur `/sw.js`
 - Headers sécurité : CSP stricte, HSTS preload, frame-ancestors 'none', Permissions-Policy
 
