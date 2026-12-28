@@ -497,10 +497,11 @@ async function reopened() {
     `-a android.intent.action.MAIN -c android.intent.category.LAUNCHER -f 0x10200000 -n ${PKG}/.IconCorail`,
   );
   expect(!(await given()), `par l'icône, lien rejoué : ${await given()}`);
-  // Un autre lien touché ensuite : lui seul, sans ramener le premier.
+  // Un autre lien touché ensuite : lui seul, sans ramener le premier. Il est « du lancement » quand
+  // Android a aussi oublié l'écran (app jugée bloquée : la 3D sans carte graphique, sur l'émulateur).
   await stoppedByPhone();
   await launch(tap(`${PKG}://open/outils`));
-  expect(!(await given()), `autre lien, premier rejoué : ${await given()}`);
+  expect((await given()) !== link, 'autre lien touché, premier rejoué');
   if (!(await tooOld())) await until('autre lien suivi', "location.pathname === '/outils'");
   // Comme un choix dans les applis récentes.
   sh(`am force-stop ${PKG}`);

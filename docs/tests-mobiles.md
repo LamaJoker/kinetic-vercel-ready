@@ -65,10 +65,21 @@ l'usage ; trois contrôles l'attrapent avant :
   chaque fonction du téléphone appelée par l'app est essayée par le pilote ;
 - `tests/android/plugins.mjs`, dans les trois émulateurs : fichiers, rappels (et leur
   icône), vibrations, widget, scanner, Health Connect (une pesée écrite puis relue),
-  partage, séance reçue par un lien puis renvoyée, lien collé à la main, navigateur, photos,
-  appels web, icône ;
+  partage, séance reçue par un lien puis renvoyée, lien collé à la main, lien du site ouvert
+  par l'app (et le reste du site laissé au navigateur), app arrêtée puis rouverte sans rejouer
+  son premier lien, navigateur, photos, appels web, icône ;
 - le journal complet du test : aucune classe ni ressource introuvable (en l'écrivant, les
   journaux de la 10.7.2 n'en contenaient aucune).
+
+À la fin, le pilote installe l'app **publiée**, comme un testeur, et note ce qu'Android fait
+d'un lien reçu (« app publiée : … » dans le journal). C'est un constat, pas un échec : la réponse
+dépend des services de Google dans l'émulateur. Après une publication, relancer le workflow à la
+main suffit pour le lire.
+
+Sans carte graphique, l'émulateur met de 2 à 8 secondes à dessiner la première image d'un
+lancement, pour Kinetic comme pour les applis d'Android (« Davey! » dans le journal). Au-delà de
+5 secondes, Android peut juger l'app bloquée et la fermer (« ANR ») : avant d'accuser l'app,
+comparer `DrawStart` (son travail, quelques millisecondes) et `SwapBuffers` (le dessin).
 
 Nouvelle extension : ajouter son paquet dans `proguard-rules.pro` et ses fonctions dans
 `plugins.mjs` ; le test unitaire échoue sinon. Pas de tri des ressources
