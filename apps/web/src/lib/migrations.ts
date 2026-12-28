@@ -53,7 +53,7 @@ async function _runMigrationsCore(storage: StoragePort): Promise<void> {
           restoreErr,
         );
         if (typeof window !== 'undefined') {
-          notify('error', "Migration échouée. Sauvegardez vos données et rechargez l'application.");
+          notify('error', 'Mise à jour des données échouée. Sauvegarde-les, puis recharge l’app.');
         }
       }
       throw err;

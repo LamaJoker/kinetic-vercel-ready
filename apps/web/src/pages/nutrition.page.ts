@@ -2004,10 +2004,7 @@ export function nutrition() {
         const told = (text: string): void =>
           plausibleScan(food)
             ? notify('success', `${food.name} ${text}`)
-            : notify(
-                'warning',
-                `${food.name} : valeurs absentes ou douteuses sur la fiche, compare avec l’emballage.`,
-              );
+            : notify('warning', `Valeurs à vérifier sur l’emballage : ${food.name}`);
         // Éditeur de recette : le produit devient un ingrédient (1 portion ou 100 g, à ajuster).
         if (this.sheetMode === 'recipe') {
           this.addIngredient({ ...food, servings }, servings[0]?.g ?? 100);

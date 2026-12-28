@@ -494,13 +494,20 @@ body:has(.k-rest-capsule:not([style*='display: none'])) .k-undo-bar {
     bottom: calc(env(safe-area-inset-bottom) + 12.5rem);
   }
 }
-/* Feuille ouverte (lib/sheets.ts) : en haut de l'écran. En bas, elles se posaient sur ses
-   boutons. */
+/* Feuille ouverte (lib/sheets.ts) : en haut de l'écran, trois lignes au plus. En bas, elles se
+   posaient sur ses boutons ; plus hautes, sur sa croix (320 px, texte « Très grand »). */
 :root.k-sheet-open body .k-toast-stack {
-  top: calc(env(safe-area-inset-top) + 0.5rem);
+  top: calc(env(safe-area-inset-top) + 0.25rem);
   bottom: auto;
+  padding: 0 0.5rem;
   transform: none;
   animation: k-fade-in 200ms;
+}
+:root.k-sheet-open .k-toast-stack .flex-1 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
 }
 
 @media (prefers-reduced-motion: reduce) {

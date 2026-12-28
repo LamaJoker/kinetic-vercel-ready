@@ -848,8 +848,8 @@ interface SyncStatus {
 
 Publié par l'adaptateur (événement `kinetic:sync-status`, remplace `kinetic:sync-failed` qui reste
 émis pour compatibilité). L'UI (profil + bandeau discret) affiche en français : « Synchronisé »,
-« N modifications en attente », « Hors ligne : vos données sont enregistrées sur cet appareil »,
-« Reconnectez-vous pour synchroniser », et pour `blocked` la liste avec un libellé par raison
+« N modifications en attente », « Hors ligne : tes données sont enregistrées sur cet appareil »,
+« Reconnecte-toi pour synchroniser », et pour `blocked` la liste avec un libellé par raison
 (`quota_bytes` → « Espace cloud plein (50 Mo) », `value_too_large` → « Élément trop volumineux
 pour le cloud », etc.) et les actions « Réessayer », « Exporter une sauvegarde ».
 `cloudSynced` (rappel de sauvegarde) = `pending === 0 && blocked.length === 0 && lastPushAt

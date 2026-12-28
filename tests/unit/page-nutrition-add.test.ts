@@ -200,7 +200,7 @@ describe('produit scanné', () => {
       await p.scanProduct();
       return notifySpy.mock.calls.at(-1);
     };
-    expect(await scan({})).toEqual(['warning', expect.stringMatching(/^Barre : valeurs absentes/)]);
+    expect(await scan({})).toEqual(['warning', 'Valeurs à vérifier sur l’emballage : Barre']);
     expect(p.newMeal.name).toBe('Barre'); // prérempli quand même : il reste les valeurs à taper
     const good = { kcalPer100: 480, proteinPer100: 6, carbsPer100: 65, fatPer100: 22 };
     expect(await scan(good)).toEqual(['success', expect.stringMatching(/^Barre trouvé/)]);

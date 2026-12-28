@@ -2,10 +2,23 @@
 import { test, expect, type Page } from '@playwright/test';
 import { clickDemoAndWaitForReload } from './support/demo';
 import { pickExercise } from './support/pick-exercise';
-import { missingRoom } from './support/room';
+import { missingRoom, underMessage } from './support/room';
 
 const BASE = 'http://localhost:3000';
 const SCREENS = ['/', '/nutrition', '/mensurations', '/achievements', '/vitalite', '/seances'];
+/** Écrans d'où s'ouvre une feuille. */
+const SHEETS = [
+  '/',
+  '/seances',
+  '/progression',
+  '/nutrition',
+  '/profile',
+  '/amis',
+  '/photos',
+  '/program',
+  '/vitalite',
+  '/achievements',
+];
 
 test.describe.configure({ timeout: 90_000 });
 
@@ -527,4 +540,65 @@ test('records : l’image ne prend rien au nom, qui se lit en entier à toutes l
     });
     expect(hidden, size).toBeLessThanOrEqual(1);
   }
+});
+
+test('320 px, « Très grand » : un long message se lit en entier, et ne cache aucun bouton d’aucune feuille', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(`${BASE}/onboarding`);
+  await ready(page);
+  await clickDemoAndWaitForReload(page);
+  await page.evaluate(() => localStorage.setItem('kinetic:text-size', 'xlarge'));
+
+  const message = page.locator('.k-toast-stack > .k-toast');
+  const say = async (text: string): Promise<void> => {
+    await page.evaluate((message) => {
+      const detail = { kind: 'info', message, duration: 60_000 };
+      window.dispatchEvent(new CustomEvent('kinetic:notify', { detail }));
+    }, text);
+    await expect(message).toBeVisible();
+  };
+  const hidden: string[] = [];
+  const seen = new Set<string>();
+  for (const path of SHEETS) {
+    await page.goto(BASE + path);
+    await ready(page);
+    await expect(page.locator('#app-outlet')).toHaveAttribute('aria-busy', 'false');
+    // Le nom d'un produit scanné peut être très long : c'est lui qui est coupé.
+    await say(`${'Yaourt à la grecque nature sans sucres ajoutés '.repeat(3)}ajouté ✓`);
+    const sheets = page.locator('#app-outlet .k-backdrop:has(.k-sheet)');
+    for (let i = 0; i < (await sheets.count()); i++) {
+      const name = await sheets.nth(i).evaluate((el: HTMLElement) => {
+        el.style.display = 'flex';
+        const panel = el.querySelector('.k-sheet')!;
+        const label = panel.getAttribute('aria-labelledby') ?? panel.getAttribute('aria-label');
+        return el.getClientRects().length > 0 ? label! : null; // sinon dans un volet replié
+      });
+      if (name && !seen.has(name)) {
+        seen.add(name);
+        await expect(page.locator('html')).toHaveClass(/k-sheet-open/);
+        hidden.push(...(await underMessage(page)).map((label) => `${path}, ${name} : ${label}`));
+      }
+      await sheets.nth(i).evaluate((el: HTMLElement) => {
+        el.style.display = 'none';
+      });
+    }
+  }
+  expect(hidden).toEqual([]);
+  expect(seen.size).toBeGreaterThan(15);
+
+  // Le plus long texte de l'app qui s'affiche là (tests/unit/notify-duration.test.ts) : entier.
+  await page.goto(`${BASE}/nutrition`);
+  await ready(page);
+  await page
+    .getByRole('button', { name: /^\+ Repas|^Ajouter un (repas|aliment)/ })
+    .first()
+    .click();
+  await say('Aucune séance dans ce fichier. Choisis l’export .csv de Strong ou Hevy.');
+  const cut = await message.locator('.flex-1').evaluate((el) => el.scrollHeight - el.clientHeight);
+  expect(cut).toBeLessThanOrEqual(1);
+  await page.getByRole('dialog').getByRole('button', { name: 'Fermer', exact: true }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
 });

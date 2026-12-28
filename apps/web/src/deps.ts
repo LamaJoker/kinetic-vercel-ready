@@ -112,10 +112,7 @@ function offerGuestData(storage: SyncedStorage): void {
       .guestDataSummary()
       .then(({ count, decision }) => {
         if (count === 0 || decision !== null) return;
-        notify(
-          'info',
-          'Des données enregistrées sur cet appareil en mode invité peuvent être ajoutées à ton compte (Profil › Données).',
-        );
+        notify('info', 'Ajoute à ton compte tes données du mode invité : Profil › Données.');
       })
       .catch(() => undefined);
   });

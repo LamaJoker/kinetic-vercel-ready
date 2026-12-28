@@ -1299,7 +1299,7 @@ export function profile() {
       return `${plural(this.guestDataCount, 'élément')} enregistré${this.guestDataCount > 1 ? 's' : ''} en mode invité sur cet appareil`;
     },
 
-    /** « Ajouter les données de cet appareil à votre compte » (fusion par domaine). */
+    /** « Ajouter les données de cet appareil à ton compte » (fusion par domaine). */
     async importGuestData(): Promise<void> {
       if (this.guestBusy) return;
       this.guestBusy = true;
@@ -1310,7 +1310,7 @@ export function profile() {
         await storage.flushPendingWrites({ ignoreBackoff: true });
         notify(
           'success',
-          `Données de cet appareil ajoutées à votre compte (${plural(written, 'élément')}).`,
+          `Données de cet appareil ajoutées à ton compte (${plural(written, 'élément')}).`,
         );
         await this._refreshSyncExtras();
       } catch (err) {

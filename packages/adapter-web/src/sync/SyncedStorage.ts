@@ -902,7 +902,7 @@ export class SyncedStorage implements StoragePort {
   }
 
   /**
-   * « Ajouter les données de cet appareil à votre compte » : fusion par domaine,
+   * « Ajouter les données de cet appareil à ton compte » : fusion par domaine,
    * chaque clé fusionnée passe par l'outbox avec la `base` serveur. Exige le pull
    * complet du compte. La base invité est conservée intacte.
    */

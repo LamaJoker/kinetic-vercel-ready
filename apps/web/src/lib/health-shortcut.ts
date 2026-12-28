@@ -355,7 +355,7 @@ export async function healthReturn(url: string, now: Date = new Date()): Promise
   if (error)
     notify(
       'error',
-      `Le raccourci «\u00a0${HEALTH_SHORTCUT_NAME}\u00a0» n'a pas marché. Vérifie qu'il est installé sous ce nom.`,
+      `«\u00a0${HEALTH_SHORTCUT_NAME}\u00a0» n'a pas marché : est-il installé sous ce nom ?`,
     );
   else if (url.startsWith(HEALTH_CANCEL_PREFIX)) notify('info', 'Import Santé annulé.');
   importAttemptDone(true);

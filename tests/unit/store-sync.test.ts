@@ -49,8 +49,8 @@ describe('syncStatusLabel', () => {
   });
 
   it.each([
-    [on({ state: 'offline' }), 'Hors ligne : vos données sont enregistrées sur cet appareil'],
-    [on({ state: 'auth_required' }), 'Reconnectez-vous pour synchroniser'],
+    [on({ state: 'offline' }), 'Hors ligne : tes données sont enregistrées sur cet appareil'],
+    [on({ state: 'auth_required' }), 'Reconnecte-toi pour synchroniser'],
     [on({ state: 'syncing' }), 'Synchronisation…'],
     [on({ state: 'synced' }), 'Synchronisé'],
     [on({ state: 'pending', pending: 1 }), '1 modification en attente'],
@@ -80,7 +80,7 @@ describe('syncReasonLabel', () => {
     ['quota_bytes', 'Espace cloud plein (50 Mo)'],
     ['quota_keys', "Nombre maximal d'éléments atteint dans le cloud"],
     ['value_too_large', 'Élément trop volumineux pour le cloud'],
-    ['forbidden', 'Accès refusé : reconnectez-vous'],
+    ['forbidden', 'Accès refusé : reconnecte-toi'],
     ['invalid_key', 'Élément invalide (erreur interne)'],
     ['invalid_item', 'Élément invalide (erreur interne)'],
     ['invalid_base', 'Élément invalide (erreur interne)'],

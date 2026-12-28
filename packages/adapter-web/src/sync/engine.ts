@@ -272,7 +272,7 @@ export class SyncEngine {
     const code = err instanceof SyncCallError ? err.code : null;
     if (kind === 'auth') {
       this.h.state.authRequired = true;
-      this.h.state.pushError = 'Reconnectez-vous pour synchroniser';
+      this.h.state.pushError = 'Reconnecte-toi pour synchroniser';
     } else if (kind === 'network') {
       this.h.state.pushError = 'Serveur injoignable, nouvel essai automatique';
     } else {
@@ -703,7 +703,7 @@ export class SyncEngine {
       if (err instanceof LocalResetError) return;
       if (err instanceof SyncCallError && err.kind === 'auth') {
         this.h.state.authRequired = true;
-        this.h.state.pullError = 'Reconnectez-vous pour synchroniser';
+        this.h.state.pullError = 'Reconnecte-toi pour synchroniser';
       } else {
         this.h.state.pullError =
           err instanceof SyncCallError && err.kind === 'network'
@@ -1080,7 +1080,7 @@ export class SyncEngine {
   }
 
   /**
-   * « Ajouter les données de cet appareil à votre compte » : fusion par domaine
+   * « Ajouter les données de cet appareil à ton compte » : fusion par domaine
    * (`planGuestMerge`), chaque clé fusionnée passe par l'outbox avec la `base` serveur.
    * Exige le pull complet du compte. La base invité est conservée intacte.
    */

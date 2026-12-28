@@ -51,7 +51,7 @@ export function syncReasonLabel(reason: string): string {
     case 'value_too_large':
       return 'Élément trop volumineux pour le cloud';
     case 'forbidden':
-      return 'Accès refusé : reconnectez-vous';
+      return 'Accès refusé : reconnecte-toi';
     case 'invalid_key':
     case 'invalid_item':
     case 'invalid_base':
@@ -70,9 +70,9 @@ export function syncStatusLabel(status: SyncStatus): string {
   if (status.deleteAllPending) return 'Suppression des données cloud en attente';
   switch (status.state) {
     case 'offline':
-      return 'Hors ligne : vos données sont enregistrées sur cet appareil';
+      return 'Hors ligne : tes données sont enregistrées sur cet appareil';
     case 'auth_required':
-      return 'Reconnectez-vous pour synchroniser';
+      return 'Reconnecte-toi pour synchroniser';
     case 'syncing':
       return 'Synchronisation…';
     case 'error':

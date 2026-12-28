@@ -469,8 +469,7 @@ describe('autres retours de Raccourcis (erreur, annulation, pesée)', () => {
     await healthReturn(`${HEALTH_ERROR_PREFIX}n=${n}&errorMessage=x`, NOW);
     expect(toasts().at(-1)).toEqual({
       kind: 'error',
-      message:
-        "Le raccourci «\u00a0Kinetic Santé\u00a0» n'a pas marché. Vérifie qu'il est installé sous ce nom.",
+      message: "«\u00a0Kinetic Santé\u00a0» n'a pas marché : est-il installé sous ce nom ?",
     });
     n = startHealthLaunch('import', NOW);
     await healthReturn(`${HEALTH_CANCEL_PREFIX}n=${n}`, NOW);
