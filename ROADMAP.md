@@ -5,7 +5,7 @@
 > installée. Côté serveur, seules `delete-account` et `report-error` servent encore ;
 > `ai-coach` et `send-push` restent dans `supabase/functions` sans être appelées.
 
-Mise à jour : **27 décembre 2026**, version **10.15.1**.
+Mise à jour : **28 décembre 2026**, version **10.15.1**.
 
 [Où en est Kinetic](#où-en-est-kinetic) · [En images](#en-images) · [À venir](#à-venir) · [Livré](#livré) · [Archives](#archives--le-plan-de-mai-et-juin-2026)
 
@@ -23,6 +23,29 @@ Mise à jour : **27 décembre 2026**, version **10.15.1**.
 ## En images
 
 Captures de la démo : toutes les séances et tous les chiffres sont fictifs.
+
+### La 10.15.1 : partager une séance
+
+<table>
+  <tr>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;10.15.1&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>Séance reçue</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;10.15.1&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>Ajoutée</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;10.15.1&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>Sans l'app</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;10.15.1&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>Profil reçu</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/roadmap/10.15.1-seance-recue.jpg" width="183" alt="Séance reçue par un lien : ses cinq exercices, séries et répétitions, et le bouton « Ajouter à mes modèles »"></td>
+    <td align="center"><img src="docs/screenshots/roadmap/10.15.1-modeles.jpg" width="183" alt="Séances : la séance reçue est dans les modèles, marquée « partagé »"></td>
+    <td align="center"><img src="docs/screenshots/roadmap/10.15.1-sans-app.jpg" width="183" alt="Même lien chez quelqu’un qui n’a jamais ouvert Kinetic : la séance se lit, avec « Continuer ici »"></td>
+    <td align="center"><img src="docs/screenshots/roadmap/10.15.1-profil.jpg" width="183" alt="Profil reçu par un lien : niveau, séances, série et trois meilleures charges"></td>
+  </tr>
+  <tr>
+    <td align="center">On la lit avant de l'ajouter</td>
+    <td align="center">Dans ses modèles, prête à lancer</td>
+    <td align="center">Lisible même sans avoir Kinetic</td>
+    <td align="center">Niveau, série, meilleures charges</td>
+  </tr>
+</table>
 
 ### La 10.15 : suivre un programme
 
@@ -144,7 +167,7 @@ Aucun ne perd de données ni ne bloque une séance.
 
 ### Technique
 
-- **Place** : les limites de poids sont presque atteintes (code 536,9 Kio sur 538, contenu et
+- **Place** : les limites de poids sont presque atteintes (code 536,8 Kio sur 538, contenu et
   feuille de style au plus juste). Une nouvelle fonction devra d'abord en libérer ;
   voir [`docs/architecture/code-quality.md`](docs/architecture/code-quality.md).
 - **Outils** : passer Vite, Vitest et TypeScript à leurs versions majeures suivantes ; trier les
@@ -168,7 +191,7 @@ La version la plus récente d'abord, depuis la 9.28 ; les plus anciennes restent
 
 ### Version 10
 
-- ✅ **v10.15.1 — Une séance ou un profil partagés par un lien** : « Partager ce modèle » envoie un lien qui s'ouvre chez l'autre, depuis l'app installée aussi (il portait l'adresse interne de l'app, `localhost`). La séance reçue se regarde avant de rejoindre les modèles, avec ses images 3D, ses supersets, ses poids visés et les exercices créés à la main ; elle attend si l'on n'est pas encore entré dans l'app. Le profil partagé s'affiche à l'arrivée : niveau, séances, série, meilleures charges. Tout est dans le lien, après le « # », que le navigateur n'envoie pas au site ; il est deux fois plus court qu'avant (200 caractères pour sept exercices), un lien coupé en route est reconnu, les anciens restent lus ([`share-link.domain.ts`](packages/core/src/domain/share-link.domain.ts)).
+- ✅ **v10.15.1 — Une séance ou un profil partagés par un lien** : « Partager ce modèle » envoie un lien qui s'ouvre chez l'autre, depuis l'app installée aussi (il portait l'adresse interne de l'app, `localhost`). La séance reçue se regarde avant de rejoindre les modèles, avec ses images 3D, ses supersets, ses poids visés et les exercices créés à la main ; elle attend si l'on n'est pas encore entré dans l'app. Le profil partagé s'affiche à l'arrivée : niveau, séances, série, meilleures charges. Tout est dans le lien, après le « # », que le navigateur n'envoie pas au site ; il est deux fois plus court qu'avant (200 caractères pour sept exercices), un lien coupé en route est reconnu, les anciens restent lus ([`share-link.domain.ts`](packages/core/src/domain/share-link.domain.ts)). iPhone : un lien ou un raccourci déjà traité ne revient plus quand l'app se recharge (un verre d'eau pouvait compter deux fois).
 - ✅ **v10.15.0 — Programme publié suivi** : l'accueil, Séances, le rappel, les raccourcis et l'échauffement ciblé lancent sa séance du jour, avec ses exercices et ses charges, série par série (montée, séries légères, série au maximum « 5+ », dite aussi en mode salle). Les charges avancent selon les règles de chaque programme, relues dans leurs guides (sources en tête de [`programs-catalog.domain.ts`](packages/core/src/domain/programs-catalog.domain.ts), règles dans [`program-progress.domain.ts`](packages/core/src/domain/program-progress.domain.ts)) : réussite, répétitions manquées, semaine de récupération, reprise après une pause. Rien d'autre n'est enregistré que la marque posée sur chaque séance ; la semaine avance le lundi, si une séance a été faite. 1RM vide : estimé d'après les séances. Madcow et nSuns rétablis comme les originaux (vendredi de Madcow, second exercice de nSuns), Starting Strength aligné sur ses guides (+2,5 kg par séance réussie, −10 % après deux échecs). Programmes : « Commencer », « Faite ✓ », jours du planning, « Passer à cette semaine ». Des mois simulés avec chaque programme vérifient les charges annoncées, sans fausse baisse de force ni fausse stagnation. Corrigés : deux 1RM tapés coup sur coup (le premier pouvait se perdre), volume de la séance coupé sur petit écran.
 - ✅ **v10.14.0 — Programmes publiés** : séances nommées en français d'après leur mouvement (« Développé couché », « Jour léger »), sans jour de la semaine dans le nom, puisque le planning les déplace ; les anciens noms restent reconnus dans l'historique et les modèles. « Conseillé pour ton objectif » aide à choisir : par objectif, un programme débutant et un intermédiaire, ceux qui font la plus grande part de leurs répétitions dans la fourchette de l'objectif (recalculé par un test). Jour prévu à côté de chaque séance, noms de la semaine entiers sur petit écran et en grand texte, descriptions sans « AMRAP » ni « T1 / T2 », GZCLP classé « Débutant » comme dans ses guides. Android : « Continuer avec Google » ouvre toujours sa page ; sur un téléphone occupé à cet instant, un écran vide pouvait rester par-dessus l'app (plugin corrigé, [`ANDROID.md`](ANDROID.md)).
 - ✅ **v10.13.0 — Mensurations** : le mannequin montre où passer le mètre pour chacune des 11 mesures (image fixe, ouverte en grand sur place, tournée du doigt, ruban déroulé). « Voir la démo » proposée dans l'app publiée, à une app vide et sans compte : jamais mêlée à de vraies données, à la sauvegarde automatique ni à un compte, et sortie sans reste ([`docs/architecture/sync.md`](docs/architecture/sync.md), « Démo »). Safari 27 : les formulaires demandés arrivent à l'écran. « Très grand » texte sur petit écran : chaque champ se lit en entier. Corrigés : « Plus tard » sur l'accueil de bienvenue, total d'XP en retard après un bonus, semaine après une séance supprimée.

@@ -40,8 +40,12 @@ describe('encodeProfile / decodeProfile', () => {
     expect(decodeProfile('garbage')).toBeNull();
     expect(decodeProfile('v1.abc')).toBeNull(); // mauvais préfixe
     expect(decodeProfile('kp1.!!!')).toBeNull(); // base64 invalide
-    const whole = encodeProfile(sample); // coupé en route, où que ce soit
-    for (let n = 0; n < whole.length; n++) expect(decodeProfile(whole.slice(0, n))).toBeNull();
+    // Coupé en route, où que ce soit (« z » ferme le lien, « zoe » ne doit pas tromper).
+    for (const pseudo of [sample.pseudo, 'zoe']) {
+      const whole = encodeProfile({ ...sample, pseudo });
+      expect(decodeProfile(whole)!.pseudo).toBe(pseudo);
+      for (let n = 0; n < whole.length; n++) expect(decodeProfile(whole.slice(0, n))).toBeNull();
+    }
   });
 
   it('tronque le pseudo à 32 caractères', () => {

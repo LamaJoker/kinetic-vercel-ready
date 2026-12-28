@@ -178,7 +178,13 @@ export async function initMobile(): Promise<void> {
     // ── Cas 2 : app en ARRIÈRE-PLAN → deep link reçu ───────────────────
     CapApp.addListener('appUrlOpen', async ({ url }) => {
       debugLog(`appUrlOpen: ${debugUrl(url)}`);
-      if (handleDeepLink(url)) return;
+      if (handleDeepLink(url)) {
+        // Page rechargée : sur iPhone, getLaunchUrl rend ce lien-ci, le dernier ouvert (sur
+        // Android, toujours celui du lancement). Retenu, il n'est pas rejoué : ni feuille déjà
+        // fermée, ni deuxième verre d'eau.
+        if (Capacitor.getPlatform() === 'ios') firstLaunchUrl(url, sessionMemory());
+        return;
+      }
       if (!url.startsWith('com.lamajoker.kinetic://')) return;
       if (supabase) await handleOAuthCallback(supabase, url);
       else debugLog('appUrlOpen: supabase=null !');

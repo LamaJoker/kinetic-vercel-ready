@@ -46,12 +46,12 @@ export function decodeToken(version: string, token: string): unknown {
 /**
  * Jeton court : des champs séparés par des points. Nombres et identifiants y sont tels quels
  * (42,5 s'écrit `42_5`), le reste en base64url derrière un tiret. `z` le ferme : sans lui, le
- * lien a été coupé en route.
+ * lien a été coupé en route. Aucun champ ne commence par « z », il ne peut donc pas tromper.
  */
 export function encodeFields(version: string, fields: readonly unknown[]): string {
   const written = fields.map((field) => {
     if (typeof field === 'number' && field >= 0) return String(field).replace('.', '_');
-    return typeof field === 'string' && /^[a-z][\w-]*$/i.test(field)
+    return typeof field === 'string' && /^[a-yA-Z][\w-]*$/.test(field)
       ? field
       : encodeToken('-', field);
   });

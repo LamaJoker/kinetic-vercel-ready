@@ -51,8 +51,17 @@ describe('encodeWorkout / decodeWorkout', () => {
   });
 
   it('coupé par la messagerie, où que ce soit : refusé, jamais une séance incomplète', () => {
-    const whole = encodeWorkout(sample);
-    for (let n = 0; n < whole.length; n++) expect(decodeWorkout(whole.slice(0, n))).toBeNull();
+    // « z » ferme le lien : un nom qui commence par z, coupé juste après, ne trompe pas.
+    const line = { sets: 3, targetReps: 8, targetRpe: 8 };
+    const zed = {
+      name: 'zone',
+      exercises: ['zercher', 'bp', 'z'].map((exerciseId) => ({ exerciseId, ...line })),
+    };
+    for (const workout of [sample, zed]) {
+      const whole = encodeWorkout(workout);
+      expect(decodeWorkout(whole)).toMatchObject(workout);
+      for (let n = 0; n < whole.length; n++) expect(decodeWorkout(whole.slice(0, n))).toBeNull();
+    }
   });
 
   it('décode null si JSON invalide', () => {

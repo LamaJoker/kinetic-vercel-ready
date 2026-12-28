@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 // ─── Capacitor stubs ──────────────────────────────────────────────────────────
 vi.mock('@capacitor/core', () => ({
-  Capacitor: { isNativePlatform: vi.fn(() => false) },
+  Capacitor: { isNativePlatform: vi.fn(() => false), getPlatform: vi.fn(() => 'web') },
 }));
 
 // Capacitor plugins are dynamic imports — stub each one
@@ -689,6 +689,74 @@ describe('initMobile — kinetic:// launch URL with non-null supabase (covers li
     const { initMobile } = await import('../../apps/web/src/lib/mobile.js');
     // Should resolve: handleOAuthCallback(supabase, url) is called, then 'return' at line 72
     await expect(initMobile()).resolves.toBeUndefined();
+  });
+});
+
+describe('page rechargée : le système redonne un lien déjà traité', () => {
+  const RECU = 'com.lamajoker.kinetic://open/seances?import=v2.X.bp.3.10.8.z';
+  const RAPPEL = 'com.lamajoker.kinetic://open/vitalite';
+  const replaceState = vi.fn();
+  /** Lien que rendrait getLaunchUrl, et lien ouvert app déjà lancée. */
+  let given: string | null;
+  let open: (url: string) => Promise<void>;
+
+  /** Démarrage de la page : le premier, ou un rechargement (mémoire de l'onglet gardée). */
+  async function start(): Promise<void> {
+    vi.resetModules();
+    await (await import('../../apps/web/src/lib/mobile.js')).initMobile();
+  }
+
+  beforeEach(async () => {
+    const { App } = await import('@capacitor/app');
+    vi.mocked(Capacitor.isNativePlatform).mockReturnValue(true);
+    given = null;
+    vi.mocked(App.getLaunchUrl).mockImplementation(async () =>
+      given ? { url: given } : undefined,
+    );
+    vi.mocked(App.addListener).mockImplementation((event: string, listener: any) => {
+      if (event === 'appUrlOpen') open = (url) => listener({ url });
+      return Promise.resolve() as any;
+    });
+    vi.stubGlobal('localStorage', makeFakeLocalStorage());
+    vi.stubGlobal('PopStateEvent', class {});
+    vi.stubGlobal('window', {
+      sessionStorage: makeFakeLocalStorage(),
+      location: { pathname: '/' },
+      history: { replaceState },
+      dispatchEvent: vi.fn(),
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.clearAllMocks();
+    vi.resetModules();
+  });
+
+  it('iPhone : le dernier lien ouvert, reçu app lancée, n’est pas rejoué', async () => {
+    vi.mocked(Capacitor.getPlatform).mockReturnValue('ios');
+    await start();
+    given = RECU;
+    await open(RECU);
+    expect(replaceState).toHaveBeenCalledTimes(1);
+
+    await start();
+    expect(replaceState).toHaveBeenCalledTimes(1);
+
+    // Le même lien touché de nouveau, lui, s'ouvre.
+    await open(RECU);
+    expect(replaceState).toHaveBeenCalledTimes(2);
+  });
+
+  it('Android : le lien du lancement, même si un autre a été ouvert depuis', async () => {
+    vi.mocked(Capacitor.getPlatform).mockReturnValue('android');
+    given = RAPPEL;
+    await start();
+    await open(RECU);
+    expect(replaceState).toHaveBeenCalledTimes(2);
+
+    await start();
+    expect(replaceState).toHaveBeenCalledTimes(2);
   });
 });
 
