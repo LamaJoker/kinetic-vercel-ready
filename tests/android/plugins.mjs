@@ -82,6 +82,11 @@ function adb(...args) {
   return `${p.stdout ?? ''}${p.stderr ?? ''}`.trim();
 }
 const sh = (command) => adb('shell', command);
+/** Écran du téléphone, joint au rapport. */
+function picture(name) {
+  const p = spawnSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 28 });
+  if (p.stdout?.length) writeFileSync(join(out, `${name}.png`), p.stdout);
+}
 const pid = () => sh(`pidof ${PKG}`).split(/\s+/)[0] ?? '';
 const top = () => topActivity(sh('dumpsys activity activities'));
 
@@ -141,14 +146,18 @@ class Page {
 
 let page;
 let running;
+let out;
 
 /** Lien touché dans un message. */
 const tap = (url) =>
   `-a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d '${url}'`;
 
-/** Ce qu'Android ouvre quand cette adresse est touchée. */
+/**
+ * Ce qu'Android ouvre quand cette adresse est touchée. Avec « DEFAULT », comme un vrai appui : sans
+ * lui, Android 12 et suivants ne tiennent pas compte des accords et répondent « choisir une app ».
+ */
 const opener = (url) =>
-  sh(`cmd package resolve-activity --brief ${tap(url)}`)
+  sh(`cmd package resolve-activity --brief -c android.intent.category.DEFAULT ${tap(url)}`)
     .split('\n')
     .at(-1)
     .trim();
@@ -444,6 +453,8 @@ async function siteLink(api) {
   await launch(tap(session));
   const text = await until('séance reçue, app fermée', `${SHEET}?.innerText`);
   expect(/Séance reçue\s: 1\sexercice, 3\sséries/.test(text), `séance reçue : ${text}`);
+  await pause(2000); // le temps de l'image 3D
+  picture('lien-du-site');
   await press('Non merci');
   sh('input keyevent KEYCODE_HOME');
   await pause(1000);
@@ -465,20 +476,28 @@ async function siteLink(api) {
 async function reopened() {
   const link = `${PKG}://open/minuteurs`;
   const given = async () => (await call('App', 'getLaunchUrl')).url;
+  const stoppedByPhone = async () => {
+    sh('input keyevent KEYCODE_HOME');
+    for (let i = 0; i < 15 && pid(); i++) {
+      await pause(2000);
+      sh(`am kill ${PKG}`);
+    }
+    expect(!pid(), "l'app ne s'est pas arrêtée");
+  };
   sh(`am force-stop ${PKG}`);
   await launch(tap(link));
   expect((await given()) === link, `lien du lancement : ${await given()}`);
-  sh('input keyevent KEYCODE_HOME');
-  for (let i = 0; i < 15 && pid(); i++) {
-    await pause(2000);
-    sh(`am kill ${PKG}`);
-  }
-  expect(!pid(), "l'app ne s'est pas arrêtée");
-  // Comme un appui sur l'icône, puis comme un choix dans les applis récentes.
+  await stoppedByPhone();
   await launch(
     `-a android.intent.action.MAIN -c android.intent.category.LAUNCHER -f 0x10200000 -n ${PKG}/.IconCorail`,
   );
   expect(!(await given()), `par l'icône, lien rejoué : ${await given()}`);
+  // Un autre lien touché ensuite : lui seul, sans ramener le premier.
+  await stoppedByPhone();
+  await launch(tap(`${PKG}://open/outils`));
+  expect(!(await given()), `autre lien, premier rejoué : ${await given()}`);
+  if (!(await tooOld())) await until('autre lien suivi', "location.pathname === '/outils'");
+  // Comme un choix dans les applis récentes.
   sh(`am force-stop ${PKG}`);
   await launch(`-f 0x10100000 ${tap(link)}`);
   expect(!(await given()), `par les applis récentes, lien rejoué : ${await given()}`);
@@ -582,7 +601,8 @@ async function icon() {
   }
 }
 
-async function main(apk, out) {
+async function main(apk, folder) {
+  out = folder;
   const problems = [];
   const api = Number(sh('getprop ro.build.version.sdk'));
   adb('uninstall', PKG);
@@ -635,11 +655,11 @@ async function main(apk, out) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const [apk, out] = process.argv.slice(2);
-  const problems = await main(apk, out).catch((err) => [
+  const [apk, folder] = process.argv.slice(2);
+  const problems = await main(apk, folder).catch((err) => [
     `fonctions du téléphone non vérifiées : ${String(err.message).slice(0, 300)}`,
   ]);
-  const path = `${out}/problems.json`;
+  const path = `${folder}/problems.json`;
   const known = existsSync(path)
     ? JSON.parse(readFileSync(path, 'utf8'))
     : ['problems.json absent après le parcours'];
