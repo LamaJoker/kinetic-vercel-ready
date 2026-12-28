@@ -319,6 +319,121 @@ describe('ce qui reste dans la séance', () => {
   });
 });
 
+describe('« Reprendre la dernière séance » et « Refaire »', () => {
+  const WEDNESDAY = '2026-12-16T10:00:00Z';
+  const said = () =>
+    vi
+      .mocked(window.dispatchEvent)
+      .mock.calls.map(([e]) => (e as CustomEvent<{ message?: string }>).detail?.message)
+      .at(-1);
+  /** Page rouverte plus tard, une fois la séance lancée faite et enregistrée. */
+  async function afterwards(index: number, follow: Follow, sets: number, when = WEDNESDAY) {
+    const p = await launch(index, follow);
+    for (let i = 0; i < sets; i++) validate(p);
+    await p.saveCurrentSession();
+    vi.setSystemTime(new Date(when));
+    const later = seances();
+    later.exercises = EXERCISES;
+    later.templates = follow.templates ?? [];
+    later.sessions = await loadSessions(storage);
+    later.loading = false;
+    return later;
+  }
+  const STRENGTH: Follow = { id: 'starting-strength', oneRms: { squat: 100, bench: 80 } };
+  const loads = (p: Page) =>
+    p.currentEntries.map((e) => `${e.exerciseId} ${e.target?.plan?.[0]?.weightKg ?? '-'}`);
+
+  it('les charges d’aujourd’hui, pas celles de la dernière fois, et le programme en tient compte', async () => {
+    const p = await afterwards(0, STRENGTH, 3); // squat réussi à 80 kg
+    await p.quickRestartLast();
+    expect(p.currentSession).toMatchObject({
+      name: 'Corps entier A (reprise)',
+      program: { id: 'starting-strength', week: 0, session: 0 },
+    });
+    expect(loads(p)[0]).toBe('sq 82.5');
+    expect(said()).toMatch(/^Reprise : \d exercices? chargés?, aux charges du programme\.$/);
+    p.setActiveEntry('sq');
+    p._syncDraft();
+    for (let i = 0; i < 3; i++) expect(validate(p)).toBe('82.5×5');
+    await p.saveCurrentSession();
+    vi.setSystemTime(new Date('2026-12-18T10:00:00Z'));
+    const [next] = await programSessions(storage, new Date());
+    expect(next!.exercises[0]!.plan![0]).toMatchObject({ weightKg: 85 });
+  });
+
+  it('« Refaire » une séance plus ancienne : pareil, sous son nom', async () => {
+    const p = await afterwards(0, STRENGTH, 3);
+    p.expandedSessionId = p.sessions[0]!.id;
+    await p.duplicateSession(p.sessions[0]!.id);
+    expect(p.currentSession).toMatchObject({ name: 'Corps entier A', program: { session: 0 } });
+    expect(loads(p)[0]).toBe('sq 82.5');
+    expect(p.expandedSessionId).toBeNull();
+    expect(said()).toMatch(/^Séance dupliquée : .*, aux charges du programme\.$/);
+  });
+
+  it('semaine de récupération : la séance reprise est allégée aussi', async () => {
+    const p = await afterwards(3, { week: 3 }, 3);
+    await p.quickRestartLast();
+    expect(p.currentSession).toMatchObject({ name: 'Squat (reprise)', lightened: true });
+    expect(loads(p)[0]).toBe('sq 50');
+  });
+
+  it('exercice remplacé la dernière fois : il reste, sans charge du programme', async () => {
+    const p = await launch(3);
+    p.applySubstitution('sq', 'legpress');
+    p.setActiveEntry('legpress');
+    validate(p, { weightKg: 150, reps: 10 });
+    await p.saveCurrentSession();
+    p.sessions = await loadSessions(storage);
+    await p.quickRestartLast();
+    expect(p.currentEntries[0]!.exerciseId).toBe('legpress');
+    expect(loads(p)[0]).toBe('legpress -');
+    expect(p.currentSession).toHaveProperty('program');
+  });
+
+  it.each<[string, () => Promise<unknown>]>([
+    ['arrêté', () => storage.remove(STORAGE_KEYS.ACTIVE_PROGRAM)],
+    ['changé', () => storage.set(STORAGE_KEYS.ACTIVE_PROGRAM, { id: 'gzclp', weekIndex: 0 })],
+    [
+      'remplacé par un découpage',
+      () =>
+        storage.set(STORAGE_KEYS.PROGRAM_ACTIVE, {
+          id: 'ppl',
+          createdAt: '2026-12-15T08:00:00Z',
+          schedule: [{ dayOfWeek: 1, focus: 'Push A', muscleGroups: ['chest'], restDay: false }],
+        }),
+    ],
+    ['illisible', async () => vi.spyOn(storage, 'get').mockRejectedValue(new Error('panne'))],
+  ])('programme %s : les exercices, et le coach décide des charges', async (how, change) => {
+    const p = await afterwards(0, STRENGTH, 3);
+    const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await change();
+    await p.quickRestartLast();
+    expect(p.currentSession).toMatchObject({ name: 'Corps entier A (reprise)' });
+    expect(p.currentSession).not.toHaveProperty('program');
+    expect(p.currentEntries[0]).toEqual({ exerciseId: 'sq', sets: [] });
+    expect(said()).toMatch(/^Reprise : \d exercices? chargés?\.$/);
+    expect(warned).toHaveBeenCalledTimes(how === 'illisible' ? 1 : 0);
+    warned.mockRestore();
+  });
+
+  it('autre séance lancée pendant la lecture : elle reste', async () => {
+    const p = await afterwards(0, STRENGTH, 3);
+    const reading = p.quickRestartLast();
+    p.startFreeSession();
+    const free = p.currentSession!.id;
+    await reading;
+    expect(p.currentSession!.id).toBe(free);
+  });
+
+  it('reprendre une reprise : « (reprise) » une seule fois', async () => {
+    const p = await afterwards(0, STRENGTH, 3);
+    p.sessions = [{ ...p.sessions[0]!, name: 'Corps entier A (reprise)' }];
+    await p.quickRestartLast();
+    expect(p.currentSession!.name).toBe('Corps entier A (reprise)');
+  });
+});
+
 describe('carte « Séance du jour »', () => {
   it('page restée ouverte jusqu’au lendemain : la séance et les charges du nouveau jour', async () => {
     const listeners = new Map<string, () => void>();

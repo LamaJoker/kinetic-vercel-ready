@@ -63,6 +63,7 @@ import {
   saveSession,
   saveTemplates,
 } from '../lib/training/storage';
+import { sessionFromPast } from '../lib/training/duplicate';
 import { canChooseSides, firstSideLoad, switchSides } from '../lib/training/one-side';
 import { plain } from '../lib/plain';
 import { estimateE1rmKg } from '../lib/training/rpe';
@@ -127,6 +128,7 @@ import {
   _userMovedOn,
   _readHistoryPrefs,
   _readExSessionPrefs,
+  programMark,
   type HistoryView,
   defaultSessionName,
   ringPct,
@@ -1035,7 +1037,7 @@ export function seances() {
      * nouvelle séance. Les séries restent vides (l'utilisateur les remplit en
      * temps réel) — il a juste à pas se reposer la question "quels exos ?".
      */
-    quickRestartLast(): void {
+    async quickRestartLast(): Promise<void> {
       if (this._sessionKept()) return;
       const lastFinished = [...this.sessions]
         .filter((s) => s.endedAt)
@@ -1044,25 +1046,24 @@ export function seances() {
         notify('info', 'Aucune séance précédente à reprendre.');
         return;
       }
-      this.currentSession = this._withTargets({
-        id: newId(),
-        name: `${lastFinished.name} (reprise)`,
-        // Même modèle : la séance reste rangée avec lui dans l'historique.
-        ...(lastFinished.templateId ? { templateId: lastFinished.templateId } : {}),
-        startedAt: nowIso(),
-        entries: normalizeSupersets(
-          lastFinished.entries.map((e) => ({
-            exerciseId: e.exerciseId,
-            sets: [],
-            ...(e.group ? { group: e.group } : {}),
-          })),
-        ),
-      });
+      const name = `${lastFinished.name.replace(/( \(reprise\))+$/, '')} (reprise)`;
+      await this._redo(lastFinished, name, 'Reprise');
+    },
+
+    /**
+     * Séance passée, refaite : mêmes exercices, séries vides, même modèle (elle reste rangée avec
+     * lui dans l'historique). Celle d'un programme toujours suivi reprend ses charges du jour, et
+     * compte pour lui comme si elle en était lancée.
+     */
+    async _redo(past: WorkoutSession, name: string, said: string): Promise<void> {
+      const before = this.currentSession;
+      const plan = past.program ? await this._planAgain(past.program) : null;
+      if (this.currentSession !== before) return; // une autre a démarré pendant la lecture
+      const session = { ...sessionFromPast(past, newId(), nowIso()), name };
+      this.currentSession = this._withTargets(session, plan);
       this._revealCurrentSession();
-      notify(
-        'success',
-        `Reprise : ${plural(lastFinished.entries.length, 'exercice chargé', 'exercices chargés')}.`,
-      );
+      const loaded = plural(past.entries.length, 'exercice chargé', 'exercices chargés');
+      notify('success', `${said} : ${loaded}${plan ? ', aux charges du programme' : ''}.`);
     },
 
     /** Page montrée avant ses données (téléphone très lent) : rien n'est vide, tout reste à lire. */
@@ -1116,9 +1117,7 @@ export function seances() {
         id: newId(),
         name: t.name,
         ...(own ? { templateId: t.id } : made ? { templateId: made.id } : {}),
-        ...(t.program ? { program: t.program } : {}),
-        // Semaine de récupération du programme : jamais une référence pour la suite.
-        ...(t.light ? { lightened: true } : {}),
+        ...programMark(t),
         startedAt: nowIso(),
         entries: normalizeSupersets(
           t.exercises.map((ex) => ({
@@ -1133,12 +1132,16 @@ export function seances() {
       return true;
     },
 
-    /** Objectifs du modèle d'origine (séance relancée / dupliquée) sur les exercices sans objectif. */
-    _withTargets(session: WorkoutSession): WorkoutSession {
-      const tpl = this.templates.find((t) => t.id === session.templateId);
+    /**
+     * Séance refaite : objectifs de la séance du programme, sinon du modèle d'origine, sur les
+     * exercices sans objectif.
+     */
+    _withTargets(session: WorkoutSession, plan: SessionPlan | null): WorkoutSession {
+      const tpl = plan ?? this.templates.find((t) => t.id === session.templateId);
       if (!tpl) return session;
       return {
         ...session,
+        ...programMark(tpl),
         entries: session.entries.map((e) => {
           const line = tpl.exercises.find((l) => l.exerciseId === e.exerciseId);
           return line && !e.target ? { ...e, target: targetFromLine(line) } : e;

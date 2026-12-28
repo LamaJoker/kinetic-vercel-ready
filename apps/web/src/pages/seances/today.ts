@@ -4,7 +4,7 @@
  *  - « Séance terminée » : ce qui a progressé et ce que le coach prévoit la prochaine fois.
  * Les moteurs sont chargés à la demande.
  */
-import type { DayDecision, WrapRow } from '@kinetic/core';
+import type { DayDecision, ProgramStamp, WrapRow } from '@kinetic/core';
 import { getDeps } from '../../deps';
 import { localDayKey } from '../../lib/derived-cache';
 import { currentHistoryIdx, scrollAt } from '../../lib/nav-motion';
@@ -78,6 +78,7 @@ export interface TodaySlice {
   todayDot(this: SeancesPage): string;
   startTodaySession(this: SeancesPage, follow: boolean): void;
   _loadToday(this: SeancesPage, named?: () => void): Promise<void>;
+  _planAgain(this: SeancesPage, stamp: ProgramStamp): Promise<SessionPlan | null>;
   _loadWrap(this: SeancesPage, session: WorkoutSession): Promise<void>;
   wrapRows(this: SeancesPage): WrapRow[];
   wrapHidden(this: SeancesPage): number;
@@ -195,6 +196,20 @@ export function todaySlice(): TodaySlice {
         console.warn('[seances] séance du jour indisponible :', err);
       } finally {
         if (run === this._todayRun) this.todayRead = true;
+      }
+    },
+
+    /** Séance d'un programme à refaire, avec ses charges du jour ; null : plus suivi, ou illisible. */
+    async _planAgain(this: SeancesPage, stamp: ProgramStamp): Promise<SessionPlan | null> {
+      try {
+        const [{ storage }, { programSessionAgain }] = await Promise.all([
+          getDeps(),
+          import('../../lib/today-session'),
+        ]);
+        return await programSessionAgain(storage, stamp);
+      } catch (err) {
+        console.warn('[seances] charges du programme indisponibles :', err);
+        return null;
       }
     },
 

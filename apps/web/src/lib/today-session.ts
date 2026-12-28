@@ -6,7 +6,7 @@
  * modèle : la séance que l'app composerait (split-sessions). Rien n'est écrit avant qu'elle
  * démarre. À la demande.
  */
-import type { StoragePort } from '@kinetic/core';
+import type { ProgramStamp, StoragePort } from '@kinetic/core';
 import { programSessions } from './program-sessions';
 import { loadProgramWeek, mondayOf, nextPlanned, templateFor } from './program-week';
 import { buildTrainingSnapshot } from './training/next-session';
@@ -42,6 +42,20 @@ export async function programSession(
       : (templateFor(next.name, await loadTemplates(storage)) ??
         (await compose(storage, next.name)));
   return session ? { session, when: next.when } : null;
+}
+
+/**
+ * Séance du programme refaite (« Reprendre la dernière séance », « Refaire ») : la même, à ses
+ * charges d'aujourd'hui. Null : programme arrêté, ou changé depuis.
+ */
+export async function programSessionAgain(
+  storage: StoragePort,
+  { id, session }: ProgramStamp,
+  now: Date = new Date(),
+): Promise<SessionPlan | null> {
+  if ((await loadProgramWeek(storage, now))?.href !== '/programs') return null;
+  const again = (await programSessions(storage, now))[session];
+  return again?.program?.id === id ? again : null;
 }
 
 export async function todaySession(

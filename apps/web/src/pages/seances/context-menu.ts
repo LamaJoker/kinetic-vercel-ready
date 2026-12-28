@@ -8,16 +8,14 @@ import { type ContextMenuRequest } from '../../lib/context-menu';
 import { cancelRestAlert, scheduleRestAlert } from '../../lib/training/rest-alert';
 import { getDeps } from '../../deps';
 import { hapticHeavy, hapticLight, hapticMedium } from '../../lib/haptics';
-import { notify } from '../../lib/notify';
 import { notifyWriteFailed } from '../../lib/write-errors';
-import { plural } from '../../lib/plural';
 import { saveTemplates } from '../../lib/training/storage';
-import { sessionFromPast, withDuplicatedTemplate } from '../../lib/training/duplicate';
+import { withDuplicatedTemplate } from '../../lib/training/duplicate';
 
 export interface ContextMenuSlice {
   sessionMenu(this: SeancesPage, menu: ContextMenuRequest, id: string): void;
   templateMenu(this: SeancesPage, menu: ContextMenuRequest, id: string): void;
-  duplicateSession(this: SeancesPage, id: string): void;
+  duplicateSession(this: SeancesPage, id: string): Promise<void>;
   duplicateTemplate(this: SeancesPage, id: string): Promise<void>;
   elapsedSec(this: SeancesPage): number;
   elapsedLabel(this: SeancesPage): string;
@@ -73,16 +71,11 @@ export function contextMenuSlice(): ContextMenuSlice {
     },
 
     /** Relance une séance passée (mêmes exercices, séries vides). */
-    duplicateSession(id: string): void {
+    async duplicateSession(id: string): Promise<void> {
       const past = this.sessions.find((s) => s.id === id);
       if (!past || this._sessionKept()) return;
-      this.currentSession = this._withTargets(sessionFromPast(past, newId(), nowIso()));
       this.expandedSessionId = null;
-      this._revealCurrentSession();
-      notify(
-        'success',
-        `Séance dupliquée : ${plural(past.entries.length, 'exercice chargé', 'exercices chargés')}.`,
-      );
+      await this._redo(past, past.name, 'Séance dupliquée');
     },
 
     async duplicateTemplate(id: string): Promise<void> {

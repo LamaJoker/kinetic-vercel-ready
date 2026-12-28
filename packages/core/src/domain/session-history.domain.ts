@@ -66,7 +66,8 @@ const MONTHS_FR = [
   'Décembre',
 ];
 
-const SUFFIX = /\s*\((?:reprise|copie)\)\s*$/i;
+/** « (reprise) (reprise) » : une reprise reprise, avant la 10.15.3. */
+const SUFFIX = /(?:\s*\((?:reprise|copie)\))+\s*$/i;
 
 function norm(name: string): string {
   return name.replace(SUFFIX, '').trim().toLocaleLowerCase('fr');

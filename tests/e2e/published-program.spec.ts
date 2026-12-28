@@ -99,6 +99,26 @@ test('de l’accueil à la séance suivante : ses mouvements, ses charges, puis 
   await expect(page.getByText('Corps entier B', { exact: true }).first()).toBeVisible();
 });
 
+test('« Reprendre la dernière séance » : ses charges du jour, pas seulement ses exercices', async ({
+  page,
+}) => {
+  await follow(page, /^Starting Strength/, { Squat: 100, 'Développé couché': 80 });
+  await page.getByRole('button', { name: 'Commencer : Corps entier A' }).first().click();
+  await expect(inSession(page)).toBeVisible();
+  for (let i = 0; i < 3; i++) await set(page, '80', '5');
+  await page.getByRole('button', { name: 'Sauver' }).click();
+  await expect(page.getByRole('region', { name: 'Séance terminée' })).toBeVisible();
+
+  await page.clock.setSystemTime(new Date(MONDAY.getTime() + 2 * DAY));
+  await page.goto('/seances');
+  await page.getByRole('button', { name: /^Reprendre la dernière séance/ }).click();
+  await expect(inSession(page)).toBeVisible();
+  await expect(page.getByText(/aux charges du programme\.$/).first()).toBeVisible();
+  await expect(page.getByText('Programme : 82,5×5\u00a0(3\u00a0fois)')).toBeVisible();
+  await set(page, '82.5', '5');
+  await expect(load(page)).toHaveValue('82.5');
+});
+
 test('5/3/1 : la montée, la série au maximum et les séries légères, dans l’ordre', async ({
   page,
 }) => {

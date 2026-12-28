@@ -53,6 +53,9 @@ describe('historique : type de séance', () => {
 
   it('sans modèle : nom d’un modèle (reprise), libre, générée, modèle supprimé', () => {
     expect(sessionType(sessions[2]!, index)).toEqual({ key: 't:push', label: 'Push A' });
+    // Reprise d'une reprise (avant la 10.15.3).
+    const twice = s('y', '', 'Squat (reprise) (reprise)');
+    expect(sessionType(twice, index)).toEqual({ key: 'n:squat', label: 'Squat' });
     expect(sessionType(sessions[3]!, index)).toEqual({ key: HISTORY_FREE, label: 'Libre' });
     expect(sessionType(s('x', '', '  '), index).key).toBe(HISTORY_FREE);
     expect(sessionType(sessions[4]!, index)).toEqual({

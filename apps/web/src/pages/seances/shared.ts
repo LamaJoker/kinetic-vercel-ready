@@ -20,6 +20,7 @@ import {
 import {
   type Exercise,
   type SessionExerciseEntry,
+  type SessionPlan,
   type SetEntry,
   type WorkoutSession,
 } from '../../lib/training/types';
@@ -277,6 +278,18 @@ export function sessionsCacheVersion(sessions: readonly WorkoutSession[]): strin
 export function defaultSessionName(d: Date = new Date()): string {
   const label = frDate(d, { weekday: 'short', day: 'numeric', month: 'short' });
   return `Séance libre (${label})`;
+}
+
+/** Ce que garde une séance lancée depuis un programme publié : sa marque. */
+export function programMark({
+  program,
+  light,
+}: SessionPlan): Pick<WorkoutSession, 'program' | 'lightened'> {
+  return {
+    ...(program && { program }),
+    // Semaine de récupération : jamais une référence pour la suite.
+    ...(light && { lightened: true }),
+  };
 }
 
 /** Pourcentage borné 0–100 (anneaux de progression). */
