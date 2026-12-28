@@ -39,7 +39,7 @@ interface Sheet {
   /** Cases des images 3D, à rendre quand la feuille se ferme. */
   thumbs: HTMLElement[];
   /** Séance à garder ; absent : un profil, qui se regarde seulement. */
-  keep?: { label: string; run: () => Promise<void> };
+  keep?: { label: string; had: boolean; run: () => Promise<void> };
 }
 
 const MAIN = 'k-btn-primary mt-5';
@@ -78,11 +78,15 @@ export async function showReceived(): Promise<void> {
   if (keep) dismiss = 'Non merci';
   if (later) {
     dismiss = phone ? 'Continuer ici' : 'C’est noté';
-    const next = phone
-      ? 'Pas encore l’app ? Continue ici : tu pourras ajouter la séance à tes modèles.'
-      : 'Une fois dans Kinetic, tu pourras l’ajouter à tes modèles.';
-    content.push(el('p', 'mt-3 text-sm text-gray-400 text-pretty', next));
+    // Séance fournie par Kinetic : elle l'attend, mais rien n'est encore à lui.
+    const next = keep.had
+      ? 'tu la trouveras dans tes modèles.'
+      : 'tu pourras l’ajouter à tes modèles.';
+    content.push(
+      note(`${phone ? 'Pas encore l’app ? Continue ici : ' : 'Une fois dans Kinetic, '}${next}`),
+    );
   } else if (keep) {
+    if (keep.had) content.push(note('Elle est déjà dans tes modèles.'));
     const add = button(MAIN, keep.label, () => {
       add.disabled = true; // deux touchers : une seule séance ajoutée
       keep.run().then(close, () => (add.disabled = false));
@@ -107,6 +111,8 @@ export async function showReceived(): Promise<void> {
     else clearShare();
   });
 }
+
+const note = (text: string): HTMLElement => el('p', 'mt-3 text-sm text-gray-400 text-pretty', text);
 
 const line = (name: string, value: string, detail: string): HTMLElement =>
   el('span', 'min-w-0 flex-1', [
@@ -159,7 +165,6 @@ async function workoutSheet(token: string): Promise<Sheet | null> {
   const sets = lines.reduce((n, l) => n + l.sets, 0);
   const about = [
     `Séance reçue : ${plural(lines.length, 'exercice')}, ${plural(sets, 'série')}.`,
-    ...(kept ? ['Elle est déjà dans tes modèles.'] : []),
     ...(missing.length
       ? [
           `${missing.length > 1 ? 'Ceux que tu n’as pas rejoindront' : 'Celui que tu n’as pas rejoindra'} « Mes exercices ».`,
@@ -175,6 +180,7 @@ async function workoutSheet(token: string): Promise<Sheet | null> {
     thumbs,
     keep: {
       label: kept ? 'Voir mes modèles' : 'Ajouter à mes modèles',
+      had: !!kept,
       run: async () => {
         const id = kept?.id ?? (await addTemplate(storage, name, received));
         clearShare();

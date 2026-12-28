@@ -225,7 +225,7 @@ pnpm e2e:headed
 | Functions  | 88%      | 92.82% |
 | Branches   | 87%      | 92.84% |
 
-Seuils plus stricts sur le domaine pur (`packages/core/src`) : 97 % des lignes et des fonctions. 443
+Seuils plus stricts sur le domaine pur (`packages/core/src`) : 97 % des lignes et des fonctions. 444
 scénarios Playwright, joués sur trois navigateurs, et à chaque version des tests sur émulateur Android
 et simulateur iPhone.
 

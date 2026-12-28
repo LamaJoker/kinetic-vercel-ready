@@ -41,6 +41,9 @@ const LINK = [
 ].join('.');
 /** Liens écrits par une version d'avant : catalogue seulement. */
 const OLD = `v1.${b64({ n: 'Lien d’avant', e: [{ i: 'bp', s: 4, r: 6, p: 8, w: 97.5 }] })}`;
+/** Modèle de départ, tel que Kinetic l'envoie. */
+const PUSH_A =
+  'v2.-IlB1c2ggQSI.bp.4.8.8.fly.3.12.8.ohp.3.8.8.latraise.3.15.8.ohtriext.3.12.8.triext.3.12.8.z';
 const PROFILE = `kp1.${b64({
   p: 'Paul',
   l: 14,
@@ -188,6 +191,31 @@ test('jamais venu : la séance se regarde tout de suite, et attend l’entrée d
   await page.waitForTimeout(800);
   await expect(sheet).toHaveCount(0);
   expect((await stored<Row[]>(page, TEMPLATES))?.some((t) => /avant/.test(t.name))).toBeFalsy();
+});
+
+test('jamais venu, séance fournie par Kinetic : elle l’attend dans ses modèles, sans doublon', async ({
+  page,
+  isMobile,
+}) => {
+  watch(page);
+  // « Push A » telle que Kinetic la fournit : envoyée sans l'avoir changée.
+  await page.goto(`/#import=${PUSH_A}`);
+  const sheet = page.getByRole('dialog', { name: 'Push A' });
+  await expect(sheet).toContainText('Séance reçue : 6 exercices, 19 séries.');
+  // Rien n'est encore à lui.
+  await expect(sheet).not.toContainText('déjà dans tes modèles');
+  await expect(sheet).toContainText(
+    isMobile
+      ? 'Pas encore l’app ? Continue ici : tu la trouveras dans tes modèles.'
+      : 'Une fois dans Kinetic, tu la trouveras dans tes modèles.',
+  );
+  await sheet.getByRole('button', { name: isMobile ? 'Continuer ici' : 'C’est noté' }).click();
+
+  await clickDemoAndWaitForReload(page);
+  await expect(sheet).toContainText('Elle est déjà dans tes modèles.');
+  await sheet.getByRole('button', { name: 'Voir mes modèles' }).click();
+  await expect(page.getByRole('button', { name: /^Push A 6 ex$/ })).toBeInViewport();
+  await expect(page.getByRole('button', { name: /partagé/ })).toHaveCount(0);
 });
 
 test('liens d’avant la 10.15.1, et lien coupé par une messagerie', async ({ page }) => {
