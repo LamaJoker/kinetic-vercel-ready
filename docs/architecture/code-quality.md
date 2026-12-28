@@ -124,6 +124,10 @@ retiré, aucun seuil relevé.
 
 Garde-fous : `tests/unit/bundle-budget.test.ts` et `tests/unit/app-weight.test.ts`.
 
+Une partie de cette place a servi aux dessins des succès et des défis (10.17) : 31 dessins, 5,7 Ko
+en clair et 2,5 Ko gzip, écrits en tracés dans le code plutôt qu'en fichiers SVG. Une image de plus
+par badge demanderait 39 fichiers à la première visite, et ne prendrait pas la couleur du texte.
+
 Décembre 2026 (système d'amis, accord explicite de l'utilisateur) : total JS relevé de
 350 à 400 KiB et gabarits de 100 à 120 KiB ; tout le code des amis est dans un seul lot
 à la demande (`lib-friends`, `FRIENDS_MODULES` dans `apps/web/vite.config.ts`), JS initial

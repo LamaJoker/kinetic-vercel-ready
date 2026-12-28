@@ -6,7 +6,7 @@
 [![CodeQL](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/codeql.yml/badge.svg)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/codeql.yml)
 [![Tests](https://img.shields.io/badge/tests-6359%20passing-brightgreen)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml)
 [![Coverage](https://img.shields.io/badge/coverage-92%25%20lines-brightgreen)](#-tests)
-[![Version](https://img.shields.io/badge/version-10.16.0-ff7a59)](https://github.com/LamaJoker/kinetic-vercel-ready/releases/latest)
+[![Version](https://img.shields.io/badge/version-10.17.0-ff7a59)](https://github.com/LamaJoker/kinetic-vercel-ready/releases/latest)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.5-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![License](https://img.shields.io/badge/license-MIT-blue)](#-licence)
 
@@ -225,7 +225,7 @@ pnpm e2e:headed
 | Functions  | 88%      | 92.86% |
 | Branches   | 87%      | 93.03% |
 
-Seuils plus stricts sur le domaine pur (`packages/core/src`) : 97 % des lignes et des fonctions. 466
+Seuils plus stricts sur le domaine pur (`packages/core/src`) : 97 % des lignes et des fonctions. 472
 scénarios Playwright, joués sur trois navigateurs, et à chaque version des tests sur émulateur Android
 et simulateur iPhone.
 
@@ -316,7 +316,7 @@ Fonctionnalités offline :
 
 ## 🗺️ Roadmap
 
-Version actuelle : **10.16.0**. Détail et nouveautés en images dans [`ROADMAP.md`](ROADMAP.md).
+Version actuelle : **10.17.0**. Détail et nouveautés en images dans [`ROADMAP.md`](ROADMAP.md).
 
 - ✅ Entraînement : montée en charge expliquée (v9.29), historique par séance d'origine (v9.30), muscles principal et secondaires (v9.31), retours bêta (v9.35.1–9.35.2)
 - ✅ Récupération : mobilité guidée, gestes montrés en 3D (v9.28, v10.9)
@@ -328,7 +328,8 @@ Version actuelle : **10.16.0**. Détail et nouveautés en images dans [`ROADMAP.
 - ✅ Programme publié suivi : sa séance du jour, avec ses charges série par série (v10.15), arrêté quand on veut (v10.15.2)
 - ✅ Séance ou profil partagés par un lien, sans serveur : on voit la séance, puis on l'ajoute à ses modèles (v10.15.1) ; un lien reçu se colle aussi dans l'app (v10.15.2), et s'ouvre directement dans l'app Android (v10.15.3)
 - ✅ Premiers jours : un exemple sur les pages encore vides, et l'historique de Strong ou Hevy importé sur place (v10.16)
-- 📋 À venir : suite des programmes, images des succès et de la nutrition, relecture de la mobilité par un kinésithérapeute ; liste complète dans [`ROADMAP.md`](ROADMAP.md#à-venir)
+- ✅ Succès et défis dessinés : les mêmes images sur tous les téléphones, badges verrouillés lisibles (v10.17)
+- 📋 À venir : images de la nutrition, derniers emojis, relecture de la mobilité par un kinésithérapeute ; liste complète dans [`ROADMAP.md`](ROADMAP.md#à-venir)
 
 ---
 

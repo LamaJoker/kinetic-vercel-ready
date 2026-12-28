@@ -22,6 +22,14 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '10.17.0',
+    date: '2026-12-29',
+    items: [
+      'Succès et défis : des dessins remplacent les emojis, les mêmes sur tous les téléphones. Un badge verrouillé se reconnaît enfin.',
+      "Les messages brefs prennent moins de place. Petit écran et texte « Très grand » : ils ne cachent plus la croix ni les boutons d'une feuille.",
+    ],
+  },
+  {
     version: '10.16.0',
     date: '2026-12-28',
     items: [
@@ -50,17 +58,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       'Fin de séance : la page remonte à ton résumé, et tous les succès débloqués tiennent dans un seul message.',
       'Petit écran ou texte « Très grand » : pendant la séance, charge et répétitions tiennent sur une ligne.',
       "Téléphone lent : l'accueil et Séances ne bougent plus sous ton doigt. Hors ligne, le bandeau ne bloque plus les boutons.",
-    ],
-  },
-  {
-    version: '10.15.1',
-    date: '2026-12-28',
-    items: [
-      "« Partager ce modèle » marche enfin depuis l'app : le lien s'ouvre chez l'autre, qui voit la séance avant de l'ajouter à ses modèles.",
-      'Tes exercices créés, les supersets et les poids visés partent avec la séance.',
-      '« Partager » ton profil : en ouvrant le lien, on voit ton niveau, ta série et tes trois meilleures charges.',
-      "Lien reçu sur ton téléphone : « Ouvrir dans l'app Kinetic » l'amène dans ton app.",
-      "iPhone : un verre d'eau ajouté par un raccourci n'est plus compté deux fois si l'app se recharge.",
     ],
   },
 ];
