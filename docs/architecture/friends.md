@@ -242,7 +242,9 @@ routeur (test `page-friends.test.ts`).
    `VITE_PUBLIC_SITE_URL` ou origine HTTPS publique ; sinon lien de l'app), Partager
    (feuille native, Web Share, sinon copie), Copier le code, saisie du code d'un ami.
 6. **Lien profond** `com.lamajoker.kinetic://amis?invite=CODE` (`lib/deep-link.ts`) :
-   ouvre `/amis?invite=CODE`, seul un code au bon format est transmis.
+   ouvre `/amis?invite=CODE`, seul un code au bon format est transmis. Sur Android, l'app
+   installée ouvre aussi le lien du site (`https://<site>/amis?invite=CODE`, depuis la 10.15.3 :
+   `ANDROID.md`, « Links opened by the app »).
 7. **Profil d'un ami** : série, séances et tonnage du mois (avec le mois concerné),
    records récents, 10 dernières séances avec 💪 ; « Ne partage rien » s'il est à « Rien » ;
    non-ami ou inconnu : « Ce profil n'est pas accessible » ; « Retirer de mes amis » avec

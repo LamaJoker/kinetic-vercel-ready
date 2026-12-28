@@ -22,6 +22,16 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '10.15.3',
+    date: '2026-12-28',
+    items: [
+      "Android : un lien reçu (séance, profil, invitation d'un ami) s'ouvre directement dans l'app, plus dans le navigateur. Séance ou profil : il faut que l'autre ait aussi cette version.",
+      "« Reprendre la dernière séance » et « Refaire » reprennent aussi les charges du programme que tu suis, celles d'aujourd'hui.",
+      "Safari : un lien ouvert dans un onglet où Kinetic est déjà là s'affiche à chaque fois. Lien coupé par une messagerie : Kinetic te le dit.",
+      "Android : si le téléphone a fermé l'app, la rouvrir ne rejoue plus le raccourci ou le lien d'avant (un verre d'eau pouvait être compté deux fois).",
+    ],
+  },
+  {
     version: '10.15.2',
     date: '2026-12-28',
     items: [
@@ -52,17 +62,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       'Madcow et nSuns sont comme les originaux : le vendredi de Madcow, et le deuxième exercice de chaque jour de nSuns.',
       'Programmes : « Commencer » lance une séance de la semaine, « Faite ✓ » marque les autres. Case 1RM vide : il est estimé avec tes séances.',
       'Petit écran : le volume de la séance se lit en entier.',
-    ],
-  },
-  {
-    version: '10.14.0',
-    date: '2026-12-26',
-    items: [
-      'Programmes : des noms de séances en français, « Développé couché » au lieu de « Bench Day ». Tes séances déjà faites et tes modèles restent reconnus.',
-      '« Conseillé pour ton objectif » aide enfin à choisir : deux programmes, un pour débuter et un pour continuer.',
-      "Le jour prévu est écrit à côté de chaque séance, et sur l'accueil les noms de la semaine se lisent en entier.",
-      'GZCLP est maintenant classé « Débutant », comme dans ses guides.',
-      "Android : « Continuer avec Google » ouvre la page à chaque fois. Très rarement, rien ne s'ouvrait.",
     ],
   },
 ];

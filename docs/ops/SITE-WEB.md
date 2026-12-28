@@ -69,6 +69,10 @@ GitHub → **Settings** → **Secrets and variables** → **Actions** → onglet
 (un ami sans l'app peut s'inscrire), et la connexion Google des applis passe par
 `<site>/auth-callback` (l'étape 2 l'autorise déjà).
 
+Sur Android, l'app installée ouvre elle-même ces liens et les séances partagées. L'adresse du
+site est écrite dans l'app pour cela : si tu en changes, voir « Links opened by the app » dans
+[`ANDROID.md`](../../ANDROID.md).
+
 ## Étape 5 : installer sur iPhone
 
 1. Ouvre l'adresse du site dans **Safari** (pas Chrome).

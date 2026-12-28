@@ -74,7 +74,7 @@ adb install apps/web/android/app/build/outputs/apk/debug/app-debug.apk
    ```
 
 The version shown in the store comes from `apps/web/package.json` (`version`):
-`10.15.2` becomes `versionName 10.15.2` / `versionCode 101502`. Bump it before every
+`10.15.3` becomes `versionName 10.15.3` / `versionCode 101503`. Bump it before every
 upload — Play refuses a `versionCode` it has already seen. Each new version also needs its
 entry at the top of `RELEASE_NOTES` (`packages/core/src/domain/release-notes.domain.ts`):
 the app shows it once after the update, and a test fails without it.
@@ -148,6 +148,38 @@ Defined in [`apps/web/capacitor.config.ts`](apps/web/capacitor.config.ts):
 - **App Name** : `Kinetic`
 
 To rename or change the package: edit `capacitor.config.ts`, then `npx cap sync android`. For an existing build you'll need to re-run `cap add android` or manually update `applicationId` in `app/build.gradle` and the package folders under `app/src/main/java/`.
+
+## Links opened by the app
+
+A shared session or profile (`https://kinetic-xi-ten.vercel.app/partage#…`) and a friend's
+invitation (`/amis?invite=…`) tapped in a message open the installed app instead of the
+browser (Android App Links). Three places must agree, and `tests/unit/app-links.test.ts`
+checks that they do:
+
+- `SHARE_PATH` (`packages/core/src/domain/share-address.domain.ts`): the address of every link sent;
+- the `autoVerify` filter in `AndroidManifest.xml`: these exact paths only. The rest of the
+  site, sign-in return included, stays in the browser;
+- `apps/web/public/.well-known/assetlinks.json`, served by the site: the package name and the
+  SHA-256 fingerprint of the release certificate (public: every APK carries it). The
+  `Applications` workflow stops if the signed APK has another one.
+
+Android reads the site's file when the app is installed or updated, so the site must be
+online first. Until then, or if someone turned it off, the link opens the browser as before
+(Android 11 and older ask which app to use), and the site offers « Ouvrir dans l'app
+Kinetic ». On the phone: app info → **Open by default**. With a computer:
+
+```bash
+adb shell pm get-app-links com.lamajoker.kinetic                      # verified?
+adb shell pm verify-app-links --re-verify com.lamajoker.kinetic       # ask again
+```
+
+A debug or test build has another signature: approve it by hand with
+`adb shell pm set-app-links --package com.lamajoker.kinetic 2 all`, as
+`tests/android/plugins.mjs` does. If the site moves to another address, change the manifest,
+`VITE_PUBLIC_SITE_URL` and the places listed in the test.
+
+Android gives a killed app the intent of its first launch again: `MainActivity` drops it, or
+the link would be followed twice.
 
 ## Home-screen widget
 

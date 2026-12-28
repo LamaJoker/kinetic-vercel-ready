@@ -91,6 +91,17 @@ Garmin donne à chacun une **clé personnelle gratuite** pour lire ses propres d
 La clé fonctionne aussi dans l'app iPhone. Sur le site web de Kinetic, elle n'est pas
 disponible (Garmin bloque les navigateurs).
 
+## Un lien reçu : l'app ou le navigateur
+
+Depuis la 10.15.3, une séance, un profil ou l'invitation d'un ami reçus par un lien s'ouvrent
+directement dans l'app. Android vérifie une fois, en installant la mise à jour, que le site et
+l'app vont ensemble : il lui faut Internet à ce moment-là.
+
+Le lien ouvre encore le navigateur ? Sur la page du site, « Ouvrir dans l'app Kinetic » fait la
+même chose. Pour régler le téléphone : **Infos sur l'appli** (appui long sur l'icône) ›
+**Ouvrir par défaut**, puis autorise `kinetic-xi-ten.vercel.app`. Le nom des menus change d'une
+marque à l'autre.
+
 ## Dépannage
 
 | Problème                                     | Que faire                                                                                                                             |

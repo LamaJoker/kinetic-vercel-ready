@@ -97,6 +97,13 @@ plein). Depuis la 10.15.2, `lib/device-store.ts` s'en charge à la place d'une t
 `try/catch` identiques : 0,5 Ko gzip, la place de « Coller un lien reçu ». Les fichiers de
 quelques lignes vont dans le lot dont ils ont de toute façon besoin (`SMALL_COMPANIONS`).
 
+Noms de stockage : la liste `STORAGE_KEYS` (179 noms) partait entière au démarrage, alors que
+chaque écran n'en lit que quelques-uns. Depuis la 10.15.3, la construction écrit chaque nom là où il
+sert (`apps/web/storage-names.ts`) : −5,9 Ko gzip au total, dont 3,3 au démarrage. Sources, essais
+et serveur de développement lisent toujours la liste. Un nom changé par erreur ferait perdre une
+donnée : `tests/unit/storage-names.test.ts` compare les 179 noms écrits à la liste, et refuse un
+usage qui la ramènerait entière (`Object.keys(STORAGE_KEYS)`).
+
 Décembre 2026 (système d'amis, accord explicite de l'utilisateur) : total JS relevé de
 350 à 400 KiB et gabarits de 100 à 120 KiB ; tout le code des amis est dans un seul lot
 à la demande (`lib-friends`, `FRIENDS_MODULES` dans `apps/web/vite.config.ts`), JS initial

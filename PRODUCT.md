@@ -170,8 +170,8 @@
 | Pages montrées complètes                                                          | ✅ v10.12.1                    | Titre d'abord, le reste une fois les données lues (deux secondes au plus) ; retour par glissement sur iPhone sans clignoter                                                                           |
 | Mensurations : où passer le mètre, et démo dans l'app publiée                     | ✅ v10.13.0                    | Le mannequin et son ruban pour les 11 mesures ; « Voir la démo » jamais mêlée à de vraies données                                                                                                     |
 | Programmes publiés en français, conseillés pour l'objectif                        | ✅ v10.14.0                    | `programs-catalog.domain.ts` : séances nommées d'après leur mouvement, un programme débutant et un intermédiaire par objectif                                                                         |
-| Programme publié suivi                                                            | ✅ v10.15.0                    | `program-progress.domain.ts`, `lib/today-session.ts` : séance du jour avec ses charges, série par série, qui avancent selon les règles du programme ; s'arrête sans en choisir un autre (v10.15.2)    |
-| Séance et profil partagés par un lien                                             | ✅ v10.15.1                    | `share-link.domain.ts`, `lib/received-share.ts` : tout est dans le lien, sans serveur ; la séance se regarde avant de rejoindre les modèles ; un lien reçu se colle aussi dans l'app (v10.15.2)       |
+| Programme publié suivi                                                            | ✅ v10.15.0                    | `program-progress.domain.ts`, `lib/today-session.ts` : séance du jour avec ses charges, qui avancent selon ses règles ; s'arrête (v10.15.2), se reprend et se refait avec ses charges (v10.15.3)      |
+| Séance et profil partagés par un lien                                             | ✅ v10.15.1                    | `share-link.domain.ts`, `lib/received-share.ts` : tout est dans le lien, sans serveur ; un lien reçu se colle aussi dans l'app (v10.15.2), et s'ouvre directement dans l'app Android (v10.15.3)       |
 | TestFlight (compte Apple payant)                                                  | 🧪 prêt, inactif sans secrets  | `.github/workflows/testflight.yml`, `docs/testflight.md`                                                                                                                                              |
 | Apple Santé direct (IPA d'essai HealthKit)                                        | 🧪 optionnelle (compte payant) | `lib/health.ts` (`healthPlatform`), `scripts/ios-health-test.mjs`                                                                                                                                     |
 | Estimation e1RM (Epley)                                                           | ✅ existant                    | `lib/training/rpe.ts`                                                                                                                                                                                 |
@@ -221,11 +221,11 @@
 
 ### 🌐 Social — _livré_
 
-| Feature                             | État                                                                                    |
-| ----------------------------------- | --------------------------------------------------------------------------------------- |
-| Profil public (best lifts, streaks) | ✅ amis et leurs records (v9.37) ; profil par lien, montré à l'arrivée (v10.15.1)       |
-| Défis entre amis                    | ✅ défi de la semaine, au nombre de séances (v9.70)                                     |
-| Partage de template via lien        | ✅ site et app installée, exercices créés compris (`workout-share.domain.ts`, v10.15.1) |
+| Feature                             | État                                                                                              |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Profil public (best lifts, streaks) | ✅ amis et leurs records (v9.37) ; profil par lien, montré à l'arrivée (v10.15.1)                 |
+| Défis entre amis                    | ✅ défi de la semaine, au nombre de séances (v9.70)                                               |
+| Partage de template via lien        | ✅ site et app installée, exercices créés compris (v10.15.1), ouvert par l'app Android (v10.15.3) |
 
 ### 🧩 Extras différenciants — _livré_
 
