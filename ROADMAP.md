@@ -173,7 +173,7 @@ Des pistes, sans date promise. Dans chaque partie, le plus utile d'abord.
 
 ### Technique
 
-- **Place** : les limites de poids sont presque atteintes (code 537,7 Kio sur 538, contenu et
+- **Place** : les limites de poids sont presque atteintes (code 537,6 Kio sur 538, contenu et
   feuille de style au plus juste). Une nouvelle fonction devra d'abord en libérer ;
   voir [`docs/architecture/code-quality.md`](docs/architecture/code-quality.md).
 - **Outils** : passer Vite, Vitest et TypeScript à leurs versions majeures suivantes ; trier les

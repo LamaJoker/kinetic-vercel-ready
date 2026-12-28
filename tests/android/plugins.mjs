@@ -372,10 +372,14 @@ async function share() {
   return seen;
 }
 
+/** Android 11 de l'émulateur : l'app n'y démarre pas, elle dit quoi mettre à jour (compat.js). */
+const tooOld = async () =>
+  (await page.run("typeof [].at === 'function'")) ? '' : 'WebView trop ancienne, non essayé';
+
 /** Lien d'un message : il ouvre l'app sur la séance. Ajoutée, puis renvoyée à quelqu'un d'autre. */
 async function sharedSession() {
-  // Android 11 de l'émulateur : l'app n'y démarre pas, elle dit quoi mettre à jour (compat.js).
-  if (!(await page.run("typeof [].at === 'function'"))) return 'WebView trop ancienne, non essayé';
+  const skipped = await tooOld();
+  if (skipped) return skipped;
   sh(
     `am start -W -a android.intent.action.VIEW -d '${PKG}://open/seances?import=v2.Essai.bp.4.6.8.z'`,
   );
@@ -398,6 +402,28 @@ async function sharedSession() {
   // Chez l'autre, seule l'adresse du site ou de l'app s'ouvre ; « localhost », jamais.
   expect(/^(https:\/\/(?!localhost).+\/#|com\.lamajoker\.kinetic:.+\?)import=v2\./.test(url), url);
   return url;
+}
+
+/**
+ * « Coller un lien reçu », dans les modèles ouverts par la séance ajoutée. L'app attend la réponse du
+ * presse-papiers avant de montrer quoi que ce soit : une vue web muette rendrait le bouton mort.
+ */
+async function pastedLink() {
+  const skipped = await tooOld();
+  if (skipped) return skipped;
+  await press('Coller un lien reçu');
+  const field = "document.querySelector('[data-paste-share] input')";
+  await until('champ où coller', `!!${field}`);
+  const message = `Regarde : ${SITE}/#import=v2.Colle.bp.5.5.8.z`;
+  await page.run(
+    `((f) => { f.value = ${JSON.stringify(message)}; f.dispatchEvent(new Event('input')); })(${field})`,
+  );
+  const text = await until(
+    'séance collée',
+    "document.querySelector('[data-received-share]')?.innerText",
+  );
+  expect(/Séance reçue\s: 1\sexercice, 5\sséries/.test(text), `séance collée : ${text}`);
+  await press('Non merci');
 }
 
 async function browser() {
@@ -475,6 +501,7 @@ async function main(apk, out) {
     'Health Connect': () => health(api),
     partage: share,
     'séance partagée': sharedSession,
+    'lien collé': pastedLink,
     navigateur: browser,
     photos,
     'appels web du téléphone': http,

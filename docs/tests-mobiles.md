@@ -65,7 +65,8 @@ l'usage ; trois contrôles l'attrapent avant :
   chaque fonction du téléphone appelée par l'app est essayée par le pilote ;
 - `tests/android/plugins.mjs`, dans les trois émulateurs : fichiers, rappels (et leur
   icône), vibrations, widget, scanner, Health Connect (une pesée écrite puis relue),
-  partage, séance reçue par un lien puis renvoyée, navigateur, photos, appels web, icône ;
+  partage, séance reçue par un lien puis renvoyée, lien collé à la main, navigateur, photos,
+  appels web, icône ;
 - le journal complet du test : aucune classe ni ressource introuvable (en l'écrivant, les
   journaux de la 10.7.2 n'en contenaient aucune).
 
