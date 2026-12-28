@@ -7,6 +7,7 @@
  */
 import { Capacitor } from '@capacitor/core';
 import { STORAGE_KEYS, localDayDate } from '@kinetic/core';
+import { readDevice, writeDevice } from './device-store';
 import type { HealthDataType, HealthSample } from '@capgo/capacitor-health';
 
 export const STEPS_GOAL = 8000;
@@ -62,20 +63,11 @@ export function healthPlatform(): HealthPlatform | null {
 }
 
 export function healthEnabled(): boolean {
-  try {
-    return localStorage.getItem(STORAGE_KEYS.HEALTH_ENABLED) === '1';
-  } catch {
-    return false;
-  }
+  return readDevice(STORAGE_KEYS.HEALTH_ENABLED) === '1';
 }
 
 function setHealthEnabled(on: boolean): void {
-  try {
-    if (on) localStorage.setItem(STORAGE_KEYS.HEALTH_ENABLED, '1');
-    else localStorage.removeItem(STORAGE_KEYS.HEALTH_ENABLED);
-  } catch {
-    /* ignore */
-  }
+  writeDevice(STORAGE_KEYS.HEALTH_ENABLED, on ? '1' : null);
 }
 
 export type HealthAvailability = 'available' | 'not-installed' | 'unsupported';

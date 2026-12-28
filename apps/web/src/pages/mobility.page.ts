@@ -112,6 +112,7 @@ import {
 } from '@kinetic/core';
 import Alpine from 'alpinejs';
 import { getDeps } from '../deps';
+import { readDeviceJson, writeDevice } from '../lib/device-store';
 import { currentHistoryIdx } from '../lib/nav-motion';
 import { navigate } from '../router';
 import { hapticLight, hapticSuccess } from '../lib/haptics';
@@ -182,21 +183,12 @@ interface Prefs {
 }
 
 function readPrefs(): Prefs {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.MOBILITY_PREFS);
-    const p = raw ? (JSON.parse(raw) as Prefs) : {};
-    return p && typeof p === 'object' ? p : {};
-  } catch {
-    return {};
-  }
+  const p = readDeviceJson(STORAGE_KEYS.MOBILITY_PREFS);
+  return p && typeof p === 'object' ? (p as Prefs) : {};
 }
 
 function writePrefs(p: Prefs): void {
-  try {
-    localStorage.setItem(STORAGE_KEYS.MOBILITY_PREFS, JSON.stringify(p));
-  } catch {
-    /* stockage indisponible : préférence non retenue */
-  }
+  writeDevice(STORAGE_KEYS.MOBILITY_PREFS, JSON.stringify(p));
 }
 
 /** Écran de Mobilité (clé stable) d'une requête : liste, routine, mouvement, tous, lecteur. */

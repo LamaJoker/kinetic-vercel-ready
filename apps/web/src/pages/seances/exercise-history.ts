@@ -41,6 +41,7 @@ import {
 } from '../../lib/training/types';
 import { firstSideLoad } from '../../lib/training/one-side';
 import { hapticLight } from '../../lib/haptics';
+import { writeDevice } from '../../lib/device-store';
 import { plural } from '../../lib/plural';
 import { rawOf } from '../../lib/reactive-raw';
 import { type DerivedCache, localDayKey } from '../../lib/derived-cache';
@@ -134,14 +135,7 @@ export function exerciseHistorySlice(records: DerivedCache): ExerciseHistorySlic
     /** Mémorise le choix pour cet exercice (partagé avec /progression). */
     _saveExSessionPref(id: string, key: string): void {
       this.exSessionPrefs = withExerciseSessionPref(this.exSessionPrefs, id, key);
-      try {
-        localStorage.setItem(
-          STORAGE_KEYS.EXERCISE_SESSION_FILTER,
-          JSON.stringify(this.exSessionPrefs),
-        );
-      } catch {
-        /* stockage indisponible : choix gardé pour cette visite */
-      }
+      writeDevice(STORAGE_KEYS.EXERCISE_SESSION_FILTER, JSON.stringify(this.exSessionPrefs));
     },
 
     /** Segments de la feuille (seulement si l'exercice a été fait dans 2 types au moins). */

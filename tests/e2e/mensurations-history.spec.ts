@@ -13,6 +13,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { clickDemoAndWaitForReload, isIgnorablePageError } from './support/demo';
+import { missingRoom } from './support/room';
 
 const BASE = 'http://localhost:3000';
 
@@ -346,6 +347,21 @@ test.describe('Mensurations : saisie rapide, comparaison', () => {
       '81,7 cm',
     );
     expect(errors).toEqual([]);
+  });
+
+  test('la dernière mesure, « préc. 102,5 », se lit en entier dans son champ', async ({ page }) => {
+    await openDemoMensurations(page);
+    await page.getByRole('button', { name: '+ Mesures' }).click();
+    const field = page.getByPlaceholder(/^préc\. \d{3},\d$/).first();
+    await field.scrollIntoViewIfNeeded();
+    const last = (await field.getAttribute('placeholder'))!;
+    expect(await missingRoom(field, last, '::placeholder')).toBe(0);
+    // Sur ordinateur, les flèches d'un champ numérique prennent leur place même invisibles et
+    // coupaient le texte : on doit voir la même chose que dans un simple champ de texte.
+    await page.mouse.move(0, 0);
+    const shown = await field.screenshot({ animations: 'disabled' });
+    await field.evaluate((el) => ((el as HTMLInputElement).type = 'text'));
+    expect(shown.equals(await field.screenshot({ animations: 'disabled' }))).toBe(true);
   });
 
   test('comparer deux dates en 2 gestes : zone par zone, puis le poids', async ({ page }) => {

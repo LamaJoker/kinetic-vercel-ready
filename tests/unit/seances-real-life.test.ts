@@ -22,6 +22,7 @@ vi.mock('../../apps/web/src/deps.js', () => {
   return { getDeps: vi.fn(async () => ({ storage })) };
 });
 
+import { getDeps } from '../../apps/web/src/deps.js';
 import { seances } from '../../apps/web/src/pages/seances.page.js';
 import { ACTIVE_SESSION_KEY } from '../../apps/web/src/lib/training/active-session.js';
 import type { WorkoutSession, WorkoutTemplate } from '../../apps/web/src/lib/training/types.js';
@@ -234,6 +235,25 @@ describe('« Sauver » oublié en partant', () => {
     });
     await p.saveCurrentSession();
     expect(p.sessions.at(-1)).toMatchObject({ endedAt: at(80), durationMin: 80 });
+  });
+});
+
+describe('résumé de fin de séance', () => {
+  it('la page remonte jusqu’à lui ; si rien n’a pu s’enregistrer, elle ne bouge pas', async () => {
+    const scrollTo = vi.fn();
+    vi.stubGlobal('scrollTo', scrollTo);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const p = makePage();
+    p.currentSession = session();
+    const { storage } = await getDeps();
+    vi.mocked(storage.set).mockRejectedValueOnce(new Error('idb'));
+    await p.saveCurrentSession();
+    expect(p.currentSession).not.toBeNull();
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    await p.saveCurrentSession();
+    expect(p.justSavedSessionId).toBe('now');
+    expect(scrollTo.mock.calls).toEqual([[0, 0]]);
   });
 });
 

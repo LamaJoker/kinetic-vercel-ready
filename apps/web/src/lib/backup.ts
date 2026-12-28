@@ -52,6 +52,11 @@ async function demoExitOf(storage: StoragePort): Promise<DemoExit | null> {
   return (await import('./demo')).demoExit(storage);
 }
 
+/** Ce qu'une sauvegarde lit : tout ; pendant la démo, seulement ce qu'on a saisi soi-même. */
+export async function withoutDemo(storage: StoragePort): Promise<StoragePort> {
+  return (await demoExitOf(storage))?.storage ?? storage;
+}
+
 export function isBackedUpKey(key: string): boolean {
   return (
     key.startsWith('kinetic:') &&

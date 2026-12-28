@@ -30,6 +30,7 @@ import {
   type GarminRawInput,
 } from '@kinetic/core';
 import { getDeps } from '../../deps';
+import { readDevice, readDeviceJson, writeDevice } from '../device-store';
 import { loadSessions } from '../training/storage';
 import { notify } from '../notify';
 import { healthImported, importParts, storeHealthImport } from '../health-store';
@@ -46,14 +47,10 @@ export interface GarminState {
 }
 
 function readJson(key: string): Record<string, unknown> {
-  try {
-    const raw = JSON.parse(localStorage.getItem(key) ?? '{}') as unknown;
-    return raw && typeof raw === 'object' && !Array.isArray(raw)
-      ? (raw as Record<string, unknown>)
-      : {};
-  } catch {
-    return {};
-  }
+  const raw = readDeviceJson(key);
+  return raw && typeof raw === 'object' && !Array.isArray(raw)
+    ? (raw as Record<string, unknown>)
+    : {};
 }
 
 export function readGarminState(): GarminState {
@@ -69,42 +66,21 @@ export function readGarminState(): GarminState {
 }
 
 function writeGarminState(patch: GarminState): void {
-  try {
-    localStorage.setItem(
-      STORAGE_KEYS.GARMIN_STATE,
-      JSON.stringify({ ...readGarminState(), ...patch }),
-    );
-  } catch {
-    /* localStorage indisponible */
-  }
-}
-
-function getItem(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
+  writeDevice(STORAGE_KEYS.GARMIN_STATE, JSON.stringify({ ...readGarminState(), ...patch }));
 }
 
 /** Clé enregistrée sur cet appareil (vérifiée), sinon null. */
 export function readGarminKey(): string | null {
-  return garminKeyClean(getItem(STORAGE_KEYS.GARMIN_KEY));
+  return garminKeyClean(readDevice(STORAGE_KEYS.GARMIN_KEY));
 }
 
 export function readGarminExpiry(): string | null {
-  return garminExpiryDay(getItem(STORAGE_KEYS.GARMIN_KEY_EXPIRES));
+  return garminExpiryDay(readDevice(STORAGE_KEYS.GARMIN_KEY_EXPIRES));
 }
 
 /** Date d'expiration saisie (« AAAA-MM-JJ ») ; vide ou illisible : retirée. */
 export function setGarminExpiry(day: unknown): void {
-  const d = garminExpiryDay(day);
-  try {
-    if (d) localStorage.setItem(STORAGE_KEYS.GARMIN_KEY_EXPIRES, d);
-    else localStorage.removeItem(STORAGE_KEYS.GARMIN_KEY_EXPIRES);
-  } catch {
-    /* localStorage indisponible */
-  }
+  writeDevice(STORAGE_KEYS.GARMIN_KEY_EXPIRES, garminExpiryDay(day));
 }
 
 /** Avis d'expiration de la clé (à partir de J−7), sinon null. */
@@ -148,11 +124,7 @@ export function deleteGarminKey(): void {
     STORAGE_KEYS.GARMIN_KEY_EXPIRES,
     STORAGE_KEYS.GARMIN_STATE,
   ]) {
-    try {
-      localStorage.removeItem(k);
-    } catch {
-      /* localStorage indisponible */
-    }
+    writeDevice(k, null);
   }
 }
 

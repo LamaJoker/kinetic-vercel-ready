@@ -21,6 +21,7 @@ import {
 } from '@kinetic/core';
 import { type SessionExerciseEntry } from '../../lib/training/types';
 import { hapticLight, hapticMedium } from '../../lib/haptics';
+import { writeDevice } from '../../lib/device-store';
 import { prefersReducedMotion } from '../../lib/nav-motion';
 import { afterShow } from '../../lib/scroll-guard';
 
@@ -102,11 +103,7 @@ export function gymModeSlice(): GymModeSlice {
     setGymMode(on: boolean): void {
       this.gymMode = on;
       this.menuFor = null;
-      try {
-        localStorage.setItem(STORAGE_KEYS.GYM_MODE, on ? '1' : '0');
-      } catch {
-        /* localStorage indisponible : le mode vaut pour cette visite */
-      }
+      writeDevice(STORAGE_KEYS.GYM_MODE, on ? '1' : '0');
       hapticMedium();
     },
 

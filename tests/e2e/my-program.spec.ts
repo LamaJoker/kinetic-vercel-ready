@@ -111,6 +111,26 @@ test('programme suivi : l’accueil et Séances proposent sa séance, enregistr�
   await expect.poll(saved).toContain('Pectoraux');
 });
 
+test('arrêter son programme : plus de séance imposée, la page propose de nouveau de choisir', async ({
+  page,
+}) => {
+  await followBroSplit(page);
+  const stop = page.getByRole('button', { name: 'Arrêter ce programme' });
+  page.once('dialog', (d) => d.accept());
+  await stop.click();
+  await expect(page.getByText('Programme arrêté.').first()).toBeVisible();
+  const choice = page.getByRole('heading', { name: 'Choisir un programme' });
+  await expect(choice).toBeVisible();
+  await expect(today(page)).toHaveCount(0);
+  await expect(stop).toBeHidden();
+
+  await open(page, '/');
+  await expect(page.locator('#today-session-title')).toHaveText('Push A');
+  await open(page, '/program');
+  await expect(choice).toBeVisible();
+  await expect(stop).toBeHidden();
+});
+
 test('programme suivi : sa page s’ouvre dessus, sans montrer la liste un instant', async ({
   page,
 }) => {

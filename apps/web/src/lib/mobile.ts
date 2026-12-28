@@ -4,6 +4,7 @@ import { STORAGE_KEYS } from '@kinetic/core';
 // du point d'entrée du paquet garderait TOUS ses exports dans le lot de démarrage.
 import { closeAllLocalDatabases, supabase } from '@kinetic/adapters-web';
 import { createDeepLinkGate, firstLaunchUrl, maskHealthLink, parseDeepLink } from './deep-link';
+import { readDevice, writeDevice } from './device-store';
 import { currentHistoryIdx } from './nav-motion';
 import { closeTopOverlay } from './overlay-back';
 import { takeShare } from './shared-link';
@@ -37,13 +38,8 @@ const DEBUG_KEY = STORAGE_KEYS.AUTH_DEBUG;
  * dans Profil → Diagnostic auth, à effacer après diagnostic.
  */
 function debugLog(msg: string): void {
-  try {
-    const prev = localStorage.getItem(DEBUG_KEY) ?? '';
-    const stamp = new Date().toISOString().slice(11, 19);
-    localStorage.setItem(DEBUG_KEY, `${prev}\n[${stamp}] ${msg}`.slice(-2000));
-  } catch {
-    /* ignore */
-  }
+  const stamp = new Date().toISOString().slice(11, 19);
+  writeDevice(DEBUG_KEY, `${readDevice(DEBUG_KEY) ?? ''}\n[${stamp}] ${msg}`.slice(-2000));
 }
 
 /** Affiche une page de l'application sans recharger (widget, notification). */
@@ -359,11 +355,7 @@ export async function handleOAuthCallback(supabase: SupabaseAuthLike, url: strin
 async function navigateAfterCallback(failed: boolean): Promise<void> {
   // Invitation d'un ami reçue avant la connexion : page Amis (lib/friends/state.ts).
   let target = failed ? '/login' : '/';
-  try {
-    if (!failed && localStorage.getItem(STORAGE_KEYS.FRIENDS_PENDING_INVITE)) target = '/amis';
-  } catch {
-    /* accueil */
-  }
+  if (!failed && readDevice(STORAGE_KEYS.FRIENDS_PENDING_INVITE)) target = '/amis';
   debugLog(`SPA-nav to ${target}`);
   try {
     window.history.replaceState({}, '', target);
@@ -398,18 +390,9 @@ async function sessionAlreadyOpen(supabase: SupabaseAuthLike): Promise<boolean> 
 
 /** Récupère et efface le log de debug (à appeler depuis le profil) */
 export function readAuthDebugLog(): string {
-  try {
-    const log = localStorage.getItem(DEBUG_KEY) ?? '';
-    return log.trim();
-  } catch {
-    return '';
-  }
+  return (readDevice(DEBUG_KEY) ?? '').trim();
 }
 
 export function clearAuthDebugLog(): void {
-  try {
-    localStorage.removeItem(DEBUG_KEY);
-  } catch {
-    /* ignore — localStorage indisponible */
-  }
+  writeDevice(DEBUG_KEY, null);
 }

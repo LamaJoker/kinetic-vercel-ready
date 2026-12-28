@@ -101,6 +101,7 @@ const openTemplates = async (page: Page): Promise<void> => {
   await page.getByRole('button', { name: /^Modèles/ }).click();
 };
 const APP_LINK = 'Ouvrir dans l’app Kinetic';
+const PASTE = 'Coller un lien reçu';
 /** Texte d'une ligne : ses espaces peuvent être insécables, ou une fin de colonne. */
 const says = (text: string): RegExp => new RegExp(`^${text.replaceAll(' ', '\\s*')}$`, 'u');
 
@@ -236,6 +237,88 @@ test('liens d’avant la 10.15.1, et lien coupé par une messagerie', async ({ p
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
+test('lien collé : du message entier au modèle ajouté', async ({ page }) => {
+  watch(page);
+  await openDemo(page);
+  await openTemplates(page);
+  // Presse-papiers refusé ou sans lien : un champ où coller.
+  await page.getByRole('button', { name: PASTE }).click();
+  const paste = page.getByRole('dialog', { name: PASTE });
+  const field = paste.getByRole('textbox', { name: 'Lien reçu' });
+  await expect(field).toBeFocused();
+  await field.fill('On se voit demain ?');
+  await expect(paste.getByRole('status')).toHaveText('Il n’y a pas de lien Kinetic dans ce texte.');
+  await field.fill('');
+  await expect(paste.getByRole('status')).toHaveText('Colle ici le lien, ou tout le message reçu.');
+  await field.fill(`Ma séance de mardi : https://kinetic-xi-ten.vercel.app${LINK} Bonne séance !`);
+
+  const sheet = page.getByRole('dialog', { name: 'Dos du mardi' });
+  await expect(sheet).toContainText('Séance reçue : 3 exercices, 10 séries.');
+  await expect(paste).toHaveCount(0);
+  await sheet.getByRole('button', { name: 'Ajouter à mes modèles' }).click();
+  await expect(
+    page.getByRole('button', { name: /^Dos du mardi \(partagé\) 3 ex$/ }),
+  ).toBeInViewport();
+
+  // Un profil se colle au même endroit.
+  await page.getByRole('button', { name: PASTE }).click();
+  await field.fill(`com.lamajoker.kinetic://open/seances?profile=${PROFILE}`);
+  await expect(page.getByRole('dialog', { name: 'Profil de Paul' })).toBeVisible();
+});
+
+test('lien copié : un seul appui l’ouvre, sans rien à coller', async ({
+  page,
+  context,
+  browserName,
+}) => {
+  test.skip(browserName === 'webkit', 'Presse-papiers lisible dans Chromium seulement');
+  watch(page);
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await openDemo(page);
+  await openTemplates(page);
+  await page.evaluate(
+    (text) => navigator.clipboard.writeText(text),
+    `Regarde : https://kinetic-xi-ten.vercel.app/#import=${OLD}`,
+  );
+  await page.getByRole('button', { name: PASTE }).click();
+  await expect(page.getByRole('dialog', { name: 'Lien d’avant' })).toBeVisible();
+});
+
+test('iPhone : du navigateur au site posé sur l’écran d’accueil', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Sur un iPhone');
+  watch(page);
+  await page.addInitScript(() => {
+    const copied: string[] = [];
+    Object.assign(window, { __copied: copied });
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async (text: string) => void copied.push(text) },
+    });
+  });
+  await openDemo(page);
+  await page.goto(`/#import=${OLD}`);
+  const sheet = page.getByRole('dialog', { name: 'Lien d’avant' });
+  await expect(sheet).toContainText('Copie le lien, puis colle-le dans l’app : Séances, Modèles.');
+  await sheet.getByRole('button', { name: 'Copier le lien' }).click();
+  await expect(page.getByText('Lien copié.').first()).toBeVisible();
+  const copied = await page.evaluate(
+    () => (window as unknown as { __copied: string[] }).__copied[0]!,
+  );
+  expect(copied).toBe(`http://localhost:3000/#import=${OLD}`);
+  await sheet.getByRole('button', { name: 'Non merci' }).click();
+
+  // Le site ouvert depuis l'écran d'accueil : on est déjà dans l'app.
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, 'standalone', { configurable: true, value: true }),
+  );
+  await openTemplates(page);
+  await page.getByRole('button', { name: PASTE }).click();
+  await page.getByRole('textbox', { name: 'Lien reçu' }).fill(copied);
+  await expect(sheet.getByRole('button', { name: 'Ajouter à mes modèles' })).toBeVisible();
+  await expect(sheet.getByRole('link', { name: APP_LINK })).toHaveCount(0);
+  await expect(sheet.getByRole('button', { name: 'Copier le lien' })).toHaveCount(0);
+});
+
 test('un profil part de chez l’un et s’affiche chez l’autre', async ({ page, browser }) => {
   watch(page);
   await openDemo(page);
@@ -296,36 +379,48 @@ test('app installée : le lien envoyé s’ouvre ailleurs, et celui reçu s’ou
   await expect(sheet.getByRole('link', { name: APP_LINK })).toHaveCount(0);
 });
 
+/** Feuille ouverte : rien ne déborde, tout se touche, contrastes et noms corrects. */
+async function readable(page: Page): Promise<void> {
+  const sheet = page.getByRole('dialog');
+  await expect(sheet).toBeVisible();
+  expect(await sheet.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  for (const action of await sheet.locator('button, a').all()) {
+    await action.scrollIntoViewIfNeeded();
+    await expect(action).toBeInViewport({ ratio: 0.97 });
+    expect(await textSpill(action), (await action.textContent()) ?? '').toBeLessThanOrEqual(1);
+  }
+  await sheet.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+  const axe = await new AxeBuilder({ page })
+    .include('[role="dialog"]')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(axe.violations.map((v) => `${v.id} ${v.nodes[0]?.target.join(' ')}`)).toEqual([]);
+}
+
 for (const mode of ['dark', 'light'] as const)
-  test(`petit écran, texte « Très grand » : tout se lit et se touche (${mode})`, async ({
-    page,
-  }) => {
-    watch(page);
-    await page.setViewportSize({ width: 320, height: 568 });
-    await page.addInitScript((m) => {
-      localStorage.setItem('kinetic:text-size', 'xlarge');
-      localStorage.setItem('kinetic:theme-mode', m);
-    }, mode);
-    await openDemo(page);
-    const check = async (): Promise<void> => {
-      const sheet = page.getByRole('dialog');
-      await expect(sheet).toBeVisible();
-      expect(await sheet.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
-      for (const action of await sheet.locator('button, a').all()) {
-        await action.scrollIntoViewIfNeeded();
-        await expect(action).toBeInViewport({ ratio: 0.97 });
-        expect(await textSpill(action), (await action.textContent()) ?? '').toBeLessThanOrEqual(1);
-      }
-      await sheet.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
-      const axe = await new AxeBuilder({ page })
-        .include('[role="dialog"]')
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-        .analyze();
-      expect(axe.violations.map((v) => `${v.id} ${v.nodes[0]?.target.join(' ')}`)).toEqual([]);
-    };
-    await page.goto(`/#import=${OLD}`);
-    await check();
-    await page.goto(`/#profile=${PROFILE}`);
-    await expect(page.getByRole('dialog', { name: 'Profil de Paul' })).toBeVisible();
-    await check();
+  test.describe(`petit écran, texte « Très grand » : tout se lit et se touche (${mode})`, () => {
+    test.beforeEach(async ({ page }) => {
+      watch(page);
+      await page.setViewportSize({ width: 320, height: 568 });
+      await page.addInitScript((m) => {
+        localStorage.setItem('kinetic:text-size', 'xlarge');
+        localStorage.setItem('kinetic:theme-mode', m);
+      }, mode);
+      await openDemo(page);
+    });
+
+    test('séance et profil reçus', async ({ page }) => {
+      await page.goto(`/#import=${OLD}`);
+      await readable(page);
+      await page.goto(`/#profile=${PROFILE}`);
+      await expect(page.getByRole('dialog', { name: 'Profil de Paul' })).toBeVisible();
+      await readable(page);
+    });
+
+    test('lien à coller', async ({ page }) => {
+      await openTemplates(page);
+      await page.getByRole('button', { name: PASTE }).click();
+      await expect(page.getByRole('dialog', { name: PASTE })).toBeVisible();
+      await readable(page);
+    });
   });

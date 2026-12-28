@@ -23,6 +23,7 @@
 
 import { STORAGE_KEYS } from '@kinetic/core';
 import { pageBackground } from './palette';
+import { readDevice, writeDevice } from './device-store';
 
 export type ThemeMode = 'system' | 'dark' | 'light';
 
@@ -32,13 +33,8 @@ let _systemListenerInstalled = false;
 
 /** Lit la préférence persistée. Retourne 'dark' par défaut (cohérent app). */
 export function getThemeMode(): ThemeMode {
-  try {
-    const v = localStorage.getItem(STORAGE_KEYS.THEME_MODE);
-    if (v === 'light' || v === 'dark' || v === 'system') return v;
-  } catch {
-    /* localStorage indisponible (mode privé iOS) */
-  }
-  return 'dark';
+  const v = readDevice(STORAGE_KEYS.THEME_MODE);
+  return v === 'light' || v === 'system' ? v : 'dark';
 }
 
 /** Résout 'system' en valeur effective basée sur OS / browser. */
@@ -78,11 +74,7 @@ export function applyThemeMode(mode: ThemeMode): void {
 /** Change la préférence + persiste + applique. */
 export function setThemeMode(mode: ThemeMode): void {
   if (mode !== 'system' && mode !== 'dark' && mode !== 'light') return;
-  try {
-    localStorage.setItem(STORAGE_KEYS.THEME_MODE, mode);
-  } catch {
-    /* noop */
-  }
+  writeDevice(STORAGE_KEYS.THEME_MODE, mode);
   applyThemeMode(mode);
   installSystemListenerIfNeeded(mode);
 }

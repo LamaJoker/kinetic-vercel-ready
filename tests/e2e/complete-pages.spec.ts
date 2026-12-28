@@ -126,6 +126,40 @@ test('appui dès que la page se montre : il finit sur le bouton visé', async ({
   ).toBeVisible();
 });
 
+test('téléphone très lent : ce qui arrive ensuite ne pousse pas le bouton qu’on allait toucher', async ({
+  page,
+}) => {
+  await record(page);
+  await openDemo(page);
+  await still(page); // l'accueil retient la hauteur de son haut de page
+  // Ensuite, une page ouverte ne lit rien avant qu'on le permette : elle se montre sans données.
+  await page.addInitScript(() => {
+    new MutationObserver((_, opening) => {
+      if (!document.querySelector('#app-outlet > [x-data]')) return;
+      (window as unknown as Recorded).recorder.held = true;
+      opening.disconnect();
+    }).observe(document, { childList: true, subtree: true });
+  });
+  for (const [path, target] of [
+    ['/', page.locator('#form-title')],
+    ['/seances', page.getByRole('button', { name: /^Séance libre/ })],
+  ] as const) {
+    await page.goto(`${BASE}${path}`);
+    await expect(target).toBeVisible();
+    await expect(page.locator('#app-outlet > .k-wait')).toHaveCount(0);
+    const before = (await target.boundingBox())!.y;
+    const early = await page.evaluate(() => (window as unknown as Recorded).recorder.now());
+    expect(
+      early.filter((text) => /Aucune séance enregistrée|^0 (séance|modèle)/.test(text)),
+    ).toEqual([]);
+    await page.evaluate(() => ((window as unknown as Recorded).recorder.held = false));
+    await still(page);
+    const after = (await target.boundingBox())!.y;
+    // Une ligne de plus dans l'avis du coach, selon le jour : pas de quoi manquer le bouton.
+    expect(Math.abs(after - before), path).toBeLessThanOrEqual(20);
+  }
+});
+
 test('vrai nouveau profil : les écrans vides s’affichent toujours', async ({ page }) => {
   await page.addInitScript(() => {
     (window as Window & { __kineticSkipOnboarding?: boolean }).__kineticSkipOnboarding = true;

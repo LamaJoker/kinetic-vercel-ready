@@ -566,7 +566,7 @@
       Partager en image
     </button>
     <!-- Facultatif : agréable, pas indispensable à la récupération (Van Hooren & Peake 2018) -->
-    <a href="/mobilite?routine=calme-general" class="k-btn-2 mt-2">
+    <a href="/mobilite?routine=calme-general" class="k-btn-2 mt-2 text-center">
       Retour au calme (5 min, facultatif)
     </a>
   </section>
@@ -593,8 +593,14 @@
 
   <!-- Démarrer : une liste groupée, une rangée par façon de commencer -->
   <div class="k-list mb-6">
-    <template x-if="hasFinishedSession && !currentSession">
-      <button type="button" @click="quickRestartLast()" class="k-row">
+    <template x-if="(reading || hasFinishedSession) && !currentSession">
+      <button
+        type="button"
+        @click="quickRestartLast()"
+        :disabled="reading"
+        class="k-row"
+        :class="reading ? 'opacity-40' : ''"
+      >
         <span
           class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[10px] bg-kinetic-neon/15 text-kinetic-neon"
           aria-hidden="true"
@@ -678,7 +684,7 @@
         <span class="block text-base text-white">Modèles</span>
         <span
           class="block text-xs text-gray-500"
-          x-text="$num.loc($plural(templates.length, 'modèle'))"
+          x-text="reading ? '…' : $num.loc($plural(templates.length, 'modèle'))"
         ></span>
       </span>
       <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
@@ -793,6 +799,7 @@
     <div class="flex flex-wrap gap-x-5 gap-y-1 mb-3">
       <button type="button" class="k-link" @click="newTemplate()">+ Nouveau modèle</button>
       <a href="/exercices" class="k-link">Mes exercices</a>
+      <button type="button" class="k-link" @click="pasteShare()">Coller un lien reçu</button>
     </div>
     <div class="space-y-2" x-show="templates.length > 0">
       <template x-for="t in calm ? templates : []" :key="t.id">
@@ -899,7 +906,7 @@
   <!-- @include seances/training-links.html -->
 
   <!-- Bilan des 7 derniers jours : quand aucune séance n'est en cours -->
-  <section x-show="!currentSession" class="k-card mb-6" aria-labelledby="seances-bilan">
+  <section x-show="!currentSession && !reading" class="k-card mb-6" aria-labelledby="seances-bilan">
     <h2 id="seances-bilan" class="text-sm font-semibold text-white">7 derniers jours</h2>
     <dl class="mt-3 flex flex-wrap justify-between gap-3">
       <div class="flex-1">

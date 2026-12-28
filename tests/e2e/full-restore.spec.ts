@@ -8,6 +8,7 @@ import { test, expect, type Page } from '@playwright/test';
 import {
   clickDemoAndWaitForReload,
   DEMO_NOW,
+  demoAsRealData,
   isIgnorablePageError,
   reloadedBy,
 } from './support/demo';
@@ -90,6 +91,8 @@ test.describe('Sauvegarde complète : export puis restauration sur un appareil n
     await page.goto(`${BASE}/onboarding`);
     await waitForApp(page);
     await clickDemoAndWaitForReload(page, { ownClock: true });
+    // Une sauvegarde laisse la démo de côté : ses données passent ici pour de vraies.
+    await demoAsRealData(page);
     await waitForApp(page);
     const before = await dumpKv(page);
     const sessionsBefore = sessionCount(before);

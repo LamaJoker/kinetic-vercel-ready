@@ -4,12 +4,14 @@
  *   1. app vide : proposée ; l'accueil dit que tout est fictif ; après des gestes ordinaires, la
  *      sortie laisse l'appareil comme avant ;
  *   2. ce que la personne a saisi pendant la démo est gardé, ou effacé aussi si elle le demande ;
+ *      une sauvegarde ne contient que cela ;
  *   3. jamais proposée avec une saisie ou un compte ;
  *   4. « Plus tard » laisse entrer sans profil (il ramenait au même écran).
  *
  * Faux serveur (support/fake-supabase.ts) et CSP de production.
  */
 import { existsSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { test, expect, type Page } from '@playwright/test';
 import {
   clickDemoAndWaitForReload,
@@ -175,6 +177,37 @@ test('pesée saisie pendant la démo : elle seule reste à la sortie', async ({ 
   ]);
   // Une vraie donnée est là : la démo n'est plus proposée.
   await expect(page.getByRole('button', { name: DEMO })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('sauvegarde faite pendant la démo : la pesée saisie, rien de fictif', async ({ page }) => {
+  const errors = await weighInDuringDemo(page);
+  await open(page, '/profile?vue=donnees');
+  const save = async (kind: 'JSON' | 'CSV'): Promise<string> => {
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: kind, exact: true }).click(),
+    ]);
+    return readFile((await download.path())!, 'utf8');
+  };
+  const file = JSON.parse(await save('JSON')) as {
+    sessions: unknown[];
+    data: Record<string, unknown>;
+  };
+  await expect(
+    page.getByText('Les données de la démo ne sont pas dans ce fichier.').first(),
+  ).toBeVisible();
+  expect(file.sessions).toEqual([]);
+  const weights = 'kinetic:bodyweight:entries';
+  expect(Object.keys(file.data).filter((key) => !AUTOMATIC.test(`/${key}`))).toEqual([weights]);
+  expect(file.data[weights]).toMatchObject([{ date: '2026-12-16', weight: 81.4 }]);
+  expect((await save('CSV')).trim().split('\n')).toHaveLength(1); // les titres des colonnes
+
+  // La démo, elle, continue avec toutes ses séances.
+  await open(page, '/');
+  await expect(page.getByTestId('data-safety')).toContainText('Tu explores la démo');
+  await open(page, '/seances');
+  await expect(page.locator('[id^="history-"]').first()).toBeVisible();
   expect(errors).toEqual([]);
 });
 

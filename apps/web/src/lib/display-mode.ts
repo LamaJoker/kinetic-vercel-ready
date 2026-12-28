@@ -14,18 +14,13 @@
  */
 
 import { STORAGE_KEYS } from '@kinetic/core';
+import { readDevice, writeDevice } from './device-store';
 
 export type DisplayDensity = 'simple' | 'advanced';
 
 /** Lit la préférence. Défaut 'simple' — on protège le débutant par défaut. */
 export function getDisplayDensity(): DisplayDensity {
-  try {
-    const v = localStorage.getItem(STORAGE_KEYS.DISPLAY_DENSITY);
-    if (v === 'simple' || v === 'advanced') return v;
-  } catch {
-    /* localStorage indisponible */
-  }
-  return 'simple';
+  return readDevice(STORAGE_KEYS.DISPLAY_DENSITY) === 'advanced' ? 'advanced' : 'simple';
 }
 
 /** Applique l'attribut data-density sur <html>. Idempotent. */
@@ -44,11 +39,7 @@ export function applyDisplayDensity(density: DisplayDensity): void {
 /** Change + persiste + applique. */
 export function setDisplayDensity(density: DisplayDensity): void {
   if (density !== 'simple' && density !== 'advanced') return;
-  try {
-    localStorage.setItem(STORAGE_KEYS.DISPLAY_DENSITY, density);
-  } catch {
-    /* noop */
-  }
+  writeDevice(STORAGE_KEYS.DISPLAY_DENSITY, density);
   applyDisplayDensity(density);
 }
 

@@ -29,6 +29,7 @@ import {
 import type { AuthUser } from '@kinetic/adapters-web';
 import { STORAGE_KEYS } from '@kinetic/core';
 import { isValidEmail } from '../lib/security.js';
+import { readDevice } from '../lib/device-store';
 import { flushAndResetDeps, resetDeps, pendingAfterFlush } from '../deps';
 import { avatarText as computeAvatarText } from '../lib/avatar.js';
 import { fullReload } from '../lib/full-reload';
@@ -301,12 +302,7 @@ export function authStore() {
         this.magicLinkSent = false;
         this.codeInput = '';
         // Comme le retour du lien (auth-callback) : accueil, ou Amis si une invitation attend.
-        let target = '/';
-        try {
-          if (localStorage.getItem(STORAGE_KEYS.FRIENDS_PENDING_INVITE)) target = '/amis';
-        } catch {
-          /* stockage indisponible : accueil */
-        }
+        const target = readDevice(STORAGE_KEYS.FRIENDS_PENDING_INVITE) ? '/amis' : '/';
         window.history.replaceState({}, '', target);
         window.dispatchEvent(new PopStateEvent('popstate'));
       } catch (err) {

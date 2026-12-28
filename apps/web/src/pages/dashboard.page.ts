@@ -11,7 +11,8 @@ import {
   workSetsOf,
 } from '@kinetic/core';
 import type { BalanceReport, DayDecision, HomeCardId } from '@kinetic/core';
-import { getHiddenHomeCards, toggleHomeCard } from '../lib/home-cards';
+import { getHiddenHomeCards, homeTopPlace, keepHomeTop, toggleHomeCard } from '../lib/home-cards';
+import { readDevice } from '../lib/device-store';
 import { getDeps } from '../deps';
 import type { WorkoutSession, Exercise } from '../lib/training/types';
 import { loadSessions, loadExercises, loadTemplates } from '../lib/training/storage';
@@ -51,12 +52,8 @@ const PATTERN_LABELS: Record<'push' | 'pull' | 'legs', string> = {
 
 /** Visite guidée en attente (onboarding terminé ou relancée depuis le profil). */
 function firstRunTourQueued(): boolean {
-  try {
-    const state = localStorage.getItem(STORAGE_KEYS.FIRST_RUN_TOUR);
-    return state === 'pending' || state === 'replay';
-  } catch {
-    return false;
-  }
+  const state = readDevice(STORAGE_KEYS.FIRST_RUN_TOUR);
+  return state === 'pending' || state === 'replay';
 }
 
 /** Version de l'app pas encore marquée « nouveautés vues » sur cet appareil. */
@@ -132,6 +129,11 @@ export function dashboard() {
     friendsReady: false,
     /** « Ton bilan de novembre est prêt » (début de mois), « Ton année 2026 » (fin d'année). */
     recapTeaser: null as { title: string; href: string } | null,
+    /** Place du haut de page, tenue par la carte du jour tant que les données se lisent. */
+    place: homeTopPlace(),
+    // Alpine attache $refs et $nextTick : typage minimal
+    $refs: undefined as Record<string, HTMLElement> | undefined,
+    $nextTick: undefined as ((run: () => void) => void) | undefined,
     /** Feuille « Personnaliser l'accueil » et cartes masquées (lib/home-cards.ts). */
     customizeOpen: false,
     hiddenCards: [] as HomeCardId[],
@@ -428,7 +430,7 @@ export function dashboard() {
     /**
      * Après le premier affichage : défi le plus proche (dès une séance) et, les
      * 3 premiers jours du mois, la carte du bilan du mois écoulé (recap.domain
-     * chargé seulement ces jours-là).
+     * chargé seulement ces jours-là). Le haut de page est alors entier : sa place se retient.
      */
     _loadMotivation(): void {
       const online = typeof navigator === 'undefined' || navigator.onLine !== false;
@@ -451,12 +453,19 @@ export function dashboard() {
       }
       // Premiers jours du mois, et fin d'année (20 décembre - 10 janvier).
       const [month, day] = [new Date().getMonth(), new Date().getDate()];
-      if (day > 3 && !(month === 11 && day >= 20) && !(month === 0 && day <= 10)) return;
-      void import('../lib/recap-teaser')
+      const due = day <= 3 || (month === 11 && day >= 20) || (month === 0 && day <= 10);
+      void (due ? import('../lib/recap-teaser') : Promise.resolve(null))
         .then((m) => {
-          this.recapTeaser = m.recapTeaser(new Date(), this._allSessions);
+          this.recapTeaser = m && m.recapTeaser(new Date(), this._allSessions);
         })
-        .catch((err: unknown) => console.warn('[dashboard] bilan indisponible :', err));
+        .catch((err: unknown) => console.warn('[dashboard] bilan indisponible :', err))
+        .then(() => {
+          this.place = '';
+          this.$nextTick?.(() => {
+            const height = this.$refs?.top?.offsetHeight;
+            if (height) keepHomeTop(height); // rien : la page a été quittée entre-temps
+          });
+        });
     },
 
     /** Planning de la semaine, seulement si un programme est suivi. */

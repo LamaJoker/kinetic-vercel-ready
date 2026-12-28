@@ -153,6 +153,45 @@ test('regarder une autre semaine ne déplace pas le programme ; la choisir, si',
   await set(page, '37.5', '3'); // semaine 2 : 70 % de 54 kg
 });
 
+test('arrêter le programme : l’accueil et Séances reviennent aux modèles, rien d’autre ne se perd', async ({
+  page,
+}) => {
+  await follow(page, /^5\/3\/1/, { 'Développé militaire': 60 });
+  await page.goto('/');
+  const today = page.locator('#today-session-title');
+  await expect(today).toHaveText('Développé militaire');
+
+  await page.goto('/programs');
+  const stop = page.getByRole('button', { name: 'Arrêter ce programme' });
+  const followed = page.getByText('Programme suivi', { exact: true });
+  page.once('dialog', (d) => d.dismiss());
+  await stop.click();
+  await expect(followed).toBeVisible();
+  page.once('dialog', (d) => d.accept());
+  await stop.click();
+  await expect(page.getByText('Programme arrêté.').first()).toBeVisible();
+  await expect(followed).toBeHidden();
+  await expect(page.getByRole('button', { name: /^Commencer/ })).toHaveCount(0);
+  await expect(page.getByLabel('Développé militaire', { exact: true })).toHaveValue('60');
+
+  // Comme avant de l'avoir choisi.
+  await page.goto('/');
+  await expect(today).toHaveText('Push A');
+  await page.goto('/seances');
+  await expect(
+    page.getByRole('region', { name: 'Séance du jour' }).getByRole('heading', { name: 'Push A' }),
+  ).toBeVisible();
+
+  // La page rouvre sur le catalogue, et le programme peut être repris.
+  await page.goto('/programs');
+  await page
+    .getByRole('button', { name: /^5\/3\/1/ })
+    .first()
+    .click();
+  await page.getByRole('button', { name: 'Suivre ce programme' }).click();
+  await expect(page.getByRole('button', { name: 'Commencer : Développé militaire' })).toBeVisible();
+});
+
 test('échauffement : celui de la séance du programme, puis elle démarre avec ses charges', async ({
   page,
 }) => {

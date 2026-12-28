@@ -14,7 +14,7 @@ vi.mock('alpinejs', () => ({ default: { store: vi.fn() } }));
 const { HOME_CARDS, STORAGE_KEYS } = await import('@kinetic/core');
 const { dashboard } = await import('../../apps/web/src/pages/dashboard.page.js');
 const { rewardsDigest } = await import('../../apps/web/src/pages/profile.page.js');
-const { getHiddenHomeCards, toggleHomeCard, initHomeCards } =
+const { getHiddenHomeCards, homeTopPlace, initHomeCards, keepHomeTop, toggleHomeCard } =
   await import('../../apps/web/src/lib/home-cards.js');
 
 const read = (p: string) => readFileSync(resolve(__dirname, '../..', p), 'utf8');
@@ -37,7 +37,10 @@ function fakeDocument(): Map<string, string> {
   return attrs;
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 describe('cartes masquées (lib/home-cards.ts)', () => {
   it('bascule enregistrée et appliquée sur <html>', () => {
@@ -79,6 +82,45 @@ describe('cartes masquées (lib/home-cards.ts)', () => {
       expect(css).toContain(`html[data-home-hide~='${id}'] [data-home-card='${id}']`);
     }
     expect(read('apps/web/src/main.ts')).toMatch(/initHomeCards\(\);/);
+  });
+});
+
+describe('haut de l’accueil : sa place est prise avant la fin de la lecture', () => {
+  it('la hauteur de la dernière fois ; la première, celle d’une séance du jour ordinaire', () => {
+    const store = fakeLocalStorage();
+    expect(homeTopPlace()).toBe('min-height: 23.875rem');
+    keepHomeTop(512);
+    expect(store.get(STORAGE_KEYS.HOME_TOP)).toBe('512');
+    expect(homeTopPlace()).toBe('min-height: 512px');
+    expect(dashboard().place).toBe('min-height: 512px');
+  });
+
+  it('tout lu : la carte reprend sa taille à elle, et la hauteur se retient', async () => {
+    const store = fakeLocalStorage();
+    // En fin d'année, l'annonce du bilan fait partie du haut : elle est attendue.
+    vi.useFakeTimers({ now: new Date(2026, 5, 17, 12), toFake: ['Date'] });
+    const page = dashboard();
+    page.$refs = { top: { offsetHeight: 431 } as HTMLElement };
+    page.$nextTick = (run) => run();
+    page._loadMotivation();
+    await vi.waitFor(() => expect(page.place).toBe(''));
+    expect(store.get(STORAGE_KEYS.HOME_TOP)).toBe('431');
+  });
+
+  it('page quittée pendant la lecture : aucune erreur, la hauteur connue reste', async () => {
+    const store = fakeLocalStorage();
+    vi.useFakeTimers({ now: new Date(2026, 5, 17, 12), toFake: ['Date'] });
+    keepHomeTop(431);
+    for (const refs of [{}, { top: { offsetHeight: 0 } as HTMLElement }]) {
+      const page = dashboard();
+      page.$refs = refs;
+      const measure = vi.fn((run: () => void) => run());
+      page.$nextTick = measure;
+      page._loadMotivation();
+      await vi.waitFor(() => expect(measure).toHaveBeenCalled());
+      expect(measure.mock.results[0]!.type).toBe('return');
+      expect(store.get(STORAGE_KEYS.HOME_TOP)).toBe('431');
+    }
   });
 });
 

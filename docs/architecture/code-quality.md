@@ -92,6 +92,11 @@ Parcours automatique (`lib/autotest.ts`, 3,4 Ko gzip) : jusqu'à la 10.15.0, il 
 l'app publiée, qui le chargeait et cherchait son plan à chaque ouverture. Depuis la 10.15.1,
 `VITE_AUTOTEST` ne le met que dans les apps d'essai (`android-test.yml`, `ios-test.yml`).
 
+Réglages de l'appareil : `localStorage` peut lever une erreur (navigation privée, stockage
+plein). Depuis la 10.15.2, `lib/device-store.ts` s'en charge à la place d'une trentaine de
+`try/catch` identiques : 0,5 Ko gzip, la place de « Coller un lien reçu ». Les fichiers de
+quelques lignes vont dans le lot dont ils ont de toute façon besoin (`SMALL_COMPANIONS`).
+
 Décembre 2026 (système d'amis, accord explicite de l'utilisateur) : total JS relevé de
 350 à 400 KiB et gabarits de 100 à 120 KiB ; tout le code des amis est dans un seul lot
 à la demande (`lib-friends`, `FRIENDS_MODULES` dans `apps/web/vite.config.ts`), JS initial

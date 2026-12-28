@@ -6,35 +6,20 @@
  * Chargé à la demande (main.ts ne l'importe que si le comptage est activé).
  */
 import { STORAGE_KEYS, parseUsageStats, recordScreen, type UsageStats } from '@kinetic/core';
-
-function read(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
+import { readDevice, readDeviceJson, writeDevice } from './device-store';
 
 export function usageEnabled(): boolean {
-  return read(STORAGE_KEYS.USAGE_OPT_IN) === '1';
+  return readDevice(STORAGE_KEYS.USAGE_OPT_IN) === '1';
 }
 
 export function readUsage(): UsageStats | null {
-  try {
-    return parseUsageStats(JSON.parse(read(STORAGE_KEYS.USAGE_SCREENS) ?? 'null'));
-  } catch {
-    return null;
-  }
+  return parseUsageStats(readDeviceJson(STORAGE_KEYS.USAGE_SCREENS));
 }
 
 function countScreen(path: string): void {
   if (!usageEnabled()) return;
-  try {
-    const next = recordScreen(readUsage(), path, new Date().toISOString());
-    localStorage.setItem(STORAGE_KEYS.USAGE_SCREENS, JSON.stringify(next));
-  } catch {
-    /* stockage plein ou bloqué : le comptage est facultatif */
-  }
+  const next = recordScreen(readUsage(), path, new Date().toISOString());
+  writeDevice(STORAGE_KEYS.USAGE_SCREENS, JSON.stringify(next));
 }
 
 let started = false;
@@ -51,15 +36,7 @@ export function startUsageStats(): void {
 
 /** Active ou coupe le comptage ; le couper efface ce qui a été compté. */
 export function setUsageEnabled(on: boolean): void {
-  try {
-    if (on) {
-      localStorage.setItem(STORAGE_KEYS.USAGE_OPT_IN, '1');
-      startUsageStats();
-    } else {
-      localStorage.removeItem(STORAGE_KEYS.USAGE_OPT_IN);
-      localStorage.removeItem(STORAGE_KEYS.USAGE_SCREENS);
-    }
-  } catch {
-    /* noop */
-  }
+  writeDevice(STORAGE_KEYS.USAGE_OPT_IN, on ? '1' : null);
+  if (on) startUsageStats();
+  else writeDevice(STORAGE_KEYS.USAGE_SCREENS, null);
 }

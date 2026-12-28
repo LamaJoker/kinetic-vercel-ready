@@ -5,6 +5,7 @@
 import type { SeancesPage } from '../seances.page';
 import { HISTORY_FIRST, HISTORY_PAGE, type HistorySection } from './shared';
 import { loc } from '../../lib/num';
+import { writeDevice } from '../../lib/device-store';
 import {
   frDate,
   frNumber,
@@ -143,14 +144,10 @@ export function historySlice(records: DerivedCache): HistorySlice {
     },
 
     _saveHistoryPrefs(): void {
-      try {
-        localStorage.setItem(
-          STORAGE_KEYS.HISTORY_PREFS,
-          JSON.stringify({ filter: this.historyFilter, group: this.historyGroup }),
-        );
-      } catch {
-        /* stockage indisponible : choix gardé pour cette visite */
-      }
+      writeDevice(
+        STORAGE_KEYS.HISTORY_PREFS,
+        JSON.stringify({ filter: this.historyFilter, group: this.historyGroup }),
+      );
     },
 
     /** Carte affichée quand l'historique est filtré sur un modèle. */

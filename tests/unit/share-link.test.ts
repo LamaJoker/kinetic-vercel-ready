@@ -12,6 +12,11 @@ import {
 } from '@kinetic/core';
 import { parseDeepLink } from '../../apps/web/src/lib/deep-link.js';
 
+// La page Séances importe Alpine (MutationObserver absent sous Node) ; la feuille est vue au navigateur.
+vi.mock('alpinejs', () => ({ default: { store: () => undefined, data: () => undefined } }));
+const pasted = vi.hoisted(() => vi.fn());
+vi.mock('../../apps/web/src/lib/received-share', () => ({ pasteShare: pasted }));
+
 const TOKEN = encodeWorkout({
   name: 'Push A',
   exercises: [{ exerciseId: 'bp', sets: 4, targetReps: 8, targetRpe: 8 }],
@@ -114,6 +119,22 @@ describe('arrivée : le partage est retiré de l’adresse et gardé', () => {
     }
   });
 
+  it('message collé en entier : le lien y est trouvé, quoi qu’il y ait autour', () => {
+    const link = `https://k.app/#import=${TOKEN}`;
+    for (const text of [
+      `Ma séance de mardi : ${link} Bonne séance !`,
+      `${link}\n\nEnvoyé de mon iPhone`,
+      `Regarde (${link}).`,
+      shareAppLink('import', TOKEN),
+    ]) {
+      expect(load.takeShare(text), text).toBe(true);
+      expect(load.pendingShare()).toEqual({ kind: 'import', token: TOKEN });
+      load.clearShare();
+    }
+    for (const text of ['', 'On se voit demain ?', 'https://k.app/seances', TOKEN])
+      expect(load.takeShare(text), text).toBe(false);
+  });
+
   it('les autres adresses ne sont pas touchées (connexion, pages, lien vide)', () => {
     for (const address of [
       'https://k.app/auth-callback?code=abc&state=xyz',
@@ -155,5 +176,32 @@ describe('arrivée : le partage est retiré de l’adresse et gardé', () => {
     expect(load.pendingShare()?.token).toBe(TOKEN);
     load.clearShare();
     expect(load.pendingShare()).toBeNull();
+  });
+});
+
+describe('« Coller un lien reçu »', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('Safari ne laisse lire ce qui est copié que pendant l’appui : lu tout de suite', async () => {
+    const { seances } = await import('../../apps/web/src/pages/seances.page.js');
+    const readText = vi.fn(async () => 'copié');
+    vi.stubGlobal('navigator', { clipboard: { readText } });
+    const opening = seances().pasteShare();
+    expect(readText).toHaveBeenCalledTimes(1);
+    await opening;
+    expect(pasted).toHaveBeenLastCalledWith('copié');
+  });
+
+  it('lecture refusée, ou impossible sur cet appareil : la feuille s’ouvre, champ vide', async () => {
+    const { seances } = await import('../../apps/web/src/pages/seances.page.js');
+    const refused = async (): Promise<string> => {
+      throw new DOMException('refusé', 'NotAllowedError');
+    };
+    for (const nav of [{ clipboard: { readText: refused } }, { clipboard: {} }, {}]) {
+      pasted.mockClear();
+      vi.stubGlobal('navigator', nav);
+      await seances().pasteShare();
+      expect(pasted.mock.calls).toEqual([['']]);
+    }
   });
 });

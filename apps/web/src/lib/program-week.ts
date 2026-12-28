@@ -25,8 +25,11 @@ import {
   type WeekAdjust,
   type WeekPlan,
 } from '@kinetic/core';
+import { getDeps } from '../deps';
+import { notify } from './notify';
 import { loadSessions } from './training/storage';
 import { localIsoDate } from './training/next-session';
+import { notifyWriteFailed } from './write-errors';
 import type { WorkoutTemplate } from './training/types';
 
 interface SplitProgram {
@@ -103,6 +106,41 @@ export function resolveFollowedProgram(
     href: '/program',
     sessions: splitPlanSessions(split!.schedule!),
   };
+}
+
+interface WithGoals {
+  $store?: { goals: { usePlanTarget(total: number): Promise<void> } };
+}
+
+/**
+ * Arrête le programme montré par une page, après l'avoir demandé. Celui choisi avant lui ne revient
+ * pas à sa place ; un autre choisi depuis reste suivi. Modèles, 1RM et séances sont gardés.
+ * Faux : rien n'a changé (refusé, ou écriture ratée : la personne est prévenue).
+ */
+export async function stopProgram(
+  page: ProgramWeekView['href'],
+  component: object,
+): Promise<boolean> {
+  if (!window.confirm('Arrêter ce programme ? Tes séances et tes 1RM sont gardés.')) return false;
+  const split = STORAGE_KEYS.PROGRAM_ACTIVE;
+  const catalog = STORAGE_KEYS.ACTIVE_PROGRAM;
+  try {
+    const { storage } = await getDeps();
+    const [a, b] = await Promise.all([
+      storage.get<SplitProgram>(split),
+      storage.get<CatalogState>(catalog),
+    ]);
+    const last = resolveFollowedProgram(a, b)?.href === page;
+    const keys = last ? [split, catalog] : [page === '/program' ? split : catalog];
+    await storage.setMany(keys.map((key) => ({ key, remove: true })));
+    // Plus de programme : l'objectif de la semaine redevient celui qu'on a réglé.
+    if (last) void (component as WithGoals).$store?.goals.usePlanTarget(0);
+  } catch (err) {
+    notifyWriteFailed('l’arrêt du programme', err);
+    return false;
+  }
+  notify('success', 'Programme arrêté.');
+  return true;
 }
 
 /** Lit tout ce qu'il faut et planifie la semaine. null : aucun programme suivi. */

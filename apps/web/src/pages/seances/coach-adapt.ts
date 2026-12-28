@@ -24,6 +24,7 @@ import {
 import { type SessionExerciseEntry } from '../../lib/training/types';
 import { getDeps } from '../../deps';
 import { hapticLight } from '../../lib/haptics';
+import { writeDevice } from '../../lib/device-store';
 import { localDayKey } from '../../lib/derived-cache';
 import { notify } from '../../lib/notify';
 import { rawOf } from '../../lib/reactive-raw';
@@ -141,11 +142,7 @@ export function coachAdaptSlice(): CoachAdaptSlice {
         choice,
         from: this.coach?.motif === 'convergence' ? 'convergence' : 'declaration',
       };
-      try {
-        localStorage.setItem(STORAGE_KEYS.FORM_LIGHTEN, JSON.stringify(this._adapt));
-      } catch {
-        /* choix gardé pour cette visite seulement */
-      }
+      writeDevice(STORAGE_KEYS.FORM_LIGHTEN, JSON.stringify(this._adapt));
       this._draftKey = '';
       this._syncDraft();
       hapticLight();

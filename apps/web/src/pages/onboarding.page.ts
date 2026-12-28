@@ -10,6 +10,7 @@ import {
   type StoragePort,
 } from '@kinetic/core';
 import { getDeps } from '../deps';
+import { readDevice, writeDevice } from '../lib/device-store';
 import type { ActivityLevel, UserGoal, UserProfile } from '../lib/user/types';
 import { saveUserProfile, loadUserProfile } from '../lib/user/storage';
 import { estimateTdeeKcal, estimateTargetCaloriesKcal } from '../lib/user/nutrition';
@@ -28,13 +29,9 @@ function clamp(n: number, min: number, max: number): number {
 
 /** Visite guidée proposée une fois sur l'accueil après l'onboarding (lib/first-run-tour.ts). */
 export function queueFirstRunTour(): void {
-  try {
-    const key = STORAGE_KEYS.FIRST_RUN_TOUR;
-    const next = tourStateAfterOnboarding(parseTourState(localStorage.getItem(key)));
-    if (next) localStorage.setItem(key, next);
-  } catch {
-    /* localStorage indisponible : pas de visite */
-  }
+  const key = STORAGE_KEYS.FIRST_RUN_TOUR;
+  const next = tourStateAfterOnboarding(parseTourState(readDevice(key)));
+  if (next) writeDevice(key, next);
 }
 
 /** Carte d'objectif : liseré d'accent quand elle est sélectionnée. */

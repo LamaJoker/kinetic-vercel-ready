@@ -6,6 +6,7 @@
 import Alpine from 'alpinejs';
 import { STORAGE_KEYS } from '@kinetic/core';
 import { getDeps } from './deps';
+import { writeDevice } from './lib/device-store';
 import { afterFirstRender, ric } from './lib/performance';
 import { destroyPageComponents } from './lib/page-teardown';
 import { hasFailedChunk, reloadOnce } from './lib/chunk-recovery';
@@ -259,12 +260,7 @@ export function onboardedHint(): boolean {
 }
 
 function rememberOnboarded(done: boolean): void {
-  try {
-    if (done) localStorage.setItem(STORAGE_KEYS.ONBOARDED_HINT, '1');
-    else localStorage.removeItem(STORAGE_KEYS.ONBOARDED_HINT);
-  } catch {
-    /* mode privé : pas d'indice, préchargement de la page demandée */
-  }
+  writeDevice(STORAGE_KEYS.ONBOARDED_HINT, done ? '1' : null);
 }
 
 /**

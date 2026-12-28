@@ -17,7 +17,7 @@ import {
 import { getDeps } from '../deps';
 import { notify } from '../lib/notify';
 import { programSessions } from '../lib/program-sessions';
-import { loadProgramWeek, resolveFollowedProgram } from '../lib/program-week';
+import { loadProgramWeek, resolveFollowedProgram, stopProgram } from '../lib/program-week';
 import { tensionTag, type TensionTag } from '../lib/tension-tag';
 import { loadExercises, loadSessions } from '../lib/training/storage';
 import { notifyWriteFailed } from '../lib/write-errors';
@@ -147,6 +147,14 @@ export function programsPage() {
 
     async follow(): Promise<void> {
       if (await this._persistActive()) notify('success', 'Programme suivi ✓');
+    },
+
+    /** Le programme reste à l'écran, à la semaine regardée : on peut le reprendre. */
+    async stop(): Promise<void> {
+      if (!(await stopProgram('/programs', this))) return;
+      this.kept = { id: '' };
+      this.keptActive = false;
+      await this._refresh();
     },
 
     back(): void {

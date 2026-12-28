@@ -88,13 +88,16 @@ export function todaySlice(): TodaySlice {
   return {
     /** Rien en cours, et pas encore entraîné aujourd'hui. */
     _todayFree(this: SeancesPage): boolean {
-      if (this.currentSession || this.loading) return false;
+      if (this.currentSession) return false;
       const today = localDayKey();
       return !this.sessions.some((s) => s.endedAt && localDayKey(new Date(s.startedAt)) === today);
     },
-    /** Carte « Séance du jour » : des modèles, ou un programme suivi. */
+    /**
+     * Carte « Séance du jour » : des modèles, ou un programme suivi. Vide tant qu'ils se lisent :
+     * en arrivant après le reste, elle le poussait sous le doigt.
+     */
     todayWanted(this: SeancesPage): boolean {
-      return (this.templates.length > 0 || !!this.todayMade) && this._todayFree();
+      return (this.reading || this.templates.length > 0 || !!this.todayMade) && this._todayFree();
     },
     _today(this: SeancesPage): SessionPlan | null {
       return this.todayMade ?? this.templates.find((t) => t.id === this.todayId) ?? null;

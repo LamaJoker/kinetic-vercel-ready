@@ -160,6 +160,7 @@ export function formCheckin() {
       this.$watch?.('$store.vitalite.healthSleep', () => {
         if (this.ready) this._prefill();
       });
+      setTimeout(() => (this.ready = true), 2000); // lecture sans fin : pas de carte vide
       try {
         const deps = await getDeps();
         const log = await deps.storage.get<CheckInLog>(STORAGE_KEYS.WELLNESS_CHECKINS);
@@ -167,9 +168,10 @@ export function formCheckin() {
       } catch (err) {
         console.warn('[forme] lecture impossible :', err);
       }
-      this._fillFromCurrent();
+      // Lecture de plus de deux secondes : ce qui a été répondu entre-temps reste.
+      if (this.current) this._fillFromCurrent();
       this._prefill();
-      if (!this.current && this.sleep) this.step = 1;
+      if (!this.current && this.sleep) this.step ||= 1;
       this.ready = true;
     },
 

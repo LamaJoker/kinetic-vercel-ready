@@ -25,13 +25,16 @@ const winListeners = new Map<string, Set<Listener>>();
 
 const storage = new InMemoryStorage();
 
+const notify = vi.hoisted(() => vi.fn());
 vi.mock('../../apps/web/src/deps.js', () => ({
   getDeps: vi.fn(async () => ({ storage })),
 }));
+vi.mock('../../apps/web/src/lib/notify.js', () => ({ notify }));
 
 beforeEach(async () => {
   await storage.clear();
   winListeners.clear();
+  notify.mockClear();
   vi.resetModules();
 });
 
@@ -190,6 +193,57 @@ describe('store achievements', () => {
     await new Promise((r) => setTimeout(r, 30));
     expect(store.unlockedIds.length).toBeGreaterThanOrEqual(before);
     store.destroy();
+  });
+
+  describe('annonce', () => {
+    /** Séance terminée, une série par exercice ; ce que l'app annonce ensuite. */
+    async function after(sets: [exerciseId: string, weightKg: number, reps: number][], id = 's1') {
+      const at = '2026-05-20T18:00:00Z';
+      const before = (await storage.get<unknown[]>(STORAGE_KEYS.TRAINING_SESSIONS)) ?? [];
+      const entries = sets.map(([exerciseId, weightKg, reps]) => ({
+        exerciseId,
+        sets: [{ setIndex: 0, weightKg, reps, rpe: 8, performedAt: at }],
+      }));
+      await storage.set(STORAGE_KEYS.TRAINING_SESSIONS, [
+        ...before,
+        { id, name: 'Libre', startedAt: at, endedAt: at, entries },
+      ]);
+      const { achievementsStore } = await import('../../apps/web/src/stores/achievements.js');
+      const store = achievementsStore();
+      store.unlockedIds = (await storage.get(STORAGE_KEYS.ACHIEVEMENTS_UNLOCKED)) ?? [];
+      notify.mockClear();
+      await store.evaluate();
+      return { store, said: notify.mock.calls.map(([, text]) => text as string) };
+    }
+
+    it('première séance, quinze succès d’un coup : un seul message, avec le plus beau', async () => {
+      const { store, said } = await after([
+        ['sq', 140, 5],
+        ['bp', 100, 5],
+        ['dl', 200, 5],
+      ]);
+      expect(store.unlockedCount).toBeGreaterThan(10);
+      expect(said).toEqual([
+        `🏋️‍♂️ ${store.unlockedCount} succès débloqués, dont « Soulevé de terre 220 kg »`,
+      ]);
+      // Gardés : rouvrir l'app, ou revenir plus tard, ne les annonce pas une seconde fois.
+      expect((await after([['sq', 60, 5]], 's2')).said).toEqual([]);
+    });
+
+    it('un seul succès : son nom, comme avant', async () => {
+      await after([['sq', 60, 5]]);
+      const { said } = await after([['sq', 75, 5]], 's2');
+      expect(said).toEqual(['🦵 Succès débloqué : Squat 80 kg']);
+    });
+
+    it('au démarrage : rien n’est annoncé', async () => {
+      const { store } = await after([['sq', 60, 5]]);
+      await storage.remove(STORAGE_KEYS.ACHIEVEMENTS_UNLOCKED);
+      notify.mockClear();
+      await store.reload();
+      expect(store.unlockedCount).toBeGreaterThan(0);
+      expect(notify).not.toHaveBeenCalled();
+    });
   });
 
   it('destroy() retire les listeners', async () => {

@@ -10,6 +10,7 @@
 
 import { Capacitor } from '@capacitor/core';
 import { STORAGE_KEYS } from '@kinetic/core';
+import { readDevice, writeDevice } from './device-store';
 
 const DISMISS_COOLDOWN_MS = 14 * 24 * 60 * 60 * 1000;
 /** Le temps d'un appui déjà décidé quand l'encart arrive : il va au bouton visé, dessous. */
@@ -53,7 +54,7 @@ export function isIosWeb(): boolean {
 }
 
 /** Application iPhone ou Android, ou site posé sur l'écran d'accueil. */
-function isInstalled(): boolean {
+export function isInstalled(): boolean {
   if (typeof window === 'undefined') return false;
   if (Capacitor.isNativePlatform()) return true;
   // iOS legacy
@@ -68,15 +69,9 @@ function isInstalled(): boolean {
 }
 
 function dismissedRecently(): boolean {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.PWA_INSTALL_DISMISSED);
-    if (!raw) return false;
-    const at = Number(raw);
-    if (!Number.isFinite(at)) return false;
-    return Date.now() - at < DISMISS_COOLDOWN_MS;
-  } catch {
-    return false;
-  }
+  // Jamais refusée : 0 (1970). Valeur illisible : NaN, jamais « récent ».
+  const at = Number(readDevice(STORAGE_KEYS.PWA_INSTALL_DISMISSED));
+  return Date.now() - at < DISMISS_COOLDOWN_MS;
 }
 
 /**
@@ -162,11 +157,7 @@ export function pwaInstallPrompt() {
     },
 
     _markDismissed(): void {
-      try {
-        localStorage.setItem(STORAGE_KEYS.PWA_INSTALL_DISMISSED, String(Date.now()));
-      } catch {
-        /* noop */
-      }
+      writeDevice(STORAGE_KEYS.PWA_INSTALL_DISMISSED, String(Date.now()));
     },
   };
 }

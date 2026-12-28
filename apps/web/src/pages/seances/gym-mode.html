@@ -14,20 +14,19 @@
     <button
       type="button"
       @click="askAbandon()"
-      class="k-stage-btn min-h-[3rem] px-3 text-base"
+      class="k-stage-btn ml-auto min-h-[3rem] px-3 text-base"
       aria-label="Annuler la séance"
     >
       Annuler
     </button>
-    <p
-      class="k-stage-muted ml-auto text-xl font-semibold tabular-nums"
-      x-text="$num.loc(elapsedLabel())"
-    ></p>
   </div>
 
   <!-- Exercice courant -->
   <div class="relative">
-    <p class="k-stage-muted text-base font-semibold" x-text="gymProgress()"></p>
+    <div class="k-stage-muted flex items-baseline justify-between gap-2 font-semibold">
+      <p class="text-base" x-text="gymProgress()"></p>
+      <p class="text-xl tabular-nums" x-text="$num.loc(elapsedLabel())"></p>
+    </div>
     <h2
       class="font-display text-[2.25rem] font-extrabold leading-[1.05] text-white [overflow-wrap:anywhere]"
       x-text="gymExerciseName()"

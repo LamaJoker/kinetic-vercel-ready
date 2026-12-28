@@ -15,6 +15,7 @@ import { LocalNotifications } from '@capacitor/local-notifications';
 import { STORAGE_KEYS, buildWeeklyReview, workSetsOf } from '@kinetic/core';
 import type { AnalyticsSet, WeeklyReview } from '@kinetic/core';
 import { getDeps } from '../deps';
+import { readDevice, readDeviceJson, writeDevice } from './device-store';
 import { loadSessions, loadTemplates } from './training/storage';
 import { ACCENT_HEX } from './palette';
 import { buildTrainingSnapshot } from './training/next-session';
@@ -61,7 +62,7 @@ function isDayList(value: unknown): value is number[] {
 export function getReminderPrefs(): ReminderPrefs {
   const d = DEFAULT_REMINDER_PREFS;
   try {
-    const raw = JSON.parse(localStorage.getItem(STORAGE_KEYS.REMINDER_PREFS) ?? '{}') as Partial<
+    const raw = (readDeviceJson(STORAGE_KEYS.REMINDER_PREFS) ?? {}) as Partial<
       Record<keyof ReminderPrefs, unknown>
     >;
     const bool = (v: unknown, fallback: boolean) => (typeof v === 'boolean' ? v : fallback);
@@ -85,14 +86,8 @@ export function getReminderPrefs(): ReminderPrefs {
 
 /** Vrai si l'utilisateur a déjà choisi ses jours d'entraînement. */
 export function hasChosenSessionDays(): boolean {
-  try {
-    const raw = JSON.parse(localStorage.getItem(STORAGE_KEYS.REMINDER_PREFS) ?? '{}') as {
-      sessionDays?: unknown;
-    };
-    return isDayList(raw.sessionDays);
-  } catch {
-    return false;
-  }
+  const raw = readDeviceJson(STORAGE_KEYS.REMINDER_PREFS) as { sessionDays?: unknown } | null;
+  return isDayList(raw?.sessionDays);
 }
 
 export function setReminderPrefs(patch: Partial<ReminderPrefs>): ReminderPrefs {
@@ -100,11 +95,7 @@ export function setReminderPrefs(patch: Partial<ReminderPrefs>): ReminderPrefs {
   if (!TIME_RE.test(next.routineTime)) next.routineTime = DEFAULT_REMINDER_PREFS.routineTime;
   if (!TIME_RE.test(next.sessionTime)) next.sessionTime = DEFAULT_REMINDER_PREFS.sessionTime;
   next.sessionDays = isDayList(next.sessionDays) ? [...new Set(next.sessionDays)].sort() : [];
-  try {
-    localStorage.setItem(STORAGE_KEYS.REMINDER_PREFS, JSON.stringify(next));
-  } catch {
-    /* localStorage indisponible : réglage valable pour la session seulement */
-  }
+  writeDevice(STORAGE_KEYS.REMINDER_PREFS, JSON.stringify(next));
   return next;
 }
 
@@ -152,20 +143,12 @@ export function nextBackupReminderAt(now: Date, lastBackupMs: number): Date {
 }
 
 function readTime(key: string): number | null {
-  try {
-    const value = Date.parse(localStorage.getItem(key) ?? '');
-    return Number.isFinite(value) ? value : null;
-  } catch {
-    return null;
-  }
+  const value = Date.parse(readDevice(key) ?? '');
+  return Number.isFinite(value) ? value : null;
 }
 
 function writeTime(key: string, at: Date): void {
-  try {
-    localStorage.setItem(key, at.toISOString());
-  } catch {
-    /* ignore */
-  }
+  writeDevice(key, at.toISOString());
 }
 
 /** Note une sauvegarde (export) : repousse le rappel de 30 jours. */

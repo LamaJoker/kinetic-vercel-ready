@@ -8,6 +8,7 @@ import {
   exerciseMeasure,
   matchReceived,
   shareAppLink,
+  shareWebLink,
   sharedText,
   supersetLabel,
   type ReceivedWorkout,
@@ -21,9 +22,10 @@ import { navigate } from '../router';
 import { button, el, openSheet, sheetHost } from './code-sheet';
 import { notify } from './notify';
 import { loc } from './num';
-import { isNativeShell } from './platform';
 import { plural } from './plural';
-import { clearShare, pendingShare } from './shared-link';
+import { isInstalled, isIosWeb } from './pwa-install';
+import { copyText } from './share-out';
+import { clearShare, pendingShare, takeShare } from './shared-link';
 import {
   loadCustomExercises,
   loadExercises,
@@ -47,6 +49,33 @@ const MAIN = 'k-btn-primary mt-5';
 const START = /^\/(onboarding|login)$/;
 let loading = false;
 let seenAtStart = false;
+
+/**
+ * « Coller un lien reçu » (Séances, Modèles) : `copied` est ce que le téléphone a laissé lire.
+ * Sinon (refus, autre chose de copié), un champ où coller ; ce qu'il contient s'ouvre aussitôt.
+ */
+export async function pasteShare(copied: string): Promise<void> {
+  if (takeShare(copied)) return showReceived();
+  const host = sheetHost();
+  if (!host) return;
+  const help = 'Colle ici le lien, ou tout le message reçu.';
+  const hint = note(help);
+  hint.setAttribute('role', 'status');
+  const field = el('input', 'k-field mt-4');
+  field.setAttribute('aria-label', 'Lien reçu');
+  field.addEventListener('input', () => {
+    if (takeShare(field.value)) {
+      close();
+      void showReceived();
+    } else hint.textContent = field.value ? 'Il n’y a pas de lien Kinetic dans ce texte.' : help;
+  });
+  const close = openSheet(host, 'paste-share', 'Coller un lien reçu', [
+    hint,
+    field,
+    button('k-link mx-auto mt-2 flex', 'Fermer', () => close()),
+  ]);
+  field.focus();
+}
 
 /** Montre ce qui a été reçu sur la page affichée, s'il y a lieu. */
 export async function showReceived(): Promise<void> {
@@ -73,7 +102,7 @@ export async function showReceived(): Promise<void> {
   const { content, keep, thumbs } = sheet;
   const later = start && !!keep;
   // Site ouvert dans le navigateur d'un téléphone : l'app installée est peut-être à côté.
-  const phone = !!keep && !isNativeShell() && /Android|iPhone|iPad/.test(navigator.userAgent);
+  const phone = !!keep && !isInstalled() && /Android|iPhone|iPad/.test(navigator.userAgent);
   let dismiss = 'Fermer';
   if (keep) dismiss = 'Non merci';
   if (later) {
@@ -101,6 +130,16 @@ export async function showReceived(): Promise<void> {
     );
     app.href = shareAppLink(share.kind, share.token);
     content.push(app);
+    // iPhone : le site posé sur l'écran d'accueil garde ses données à part de cet onglet.
+    if (isIosWeb()) {
+      const link = shareWebLink(window.location.origin, share.kind, share.token);
+      content.push(
+        note('L’app ne s’ouvre pas ? Copie le lien, puis colle-le dans l’app : Séances, Modèles.'),
+        button('k-link mx-auto flex', 'Copier le lien', () => {
+          void copyText(link).then((done) => done === 'copied' && notify('success', 'Lien copié.'));
+        }),
+      );
+    }
   }
   const alone = !keep || (later && !phone);
   content.push(button(alone ? MAIN : 'k-link mx-auto mt-2 flex', dismiss, () => close()));

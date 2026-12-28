@@ -9,11 +9,13 @@ import {
   restoreStorage,
   snapshotStorage,
   undoLastRestore,
+  withoutDemo,
 } from '../../apps/web/src/lib/backup.js';
 import { loadDemoData } from '../../apps/web/src/lib/demo.js';
 import { LOCAL_SCHEMA_VERSION } from '../../apps/web/src/lib/schema-version.js';
 import { buildJsonExport } from '../../apps/web/src/lib/training/export.js';
 import { mergeIntoStorage, parseKineticJson } from '../../apps/web/src/lib/training/import.js';
+import { loadSessions, saveSession } from '../../apps/web/src/lib/training/storage.js';
 import { InMemoryStorage } from '../helpers/stubs.js';
 
 describe('isBackedUpKey', () => {
@@ -223,8 +225,60 @@ describe('F5 : restauration avec aperçu et annulation', () => {
   });
 });
 
+const DEMO_DAY = new Date(2026, 8, 27, 12, 0);
+async function inDemo(): Promise<InMemoryStorage> {
+  const s = new InMemoryStorage();
+  await s.set(STORAGE_KEYS.SCHEMA_VERSION, LOCAL_SCHEMA_VERSION);
+  expect(await loadDemoData(s, DEMO_DAY)).toBeGreaterThan(0);
+  return s;
+}
+
+describe('enregistrer une sauvegarde pendant la démo', () => {
+  const MINE = {
+    id: 'mienne',
+    name: 'Ma séance',
+    startedAt: '2026-09-27T09:00:00.000Z',
+    endedAt: '2026-09-27T10:00:00.000Z',
+    entries: [],
+  };
+  const save = async (s: InMemoryStorage) => {
+    const storage = await withoutDemo(s);
+    return parseKineticJson(
+      buildJsonExport(await loadSessions(storage), [], await snapshotStorage(storage)),
+    );
+  };
+
+  it('le fichier n’a que ce que la personne a saisi, et la démo reste ouverte', async () => {
+    const s = await inDemo();
+    await saveSession(s, MINE);
+    const weights = (await s.get<object[]>(STORAGE_KEYS.BODYWEIGHT_ENTRIES))!;
+    const mine = { date: '2026-09-28', weight: 71 };
+    await s.set(STORAGE_KEYS.BODYWEIGHT_ENTRIES, [...weights, mine]);
+    // Les séances fictives, déjà lues par les pages, sont en mémoire.
+    const shown = (await loadSessions(s)).length;
+    expect(shown).toBeGreaterThan(10);
+    const before = s.snapshot();
+
+    const file = await save(s);
+    expect(file.sessions.map((x) => x.id)).toEqual(['mienne']);
+    expect(file.data).toEqual({ [STORAGE_KEYS.BODYWEIGHT_ENTRIES]: [mine] });
+
+    expect(s.snapshot()).toEqual(before);
+    expect(await loadSessions(s)).toHaveLength(shown);
+  });
+
+  it('sans démo : tout, comme avant', async () => {
+    const s = new InMemoryStorage();
+    await saveSession(s, MINE);
+    await s.set(STORAGE_KEYS.XP, { xp: 1200 });
+    expect(await withoutDemo(s)).toBe(s);
+    const file = await save(s);
+    expect(file.sessions.map((x) => x.id)).toEqual(['mienne']);
+    expect(file.data).toEqual({ [STORAGE_KEYS.XP]: { xp: 1200 } });
+  });
+});
+
 describe('restaurer une vraie sauvegarde pendant la démo', () => {
-  const NOW = new Date(2026, 8, 27, 12, 0);
   const backup = {
     sessions: [{ id: 'vraie', name: 'Vraie', startedAt: '2026-09-01T10:00:00Z', entries: [] }],
     exercises: [],
@@ -237,12 +291,6 @@ describe('restaurer une vraie sauvegarde pendant la démo', () => {
   };
   const merge = (j: Parameters<Parameters<typeof restoreBackup>[2]>[0]) =>
     mergeIntoStorage(j, backup as never, 'kinetic-json');
-  async function inDemo(): Promise<InMemoryStorage> {
-    const s = new InMemoryStorage();
-    await s.set(STORAGE_KEYS.SCHEMA_VERSION, LOCAL_SCHEMA_VERSION);
-    expect(await loadDemoData(s, NOW)).toBeGreaterThan(0);
-    return s;
-  }
 
   it('aperçu : la démo est annoncée, ses pesées ne passent pas pour celles de l’appareil', async () => {
     const s = await inDemo();
@@ -269,7 +317,7 @@ describe('restaurer une vraie sauvegarde pendant la démo', () => {
       await setMany(writes);
       lots.push(writes.map((w) => w.key));
     };
-    await restoreBackup(s, backup, merge, NOW);
+    await restoreBackup(s, backup, merge, DEMO_DAY);
     expect(lots).toHaveLength(1);
     expect((await s.keys()).slice().sort()).toEqual(
       [
@@ -288,7 +336,7 @@ describe('restaurer une vraie sauvegarde pendant la démo', () => {
 
   it('annuler la restauration : l’app redevient vide, la démo ne revient pas', async () => {
     const s = await inDemo();
-    await restoreBackup(s, backup, merge, NOW);
+    await restoreBackup(s, backup, merge, DEMO_DAY);
     await undoLastRestore(s);
     expect(await s.keys()).toEqual([STORAGE_KEYS.SCHEMA_VERSION]);
   });
@@ -297,7 +345,7 @@ describe('restaurer une vraie sauvegarde pendant la démo', () => {
     const s = await inDemo();
     const demo = (await s.get<object[]>(STORAGE_KEYS.BODYWEIGHT_ENTRIES))!;
     await s.set(STORAGE_KEYS.BODYWEIGHT_ENTRIES, [...demo, { date: '2026-09-28', weight: 71 }]);
-    await restoreBackup(s, backup, merge, NOW);
+    await restoreBackup(s, backup, merge, DEMO_DAY);
     expect(await s.get(STORAGE_KEYS.BODYWEIGHT_ENTRIES)).toEqual([
       { date: '2026-09-01', weight: 70 },
       { date: '2026-09-28', weight: 71 },
@@ -308,7 +356,7 @@ describe('restaurer une vraie sauvegarde pendant la démo', () => {
     const s = await inDemo();
     const before = s.snapshot();
     s.setMany = async () => Promise.reject(new DOMException('quota', 'QuotaExceededError'));
-    await expect(restoreBackup(s, backup, merge, NOW)).rejects.toThrow('quota');
+    await expect(restoreBackup(s, backup, merge, DEMO_DAY)).rejects.toThrow('quota');
     // Le retour en arrière (ancienne base, clé par clé) ne touche que ce qui a été écrit.
     expect(await s.get(STORAGE_KEYS.DEMO_MANIFEST)).toEqual(before[STORAGE_KEYS.DEMO_MANIFEST]);
   });

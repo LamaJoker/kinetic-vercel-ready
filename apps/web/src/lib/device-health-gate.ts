@@ -8,18 +8,14 @@
 import { Capacitor } from '@capacitor/core';
 import { STORAGE_KEYS } from '@kinetic/core';
 import { healthEnabled } from './health';
+import { readDevice, readDeviceJson } from './device-store';
 
 export const DEVICE_HEALTH_GAP_MS = 2 * 3600_000;
 
 /** Dernier essai noté dans `stateKey` (localStorage) il y a au moins 2 h. */
 function attemptDue(stateKey: string, now: Date): boolean {
-  let gap = Number.NaN;
-  try {
-    gap =
-      now.getTime() - Date.parse(JSON.parse(localStorage.getItem(stateKey) ?? '{}').lastAttempt);
-  } catch {
-    /* état illisible : dû */
-  }
+  const state = readDeviceJson(stateKey) as { lastAttempt?: string } | null;
+  const gap = now.getTime() - Date.parse(state?.lastAttempt ?? ''); // illisible : dû
   return !(gap >= 0 && gap < DEVICE_HEALTH_GAP_MS);
 }
 
@@ -33,11 +29,7 @@ export function hcDue(now: Date): boolean {
 
 /** Une clé Garmin est enregistrée sur cet appareil (sa forme est vérifiée par lib/garmin). */
 export function garminKeySet(): boolean {
-  try {
-    return !!localStorage.getItem(STORAGE_KEYS.GARMIN_KEY);
-  } catch {
-    return false;
-  }
+  return !!readDevice(STORAGE_KEYS.GARMIN_KEY);
 }
 
 export function garminDue(now: Date): boolean {

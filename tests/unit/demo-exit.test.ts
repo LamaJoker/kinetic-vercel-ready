@@ -246,6 +246,7 @@ describe('sortir de la démo sans rien laisser', () => {
     device.set(STORAGE_KEYS.BACKUP_LAST_AT, '2026-09-27T10:00:00.000Z');
     device.set(STORAGE_KEYS.YEAR_STORY_SEEN, '2026');
     device.set(STORAGE_KEYS.ONBOARDED_HINT, '1');
+    device.set(STORAGE_KEYS.HOME_TOP, '512');
     device.set(STORAGE_KEYS.THEME_MODE, 'light');
     await clearDemoData(storage);
     expect([...device]).toEqual([[STORAGE_KEYS.THEME_MODE, 'light']]);

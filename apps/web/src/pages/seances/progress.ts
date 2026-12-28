@@ -12,6 +12,7 @@ import {
   isCoachGoal,
 } from './shared';
 import { loc } from '../../lib/num';
+import { writeDevice } from '../../lib/device-store';
 import {
   sidesOf,
   frNumber,
@@ -99,13 +100,7 @@ export function progressSlice(records: DerivedCache): ProgressSlice {
     setCoachGoal(goal: CoachGoal): void {
       if (!isCoachGoal(goal)) return;
       this.coachGoal = goal;
-      try {
-        localStorage.setItem(STORAGE_KEYS.COACH_GOAL, goal);
-      } catch (err) {
-        // Quota dépassé / mode privé : on garde le choix en mémoire pour la
-        // session, sans bloquer l'UI. Au pire, le goal repasse au défaut au reload.
-        console.warn('[seances] setCoachGoal: localStorage unavailable', err);
-      }
+      writeDevice(STORAGE_KEYS.COACH_GOAL, goal);
     },
 
     /**

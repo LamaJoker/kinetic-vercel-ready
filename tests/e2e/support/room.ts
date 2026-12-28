@@ -2,22 +2,35 @@
 import type { Locator } from '@playwright/test';
 
 /**
- * Pixels qui manquent pour lire `text` dans un champ. Mesuré sur la boîte du champ, moins ses
- * marges et bordures : `clientWidth` les compte ou non selon le navigateur.
+ * Pixels qui manquent pour lire `text` dans un champ, saisi ou en indication (`::placeholder`,
+ * souvent plus petite). Mesuré sur la boîte du champ, moins ses marges et bordures :
+ * `clientWidth` les compte ou non selon le navigateur.
  */
-export const missingRoom = (field: Locator, text: string): Promise<number> =>
-  field.evaluate((el, sample) => {
-    const st = getComputedStyle(el);
-    const copy = document.createElement('span');
-    copy.style.cssText = `position:absolute;white-space:nowrap;visibility:hidden;font:${st.font};font-variant-numeric:${st.fontVariantNumeric};letter-spacing:${st.letterSpacing}`;
-    copy.textContent = sample;
-    document.body.append(copy);
-    const need = copy.getBoundingClientRect().width;
-    copy.remove();
-    const edges = [st.paddingLeft, st.paddingRight, st.borderLeftWidth, st.borderRightWidth];
-    const room = edges.reduce((w, e) => w - parseFloat(e), el.getBoundingClientRect().width);
-    return Math.max(0, Math.round(need - room));
-  }, text);
+export const missingRoom = (
+  field: Locator,
+  text: string,
+  part?: '::placeholder',
+): Promise<number> =>
+  field.evaluate(
+    (el, { sample, part }) => {
+      const st = getComputedStyle(el, part);
+      const copy = document.createElement('span');
+      copy.style.cssText = 'position:absolute;white-space:nowrap;visibility:hidden';
+      // Un à un : `font` est vide dès que les chiffres sont de même largeur (tabular-nums).
+      const { fontFamily, fontSize, fontWeight, fontStyle, fontVariantNumeric, letterSpacing } = st;
+      const font = { fontFamily, fontSize, fontWeight, fontStyle };
+      Object.assign(copy.style, font, { fontVariantNumeric, letterSpacing });
+      copy.textContent = sample;
+      document.body.append(copy);
+      const need = copy.getBoundingClientRect().width;
+      copy.remove();
+      const box = getComputedStyle(el);
+      const edges = [box.paddingLeft, box.paddingRight, box.borderLeftWidth, box.borderRightWidth];
+      const room = edges.reduce((w, e) => w - parseFloat(e), el.getBoundingClientRect().width);
+      return Math.max(0, Math.round(need - room));
+    },
+    { sample: text, part },
+  );
 
 /** Pixels dont le texte d'un bouton sort de son cadre (trois lignes là où deux tiennent). */
 export const textSpill = (button: Locator): Promise<number> =>

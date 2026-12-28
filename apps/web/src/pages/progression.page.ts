@@ -10,6 +10,7 @@ import {
   type ReviewRow,
 } from '../lib/training-review';
 import { muscleFacts, readLifeFacts, type LifeFacts } from '../lib/plateau-facts';
+import { readDevice, writeDevice } from '../lib/device-store';
 import { createDerivedCache, localDayKey } from '../lib/derived-cache';
 import { rawOf } from '../lib/reactive-raw';
 import {
@@ -119,11 +120,7 @@ const SERIES_DASH = [
 
 /** Filtre par séance de chaque exercice, mémorisé sur l'appareil (partagé avec Séances). */
 function readSessionPrefs(): Record<string, string> {
-  try {
-    return parseExerciseSessionPrefs(localStorage.getItem(STORAGE_KEYS.EXERCISE_SESSION_FILTER));
-  } catch {
-    return {};
-  }
+  return parseExerciseSessionPrefs(readDevice(STORAGE_KEYS.EXERCISE_SESSION_FILTER));
 }
 
 export function progression() {
@@ -560,14 +557,7 @@ export function progression() {
     setSessionFilter(key: string): void {
       if (!this.sessionFacets().some((f) => f.key === key)) return; // « Autres » : rien
       this.sessionPrefs = withExerciseSessionPref(this.sessionPrefs, this.selectedExerciseId, key);
-      try {
-        localStorage.setItem(
-          STORAGE_KEYS.EXERCISE_SESSION_FILTER,
-          JSON.stringify(this.sessionPrefs),
-        );
-      } catch {
-        /* stockage indisponible : choix gardé pour cette visite */
-      }
+      writeDevice(STORAGE_KEYS.EXERCISE_SESSION_FILTER, JSON.stringify(this.sessionPrefs));
     },
 
     /** « Charge max estimée · Legs B » (« · Toutes les séances » s'il y a un choix). */

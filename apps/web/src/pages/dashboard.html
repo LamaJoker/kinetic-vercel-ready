@@ -61,164 +61,172 @@
   <!-- Séance du jour : l'action principale de l'app (carte héros) -->
   <!-- Pas d'aria-labelledby : le titre vit dans un <template x-if> et n'existe
        pas pendant le chargement, ce que axe signale (aria-prohibited-attr). -->
-  <section class="k-hero mb-3 pt-6" aria-label="Séance du jour">
-    <!-- Haltère décoratif en filigrane -->
-    <svg
-      class="absolute -right-6 -top-5 w-40 h-40 -rotate-12 text-white opacity-[0.06] pointer-events-none"
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-      stroke-width="1.6"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11" />
-    </svg>
-    <template x-if="training && training.next">
-      <div>
-        <p
-          class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.08em] text-kinetic-neon"
-        >
-          <span class="w-1.5 h-1.5 rounded-full bg-kinetic-neon" aria-hidden="true"></span>
-          <span x-text="todayKicker">Séance du jour</span>
-        </p>
-        <h2
-          id="today-session-title"
-          class="font-display font-bold text-[2.25rem] leading-[1.1] tracking-tight text-white mt-2 break-words"
-          x-text="todayTitle"
-        ></h2>
-        <p class="text-[0.9375rem] text-gray-400 mt-1" x-text="$num.loc(nextDetail)"></p>
-
-        <!-- Coach du jour (components/coach-card.ts, à la demande) : place réservée, rien ne saute -->
-        <div x-show="coachWanted" class="mt-4 min-h-[5.25rem]" @coach-day="onCoachDay($event)">
-          <template x-if="coachReady">
-            <div x-data="coachCard" x-effect="setTemplate(training.next.templateId)">
-              <section
-                x-show="day"
-                class="rounded-2xl bg-kinetic-elevated/70 px-4 pb-3 pt-1"
-                aria-label="Avis du coach"
-              >
-                <div class="flex min-h-[44px] items-center justify-between gap-3">
-                  <p class="flex min-w-0 items-center gap-2 text-sm font-semibold text-white">
-                    <span :class="dayDot" aria-hidden="true"></span><span x-text="dayTitle"></span>
-                  </p>
-                  <button
-                    type="button"
-                    class="k-link min-h-[44px] flex-shrink-0 text-sm"
-                    @click="openWhy()"
-                  >
-                    Pourquoi ?
-                  </button>
-                </div>
-                <p class="text-sm leading-snug text-gray-400" x-text="dayText"></p>
-                <p
-                  x-show="dayNote"
-                  class="mt-1 text-sm leading-snug text-gray-400"
-                  x-text="dayNote"
-                ></p>
-              </section>
-              <template x-teleport="body">
-                <div>
-                  <template x-if="why">
-                    <div
-                      class="k-backdrop"
-                      @click.self="closeWhy()"
-                      @keydown.escape.window="closeWhy()"
-                    >
-                      <div class="k-sheet" role="dialog" aria-modal="true" aria-label="Pourquoi ?">
-                        <template x-for="r in why" :key="r.k"
-                          ><p :class="r.c" x-text="r.t"></p
-                        ></template>
-                        <button type="button" class="k-btn-primary mt-5" @click="closeWhy()">
-                          Fermer
-                        </button>
-                      </div>
-                    </div>
-                  </template>
-                </div>
-              </template>
-            </div>
-          </template>
-        </div>
-
-        <button
-          type="button"
-          @click="startToday()"
-          class="k-btn-primary mt-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kinetic-neon"
-        >
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path
-              d="M7 4.8v14.4a1 1 0 0 0 1.5.86l12-7.2a1 1 0 0 0 0-1.72l-12-7.2A1 1 0 0 0 7 4.8Z"
-            />
-          </svg>
-          <span x-text="startLabel()">Commencer la séance</span>
-        </button>
-        <button
-          type="button"
-          x-show="lighterAdvised"
-          class="mt-1.5 block w-full py-2.5 text-center text-sm font-semibold text-kinetic-neon active:opacity-60"
-          @click="startNormal()"
-        >
-          Garder la séance normale
-        </button>
-        <a
-          href="/seances"
-          class="block text-center text-sm font-semibold text-kinetic-neon mt-1.5 -mb-2 py-2.5 active:opacity-60"
-        >
-          Choisir une autre séance
-        </a>
-        <!-- Échauffement ciblé (Récup › Mobilité) : un lien, aucun code au démarrage -->
-        <a
-          :href="warmupHref"
-          class="block text-center text-sm text-gray-400 mt-1 -mb-2 py-2.5 active:opacity-60"
-        >
-          Échauffement ciblé avant la séance
-        </a>
-      </div>
-    </template>
-
-    <template x-if="!training">
-      <div class="animate-pulse" aria-hidden="true">
-        <div class="h-3 w-24 bg-white/10 rounded"></div>
-        <div class="h-9 w-44 bg-white/10 rounded mt-3"></div>
-        <div class="h-4 w-32 bg-white/10 rounded mt-2"></div>
-        <div class="h-[3.125rem] w-full bg-white/10 rounded-[14px] mt-6"></div>
-      </div>
-    </template>
-  </section>
-
-  <!-- Bilan du mois écoulé : les 3 premiers jours du mois (recap.domain) -->
-  <template x-if="recapTeaser">
-    <a
-      :href="recapTeaser.href"
-      class="k-hero k-press mb-3 flex items-center gap-4"
-      :aria-label="recapTeaser.title"
-    >
-      <span class="text-4xl leading-none" aria-hidden="true">🎉</span>
-      <span class="min-w-0 flex-1">
-        <span class="block text-xs font-semibold uppercase tracking-wider text-gray-400"
-          >Bilan</span
-        >
-        <span
-          class="mt-0.5 block text-lg font-bold leading-snug text-white"
-          x-text="recapTeaser.title"
-        ></span>
-        <span class="mt-0.5 block text-sm text-gray-400"
-          >Tes chiffres, tes records, ton favori.</span
-        >
-      </span>
-      <svg class="k-chevron flex-shrink-0" viewBox="0 0 8 14" fill="none" aria-hidden="true">
-        <path
-          d="m1 1 6 6-6 6"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
+  <div x-ref="top">
+    <section class="k-hero mb-3 pt-6" :style="place" aria-label="Séance du jour">
+      <!-- Haltère décoratif en filigrane -->
+      <svg
+        class="absolute -right-6 -top-5 w-40 h-40 -rotate-12 text-white opacity-[0.06] pointer-events-none"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+        stroke-width="1.6"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11" />
       </svg>
-    </a>
-  </template>
+      <template x-if="training && training.next">
+        <div>
+          <p
+            class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.08em] text-kinetic-neon"
+          >
+            <span class="w-1.5 h-1.5 rounded-full bg-kinetic-neon" aria-hidden="true"></span>
+            <span x-text="todayKicker">Séance du jour</span>
+          </p>
+          <h2
+            id="today-session-title"
+            class="font-display font-bold text-[2.25rem] leading-[1.1] tracking-tight text-white mt-2 break-words"
+            x-text="todayTitle"
+          ></h2>
+          <p class="text-[0.9375rem] text-gray-400 mt-1" x-text="$num.loc(nextDetail)"></p>
+
+          <!-- Coach du jour (components/coach-card.ts, à la demande) : place réservée, rien ne saute -->
+          <div x-show="coachWanted" class="mt-4 min-h-[5.25rem]" @coach-day="onCoachDay($event)">
+            <template x-if="coachReady">
+              <div x-data="coachCard" x-effect="setTemplate(training.next.templateId)">
+                <section
+                  x-show="day"
+                  class="rounded-2xl bg-kinetic-elevated/70 px-4 pb-3 pt-1"
+                  aria-label="Avis du coach"
+                >
+                  <div class="flex min-h-[44px] items-center justify-between gap-3">
+                    <p class="flex min-w-0 items-center gap-2 text-sm font-semibold text-white">
+                      <span :class="dayDot" aria-hidden="true"></span
+                      ><span x-text="dayTitle"></span>
+                    </p>
+                    <button
+                      type="button"
+                      class="k-link min-h-[44px] flex-shrink-0 text-sm"
+                      @click="openWhy()"
+                    >
+                      Pourquoi ?
+                    </button>
+                  </div>
+                  <p class="text-sm leading-snug text-gray-400" x-text="dayText"></p>
+                  <p
+                    x-show="dayNote"
+                    class="mt-1 text-sm leading-snug text-gray-400"
+                    x-text="dayNote"
+                  ></p>
+                </section>
+                <template x-teleport="body">
+                  <div>
+                    <template x-if="why">
+                      <div
+                        class="k-backdrop"
+                        @click.self="closeWhy()"
+                        @keydown.escape.window="closeWhy()"
+                      >
+                        <div
+                          class="k-sheet"
+                          role="dialog"
+                          aria-modal="true"
+                          aria-label="Pourquoi ?"
+                        >
+                          <template x-for="r in why" :key="r.k"
+                            ><p :class="r.c" x-text="r.t"></p
+                          ></template>
+                          <button type="button" class="k-btn-primary mt-5" @click="closeWhy()">
+                            Fermer
+                          </button>
+                        </div>
+                      </div>
+                    </template>
+                  </div>
+                </template>
+              </div>
+            </template>
+          </div>
+
+          <button
+            type="button"
+            @click="startToday()"
+            class="k-btn-primary mt-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kinetic-neon"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path
+                d="M7 4.8v14.4a1 1 0 0 0 1.5.86l12-7.2a1 1 0 0 0 0-1.72l-12-7.2A1 1 0 0 0 7 4.8Z"
+              />
+            </svg>
+            <span x-text="startLabel()">Commencer la séance</span>
+          </button>
+          <button
+            type="button"
+            x-show="lighterAdvised"
+            class="mt-1.5 block w-full py-2.5 text-center text-sm font-semibold text-kinetic-neon active:opacity-60"
+            @click="startNormal()"
+          >
+            Garder la séance normale
+          </button>
+          <a
+            href="/seances"
+            class="block text-center text-sm font-semibold text-kinetic-neon mt-1.5 -mb-2 py-2.5 active:opacity-60"
+          >
+            Choisir une autre séance
+          </a>
+          <!-- Échauffement ciblé (Récup › Mobilité) : un lien, aucun code au démarrage -->
+          <a
+            :href="warmupHref"
+            class="block text-center text-sm text-gray-400 mt-1 -mb-2 py-2.5 active:opacity-60"
+          >
+            Échauffement ciblé avant la séance
+          </a>
+        </div>
+      </template>
+
+      <template x-if="!training">
+        <div class="animate-pulse" aria-hidden="true">
+          <div class="h-3 w-24 bg-white/10 rounded"></div>
+          <div class="h-9 w-44 bg-white/10 rounded mt-3"></div>
+          <div class="h-4 w-32 bg-white/10 rounded mt-2"></div>
+          <div class="h-[3.125rem] w-full bg-white/10 rounded-[14px] mt-6"></div>
+        </div>
+      </template>
+    </section>
+
+    <!-- Bilan du mois écoulé : les 3 premiers jours du mois (recap.domain) -->
+    <template x-if="recapTeaser">
+      <a
+        :href="recapTeaser.href"
+        class="k-hero k-press mb-3 flex items-center gap-4"
+        :aria-label="recapTeaser.title"
+      >
+        <span class="text-4xl leading-none" aria-hidden="true">🎉</span>
+        <span class="min-w-0 flex-1">
+          <span class="block text-xs font-semibold uppercase tracking-wider text-gray-400"
+            >Bilan</span
+          >
+          <span
+            class="mt-0.5 block text-lg font-bold leading-snug text-white"
+            x-text="recapTeaser.title"
+          ></span>
+          <span class="mt-0.5 block text-sm text-gray-400"
+            >Tes chiffres, tes records, ton favori.</span
+          >
+        </span>
+        <svg class="k-chevron flex-shrink-0" viewBox="0 0 8 14" fill="none" aria-hidden="true">
+          <path
+            d="m1 1 6 6-6 6"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </a>
+    </template>
+  </div>
 
   <!-- App installée par fichier : version plus récente publiée (lib/app-update.ts) -->
   <template x-if="update">
@@ -281,7 +289,12 @@
 
   <!-- Forme du jour : check-in du matin en 3 touches (components/wellness.ts, à la demande) -->
   <template x-if="wellnessReady">
-    <section x-data="formCheckin" class="k-card mb-3" aria-labelledby="form-title">
+    <section
+      x-data="formCheckin"
+      class="k-card mb-3"
+      :class="ready ? '' : 'k-wait'"
+      aria-labelledby="form-title"
+    >
       <div class="flex items-center justify-between gap-3">
         <h2 id="form-title" class="k-card-title">Forme du jour</h2>
         <button

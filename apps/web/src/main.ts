@@ -4,6 +4,7 @@
  */
 import Alpine from 'alpinejs';
 import { STORAGE_KEYS, resetDailyTasks } from '@kinetic/core';
+import { readDevice, writeDevice } from './lib/device-store';
 
 // ─── Redirect vers le domaine canonique ─────────────────────────────────────
 // Vercel génère une URL preview unique par déploiement (kinetic-prod-XXX-...).
@@ -32,6 +33,11 @@ if (
 // reproduire. On loggue + on remonte un toast pour les erreurs critiques,
 // sans interrompre le flow de l'app.
 if (typeof window !== 'undefined') {
+  // Gardées sur l'appareil (lib/error-reporter.ts, Profil) : lisibles sans la console.
+  const keep = (text: string): void => {
+    const log = `${readDevice(STORAGE_KEYS.ERRORS) ?? ''}\n[${new Date().toISOString()}] ${text}`;
+    writeDevice(STORAGE_KEYS.ERRORS, log.slice(-4000));
+  };
   window.addEventListener('unhandledrejection', (event) => {
     const reason = event.reason;
     const msg =
@@ -41,34 +47,16 @@ if (typeof window !== 'undefined') {
           ? reason
           : 'Promise rejection';
     console.error('[kinetic] unhandled rejection:', reason);
-    // En mode dev, persister dans un buffer lisible depuis le profil pour
-    // qu'on puisse récupérer la stack même quand DevTools n'est pas connecté.
-    try {
-      const KEY = STORAGE_KEYS.ERRORS;
-      const prev = localStorage.getItem(KEY) ?? '';
-      const stamp = new Date().toISOString();
-      localStorage.setItem(KEY, `${prev}\n[${stamp}] rejection: ${msg}`.slice(-4000));
-    } catch {
-      /* localStorage indisponible — on log au moins en console */
-    }
+    keep(`rejection: ${msg}`);
   });
 
   window.addEventListener('error', (event) => {
     // Ignorer les erreurs ResizeObserver — bruit Chrome bénin sans impact runtime
     if (typeof event.message === 'string' && /ResizeObserver/i.test(event.message)) return;
     console.error('[kinetic] uncaught error:', event.error ?? event.message);
-    try {
-      const KEY = STORAGE_KEYS.ERRORS;
-      const prev = localStorage.getItem(KEY) ?? '';
-      const stamp = new Date().toISOString();
-      const detail =
-        event.error instanceof Error
-          ? `${event.error.name}: ${event.error.message}`
-          : event.message;
-      localStorage.setItem(KEY, `${prev}\n[${stamp}] error: ${detail}`.slice(-4000));
-    } catch {
-      /* ignore */
-    }
+    const detail =
+      event.error instanceof Error ? `${event.error.name}: ${event.error.message}` : event.message;
+    keep(`error: ${detail}`);
   });
 }
 
@@ -106,12 +94,8 @@ initDisplayDensity();
 initHomeCards();
 initTextSize(); // taille du texte : Dynamic Type (iPhone) ou réglage du profil
 // Comptage anonyme des écrans : module chargé seulement si l'utilisateur l'a activé.
-try {
-  if (localStorage.getItem(STORAGE_KEYS.USAGE_OPT_IN) === '1') {
-    void import('./lib/usage-stats').then((m) => m.startUsageStats());
-  }
-} catch {
-  /* stockage bloqué : pas de comptage */
+if (readDevice(STORAGE_KEYS.USAGE_OPT_IN) === '1') {
+  void import('./lib/usage-stats').then((m) => m.startUsageStats());
 }
 
 import { getDeps } from './deps';
@@ -291,26 +275,14 @@ Alpine.data('loginPage', () => ({
   emailMode: false,
 }));
 
-Alpine.data('authDebugPanel', () => {
-  let log = '';
-  try {
-    log = localStorage.getItem(STORAGE_KEYS.AUTH_DEBUG) ?? '';
-  } catch {
-    /* localStorage indisponible (iOS privé) */
-  }
-  return {
-    log,
-    show: false,
-    clearLog(this: { log: string }) {
-      try {
-        localStorage.removeItem(STORAGE_KEYS.AUTH_DEBUG);
-      } catch {
-        /* ignore */
-      }
-      this.log = '';
-    },
-  };
-});
+Alpine.data('authDebugPanel', () => ({
+  log: readDevice(STORAGE_KEYS.AUTH_DEBUG) ?? '',
+  show: false,
+  clearLog(this: { log: string }) {
+    writeDevice(STORAGE_KEYS.AUTH_DEBUG, null);
+    this.log = '';
+  },
+}));
 
 Alpine.data('authDiagPanel', () => ({
   show: false,
@@ -474,11 +446,7 @@ window.addEventListener(STORAGE_KEYS.EVENT_SESSION_SAVED, () => {
 // supprimée, au démarrage et au retour du réseau. Module chargé seulement si le partage
 // est actif pour un compte sur cet appareil (jamais en invité).
 const friends = (e?: Event): void => {
-  try {
-    if (!localStorage.getItem(STORAGE_KEYS.FRIENDS_ACTIVE)) return;
-  } catch {
-    return;
-  }
+  if (!readDevice(STORAGE_KEYS.FRIENDS_ACTIVE)) return;
   void import('./lib/friends/auto-publish').then((m) => m.onFriendsDomEvent(e)).catch(() => 0);
 };
 for (const t of [STORAGE_KEYS.EVENT_SESSION_SAVED, STORAGE_KEYS.EVENT_SESSION_DELETED, 'online'])

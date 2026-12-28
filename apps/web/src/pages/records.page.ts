@@ -4,6 +4,7 @@
  * analytics domain.
  */
 import { loc } from '../lib/num';
+import { readDevice, writeDevice } from '../lib/device-store';
 import {
   frDate,
   STORAGE_KEYS,
@@ -48,11 +49,7 @@ const byExerciseId = (r: { exerciseId: string }): string => r.exerciseId;
 
 /** Filtre « Mes modèles / Tous » mémorisé sur l'appareil (localStorage, non synchronisé). */
 function readSavedScope(): TemplateScope | null {
-  try {
-    return parseTemplateScope(localStorage.getItem(STORAGE_KEYS.EXERCISE_SCOPE));
-  } catch {
-    return null;
-  }
+  return parseTemplateScope(readDevice(STORAGE_KEYS.EXERCISE_SCOPE));
 }
 
 /** Record d'un exercice chronométré : meilleure durée, ou plus longue distance. */
@@ -184,11 +181,7 @@ export function records() {
 
     setScope(scope: TemplateScope): void {
       this.savedScope = scope;
-      try {
-        localStorage.setItem(STORAGE_KEYS.EXERCISE_SCOPE, scope);
-      } catch {
-        /* stockage indisponible : choix gardé pour cette visite */
-      }
+      writeDevice(STORAGE_KEYS.EXERCISE_SCOPE, scope);
     },
 
     /** « Tous les records » : exercices de mes modèles en tête (ou seuls), dans l'ordre du tri. */

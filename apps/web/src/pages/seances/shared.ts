@@ -24,6 +24,7 @@ import {
   type WorkoutSession,
 } from '../../lib/training/types';
 import { newId } from '../../ids';
+import { readDevice, readDeviceJson, writeDevice } from '../../lib/device-store';
 export type Draft = {
   reps: number;
   weightKg: number;
@@ -98,16 +99,10 @@ export function isCoachGoal(value: string | null): value is CoachGoal {
 /**
  * Lit le coach goal persisté en validant la valeur. Utilisé à l'init du store
  * et factorisable avec setCoachGoal pour garder une seule source de vérité.
- * localStorage peut throw (mode privé iOS, WebView Capacitor restreinte) →
- * try/catch obligatoire avec fallback sur la valeur par défaut.
  */
 export function _readCoachGoal(): CoachGoal {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEYS.COACH_GOAL);
-    return isCoachGoal(stored) ? stored : 'hypertrophie';
-  } catch {
-    return 'hypertrophie';
-  }
+  const stored = readDevice(STORAGE_KEYS.COACH_GOAL);
+  return isCoachGoal(stored) ? stored : 'hypertrophie';
 }
 
 /** Choix « Adapter la séance ? » mémorisé pour une séance (coach transversal). */
@@ -150,30 +145,18 @@ export function parseAdaptChoice(raw: unknown): AdaptChoice | null {
   };
 }
 
-/** Choix mémorisé sur l'appareil (localStorage indisponible ou illisible : aucun). */
-/** Semaine allégée mémorisée (localStorage, comme le choix « Adapter la séance ? »). */
+/** Semaine allégée mémorisée sur l'appareil (comme le choix « Adapter la séance ? »). */
 export function readDeloadStored(): DeloadStored {
-  try {
-    return parseDeloadStored(JSON.parse(localStorage.getItem(STORAGE_KEYS.DELOAD_WEEK) ?? 'null'));
-  } catch {
-    return {};
-  }
+  return parseDeloadStored(readDeviceJson(STORAGE_KEYS.DELOAD_WEEK));
 }
 
 export function writeDeloadStored(value: DeloadStored): void {
-  try {
-    localStorage.setItem(STORAGE_KEYS.DELOAD_WEEK, JSON.stringify(value));
-  } catch {
-    /* gardé pour cette visite seulement */
-  }
+  writeDevice(STORAGE_KEYS.DELOAD_WEEK, JSON.stringify(value));
 }
 
+/** Choix mémorisé sur l'appareil (illisible : aucun). */
 export function readAdaptChoice(): AdaptChoice | null {
-  try {
-    return parseAdaptChoice(JSON.parse(localStorage.getItem(STORAGE_KEYS.FORM_LIGHTEN) ?? 'null'));
-  } catch {
-    return null;
-  }
+  return parseAdaptChoice(readDeviceJson(STORAGE_KEYS.FORM_LIGHTEN));
 }
 
 /** Étiquette du nombre de séries sous le nom de l'exercice (séance adaptée). */
@@ -192,13 +175,9 @@ export const ADAPT_TAG_FIRST = 'commence léger';
 export type CoachLib = typeof import('../../lib/coach');
 export type WhyRow = import('../../lib/coach').WhyRow;
 
-/** « Mode salle » mémorisé sur l'appareil (localStorage). */
+/** « Mode salle » mémorisé sur l'appareil. */
 export function _readGymMode(): boolean {
-  try {
-    return parseGymModePref(localStorage.getItem(STORAGE_KEYS.GYM_MODE));
-  } catch {
-    return false;
-  }
+  return parseGymModePref(readDevice(STORAGE_KEYS.GYM_MODE));
 }
 
 /** Séances de l'historique rendues d'un coup, puis à chaque arrivée en bas de liste. */
@@ -230,22 +209,14 @@ export function _userMovedOn(
   return now.tagName !== 'BODY' && now.id !== 'app-outlet';
 }
 
-/** Filtre et regroupement de l'historique mémorisés sur l'appareil (localStorage). */
+/** Filtre et regroupement de l'historique mémorisés sur l'appareil. */
 export function _readHistoryPrefs(): ReturnType<typeof parseHistoryPrefs> {
-  try {
-    return parseHistoryPrefs(localStorage.getItem(STORAGE_KEYS.HISTORY_PREFS));
-  } catch {
-    return parseHistoryPrefs(null);
-  }
+  return parseHistoryPrefs(readDevice(STORAGE_KEYS.HISTORY_PREFS));
 }
 
-/** Filtre par séance de chaque exercice, mémorisé sur l'appareil (localStorage). */
+/** Filtre par séance de chaque exercice, mémorisé sur l'appareil. */
 export function _readExSessionPrefs(): Record<string, string> {
-  try {
-    return parseExerciseSessionPrefs(localStorage.getItem(STORAGE_KEYS.EXERCISE_SESSION_FILTER));
-  } catch {
-    return {};
-  }
+  return parseExerciseSessionPrefs(readDevice(STORAGE_KEYS.EXERCISE_SESSION_FILTER));
 }
 
 /** Séance passée réduite à ce que lisent la feuille Historique et la courbe. */

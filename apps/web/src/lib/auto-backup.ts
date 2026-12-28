@@ -29,6 +29,7 @@ import {
 } from '@kinetic/core';
 import type { StoragePort } from '@kinetic/core';
 import { snapshotStorage } from './backup';
+import { readDevice, writeDevice } from './device-store';
 import { recordBackup } from './reminders';
 import { buildJsonExport, downloadOrShare } from './training/export';
 import { loadCustomExercises, loadSessions } from './training/storage';
@@ -55,34 +56,17 @@ export interface NativeBackup {
 
 const here = (): Directory => backupDirectory(Capacitor.getPlatform(), Directory);
 
-function read(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function write(key: string, value: string | null): void {
-  try {
-    if (value === null) localStorage.removeItem(key);
-    else localStorage.setItem(key, value);
-  } catch {
-    /* ignore */
-  }
-}
-
 /** Activée par défaut ; l'utilisateur peut la couper dans Profil. */
 export function autoBackupEnabled(): boolean {
-  return read(STORAGE_KEYS.AUTO_BACKUP_OFF) !== '1';
+  return readDevice(STORAGE_KEYS.AUTO_BACKUP_OFF) !== '1';
 }
 
 export function setAutoBackupEnabled(on: boolean): void {
-  write(STORAGE_KEYS.AUTO_BACKUP_OFF, on ? null : '1');
+  writeDevice(STORAGE_KEYS.AUTO_BACKUP_OFF, on ? null : '1');
 }
 
 function readDate(key: string): Date | null {
-  const ms = Date.parse(read(key) ?? '');
+  const ms = Date.parse(readDevice(key) ?? '');
   return Number.isFinite(ms) ? new Date(ms) : null;
 }
 
@@ -142,8 +126,8 @@ export async function runAutoBackup(
       encoding: Encoding.UTF8,
       recursive: true,
     });
-    write(STORAGE_KEYS.AUTO_BACKUP_LAST_AT, now.toISOString());
-    write(STORAGE_KEYS.AUTO_BACKUP_FAILED_AT, null);
+    writeDevice(STORAGE_KEYS.AUTO_BACKUP_LAST_AT, now.toISOString());
+    writeDevice(STORAGE_KEYS.AUTO_BACKUP_FAILED_AT, null);
     // iOS : Documents survit à la désinstallation, le rappel d'export est repoussé à 30 jours.
     // Android : le dossier interne disparaît avec l'app :
     // il ne remplace pas un export, le rappel reste actif.
@@ -156,7 +140,7 @@ export async function runAutoBackup(
   } catch (err) {
     // Discret : journalisé, daté (signalé dans Profil), jamais propagé.
     console.warn('[auto-backup] failed:', err);
-    write(STORAGE_KEYS.AUTO_BACKUP_FAILED_AT, now.toISOString());
+    writeDevice(STORAGE_KEYS.AUTO_BACKUP_FAILED_AT, now.toISOString());
     return false;
   } finally {
     running = false;
@@ -205,7 +189,7 @@ export async function deleteNativeBackups(): Promise<boolean> {
   for (const path of await listBackupFiles()) {
     await Filesystem.deleteFile({ path, directory }).catch(() => undefined);
   }
-  write(STORAGE_KEYS.AUTO_BACKUP_LAST_AT, null);
+  writeDevice(STORAGE_KEYS.AUTO_BACKUP_LAST_AT, null);
   return (await listBackupFiles()).length === 0;
 }
 

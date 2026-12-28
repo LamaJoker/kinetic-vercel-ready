@@ -7,10 +7,22 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import { clickDemoAndWaitForReload, DEMO_NOW, isIgnorablePageError } from './support/demo';
+import { pickExercise } from './support/pick-exercise';
+import { stored } from './support/stored';
 
 const BASE = 'http://localhost:3000';
 
 test.describe.configure({ timeout: 90_000 });
+
+/** Séance en cours écrite d'elle-même, `sets` séries comprises (400 ms, plus si l'appareil peine). */
+const written = (page: Page, sets: number) =>
+  expect
+    .poll(async () => {
+      type Kept = { session: { entries: { sets: unknown[] }[] } };
+      const kept = await stored<Kept>(page, 'kinetic:training:active-session');
+      return kept?.session.entries.reduce((n, e) => n + e.sets.length, 0);
+    })
+    .toBe(sets);
 
 async function waitForApp(page: Page): Promise<void> {
   await page.waitForFunction(() => 'Alpine' in window, { timeout: 10_000 });
@@ -92,7 +104,7 @@ test('app tuée pendant le repos, puis hors réseau : rien de perdu, séance ter
   await reps(page).fill('7');
   await addSet(page).click();
   await expect(rest(page)).toBeVisible();
-  await page.waitForTimeout(600); // écriture regroupée (400 ms)
+  await written(page, 1);
   // Tuée : aucune chance de ranger ses affaires (runBeforeUnload absent).
   await page.close();
 
@@ -104,6 +116,14 @@ test('app tuée pendant le repos, puis hors réseau : rien de perdu, séance ter
   await expect(reps(again)).toHaveValue('7');
 
   await context.setOffline(true);
+  // Le bandeau reste tant que dure la coupure : ce qu'il recouvre garde ses touchers.
+  const banner = again.getByRole('status').filter({ hasText: 'Mode hors ligne' });
+  await expect(banner).toBeVisible();
+  const takesTouches = await banner.evaluate((el) => {
+    const { x, y, width, height } = el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+  });
+  expect(takesTouches, 'le bandeau prend les touchers').toBe(false);
   await addSet(again).click();
   await expect(active(again).getByText('2 séries', { exact: false }).first()).toBeVisible();
   await again.getByRole('button', { name: 'Sauver', exact: true }).first().click();
@@ -134,6 +154,46 @@ test('app tuée pendant le repos, puis hors réseau : rien de perdu, séance ter
   );
   expect(saved).toBe(2);
   await context.setOffline(false);
+});
+
+test('toute première séance : un seul message pour tous ses succès, le résumé se lit', async ({
+  page,
+}) => {
+  await page.clock.install({ time: DEMO_NOW });
+  await page.addInitScript(() => {
+    (window as Window & { __kineticSkipOnboarding?: boolean }).__kineticSkipOnboarding = true;
+  });
+  await page.goto(`${BASE}/seances`);
+  await waitForApp(page);
+  await page.getByRole('button', { name: /^Séance libre/ }).click();
+  // Des charges qui valent plusieurs succès d'un coup (première séance, premiers records, 100 kg…).
+  for (const [query, id, kg] of [
+    ['squat barre', 'sq', '140'],
+    ['développé couché', 'bp', '100'],
+    ['soulevé de terre', 'dl', '180'],
+  ] as const) {
+    await pickExercise(page, query, id);
+    await page.locator('#f-seances-kg').fill(kg);
+    await reps(page).fill('8');
+    await addSet(page).click();
+    await expect(active(page).getByText('1 série', { exact: false }).first()).toBeVisible();
+  }
+  await page.getByRole('button', { name: 'Sauver', exact: true }).click();
+
+  const messages = page.locator('.k-toast-stack > div').filter({ hasText: /succès/i });
+  await expect(messages).toHaveCount(1);
+  await expect(messages).toContainText(/\d+\ssuccès débloqués, dont\s«\s.+\s»/);
+  await page.waitForTimeout(800); // le temps qu'arriveraient les suivants
+  await expect(messages).toHaveCount(1);
+  const title = page
+    .getByRole('region', { name: 'Séance terminée' })
+    .getByRole('heading', { name: 'Séance terminée' });
+  await expect(title).toBeInViewport();
+  const covered = await title.evaluate((el) => {
+    const { x, y, height } = el.getBoundingClientRect();
+    return !el.contains(document.elementFromPoint(x + 8, y + height / 2));
+  });
+  expect(covered, 'résumé recouvert').toBe(false);
 });
 
 test('téléphone verrouillé pendant le repos : le minuteur suit l’heure, pas les tics', async ({
@@ -172,7 +232,7 @@ test('une autre séance lancée par erreur ne remplace pas celle en cours', asyn
   await page.getByRole('button', { name: 'Jambes', exact: true }).click();
   await expect(active(page).getByText('1 série', { exact: false }).first()).toBeVisible();
   // App rouverte : la série est toujours là.
-  await page.waitForTimeout(600); // écriture regroupée (400 ms)
+  await written(page, 1);
   await page.reload();
   await waitForApp(page);
   await expect(active(page).getByText('1 série', { exact: false }).first()).toBeVisible();

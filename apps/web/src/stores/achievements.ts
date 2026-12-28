@@ -1,7 +1,7 @@
 /**
  * Store Achievements — détecte les unlocks au démarrage et après chaque
- * session sauvegardée, persiste l'ensemble des IDs débloqués, et émet une
- * notification pour chaque nouvel achievement.
+ * session sauvegardée, persiste l'ensemble des IDs débloqués, et les annonce
+ * d'un seul message.
  *
  * Logique pure dans @kinetic/core/domain/achievements.domain.
  */
@@ -169,13 +169,16 @@ export function achievementsStore() {
           await deps.storage.set(STORAGE_KEYS.ACHIEVEMENTS_UNLOCKED, currentUnlocked);
         }
 
-        if (!opts?.silent && newOnes.length > 0) {
-          const catalogById = new Map(this.catalog.map((a) => [a.id, a]));
-          for (const id of newOnes) {
-            const ach = catalogById.get(id);
-            if (!ach) continue;
-            notify('success', `${ach.emoji} Succès débloqué : ${ach.title}`);
-          }
+        // Une première séance en débloque une quinzaine : un seul message, avec le plus beau.
+        const others = this.catalog
+          .filter((a) => newOnes.includes(a.id))
+          .sort((a, b) => a.tier - b.tier);
+        const best = others.pop();
+        if (best && !opts?.silent) {
+          const what = others.length
+            ? `${others.length + 1} succès débloqués, dont « ${best.title} »`
+            : `Succès débloqué : ${best.title}`;
+          notify('success', `${best.emoji} ${what}`);
         }
       } catch (err) {
         console.warn('[achievements] evaluate failed:', err);

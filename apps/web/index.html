@@ -76,13 +76,14 @@
       </template>
     </div>
 
-    <!-- Offline banner (announced as status to assistive tech) -->
+    <!-- Hors ligne, annoncé aux lecteurs d'écran. Rien à y toucher, et il reste tant que dure la
+         coupure : les boutons qu'il recouvre gardent leurs touchers -->
     <div
       x-show="$store.offline.isOffline || $store.offline.wasOffline"
       x-transition
       role="status"
       aria-live="polite"
-      class="fixed bottom-[calc(env(safe-area-inset-bottom)+5rem)] inset-x-0 mx-auto max-w-sm px-4 z-50"
+      class="pointer-events-none fixed bottom-[calc(env(safe-area-inset-bottom)+5rem)] inset-x-0 mx-auto max-w-sm px-4 z-50"
     >
       <div class="k-toast rounded-2xl px-4 py-3 flex items-center gap-3 text-sm">
         <span

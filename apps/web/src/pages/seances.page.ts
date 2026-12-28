@@ -1065,8 +1065,19 @@ export function seances() {
       );
     },
 
+    /** Page montrée avant ses données (téléphone très lent) : rien n'est vide, tout reste à lire. */
+    get reading(): boolean {
+      return this.loading && !this.exercises.length;
+    },
     get hasFinishedSession(): boolean {
       return this.sessions.some((s) => s.endedAt);
+    },
+
+    /** Lien reçu : ce qui est copié se lit pendant l'appui même, Safari l'exige. */
+    async pasteShare(): Promise<void> {
+      const copied = navigator.clipboard?.readText?.().catch(() => '');
+      const { pasteShare } = await import('../lib/received-share');
+      await pasteShare((await copied) ?? '');
     },
 
     /** Partage un modèle par un lien ; ceux de « Mes exercices » y sont décrits en entier. */
@@ -1432,6 +1443,7 @@ export function seances() {
         this.stopwatch = null; // le chronomètre s'arrête avec la séance
         this._persistActive(); // séance sauvegardée : plus rien à reprendre
         this.justSavedSessionId = finalized.id; // carte « Séance terminée » (résumé, partage)
+        globalThis.scrollTo?.(0, 0); // elle est en haut de page ; on était au dernier exercice
         void this._loadWrap(finalized);
         hapticSuccess(); // séance sauvegardée
 

@@ -103,12 +103,15 @@
           class="text-xs text-gray-400 italic mt-3"
           x-text="'Source : ' + selectedProgram.citation"
         ></p>
-        <p
+        <div
           x-show="isFollowed(selectedProgram)"
-          class="k-goal-badge mt-4 bg-kinetic-neon/[0.14] text-kinetic-neon"
+          class="mt-4 flex flex-wrap items-center justify-between gap-x-3"
         >
-          Programme suivi
-        </p>
+          <p class="k-goal-badge bg-kinetic-neon/[0.14] text-kinetic-neon">Programme suivi</p>
+          <button type="button" class="k-link min-h-[2.75rem] text-sm" @click="stop()">
+            Arrêter ce programme
+          </button>
+        </div>
         <button
           type="button"
           x-show="!isFollowed(selectedProgram)"

@@ -8,21 +8,10 @@
  */
 import { STORAGE_KEYS, whatsNewDecision, whatsNewTitle, type ReleaseNote } from '@kinetic/core';
 import { button, el, openSheet, sheetHost } from './code-sheet';
-
-function read(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
+import { readDevice, writeDevice } from './device-store';
 
 function markSeen(version: string): void {
-  try {
-    localStorage.setItem(STORAGE_KEYS.WHATS_NEW_SEEN, version);
-  } catch {
-    /* localStorage indisponible : rien à retenir */
-  }
+  writeDevice(STORAGE_KEYS.WHATS_NEW_SEEN, version);
 }
 
 const START_DELAY_MS = 600;
@@ -48,7 +37,7 @@ export async function showWhatsNewIfNeeded(
 ): Promise<boolean> {
   if (typeof current !== 'string') return false;
   const ctx = {
-    seen: read(STORAGE_KEYS.WHATS_NEW_SEEN),
+    seen: readDevice(STORAGE_KEYS.WHATS_NEW_SEEN),
     current,
     tourQueued,
     automated: automated(),

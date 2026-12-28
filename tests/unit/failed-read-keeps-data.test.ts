@@ -48,7 +48,7 @@ import { timersPage } from '../../apps/web/src/pages/timers.page.js';
 import { plates } from '../../apps/web/src/pages/plates.page.js';
 import { goalsStore } from '../../apps/web/src/stores/goals.js';
 import { programsPage } from '../../apps/web/src/pages/programs.page.js';
-import { waterTracker } from '../../apps/web/src/components/wellness.js';
+import { formCheckin, waterTracker } from '../../apps/web/src/components/wellness.js';
 import { vitaliteStore } from '../../apps/web/src/stores/vitalite.js';
 
 const length = (key: string) => (stored.get(key) as unknown[]).length;
@@ -263,6 +263,35 @@ describe('réglage touché pendant la lecture : gardé', () => {
     expect(p.targetKg).toBe(82.5);
     expect(p.barKg).toBe(15);
     expect(p.enabledPlates).toEqual([20, 10]);
+  });
+
+  it('Forme du jour : les réponses données avant la fin de la lecture comptent', async () => {
+    const p = formCheckin();
+    const reading = p.init();
+    p.pickSleep('good');
+    p.pickEnergy(4);
+    await reading;
+    expect(p.asks(2)).toBe(true);
+    p.pickSoreness('none');
+    await vi.waitFor(() => expect(p.done).toBe(true));
+    expect(stored.get(STORAGE_KEYS.WELLNESS_CHECKINS)).toMatchObject({
+      [localDay(new Date())]: { sleep: 'good', energy: 4, soreness: 'none' },
+    });
+  });
+
+  it('Forme du jour : déjà donnée ce matin, elle l’emporte sur une touche trop tôt', async () => {
+    const date = localDay(new Date());
+    const mine = { date, sleep: 'bad', energy: 2, soreness: 'light' };
+    stored.set(STORAGE_KEYS.WELLNESS_CHECKINS, { [date]: mine });
+    const p = formCheckin();
+    const reading = p.init();
+    p.pickSleep('good');
+    await reading;
+    expect(p.done).toBe(true);
+    expect(p.summary).toBe('Sommeil mauvais · énergie 2/5 · courbatures légères');
+    p.edit();
+    expect([p.sleep, p.energy, p.soreness]).toEqual(['bad', 2, 'light']);
+    expect(storage.set).not.toHaveBeenCalled();
   });
 
   it('Eau : changer de verre garde l’objectif choisi', async () => {

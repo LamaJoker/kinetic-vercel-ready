@@ -38,6 +38,7 @@ import {
   type HealthPendingLaunch,
 } from '@kinetic/core';
 import { getDeps } from '../deps';
+import { readDevice, readDeviceJson, writeDevice } from './device-store';
 import { loadSessions } from './training/storage';
 import { notify } from './notify';
 import { healthShortcutsAvailable, testIphone } from './health-shortcut-gate';
@@ -67,43 +68,27 @@ export interface HealthShortcutPrefs {
 }
 
 export function readShortcutPrefs(): HealthShortcutPrefs {
-  try {
-    const raw = JSON.parse(localStorage.getItem(STORAGE_KEYS.HEALTH_SHORTCUT_PREFS) ?? '{}') as {
-      auto?: unknown;
-      sendWeights?: unknown;
-    };
-    return { auto: raw?.auto === true, sendWeights: raw?.sendWeights === true };
-  } catch {
-    return { auto: false, sendWeights: false };
-  }
+  const raw = readDeviceJson(STORAGE_KEYS.HEALTH_SHORTCUT_PREFS) as {
+    auto?: unknown;
+    sendWeights?: unknown;
+  } | null;
+  return { auto: raw?.auto === true, sendWeights: raw?.sendWeights === true };
 }
 
 export function writeShortcutPrefs(prefs: HealthShortcutPrefs): void {
-  try {
-    localStorage.setItem(
-      STORAGE_KEYS.HEALTH_SHORTCUT_PREFS,
-      JSON.stringify({ auto: prefs.auto, sendWeights: prefs.sendWeights }),
-    );
-  } catch {
-    /* localStorage indisponible */
-  }
+  writeDevice(
+    STORAGE_KEYS.HEALTH_SHORTCUT_PREFS,
+    JSON.stringify({ auto: prefs.auto, sendWeights: prefs.sendWeights }),
+  );
 }
 
 function readIso(key: string): string | null {
-  try {
-    const v = localStorage.getItem(key);
-    return v && Number.isFinite(Date.parse(v)) ? v : null;
-  } catch {
-    return null;
-  }
+  const v = readDevice(key);
+  return v && Number.isFinite(Date.parse(v)) ? v : null;
 }
 
 function writeIso(key: string, now: Date): void {
-  try {
-    localStorage.setItem(key, now.toISOString());
-  } catch {
-    /* localStorage indisponible */
-  }
+  writeDevice(key, now.toISOString());
 }
 
 /** Date ISO du dernier import réussi sur cet appareil. */
@@ -124,20 +109,12 @@ type PendingLaunches = Partial<
 >;
 
 function readPending(): PendingLaunches {
-  try {
-    const raw = JSON.parse(localStorage.getItem(STORAGE_KEYS.HEALTH_PENDING) ?? '{}') as unknown;
-    return raw && typeof raw === 'object' ? (raw as PendingLaunches) : {};
-  } catch {
-    return {};
-  }
+  const raw = readDeviceJson(STORAGE_KEYS.HEALTH_PENDING);
+  return raw && typeof raw === 'object' ? (raw as PendingLaunches) : {};
 }
 
 function writePending(p: PendingLaunches): void {
-  try {
-    localStorage.setItem(STORAGE_KEYS.HEALTH_PENDING, JSON.stringify(p));
-  } catch {
-    /* localStorage indisponible */
-  }
+  writeDevice(STORAGE_KEYS.HEALTH_PENDING, JSON.stringify(p));
 }
 
 /** Date ISO du dernier lancement de ce type (anti-boucle), même déjà revenu. */
@@ -485,27 +462,19 @@ export async function autoImportIfDue(now: Date = new Date()): Promise<boolean> 
 
 /** Tâches décochées à la main le jour `day` (« AAAA-MM-JJ »). */
 export function healthAutoOff(day: string): string[] {
-  try {
-    const r = JSON.parse(localStorage.getItem(STORAGE_KEYS.HEALTH_AUTO_OFF) ?? 'null') as {
-      day?: unknown;
-      ids?: unknown;
-    } | null;
-    return r?.day === day && Array.isArray(r.ids)
-      ? r.ids.filter((i): i is string => typeof i === 'string')
-      : [];
-  } catch {
-    return [];
-  }
+  const r = readDeviceJson(STORAGE_KEYS.HEALTH_AUTO_OFF) as {
+    day?: unknown;
+    ids?: unknown;
+  } | null;
+  return r?.day === day && Array.isArray(r.ids)
+    ? r.ids.filter((i): i is string => typeof i === 'string')
+    : [];
 }
 
 /** Retient qu'une tâche a été décochée à la main aujourd'hui. */
 export function rememberAutoOff(day: string, taskId: string): void {
-  try {
-    const ids = [...new Set([...healthAutoOff(day), taskId])];
-    localStorage.setItem(STORAGE_KEYS.HEALTH_AUTO_OFF, JSON.stringify({ day, ids }));
-  } catch {
-    /* localStorage indisponible */
-  }
+  const ids = [...new Set([...healthAutoOff(day), taskId])];
+  writeDevice(STORAGE_KEYS.HEALTH_AUTO_OFF, JSON.stringify({ day, ids }));
 }
 
 /**

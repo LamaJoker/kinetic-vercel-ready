@@ -709,6 +709,7 @@ export const STARTUP_SHARED_LIBS = [
   'apps/web/src/lib/plural', // accord en nombre : accueil et démarrage + pages Amis
   // Quelques lignes, demandées par six pages : moins cher ici que dans leur propre fichier.
   'apps/web/src/lib/new-day',
+  'apps/web/src/lib/device-store', // réglages de l'appareil : thème, accueil + une vingtaine de lots
   'apps/web/src/lib/shared-link', // séance ou profil reçus : démarrage + accueil
   'apps/web/src/components/visual-format',
 ];
@@ -716,6 +717,7 @@ export const STARTUP_SHARED_LIBS = [
 export const SMALL_COMPANIONS: Record<string, string> = {
   'apps/web/src/lib/sync-merge': 'core-domain-merge',
   'apps/web/src/lib/recap-teaser': 'core-recap',
+  'apps/web/src/lib/tension-tag': 'core-exercise-moves',
   'apps/web/src/pages/glossaire.page': 'help-tip', // même besoin : les termes du glossaire
   'apps/web/src/components/help-tip': 'help-tip',
 };

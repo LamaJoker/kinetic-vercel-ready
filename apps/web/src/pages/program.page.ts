@@ -4,7 +4,7 @@ import { getDeps } from '../deps';
 import { navigate } from '../router';
 import { loadWeekPlan } from '../lib/lazy-component';
 import type { PlanTodayDetail } from '../components/week-plan';
-import { templateFor, type PlannedSession } from '../lib/program-week';
+import { stopProgram, templateFor, type PlannedSession } from '../lib/program-week';
 import { notify } from '../lib/notify';
 import {
   lineGoal,
@@ -359,6 +359,14 @@ export function program() {
         console.error('[program] selectSplit failed:', err);
         notify('error', 'Échec activation du programme. Réessaie.');
       }
+    },
+
+    /** Un programme publié choisi depuis reste suivi : son planning reste montré. */
+    async stop(): Promise<void> {
+      if (!(await stopProgram('/program', this))) return;
+      this.activeProgram = null;
+      await this._showWeekPlan();
+      this._showSessions();
     },
 
     async toggleExercise(exId: string): Promise<void> {

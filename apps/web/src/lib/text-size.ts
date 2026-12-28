@@ -21,13 +21,10 @@ import {
   textBasePx,
   type TextSizePref,
 } from '@kinetic/core';
+import { readDevice, writeDevice } from './device-store';
 
 export function getTextSizePref(): TextSizePref {
-  try {
-    return parseTextSizePref(localStorage.getItem(STORAGE_KEYS.TEXT_SIZE));
-  } catch {
-    return 'system';
-  }
+  return parseTextSizePref(readDevice(STORAGE_KEYS.TEXT_SIZE));
 }
 
 /** iPhone / iPad (Safari, WKWebView). Sur Mac, `-apple-system-body` ne suit pas Dynamic Type. */
@@ -67,11 +64,7 @@ export function applyTextSize(pref: TextSizePref = getTextSizePref()): void {
 }
 
 export function setTextSizePref(pref: TextSizePref): void {
-  try {
-    localStorage.setItem(STORAGE_KEYS.TEXT_SIZE, pref);
-  } catch {
-    /* localStorage indisponible : appliqué pour la session */
-  }
+  writeDevice(STORAGE_KEYS.TEXT_SIZE, pref);
   applyTextSize(pref);
 }
 

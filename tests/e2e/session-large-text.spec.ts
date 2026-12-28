@@ -7,7 +7,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { clickDemoAndWaitForReload } from './support/demo';
 import { pickExercise } from './support/pick-exercise';
-import { covers } from './support/room';
+import { covers, textSpill } from './support/room';
 
 const BASE = 'http://localhost:3000';
 
@@ -38,6 +38,19 @@ const missing = (field: Locator, text: string) =>
     const room = el.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight);
     return Math.max(0, Math.round(ctx.measureText(value).width - room));
   }, text);
+
+/** Lignes que prend ce texte à l'écran. */
+const linesOf = (text: Locator) =>
+  text.evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const middles = [...range.getClientRects()]
+      .filter((r) => r.width > 0)
+      .map((r) => (r.top + r.bottom) / 2);
+    // Un chiffre plus gros que « kg » sur la même ligne : le milieu ne bouge que de peu.
+    return middles.sort((a, b) => a - b).filter((m, i, all) => i === 0 || m - all[i - 1]! > 8)
+      .length;
+  });
 
 const pageOverflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -81,10 +94,7 @@ for (const [width, size, label] of [
       const box = await b.boundingBox();
       expect(box!.x + box!.width).toBeLessThanOrEqual(width);
     }
-    const lines = await restPreset
-      .getByText(/^\d+\ss$/)
-      .evaluate((el) => new Set([...el.getClientRects()].map((r) => Math.round(r.top))).size);
-    expect(lines, '« 90 s » coupé en deux').toBe(1);
+    expect(await linesOf(restPreset.getByText(/^\d+\ss$/)), '« 90 s » coupé en deux').toBe(1);
 
     // Charge, reps et RPE se lisent en entier ; leurs « + » restent dans l'écran.
     for (const [id, text] of [
@@ -118,7 +128,9 @@ for (const [width, size, label] of [
     const rest = stage.getByRole('timer', { name: 'Repos restant' });
     await expect(rest).toHaveText(/^\d:\d\d$/);
     expect(await spill(rest, '.k-ring-box'), 'repos hors de son anneau').toBe(0);
-    await stage.getByRole('button', { name: 'Quitter le mode salle' }).click();
+    const quit = stage.getByRole('button', { name: 'Quitter le mode salle' });
+    expect(await linesOf(quit), '« Quitter le mode salle » trop haut').toBeLessThanOrEqual(2);
+    await quit.click();
 
     // Longue séance : « 105:00 » n'est pas caché par « Sauver ».
     await page.clock.fastForward(105 * 60_000);
@@ -134,6 +146,20 @@ for (const [width, size, label] of [
     await expect(volume).toBeVisible();
     const cut = await volume.evaluate((el) => el.scrollWidth - el.clientWidth);
     expect(cut, 'volume coupé').toBeLessThanOrEqual(0);
+
+    // Séries faites : la charge et les reps d'un seul tenant, dans la ligne.
+    const done = page.getByTitle('Modifier la série').filter({ visible: true });
+    await expect(done).toHaveCount(2);
+    for (const [i, text] of [
+      /^\s*102,5\s*kg\s*×\s*\d+\s*$/,
+      /^\s*220\s*kg\s*×\s*20\s*$/,
+    ].entries()) {
+      const row = done.nth(i);
+      const load = row.locator('.whitespace-nowrap').filter({ visible: true }).first();
+      await expect(load).toHaveText(text);
+      expect(await linesOf(load), 'charge coupée en deux').toBe(1);
+      expect(await textSpill(row), 'série hors de sa ligne').toBeLessThanOrEqual(1);
+    }
   });
 }
 

@@ -291,6 +291,19 @@ describe('Séances', () => {
     expect(p.ready).toBe(true);
   });
 
+  it('téléphone très lent : montrée avant ses données, elle ne se dit pas vide', async () => {
+    const { reading, arrive } = held();
+    db.slow.set(STORAGE_KEYS.TRAINING_TEMPLATES, reading);
+    const p = page(seances());
+    const opening = p.init();
+    await settle();
+    // La carte du jour garde sa place : en arrivant, elle poussait le reste sous le doigt.
+    expect([p.reading, p.todayWanted()]).toEqual([true, true]);
+    arrive();
+    await opening;
+    expect(p.reading).toBe(false);
+  });
+
   it('une lecture secondaire en échec ne vide pas les listes', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     db.data.set(STORAGE_KEYS.TRAINING_TEMPLATES, [

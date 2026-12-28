@@ -14,6 +14,7 @@ import Alpine from 'alpinejs';
 // paquet garderait tous ses exports (anciens stockages compris) dans le lot de démarrage.
 import { supabase, signOut } from '@kinetic/adapters-web';
 import { getDeps, getSyncedStorage } from '../deps';
+import { writeDevice } from '../lib/device-store';
 import { exportAsJson, exportAsCsv } from '../lib/training/export';
 import { loadSessions, loadExercises, loadCustomExercises } from '../lib/training/storage';
 import { estimateE1rmKg } from '../lib/training/rpe';
@@ -37,7 +38,7 @@ import {
   type ImportReport,
 } from '../lib/training/import';
 import { compactStorage, getStorageUsage, formatBytes } from '../lib/storage-maintenance';
-import type { Exercise } from '../lib/training/types';
+import type { Exercise, WorkoutSession } from '../lib/training/types';
 import { Capacitor } from '@capacitor/core';
 import {
   getReminderPrefs,
@@ -84,11 +85,7 @@ export function forgetDeviceHealth(): void {
     STORAGE_KEYS.GARMIN_STATE,
     STORAGE_KEYS.HEALTH_HC_STATE,
   ]) {
-    try {
-      localStorage.removeItem(k);
-    } catch {
-      /* localStorage indisponible */
-    }
+    writeDevice(k, null);
   }
 }
 
@@ -213,6 +210,7 @@ async function programTrainingDays(): Promise<number[] | null> {
 import { canPinWidget, requestPinWidget } from '../lib/widget';
 import {
   snapshotStorage,
+  withoutDemo,
   previewRestore,
   restoreBackup,
   lastRestoreUndo,
@@ -507,11 +505,7 @@ export function profile() {
 
     /** « Revoir la visite » : relancée sur l'accueil (lib/first-run-tour.ts). */
     replayTour(): void {
-      try {
-        localStorage.setItem(STORAGE_KEYS.FIRST_RUN_TOUR, 'replay');
-      } catch {
-        /* localStorage indisponible : pas de visite */
-      }
+      writeDevice(STORAGE_KEYS.FIRST_RUN_TOUR, 'replay');
       navigate('/');
     },
 
@@ -1177,46 +1171,39 @@ export function profile() {
       }
     },
 
-    async exportJson(): Promise<void> {
-      this.exportLoading = true;
-      try {
-        const deps = await getDeps();
-        const [sessions, exercises, custom] = await Promise.all([
-          loadSessions(deps.storage),
-          deps.storage.get<Exercise[]>(STORAGE_KEYS.TRAINING_EXERCISES),
-          loadCustomExercises(deps.storage),
-        ]);
-        const s = Array.isArray(sessions) ? sessions : [];
-        const e = [...(Array.isArray(exercises) ? exercises : []), ...custom];
-        await exportAsJson(s, e, await snapshotStorage(deps.storage));
+    exportJson(): Promise<void> {
+      return this._export('JSON', async (sessions, exercises, storage) => {
+        await exportAsJson(sessions, exercises, await snapshotStorage(storage));
         recordBackup();
         this.lastBackupLabel = backupLabel();
-      } catch (err) {
-        console.error('[profile] exportJson failed:', err);
-        notify('error', 'Échec export JSON. Réessaie.');
-      } finally {
-        this.exportLoading = false;
-      }
+      });
     },
 
-    async exportCsv(): Promise<void> {
+    exportCsv(): Promise<void> {
+      return this._export('CSV', async (sessions, exercises) => {
+        if (sessions.length === 0) notify('info', 'Aucune séance à exporter pour le moment.');
+        await exportAsCsv(sessions, exercises);
+      });
+    },
+
+    /** Des séances fictives ne sortent pas de l'app : restaurées, elles passeraient pour les siennes. */
+    async _export(
+      kind: 'JSON' | 'CSV',
+      write: (s: WorkoutSession[], e: Exercise[], storage: StoragePort) => Promise<void>,
+    ): Promise<void> {
       this.exportLoading = true;
       try {
-        const deps = await getDeps();
+        const storage = await withoutDemo((await getDeps()).storage);
         const [sessions, exercises, custom] = await Promise.all([
-          loadSessions(deps.storage),
-          deps.storage.get<Exercise[]>(STORAGE_KEYS.TRAINING_EXERCISES),
-          loadCustomExercises(deps.storage),
+          loadSessions(storage),
+          storage.get<Exercise[]>(STORAGE_KEYS.TRAINING_EXERCISES),
+          loadCustomExercises(storage),
         ]);
-        const s = Array.isArray(sessions) ? sessions : [];
-        const e = [...(Array.isArray(exercises) ? exercises : []), ...custom];
-        if (s.length === 0) {
-          notify('info', 'Aucune séance à exporter pour le moment.');
-        }
-        await exportAsCsv(s, e);
+        await write(sessions, [...(Array.isArray(exercises) ? exercises : []), ...custom], storage);
+        if (this.demoActive) notify('info', 'Les données de la démo ne sont pas dans ce fichier.');
       } catch (err) {
-        console.error('[profile] exportCsv failed:', err);
-        notify('error', 'Échec export CSV. Réessaie.');
+        console.error(`[profile] export ${kind} failed:`, err);
+        notify('error', `Échec export ${kind}. Réessaie.`);
       } finally {
         this.exportLoading = false;
       }

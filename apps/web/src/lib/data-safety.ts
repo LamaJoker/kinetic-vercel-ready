@@ -9,6 +9,7 @@
  * Module pur pour la décision (`dataSafetyNotice`) ; le report se lit dans localStorage.
  */
 import { STORAGE_KEYS, type SyncStatus } from '@kinetic/core';
+import { readDevice, writeDevice } from './device-store';
 
 export const BACKUP_NUDGE_DAYS = 30;
 export const BACKUP_SNOOZE_DAYS = 7;
@@ -128,21 +129,13 @@ export function dataSafetyNotice(i: SafetyInput): SafetyNotice | null {
 
 /** Fin du report « Plus tard » (ms), null sans report. */
 export function backupSnoozedUntil(): number | null {
-  try {
-    const at = Number(localStorage.getItem(STORAGE_KEYS.BACKUP_NUDGE_SNOOZED_UNTIL));
-    return Number.isFinite(at) && at > 0 ? at : null;
-  } catch {
-    return null;
-  }
+  const at = Number(readDevice(STORAGE_KEYS.BACKUP_NUDGE_SNOOZED_UNTIL));
+  return Number.isFinite(at) && at > 0 ? at : null;
 }
 
 /** « Plus tard » : le rappel revient dans 7 jours. Renvoie la fin du report. */
 export function snoozeBackupNudge(now: number = Date.now()): number {
   const until = now + BACKUP_SNOOZE_DAYS * DAY_MS;
-  try {
-    localStorage.setItem(STORAGE_KEYS.BACKUP_NUDGE_SNOOZED_UNTIL, String(until));
-  } catch {
-    /* ignore */
-  }
+  writeDevice(STORAGE_KEYS.BACKUP_NUDGE_SNOOZED_UNTIL, String(until));
   return until;
 }

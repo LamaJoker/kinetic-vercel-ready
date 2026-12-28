@@ -28,6 +28,7 @@ import {
   type TourGesture,
   type TourStep,
 } from '@kinetic/core';
+import { readDevice, writeDevice } from './device-store';
 import { hapticTap } from './haptics';
 import { PAGE_SWAP_EVENT, prefersReducedMotion } from './nav-motion';
 import { glueSpaces } from './typography';
@@ -39,19 +40,11 @@ const TARGET_WAIT_MS = 1200;
 let active: { close: () => void } | null = null;
 
 function readState() {
-  try {
-    return parseTourState(localStorage.getItem(STORAGE_KEYS.FIRST_RUN_TOUR));
-  } catch {
-    return null;
-  }
+  return parseTourState(readDevice(STORAGE_KEYS.FIRST_RUN_TOUR));
 }
 
 function markDone(): void {
-  try {
-    localStorage.setItem(STORAGE_KEYS.FIRST_RUN_TOUR, 'done');
-  } catch {
-    /* ignore */
-  }
+  writeDevice(STORAGE_KEYS.FIRST_RUN_TOUR, 'done');
 }
 
 /** Lance la visite si elle est en attente et permise (pas de test E2E). */
@@ -69,11 +62,7 @@ export async function startFirstRunTourIfQueued(): Promise<boolean> {
   await wait(START_DELAY_MS);
   if (window.location.pathname !== path) {
     // Accueil quitté avant l'ouverture : la visite reste à montrer au prochain passage.
-    try {
-      localStorage.setItem(STORAGE_KEYS.FIRST_RUN_TOUR, state ?? 'pending');
-    } catch {
-      /* ignore */
-    }
+    writeDevice(STORAGE_KEYS.FIRST_RUN_TOUR, state ?? 'pending');
     return false;
   }
   openTour(TOUR_STEPS);

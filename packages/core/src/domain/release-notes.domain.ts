@@ -22,6 +22,17 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '10.15.2',
+    date: '2026-12-28',
+    items: [
+      "Programmes : « Arrêter ce programme », sans devoir en choisir un autre. L'accueil revient à tes modèles, tes séances et tes 1RM sont gardés.",
+      "« Coller un lien reçu » (Séances, Modèles) ouvre la séance ou le profil qu'on t'a envoyés. Utile sur iPhone quand le site est sur ton écran d'accueil.",
+      'Fin de séance : la page remonte à ton résumé, et tous les succès débloqués tiennent dans un seul message.',
+      'Petit écran ou texte « Très grand » : pendant la séance, charge et répétitions tiennent sur une ligne.',
+      "Téléphone lent : l'accueil et Séances ne bougent plus sous ton doigt. Hors ligne, le bandeau ne bloque plus les boutons.",
+    ],
+  },
+  {
     version: '10.15.1',
     date: '2026-12-28',
     items: [
@@ -52,17 +63,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "Le jour prévu est écrit à côté de chaque séance, et sur l'accueil les noms de la semaine se lisent en entier.",
       'GZCLP est maintenant classé « Débutant », comme dans ses guides.',
       "Android : « Continuer avec Google » ouvre la page à chaque fois. Très rarement, rien ne s'ouvrait.",
-    ],
-  },
-  {
-    version: '10.13.0',
-    date: '2026-12-26',
-    items: [
-      'Mensurations : une image 3D montre où passer le mètre, mesure par mesure. Touche-la pour la voir en grand et la tourner du doigt.',
-      'Pour tes amis : au premier lancement, « Voir la démo » montre Kinetic avec 8 semaines fictives, effacées en un geste.',
-      "iPhone à jour : « Modifier » une pesée ou des mesures amène de nouveau le formulaire à l'écran.",
-      'Texte « Très grand » sur petit téléphone : le poids, la date et les noms que tu tapes se lisent en entier.',
-      "Ton total d'XP suit tout de suite le bonus de la semaine et les défis réussis.",
     ],
   },
 ];

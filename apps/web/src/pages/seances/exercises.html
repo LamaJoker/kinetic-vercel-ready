@@ -518,18 +518,19 @@
 
         <!-- Séries faites -->
         <div x-show="workSetCount(entry) > 0" class="mt-3">
-          <div
-            class="grid grid-cols-[1.75rem_1fr_2.75rem_3.25rem] items-center gap-2 px-3 pb-1.5 text-xs text-gray-500"
-            aria-hidden="true"
-          >
-            <span>#</span>
-            <span x-text="setsColumnLabel(entry.exerciseId)"></span>
-            <span class="text-right">RPE</span>
-            <span class="text-right" x-text="isTimed(entry.exerciseId) ? 'Charge' : 'e1RM'"></span>
+          <div class="flex items-center gap-2 px-3 pb-1.5 text-xs text-gray-500" aria-hidden="true">
+            <span class="w-7">#</span>
+            <span class="flex-1" x-text="setsColumnLabel(entry.exerciseId)"></span>
+            <span class="w-9 text-right">RPE</span>
+            <span
+              class="w-11 text-right"
+              x-text="isTimed(entry.exerciseId) ? 'Charge' : 'e1RM'"
+            ></span>
           </div>
           <ol class="overflow-hidden rounded-2xl bg-kinetic-elevated">
             <template x-for="(s, i) in workSets(entry)" :key="s.setIndex">
-              <!-- Glisser à gauche = supprimer (avec « Annuler ») -->
+              <!-- Glisser à gauche = supprimer (avec « Annuler »). La charge reste d'un seul tenant :
+                   sans la place à côté (petit écran, grand texte), RPE et e1RM passent dessous. -->
               <li
                 class="k-item k-swipe k-swipe-on-elevated animate-slide-up"
                 x-swipe:left="swipeDeleteSet(entry.exerciseId, s.setIndex)"
@@ -540,62 +541,50 @@
                     type="button"
                     @click="openSetEditor(entry.exerciseId, s.setIndex)"
                     title="Modifier la série"
-                    class="grid w-full grid-cols-[1.75rem_1fr_2.75rem_3.25rem] items-center gap-2 px-3 min-h-11 py-2 text-left transition-colors active:bg-kinetic-raised"
+                    class="flex w-full items-start gap-2 px-3 min-h-11 py-2 text-left transition-colors active:bg-kinetic-raised"
                   >
                     <span
-                      class="flex h-6 w-6 items-center justify-center rounded-full bg-kinetic-neon/15 text-xs font-bold tabular-nums text-kinetic-neon"
+                      class="mr-1 mt-0.5 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-kinetic-neon/15 text-xs font-bold tabular-nums text-kinetic-neon"
                       x-text="i + 1"
                     ></span>
-                    <span
-                      x-show="!isTimedEntrySet(s)"
-                      class="flex min-w-0 flex-wrap items-baseline gap-x-1 tabular-nums text-white"
-                    >
-                      <span class="text-lg font-semibold" x-text="$num.loc(s.weightKg)"></span>
-                      <span class="text-sm text-gray-500">kg</span>
-                      <span class="mx-0.5 text-gray-500" aria-hidden="true">×</span>
-                      <span class="text-lg font-semibold" x-text="s.reps"></span>
+                    <span class="min-w-0 flex-1 text-xs tabular-nums text-gray-500">
+                      <span x-show="!isTimedEntrySet(s)" class="whitespace-nowrap text-sm">
+                        <span
+                          class="text-lg font-semibold text-white"
+                          x-text="$num.loc(s.weightKg)"
+                        ></span>
+                        kg
+                        <span class="mx-0.5" aria-hidden="true">×</span>
+                        <span class="text-lg font-semibold text-white" x-text="s.reps"></span>
+                      </span>
                       <span
-                        x-show="isSetPr(entry, s)"
-                        class="ml-1.5 self-center text-[11px] font-bold text-kinetic-electric"
+                        x-show="isTimedEntrySet(s)"
+                        class="text-base font-semibold leading-tight text-white"
+                        x-text="$num.loc(timedMain(s))"
+                      ></span>
+                      <span
+                        x-show="isTimedEntrySet(s) ? isTimedSetPr(entry, s) : isSetPr(entry, s)"
+                        class="ml-1.5 text-[11px] font-bold text-kinetic-electric"
                         >PR</span
                       >
                       <span
                         x-show="intensityTag(s)"
                         x-text="intensityTag(s)"
-                        class="ml-1.5 self-center text-[11px] font-bold text-kinetic-neon"
+                        class="ml-1.5 text-[11px] font-bold text-kinetic-neon"
                       ></span>
+                      <span class="float-right mt-1 flex gap-2 text-right text-sm">
+                        <span class="w-9 text-gray-400" x-text="$num.loc(s.rpe)"></span>
+                        <span
+                          class="w-11"
+                          :class="isSetPr(entry, s) ? 'font-semibold text-kinetic-electric' : ''"
+                          x-text="setSideValue(s)"
+                        ></span>
+                      </span>
                       <span
-                        class="ml-auto whitespace-nowrap text-xs text-gray-500"
+                        class="whitespace-nowrap"
                         x-text="previousHint(entry.exerciseId, i)"
                       ></span>
                     </span>
-                    <span
-                      x-show="isTimedEntrySet(s)"
-                      class="flex min-w-0 flex-wrap items-baseline gap-x-1 tabular-nums text-white"
-                    >
-                      <span
-                        class="text-base font-semibold leading-tight"
-                        x-text="$num.loc(timedMain(s))"
-                      ></span>
-                      <span
-                        x-show="isTimedSetPr(entry, s)"
-                        class="ml-1.5 self-center text-[11px] font-bold text-kinetic-electric"
-                        >PR</span
-                      >
-                      <span
-                        class="ml-auto whitespace-nowrap text-xs text-gray-500"
-                        x-text="previousHint(entry.exerciseId, i)"
-                      ></span>
-                    </span>
-                    <span
-                      class="text-right text-sm tabular-nums text-gray-400"
-                      x-text="$num.loc(s.rpe)"
-                    ></span>
-                    <span
-                      class="text-right text-sm tabular-nums"
-                      :class="isSetPr(entry, s) ? 'font-semibold text-kinetic-electric' : 'text-gray-500'"
-                      x-text="setSideValue(s)"
-                    ></span>
                   </button>
                   <template x-if="s.note">
                     <p class="-mt-1 pb-2 pl-[3rem] pr-3 text-xs italic text-gray-500 leading-snug">

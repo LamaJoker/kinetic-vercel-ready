@@ -1,5 +1,6 @@
 ﻿import { bringIntoView } from '../lib/scroll-guard';
 import { ROLE_COLORS } from '../lib/palette';
+import { readDeviceJson, writeDevice } from '../lib/device-store';
 import {
   frDate,
   frNumber,
@@ -200,20 +201,12 @@ interface MensPrefs {
 }
 
 function readPrefs(): MensPrefs {
-  try {
-    const v = JSON.parse(localStorage.getItem(STORAGE_KEYS.MENS_PREFS) ?? 'null') as unknown;
-    return v && typeof v === 'object' ? (v as MensPrefs) : {};
-  } catch {
-    return {};
-  }
+  const v = readDeviceJson(STORAGE_KEYS.MENS_PREFS);
+  return v && typeof v === 'object' ? (v as MensPrefs) : {};
 }
 
 function writePrefs(patch: MensPrefs): void {
-  try {
-    localStorage.setItem(STORAGE_KEYS.MENS_PREFS, JSON.stringify({ ...readPrefs(), ...patch }));
-  } catch {
-    /* stockage indisponible (navigation privée) : le choix vaut pour cette visite */
-  }
+  writeDevice(STORAGE_KEYS.MENS_PREFS, JSON.stringify({ ...readPrefs(), ...patch }));
 }
 
 const STORAGE_KEY = STORAGE_KEYS.MEASUREMENTS_ENTRIES;

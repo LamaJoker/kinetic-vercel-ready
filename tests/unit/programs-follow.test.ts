@@ -1,7 +1,8 @@
 /**
  * Programmes publiés : lire un programme ne remplace pas celui que l'on suit. « Suivre ce
  * programme » le choisit ; sa semaine est retenue, celle des autres non. Ses séances sont
- * montrées telles qu'elles se lancent : exercices, charges, compléments.
+ * montrées telles qu'elles se lancent : exercices, charges, compléments. « Arrêter ce programme »
+ * n'en fait pas revenir un ancien.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PRESET_SPLITS, STORAGE_KEYS, findProgram } from '@kinetic/core';
@@ -15,6 +16,10 @@ const newStorage = () => ({
     if (failWrites) throw new Error('plein');
     store.set(k, structuredClone(v));
   }),
+  setMany: vi.fn(async (writes: { key: string }[]) => {
+    if (failWrites) throw new Error('plein');
+    for (const { key } of writes) store.delete(key);
+  }),
   keys: vi.fn(async () => [...store.keys()]),
 });
 let storage = newStorage();
@@ -25,7 +30,9 @@ vi.mock('../../apps/web/src/lib/notify', () => ({ notify }));
 vi.mock('../../apps/web/src/router', () => ({ navigate }));
 
 const { programsPage, setRows } = await import('../../apps/web/src/pages/programs.page.js');
-const { resolveFollowedProgram } = await import('../../apps/web/src/lib/program-week.js');
+const { program } = await import('../../apps/web/src/pages/program.page.js');
+const { loadProgramWeek, resolveFollowedProgram } =
+  await import('../../apps/web/src/lib/program-week.js');
 
 const SPLIT = {
   id: 's',
@@ -144,6 +151,93 @@ describe('programmes publiés', () => {
     expect(notify).toHaveBeenCalledTimes(1);
     expect(notify).toHaveBeenCalledWith('error', expect.stringContaining('Impossible'));
     vi.unstubAllGlobals();
+  });
+
+  describe('« Arrêter ce programme »', () => {
+    const PUBLISHED = { id: '531-bbb', weekIndex: 2, selectedAt: '2026-12-14T08:00:00.000Z' };
+    const confirm = vi.fn(() => true);
+    const goals = { usePlanTarget: vi.fn(async () => undefined) };
+    beforeEach(() => {
+      confirm.mockClear().mockReturnValue(true);
+      goals.usePlanTarget.mockClear();
+      vi.stubGlobal('window', { confirm, dispatchEvent: vi.fn() });
+      store.set(STORAGE_KEYS.ACTIVE_PROGRAM, PUBLISHED);
+      store.set(STORAGE_KEYS.PROGRAM_ONE_RMS, { squat: 140 });
+    });
+    afterEach(() => vi.unstubAllGlobals());
+    const published = async () => Object.assign(await page(), { $store: { goals } });
+    /** « Mon programme » ouvert sur le découpage enregistré. */
+    const split = async () => {
+      const p = Object.assign(program(), { $store: { goals } });
+      vi.spyOn(p, '_showWeekPlan').mockResolvedValue();
+      await p.init();
+      expect(p.activeProgram?.name).toBe('Bro Split');
+      expect(p.sessionNames).toHaveLength(5);
+      return p;
+    };
+
+    it('plus aucun programme : le découpage d’avant ne revient pas, les 1RM restent', async () => {
+      const p = await published();
+      expect(followed()).toBe('5/3/1 BBB');
+      await p.stop();
+      expect(confirm).toHaveBeenCalledWith(
+        'Arrêter ce programme ? Tes séances et tes 1RM sont gardés.',
+      );
+      expect(await loadProgramWeek(storage as never)).toBeNull();
+      expect([...store.keys()]).toEqual([STORAGE_KEYS.PROGRAM_ONE_RMS]);
+      expect(goals.usePlanTarget).toHaveBeenCalledWith(0);
+      expect(notify).toHaveBeenLastCalledWith('success', 'Programme arrêté.');
+      // Toujours à l'écran, sans rien à commencer : on peut le relire, et le reprendre.
+      expect(p.selectedProgram?.id).toBe('531-bbb');
+      expect(p.isFollowed(p.selectedProgram)).toBe(false);
+      expect(p.cards.some((c) => c.startable)).toBe(false);
+      expect((await page()).selectedProgram).toBeNull();
+      await p.follow();
+      expect(followed()).toBe('5/3/1 BBB');
+    });
+
+    it('réponse « non » : rien ne change', async () => {
+      confirm.mockReturnValue(false);
+      const p = await published();
+      await p.stop();
+      expect(p.isFollowed(p.selectedProgram)).toBe(true);
+      expect(storage.setMany).not.toHaveBeenCalled();
+      expect(notify).not.toHaveBeenCalled();
+    });
+
+    it('écriture refusée : prévenu, et il reste suivi', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      const p = await published();
+      failWrites = true;
+      await p.stop();
+      expect(p.isFollowed(p.selectedProgram)).toBe(true);
+      expect(followed()).toBe('5/3/1 BBB');
+      expect(notify.mock.calls).toEqual([['error', expect.stringContaining('Impossible')]]);
+      expect(goals.usePlanTarget).not.toHaveBeenCalled();
+    });
+
+    it('« Mon programme » : le découpage suivi, et un programme publié plus ancien', async () => {
+      store.set(STORAGE_KEYS.ACTIVE_PROGRAM, {
+        ...PUBLISHED,
+        selectedAt: '2026-11-01T08:00:00.000Z',
+      });
+      const p = await split();
+      expect(p.missing).toBeGreaterThan(0);
+      await p.stop();
+      expect(await loadProgramWeek(storage as never)).toBeNull();
+      expect(goals.usePlanTarget).toHaveBeenCalledWith(0);
+      expect(p.activeProgram).toBeNull();
+      expect([p.todayFocus, p.todayLines, p.missing, p.mismatched]).toEqual([null, [], 0, 0]);
+    });
+
+    it('« Mon programme » : un programme publié choisi depuis reste suivi', async () => {
+      const p = await split();
+      await p.stop();
+      expect(p.activeProgram).toBeNull();
+      expect(store.has(STORAGE_KEYS.PROGRAM_ACTIVE)).toBe(false);
+      expect(followed()).toBe('5/3/1 BBB');
+      expect(goals.usePlanTarget).not.toHaveBeenCalled();
+    });
   });
 
   it('séries identiques réunies ; un tiret tant que le 1RM manque', () => {

@@ -5,24 +5,47 @@
 > installée. Côté serveur, seules `delete-account` et `report-error` servent encore ;
 > `ai-coach` et `send-push` restent dans `supabase/functions` sans être appelées.
 
-Mise à jour : **28 décembre 2026**, version **10.15.1**.
+Mise à jour : **28 décembre 2026**, version **10.15.2**.
 
 [Où en est Kinetic](#où-en-est-kinetic) · [En images](#en-images) · [À venir](#à-venir) · [Livré](#livré) · [Archives](#archives--le-plan-de-mai-et-juin-2026)
 
 ## Où en est Kinetic
 
-| Versions              | Ce qu'elles ont apporté                                                                                                              |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| 10.12, 10.14 et 10.15 | **Programmes** : séances par paires (étirement et contraction), noms en français, séance du jour du programme suivi avec ses charges |
-| 10.8 à 10.11, 10.13   | **3D** : les 244 exercices, la mobilité, la carte des muscles, les images des listes, l'endroit où mesurer                           |
-| 10.0 à 10.7           | **Coach du jour**, bilan de l'année animé, un côté à la fois, repas en une phrase, app Android de 12 à 4 Mo                          |
-| 9.87 à 9.99           | **Navigation en ordre**, pages raccourcies, données mieux protégées                                                                  |
-| 9.49 à 9.86           | **Fiabilité** : sauvegardes fusionnées, coach réglé sur de vraies séances, amis, import Strong et Hevy, démarrage plus rapide        |
-| 9.28 à 9.48           | **Santé et mobilité** : Health Connect, Apple Santé, Garmin, routines guidées, coach transversal, nutrition dans la barre du bas     |
+| Versions              | Ce qu'elles ont apporté                                                                                                                                                                    |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 10.12, 10.14 et 10.15 | **Programmes** : séances par paires (étirement et contraction), noms en français, séance du jour du programme suivi avec ses charges ; **partage** d'une séance ou d'un profil par un lien |
+| 10.8 à 10.11, 10.13   | **3D** : les 244 exercices, la mobilité, la carte des muscles, les images des listes, l'endroit où mesurer                                                                                 |
+| 10.0 à 10.7           | **Coach du jour**, bilan de l'année animé, un côté à la fois, repas en une phrase, app Android de 12 à 4 Mo                                                                                |
+| 9.87 à 9.99           | **Navigation en ordre**, pages raccourcies, données mieux protégées                                                                                                                        |
+| 9.49 à 9.86           | **Fiabilité** : sauvegardes fusionnées, coach réglé sur de vraies séances, amis, import Strong et Hevy, démarrage plus rapide                                                              |
+| 9.28 à 9.48           | **Santé et mobilité** : Health Connect, Apple Santé, Garmin, routines guidées, coach transversal, nutrition dans la barre du bas                                                           |
 
 ## En images
 
 Captures de la démo : toutes les séances et tous les chiffres sont fictifs.
+
+### La 10.15.2 : arrêter un programme, coller un lien
+
+<table>
+  <tr>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;10.15.2&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>Arrêter</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;10.15.2&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>Coller un lien</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;10.15.2&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>Dans Safari</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;10.15.2&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>Fin de séance</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/roadmap/10.15.2-arreter.jpg" width="183" alt="Programmes : le programme suivi, et « Arrêter ce programme » juste dessous"></td>
+    <td align="center"><img src="docs/screenshots/roadmap/10.15.2-coller.jpg" width="183" alt="Séances, Modèles : la feuille « Coller un lien reçu » et son champ"></td>
+    <td align="center"><img src="docs/screenshots/roadmap/10.15.2-safari.jpg" width="183" alt="Séance reçue dans Safari : ses exercices, et « Copier le lien » pour la retrouver dans l’app"></td>
+    <td align="center"><img src="docs/screenshots/roadmap/10.15.2-fin-de-seance.jpg" width="183" alt="Séances : le résumé de la séance terminée, et un seul message pour les succès débloqués"></td>
+  </tr>
+  <tr>
+    <td align="center">Sans devoir en choisir un autre</td>
+    <td align="center">Le lien seul, ou tout le message</td>
+    <td align="center">De Safari à l'écran d'accueil</td>
+    <td align="center">Un seul message pour les succès</td>
+  </tr>
+</table>
 
 ### La 10.15.1 : partager une séance
 
@@ -120,14 +143,11 @@ Des pistes, sans date promise. Dans chaque partie, le plus utile d'abord.
 
 ### Programmes, la suite de la 10.15
 
-- **Arrêter de suivre un programme publié** sans devoir en choisir un autre.
 - **« Reprendre la dernière séance »** après une séance de programme : reprendre aussi ses
   charges, pas seulement ses exercices.
 
-### Partage, la suite de la 10.15.1
+### Partage, la suite de la 10.15.2
 
-- **Coller un lien reçu** : sur iPhone, le site placé sur l'écran d'accueil garde ses données à
-  part, et un lien s'ouvre dans Safari, qui ne les voit pas. L'app installée n'est pas concernée.
 - **Un lien qui ouvre l'app directement** (Android) : aujourd'hui, il ouvre le site, qui propose
   « Ouvrir dans l'app Kinetic ». Sur iPhone, Apple le réserve aux comptes développeur payants.
 
@@ -139,20 +159,6 @@ Des pistes, sans date promise. Dans chaque partie, le plus utile d'abord.
 - **Premiers jours** : Progression, Records et Amis n'affichent qu'une phrase tant qu'il n'y a
   rien à montrer.
 - **Logo** : jaune sur l'icône, corail sur l'écran de bienvenue ; la couleur reste à choisir.
-
-### Petits défauts connus
-
-Aucun ne perd de données ni ne bloque une séance.
-
-- Fin de la toute première séance : plusieurs succès arrivent ensemble et couvrent le résumé
-  quelques secondes.
-- Écran de 320 px avec le texte « Très grand » : les séries faites et « Quitter le mode salle »
-  s'étalent sur quatre lignes.
-- Données lues en plus de deux secondes (démarrage à froid sur un téléphone lent) : la carte du
-  jour pousse le reste de la page en arrivant.
-- Hors ligne : le bandeau « Mode hors ligne » prend les appuis à l'endroit où il s'affiche.
-- Sur ordinateur : les anciennes valeurs sont coupées dans la saisie des mensurations.
-- Sauvegarde faite à la main pendant la démo : elle contient les données fictives.
 
 ### Contenu
 
@@ -167,7 +173,7 @@ Aucun ne perd de données ni ne bloque une séance.
 
 ### Technique
 
-- **Place** : les limites de poids sont presque atteintes (code 536,8 Kio sur 538, contenu et
+- **Place** : les limites de poids sont presque atteintes (code 537,7 Kio sur 538, contenu et
   feuille de style au plus juste). Une nouvelle fonction devra d'abord en libérer ;
   voir [`docs/architecture/code-quality.md`](docs/architecture/code-quality.md).
 - **Outils** : passer Vite, Vitest et TypeScript à leurs versions majeures suivantes ; trier les
@@ -191,6 +197,7 @@ La version la plus récente d'abord, depuis la 9.28 ; les plus anciennes restent
 
 ### Version 10
 
+- ✅ **v10.15.2 — Arrêter un programme, coller un lien reçu** : « Arrêter ce programme » (Programmes, Mon programme) rend l'accueil et Séances aux modèles, sans en choisir un autre ; séances et 1RM gardés, et il peut être repris. « Coller un lien reçu » (Séances, Modèles) ouvre la séance ou le profil envoyés, même collés avec tout le message : sur iPhone, le site placé sur l'écran d'accueil garde ses données à part et un lien s'y ouvre dans Safari, qui propose désormais « Copier le lien ». Petits défauts corrigés : tous les succès d'une séance dans un seul message, et la page remonte au résumé ; écran de 320 px avec le texte « Très grand », les séries faites et « Quitter le mode salle » ne s'étalent plus ; téléphone lent, la place de la carte du jour est prise d'avance, et une réponse donnée à « Forme du jour » pendant la lecture compte ; le bandeau « Mode hors ligne » laisse passer les appuis ; anciennes mesures entières sur ordinateur ; sauvegarde faite pendant la démo sans ses données fictives.
 - ✅ **v10.15.1 — Une séance ou un profil partagés par un lien** : « Partager ce modèle » envoie un lien qui s'ouvre chez l'autre, depuis l'app installée aussi (il portait l'adresse interne de l'app, `localhost`). La séance reçue se regarde avant de rejoindre les modèles, avec ses images 3D, ses supersets, ses poids visés et les exercices créés à la main ; elle attend si l'on n'est pas encore entré dans l'app. Le profil partagé s'affiche à l'arrivée : niveau, séances, série, meilleures charges. Tout est dans le lien, après le « # », que le navigateur n'envoie pas au site ; il est deux fois plus court qu'avant (200 caractères pour sept exercices), un lien coupé en route est reconnu, les anciens restent lus ([`share-link.domain.ts`](packages/core/src/domain/share-link.domain.ts)). iPhone : un lien ou un raccourci déjà traité ne revient plus quand l'app se recharge (un verre d'eau pouvait compter deux fois).
 - ✅ **v10.15.0 — Programme publié suivi** : l'accueil, Séances, le rappel, les raccourcis et l'échauffement ciblé lancent sa séance du jour, avec ses exercices et ses charges, série par série (montée, séries légères, série au maximum « 5+ », dite aussi en mode salle). Les charges avancent selon les règles de chaque programme, relues dans leurs guides (sources en tête de [`programs-catalog.domain.ts`](packages/core/src/domain/programs-catalog.domain.ts), règles dans [`program-progress.domain.ts`](packages/core/src/domain/program-progress.domain.ts)) : réussite, répétitions manquées, semaine de récupération, reprise après une pause. Rien d'autre n'est enregistré que la marque posée sur chaque séance ; la semaine avance le lundi, si une séance a été faite. 1RM vide : estimé d'après les séances. Madcow et nSuns rétablis comme les originaux (vendredi de Madcow, second exercice de nSuns), Starting Strength aligné sur ses guides (+2,5 kg par séance réussie, −10 % après deux échecs). Programmes : « Commencer », « Faite ✓ », jours du planning, « Passer à cette semaine ». Des mois simulés avec chaque programme vérifient les charges annoncées, sans fausse baisse de force ni fausse stagnation. Corrigés : deux 1RM tapés coup sur coup (le premier pouvait se perdre), volume de la séance coupé sur petit écran.
 - ✅ **v10.14.0 — Programmes publiés** : séances nommées en français d'après leur mouvement (« Développé couché », « Jour léger »), sans jour de la semaine dans le nom, puisque le planning les déplace ; les anciens noms restent reconnus dans l'historique et les modèles. « Conseillé pour ton objectif » aide à choisir : par objectif, un programme débutant et un intermédiaire, ceux qui font la plus grande part de leurs répétitions dans la fourchette de l'objectif (recalculé par un test). Jour prévu à côté de chaque séance, noms de la semaine entiers sur petit écran et en grand texte, descriptions sans « AMRAP » ni « T1 / T2 », GZCLP classé « Débutant » comme dans ses guides. Android : « Continuer avec Google » ouvre toujours sa page ; sur un téléphone occupé à cet instant, un écran vide pouvait rester par-dessus l'app (plugin corrigé, [`ANDROID.md`](ANDROID.md)).

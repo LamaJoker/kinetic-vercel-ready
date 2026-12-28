@@ -391,5 +391,13 @@
         </button>
       </template>
     </div>
+    <button
+      type="button"
+      x-show="activeProgram"
+      class="k-link mx-auto mt-2 flex min-h-[2.75rem]"
+      @click="stop()"
+    >
+      Arrêter ce programme
+    </button>
   </div>
 </div>

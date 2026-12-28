@@ -22,6 +22,7 @@
  */
 import { Capacitor } from '@capacitor/core';
 import { STORAGE_KEYS } from '@kinetic/core';
+import { readDevice, writeDevice } from './device-store';
 
 /** Clé localStorage du réglage : '0' = coupé ; absent ou '1' = actif. */
 export const HAPTICS_PREF_KEY = STORAGE_KEYS.HAPTICS_ENABLED;
@@ -36,20 +37,12 @@ const lastFiredAt: Partial<Record<HapticKind, number>> = {};
 
 /** Vrai si l'utilisateur n'a pas coupé les vibrations (défaut : actif). */
 export function hapticsEnabled(): boolean {
-  try {
-    return localStorage.getItem(HAPTICS_PREF_KEY) !== '0';
-  } catch {
-    return true;
-  }
+  return readDevice(HAPTICS_PREF_KEY) !== '0';
 }
 
 /** Enregistre le réglage « Vibrations ». */
 export function setHapticsEnabled(on: boolean): void {
-  try {
-    localStorage.setItem(HAPTICS_PREF_KEY, on ? '1' : '0');
-  } catch {
-    /* localStorage indisponible : le réglage reste celui par défaut */
-  }
+  writeDevice(HAPTICS_PREF_KEY, on ? '1' : '0');
 }
 
 /** Les vibrations ne sont proposées (et le réglage affiché) que dans l'app native. */
