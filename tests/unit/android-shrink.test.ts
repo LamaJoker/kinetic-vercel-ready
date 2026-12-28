@@ -6,7 +6,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { missingCode, notificationIcon, topActivity } from '../android/plugins.mjs';
+import { missingCode, notificationIcon, screenItems, topActivity } from '../android/plugins.mjs';
 
 const ROOT = resolve(__dirname, '../..');
 const APP = 'apps/web/android/app';
@@ -158,5 +158,22 @@ describe('plugins.mjs : lecture des journaux', () => {
       'com.lamajoker.kinetic/.MainActivity',
     );
     expect(topActivity('rien')).toBe('');
+  });
+
+  it('retrouve où toucher un élément d’un écran d’Android', () => {
+    const node = (fields: string, bounds: string) =>
+      `<node index="0" ${fields} resource-id="" class="android.widget.TextView" bounds="${bounds}" />`;
+    const xml = `<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation="0">${node(
+      'text="" content-desc="Show roots"',
+      '[0,48][112,160]',
+    )}${node('text="strong.csv" content-desc=""', '[24,600][360,641]')}${node(
+      'text="" content-desc=""',
+      '[0,0][720,1600]',
+    )}</hierarchy>`;
+    expect(screenItems(xml)).toEqual([
+      { name: 'Show roots', x: 56, y: 104 },
+      { name: 'strong.csv', x: 192, y: 620.5 },
+    ]);
+    expect(screenItems('ERROR: could not get idle state.')).toEqual([]);
   });
 });

@@ -89,7 +89,7 @@ import { notifyWriteFailed } from '../lib/write-errors';
 import { estimateE1rmKg } from '../lib/training/rpe';
 import { loadMuscleMap, loadStrengthGoals } from '../lib/lazy-component';
 import type { ScrubData } from '../lib/chart-scrub';
-import { forceChartGeometry } from '../lib/line-chart';
+import { forceChartGeometry, lineChart } from '../lib/line-chart';
 import { notify } from '../lib/notify';
 
 type Tab = 'force' | 'volume' | 'muscles' | 'records' | 'heatmap' | 'compare';
@@ -117,6 +117,26 @@ const SERIES_DASH = [
   ' stroke-dasharray="1 3"',
   ' stroke-dasharray="2 2"',
 ];
+
+/**
+ * Exemple montré tant qu'aucune séance n'est enregistrée, chiffres inventés et dits comme tels :
+ * charge max estimée au développé couché, une valeur par semaine, et muscles d'une semaine de
+ * trois séances.
+ */
+export const EXAMPLE_E1RMS = [64, 65.3, 66.7, 67.5, 68.3, 70, 72.5, 73.3, 76];
+const EXAMPLE_MUSCLES = {
+  chest: 4,
+  quads: 4,
+  lats: 3,
+  shoulders: 3,
+  triceps: 3,
+  glutes: 3,
+  upper_back: 2,
+  biceps: 2,
+  hamstrings: 2,
+  core: 1,
+  calves: 1,
+} as const;
 
 /** Filtre par séance de chaque exercice, mémorisé sur l'appareil (partagé avec Séances). */
 function readSessionPrefs(): Record<string, string> {
@@ -184,6 +204,23 @@ export function progression() {
       ) {
         this.setTab(tab);
       }
+      // Invalider le cache et ajouter la session en delta quand une séance est sauvegardée
+      this._sessionSavedHandler = (e: Event) => {
+        const session = (e as CustomEvent<{ session?: WorkoutSession }>).detail?.session;
+        // Sans séance jointe : un import (components/import-shortcut.ts), tout est relu.
+        if (!session) return void this._load();
+        const idx = this.sessions.findIndex((s) => s.id === session.id);
+        this.sessions =
+          idx >= 0
+            ? this.sessions.map((s, i) => (i === idx ? session : s))
+            : [...this.sessions, session];
+        // Nouveau tableau `sessions` : statistiques recalculées au prochain accès.
+      };
+      window.addEventListener(STORAGE_KEYS.EVENT_SESSION_SAVED, this._sessionSavedHandler);
+      await this._load();
+    },
+
+    async _load(): Promise<void> {
       try {
         const { storage } = await getDeps();
         // Tout est lu avant d'afficher : l'historique montré seul, la page disait un instant
@@ -218,20 +255,6 @@ export function progression() {
       } finally {
         this.loading = false;
       }
-
-      // Invalider le cache et ajouter la session en delta quand une séance est sauvegardée
-      this._sessionSavedHandler = (e: Event) => {
-        const session = (e as CustomEvent<{ session?: WorkoutSession }>).detail?.session;
-        if (session) {
-          const idx = this.sessions.findIndex((s) => s.id === session.id);
-          this.sessions =
-            idx >= 0
-              ? this.sessions.map((s, i) => (i === idx ? session : s))
-              : [...this.sessions, session];
-        }
-        // Nouveau tableau `sessions` : statistiques recalculées au prochain accès.
-      };
-      window.addEventListener(STORAGE_KEYS.EVENT_SESSION_SAVED, this._sessionSavedHandler);
     },
 
     destroy(): void {
@@ -240,6 +263,25 @@ export function progression() {
         this._sessionSavedHandler = null;
       }
       derived.clear();
+    },
+
+    // ─── Exemple de la page vide ─────────────────────────────
+
+    exampleChart(): string {
+      const weeks = EXAMPLE_E1RMS.length - 1;
+      const label = (x: number) => (x === weeks ? 'aujourd’hui' : `il y a ${weeks - x} sem.`);
+      return lineChart(
+        EXAMPLE_E1RMS.map((y, x) => ({ x, y, label: label(x), value: '' })),
+        String,
+      ).svg;
+    },
+
+    paintExample(box: HTMLElement): void {
+      // Fichier absent (hors ligne) : l'exemple se lit sans l'image.
+      import('../components/body-figure').then(
+        (m) => m.showBody(box, { tones: EXAMPLE_MUSCLES, label: 'Exemple de carte des muscles' }),
+        () => undefined,
+      );
     },
 
     setTab(t: Tab): void {

@@ -24,14 +24,53 @@
     <div class="k-skeleton h-56 rounded-2xl" aria-hidden="true"></div>
   </div>
 
-  <!-- État vide -->
+  <!-- État vide : quoi faire, puis un exemple de ce que la page montrera -->
   <template x-if="!loading && records.length === 0 && timedRecords.length === 0">
-    <div class="k-empty">
-      <p>Aucun record pour l'instant</p>
-      <p class="text-sm text-gray-500 mt-1.5 max-w-[16rem] mx-auto">
-        Termine ta première séance pour débloquer tes records personnels.
-      </p>
-      <a href="/seances" class="k-btn mt-6">Démarrer une séance</a>
+    <div>
+      <div class="k-empty mb-3">
+        <p>Aucun record pour l'instant</p>
+        <p class="text-sm text-gray-500 mt-1.5 max-w-[16rem] mx-auto">
+          Termine ta première séance pour débloquer tes records personnels.
+        </p>
+        <a href="/seances" class="k-btn mt-6">Démarrer une séance</a>
+        <!-- @include shared/import-shortcut.html -->
+      </div>
+
+      <section
+        class="rounded-3xl border border-dashed border-gray-500 p-3"
+        aria-labelledby="records-example-title"
+      >
+        <h2 id="records-example-title" class="k-section">Exemple</h2>
+        <p class="mb-3 text-xs text-gray-500">
+          Ta meilleure série sur chaque exercice, et la charge max estimée. Les chiffres sont
+          inventés.
+        </p>
+        <div class="space-y-2.5" aria-hidden="true">
+          <template x-for="r in examples" :key="r.id">
+            <div class="k-card py-3.5">
+              <div class="flex items-center gap-3.5">
+                <span x-thumb="r.id" class="k-thumb"></span>
+                <div class="flex-1 min-w-0">
+                  <p class="text-base font-semibold text-white line-clamp-3" x-text="r.name"></p>
+                  <p class="flex flex-wrap gap-x-2 text-xs text-gray-500 mt-0.5 tabular-nums">
+                    <span x-text="r.set"></span>
+                    <span x-text="r.when"></span>
+                  </p>
+                </div>
+                <p class="k-stat flex-shrink-0 text-[min(1.625rem,7vw)]">
+                  <span x-text="r.e1rm"></span><span class="k-unit">kg</span>
+                </p>
+              </div>
+              <div class="mt-3 h-1 rounded-full bg-white/[0.06] overflow-hidden">
+                <div
+                  class="h-full rounded-full bg-kinetic-neon"
+                  :style="'width: ' + r.pct + '%'"
+                ></div>
+              </div>
+            </div>
+          </template>
+        </div>
+      </section>
     </div>
   </template>
 

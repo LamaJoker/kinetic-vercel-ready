@@ -67,7 +67,8 @@ l'usage ; trois contrôles l'attrapent avant :
   icône), vibrations, widget, scanner, Health Connect (une pesée écrite puis relue),
   partage, séance reçue par un lien puis renvoyée, lien collé à la main, lien du site ouvert
   par l'app (et le reste du site laissé au navigateur), app arrêtée puis rouverte sans rejouer
-  son premier lien, navigateur, photos, appels web, icône ;
+  son premier lien, export de Strong pris dans les téléchargements du téléphone, navigateur,
+  photos, appels web, icône ;
 - le journal complet du test : aucune classe ni ressource introuvable (en l'écrivant, les
   journaux de la 10.7.2 n'en contenaient aucune).
 

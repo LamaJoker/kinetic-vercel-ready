@@ -28,13 +28,11 @@ import { sendShare } from '../lib/share-out';
 import { hapticsEnabled, setHapticsEnabled, hapticTap } from '../lib/haptics';
 import { wakeLockEnabled, setWakeLockEnabled, wakeLockSupported } from '../lib/wake-lock';
 import {
-  detectFormat,
-  parseKineticJson,
-  parseStrongCsv,
-  parseHevyCsv,
+  importedLabel,
   mergeIntoStorage,
+  parseImport,
+  parseKineticJson,
   type ImportBundle,
-  type ImportFormat,
   type ImportReport,
 } from '../lib/training/import';
 import { compactStorage, getStorageUsage, formatBytes } from '../lib/storage-maintenance';
@@ -1221,22 +1219,7 @@ export function profile() {
       this.importing = true;
       this.lastImportReport = null;
       try {
-        const content = await file.text();
-        const format: ImportFormat = detectFormat(content);
-
-        let bundle;
-        let csvSkipped = 0;
-        if (format === 'kinetic-json') {
-          bundle = parseKineticJson(content);
-        } else if (format === 'hevy-csv') {
-          const r = parseHevyCsv(content);
-          bundle = r.bundle;
-          csvSkipped = r.skipped;
-        } else {
-          const r = parseStrongCsv(content);
-          bundle = r.bundle;
-          csvSkipped = r.skipped;
-        }
+        const { format, bundle, skipped } = parseImport(await file.text());
 
         if (bundle.data && Object.keys(bundle.data).length > 0) {
           // Sauvegarde complète : aperçu et confirmation explicite avant tout remplacement.
@@ -1251,16 +1234,8 @@ export function profile() {
         }
 
         const report = await mergeIntoStorage(deps.storage, bundle, format);
-        this.lastImportReport = { ...report, skippedRows: csvSkipped };
-
-        const label =
-          report.importedSessions > 0
-            ? plural(report.importedSessions, 'séance importée', 'séances importées') +
-              (report.duplicateSessions > 0
-                ? ` (${plural(report.duplicateSessions, 'doublon ignoré', 'doublons ignorés')})`
-                : '')
-            : `Aucune nouvelle séance (${plural(report.duplicateSessions, 'doublon')})`;
-        notify('success', label);
+        this.lastImportReport = { ...report, skippedRows: skipped };
+        notify('success', importedLabel(report));
       } catch (err) {
         console.error('[profile] import failed:', err);
         notify('error', "Échec de l'import — fichier illisible ou format inconnu.");

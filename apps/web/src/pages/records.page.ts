@@ -45,6 +45,16 @@ const FIRST_RECORDS = 10;
 /** « Voir les N records » : gardé le temps de la visite (« Retour » retrouve sa place). */
 let expanded = false;
 
+/**
+ * Exemple montré tant qu'il n'y a pas de record : chiffres inventés, dits comme tels. La charge
+ * max estimée est celle que Kinetic calculerait (tests/unit/first-days-examples.test.ts).
+ */
+export const EXAMPLE_RECORDS = [
+  { id: 'sq', name: 'Squat barre', set: '80 kg × 6', when: 'hier', e1rm: 96, pct: 100 },
+  { id: 'hipthrust', name: 'Hip thrust', set: '70 kg × 9', when: 'il y a 3 j', e1rm: 91, pct: 95 },
+  { id: 'row', name: 'Rowing barre', set: '50 kg × 9', when: 'il y a 5 j', e1rm: 65, pct: 68 },
+] as const;
+
 const byExerciseId = (r: { exerciseId: string }): string => r.exerciseId;
 
 /** Filtre « Mes modèles / Tous » mémorisé sur l'appareil (localStorage, non synchronisé). */
@@ -146,6 +156,8 @@ export function records() {
     loading: true,
     records: [] as DisplayRecord[],
     timedRecords: [] as TimedDisplayRecord[],
+    examples: EXAMPLE_RECORDS,
+    _onSessionSaved: null as (() => void) | null,
     sort: 'recent' as 'e1rm' | 'recent' | 'name',
     /** Exercices présents dans au moins un modèle de séance. */
     templateIds: new Set<string>(),
@@ -349,8 +361,19 @@ export function records() {
     },
 
     async init(): Promise<void> {
-      this.loading = true;
       this.savedScope = readSavedScope();
+      // Historique importé depuis cette page (components/import-shortcut.ts).
+      this._onSessionSaved = () => void this._load();
+      window.addEventListener(STORAGE_KEYS.EVENT_SESSION_SAVED, this._onSessionSaved);
+      await this._load();
+    },
+
+    destroy(): void {
+      if (this._onSessionSaved)
+        window.removeEventListener(STORAGE_KEYS.EVENT_SESSION_SAVED, this._onSessionSaved);
+    },
+
+    async _load(): Promise<void> {
       try {
         const deps = await getDeps();
         const [sessions, exercises, templates, scoreProfile, bwEntries] = await Promise.all([

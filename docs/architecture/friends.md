@@ -233,7 +233,8 @@ routeur (test `page-friends.test.ts`).
    (record daté à midi, la séance d'abord le même instant), sans doublon (séance par `id`,
    record par ami + exercice + date + série) ; tant que « Voir plus » reste possible, un
    record plus ancien que la dernière séance chargée attend (`mergeFeed`). Aucun RPC ni
-   payload nouveau.
+   payload nouveau. Sans compte ou sans ami (v10.16) : un exemple encadré, défi de la semaine et
+   fil, aux noms et aux chiffres inventés (`showExample`), à la place du fil vide.
    **Accueil** : carte « Fil des amis » (3 derniers éléments, « Tout voir »), module chargé
    à la demande seulement avec un compte connecté (pas invité, session valide) et le réseau
    (`friendsCardWanted`) ; masquée sans un mot sans profil social, sans ami, fil vide ou

@@ -494,6 +494,14 @@ body:has(.k-rest-capsule:not([style*='display: none'])) .k-undo-bar {
     bottom: calc(env(safe-area-inset-bottom) + 12.5rem);
   }
 }
+/* Feuille ouverte (lib/sheets.ts) : en haut de l'écran. En bas, elles se posaient sur ses
+   boutons. */
+:root.k-sheet-open body .k-toast-stack {
+  top: calc(env(safe-area-inset-top) + 0.5rem);
+  bottom: auto;
+  transform: none;
+  animation: k-fade-in 200ms;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .k-topbar-title,

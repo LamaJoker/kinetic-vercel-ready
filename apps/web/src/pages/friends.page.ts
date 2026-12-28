@@ -137,6 +137,22 @@ const SEND_MESSAGES: Record<SendRequestStatus, string> = {
   unknown_code: 'Code inconnu. Vérifie les 8 caractères.',
 };
 
+/** Exemple montré tant qu'il n'y a pas d'ami : noms et chiffres inventés, dits comme tels. */
+const LEA = { avatar_emoji: '🦁', avatar_color: '#0ea5e9' };
+const SAM = { avatar_emoji: '⚡', avatar_color: '#f97316' };
+const YOU = { avatar_emoji: '💪', avatar_color: '#6366f1' };
+const EXAMPLE = {
+  week: [
+    { ...LEA, rank: '🥇', name: 'Léa', label: '3 séances · 12,4 t' },
+    { ...YOU, rank: '🥈', name: 'Toi', label: '2 séances · 9,8 t' },
+    { ...SAM, rank: '🥉', name: 'Sam', label: '1 séance · 5,2 t' },
+  ],
+  feed: [
+    { ...LEA, title: '🏆 Léa : record au squat barre 80 kg × 6', when: 'hier' },
+    { ...SAM, title: '💪 Sam : Tirage A, 17 séries en 58 min', when: 'il y a 2 j' },
+  ],
+};
+
 /** Textes d'explication de la page, affichés en x-text (gabarit plus léger). */
 const FRIENDS_TEXTS = {
   guest:
@@ -201,6 +217,7 @@ export function friendsPage(deps: FriendsPageDeps = defaultDeps) {
     visibilityOptions: VISIBILITY_OPTIONS,
     neverShared: NEVER_SHARED,
     t: FRIENDS_TEXTS,
+    example: EXAMPLE,
 
     _remote: null as FriendsRemote | null,
     _initRun: null as Promise<void> | null,
@@ -629,10 +646,19 @@ export function friendsPage(deps: FriendsPageDeps = defaultDeps) {
       });
     },
 
-    /** « Rien pour l'instant » : tout est chargé, sans séance ni record, sans erreur. */
+    /** Sans compte ou sans ami : un exemple de ce que la page montrera. */
+    get showExample(): boolean {
+      return this.status === 'guest' || (this.status === 'ready' && !this.friends.length);
+    },
+
+    /** « Rien pour l'instant » : des amis, tout est chargé, sans séance ni record, sans erreur. */
     get feedEmpty(): boolean {
       return (
-        !this.feedLoading && !this.recordsLoading && !this.feedError && this.entries.length === 0
+        this.friends.length > 0 &&
+        !this.feedLoading &&
+        !this.recordsLoading &&
+        !this.feedError &&
+        this.entries.length === 0
       );
     },
 

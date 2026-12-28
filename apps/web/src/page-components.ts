@@ -21,6 +21,10 @@ type ComponentMap = Record<string, ComponentFactory>;
 const helpTip = (): Promise<ComponentMap> =>
   import('./components/help-tip').then((m) => ({ helpTip: m.helpTip }));
 
+/** « Importer depuis Strong ou Hevy » (Progression et Records, encore vides). */
+const importShortcut = (): Promise<ComponentMap> =>
+  import('./components/import-shortcut').then((m) => ({ importShortcut: m.importShortcut }));
+
 /** Masse grasse estimée (Mensurations, Poids). */
 const bodyFatCard = (): Promise<ComponentMap> =>
   import('./components/body-fat').then((m) => ({ bodyFatCard: m.bodyFatCard }));
@@ -70,7 +74,10 @@ export const PAGE_COMPONENTS: Record<string, () => Promise<ComponentMap>> = {
       ...b,
     })),
   './pages/progression.html': () =>
-    import('./pages/progression.page').then((m) => ({ progression: m.progression })),
+    Promise.all([import('./pages/progression.page'), importShortcut()]).then(([m, i]) => ({
+      progression: m.progression,
+      ...i,
+    })),
   './pages/mensurations.html': () =>
     Promise.all([
       import('./pages/mensurations.page'),
@@ -82,10 +89,9 @@ export const PAGE_COMPONENTS: Record<string, () => Promise<ComponentMap>> = {
       figureBox: f.figureBox,
     })),
   './pages/records.html': () =>
-    Promise.all([import('./pages/records.page'), helpTip()]).then(([m, h]) => ({
-      records: m.records,
-      ...h,
-    })),
+    Promise.all([import('./pages/records.page'), helpTip(), importShortcut()]).then(
+      ([m, h, i]) => ({ records: m.records, ...h, ...i }),
+    ),
   './pages/plates.html': () => import('./pages/plates.page').then((m) => ({ plates: m.plates })),
   './pages/achievements.html': () =>
     import('./pages/achievements.page').then((m) => ({ achievements: withReady(m.achievements) })),

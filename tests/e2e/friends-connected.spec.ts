@@ -323,7 +323,10 @@ test.describe('Amis (connecté)', () => {
     await expect(page.locator('a.k-row[href^="/ami?id="]').filter({ hasText: 'Bob' })).toHaveCount(
       0,
     );
-    await expect(page.getByText('Rien pour l’instant', { exact: true })).toBeVisible();
+    // Plus d'ami : la page montre de nouveau ce qu'elle sera, marqué comme exemple.
+    await expect(page.getByRole('region', { name: 'Exemple' })).toContainText('sont inventés');
+    await expect(page.getByRole('heading', { name: 'Fil de tes amis' })).toBeHidden();
+    await expect(page.getByText('Rien pour l’instant', { exact: true })).toBeHidden();
     expect(be.areFriends(ME, BOB)).toBe(false);
     expect(be.reactions.get(be.sessions[0]!.id)?.has(ME)).toBe(false);
 

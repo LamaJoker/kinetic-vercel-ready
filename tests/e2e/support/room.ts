@@ -1,5 +1,5 @@
 /** Un texte se lit-il en entier ? Petit écran, texte « Très grand ». Résultats en pixels ; 0 : oui. */
-import type { Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 /**
  * Pixels qui manquent pour lire `text` dans un champ, saisi ou en indication (`::placeholder`,
@@ -61,3 +61,28 @@ export async function covers(text: Locator, other: Locator): Promise<boolean> {
     return x > 1 && y > 1;
   }, target);
 }
+
+/**
+ * Boutons et champs de la feuille ouverte qu'un message bref cache, même en partie. Mesuré une
+ * fois la feuille et le message à leur place : pendant qu'elle monte, rien n'est encore caché.
+ */
+export const underMessage = (page: Page): Promise<string[]> =>
+  page.evaluate(async () => {
+    const box = (el: Element): DOMRect => el.getBoundingClientRect();
+    const stack = document.querySelector('.k-toast-stack')!;
+    const sheet = [...document.querySelectorAll('.k-sheet')].find((s) => box(s).height > 0)!;
+    const moving = [stack, sheet]
+      .flatMap((el) => el.getAnimations({ subtree: true }))
+      .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity);
+    await Promise.allSettled(moving.map((a) => a.finished));
+    const message = box(stack.querySelector('.k-toast')!);
+    return [...sheet.querySelectorAll('button, a, input, select, textarea, label')].flatMap(
+      (el) => {
+        const [r, s] = [box(el), box(sheet)];
+        const width = Math.min(r.right, message.right) - Math.max(r.left, message.left);
+        const height =
+          Math.min(r.bottom, s.bottom, message.bottom) - Math.max(r.top, s.top, message.top);
+        return width > 1 && height > 1 ? [(el.ariaLabel ?? el.textContent ?? '').trim()] : [];
+      },
+    );
+  });

@@ -105,6 +105,7 @@ describe('/amis', () => {
     const page = friendsPage(deps);
     await page.init();
     expect(page.status).toBe('guest');
+    expect(page.showExample).toBe(true);
     expect(page.hadInvite).toBe(true);
     expect(deps.clearSearch).toHaveBeenCalled();
     expect(server.calls).toEqual([]);
@@ -115,6 +116,8 @@ describe('/amis', () => {
     const page = friendsPage(pageDeps());
     await page.init();
     expect(page.status).toBe('setup');
+    // Le premier réglage d'abord : l'exemple attend.
+    expect(page.showExample).toBe(false);
     expect(page.visibilityInput).toBe('none');
     page.handleInput = 'L';
     expect(page.handleHint).toMatch(/Au moins/);
@@ -126,6 +129,9 @@ describe('/amis', () => {
     page.pickColor('#ec4899');
     await page.createProfile();
     expect(page.status).toBe('ready');
+    // Pas encore d'ami : un exemple, et pas « Rien pour l'instant » en plus.
+    expect(page.showExample).toBe(true);
+    expect(page.feedEmpty).toBe(false);
     expect(server.profiles.get(ME)).toMatchObject({
       handle: 'Léa',
       avatar_emoji: '🔥',
@@ -162,6 +168,7 @@ describe('/amis', () => {
     await page.loadFeed(true);
     expect(page.status).toBe('ready');
     expect(page.friends.map((f) => f.handle)).toEqual(['Bob']);
+    expect(page.showExample).toBe(false);
     expect(page.friendVisibility(page.friends[0]!)).toBe('Partage ses stats et ses séances');
     expect(page.incoming.map((r) => r.handle)).toEqual(['Zoé']);
     expect(page.feed).toHaveLength(1);

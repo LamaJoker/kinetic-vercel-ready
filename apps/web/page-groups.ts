@@ -12,8 +12,8 @@
 import { PAGE_SEPARATOR } from './src/lib/page-template';
 
 export const PAGE_GROUPS: Record<string, readonly string[]> = {
-  corps: ['mensurations', 'bodyweight', 'photos'],
-  progres: ['progression', 'records', 'achievements', 'bilan', 'nutrition-history'],
+  corps: ['mensurations', 'bodyweight', 'photos', 'nutrition-history'],
+  progres: ['progression', 'records', 'achievements', 'bilan'],
   outils: [
     'tools',
     'plates',

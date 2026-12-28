@@ -34,6 +34,7 @@ import {
   saveSessions,
 } from './storage';
 import { remapImportedExercises } from './import-match';
+import { plural } from '../plural';
 import { underlyingStorage } from '../write-journal';
 
 /** « W » échauffement, « D » dégressive (colonne « Set Order » de Strong). */
@@ -88,6 +89,27 @@ export function detectFormat(content: string): ImportFormat {
   const firstLine = trimmed.split(/\r?\n/, 1)[0]?.toLowerCase() ?? '';
   if (/weight_kg|exercise_title|set_index/.test(firstLine)) return 'hevy-csv';
   return 'strong-csv';
+}
+
+/** Contenu d'un fichier choisi par la personne ; `skipped` : lignes de CSV illisibles. */
+export function parseImport(content: string): {
+  format: ImportFormat;
+  bundle: ImportBundle;
+  skipped: number;
+} {
+  const format = detectFormat(content);
+  return format === 'kinetic-json'
+    ? { format, bundle: parseKineticJson(content), skipped: 0 }
+    : { format, ...(format === 'hevy-csv' ? parseHevyCsv : parseStrongCsv)(content) };
+}
+
+/** « 12 séances importées (3 doublons ignorés) ». */
+export function importedLabel({ importedSessions, duplicateSessions }: ImportReport): string {
+  if (!importedSessions) return `Aucune nouvelle séance (${plural(duplicateSessions, 'doublon')})`;
+  const same = duplicateSessions
+    ? ` (${plural(duplicateSessions, 'doublon ignoré', 'doublons ignorés')})`
+    : '';
+  return plural(importedSessions, 'séance importée', 'séances importées') + same;
 }
 
 // ─── Kinetic JSON ────────────────────────────────────────────────────────────

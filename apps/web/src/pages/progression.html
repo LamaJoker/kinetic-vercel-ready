@@ -22,26 +22,49 @@
     <div class="k-skeleton h-56 rounded-2xl"></div>
   </div>
 
-  <!-- État vide -->
+  <!-- État vide : quoi faire, puis un exemple de ce que la page montrera -->
   <template x-if="!loading && totalSessions === 0">
-    <div class="k-empty">
-      <p>Pas encore de données</p>
-      <svg
-        class="w-12 h-12 mx-auto mt-4 text-kinetic-purple"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
+    <div>
+      <div class="k-empty mb-3">
+        <p>Pas encore de données</p>
+        <p class="text-balance text-sm text-gray-500 mt-1.5">
+          Termine une première séance pour voir ta progression apparaître ici.
+        </p>
+        <a href="/seances" class="k-btn mt-6">Démarrer une séance</a>
+        <!-- @include shared/import-shortcut.html -->
+      </div>
+
+      <section
+        class="rounded-3xl border border-dashed border-gray-500 p-3"
+        aria-labelledby="prog-example-title"
       >
-        <path d="M3 17l6-6 4 4 8-8M14 7h7v7" />
-      </svg>
-      <p class="text-sm text-gray-500 mt-4 mb-6">
-        Termine une première séance pour voir ta progression apparaître ici.
-      </p>
-      <a href="/seances" class="k-btn">Démarrer une séance</a>
+        <h2 id="prog-example-title" class="k-section">Exemple</h2>
+        <p class="mb-3 text-xs text-gray-500">
+          Ce que tu verras après quelques semaines. Les chiffres sont inventés.
+        </p>
+        <div class="space-y-3" aria-hidden="true">
+          <div class="k-card">
+            <p class="k-card-title">Développé couché</p>
+            <p class="text-xs text-gray-500 mt-0.5">Charge max estimée (1 rép.)</p>
+            <div class="mt-3 flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
+              <p class="k-stat text-[2.75rem]">76<span class="k-unit">kg</span></p>
+              <p
+                class="mb-1 inline-flex items-center rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold tabular-nums text-kinetic-teal"
+              >
+                +19 % en 8 semaines
+              </p>
+            </div>
+            <div x-svg="exampleChart()" class="mt-4 w-full text-gray-500"></div>
+          </div>
+          <div class="k-card">
+            <p class="k-card-title">Carte des muscles</p>
+            <p class="text-xs text-gray-500 mt-0.5">
+              Plus la couleur est chaude, plus le muscle a travaillé.
+            </p>
+            <div class="mx-auto mt-3 aspect-[125/122] max-w-xs" x-effect="paintExample($el)"></div>
+          </div>
+        </div>
+      </section>
     </div>
   </template>
 
