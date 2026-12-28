@@ -178,7 +178,7 @@ export function achievementsStore() {
           const what = others.length
             ? `${others.length + 1} succès débloqués, dont « ${best.title} »`
             : `Succès débloqué : ${best.title}`;
-          notify('success', `${best.emoji} ${what}`);
+          notify('success', what);
         }
       } catch (err) {
         console.warn('[achievements] evaluate failed:', err);

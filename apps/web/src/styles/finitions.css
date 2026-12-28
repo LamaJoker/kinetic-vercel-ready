@@ -452,7 +452,7 @@
    6. Médaillons de succès (page Succès)
    ───────────────────────────────────────────────────────────────────────
      <span class="k-medal is-unlocked|is-locked" data-cat="streak" data-tier="2">
-       <span class="k-medal-face"><span class="k-medal-emoji">⚡</span></span>
+       <span class="k-medal-face" x-svg="…"></span>   ← dessin : lib/medals/drawing.ts
        <span class="k-medal-lock">…</span>
      </span>
 
@@ -460,8 +460,10 @@
      turquoise, volume violet, force rouge-rose).
    - Anneau : métal du rang (1 bronze, 2 argent, 3 or, 4 platine, 5 diamant
      irisé), avec un reflet diagonal par-dessus toute la médaille.
-   - Verrouillé : anneau et face gris, emoji en silhouette (luminosité 0),
+   - Verrouillé : anneau et face gris, le même dessin en gris lisible,
      petit cadenas en bas à droite.
+   - Sans is-unlocked ni is-locked, ou dans un anneau : petite pastille d'émail
+     d'un défi, sans métal.
    ═══════════════════════════════════════════════════════════════════════ */
 .k-medal {
   --k-cat: var(--kinetic-neon);
@@ -495,6 +497,11 @@
 .k-medal[data-cat='strength'] {
   --k-cat: var(--k-danger);
   --k-cat-2: var(--kinetic-electric);
+}
+/* Accent « Fantôme » en sombre : presque blanc, comme le dessin. Son gris du mode clair. */
+[data-theme='fantome'] .k-medal[data-cat='milestone'] {
+  --k-cat: 138 144 168;
+  --k-cat-2: 100 108 140;
 }
 .k-medal[data-tier='2'] {
   --k-metal: linear-gradient(145deg, #ffffff, #b9c0cf 45%, #79829a 70%, #e4e8f0);
@@ -533,13 +540,13 @@
     inset 0 2px 4px rgba(0, 0, 0, 0.3),
     inset 0 -1px 0 rgba(255, 255, 255, 0.25);
 }
-.k-medal-emoji {
+/* Le relief est dans le dessin, pas en filter: drop-shadow : un filtre par médaille
+   (39 sur /achievements) crée autant de calques à composer. */
+.k-medal-face svg {
   position: relative;
-  font-size: 2rem;
-  line-height: 1;
-  /* Ombre portée en text-shadow, pas en filter: drop-shadow : un filtre par médaille
-     (40 sur /achievements) crée autant de calques à composer. */
-  text-shadow: 0 2px 2px rgba(0, 0, 0, 0.3);
+  width: 69%;
+  height: 69%;
+  color: #fff;
 }
 /* Reflet diagonal (verre poli) par-dessus la face */
 .k-medal-face::after {
@@ -556,7 +563,7 @@
   );
   pointer-events: none;
 }
-/* Verrouillé : silhouette grisée */
+/* Verrouillé : le même dessin, en gris */
 .k-medal.is-locked {
   background: var(--k-seg-bg);
   box-shadow: inset 0 0 0 1px var(--separator);
@@ -568,14 +575,16 @@
 .k-medal.is-locked .k-medal-face::after {
   opacity: 0.25;
 }
-.k-medal.is-locked .k-medal-emoji {
-  /* Silhouette noire translucide sans filtre : glyphe transparent, ombre nette noire
-     (même rendu que l'ancien grayscale(1) brightness(0) à opacité 0,32 / 0,18). */
-  color: transparent;
-  text-shadow: 0 0 0 rgba(0, 0, 0, 0.32);
+.k-medal.is-locked .k-medal-face svg {
+  color: var(--tx2);
 }
-[data-mode='light'] .k-medal.is-locked .k-medal-emoji {
-  text-shadow: 0 0 0 rgba(0, 0, 0, 0.18);
+/* Défi en cours ou proposé : pastille d'émail, dans l'anneau de progression s'il y en a un */
+.k-ring-box > .k-medal {
+  width: 64%;
+  height: 64%;
+  padding: 0;
+  background: none;
+  box-shadow: none;
 }
 .k-medal-lock {
   position: absolute;

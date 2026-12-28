@@ -33,6 +33,8 @@ import { getDeps } from '../deps';
 import { loadExercises, loadSessions } from './training/storage';
 import type { Exercise } from './training/types';
 import { announceLevelUp, celebrate, challengeCelebration, highestLevelUp } from './celebration';
+import { CHALLENGE_ART } from './medals/challenge-art';
+import { drawing } from './medals/drawing';
 import { notify as toast, type NotifyKind } from './notify';
 
 export interface ChallengeSnapshot {
@@ -77,6 +79,11 @@ async function readContext(
 
 const notify = (message: string, kind: NotifyKind = 'success'): void => toast(kind, message);
 
+/** Dessin d'un défi. Mesure inconnue (réussi sur une version plus récente) : l'haltère. */
+export function challengeArt(metric: string, relief = true): string {
+  return drawing(CHALLENGE_ART[metric] ?? CHALLENGE_ART.sessions, relief);
+}
+
 /** Une évaluation à la fois : deux appels rapprochés ne récompensent pas deux fois. */
 let queue: Promise<unknown> = Promise.resolve();
 function serialized<T>(task: () => Promise<T>): Promise<T> {
@@ -107,7 +114,7 @@ export function refreshChallenges(now: Date = new Date()): Promise<ChallengeSnap
       );
       results.push(result);
       const p = progress.find((x) => x.def.id === c.id);
-      celebrate(challengeCelebration(p?.title ?? c.title, c.emoji, c.xp));
+      celebrate(challengeCelebration(p?.title ?? c.title, challengeArt(c.metric, false), c.xp));
     }
     if (newly.length) {
       window.dispatchEvent(new CustomEvent(STORAGE_KEYS.EVENT_XP_UPDATED));

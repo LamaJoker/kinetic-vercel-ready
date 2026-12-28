@@ -225,13 +225,14 @@ test.describe('Parcours fonctionnels', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await goto(page, '/achievements');
     // Huit médailles d'abord, le catalogue entier à la demande.
-    await expect(page.locator('.k-medal-emoji')).toHaveCount(8);
+    await expect(page.locator('.k-stagger .k-medal-face svg')).toHaveCount(8);
     await page.getByRole('button', { name: /^Tout afficher \(\d+\)$/ }).click();
-    await expect.poll(() => page.locator('.k-medal-emoji').count()).toBeGreaterThan(20);
+    await expect
+      .poll(() => page.locator('.k-stagger .k-medal-face svg').count())
+      .toBeGreaterThan(20);
     const report = await page.evaluate(() => {
       const lists = [...document.querySelectorAll('.k-stagger')];
-      const medals = [...document.querySelectorAll<HTMLElement>('.k-medal-emoji')];
-      const locked = document.querySelector('.k-medal.is-locked .k-medal-emoji');
+      const medals = [...document.querySelectorAll('.k-stagger .k-medal-face svg')];
       const cards = [...document.querySelectorAll<HTMLElement>('.k-stagger > .k-card')];
       return {
         medals: medals.length,
@@ -244,8 +245,6 @@ test.describe('Parcours fonctionnels', () => {
           ),
         ),
         filtered: medals.filter((m) => getComputedStyle(m).filter !== 'none').length,
-        lockedColor: locked ? getComputedStyle(locked).color : null,
-        lockedShadow: locked ? getComputedStyle(locked).textShadow : null,
         // Dès la 9e, cartes hors écran non dessinées : style réellement appliqué
         cardsNotSkippable: cards
           .slice(8)
@@ -260,9 +259,6 @@ test.describe('Parcours fonctionnels', () => {
     expect(report.medals).toBeGreaterThan(20);
     expect(report.animated).toBeLessThanOrEqual(8);
     expect(report.filtered).toBe(0);
-    expect(report.lockedColor).toBe('rgba(0, 0, 0, 0)');
-    // Glyphe transparent : la silhouette tient tout entière dans l'ombre
-    expect(report.lockedShadow).toMatch(/^rgba\(0, 0, 0, 0\.(32|18)\) 0px 0px 0px$/);
     expect(report.cards).toBeGreaterThan(20);
     expect(report.cardsNotSkippable).toBe(0);
   });
@@ -273,7 +269,7 @@ test.describe('Parcours fonctionnels', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await goto(page, '/achievements');
     const cards = page.locator('.k-stagger > .k-card');
-    await expect(page.locator('.k-medal-emoji')).toHaveCount(8);
+    await expect(page.locator('.k-stagger .k-medal-face svg')).toHaveCount(8);
     const skipped = await cards.evaluateAll(
       (els) =>
         els.filter(
@@ -293,9 +289,11 @@ test.describe('Parcours fonctionnels', () => {
     await page.setViewportSize({ width: 1280, height: 1000 });
     await goto(page, '/achievements');
     // Huit médailles d'abord, le catalogue entier à la demande.
-    await expect(page.locator('.k-medal-emoji')).toHaveCount(8);
+    await expect(page.locator('.k-stagger .k-medal-face svg')).toHaveCount(8);
     await page.getByRole('button', { name: /^Tout afficher \(\d+\)$/ }).click();
-    await expect.poll(() => page.locator('.k-medal-emoji').count()).toBeGreaterThan(20);
+    await expect
+      .poll(() => page.locator('.k-stagger .k-medal-face svg').count())
+      .toBeGreaterThan(20);
     const grid = await page.evaluate(() => {
       const cards = [...document.querySelectorAll<HTMLElement>('.k-stagger > .k-card')];
       return {

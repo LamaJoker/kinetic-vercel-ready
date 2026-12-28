@@ -8,7 +8,6 @@
  * lib/challenges.ts ; logique : @kinetic/core challenges.domain.
  */
 import {
-  CHALLENGE_EMOJI,
   CUSTOM_CHALLENGE_XP,
   challengeTitle,
   closestChallenge,
@@ -24,6 +23,7 @@ import type { ContextMenuRequest } from '../lib/context-menu';
 import { hapticLight, hapticSuccess } from '../lib/haptics';
 import {
   acceptChallenge,
+  challengeArt,
   createChallenge,
   dropChallenge,
   refreshChallenges,
@@ -50,6 +50,11 @@ export function challengeTone(p: Pick<ChallengeProgress, 'state'>): string {
   if (p.state === 'done') return 'text-kinetic-teal';
   if (p.state === 'failed') return 'text-gray-500';
   return 'text-kinetic-neon';
+}
+
+/** Émail de la médaille : violet pour un défi du mois, ambre pour un défi de la semaine. */
+export function challengeMedal(c: { period: ChallengePeriod }): string {
+  return c.period === 'month' ? 'volume' : 'streak';
 }
 
 /** Ordre d'affichage : en cours (les plus avancés d'abord), puis réussis, puis ratés. */
@@ -113,9 +118,6 @@ export function challengesPanel() {
 
     suggestionTitle(d: ChallengeDef): string {
       return challengeTitle(d, new Date());
-    },
-    suggestionEmoji(d: ChallengeDef): string {
-      return CHALLENGE_EMOJI[d.metric];
     },
     async accept(d: ChallengeDef): Promise<void> {
       hapticSuccess();
@@ -192,8 +194,15 @@ export function challengesPanel() {
 
     // ─── Médailles ───────────────────────────────────────────
 
-    medalCat(c: CompletedChallenge): string {
-      return c.period === 'month' ? 'volume' : 'streak';
+    medalCat(c: { period: ChallengePeriod }): string {
+      return challengeMedal(c);
+    },
+    /** Dans l'anneau : en couleur, éteinte si le défi est raté. */
+    medalState(p: ChallengeProgress): string {
+      return p.state === 'failed' ? 'is-locked' : '';
+    },
+    art(metric: ChallengeMetric): string {
+      return challengeArt(metric);
     },
     medalTier(c: CompletedChallenge): string {
       return c.period === 'month' ? '3' : '2';
@@ -222,8 +231,11 @@ export function challengeCard() {
     get title(): string {
       return this.current?.title ?? '';
     },
-    get emoji(): string {
-      return this.current?.emoji ?? '';
+    get art(): string {
+      return this.current ? challengeArt(this.current.def.metric) : '';
+    },
+    get cat(): string {
+      return this.current ? challengeMedal(this.current.def) : '';
     },
     get detail(): string {
       return this.current ? `${this.current.progressLabel} · ${this.current.statusLabel}` : '';

@@ -164,13 +164,13 @@ export function routineCelebration(total: number): CelebrationDetail {
   };
 }
 
-/** « Défi réussi ! » — « 12 séances ce mois-ci · +50 XP », médaille = emoji du défi. */
-export function challengeCelebration(title: string, emoji: string, xp: number): CelebrationDetail {
+/** « Défi réussi ! » — « 12 séances ce mois-ci · +50 XP », médaille = dessin du défi (SVG). */
+export function challengeCelebration(title: string, art: string, xp: number): CelebrationDetail {
   return {
     kind: 'challenge',
     title: 'Défi réussi !',
     subtitle: xp > 0 ? `${title} · +${xp}\u00a0XP` : title,
-    badge: emoji || '🎯',
+    badge: art,
   };
 }
 
@@ -353,14 +353,21 @@ export function celebration() {
       return this.current?.subtitle ?? '';
     },
     get badge(): string {
-      return this.current?.badge ?? '';
+      return this.isLevel ? (this.current?.badge ?? '') : '';
+    },
+    /** Dessin du défi réussi (SVG, reconstruit par x-svg). */
+    get art(): string {
+      return this.isChallenge ? (this.current?.badge ?? '') : '';
     },
     get isRecord(): boolean {
       return this.current?.kind === 'record';
     },
-    /** Médaille à texte : numéro du niveau, ou emoji d'un défi réussi. */
+    /** Médaille à texte : numéro du niveau. */
     get isLevel(): boolean {
-      return this.current?.kind === 'level' || this.current?.kind === 'challenge';
+      return this.current?.kind === 'level';
+    },
+    get isChallenge(): boolean {
+      return this.current?.kind === 'challenge';
     },
     get isRoutine(): boolean {
       return this.current?.kind === 'routine';

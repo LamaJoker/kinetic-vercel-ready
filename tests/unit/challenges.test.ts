@@ -151,13 +151,13 @@ describe('affichage des défis', () => {
     expect(new Set(CUSTOM_METRICS.map((m) => m.key)).size).toBe(7);
   });
 
-  it('célébration de défi : médaille emoji, validée à la réception', () => {
-    const d = challengeCelebration('12 séances ce mois-ci', '🏋️', 50);
+  it('célébration de défi : médaille dessinée, validée à la réception', () => {
+    const d = challengeCelebration('12 séances ce mois-ci', '<svg/>', 50);
     expect(d).toEqual({
       kind: 'challenge',
       title: 'Défi réussi !',
       subtitle: '12 séances ce mois-ci · +50 XP',
-      badge: '🏋️',
+      badge: '<svg/>',
     });
     expect(asCelebration(d)).toEqual(d);
   });

@@ -82,7 +82,14 @@
                   :style="ringStyle(p)"
                 />
               </svg>
-              <span class="text-lg leading-none" aria-hidden="true" x-text="p.emoji"></span>
+              <span
+                class="k-medal"
+                :class="medalState(p)"
+                :data-cat="medalCat(p.def)"
+                aria-hidden="true"
+              >
+                <span class="k-medal-face" x-svg="art(p.def.metric)"></span>
+              </span>
             </span>
             <span class="flex-1 min-w-[6rem]">
               <span
@@ -115,11 +122,11 @@
           <div class="k-list">
             <template x-for="d in suggestions" :key="d.id">
               <div class="k-row flex-wrap justify-end">
-                <span
-                  class="text-2xl w-12 text-center flex-shrink-0"
-                  aria-hidden="true"
-                  x-text="suggestionEmoji(d)"
-                ></span>
+                <span class="k-ring-box w-12 h-12" aria-hidden="true">
+                  <span class="k-medal" :data-cat="medalCat(d)">
+                    <span class="k-medal-face" x-svg="art(d.metric)"></span>
+                  </span>
+                </span>
                 <span
                   class="flex-1 min-w-[6rem] text-[0.9375rem] leading-snug font-medium text-white"
                   x-text="suggestionTitle(d)"
@@ -153,9 +160,7 @@
                   :data-tier="medalTier(c)"
                   aria-hidden="true"
                 >
-                  <span class="k-medal-face"
-                    ><span class="k-medal-emoji" x-text="c.emoji"></span
-                  ></span>
+                  <span class="k-medal-face" x-svg="art(c.metric)"></span>
                 </span>
                 <span
                   class="mt-2 block w-full text-sm font-semibold text-white leading-snug line-clamp-3"
@@ -278,16 +283,14 @@
            contenu + 2,25rem de marges intérieures ≈ 228 px, la hauteur médiane mesurée (202 à 262 px) -->
       <div class="k-card relative flex flex-col items-center text-center px-3 pt-5 pb-4">
         <!-- Médaillon : dégradé de catégorie, anneau de métal selon le rang, reflet ;
-             verrouillé = silhouette grisée + cadenas (finitions.css § 6) -->
+             verrouillé = dessin gris + cadenas (finitions.css § 6) -->
         <span
           :class="medalClass(ach.id)"
           :data-cat="ach.category"
           :data-tier="ach.tier"
           aria-hidden="true"
         >
-          <span class="k-medal-face">
-            <span class="k-medal-emoji" x-text="ach.emoji"></span>
-          </span>
+          <span class="k-medal-face" x-svg="art(ach.id)"></span>
           <span class="k-medal-lock" x-show="!$store.achievements.isUnlocked(ach.id)">
             <svg
               viewBox="0 0 24 24"

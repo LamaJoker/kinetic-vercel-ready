@@ -80,6 +80,11 @@
   width: 2.1rem;
   height: 2.1rem;
 }
+/* Dessin d'un défi réussi (lib/medals/drawing.ts) */
+.k-cel-art svg {
+  width: 3rem;
+  height: 3rem;
+}
 .k-cel-medal b {
   font-size: 1.85rem;
   font-weight: 800;

@@ -224,7 +224,7 @@ describe('store achievements', () => {
       ]);
       expect(store.unlockedCount).toBeGreaterThan(10);
       expect(said).toEqual([
-        `🏋️‍♂️ ${store.unlockedCount} succès débloqués, dont « Soulevé de terre 220 kg »`,
+        `${store.unlockedCount} succès débloqués, dont « Soulevé de terre 220 kg »`,
       ]);
       // Gardés : rouvrir l'app, ou revenir plus tard, ne les annonce pas une seconde fois.
       expect((await after([['sq', 60, 5]], 's2')).said).toEqual([]);
@@ -233,7 +233,7 @@ describe('store achievements', () => {
     it('un seul succès : son nom, comme avant', async () => {
       await after([['sq', 60, 5]]);
       const { said } = await after([['sq', 75, 5]], 's2');
-      expect(said).toEqual(['🦵 Succès débloqué : Squat 80 kg']);
+      expect(said).toEqual(['Succès débloqué : Squat 80 kg']);
     });
 
     it('au démarrage : rien n’est annoncé', async () => {

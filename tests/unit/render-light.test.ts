@@ -2,7 +2,7 @@
  * Rendu allégé de /achievements (émulateur Android de la CI perdu sur cette page :
  * 78 calques, 44 filtres CSS, 50 animations simultanées) :
  *  - au plus 8 enfants animés dans une cascade .k-stagger ;
- *  - aucune propriété `filter` sur les médailles (.k-medal-emoji) ;
+ *  - aucune propriété `filter` sur les médailles et leurs dessins (.k-medal-face svg) ;
  *  - cartes de médailles hors écran non dessinées (content-visibility) ;
  *  - mode autotest : animations coupées et mouvement réduit côté JS.
  */
@@ -67,21 +67,16 @@ describe('cascade .k-stagger : 8 enfants animés au plus', () => {
 });
 
 describe('médailles sans filtre CSS', () => {
-  const medal = rules(finitions).filter((r) => r.selector.includes('.k-medal-emoji'));
+  const medal = rules(finitions).filter((r) => r.selector.includes('.k-medal'));
 
-  it('aucune règle .k-medal-emoji ne pose de filter', () => {
-    expect(medal.length).toBeGreaterThan(0);
+  it('aucune règle de médaille ne pose de filter', () => {
+    expect(medal.some((r) => r.selector === '.k-medal-face svg')).toBe(true);
     for (const r of medal) expect(r.body, r.selector).not.toMatch(/(^|[;\s])filter\s*:/);
   });
 
-  it('verrouillée : silhouette noire translucide (glyphe transparent + ombre nette)', () => {
-    const locked = medal.find((r) => r.selector === '.k-medal.is-locked .k-medal-emoji');
-    expect(locked!.body).toMatch(/color:\s*transparent/);
-    expect(locked!.body).toMatch(/text-shadow:\s*0 0 0 rgba\(0, 0, 0, 0\.32\)/);
-    const light = medal.find((r) =>
-      r.selector.startsWith("[data-mode='light'] .k-medal.is-locked"),
-    );
-    expect(light!.body).toMatch(/text-shadow:\s*0 0 0 rgba\(0, 0, 0, 0\.18\)/);
+  it('verrouillée : le dessin prend le gris des libellés, lisible en sombre et en clair', () => {
+    const locked = medal.find((r) => r.selector === '.k-medal.is-locked .k-medal-face svg');
+    expect(locked!.body.trim()).toBe('color: var(--tx2);');
   });
 });
 

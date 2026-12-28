@@ -11,6 +11,8 @@ import {
   type AchievementProgress,
 } from '../lib/achievement-progress';
 import { loadChallengesPanel } from '../lib/lazy-component';
+import { BADGE_ART } from '../lib/medals/badge-art';
+import { drawing } from '../lib/medals/drawing';
 
 type CategoryFilter = 'all' | 'milestone' | 'strength' | 'streak' | 'volume' | 'pr';
 
@@ -39,6 +41,8 @@ interface AchievementsAlpine {
   showAll: () => void;
   readonly ringStyle: string;
   medalClass: (id: string) => string;
+  /** Dessin du badge : blanc en relief s'il est gagné, gris et plat sinon. */
+  art: (id: string) => string;
   showProgress: (id: string) => boolean;
   progressLabel: (id: string) => string;
   progressStyle: (id: string) => string;
@@ -116,10 +120,16 @@ export function achievements(): AchievementsAlpine {
 
     /**
      * Médaillon (styles/finitions.css § 6) : la couleur vient de la catégorie
-     * (data-cat) et le métal du rang (data-tier) ; verrouillé = silhouette grise.
+     * (data-cat) et le métal du rang (data-tier) ; verrouillé = dessin gris.
      */
     medalClass(id: string): string {
       return this.$store.achievements.isUnlocked(id) ? 'k-medal is-unlocked' : 'k-medal is-locked';
+    },
+
+    /** Un seul geste par mouvement : « strength:squat:140 » prend le dessin « strength:squat ». */
+    art(id: string): string {
+      const art = BADGE_ART[id] ?? BADGE_ART[id.slice(0, id.lastIndexOf(':'))];
+      return drawing(art, this.$store.achievements.isUnlocked(id));
     },
 
     _progress(id: string): AchievementProgress | null {

@@ -21,7 +21,6 @@ export interface Achievement {
   id: string;
   title: string;
   description: string;
-  emoji: string;
   /** Catégorie pour le tri / affichage. */
   category: 'milestone' | 'strength' | 'streak' | 'volume' | 'pr';
   /** Difficulté indicative (1=facile, 5=très dur). */
@@ -30,37 +29,37 @@ export interface Achievement {
 
 // ─── Catalogue ───────────────────────────────────────────────────────────────
 
-const SESSION_MILESTONES: Array<{ count: number; tier: 1 | 2 | 3 | 4 | 5; emoji: string }> = [
-  { count: 1, tier: 1, emoji: '🥇' },
-  { count: 10, tier: 1, emoji: '🔟' },
-  { count: 25, tier: 2, emoji: '🎯' },
-  { count: 50, tier: 3, emoji: '🏅' },
-  { count: 100, tier: 4, emoji: '💯' },
-  { count: 250, tier: 5, emoji: '🏆' },
+const SESSION_MILESTONES: Array<{ count: number; tier: 1 | 2 | 3 | 4 | 5 }> = [
+  { count: 1, tier: 1 },
+  { count: 10, tier: 1 },
+  { count: 25, tier: 2 },
+  { count: 50, tier: 3 },
+  { count: 100, tier: 4 },
+  { count: 250, tier: 5 },
 ];
 
-const STREAK_MILESTONES: Array<{ days: number; tier: 1 | 2 | 3 | 4 | 5; emoji: string }> = [
-  { days: 3, tier: 1, emoji: '🔥' },
-  { days: 7, tier: 2, emoji: '⚡' },
-  { days: 14, tier: 3, emoji: '⚔️' },
-  { days: 30, tier: 4, emoji: '🐉' },
-  { days: 100, tier: 5, emoji: '👑' },
+const STREAK_MILESTONES: Array<{ days: number; tier: 1 | 2 | 3 | 4 | 5 }> = [
+  { days: 3, tier: 1 },
+  { days: 7, tier: 2 },
+  { days: 14, tier: 3 },
+  { days: 30, tier: 4 },
+  { days: 100, tier: 5 },
 ];
 
-const PR_MILESTONES: Array<{ count: number; tier: 1 | 2 | 3 | 4 | 5; emoji: string }> = [
-  { count: 1, tier: 1, emoji: '✨' },
-  { count: 5, tier: 2, emoji: '🌟' },
-  { count: 10, tier: 3, emoji: '💫' },
-  { count: 25, tier: 4, emoji: '🌠' },
-  { count: 50, tier: 5, emoji: '🪐' },
+const PR_MILESTONES: Array<{ count: number; tier: 1 | 2 | 3 | 4 | 5 }> = [
+  { count: 1, tier: 1 },
+  { count: 5, tier: 2 },
+  { count: 10, tier: 3 },
+  { count: 25, tier: 4 },
+  { count: 50, tier: 5 },
 ];
 
-const VOLUME_MILESTONES: Array<{ tonnes: number; tier: 1 | 2 | 3 | 4 | 5; emoji: string }> = [
-  { tonnes: 1, tier: 1, emoji: '🏋️' },
-  { tonnes: 10, tier: 2, emoji: '🏗️' },
-  { tonnes: 50, tier: 3, emoji: '🪨' },
-  { tonnes: 100, tier: 4, emoji: '🗿' },
-  { tonnes: 500, tier: 5, emoji: '⚒️' },
+const VOLUME_MILESTONES: Array<{ tonnes: number; tier: 1 | 2 | 3 | 4 | 5 }> = [
+  { tonnes: 1, tier: 1 },
+  { tonnes: 10, tier: 2 },
+  { tonnes: 50, tier: 3 },
+  { tonnes: 100, tier: 4 },
+  { tonnes: 500, tier: 5 },
 ];
 
 // Paliers de force par "lift signature" — pourquoi ces 3 : ce sont les Big Three
@@ -79,11 +78,6 @@ const LIFT_PATTERNS: Record<LiftKey, RegExp> = {
 };
 
 const STRENGTH_TIERS: (1 | 2 | 3 | 4 | 5)[] = [1, 2, 3, 4, 5, 5];
-const STRENGTH_EMOJIS: Record<LiftKey, string> = {
-  bench: '💪',
-  squat: '🦵',
-  deadlift: '🏋️‍♂️',
-};
 const STRENGTH_LABELS: Record<LiftKey, string> = {
   bench: 'Développé couché',
   squat: 'Squat',
@@ -101,7 +95,6 @@ export function buildAchievementCatalog(): Achievement[] {
       title: `${m.count} séance${m.count > 1 ? 's' : ''}`,
       description:
         m.count === 1 ? 'Première séance complétée — bienvenue !' : `${m.count} séances terminées.`,
-      emoji: m.emoji,
       category: 'milestone',
       tier: m.tier,
     });
@@ -112,7 +105,6 @@ export function buildAchievementCatalog(): Achievement[] {
       id: `streak:${m.days}`,
       title: `Série de ${m.days} jours`,
       description: `${m.days} jours d'activité consécutifs.`,
-      emoji: m.emoji,
       category: 'streak',
       tier: m.tier,
     });
@@ -123,7 +115,6 @@ export function buildAchievementCatalog(): Achievement[] {
       id: `pr:${m.count}`,
       title: m.count === 1 ? 'Premier record' : `${m.count} PR`,
       description: `${m.count} record${m.count > 1 ? 's' : ''} personnel${m.count > 1 ? 's' : ''} atteint${m.count > 1 ? 's' : ''}.`,
-      emoji: m.emoji,
       category: 'pr',
       tier: m.tier,
     });
@@ -134,7 +125,6 @@ export function buildAchievementCatalog(): Achievement[] {
       id: `volume:${m.tonnes}t`,
       title: `${m.tonnes} t soulevée${m.tonnes > 1 ? 's' : ''}`,
       description: `${m.tonnes} tonne${m.tonnes > 1 ? 's' : ''} de volume total soulevé.`,
-      emoji: m.emoji,
       category: 'volume',
       tier: m.tier,
     });
@@ -146,7 +136,6 @@ export function buildAchievementCatalog(): Achievement[] {
         id: `strength:${lift}:${kg}`,
         title: `${STRENGTH_LABELS[lift]} ${kg} kg`,
         description: `e1RM ${STRENGTH_LABELS[lift].toLowerCase()} ≥ ${kg} kg.`,
-        emoji: STRENGTH_EMOJIS[lift],
         category: 'strength',
         tier: STRENGTH_TIERS[i] ?? 3,
       });
