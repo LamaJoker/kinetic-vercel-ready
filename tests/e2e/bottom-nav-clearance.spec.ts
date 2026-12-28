@@ -6,8 +6,8 @@
  * bas et on vérifie qu'aucun élément de la page ne reste sous la barre d'onglets : le
  * dernier élément doit pouvoir être lu et touché.
  *
- * Zone de sécurité : Chromium ne simule pas `env(safe-area-inset-bottom)` ; on la fixe à
- * 34 px (iPhone à encoche) dans toutes les règles, voir simulateIphoneSafeArea.
+ * Zone de sécurité : les navigateurs d'essai laissent `env(safe-area-inset-bottom)` à 0 ; elle
+ * est fixée à 34 px (iPhone à encoche) dans toutes les règles, voir support/notch.ts.
  *
  * Variante : bandeau « Séance en cours » affiché (il se pose au-dessus de la barre).
  */
@@ -15,6 +15,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { clickDemoAndWaitForReload } from './support/demo';
+import { simulateNotch } from './support/notch';
 
 const BASE = 'http://localhost:3000';
 const routerSource = readFileSync(resolve(__dirname, '../../apps/web/src/router.ts'), 'utf8');
@@ -24,38 +25,6 @@ const NO_TABBAR = new Set(['/auth-callback', '/onboarding', '/login']);
 const ROUTES = [...block.matchAll(/^\s*'(\/[^']*)'\s*:/gm)]
   .map((m) => m[1]!)
   .filter((r) => !NO_TABBAR.has(r));
-/**
- * iPhone à encoche : remplace `env(safe-area-inset-bottom)` par 34 px dans toutes les règles
- * (feuilles de style et attributs style), puisque Chromium le laisse à 0. Chaque élément
- * posé en bas d'écran (barre, bandeau, minuteur, notifications) est ainsi testé à sa place
- * réelle sur iPhone.
- */
-async function simulateIphoneSafeArea(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const ENV = /env\(safe-area-inset-bottom\)/g;
-    let css = '';
-    for (const sheet of [...document.styleSheets]) {
-      let rules: CSSRuleList;
-      try {
-        rules = sheet.cssRules;
-      } catch {
-        continue;
-      }
-      for (const rule of [...rules]) {
-        if (ENV.test(rule.cssText)) css += rule.cssText.replace(ENV, '34px') + '\n';
-        ENV.lastIndex = 0;
-      }
-    }
-    const style = document.createElement('style');
-    style.dataset['safeArea'] = 'iphone';
-    style.textContent = css;
-    document.head.appendChild(style);
-    for (const el of document.querySelectorAll<HTMLElement>('[style*="safe-area-inset-bottom"]')) {
-      el.setAttribute('style', (el.getAttribute('style') ?? '').replace(ENV, '34px'));
-    }
-  });
-}
-
 async function waitForApp(page: Page): Promise<void> {
   await page.waitForFunction(() => typeof (window as any).Alpine !== 'undefined', {
     timeout: 10_000,
@@ -79,7 +48,7 @@ interface Clearance {
 
 /** Défile tout en bas puis mesure ce qui reste sous la barre d'onglets / le bandeau. */
 async function measure(page: Page): Promise<Clearance> {
-  await simulateIphoneSafeArea(page);
+  await simulateNotch(page, ['bottom']);
   // Tout en bas, une fois la hauteur stable : un contenu chargé après le premier
   // défilement (machine lente) allongerait la page sous la barre.
   await expect

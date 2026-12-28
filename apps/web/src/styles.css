@@ -1202,7 +1202,10 @@ a.bg-kinetic-neon:is(.rounded-xl, .rounded-full, .rounded-2xl):active {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding: 0 0.5rem calc(env(safe-area-inset-bottom) + 0.5rem);
+  /* En haut, une bande libre sous l'encoche : un message ou « Annuler » s'y pose, jamais sur
+     « Fermer ». Plus fine quand la hauteur manque (clavier ouvert). */
+  padding: calc(env(safe-area-inset-top) + min(4rem, 10vh)) 0.5rem
+    calc(env(safe-area-inset-bottom) + 0.5rem);
   background: rgba(0, 0, 0, 0.48);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
@@ -1212,7 +1215,7 @@ a.bg-kinetic-neon:is(.rounded-xl, .rounded-full, .rounded-2xl):active {
   position: relative;
   width: 100%;
   max-width: 28rem;
-  max-height: 88vh;
+  max-height: min(88vh, 100%);
   overflow-y: auto;
   overscroll-behavior: contain;
   border-radius: 28px;
@@ -1243,6 +1246,7 @@ a.bg-kinetic-neon:is(.rounded-xl, .rounded-full, .rounded-2xl):active {
 @media (min-width: 640px) {
   .k-backdrop {
     align-items: center;
+    padding-bottom: calc(env(safe-area-inset-top) + min(4rem, 10vh));
   }
 }
 @keyframes k-sheet-in {

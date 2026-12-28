@@ -12,6 +12,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { paleTexts } from './support/contrast';
 import { clickDemoAndWaitForReload, isIgnorablePageError } from './support/demo';
 import { expectThumb, scrollToFigure, thumbs } from './support/figure';
+import { simulateNotch } from './support/notch';
 import { textSpill, underMessage } from './support/room';
 
 test.describe.configure({ timeout: 90_000 });
@@ -162,18 +163,20 @@ test('aucun message ne cache un bouton ou un champ d’une feuille ouverte', asy
   await page.goto('/onboarding');
   await clickDemoAndWaitForReload(page);
   const sizes = [
-    { width: 390, height: 844 },
-    { width: 320, height: 568 },
+    { width: 390, height: 844, notch: false },
+    { width: 390, height: 844, notch: true },
+    { width: 320, height: 568, notch: false },
   ];
   for (const [path, open] of [
     ['/nutrition', 'Ajouter un aliment au repas Matin'],
     ['/progression', 'Ajouter'],
     ['/profile', /^Écrire un retour/],
   ] as const)
-    for (const size of sizes) {
+    for (const { notch, ...size } of sizes) {
       await page.setViewportSize(size);
       await page.goto(path);
       await page.getByRole('button', { name: open }).first().click();
+      if (notch) await simulateNotch(page);
       await expect(page.getByRole('dialog')).toBeVisible();
       await page.evaluate(() =>
         window.dispatchEvent(
@@ -187,6 +190,9 @@ test('aucun message ne cache un bouton ou un champ d’une feuille ouverte', asy
         ),
       );
       await expect(message(page, 'Hors ligne')).toBeVisible();
-      expect(await underMessage(page), `${path}, ${size.width} px`).toEqual([]);
+      expect(
+        await underMessage(page),
+        `${path}, ${size.width} px${notch ? ', encoche' : ''}`,
+      ).toEqual([]);
     }
 });

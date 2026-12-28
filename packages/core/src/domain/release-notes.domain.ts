@@ -28,6 +28,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "Progression, Records et Amis ne sont plus vides les premiers jours : un exemple, clairement marqué, montre ce qui va s'y afficher.",
       "Tu viens de Strong ou de Hevy ? « Importer mon historique » est maintenant aussi sur Progression et Records tant qu'elles sont vides. La page se remplit aussitôt.",
       'Les messages brefs (« Profil créé »…) passent en haut quand une feuille est ouverte : ils ne cachent plus ses boutons.',
+      "Téléphone à encoche : après l'ajout d'un aliment, « Annuler » se posait sur la croix, et fermer la feuille retirait l'aliment. C'est corrigé.",
     ],
   },
   {
