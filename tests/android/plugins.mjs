@@ -458,7 +458,7 @@ async function siteLink(api) {
   await press('C’est noté');
   await press('Créer mon profil');
   await until('séance reçue, profil créé', `location.pathname === '/' && !!${SHEET}`);
-  await pause(2000); // le temps de l'image 3D
+  await pause(6000); // le temps de l'image 3D, et que « Profil créé » s'efface
   picture('lien-du-site');
   await press('Non merci');
   sh('input keyevent KEYCODE_HOME');
