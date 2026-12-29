@@ -16,6 +16,7 @@ import { test, expect, type Page, type ConsoleMessage } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { clickDemoAndWaitForReload, isIgnorablePageError } from './support/demo';
+import { settled } from './support/settled';
 
 const BASE = 'http://localhost:3000';
 const routerSource = readFileSync(resolve(__dirname, '../../apps/web/src/router.ts'), 'utf8');
@@ -60,11 +61,7 @@ async function waitForApp(page: Page): Promise<void> {
     timeout: 10_000,
   });
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('kinetic:auth-ready')));
-  await page.waitForFunction(
-    () => (document.getElementById('app-outlet')?.childElementCount ?? 0) > 0,
-    { timeout: 10_000 },
-  );
-  await page.waitForTimeout(700);
+  await settled(page);
 }
 
 async function goto(page: Page, path: string, skipOnboarding = true): Promise<void> {

@@ -11,7 +11,8 @@ et affiche chaque écran (voir apps/web/src/lib/autotest.ts), écrit l'étape en
 cours dans kinetic-autotest-step.json et attend l'accusé de la capture.
 
 Avec un APK et KINETIC_REPEAT=n : n installations neuves (désinstallation puis
-installation, donc données effacées) parcourues l'une après l'autre.
+installation, donc données effacées) parcourues l'une après l'autre ; la dernière
+avec le texte du téléphone agrandi (Réglages › Affichage), jugée sur ses captures.
 
 Sortie : captures PNG, vidéo du début du 1er parcours (screenrecord, 35 s),
 journaux des plantages, problems.json ; la dernière ligne est « PROBLÈMES: [...] ».
@@ -41,6 +42,8 @@ ROUTES = [
     "/mobilite?exo=st-couch",
 ]
 BUFFERS = ["-b", "main", "-b", "system", "-b", "crash"]
+# Texte du téléphone au plus grand (Android 11 à 13 ; les suivants vont plus loin).
+LARGE_TEXT = 1.3
 problems = []
 slow_reads = []
 
@@ -132,6 +135,12 @@ def install_fresh():
     adb("uninstall", PKG, quiet=True)  # absente au premier passage : normal
     # -g : autorisations accordées d'avance (pas de fenêtre système, ex. notifications).
     adb("install", "-r", "-g", APK, check=True, timeout=300)
+
+
+def set_text_scale(scale):
+    adb("shell", "settings", "put", "system", "font_scale", str(scale))
+    print("texte du téléphone ×", adb("shell", "settings", "get", "system", "font_scale").strip(),
+          flush=True)
 
 
 def app_running():
@@ -354,6 +363,8 @@ def main():
         if APK:
             print(f"--- installation neuve n° {it + 1}", flush=True)
             install_fresh()
+        if repeat > 1:
+            set_text_scale(LARGE_TEXT if it == repeat - 1 else 1)
         if run_once(it) == "system-kill":
             print(f"--- parcours {it + 1} rejoué (arrêt dû au système ou à la saturation)", flush=True)
             if APK:
@@ -369,6 +380,8 @@ except Exception:  # pilote planté : c'est aussi un problème, et le rapport es
     traceback.print_exc()
     problems.append(f"pilote interrompu : {traceback.format_exc().strip().splitlines()[-1][:300]}")
 finally:
+    if not _lost[0]:
+        set_text_scale(1)
     # Une seule lecture lente : machine de GitHub chargée, l'app a continué. Plusieurs : un défaut.
     if len(slow_reads) > 1:
         problems.append("stockage lent plusieurs fois : " + ", ".join(slow_reads))

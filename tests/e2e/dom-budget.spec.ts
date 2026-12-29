@@ -9,6 +9,7 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import { clickDemoAndWaitForReload } from './support/demo';
+import { settled } from './support/settled';
 
 const BASE = 'http://localhost:3000';
 
@@ -29,11 +30,7 @@ const BUDGETS: Record<string, number> = {
 async function settle(page: Page): Promise<void> {
   await page.waitForFunction(() => 'Alpine' in window, { timeout: 10_000 });
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('kinetic:auth-ready')));
-  await page.waitForFunction(
-    () => (document.getElementById('app-outlet')?.childElementCount ?? 0) > 0,
-    { timeout: 10_000 },
-  );
-  await page.waitForTimeout(800);
+  await settled(page);
 }
 
 test.skip(({ browserName }) => browserName !== 'chromium', 'Mesure faite sur Chromium.');

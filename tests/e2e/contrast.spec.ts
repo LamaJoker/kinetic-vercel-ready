@@ -7,6 +7,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { paleTexts } from './support/contrast';
 import { clickDemoAndWaitForReload } from './support/demo';
 import { pickExercise } from './support/pick-exercise';
+import { settled } from './support/settled';
 
 const BASE = 'http://localhost:3000';
 const SCREENS = [
@@ -33,7 +34,7 @@ test.describe.configure({ timeout: 120_000 });
 async function ready(page: Page): Promise<void> {
   await page.waitForFunction(() => 'Alpine' in window, { timeout: 10_000 });
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('kinetic:auth-ready')));
-  await expect(page.locator('#app-outlet')).toHaveAttribute('aria-busy', 'false');
+  await settled(page);
 }
 
 for (const theme of ['dark', 'light'] as const) {
@@ -60,9 +61,14 @@ for (const theme of ['dark', 'light'] as const) {
     await ready(page);
     await page.getByRole('button', { name: /^Séance libre Commencer/ }).click();
     await pickExercise(page, 'squat barre', 'sq');
-    await page.getByRole('button', { name: 'Voir comment exécuter cet exercice' }).last().click();
+    const guide = page.getByRole('button', { name: 'Voir comment exécuter cet exercice' }).last();
+    await guide.click();
+    await expect(guide).toHaveAttribute('aria-expanded', 'true');
+    await settled(page);
     await legible('séance, fiche ouverte');
     await page.getByRole('button', { name: /^Mode salle/ }).click();
+    await expect(page.getByRole('region', { name: 'Mode salle' })).toBeVisible();
+    await settled(page);
     await legible('mode salle');
 
     // La mesure elle-même : un gris pâle sur un dégradé doit être vu.

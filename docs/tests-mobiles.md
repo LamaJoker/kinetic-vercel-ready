@@ -35,7 +35,9 @@ Dossier du plan (`autotestDirectory`) :
 
 Chaque pilote enchaîne plusieurs installations neuves (`KINETIC_REPEAT` : 6 sur
 iPhone, 3 sur Android) et termine par la ligne `PROBLÈMES: [...]`, reprise dans
-`problems.json`.
+`problems.json`. Sur Android, la dernière a le texte du téléphone agrandi (× 1,3) : la
+WebView agrandit alors tout le texte, ce qu'aucun navigateur de test ne fait. À juger sur
+les captures `2-*.png`.
 
 ## Problèmes détectés
 

@@ -16,6 +16,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { clickDemoAndWaitForReload } from './support/demo';
 import { simulateNotch } from './support/notch';
+import { settled } from './support/settled';
 
 const BASE = 'http://localhost:3000';
 const routerSource = readFileSync(resolve(__dirname, '../../apps/web/src/router.ts'), 'utf8');
@@ -30,11 +31,7 @@ async function waitForApp(page: Page): Promise<void> {
     timeout: 10_000,
   });
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('kinetic:auth-ready')));
-  await page.waitForFunction(
-    () => (document.getElementById('app-outlet')?.childElementCount ?? 0) > 0,
-    { timeout: 10_000 },
-  );
-  await page.waitForTimeout(600);
+  await settled(page);
 }
 
 interface Clearance {
@@ -162,7 +159,7 @@ test.describe('Barre d’onglets : rien de caché en bas de page', () => {
     for (const path of tabs.filter((h) => h !== '/seances')) {
       await page.locator(`nav[aria-label="Navigation principale"] a[href="${path}"]`).click();
       await page.waitForURL(`${BASE}${path}`);
-      await page.waitForTimeout(600);
+      await settled(page);
       await expect(page.locator('.k-session-banner a')).toBeVisible();
       const c = await measure(page);
       expect.soft(c.hidden, `${path} : éléments sous le bandeau`).toEqual([]);

@@ -3,6 +3,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { clickDemoAndWaitForReload } from './support/demo';
 import { pickExercise } from './support/pick-exercise';
 import { missingRoom, underMessage } from './support/room';
+import { settled } from './support/settled';
 
 const BASE = 'http://localhost:3000';
 const SCREENS = ['/', '/nutrition', '/mensurations', '/achievements', '/vitalite', '/seances'];
@@ -62,6 +63,7 @@ for (const [label, width, fontSize] of [
         document.documentElement.style.fontSize = size;
       }, fontSize);
       await expect(page.locator('.k-hero:visible, .k-card:visible').first()).toBeVisible();
+      await settled(page);
       await expect.poll(() => cutTexts(page), { message: path }).toEqual([]);
     }
   });
@@ -103,7 +105,7 @@ for (const mode of ['taille normale', 'réglage « Très grand »', 'texte du t�
           document.documentElement.style.fontSize = '130%';
         });
       await expect(page.locator(selector).filter({ visible: true }).first()).toBeVisible();
-      await page.evaluate(() => document.fonts.ready);
+      await settled(page);
       await expect.poll(() => squeezed(page, selector), { message: path }).toEqual([]);
     }
   });
@@ -565,7 +567,7 @@ test('320 px, « Très grand » : un long message se lit en entier ; ni lui ni u
   for (const path of SHEETS) {
     await page.goto(BASE + path);
     await ready(page);
-    await expect(page.locator('#app-outlet')).toHaveAttribute('aria-busy', 'false');
+    await settled(page);
     // Le nom d'un produit scanné peut être très long : c'est lui qui est coupé. Deux à la fois.
     for (const name of ['Yaourt à la grecque nature sans sucres ajoutés ', 'Lait demi-écrémé bio '])
       await say(`${name.repeat(4)}ajouté ✓`);
@@ -588,7 +590,7 @@ test('320 px, « Très grand » : un long message se lit en entier ; ni lui ni u
     }
   }
   expect(hidden).toEqual([]);
-  expect(seen.size).toBeGreaterThan(15);
+  expect(seen.size).toBeGreaterThanOrEqual(20); // toutes les feuilles, pas une page à moitié lue
 
   // Le plus long texte de l'app qui s'affiche là (tests/unit/notify-duration.test.ts) : entier.
   await page.goto(`${BASE}/nutrition`);
@@ -597,6 +599,8 @@ test('320 px, « Très grand » : un long message se lit en entier ; ni lui ni u
     .getByRole('button', { name: /^\+ Repas|^Ajouter un (repas|aliment)/ })
     .first()
     .click();
+  // Avant elle, les messages sont en bas de l'écran, tous affichés.
+  await expect(page.locator('html')).toHaveClass(/k-sheet-open/);
   await say('Aucune séance dans ce fichier. Choisis l’export .csv de Strong ou Hevy.');
   const cut = await message.locator('.flex-1').evaluate((el) => el.scrollHeight - el.clientHeight);
   expect(cut).toBeLessThanOrEqual(1);
