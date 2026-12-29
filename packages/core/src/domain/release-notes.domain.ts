@@ -22,6 +22,16 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '10.19.0',
+    date: '2026-12-30',
+    items: [
+      "Nutrition : chaque aliment et chaque repas a son image, pour le repérer d'un coup d'œil dans la recherche, les récents, les favoris, les recettes, le journal et l'historique.",
+      "Un aliment que tu crées ou que tu scannes en a une aussi, d'après son nom. Si Kinetic ne le reconnaît pas, il garde une assiette, jamais l'image d'un autre.",
+      'Recherche, journal et recettes : la quantité passe sous le nom, qui a plus de place.',
+      '« Autre jour… » montre tout ce que contient le repas avant de le copier.',
+    ],
+  },
+  {
     version: '10.18.0',
     date: '2026-12-29',
     items: [
@@ -48,16 +58,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "Tu viens de Strong ou de Hevy ? « Importer mon historique » est maintenant aussi sur Progression et Records tant qu'elles sont vides. La page se remplit aussitôt.",
       'Les messages brefs (« Profil créé »…) passent en haut quand une feuille est ouverte : ils ne cachent plus ses boutons.',
       "Téléphone à encoche : après l'ajout d'un aliment, « Annuler » se posait sur la croix, et fermer la feuille retirait l'aliment. C'est corrigé.",
-    ],
-  },
-  {
-    version: '10.15.3',
-    date: '2026-12-28',
-    items: [
-      "Android : un lien reçu (séance, profil, invitation d'un ami) s'ouvre directement dans l'app, plus dans le navigateur. Séance ou profil : il faut que l'autre ait aussi cette version.",
-      "« Reprendre la dernière séance » et « Refaire » reprennent aussi les charges du programme que tu suis, celles d'aujourd'hui.",
-      "Safari : un lien ouvert dans un onglet où Kinetic est déjà là s'affiche à chaque fois. Lien coupé par une messagerie : Kinetic te le dit.",
-      "Android : si le téléphone a fermé l'app, la rouvrir ne rejoue plus le raccourci ou le lien d'avant (un verre d'eau pouvait être compté deux fois).",
     ],
   },
 ];
