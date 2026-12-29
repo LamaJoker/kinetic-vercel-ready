@@ -91,6 +91,8 @@ test('Succès : chaque badge a son dessin, entier dans sa médaille, et plus auc
 }) => {
   const errors: string[] = [];
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  // Quitté en plein chargement, l'accueil s'en plaint dans Safari : seule compte la page Succès.
+  page.on('framenavigated', () => (errors.length = 0));
   const badges = await allBadges(page);
   expect(await misdrawn(badges)).toEqual([]);
   const drawn = await badges.evaluateAll(
