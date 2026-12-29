@@ -214,6 +214,10 @@ Des pistes, sans date promise. Dans chaque partie, le plus utile d'abord.
 
 ### Allure
 
+- **Texte du téléphone agrandi, sur Android** : tout grandit, même la barre du bas et les grands
+  chiffres. Au plus grand, « Séances » et « Nutrition » y sont coupés, « cm » passe derrière l'image
+  de Mensurations et « Commencer la séance » déborde de son bouton. Sur iPhone, l'app garde déjà
+  ces éléments à leur taille.
 - **Nutrition** : une image par famille d'aliments et par repas.
 - **Derniers emojis** : les récompenses de niveau, le Bilan, les avatars et les réactions des amis
   changent encore d'une marque de téléphone à l'autre.
