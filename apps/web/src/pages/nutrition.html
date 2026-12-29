@@ -1681,16 +1681,16 @@
             <template x-for="food in recipeResults" :key="food.id">
               <button type="button" @click="addIngredientFromSearch(food)" class="k-row">
                 <span
-                  class="h-[36px] w-[36px] flex-shrink-0 max-[340px]:hidden"
+                  class="h-[36px] w-[36px] flex-shrink-0"
                   x-svg="foodImage(food.name)"
                   aria-hidden="true"
                 ></span>
-                <span class="flex min-w-0 flex-1 items-center gap-3 big:flex-wrap">
+                <span class="min-w-0 flex-1 text-left">
+                  <span class="block text-base text-white" x-text="food.name"></span>
                   <span
-                    class="flex-1 min-w-0 text-base text-white big:basis-full"
-                    x-text="food.name"
+                    class="block text-xs text-gray-500 tabular-nums"
+                    x-text="food.addHint"
                   ></span>
-                  <span class="text-xs text-gray-500 tabular-nums" x-text="food.addHint"></span>
                 </span>
               </button>
             </template>

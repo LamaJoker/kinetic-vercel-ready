@@ -57,6 +57,9 @@ describe('dessins des aliments et des repas', () => {
     expect(foodImage('Blanc de poulet')).toBe(foodDrawing('poultry'));
     expect(foodImage('Escalope de dinde')).toBe(foodImage('Blanc de poulet'));
     expect(foodImage('')).toBe(foodDrawing(UNKNOWN_FOOD));
+    // Entrée abîmée d'un vieux journal, sans nom : une assiette, sans erreur.
+    expect(foodImage(undefined)).toBe(foodDrawing(UNKNOWN_FOOD));
+    expect(mealImage(null)).toBe(foodDrawing(UNKNOWN_FOOD));
     expect(mealImage('Dîner')).toBe(foodDrawing('evening'));
     expect(foodPicture('Dîner'), 'un repas n’est pas un aliment').toBe(UNKNOWN_FOOD);
   });

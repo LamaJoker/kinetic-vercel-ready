@@ -74,6 +74,9 @@ function image(key: string): string {
   return svg;
 }
 
+/** Nom lu dans un journal enregistré : une vieille entrée abîmée peut ne pas en avoir. */
+type StoredName = string | null | undefined;
+
 /** Images de la page Nutrition, pour `x-svg` : un aliment ou un repas, d'après son nom. */
-export const foodImage = (name: string): string => image(foodPicture(name));
-export const mealImage = (mealName: string): string => image(mealPicture(mealName));
+export const foodImage = (name: StoredName): string => image(foodPicture(name ?? ''));
+export const mealImage = (mealName: StoredName): string => image(mealPicture(mealName ?? ''));
