@@ -88,6 +88,8 @@
       x-show="$store.vitalite.hiddenIds.length > 0"
       @click="$store.vitalite.showHidden = !$store.vitalite.showHidden"
       :aria-label="'Voir les ' + $store.vitalite.hiddenIds.length + ' tâches masquées'"
+      :aria-expanded="$store.vitalite.showHidden ? 'true' : 'false'"
+      aria-controls="vit-hidden"
       class="k-btn-2 k-press w-auto h-12 px-4 rounded-2xl tabular-nums"
     >
       <svg
@@ -109,6 +111,8 @@
     <button
       @click="$store.vitalite.toggleHistory()"
       aria-label="Voir l'historique des 7 derniers jours"
+      :aria-expanded="$store.vitalite.showHistory ? 'true' : 'false'"
+      aria-controls="vit-history"
       class="k-btn-2 k-press w-auto h-12 px-4 rounded-2xl"
     >
       <span>Historique</span>
@@ -117,6 +121,7 @@
 
   <!-- ── Tâches masquées ────────────────────────────────────────────────────── -->
   <section
+    id="vit-hidden"
     x-show="$store.vitalite.showHidden && $store.vitalite.hiddenIds.length > 0"
     x-transition.opacity
     class="mb-6"
@@ -401,6 +406,7 @@
 
   <!-- ── Historique ─────────────────────────────────────────────────────────── -->
   <section
+    id="vit-history"
     x-show="$store.vitalite.showHistory"
     x-transition.opacity
     class="mb-6"

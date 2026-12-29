@@ -194,8 +194,9 @@ then sets the page's base size, from which every measure follows
 `tests/android/drive.py` opens every page at the normal and at the largest text size and fails if
 a text is cut, hidden or outside the screen (`src/lib/text-fit.ts`).
 
-In the widget, Android itself enlarges the texts. The « 2 / 5 » counter keeps its size, and gives
-its place to the sentence it repeats (« Encore 3 tâches ») above 130 %.
+In the widget, Android itself enlarges the texts. The « 2 / 5 » counter keeps its size, and above
+130 % it gives its place to the sentence it repeats (« Encore 3 tâches »), as does « KINETIC » to
+the streak, so the number stays the largest text.
 
 ## Home-screen widget
 

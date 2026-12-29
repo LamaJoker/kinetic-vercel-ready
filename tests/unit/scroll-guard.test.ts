@@ -3,7 +3,8 @@
  * différé du routeur ; un défilement doux qui s'arrête à côté (contenu chargé au-dessus
  * pendant le trajet) est rattrapé. Cause de l'échec intermittent de
  * tests/e2e/mensurations-history.spec.ts (« + Mesures »). Une page rouverte garde sa place
- * jusqu'à l'arrivée de sa dernière carte. Dans les navigateurs : tests/e2e/reveal.spec.ts.
+ * jusqu'à l'arrivée de sa dernière carte. Une section ouverte sous la barre du bas est amenée à
+ * l'écran. Dans les navigateurs : tests/e2e/reveal.spec.ts.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
@@ -13,6 +14,7 @@ import {
   isInViewport,
   pageFilling,
   revealAfterScroll,
+  revealOpened,
   trackUserInteraction,
   userActedSince,
 } from '../../apps/web/src/lib/scroll-guard.js';
@@ -262,5 +264,162 @@ describe('bringIntoView', () => {
     bringIntoView('absent');
     frame();
     expect(frame).not.toThrow();
+  });
+});
+
+describe('revealOpened : la section ouverte se voit', () => {
+  /** Écran de 800 px, onglets à partir de 700 px ; page déjà défilée de 3000 px. */
+  const [SCREEN, START] = [800, 3000];
+  type Span = [top: number, bottom: number];
+  const win = new FakeTarget();
+  let frames: Array<() => void>;
+  let reduced: boolean;
+  let page: number;
+  const scrollBy = vi.fn((x: number | ScrollToOptions, y?: number) => {
+    page += typeof x === 'number' ? y! : x.top!;
+    vi.stubGlobal('scrollY', page);
+  });
+  /** Place à l'écran de ce qui occupait `span` avant tout défilement. */
+  const rect = ([top, bottom]: Span) => ({
+    top: top - (page - START),
+    bottom: bottom - (page - START),
+  });
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    _resetScrollGuardForTesting();
+    scrollBy.mockClear();
+    [frames, reduced, page] = [[], false, START];
+    vi.stubGlobal('innerHeight', SCREEN);
+    vi.stubGlobal('scrollY', START);
+    vi.stubGlobal('requestAnimationFrame', (cb: () => void) => frames.push(cb));
+    vi.stubGlobal(
+      'window',
+      Object.assign(win, { scrollBy, matchMedia: () => ({ matches: reduced }) }),
+    );
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  interface Case {
+    /** Bouton touché, puis sa place une fois la page redessinée (la même, sauf mention). */
+    button?: Span;
+    after?: Span;
+    /** Section ouverte. */
+    section: Span;
+    /** Repli (`summary`), ou bouton posé dans sa section, au lieu d'un bouton relié à elle. */
+    fold?: boolean;
+    inside?: boolean;
+    open?: boolean;
+    inSheet?: boolean;
+    /** Barres du bas ; [0, 0] : masquée. */
+    bars?: Span[];
+    /** Geste entre l'appui et l'affichage. */
+    then?: () => void;
+  }
+  /** Un appui, puis deux images ; renvoie de combien la page a monté en tout. */
+  function press(c: Case): number {
+    let place: Span = c.button ?? [640, 690];
+    const open = c.open ?? true;
+    const section = { open, getBoundingClientRect: () => rect(c.section) };
+    const button = {
+      parentElement: { closest: () => section },
+      matches: () => c.fold ?? false,
+      closest: (selector: string) =>
+        selector === 'details' ? section : selector.includes('.k-sheet') ? !!c.inSheet : button,
+      getAttribute: (name: string) =>
+        name === 'aria-expanded' ? String(open) : c.inside ? null : 'zone',
+      getBoundingClientRect: () => rect(place),
+    };
+    const bars = (c.bars ?? [[700, 780]]).map(([top, bottom]) => ({
+      getBoundingClientRect: () => ({ top, bottom }),
+    }));
+    vi.stubGlobal('document', {
+      getElementById: () => (c.fold || c.inside ? null : section),
+      querySelectorAll: () => bars,
+    });
+    revealOpened({ target: button } as unknown as Event);
+    vi.advanceTimersByTime(5);
+    place = c.after ?? place;
+    c.then?.();
+    for (let i = 0; i < 2; i++) frames.splice(0).forEach((cb) => cb());
+    return page - START;
+  }
+
+  it('courte : elle tient entière au-dessus des onglets', () => {
+    expect(press({ section: [690, 890] })).toBe(890 + 16 - 700);
+    expect(scrollBy.mock.calls).toEqual([[{ top: 206, behavior: 'smooth' }]]);
+  });
+
+  it('longue : le bouton touché reste à l’écran, au cinquième de sa hauteur', () => {
+    expect(press({ section: [690, 2400] })).toBe(640 - 160);
+  });
+
+  it('un repli se voit aussi : sa hauteur comprend son titre', () => {
+    expect(press({ fold: true, section: [640, 2400] })).toBe(640 - 160);
+  });
+
+  it('posée autour de son bouton (carte, ligne de liste) : elle se voit aussi', () => {
+    expect(press({ inside: true, section: [600, 900] })).toBe(900 + 16 - 700);
+  });
+
+  it('sous une liste, loin de son bouton : elle passe avant lui', () => {
+    expect(press({ button: [170, 220], section: [760, 2400] })).toBe(760 + 160 - 700);
+  });
+
+  it('séance en cours : sa barre compte ; une barre masquée, non', () => {
+    const session: Span = [620, 690];
+    expect(press({ section: [690, 890], bars: [[700, 780], session] })).toBe(890 + 16 - 620);
+    page = START;
+    expect(press({ section: [690, 890], bars: [[0, 0]] })).toBe(890 + 16 - SCREEN);
+  });
+
+  it('mouvement réduit : d’un coup', () => {
+    reduced = true;
+    press({ section: [690, 890] });
+    expect(scrollBy.mock.calls).toEqual([[{ top: 206, behavior: 'auto' }]]);
+  });
+
+  it('une autre section se referme plus haut : le bouton revient sous le doigt, puis elle se voit', () => {
+    // 1600 px de moins au-dessus : sans rien faire, le bouton serait 960 px plus haut que l'écran.
+    press({ after: [-960, -910], section: [-910, 800] });
+    expect(scrollBy.mock.calls).toEqual([[0, -1600], [{ top: 640 - 160, behavior: 'smooth' }]]);
+  });
+
+  it('refermée au-dessus, et rien d’ouvert ici : le bouton revient seulement sous le doigt', () => {
+    press({ after: [-960, -910], section: [-910, 800], open: false });
+    expect(scrollBy.mock.calls).toEqual([[0, -1600]]);
+  });
+
+  it.each<[string, Case]>([
+    ['déjà visible sur un cinquième de l’écran', { button: [480, 530], section: [530, 2400] }],
+    ['entière à l’écran, même petite', { button: [600, 650], section: [650, 695] }],
+    ['refermée', { section: [690, 890], open: false }],
+    ['ouverte au-dessus du bouton, qui descend', { section: [600, 900], after: [900, 950] }],
+    ['dans une feuille, qui défile à part', { section: [690, 890], inSheet: true }],
+  ])('%s : la page ne bouge pas', (_, c) => {
+    press(c);
+    expect(scrollBy).not.toHaveBeenCalled();
+  });
+
+  it('la personne a déjà touché autre chose : la page ne bouge pas', () => {
+    trackUserInteraction(win as unknown as Window);
+    const then = () => win.fire('pointerdown');
+    press({ section: [690, 890], then });
+    press({ after: [-960, -910], section: [-910, 800], then });
+    expect(scrollBy).not.toHaveBeenCalled();
+  });
+
+  it('un champ a pris la main et la page a défilé jusqu’à lui : elle y reste', () => {
+    press({ section: [690, 890], then: () => scrollBy(0, 300) });
+    expect(scrollBy.mock.calls).toEqual([[0, 300]]);
+  });
+
+  it('un appui à côté ne fait rien', () => {
+    revealOpened({ target: { closest: () => null } } as unknown as Event);
+    revealOpened({ target: {} } as unknown as Event); // `document` lui-même
+    expect(frames).toEqual([]);
   });
 });

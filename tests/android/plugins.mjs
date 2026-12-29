@@ -107,16 +107,15 @@ export function topActivity(dump) {
   return m?.[1] ?? '';
 }
 
-/** Ce qu'un écran d'Android montre (uiautomator dump) : nom, repère, milieu, et si cela se touche. */
+/** Ce qu'un écran d'Android montre (uiautomator dump) : nom, repère, milieu, hauteur, et si cela se touche. */
 export function screenItems(xml) {
   return [...xml.matchAll(/<node [^>]*>/g)].flatMap(([node]) => {
     const read = (field) => new RegExp(` ${field}="([^"]*)"`).exec(node)?.[1] ?? '';
     const name = read('text') || read('content-desc');
     const box = /^\[(\d+),(\d+)\]\[(\d+),(\d+)\]$/.exec(read('bounds'))?.slice(1).map(Number);
-    const [x, y] = box ? [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2] : [];
-    return name && box
-      ? [{ name, id: read('resource-id'), x, y, button: read('clickable') === 'true' }]
-      : [];
+    if (!name || !box) return [];
+    const [x, y, height] = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2, box[3] - box[1]];
+    return [{ name, id: read('resource-id'), x, y, height, button: read('clickable') === 'true' }];
   });
 }
 
@@ -434,8 +433,8 @@ async function widget(api) {
   /** Textes du widget à l'écran ; s'il n'est pas sur cette page de l'accueil, page suivante. */
   const texts = async () => {
     for (let i = 0; i < 3; i++) {
-      const names = look().map((e) => e.name);
-      if (names.includes('jours de série')) return names;
+      const items = look();
+      if (items.some((e) => e.name === 'jours de série')) return items;
       sh('input swipe 650 800 70 800 200');
       await pause(1500);
     }
@@ -451,15 +450,31 @@ async function widget(api) {
   }
   sh(`settings put system font_scale ${api < 34 ? 1.3 : 2}`); // le plus grand réglage proposé
   await pause(5000);
+  // Redessiné à l'ouverture de l'app, comme chaque jour : Android ne le fait pas toujours de lui-même.
+  sh(`am start -W -n ${MAIN}`);
+  await pause(2000);
+  await call('KineticWidget', 'update', snapshot);
+  sh('input keyevent KEYCODE_HOME');
+  await pause(2500);
   const large = await texts();
   await picture('widget-grand-texte');
   sh('settings put system font_scale 1.0');
   sh(`am start -W -n ${MAIN}`);
   await pause(2000);
   expect(top() === MAIN, `retour à l'app : ${top()}`);
-  for (const names of [normal, large])
+  for (const items of [normal, large]) {
+    const names = items.map((e) => e.name);
     for (const text of ['12', 'jours de série', 'Encore 3 tâches'])
       expect(names.includes(text), `widget sans « ${text} » : ${names.join(', ')}`.slice(0, 300));
+    // La place de chacun : le chiffre de la série reste le plus gros, même au plus grand texte.
+    const [streak, label] = ['12', 'jours de série'].map(
+      (t) => items.find((e) => e.name === t).height,
+    );
+    expect(
+      streak > label,
+      `widget : ${streak} px pour « 12 », ${label} px pour « jours de série »`,
+    );
+  }
   return `posé sur l'accueil (${seen})`;
 }
 
@@ -537,6 +552,34 @@ async function share() {
 const tooOld = async () =>
   (await page.run("typeof [].at === 'function'")) ? '' : 'WebView trop ancienne, non essayé';
 
+/**
+ * Taille du texte changée dans les réglages rapides d'Android, l'app ouverte : la page suit aussitôt,
+ * sans être rechargée (une séance en cours s'y perdrait), puis revient à sa taille.
+ */
+async function textSize() {
+  const skipped = await tooOld();
+  if (skipped) return skipped;
+  await page.run("window.__essai = 'même page'; true");
+  const seen = [];
+  try {
+    for (const scale of [1.3, 2, 1]) {
+      sh(`settings put system font_scale ${scale}`);
+      await pause(2500);
+      const { base, width } = await page.run(
+        '({ base: parseFloat(getComputedStyle(document.documentElement).fontSize), width: innerWidth })',
+      );
+      // Un seizième de l'écran au plus (packages/core, text-size.domain.ts).
+      const wanted = Math.min(16 * scale, Math.max(20, width / 16));
+      expect(Math.abs(base - wanted) < 0.3, `×${scale} : base ${base} px, voulu ${wanted} px`);
+      seen.push(`×${scale} : ${base} px`);
+    }
+  } finally {
+    sh('settings put system font_scale 1.0');
+  }
+  expect((await page.run('window.__essai')) === 'même page', 'page rechargée');
+  return seen.join(', ');
+}
+
 /** Feuille qui montre la séance ou le profil reçus. */
 const SHEET = "document.querySelector('[data-received-share]')";
 
@@ -597,7 +640,7 @@ async function siteLink(api) {
   await press('Créer mon profil');
   await until('séance reçue, profil créé', `location.pathname === '/' && !!${SHEET}`);
   await pause(6000); // le temps de l'image 3D, et que « Profil créé » s'efface
-  picture('lien-du-site');
+  await picture('lien-du-site');
   await press('Non merci');
   sh('input keyevent KEYCODE_HOME');
   await pause(1000);
@@ -808,6 +851,7 @@ async function main(apk, folder) {
     rappels: reminders,
     'vibrations, barre d’état, écran de lancement': device,
     widget: () => widget(api),
+    'texte agrandi, app ouverte': textSize,
     'code-barres': () => scanner(api),
     'Health Connect': () => health(api),
     partage: share,

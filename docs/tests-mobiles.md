@@ -78,7 +78,8 @@ l'usage ; trois contrôles l'attrapent avant :
   chaque fonction du téléphone appelée par l'app est essayée par le pilote ;
 - `tests/android/plugins.mjs`, dans les trois émulateurs : fichiers, rappels (et leur
   icône), vibrations, widget (posé sur l'accueil du téléphone, en texte normal puis au plus
-  grand : `widget-demande.png`, `widget.png`, `widget-grand-texte.png`), scanner, Health Connect (une pesée écrite puis
+  grand : `widget-demande.png`, `widget.png`, `widget-grand-texte.png`), taille du texte changée
+  pendant que l'app est ouverte (elle suit, sans se recharger), scanner, Health Connect (une pesée écrite puis
   relue),
   partage, séance reçue par un lien puis renvoyée, lien collé à la main, lien du site ouvert
   par l'app (et le reste du site laissé au navigateur), app arrêtée puis rouverte sans rejouer

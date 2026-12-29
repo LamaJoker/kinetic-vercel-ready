@@ -660,7 +660,13 @@
         />
       </svg>
     </button>
-    <button type="button" @click="toggleTemplates()" class="k-row">
+    <button
+      type="button"
+      @click="toggleTemplates()"
+      :aria-expanded="showTemplates ? 'true' : 'false'"
+      aria-controls="seances-templates"
+      class="k-row"
+    >
       <span
         class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[10px] bg-kinetic-teal/15 text-kinetic-teal"
         aria-hidden="true"
@@ -694,7 +700,13 @@
         />
       </svg>
     </button>
-    <button type="button" @click="toggleAutoGen()" class="k-row">
+    <button
+      type="button"
+      @click="toggleAutoGen()"
+      :aria-expanded="showAutoGen ? 'true' : 'false'"
+      aria-controls="seances-generate"
+      class="k-row"
+    >
       <span
         class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[10px] bg-kinetic-purple/15 text-kinetic-purple"
         aria-hidden="true"
@@ -728,7 +740,7 @@
   </div>
 
   <!-- Auto-générateur -->
-  <div x-show="showAutoGen" x-transition class="k-card mb-6 -mt-3">
+  <div id="seances-generate" x-show="showAutoGen" x-transition class="k-card mb-6 -mt-3">
     <div class="flex items-center justify-between mb-3">
       <div>
         <h2 class="font-semibold text-white">Générer une séance</h2>
@@ -781,7 +793,7 @@
   </div>
 
   <!-- Templates -->
-  <div x-show="showTemplates" x-transition class="k-card mb-6 -mt-3">
+  <div id="seances-templates" x-show="showTemplates" x-transition class="k-card mb-6 -mt-3">
     <div class="flex items-center justify-between mb-3">
       <h2 class="font-semibold text-white">Modèles</h2>
       <button class="text-sm font-medium text-kinetic-neon py-1" @click="showTemplates = false">

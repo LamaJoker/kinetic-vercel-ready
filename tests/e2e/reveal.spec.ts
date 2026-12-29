@@ -2,9 +2,15 @@
  * Toucher un bouton qui montre autre chose plus haut dans la page : on y arrive, et son titre
  * se lit sous la barre du haut. Depuis Safari 27, une hauteur qui change au-dessus de l'écran
  * arrête le défilement : « Modifier » une pesée ouvrait un formulaire resté hors de l'écran.
+ *
+ * Toucher un bouton qui ouvre sa section juste dessous, au bas de l'écran : elle se voit au lieu de
+ * rester sous la barre d'onglets (« Modèles » paraissait sans effet sur un petit téléphone, ou avec
+ * un texte agrandi), même si une autre se referme plus haut (la page sautait 1600 px plus loin en
+ * ouvrant une seconde séance de l'historique). Règle : `revealOpened`, lib/scroll-guard.ts.
  */
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { clickDemoAndWaitForReload, isIgnorablePageError } from './support/demo';
+import { settled } from './support/settled';
 
 const BASE = 'http://localhost:3000';
 const EDIT = { name: 'Modifier', exact: true };
@@ -86,4 +92,138 @@ test('Mensurations, saisie ouverte : une mesure touchée plus bas montre son ré
   await expect(title).toHaveText('Mollet G');
   await expectReadable(title);
   expect(errors).toEqual([]);
+});
+
+/** Pages qui ont des sections à ouvrir avec la démo : repli, ou bouton qui dit s'il est ouvert. */
+const FOLDING = [
+  '/',
+  '/seances',
+  '/seances?vue=historique',
+  '/vitalite',
+  '/mobilite',
+  '/nutrition',
+  '/nutrition-historique',
+  '/profile',
+  '/bodyweight',
+  '/mensurations',
+  '/plates',
+  '/glossaire',
+  '/explorer',
+];
+
+/** Dans la page : bas utile de l'écran (barres comprises), et ce que l'appui a ajouté. */
+function screenTools(): void {
+  const rects = (selector: string) =>
+    [...document.querySelectorAll(selector)].map((e) => e.getBoundingClientRect());
+  /** Tout ce qui se voit dans la page : textes, images et champs. */
+  const content = () => {
+    const walker = document.createTreeWalker(document.getElementById('app-outlet')!);
+    const found: Node[] = [];
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      const el = node instanceof Element ? node : node.parentElement!;
+      const counts =
+        el === node ? el.matches('canvas, img, input, select') : node.nodeValue!.trim();
+      if (counts && !el.closest('.sr-only') && el.checkVisibility()) found.push(node);
+    }
+    return found;
+  };
+  let before = new Set<Node>();
+  Object.assign(window, {
+    floor: () =>
+      Math.min(
+        innerHeight,
+        ...rects('.k-tabbar, .k-session-banner').map((r) => r.top || innerHeight),
+      ),
+    /** Prochaine section fermée (trois par sorte), posée juste au-dessus de la barre du bas. */
+    placeNext(): string {
+      const closed = '#app-outlet :is(summary, [aria-expanded="false"]:not([aria-haspopup]))';
+      const next = [...document.querySelectorAll<HTMLElement>(closed)].find(
+        (el) =>
+          !el.dataset.seen &&
+          el.checkVisibility() &&
+          !(el.matches('summary') && el.closest('details')!.open) &&
+          document.querySelectorAll(`[data-seen="${CSS.escape(el.className)}"]`).length < 3,
+      );
+      document.querySelector('[data-next]')?.removeAttribute('data-next');
+      if (!next) return '';
+      next.dataset.seen = next.className;
+      next.dataset.next = '';
+      const { bottom } = next.getBoundingClientRect();
+      scrollBy({ top: bottom + 12 - window.floor(), behavior: 'instant' });
+      before = new Set(content());
+      return (next.getAttribute('aria-label') ?? next.innerText).replace(/\s+/g, ' ').slice(0, 40);
+    },
+    /** Hauteur de ce que l'appui a ajouté : ce qui s'en voit, et le tout (px). */
+    added(): [number, number] {
+      const [roof, floor] = [
+        Math.max(0, ...rects('.k-topbar').map((r) => r.bottom)),
+        window.floor(),
+      ];
+      const range = document.createRange();
+      const fresh = content().flatMap((node) => {
+        if (before.has(node)) return [];
+        range.selectNode(node);
+        return [...range.getClientRects()].filter((r) => r.height > 1);
+      });
+      const height = (boxes: { top: number; bottom: number }[]) =>
+        boxes.length &&
+        Math.max(...boxes.map((r) => r.bottom)) - Math.min(...boxes.map((r) => r.top));
+      const seen = fresh
+        .map((r) => ({ top: Math.max(r.top, roof), bottom: Math.min(r.bottom, floor) }))
+        .filter((r) => r.bottom > r.top);
+      return [Math.round(height(seen)), Math.round(height(fresh))];
+    },
+  });
+}
+declare global {
+  interface Window {
+    floor(): number;
+    placeNext(): string;
+    added(): [number, number];
+  }
+}
+
+test.describe('section ouverte au bas de l’écran', () => {
+  test.skip(({ isMobile }) => !isMobile, 'petit écran');
+
+  /** Téléphone de `height` px de haut, texte agrandi `scale` fois ; ouvre chaque section. */
+  async function openEach(page: Page, path: string, height: number, scale: number) {
+    await page.setViewportSize({ width: 360, height });
+    await page.addInitScript((value) => {
+      Object.assign(window, { KineticTextSize: { scale: () => value } });
+      localStorage.setItem('kinetic:pwa:install-dismissed', String(Date.now()));
+    }, scale);
+    const errors = await openWithDemo(page, path);
+    await settled(page);
+    await page.evaluate(screenTools);
+    const opened: string[] = [];
+    for (;;) {
+      const name = await page.evaluate(() => window.placeNext());
+      if (!name) break;
+      await page.locator('[data-next]').click();
+      // Un sixième de l'écran, ou toute la section si elle est plus courte.
+      await expect
+        .poll(
+          async () => {
+            const [seen, all] = await page.evaluate(() => window.added());
+            return all > 0 && seen >= Math.min(height / 6, all)
+              ? 'se voit'
+              : `${seen} px sur ${all}`;
+          },
+          { message: `${path} › ${name}` },
+        )
+        .toBe('se voit');
+      opened.push(name);
+    }
+    expect(opened, 'sections ouvertes').not.toEqual([]);
+    expect(errors).toEqual([]);
+  }
+
+  for (const path of FOLDING)
+    test(`${path} : elle se voit, avec le plus grand texte du téléphone`, ({ page }) =>
+      openEach(page, path, 740, 2));
+
+  test('/seances : elle se voit, petit téléphone et texte normal', ({ page }) =>
+    openEach(page, '/seances', 640, 1));
 });

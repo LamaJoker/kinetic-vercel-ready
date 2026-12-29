@@ -73,6 +73,20 @@ describe('mise en page du widget Android', () => {
       );
     }
   });
+
+  it('tout ce que l’app y écrit ou y cache existe dans les deux tailles', () => {
+    // Un repère absent d'une mise en page serait ignoré par Android, sans erreur.
+    const provider = readFileSync(
+      join(RES, '../java/com/lamajoker/kinetic/KineticWidgetProvider.java'),
+      'utf8',
+    );
+    const ids = new Set([...provider.matchAll(/R\.id\.(widget_\w+)/g)].map((m) => m[1]!));
+    expect(ids.size).toBeGreaterThan(5);
+    for (const file of layouts) {
+      const layout = readFileSync(join(RES, 'layout', file), 'utf8');
+      for (const id of ids) expect(layout, `${file} : ${id}`).toContain(`"@+id/${id}"`);
+    }
+  });
 });
 
 describe('localIsoDate', () => {

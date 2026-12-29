@@ -1969,8 +1969,10 @@ export function mobilityPage() {
       return this.step()?.note ?? '';
     },
 
-    /** « Mouvement 2/5 » : comme la fiche (les côtés et séries d'un mouvement comptent un). */
-    /** « 3/7 », après le mot « Mouvement » (mobility.html). */
+    /**
+     * « 2/5 », après le mot « Mouvement » (mobility.html) : comme la fiche, les côtés et les
+     * séries d'un mouvement comptent un.
+     */
     progressCount(): string {
       const cur = this.step()?.stepIndex;
       const k = new Set(this.steps.slice(0, this.pi + 1).map((s) => s.stepIndex)).size;

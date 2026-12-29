@@ -27,6 +27,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     items: [
       "Android : si tu as agrandi le texte de ton téléphone, tout se lit dans Kinetic et dans son widget. Plus rien n'est coupé ni caché, même au plus grand.",
       'Dans les listes, un nom long (séance, modèle, exercice, aliment, tâche, ami) passe à la ligne au lieu de finir par « … ».',
+      "Un bouton touché en bas de l'écran montre aussitôt ce qu'il ouvre. Et la page ne saute plus quand tu passes d'une séance ou d'un exercice à l'autre.",
       'Un produit au nom composé, comme « barre protéinée chocolat noisette », se cherche dans les marques ou se crée, même si Kinetic y lit plusieurs aliments.',
     ],
   },

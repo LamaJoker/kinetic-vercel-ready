@@ -13,6 +13,7 @@ import { hasFailedChunk, reloadOnce } from './lib/chunk-recovery';
 import {
   interactionClock,
   pageFilling,
+  revealOpened,
   trackUserInteraction,
   userActedSince,
 } from './lib/scroll-guard';
@@ -543,6 +544,8 @@ export function navigate(path: string, replace = false): void {
 
 export function initRouter(): void {
   trackUserInteraction();
+  // Avant le bouton lui-même (capture) : sa place d'avant l'appui.
+  document.addEventListener('click', revealOpened, true);
   document.addEventListener(
     'click',
     (e) => {

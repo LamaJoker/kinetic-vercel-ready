@@ -214,9 +214,16 @@ describe('plugins.mjs : lecture des journaux', () => {
       '[0,0][720,1600]',
     )}</hierarchy>`;
     expect(screenItems(xml)).toEqual([
-      { name: 'Show roots', id: '', x: 56, y: 104, button: false },
-      { name: 'Add automatically', id: 'android:id/button1', x: 540, y: 940, button: true },
-      { name: 'strong.csv', id: '', x: 192, y: 620.5, button: false },
+      { name: 'Show roots', id: '', x: 56, y: 104, height: 112, button: false },
+      {
+        name: 'Add automatically',
+        id: 'android:id/button1',
+        x: 540,
+        y: 940,
+        height: 80,
+        button: true,
+      },
+      { name: 'strong.csv', id: '', x: 192, y: 620.5, height: 41, button: false },
     ]);
     expect(screenItems('ERROR: could not get idle state.')).toEqual([]);
   });
