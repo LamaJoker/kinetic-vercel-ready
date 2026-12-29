@@ -187,8 +187,8 @@ declare global {
 test.describe('section ouverte au bas de l’écran', () => {
   test.skip(({ isMobile }) => !isMobile, 'petit écran');
 
-  /** Téléphone de `height` px de haut, texte agrandi `scale` fois ; ouvre chaque section. */
-  async function openEach(page: Page, path: string, height: number, scale: number) {
+  /** Page de la démo sur un téléphone de `height` px de haut, texte agrandi `scale` fois. */
+  async function openPhone(page: Page, path: string, height: number, scale: number) {
     await page.setViewportSize({ width: 360, height });
     await page.addInitScript((value) => {
       Object.assign(window, { KineticTextSize: { scale: () => value } });
@@ -196,6 +196,11 @@ test.describe('section ouverte au bas de l’écran', () => {
     }, scale);
     const errors = await openWithDemo(page, path);
     await settled(page);
+    return errors;
+  }
+  /** Chaque section fermée, touchée juste au-dessus de la barre du bas. */
+  async function openEach(page: Page, path: string, height: number, scale: number) {
+    const errors = await openPhone(page, path, height, scale);
     await page.evaluate(screenTools);
     const opened: string[] = [];
     for (;;) {
@@ -226,4 +231,20 @@ test.describe('section ouverte au bas de l’écran', () => {
 
   test('/seances : elle se voit, petit téléphone et texte normal', ({ page }) =>
     openEach(page, '/seances', 640, 1));
+
+  test('« Générer une séance » ouvert, puis « Modèles » : le haut de la liste se lit', async ({
+    page,
+  }) => {
+    await openPhone(page, '/seances', 740, 2);
+    const [first, second] = [/^Générer une séance/, /^Modèles/].map((name) =>
+      page.getByRole('button', { name }),
+    );
+    await first!.click();
+    await expect(page.getByRole('button', { name: 'Push', exact: true })).toBeInViewport();
+    await second!.click();
+    // Le premier panneau se referme en fondu au-dessus du second, qui remonte d'autant.
+    await expect(page.locator('#seances-generate')).toBeHidden();
+    await expectReadable(page.getByRole('heading', { name: 'Modèles', exact: true }));
+    await expect(second!).toBeInViewport({ ratio: 1 });
+  });
 });

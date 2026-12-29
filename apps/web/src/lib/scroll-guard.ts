@@ -166,7 +166,7 @@ const BOTTOM_BARS = '.k-tabbar, .k-session-banner, .k-rest-capsule';
  * la page monte juste assez pour la lire, le bouton restant à l'écran. Une feuille défile à part, et un
  * formulaire qui s'ouvre amène lui-même son premier champ (`bringIntoView`, après celui-ci).
  * Liste où une seule ligne reste ouverte : la précédente se referme plus haut, et le bouton filerait
- * hors de l'écran ; il est remis à sa place avant même l'image suivante.
+ * hors de l'écran ; il est remis sous le doigt avant que cela se voie.
  */
 export function revealOpened(ev: Event): void {
   const button = (ev.target as Element).closest?.(OPENERS);
@@ -174,15 +174,21 @@ export function revealOpened(ev: Event): void {
   const fold = button.matches('summary') ? button.closest('details') : null;
   const since = now();
   const { top } = button.getBoundingClientRect();
-  const spot = top + scrollY;
-  requestAnimationFrame(() => {
+  let spot = top + scrollY; // place dans la page : un défilement ne la change pas
+  const hold = (): void => {
     const at = button.getBoundingClientRect().top;
-    if (at + scrollY < spot - 2 && !userActedSince(since)) window.scrollBy(0, at - top);
-  });
+    const next = at + scrollY;
+    if (next < spot - 2 && !userActedSince(since)) window.scrollBy(0, at - top);
+    spot = next;
+  };
+  const resized = new ResizeObserver(hold); // appelé avant que l'image soit montrée
+  resized.observe(button.closest('#app-outlet')!);
   afterShow(() => {
+    resized.disconnect();
+    hold();
     const opened = fold ? fold.open : button.getAttribute('aria-expanded') === 'true';
     const at = button.getBoundingClientRect();
-    // Bouton déplacé : ce qui s'est ouvert est au-dessus de lui, donc à l'écran.
+    // Bouton descendu : ce qui s'est ouvert est au-dessus de lui, donc à l'écran.
     if (!opened || Math.abs(at.top - top) > 2 || userActedSince(since)) return;
     const section =
       fold ??
@@ -192,13 +198,9 @@ export function revealOpened(ev: Event): void {
     const bars = [...document.querySelectorAll(BOTTOM_BARS)];
     const tops = bars.map((bar) => bar.getBoundingClientRect().top || innerHeight);
     const floor = Math.min(innerHeight, ...tops);
-    const start = Math.max(at.bottom, box.top);
     const little = innerHeight / 5;
-    if (box.bottom <= floor || floor - start >= little) return;
-    window.scrollBy({
-      // Ouverte bien plus bas que son bouton, la section passe avant lui.
-      top: Math.min(box.bottom + 16 - floor, Math.max(at.top - little, start + little - floor)),
-      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-    });
+    const by = Math.min(box.bottom + 16 - floor, at.top - little);
+    if (by <= 0 || box.bottom <= floor || floor - Math.max(at.bottom, box.top) >= little) return;
+    window.scrollBy({ top: by, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   });
 }

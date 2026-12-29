@@ -33,6 +33,8 @@ public class KineticWidgetProvider extends AppWidgetProvider {
     static final String KEY_DATE = "date";
 
     private static final int WIDE_MIN_WIDTH_DP = 220;
+    /** Hauteur à partir de laquelle « KINETIC » tient au-dessus du chiffre, même en très grand texte. */
+    private static final int TALL_MIN_HEIGHT_DP = 240;
     /** Texte du téléphone au-delà duquel le widget ne garde que l'essentiel : série et tâches. */
     private static final float LARGE_TEXT_SCALE = 1.3f;
 
@@ -82,8 +84,10 @@ public class KineticWidgetProvider extends AppWidgetProvider {
             statusColor = R.color.widget_text_secondary;
         }
 
-        int minWidth = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
-        boolean wide = minWidth >= WIDE_MIN_WIDTH_DP;
+        // Tailles annoncées par l'écran d'accueil, téléphone tenu droit.
+        Bundle size = manager.getAppWidgetOptions(id);
+        boolean wide = size.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) >= WIDE_MIN_WIDTH_DP;
+        boolean tall = size.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0) >= TALL_MIN_HEIGHT_DP;
         RemoteViews views = new RemoteViews(
             context.getPackageName(), wide ? R.layout.widget_kinetic_wide : R.layout.widget_kinetic);
 
@@ -93,8 +97,8 @@ public class KineticWidgetProvider extends AppWidgetProvider {
         // « 2 / 5 » répète « Encore 3 tâches » : sans tâche, ou en très grand texte, il laisse sa place.
         boolean largeText = res.getConfiguration().fontScale > LARGE_TEXT_SCALE;
         views.setViewVisibility(R.id.widget_count, total == 0 || largeText ? View.GONE : View.VISIBLE);
-        // « KINETIC » aussi : sa ligne et les phrases ne laissaient presque rien au chiffre de la série.
-        views.setViewVisibility(R.id.widget_brand, largeText ? View.GONE : View.VISIBLE);
+        // « KINETIC » aussi, sur deux cases de haut : il ne restait presque rien au chiffre de la série.
+        views.setViewVisibility(R.id.widget_brand, largeText && !tall ? View.GONE : View.VISIBLE);
         views.setProgressBar(R.id.widget_progress, Math.max(total, 1), done, false);
         views.setViewVisibility(R.id.widget_progress, total == 0 ? View.INVISIBLE : View.VISIBLE);
         views.setTextViewText(R.id.widget_status, status);

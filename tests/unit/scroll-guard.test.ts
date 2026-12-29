@@ -273,6 +273,7 @@ describe('revealOpened : la section ouverte se voit', () => {
   type Span = [top: number, bottom: number];
   const win = new FakeTarget();
   let frames: Array<() => void>;
+  let resized: Set<() => void>;
   let reduced: boolean;
   let page: number;
   const scrollBy = vi.fn((x: number | ScrollToOptions, y?: number) => {
@@ -289,9 +290,17 @@ describe('revealOpened : la section ouverte se voit', () => {
     vi.useFakeTimers();
     _resetScrollGuardForTesting();
     scrollBy.mockClear();
-    [frames, reduced, page] = [[], false, START];
+    [frames, resized, reduced, page] = [[], new Set(), false, START];
     vi.stubGlobal('innerHeight', SCREEN);
     vi.stubGlobal('scrollY', START);
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(private cb: () => void) {}
+        observe = () => resized.add(this.cb);
+        disconnect = () => resized.delete(this.cb);
+      },
+    );
     vi.stubGlobal('requestAnimationFrame', (cb: () => void) => frames.push(cb));
     vi.stubGlobal(
       'window',
@@ -307,6 +316,8 @@ describe('revealOpened : la section ouverte se voit', () => {
     /** Bouton touché, puis sa place une fois la page redessinée (la même, sauf mention). */
     button?: Span;
     after?: Span;
+    /** Page redessinée à la seconde image seulement (section voisine masquée plus tard). */
+    late?: boolean;
     /** Section ouverte. */
     section: Span;
     /** Repli (`summary`), ou bouton posé dans sa section, au lieu d'un bouton relié à elle. */
@@ -342,9 +353,13 @@ describe('revealOpened : la section ouverte se voit', () => {
     });
     revealOpened({ target: button } as unknown as Event);
     vi.advanceTimersByTime(5);
-    place = c.after ?? place;
     c.then?.();
-    for (let i = 0; i < 2; i++) frames.splice(0).forEach((cb) => cb());
+    for (let i = 0; i < 2; i++) {
+      if (i === (c.late ? 1 : 0)) place = c.after ?? place;
+      frames.splice(0).forEach((cb) => cb());
+      resized.forEach((cb) => cb()); // une fois la page mesurée, avant d'être montrée
+    }
+    expect(resized.size, 'plus rien de surveillé').toBe(0);
     return page - START;
   }
 
@@ -365,8 +380,9 @@ describe('revealOpened : la section ouverte se voit', () => {
     expect(press({ inside: true, section: [600, 900] })).toBe(900 + 16 - 700);
   });
 
-  it('sous une liste, loin de son bouton : elle passe avant lui', () => {
-    expect(press({ button: [170, 220], section: [760, 2400] })).toBe(760 + 160 - 700);
+  it('une voisine se referme en fondu entre les deux : le bouton touché ne quitte pas l’écran', () => {
+    // « Générer une séance » ouvert, puis « Modèles » : sa liste paraît d'abord 500 px trop bas.
+    expect(press({ section: [1250, 2700] })).toBe(640 - 160);
   });
 
   it('séance en cours : sa barre compte ; une barre masquée, non', () => {
@@ -393,9 +409,15 @@ describe('revealOpened : la section ouverte se voit', () => {
     expect(scrollBy.mock.calls).toEqual([[0, -1600]]);
   });
 
+  it('refermée une image plus tard : le bouton revient sous le doigt, et sa section se voit', () => {
+    press({ after: [600, 650], section: [650, 850], late: true });
+    expect(scrollBy.mock.calls).toEqual([[0, -40], [{ top: 206, behavior: 'smooth' }]]);
+  });
+
   it.each<[string, Case]>([
     ['déjà visible sur un cinquième de l’écran', { button: [480, 530], section: [530, 2400] }],
     ['entière à l’écran, même petite', { button: [600, 650], section: [650, 695] }],
+    ['loin sous un bouton déjà en haut de l’écran', { button: [100, 150], section: [760, 2400] }],
     ['refermée', { section: [690, 890], open: false }],
     ['ouverte au-dessus du bouton, qui descend', { section: [600, 900], after: [900, 950] }],
     ['dans une feuille, qui défile à part', { section: [690, 890], inSheet: true }],
