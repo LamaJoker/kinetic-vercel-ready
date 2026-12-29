@@ -1481,6 +1481,9 @@ html:not([data-density='advanced']) .adv-only {
     opacity: 1;
   }
 }
+/* `transition: none`, et non une durée infime : chaque élément en lancerait une par propriété
+   changée. Le texte agrandi en lançait plus de mille, que Safari laisse parfois attendre plus
+   d'une seconde : la page restait à l'ancienne taille. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -1488,7 +1491,7 @@ html:not([data-density='advanced']) .adv-only {
     animation-duration: 0.01ms !important;
     animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition: none !important;
   }
   /* Sans mouvement, mais toujours après 6 s : sinon le message de démarrage lent
      apparaîtrait à chaque lancement. */
@@ -1523,7 +1526,7 @@ html:not([data-density='advanced']) .adv-only {
   animation-duration: 0.01ms !important;
   animation-delay: 0ms !important;
   animation-iteration-count: 1 !important;
-  transition-duration: 0.01ms !important;
+  transition: none !important;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════

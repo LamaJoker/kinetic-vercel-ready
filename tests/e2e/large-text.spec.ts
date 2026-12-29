@@ -43,18 +43,21 @@ const PHONES = [
 const base = (page: Page) =>
   page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
 
-/** Réglage changé pendant que l'app est ouverte (KineticTextSizePlugin.java). */
-const setScale = (page: Page, scale: number) =>
-  page.evaluate(async (value) => {
+/**
+ * Réglage changé pendant que l'app est ouverte (KineticTextSizePlugin.java). Avec les animations
+ * réduites, la page suit d'un coup : la moindre transition retient l'ancienne taille.
+ */
+const setScale = async (page: Page, scale: number): Promise<void> => {
+  const moving = await page.evaluate(async (value) => {
     Object.assign(window, { KineticTextSize: { scale: () => value } });
     window.dispatchEvent(new Event('kinetic:phone-text-size'));
-    // Un changement de taille prend quelques images : le laisser finir.
-    const moving = () => document.getAnimations().some((a) => a instanceof CSSTransition);
-    for (let calm = 0, i = 0; calm < 3 && i < 60; i++) {
-      await new Promise(requestAnimationFrame);
-      calm = moving() ? 0 : calm + 1;
-    }
+    const started = document.getAnimations().filter((a) => a instanceof CSSTransition).length;
+    // Ce qui se mesure soi-même (ResizeObserver) s'ajuste à l'image suivante.
+    for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+    return started;
   }, scale);
+  expect(moving, 'transitions lancées').toBe(0);
+};
 
 /** Téléphone de `width` px de large, texte agrandi `scale` fois, avec les données de la démo. */
 async function phone(page: Page, width: number, scale: number): Promise<void> {
@@ -77,9 +80,6 @@ for (const half of [0, 1]) {
     page,
   }) => {
     await phone(page, 320, 2);
-    // « Animations réduites » donne une micro-transition à chaque élément : dans Safari, chaque
-    // changement de taille prendrait six fois plus de temps.
-    await page.emulateMedia({ reducedMotion: 'no-preference' });
     const wrong: Record<string, string[]> = {};
     for (const path of PAGES.filter((_, i) => i % 2 === half)) {
       await page.goto(BASE + path);

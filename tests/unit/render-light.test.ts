@@ -121,7 +121,17 @@ describe('mode autotest', () => {
     const rule = rules(styles).find((r) => r.selector.startsWith('[data-autotest] *'));
     expect(rule).toBeDefined();
     expect(rule!.body).toMatch(/animation-duration:\s*0\.01ms !important/);
-    expect(rule!.body).toMatch(/transition-duration:\s*0\.01ms !important/);
+    expect(rule!.body).toMatch(/transition:\s*none !important/);
+  });
+
+  // Une durée infime lançait une transition par élément et par propriété changée : le texte
+  // agrandi pouvait rester plus d'une seconde à l'ancienne taille dans Safari.
+  it('mouvement réduit : aucune transition, pas même de 0,01 ms', () => {
+    const reduced = styles.slice(styles.indexOf('@media (prefers-reduced-motion: reduce)'));
+    expect(reduced).toMatch(
+      /^[^{]*\{\s*\*,\s*\*::before,\s*\*::after \{[^}]*transition: none !important;/,
+    );
+    expect(styles).not.toMatch(/transition-duration:\s*0\.01ms/);
   });
 
   it('prefersReducedMotion répond oui sous autotest (donc pas de View Transition)', () => {
