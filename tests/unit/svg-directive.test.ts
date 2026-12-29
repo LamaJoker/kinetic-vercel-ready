@@ -107,4 +107,23 @@ describe('directive x-svg', () => {
     expect(replaceChildren).toHaveBeenNthCalledWith(1, rendered);
     expect(replaceChildren).toHaveBeenNthCalledWith(2);
   });
+
+  it('même dessin relu (liste mise à jour) : rien n’est refait', () => {
+    let registered: ((el: Element, b: { expression: string }, u: never) => void) | null = null;
+    const render = vi.fn((v: unknown) => ({ tag: v }));
+    registerSvgDirective({ directive: (_n, cb) => void (registered = cb as never) }, render);
+    const replaceChildren = vi.fn();
+    let value = 'a';
+    let rerun = (): void => {};
+    registered!({ replaceChildren } as unknown as Element, { expression: 'image(nom)' }, {
+      effect: (fn: () => void) => (rerun = fn)(),
+      evaluateLater: () => (cb: (v: unknown) => void) => cb(value),
+    } as never);
+    rerun();
+    rerun();
+    expect(render).toHaveBeenCalledTimes(1);
+    value = 'b';
+    rerun();
+    expect(replaceChildren.mock.calls).toEqual([[{ tag: 'a' }], [{ tag: 'b' }]]);
+  });
 });

@@ -14,12 +14,8 @@ import { challengeArt } from '../../apps/web/src/lib/challenges';
 import { BADGE_ART } from '../../apps/web/src/lib/medals/badge-art';
 import { CHALLENGE_ART } from '../../apps/web/src/lib/medals/challenge-art';
 import { drawing } from '../../apps/web/src/lib/medals/drawing';
-import {
-  rebuildSafeSvg,
-  type SourceNode,
-  type TargetDocument,
-} from '../../apps/web/src/lib/svg-directive';
 import { achievements } from '../../apps/web/src/pages/achievements.page';
+import { rebuilt } from '../helpers/rebuilt-svg';
 
 const WEB = resolve(__dirname, '../../apps/web/src');
 const read = (path: string): string => readFileSync(resolve(WEB, path), 'utf8');
@@ -30,51 +26,6 @@ function pageWith(unlocked: readonly string[]) {
   page.$store = { achievements: { catalog: [], isUnlocked: (id) => unlocked.includes(id) } };
   return page;
 }
-
-// ── De quoi passer un SVG par x-svg sans navigateur ─────────────────────────
-type Tag = SourceNode & { childNodes: SourceNode[] };
-function parse(svg: string): Tag {
-  const root: Tag = { nodeType: 1, localName: '#', textContent: null, childNodes: [] };
-  const open = [root];
-  for (const [, close, localName, attributes, alone] of svg.matchAll(
-    /<(\/?)(\w+)((?: [\w-]+="[^"]*")*)(\/?)>/g,
-  )) {
-    if (close) {
-      open.pop();
-      continue;
-    }
-    const tag: Tag = {
-      nodeType: 1,
-      localName: localName!,
-      textContent: null,
-      attributes: [...attributes!.matchAll(/ ([\w-]+)="([^"]*)"/g)].map(([, name, value]) => ({
-        name: name!,
-        value: value!,
-      })),
-      childNodes: [],
-    };
-    open.at(-1)!.childNodes.push(tag);
-    if (!alone) open.push(tag);
-  }
-  return root.childNodes[0] as Tag;
-}
-/** Écrit l'élément reconstruit ; un élément vide s'y ferme comme un chemin, « <path …/> ». */
-const doc = {
-  createElementNS: (_ns: string, name: string) => ({
-    out: `<${name}`,
-    children: '',
-    setAttribute(n: string, v: string) {
-      this.out += ` ${n}="${v}"`;
-    },
-    appendChild(child: { toString(): string }) {
-      this.children += child.toString();
-    },
-    toString() {
-      return name === 'path' ? `${this.out}/>` : `${this.out}>${this.children}</${name}>`;
-    },
-  }),
-  createTextNode: (text: string) => text,
-} as unknown as TargetDocument;
 
 describe('dessins des succès et des défis', () => {
   const catalog = buildAchievementCatalog();
@@ -104,7 +55,7 @@ describe('dessins des succès et des défis', () => {
   it('x-svg garde chaque dessin en entier : aucun élément ni attribut retiré', () => {
     for (const art of [...Object.values(BADGE_ART), ...Object.values(CHALLENGE_ART)]) {
       for (const svg of [drawing(art), drawing(art, true)]) {
-        expect(String(rebuildSafeSvg(parse(svg), doc))).toBe(svg);
+        expect(rebuilt(svg)).toBe(svg);
       }
     }
   });

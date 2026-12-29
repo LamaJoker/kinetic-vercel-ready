@@ -42,6 +42,7 @@ import {
   type WeightPoint,
 } from '@kinetic/core';
 import { getDeps } from '../deps';
+import { foodImage, mealImage } from '../lib/food/drawing';
 import { loc } from '../lib/num';
 import { localIsoDate } from '../lib/widget';
 import { smoothPath } from '../lib/smooth-path';
@@ -304,6 +305,8 @@ export function nutritionHistory() {
     return v;
   };
   return {
+    foodImage,
+    mealImage,
     loading: true,
     period: 30 as NutritionPeriod,
     periods: NUTRITION_PERIODS,

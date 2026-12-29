@@ -57,11 +57,18 @@ const COMPACT_JSON = [
   'exercise-cues.fr.json',
   'manifest.json',
 ];
+/** Champs que l'app ne lit pas : rayon et source des aliments, utiles au dépôt et aux tests. */
+const UNREAD_FIELDS = ['category', 'source'];
 function compactJsonData(outDir: string): void {
   for (const name of COMPACT_JSON) {
     const file = resolve(outDir, name);
-    if (existsSync(file))
-      writeFileSync(file, JSON.stringify(JSON.parse(readFileSync(file, 'utf8'))));
+    if (!existsSync(file)) continue;
+    const skip = name === 'foods.fr.json' ? UNREAD_FIELDS : [];
+    const data: unknown = JSON.parse(readFileSync(file, 'utf8'));
+    writeFileSync(
+      file,
+      JSON.stringify(data, (key, value: unknown) => (skip.includes(key) ? undefined : value)),
+    );
   }
 }
 
@@ -657,6 +664,7 @@ export const CONTENT_CORE_CHUNKS: Record<string, string> = {
   'domain/mobility-library.domain': 'data-mobility',
   'domain/glossary.domain': 'data-glossary', // termes du glossaire et des bulles ⓘ
   'domain/exercise-moves.domain': 'data-exercise-moves', // geste de chaque exercice (Séances)
+  'domain/food-picture.domain': 'data-food', // mots qui désignent chaque dessin (Nutrition)
 };
 
 /** Même règle pour les listes de l'app web : noms français et schémas des exercices. */
@@ -664,6 +672,7 @@ export const CONTENT_WEB_CHUNKS: Record<string, string> = {
   'apps/web/src/lib/training/exercise-names-fr': 'data-exercise-names',
   'apps/web/src/lib/training/import-names': 'data-import-names', // noms Strong et Hevy
   'apps/web/src/lib/exercise-drawings': 'data-exercise-drawings',
+  'apps/web/src/lib/food/': 'data-food', // dessins des aliments et des repas (Nutrition)
 };
 
 /** Modules de lib/ importés au démarrage ET par un lot à la demande (voir manualChunks). */

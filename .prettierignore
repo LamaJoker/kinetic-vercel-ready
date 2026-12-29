@@ -15,3 +15,6 @@ apps/web/src/lib/mannequin/moves.json
 
 # Dessins des succès et des défis, générés (node scripts/generate-medal-art.mjs) : une ligne chacun.
 apps/web/src/lib/medals/*-art.ts
+
+# Dessins des aliments et des repas, générés (node scripts/generate-food-art.mjs) : une ligne chacun.
+apps/web/src/lib/food/food-art.ts

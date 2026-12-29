@@ -125,6 +125,7 @@ export * from './domain/muscle-fatigue.domain.js';
 export * from './domain/nutrition-library.domain.js';
 export * from './domain/meal-text.domain.js';
 export * from './domain/food-portions.domain.js';
+export * from './domain/food-picture.domain.js';
 export * from './domain/nutrition-history.domain.js';
 export * from './domain/energy-calibration.domain.js';
 export * from './domain/nutrition-day.domain.js';

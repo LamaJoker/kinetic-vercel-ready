@@ -6,6 +6,7 @@
 import Alpine from 'alpinejs';
 import { Capacitor } from '@capacitor/core';
 import { MACRO_COLORS } from '../lib/palette';
+import { foodImage, mealImage } from '../lib/food/drawing';
 import { hapticLight, hapticSuccess } from '../lib/haptics';
 import type { ContextMenuRequest } from '../lib/context-menu';
 import { getDeps } from '../deps';
@@ -131,7 +132,6 @@ interface LocalFood {
   protein: number;
   carbs: number;
   fat: number;
-  category: string;
   /** Portions usuelles `{ label, g }` (foods.fr.json), absentes = en grammes. */
   servings?: unknown;
   /** Anciens noms (« Blanc de poulet » avant « Blanc de poulet cru ») : portions retrouvées. */
@@ -279,7 +279,6 @@ function foodToLocal(food: FoodPer100): LocalFood {
     protein: food.proteinPer100,
     carbs: food.carbsPer100,
     fat: food.fatPer100,
-    category: 'own',
     servings: food.servings,
   };
   if (food.recipeId) f.recipeId = food.recipeId;
@@ -414,6 +413,8 @@ export function nutrition() {
     trainingToday: new Date().getDay() !== 0 && new Date().getDay() !== 6,
     newMeal: emptyMeal(mealSlotForHour(new Date().getHours()) as string),
     mealSlots: [...MEAL_SLOTS] as string[],
+    foodImage,
+    mealImage,
     /** Choix « Repas par jour » (segments). */
     mealCounts: [3, 4, 5, 6],
 

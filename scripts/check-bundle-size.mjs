@@ -296,7 +296,11 @@ export const BUDGETS = {
   // plus que du code : 26,3 KiB mesurés au découpage (code : 506,0 → 480,1 KiB). Marge pour
   // de nouvelles routines ou fiches. Toujours à la demande (vérifié ci-dessous : un lot de
   // contenu dans le JS initial fait échouer l'audit).
-  contentJsGzip: 32 * 1024,
+  // Puis relevé de 32 à 52 KiB (signalé à l'utilisateur avec la livraison) pour la v10.19.0
+  // (dépassement réel : 51,0 KiB) : une image par famille d'aliments et par repas, 183 dessins
+  // (12,2 KiB) et les mots qui les choisissent (6,2 KiB). Ce lot n'est chargé qu'avec les pages
+  // Nutrition. La base d'aliments livrée perd deux champs jamais lus (−1,9 Ko gzip).
+  contentJsGzip: 52 * 1024,
   // Tout le CSS. Relevé de 30 à 31 KiB (signalé à l'utilisateur avec la livraison) pour la
   // v10.4.0 (dépassement réel : 30,7 KiB) : barre et disques animés du bilan en histoire.
   // Ces règles sont dans le CSS de la page Bilan, chargé seulement quand on l'ouvre.

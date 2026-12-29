@@ -87,7 +87,7 @@ test.describe('Nutrition — portions usuelles', () => {
     await expect(sheet).toBeHidden();
     const line = page
       .locator('#app-outlet')
-      .getByText(/^2 tranches · 70\sg · P 6 · G 30 · L 2\sg$/);
+      .getByText(/^2 tranches · 70\sg\s· P\s6\s· G\s30\s· L\s2\sg$/);
     await expect(line).toBeVisible();
     // Ligne entière visible (pas de « L … » coupé sur mobile).
     expect(await line.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);

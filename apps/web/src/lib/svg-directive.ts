@@ -187,8 +187,12 @@ export function registerSvgDirective(
 ): void {
   Alpine.directive('svg', (el, { expression }, { effect, evaluateLater }) => {
     const read = evaluateLater(expression);
+    let shown: unknown;
     effect(() => {
       read((value) => {
+        // Même dessin : rien à refaire (une liste relue redemande toutes ses images).
+        if (value === shown) return;
+        shown = value;
         const svg = render(value);
         el.replaceChildren(...(svg ? [svg as Node] : []));
       });

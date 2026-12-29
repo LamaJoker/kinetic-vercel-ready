@@ -1,0 +1,589 @@
+Blanc de poulet cru → poultry
+Blanc de poulet cuit → poultry
+Cuisse de poulet crue → poultry
+Cuisse de poulet cuite → poultry
+Bœuf haché 5% cru → meat
+Bœuf haché 5% cuit → meat
+Steak de bœuf cru → meat
+Steak de bœuf cuit → meat
+Blanc de dinde cru → poultry
+Blanc de dinde cuit → poultry
+Filet de porc cru → meat
+Filet de porc cuit → meat
+Saumon cru → salmon
+Saumon cuit → salmon
+Thon en boîte (au naturel) → fish
+Cabillaud cru → fish
+Cabillaud cuit → fish
+Crevettes cuites → shrimp
+Œufs entiers → egg
+Blancs d'œufs → egg
+Fromage blanc 0% → yogurt
+Fromage blanc 3% → yogurt
+Skyr nature → yogurt
+Yaourt grec 0% → yogurt
+Lait écrémé → milk
+Lait entier → milk
+Whey protéine (poudre) → shake
+Caséine (poudre) → shake
+Riz blanc cuit → rice
+Riz complet cuit → brownrice
+Pâtes cuites → pasta
+Pâtes complètes cuites → pasta
+Pomme de terre bouillie → potato
+Patate douce cuite → sweetpotato
+Pommes de terre sautées → potato
+Pain complet → darkbread
+Pain blanc → bread
+Flocons d'avoine → oatmeal
+Quinoa cuit → grain
+Lentilles cuites → beans
+Pois chiches cuits → beans
+Haricots rouges cuits → beans
+Edamame cuit → peas
+Banane → banana
+Pomme → apple
+Orange → orange
+Fraises → strawberry
+Myrtilles → blueberry
+Mangue → mango
+Ananas → pineapple
+Dattes séchées → date
+Brocoli → broccoli
+Épinards → leaf
+Courgette → cucumber
+Tomates → tomato
+Carottes → carrot
+Concombre → cucumber
+Poivron → pepper
+Haricots verts → greenbeans
+Avocat → avocado
+Amandes → nuts
+Noix → nuts
+Beurre de cacahuète → nutbutter
+Huile d'olive → oil
+Graines de chia → seeds
+Emmental → cheese
+Mozzarella → whitecheese
+Cottage cheese → whitecheese
+Jambon blanc → ham
+Blanc de poulet en tranche → poultry
+Blanc de dinde en tranche → poultry
+Saucisse de dinde → sausage
+Pain de mie complet (tranche) → darkbread
+Crêpes nature → flatbread
+Galettes de riz → ricecake
+Miel → jar
+Confiture → jam
+Chocolat noir 70% → chocolate
+Granola → cereal
+Tofu ferme → tofu
+Soja texturé réhydraté → tofu
+Sardines à l'huile → fish
+Maquereau → fish
+Crème fraîche 15% → yogurt
+Lait de soja → milk
+Tempeh → tofu
+Seitan → tofu
+Soupe de légumes (portion) → soup
+Café noir → coffee
+Jus d'orange frais → juice
+Mass Gainer (poudre) → shake
+Créatine monohydrate (5g) → shake
+Beurre → butter
+Pistaches → nuts
+Gruyère → cheese
+Ricotta → whitecheese
+Maïs cuit → corn
+Petits pois cuits → peas
+Artichaut cuit → vegetables
+Aubergine → eggplant
+Poireaux → vegetables
+Champignons → mushroom
+Asperges → vegetables
+Kiwi → kiwi
+Cerises → cherry
+Raisin → grapes
+Poire → pear
+Pamplemousse → grapefruit
+Noix de cajou → nuts
+Graines de lin → seeds
+Pain de seigle → darkbread
+Pain d'épices → darkbread
+Croissant → croissant
+Pain au chocolat → croissant
+Pain aux raisins → croissant
+Chausson aux pommes → croissant
+Croissant aux amandes → croissant
+Brioche → brioche
+Pain au lait → brioche
+Kouign-amann → croissant
+Pain de mie blanc → bread
+Pain aux céréales → darkbread
+Biscottes → bread
+Madeleine → muffin
+Financier → muffin
+Cookie → cookie
+Muffin au chocolat → muffin
+Donut → donut
+Beignet fourré → donut
+Éclair au chocolat → chocolatecake
+Tarte aux pommes → pie
+Tarte au citron meringuée → quiche
+Flan pâtissier → quiche
+Mille-feuille → cake
+Paris-brest → cake
+Fraisier → cake
+Galette des rois (frangipane) → pie
+Cannelé → muffin
+Macaron → cookie
+Palmier → cookie
+Brownie → chocolatecake
+Crêpe à la pâte à tartiner → flatbread
+Gaufre au sucre → waffle
+Pancakes → pancakes
+Bretzel → bread
+Burger (cheeseburger) → burger
+Burger double (type Big) → burger
+Burger au poulet pané → burger
+Frites → fries
+Potatoes → fries
+Nuggets de poulet → nuggets
+Kebab (sandwich) → sandwich
+Tacos (français) → wrap
+Pizza margherita → pizza
+Pizza reine (jambon, champignons) → pizza
+Pizza 4 fromages → pizza
+Pizza pepperoni (chorizo) → pizza
+Hot-dog → hotdog
+Wrap au poulet → wrap
+Sandwich jambon-beurre → sandwich
+Sandwich poulet crudités → sandwich
+Sandwich thon crudités → sandwich
+Panini → sandwich
+Croque-monsieur → sandwich
+Bagel au saumon → bagel
+Burrito → wrap
+Quiche lorraine → quiche
+Poisson pané → nuggets
+Salade César → salad
+Salade niçoise → salad
+Salade verte vinaigrette → leaf
+Taboulé → salad
+Salade de pâtes → salad
+Poke bowl au saumon → salad
+Sushi (nigiri) → sushi
+Maki → sushi
+California roll → sushi
+Brochette yakitori → skewer
+Gyoza → dumpling
+Ramen → noodles
+Soupe miso → soup
+Nems → springroll
+Samoussa → springroll
+Riz cantonais → rice
+Pad thaï → noodles
+Bo bun → noodles
+Phở → noodles
+Poulet au curry → poultry
+Butter chicken → dish
+Naan nature → flatbread
+Naan au fromage → flatbread
+Dahl de lentilles → beans
+Falafel → nuggets
+Houmous → hummus
+Guacamole → guacamole
+Chili con carne → dish
+Couscous royal → grain
+Tajine de poulet → dish
+Paella → grain
+Lasagnes bolognaise → gratin
+Spaghetti bolognaise → pasta
+Pâtes carbonara → pasta
+Risotto → rice
+Gnocchis → pasta
+Raviolis sauce tomate → pasta
+Gratin dauphinois → gratin
+Hachis parmentier → gratin
+Purée de pommes de terre → mash
+Ratatouille → vegetables
+Blanquette de veau → dish
+Bœuf bourguignon → dish
+Pot-au-feu → dish
+Choucroute garnie → dish
+Cassoulet → dish
+Tartiflette → gratin
+Raclette (fromage) → cheese
+Moules marinières (chair et jus) → shell
+Entrecôte grillée → meat
+Magret de canard → poultry
+Confit de canard → poultry
+Cordon bleu → nuggets
+Saucisse de Toulouse grillée → sausage
+Merguez → sausage
+Chipolata → sausage
+Omelette nature → egg
+Œufs brouillés → egg
+Œuf au plat → egg
+Bacon grillé → ham
+Galette complète (jambon, œuf, fromage) → flatbread
+Soupe à l’oignon gratinée → soup
+Glace (boule) → icecream
+Glace en bâtonnet enrobée → icecream
+Mousse au chocolat → dessert
+Crème dessert au chocolat → dessert
+Tiramisu → cake
+Crème brûlée → custard
+Fondant au chocolat → chocolatecake
+Cheesecake → cake
+Crumble aux pommes → pie
+Clafoutis → pie
+Riz au lait → custard
+Panna cotta → custard
+Île flottante → custard
+Profiteroles → cake
+Compote de pommes → apple
+Yaourt aux fruits → fruityogurt
+Yaourt nature → yogurt
+Yaourt à la grecque nature → yogurt
+Crème chantilly → yogurt
+Barre chocolatée au caramel → chocolatebar
+Barre chocolatée aux cacahuètes → chocolatebar
+Barre de céréales → cerealbar
+Barre protéinée → bar
+Chips → chips
+Biscuits secs (petit-beurre) → cookie
+Biscuit fourré au chocolat → cookie
+Pâte à tartiner chocolat-noisette → spread
+Chocolat au lait → milkchocolate
+Bonbons → candy
+Céréales du petit-déjeuner (chocolat) → cereal
+Muesli → cereal
+Abricots secs → driedapricot
+Raisins secs → date
+Noisettes → nuts
+Cacahuètes grillées salées → peanut
+Olives vertes → olive
+Saucisson sec → salami
+Chorizo → salami
+Rillettes → ham
+Pâté de campagne → ham
+Crackers apéritif → chips
+Camembert → whitecheese
+Brie → whitecheese
+Comté → cheese
+Fromage de chèvre → whitecheese
+Feta → whitecheese
+Bière blonde → beer
+Vin rouge → wine
+Vin blanc → whitewine
+Vin rosé → rosewine
+Champagne → whitewine
+Cidre → whitewine
+Alcool fort (whisky, vodka, rhum…) → cocktail
+Cocktail (mojito, spritz…) → cocktail
+Soda (cola, limonade) → can
+Soda zéro → dietsoda
+Thé glacé → icedtea
+Jus de fruits (nectar) → juice
+Smoothie → smoothie
+Café au lait, cappuccino → coffee
+Chocolat chaud → hotchocolate
+Thé (sans sucre) → tea
+Boisson énergisante → energydrink
+Sirop à l’eau → smoothie
+Eau → water
+Mayonnaise → mayonnaise
+Ketchup → sauce
+Vinaigrette → oil
+Sauce blanche (kebab) → mayonnaise
+Moutarde → mustard
+Sauce soja → soysauce
+Pesto → pesto
+Sauce tomate → sauce
+Lait demi-écrémé → milk
+Boisson à l'avoine → milk
+Boisson à l'amande sans sucre → milk
+Boisson au riz → milk
+Kéfir de lait → milk
+Fromage blanc entier (7-8%) → yogurt
+Petit-suisse nature → yogurt
+Faisselle → yogurt
+Yaourt au lait de brebis → yogurt
+Yaourt au lait de chèvre → yogurt
+Yaourt à boire → milk
+Lait concentré sucré → milk
+Mascarpone → whitecheese
+Parmesan → cheese
+Roquefort → bluecheese
+Bleu d'Auvergne → bluecheese
+Reblochon → whitecheese
+Cantal → cheese
+Gouda → cheese
+Cheddar → cheese
+Saint-nectaire → cheese
+Morbier → cheese
+Mimolette → cheese
+Burrata → whitecheese
+Munster → cheese
+Coulommiers → whitecheese
+Tomme de vache → cheese
+Emmental râpé → cheese
+Cancoillotte → cheese
+Fromage fondu (triangle) → cheese
+Fromage frais ail et fines herbes → whitecheese
+Fromage frais à tartiner nature → whitecheese
+Crème fraîche épaisse 30% → yogurt
+Escalope de dinde crue → poultry
+Escalope de dinde poêlée → poultry
+Canard rôti (sans peau) → poultry
+Lapin cru → meat
+Escalope de veau crue → meat
+Escalope de veau cuite → meat
+Rôti de veau cuit → meat
+Côtelette d'agneau cuite → meat
+Gigot d'agneau rôti → meat
+Côte de porc grillée → meat
+Filet mignon de porc cuit → meat
+Rôti de porc cuit → meat
+Travers de porc → meat
+Bavette grillée → meat
+Rumsteck grillé → meat
+Faux-filet cuit → meat
+Rosbif → meat
+Steak haché 15% cuit → meat
+Steak haché 20% cuit → meat
+Bœuf à mijoter cuit → meat
+Foie de veau cuit → meat
+Foie de volaille cuit → meat
+Poulet rôti (avec peau) → poultry
+Aile de poulet rôtie → poultry
+Cuisse de poulet rôtie sans peau → poultry
+Escalope de poulet panée → poultry
+Boulettes de bœuf → nuggets
+Viande des Grisons → ham
+Jambon cru → ham
+Jambon serrano → ham
+Bresaola → ham
+Coppa → ham
+Mortadelle → ham
+Rosette → salami
+Lardons cuits → ham
+Lardons crus → ham
+Saucisse de Francfort → sausage
+Saucisse de Strasbourg → sausage
+Saucisse de Morteau cuite → sausage
+Boudin noir poêlé → sausage
+Boudin blanc poêlé → sausage
+Andouillette grillée → sausage
+Foie gras de canard → ham
+Thon cru → fish
+Thon cuit → fish
+Thon à l'huile (égoutté) → fish
+Saumon fumé → salmon
+Truite cuite → fish
+Truite fumée → fish
+Lieu jaune (colin) cuit → fish
+Lieu noir cuit → fish
+Merlu cru → fish
+Sole poêlée → fish
+Dorade royale crue → fish
+Bar cuit → fish
+Hareng cru → fish
+Anchois à l'huile → fish
+Calamar cuit → shell
+Poulpe cuit → shell
+Noix de Saint-Jacques cuite → shell
+Huître → shell
+Crabe cuit → shell
+Surimi → shell
+Crevettes crues → shrimp
+Œuf dur → egg
+Œuf poché → egg
+Jaune d'œuf → egg
+Omelette au fromage → egg
+Tofu fumé → tofu
+Semoule cuite → grain
+Blé cuit → grain
+Boulgour cuit → grain
+Orge perlé cuit → grain
+Polenta cuite → grain
+Riz basmati cuit → rice
+Riz blanc cru → rice
+Riz complet cru → brownrice
+Pâtes crues (sèches) → pasta
+Quinoa cru → grain
+Vermicelles de riz cuits → noodles
+Farine de blé → wheat
+Fécule de maïs → wheat
+Son d'avoine → oatmeal
+Pétales de maïs nature → cereal
+Baguette → baguette
+Baguette tradition → baguette
+Pain de campagne → bread
+Pain à burger → brioche
+Pain pita → flatbread
+Tortilla de blé → flatbread
+Pain sans gluten → bread
+Galette de sarrasin nature → flatbread
+Pomme de terre au four → potato
+Pomme de terre crue → potato
+Patate douce crue → sweetpotato
+Haricots blancs cuits → beans
+Flageolets cuits → beans
+Fèves cuites → peas
+Pois cassés cuits → beans
+Chou-fleur cuit → cauliflower
+Chou vert cuit → leaf
+Chou rouge cru → redcabbage
+Choux de Bruxelles cuits → leaf
+Chou kale cuit → leaf
+Laitue → leaf
+Mâche → leaf
+Roquette → leaf
+Endive → endive
+Fenouil cru → vegetables
+Céleri-rave cru → turnip
+Céleri branche → vegetables
+Betterave cuite → root
+Radis → radish
+Navet cuit → turnip
+Potiron cuit → pumpkin
+Butternut cuite → pumpkin
+Potimarron cuit → pumpkin
+Oignon cru → onion
+Oignon cuit → onion
+Échalote → shallot
+Ail → garlic
+Petits pois carottes → vegetables
+Blettes cuites → leaf
+Macédoine de légumes → vegetables
+Cornichons → cucumber
+Cœurs de palmier → vegetables
+Tomates cerises → tomato
+Tomates séchées à l'huile → tomato
+Pousses de soja → vegetables
+Panais cuit → turnip
+Salsifis cuits → turnip
+Haricots beurre cuits → yellowbeans
+Framboises → raspberry
+Mûres → blackberry
+Cassis → blackcurrant
+Groseilles → redcurrant
+Abricot → peach
+Nectarine → nectarine
+Pêche → peach
+Citron → lemon
+Prune → plum
+Pruneaux → date
+Figue fraîche → fruits
+Figue sèche → date
+Melon → cantaloupe
+Pastèque → melon
+Clémentine → orange
+Litchi → fruits
+Papaye → fruits
+Grenade → fruits
+Fruit de la passion → fruits
+Kaki → fruits
+Goyave → fruits
+Salade de fruits frais → fruits
+Ananas au sirop (égoutté) → pineapple
+Pêche au sirop (égouttée) → peach
+Châtaignes → nuts
+Cranberries séchées → date
+Noix de coco fraîche → coconut
+Noix de coco séchée → coconut
+Olives noires → blackolive
+Graines de tournesol → seeds
+Graines de courge → seeds
+Graines de sésame → seeds
+Noix du Brésil → nuts
+Noix de pécan → nuts
+Noix de macadamia → nuts
+Pignons de pin → nuts
+Tahin (purée de sésame) → nutbutter
+Huile de tournesol → oil
+Huile de colza → oil
+Huile de coco → coconutoil
+Margarine → butter
+Sucre blanc → sugar
+Sirop d'érable → syrup
+Sirop d'agave → syrup
+Spéculoos → cookie
+Galette bretonne au beurre → cookie
+Boudoir → cookie
+Nougat → candy
+Guimauve → candy
+Chocolat blanc → whitechocolate
+Pâte de fruits → candy
+Pâte d'amande → candy
+Pop-corn salé → popcorn
+Chips de maïs → chips
+Poudre chocolatée → cocoa
+Cacao non sucré → cocoa
+Sorbet → sorbet
+Glace gourmande en bac → icecream
+Crème caramel → custard
+Gâteau au chocolat → chocolatecake
+Gâteau au yaourt → cake
+Quatre-quarts → cake
+Far breton → cake
+Chouquettes → brioche
+Gâteau basque → cake
+Tarte aux fraises → pie
+Tarte aux abricots → pie
+Baba au rhum → cake
+Dessert au soja → dessert
+Jus de pomme → applejuice
+Jus de tomate → tomatojuice
+Jus de raisin → grapejuice
+Jus d'ananas → applejuice
+Jus multifruit → juice
+Jus de carotte → juice
+Eau de coco → coconut
+Bière brune → darkbeer
+Bière sans alcool → beer
+Panaché → beer
+Pastis dilué → cocktail
+Kir → rosewine
+Sangria → wine
+Lait de coco → coconut
+Crème de soja → yogurt
+Sauce béchamel → mayonnaise
+Sauce barbecue → brownsauce
+Sauce au curry → mustard
+Pesto rosso → sauce
+Harissa → sauce
+Tzatziki → creamdip
+Tapenade → darkdip
+Tarama → pinkdip
+Caviar d'aubergine → darkdip
+Gougère → brioche
+Cake salé → cake
+Gaspacho → soup
+Soupe au potiron → soup
+Soupe à la tomate → soup
+Soupe de poisson → soup
+Galette béchamel, jambon, fromage → flatbread
+Pissaladière → pizza
+Quenelle nature → dumpling
+Tomate farcie → tomato
+Moussaka → gratin
+Paupiette de veau → dish
+Poulet basquaise → poultry
+Coq au vin → dish
+Carottes râpées vinaigrette → carrot
+Céleri rémoulade → salad
+Salade piémontaise → salad
+Coleslaw → salad
+Salade de riz au thon → salad
+Brandade de morue → gratin
+Gratin de chou-fleur → gratin
+Endive au jambon → gratin
+Lasagnes aux légumes → gratin
+Couscous de légumes → grain
+Galette de légumes → flatbread
+Nuggets végétaux → nuggets
+Nouilles instantanées cuites → noodles
+Aligot → mash

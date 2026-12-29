@@ -125,6 +125,58 @@ const open = async (page: Page, path: string): Promise<void> => {
   await settled(page);
 };
 
+test('Nutrition : chaque liste se lit en entier, images comprises', async ({ page }) => {
+  await phone(page, 320, 1);
+  const wrong: Record<string, string[]> = {};
+  /** Écran haut : toute la liste. « Grand » (× 1,1) : le plus serré, les lignes n'y passent pas. */
+  const check = async (where: string, scope?: string): Promise<void> => {
+    for (const [width, scale] of [...PHONES, [344, 1], [360, 1], [360, 1.1]] as const) {
+      await page.setViewportSize({ width, height: 2400 });
+      await setScale(page, scale);
+      const found = await page.evaluate(unreadable, scope);
+      if (found.length > 0) wrong[`${where} (${width} px × ${scale})`] = found;
+    }
+  };
+  const sheet = page.getByRole('dialog');
+  const tab = (name: string): Promise<void> =>
+    sheet.getByRole('button', { name, exact: true }).click();
+
+  await open(page, '/nutrition');
+  await button(page, 'Ajouter un aliment au repas Matin').click();
+  for (const name of ['Récents', 'Favoris', 'Recettes']) {
+    await tab(name);
+    await expect(sheet.getByRole('button', { name: /^Ajouter / }).first()).toBeVisible();
+    await check(name, '.k-sheet');
+  }
+  await sheet
+    .getByRole('button', { name: /^Modifier la recette/ })
+    .first()
+    .click();
+  await expect(sheet.getByRole('heading', { name: 'Modifier la recette' })).toBeVisible();
+  await check('recette', '.k-sheet');
+  await sheet.getByRole('textbox', { name: 'Rechercher un ingrédient' }).fill('fromage');
+  await expect(sheet.getByText('Fromage blanc 0%')).toBeVisible();
+  await check('ingrédient cherché', '.k-sheet');
+  await sheet.getByRole('button', { name: 'Retour aux recettes' }).click();
+  await tab('Chercher');
+  const search = sheet.getByRole('textbox', { name: 'Rechercher un aliment' });
+  await search.fill('pou');
+  await expect(sheet.getByTestId('food-results').getByRole('button').nth(5)).toBeVisible();
+  await check('recherche', '.k-sheet');
+  await search.fill('skyr nature'); // un nom plus long défile dans le champ : il est dessous, entier
+  await sheet.getByRole('button', { name: /^Skyr nature/ }).click();
+  await check('aliment choisi', '.k-sheet');
+  await sheet.getByRole('button', { name: 'Fermer' }).click();
+  await button(page, /^Copier un repas d’un autre jour dans Dîner/).click();
+  await expect(button(page, /^Copier Déjeuner \(/)).toBeVisible();
+  await check('repas d’un autre jour', '.k-sheet');
+  await open(page, '/nutrition-historique');
+  await button(page, /^mar\. 15 déc\./).click(); // hier, pour la démo
+  await expect(page.getByRole('link', { name: 'Modifier ce jour' })).toBeVisible();
+  await check('historique, jour ouvert');
+  expect(wrong).toEqual({});
+});
+
 // Les noms de la démo sont courts ; ceux qu'on écrit soi-même, moins : aucun n'est coupé par « … ».
 for (const scale of [1, 2]) {
   test(`noms longs, 320 px, texte du téléphone × ${scale}`, async ({ page }) => {

@@ -16,7 +16,10 @@ describe('glueSpaces', () => {
     ['Charge max · Jambes B', 'Charge max · Jambes_B'],
     ['Biceps · Haltères · En étirement', 'Biceps · Haltères · En_étirement'],
     ['120 → 127,5 kg (+6 %)', '120 → 127,5_kg (+6_%)'],
-    ['P 187 · G 293 · L 50 g', 'P 187 · G 293 · L 50_g'],
+    ['P 187 · G 293 · L 50 g', 'P_187_· G_293_· L_50_g'],
+    ['180 g · 198 kcal · P 41 g', '180_g · 198_kcal_· P_41_g'],
+    ['LP 10, Press P', 'LP 10, Press P'],
+    ['Post-séance (< 2 h)', 'Post-séance (<_2_h)'],
     ['+2 kg/sem., 12 reps, 5 min', '+2_kg/sem., 12_reps, 5_min'],
     ['Record : 62,5 kg × 12', 'Record_: 62,5_kg ×_12'],
   ])('%s', (text, expected) => {
