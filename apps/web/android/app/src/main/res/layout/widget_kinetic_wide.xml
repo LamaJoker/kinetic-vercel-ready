@@ -71,7 +71,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:maxLines="1"
-            android:text="@plurals/widget_streak_label"
+            android:text="@string/widget_streak_label_none"
             android:textColor="@color/widget_text_secondary"
             android:textSize="12sp" />
     </LinearLayout>
@@ -114,6 +114,7 @@
                 android:textColor="@color/widget_accent"
                 android:textSize="20dp"
                 android:textStyle="bold"
+                android:visibility="gone"
                 tools:ignore="SpUsage" />
         </LinearLayout>
 

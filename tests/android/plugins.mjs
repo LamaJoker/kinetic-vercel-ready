@@ -418,6 +418,8 @@ async function widget(api) {
   const seen = top();
   expect(seen !== MAIN, "la demande d'ajout du widget ne s'est pas affichée");
   await picture('widget-demande');
+  const unread = look().find((e) => /^@\d+$/.test(e.name));
+  expect(!unread, `aperçu du widget : « ${unread?.name} » au lieu d'un texte`);
   // La demande se referme quand l'accueil l'a prise : un toucher peut se perdre sur l'émulateur.
   for (let i = 0; i < 3 && top() === seen; i++) {
     const refusal = await touch(/^(add automatically|add to home screen)$/i);
