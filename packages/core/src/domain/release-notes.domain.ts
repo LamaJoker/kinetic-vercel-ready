@@ -22,6 +22,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '10.18.0',
+    date: '2026-12-29',
+    items: [
+      "Android : si tu as agrandi le texte de ton téléphone, tout se lit dans Kinetic et dans son widget. Plus rien n'est coupé ni caché, même au plus grand.",
+      'Dans les listes, un nom long (séance, modèle, exercice, aliment, tâche, ami) passe à la ligne au lieu de finir par « … ».',
+      'Un produit au nom composé, comme « barre protéinée chocolat noisette », se cherche dans les marques ou se crée, même si Kinetic y lit plusieurs aliments.',
+    ],
+  },
+  {
     version: '10.17.0',
     date: '2026-12-29',
     items: [
@@ -47,17 +56,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "« Reprendre la dernière séance » et « Refaire » reprennent aussi les charges du programme que tu suis, celles d'aujourd'hui.",
       "Safari : un lien ouvert dans un onglet où Kinetic est déjà là s'affiche à chaque fois. Lien coupé par une messagerie : Kinetic te le dit.",
       "Android : si le téléphone a fermé l'app, la rouvrir ne rejoue plus le raccourci ou le lien d'avant (un verre d'eau pouvait être compté deux fois).",
-    ],
-  },
-  {
-    version: '10.15.2',
-    date: '2026-12-28',
-    items: [
-      "Programmes : « Arrêter ce programme », sans devoir en choisir un autre. L'accueil revient à tes modèles, tes séances et tes 1RM sont gardés.",
-      "« Coller un lien reçu » (Séances, Modèles) ouvre la séance ou le profil qu'on t'a envoyés. Utile sur iPhone quand le site est sur ton écran d'accueil.",
-      'Fin de séance : la page remonte à ton résumé, et tous les succès débloqués tiennent dans un seul message.',
-      'Petit écran ou texte « Très grand » : pendant la séance, charge et répétitions tiennent sur une ligne.',
-      "Téléphone lent : l'accueil et Séances ne bougent plus sous ton doigt. Hors ligne, le bandeau ne bloque plus les boutons.",
     ],
   },
 ];

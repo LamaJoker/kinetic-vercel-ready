@@ -181,6 +181,22 @@ A debug or test build has another signature: approve it by hand with
 Android gives a killed app the intent of its first launch again: `MainActivity` drops it, or
 the link would be followed twice.
 
+## Text size
+
+The app follows the text size set on the phone (Settings › Display), as on iPhone. Left alone,
+the WebView zooms every piece of text by itself, even where there is no room for it: tab bar,
+big figures, segmented controls. `KineticTextSizePlugin.java` turns that zoom off
+(`setTextZoom(100)`) and gives the page the phone's scale before it loads; `src/lib/text-size.ts`
+then sets the page's base size, from which every measure follows
+(`core/domain/text-size.domain.ts`). The bounds depend on the screen: up to 125 % at 320 px wide,
+140 % at 360 px, 160 % at 411 px. A change made with the app open is followed without a reload.
+
+`tests/android/drive.py` opens every page at the normal and at the largest text size and fails if
+a text is cut, hidden or outside the screen (`src/lib/text-fit.ts`).
+
+In the widget, Android itself enlarges the texts. The « 2 / 5 » counter keeps its size, and gives
+its place to the sentence it repeats (« Encore 3 tâches ») above 130 %.
+
 ## Home-screen widget
 
 The app ships a "streak + daily routine" widget

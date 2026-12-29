@@ -330,7 +330,7 @@ test.describe('Lien de partage de modèle', () => {
     const add = page.getByRole('button', { name: 'Ajouter à mes modèles' });
     await page.goto(`${BASE}/seances?import=${token([{ i: 'bp', s: 4, r: 6, p: 8, w: 97.5 }])}`);
     await add.click();
-    await page.getByRole('button', { name: /^Lien \(partagé\) \d+ exercices$/ }).click();
+    await page.getByRole('button', { name: /^Lien \(partagé\) \d+ exercices?$/ }).click();
     await expect(page.getByText('Objectif 4 × 6 · 97,5 kg · RPE 8')).toBeVisible();
     await expect(weightInput(page)).toHaveValue('97.5');
     await addSet(page);
@@ -342,7 +342,7 @@ test.describe('Lien de partage de modèle', () => {
     await page.goto(`${BASE}/seances?import=${token([{ i: 'bp', s: 3, r: 10, p: 7 }])}`);
     await add.click();
     // Une autre séance du même nom : numérotée, pour les distinguer dans la liste.
-    await page.getByRole('button', { name: /^Lien \(partagé 2\) \d+ exercices$/ }).click();
+    await page.getByRole('button', { name: /^Lien \(partagé 2\) \d+ exercices?$/ }).click();
     await expect(page.getByText('Objectif 3 × 10 · RPE 7')).toBeVisible();
     expect(errors).toEqual([]);
   });

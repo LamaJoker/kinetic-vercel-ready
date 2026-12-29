@@ -6,7 +6,13 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { missingCode, notificationIcon, screenItems, topActivity } from '../android/plugins.mjs';
+import {
+  freezes,
+  missingCode,
+  notificationIcon,
+  screenItems,
+  topActivity,
+} from '../android/plugins.mjs';
 
 const ROOT = resolve(__dirname, '../..');
 const APP = 'apps/web/android/app';
@@ -141,6 +147,39 @@ describe('plugins.mjs : lecture des journaux', () => {
     ]);
   });
 
+  it('« Kinetic ne répond pas » : dit si c’est l’émulateur sans carte graphique, ou l’app', () => {
+    // Extraits de l'essai Android 16 du 29 décembre 2026.
+    const anr = (time: string, pid: number, load: string, app = 'com.lamajoker.kinetic') =>
+      [
+        `ANR in ${app} (${app}/.MainActivity)`,
+        `PID: ${pid}`,
+        'Reason: Input dispatching timed out (Waited 5000ms for FocusEvent(hasFocus=true))',
+        `Load: ${load} / 5.13 / 3.22`,
+      ].map((text) => `12-29 ${time} E/ActivityManager(  667): ${text}`);
+    const image = (time: string, pid: number, start: number, swap: number) =>
+      `12-29 ${time} I/HWUI    (${pid}): Davey! duration=5750ms; Flags=0, SyncStart=432889405703, IssueDrawCommandsStart=${start}, SwapBuffers=${swap}, FrameCompleted=438458304388, `;
+    const long = [432889432353, 438433859418] as const; // 5,5 s de dessin
+    const log = [
+      ...anr('12:36:03.923', 3330, '29.03'),
+      image('12:42:20.890', 10015, ...long),
+      ...anr('12:42:21.032', 10015, '3.18'),
+      // L'app bloquée : image dessinée en 10 ms, ou lente mais d'un autre lancement, ou bien avant.
+      image('12:50:01.000', 777, 432889432353, 432899432353),
+      ...anr('12:50:02.000', 777, '3.28'),
+      image('12:52:00.000', 778, ...long),
+      ...anr('12:52:01.000', 779, '3.28'),
+      ...anr('12:53:00.000', 778, '3.28'),
+      ...anr('12:54:00.000', 1200, '1.00', 'com.android.systemui'),
+    ];
+    expect(freezes(log.join('\n')).map((f) => [f.at, f.cause])).toEqual([
+      ['12:36:03', 'machine saturée (charge 29.03)'],
+      ['12:42:21', 'image dessinée en 5.5 s, sans carte graphique'],
+      ['12:50:02', null],
+      ['12:52:01', null],
+      ['12:53:00', null],
+    ]);
+  });
+
   it('retrouve l’icône du rappel affiché et l’écran au premier plan', () => {
     const dump = `  Notification List:
     NotificationRecord(0x01: pkg=com.android.systemui user=UserHandle{0} id=990001 tag=null)
@@ -161,22 +200,23 @@ describe('plugins.mjs : lecture des journaux', () => {
   });
 
   it('retrouve où toucher un élément d’un écran d’Android', () => {
-    const node = (fields: string, bounds: string) =>
-      `<node index="0" ${fields} resource-id="" class="android.widget.TextView" bounds="${bounds}" />`;
+    const node = (fields: string, bounds: string, id = '') =>
+      `<node index="0" ${fields} resource-id="${id}" class="android.widget.TextView" bounds="${bounds}" />`;
     const xml = `<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation="0">${node(
       'text="" content-desc="Show roots"',
       '[0,48][112,160]',
     )}${node(
       'text="Add automatically" content-desc="" clickable="true"',
       '[400,900][680,980]',
+      'android:id/button1',
     )}${node('text="strong.csv" content-desc=""', '[24,600][360,641]')}${node(
       'text="" content-desc=""',
       '[0,0][720,1600]',
     )}</hierarchy>`;
     expect(screenItems(xml)).toEqual([
-      { name: 'Show roots', x: 56, y: 104, button: false },
-      { name: 'Add automatically', x: 540, y: 940, button: true },
-      { name: 'strong.csv', x: 192, y: 620.5, button: false },
+      { name: 'Show roots', id: '', x: 56, y: 104, button: false },
+      { name: 'Add automatically', id: 'android:id/button1', x: 540, y: 940, button: true },
+      { name: 'strong.csv', id: '', x: 192, y: 620.5, button: false },
     ]);
     expect(screenItems('ERROR: could not get idle state.')).toEqual([]);
   });

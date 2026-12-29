@@ -142,11 +142,11 @@ def screen_items():
 
 
 def close_frozen_window():
-    """« … ne répond pas » d'une AUTRE app (barre du haut, lanceur) sur l'émulateur saturé : elle
-    cache Kinetic sur la capture. On touche « Attendre ». Celle de Kinetic reste : c'est un défaut."""
+    """« … ne répond pas » (Kinetic, barre du haut, lanceur) cache l'écran sur la capture : on touche
+    « Attendre ». Pour Kinetic, le journal dit à la fin si elle était bloquée (plugins.mjs, freezes)."""
     windows = adb("shell", "dumpsys", "window", "windows", quiet=True)
     frozen = re.search(r"Application Not Responding: ([\w.]+)", windows)
-    if not frozen or frozen.group(1) == PKG:
+    if not frozen:
         return
     for _, ident, (left, top, right, bottom) in screen_items():
         if ident == "android:id/aerr_wait":
@@ -191,7 +191,7 @@ def app_running():
 
 
 def check_crashes(it):
-    """Plantage Java ou blocage (ANR) de l'app dans logcat pendant ce parcours.
+    """Plantage Java de l'app dans logcat pendant ce parcours, ou émulateur saturé (à rejouer).
     « ANR in <paquet> » est écrit par ActivityManager dans le tampon system."""
     log = adb("logcat", "-d", *BUFFERS, "-v", "time", quiet=True, timeout=120)
     with open(f"{OUT}/logcat-parcours-{it + 1}.txt", "w", encoding="utf-8") as fh:
@@ -208,13 +208,16 @@ def check_crashes(it):
                 print(f"  ANR sur émulateur saturé (charge {load}) : parcours à rejouer",
                       flush=True)
                 return "overload"
-            problems.append(f"application bloquée (ANR) au parcours {it + 1} : {line[:300]}")
+            # Image lente à dessiner sans carte graphique, ou app vraiment bloquée : plugins.mjs
+            # le lit dans le journal complet (freezes), et fait échouer l'essai si c'est l'app.
+            print(f"  ANR au parcours {it + 1}, à juger d'après le journal complet : {line[:200]}",
+                  flush=True)
     return None
 
 
 # ANR « fenêtre pas encore prête » pendant que l'émulateur de GitHub est saturé : charge
 # moyenne sur 1 min d'au moins 12 pour 3 cœurs (vu : 23,6 au démarrage à froid, l'app à
-# 7 % de CPU utilisateur). Un vrai blocage de l'app se voit sans cette surcharge.
+# 7 % de CPU utilisateur). Même limite dans plugins.mjs (freezes), qui juge les autres.
 OVERLOAD_LOAD = 12.0
 
 

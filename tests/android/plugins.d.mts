@@ -2,4 +2,7 @@
 export declare function missingCode(log: string): string[];
 export declare function notificationIcon(dump: string, id: number): string | null;
 export declare function topActivity(dump: string): string;
-export declare function screenItems(xml: string): { name: string; x: number; y: number }[];
+export declare function screenItems(
+  xml: string,
+): { name: string; id: string; x: number; y: number; button: boolean }[];
+export declare function freezes(log: string): { at: string; load: number; cause: string | null }[];
