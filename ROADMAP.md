@@ -5,7 +5,7 @@
 > installée. Côté serveur, seules `delete-account` et `report-error` servent encore ;
 > `ai-coach` et `send-push` restent dans `supabase/functions` sans être appelées.
 
-Mise à jour : **29 décembre 2026**, version **10.17.0**.
+Mise à jour : **29 décembre 2026**, version **10.18.0**.
 
 [Où en est Kinetic](#où-en-est-kinetic) · [En images](#en-images) · [À venir](#à-venir) · [Livré](#livré) · [Archives](#archives--le-plan-de-mai-et-juin-2026)
 
@@ -13,6 +13,7 @@ Mise à jour : **29 décembre 2026**, version **10.17.0**.
 
 | Versions              | Ce qu'elles ont apporté                                                                                                                                                                    |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 10.18                 | **Texte agrandi sur Android** : l'app et son widget suivent la taille réglée sur le téléphone, sans rien couper ; les noms longs se lisent en entier                                       |
 | 10.17                 | **Succès et défis dessinés** : les mêmes images sur tous les téléphones, des badges verrouillés lisibles ; des messages brefs plus petits                                                  |
 | 10.16                 | **Premiers jours** : un exemple sur les pages encore vides, l'historique de Strong ou Hevy importé sur place, des messages brefs qui ne cachent plus les boutons                           |
 | 10.12, 10.14 et 10.15 | **Programmes** : séances par paires (étirement et contraction), noms en français, séance du jour du programme suivi avec ses charges ; **partage** d'une séance ou d'un profil par un lien |
@@ -25,6 +26,29 @@ Mise à jour : **29 décembre 2026**, version **10.17.0**.
 ## En images
 
 Captures de la démo ou d'un profil neuf : toutes les séances et tous les chiffres sont fictifs.
+
+### La 10.18 : le texte agrandi du téléphone, sur Android
+
+<table>
+  <tr>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;10.18&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>Séances</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;10.18&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>Nutrition</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;10.18&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>Mensurations</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;10.18&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>Noms en entier</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/roadmap/10.18-seances.jpg" width="183" alt="Séances sur Android, texte du téléphone à 200 % : « Commencer la séance » dans son bouton, les six onglets entiers"></td>
+    <td align="center"><img src="docs/screenshots/roadmap/10.18-nutrition.jpg" width="183" alt="Nutrition sur Android, texte du téléphone à 200 % : « Restant 1376 kcal », rien de coupé"></td>
+    <td align="center"><img src="docs/screenshots/roadmap/10.18-mensurations.jpg" width="183" alt="Mensurations sur Android, texte du téléphone à 200 % : « 102,6 cm » en entier, au-dessus de son évolution"></td>
+    <td align="center"><img src="docs/screenshots/roadmap/10.18-noms.jpg" width="183" alt="Historique des séances, texte normal : des noms longs sur deux lignes, comme « Jambes, mollets et abdominaux du lundi »"></td>
+  </tr>
+  <tr>
+    <td align="center">Texte du téléphone à 200 %, le maximum d'Android</td>
+    <td align="center">La barre du bas garde ses noms entiers</td>
+    <td align="center">Le grand chiffre et son unité, côte à côte</td>
+    <td align="center">Un nom long passe à la ligne, il ne finit plus par « … »</td>
+  </tr>
+</table>
 
 ### La 10.17 : succès et défis dessinés
 
@@ -214,10 +238,6 @@ Des pistes, sans date promise. Dans chaque partie, le plus utile d'abord.
 
 ### Allure
 
-- **Texte du téléphone agrandi, sur Android** : tout grandit, même la barre du bas et les grands
-  chiffres. Au plus grand, « Séances » et « Nutrition » y sont coupés, « cm » passe derrière l'image
-  de Mensurations et « Commencer la séance » déborde de son bouton. Sur iPhone, l'app garde déjà
-  ces éléments à leur taille.
 - **Nutrition** : une image par famille d'aliments et par repas.
 - **Derniers emojis** : les récompenses de niveau, le Bilan, les avatars et les réactions des amis
   changent encore d'une marque de téléphone à l'autre.
@@ -236,7 +256,7 @@ Des pistes, sans date promise. Dans chaque partie, le plus utile d'abord.
 
 ### Technique
 
-- **Place** : les limites de poids restent proches (code 528,5 Kio sur 538 depuis la 10.17, contenu
+- **Place** : les limites de poids restent proches (code 529,9 Kio sur 538 depuis la 10.18, contenu
   et feuille de style au plus juste) ; voir [`docs/architecture/code-quality.md`](docs/architecture/code-quality.md).
 - **Outils** : passer Vite, Vitest et TypeScript à leurs versions majeures suivantes ; trier les
   mises à jour proposées par Dependabot.
@@ -259,6 +279,7 @@ La version la plus récente d'abord, depuis la 9.28 ; les plus anciennes restent
 
 ### Version 10
 
+- ✅ **v10.18.0 — Le texte agrandi du téléphone, sur Android** : l'app suit la taille choisie dans les réglages d'Android, avec les mêmes règles que sur iPhone, et sans se recharger quand elle change. La vue web agrandissait d'elle-même tout le texte, même celui qui n'avait pas la place de grandir : « Séan… » et « Nutrit… » dans la barre du bas, « cm » derrière l'image de Mensurations, « Commencer la séance » hors de son bouton. Ce zoom est coupé, et la page grandit d'un bloc, autant que l'écran le permet : jusqu'à 125 % à 320 px de large, 140 % à 360 px, 160 % à 411 px ([`text-size.domain.ts`](packages/core/src/domain/text-size.domain.ts)). Le widget suit aussi ; son aperçu, au moment de l'ajouter, montrait un code à la place d'un texte. Dans les listes, un nom long (séance, modèle, exercice, aliment, tâche, ami) passe à la ligne au lieu de finir par « … ». Nutrition : un produit au nom composé (« barre protéinée chocolat noisette ») se cherche dans les marques ou se crée, même quand il est lu comme plusieurs aliments ; dans un repas en une phrase, chaque aliment se lit en entier. Un bouton touché au bas de l'écran ouvrait parfois sa section sous la barre : sur un petit téléphone, « Modèles » et « Générer une séance » paraissaient sans effet. La page monte maintenant juste assez pour la montrer. Et quand une autre se referme plus haut (une séance de l'historique, l'exercice d'avant pendant une séance), la ligne touchée reste sous le doigt : elle filait hors de l'écran, et sur iPhone « + Série » finissait parfois caché ([`scroll-guard.ts`](apps/web/src/lib/scroll-guard.ts)). Vue web d'Android d'avant Chrome 105 : le titre d'une page passe sous la date, comme ailleurs. Démo à peine ouverte : le Profil proposait d'effacer « ce que j'ai ajouté » alors que rien ne l'avait été, ce n'est plus le cas. Android trop ancien pour l'app : le message qui dit quoi mettre à jour était illisible, c'est corrigé. Vérifié sur les 34 pages et leurs feuilles, de 320 à 411 px, et sur trois Android simulés (11, 14 et 16), où l'essai échoue dès qu'un texte est coupé, caché ou hors de l'écran ([`tests-mobiles.md`](docs/tests-mobiles.md)).
 - ✅ **v10.17.0 — Succès et défis dessinés** : les 39 badges et les 7 sortes de défis ont leurs dessins, à la place des emojis, que chaque marque de téléphone fait à sa façon : page Succès, défi en cours sur l'accueil, « Défi réussi ! ». Un badge verrouillé garde le sien, en gris lisible ; c'était une ombre noire, à peine visible en mode sombre. Les dessins sont générés ([`generate-medal-art.mjs`](scripts/generate-medal-art.mjs)) et tiennent en 6 Ko. Rien ne change dans les données : l'emoji enregistré avec un défi réussi y reste, pour les versions d'avant. Messages brefs : moins hauts partout et, au-dessus d'une feuille, un seul à la fois, trois lignes au plus sur toute sa largeur. Sur un écran de 320 px en texte « Très grand », un long message y couvrait la croix, un champ ou un choix ; deux au même moment cachaient la croix jusque sur un iPhone à encoche. Ceux de plus de 72 caractères sont raccourcis, et ceux qui disaient encore « vous » disent « tu ». Place : 38 Ko retrouvés avant d'ajouter ces dessins, dont 7,5 Ko de code, sans retirer d'écran ([`code-quality.md`](docs/architecture/code-quality.md)).
 - ✅ **v10.16.0 — Les premiers jours** : tant que rien n'est enregistré, Progression (courbe de force, carte des muscles), Records et Amis (défi de la semaine, fil) montrent un exemple : encadré, titré « Exemple », avec des noms et des chiffres inventés, et la page le dit. Rien ne s'y touche ; il s'en va avec la première séance, le premier record ou le premier ami. « Importer mon historique », sur Progression et Records encore vides : le fichier de Strong ou de Hevy est lu sur l'appareil, et la page se remplit aussitôt ; un autre fichier est refusé en disant lequel choisir, et une sauvegarde Kinetic est renvoyée au Profil, qui la montre avant de remplacer quoi que ce soit ([`import-shortcut.ts`](apps/web/src/components/import-shortcut.ts)). Messages brefs : quand une feuille est ouverte, ils passent en haut de l'écran. En bas, un message de trois lignes couvrait un bouton ou un champ dans 16 feuilles sur 20, et « Profil créé » le faisait au premier lancement par un lien reçu. Téléphones à encoche : une feuille haute montait jusque sous l'encoche, et « Annuler », affiché six secondes après l'ajout d'un aliment, tombait sur la croix : fermer la feuille retirait l'aliment. Une bande reste libre au-dessus des feuilles, et l'encoche est simulée dans les essais des trois navigateurs.
 - ✅ **v10.15.3 — Un lien reçu ouvre l'app sur Android, une séance reprise avec ses charges** : sur Android, une séance, un profil ou l'invitation d'un ami touchés dans un message s'ouvrent directement dans l'app installée, plus dans le navigateur (l'adresse `/partage` est réservée aux liens envoyés, et le site déclare la signature de l'app : [`ANDROID.md`](ANDROID.md), « Links opened by the app ») ; les anciens liens restent lus partout, et sur iPhone, Apple réserve cette ouverture directe aux comptes développeur payants. « Reprendre la dernière séance » et « Refaire » : une séance du programme suivi revient avec ses séries et ses charges du jour, allégées en semaine de récupération, et compte pour lui. Corrigés : Safari, un lien ouvert dans un onglet où Kinetic tournait déjà n'était pas toujours montré ; lien coupé par une messagerie, l'accueil s'ouvrait sans un mot ; Android, app arrêtée par le téléphone puis rouverte, son premier raccourci ou lien était rejoué (un verre d'eau pouvait compter deux fois) ; adresse inconnue du site, « Page introuvable » de Kinetic au lieu d'une page en anglais ; Health Connect, le lien vers la page de confidentialité ne menait plus nulle part. Code de l'app allégé de 6 Kio, sans rien changer à l'écran.
