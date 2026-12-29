@@ -55,7 +55,14 @@ iPhone, 2 sur Android) et termine par la ligne `PROBLÈMES: [...]`, reprise dans
   — la sonde `scanner` de l'étape doit valoir « enregistré (caméra absente) » dans le
   simulateur ;
 - Android seulement : `FATAL EXCEPTION` ou `ANR` de l'app dans logcat, et arrêt
-  détecté dès l'étape en cours (`pidof`).
+  détecté dès l'étape en cours (`pidof`) ;
+- Android 11 (API 30) : sa WebView d'origine (83) est trop ancienne pour l'app. Le message qui dit
+  quoi mettre à jour (`apps/web/public/compat.js`) doit s'afficher, en entier à l'écran, avec un
+  contraste d'au moins 4,5 mesuré sur la capture, au texte normal et au plus grand
+  (`systeme-ancien.png`, `systeme-ancien-grand-texte.png`).
+
+Une fenêtre « … ne répond pas » d'une autre app (barre du haut, lanceur de l'émulateur saturé) est
+écartée avant la capture ; celle de Kinetic reste, et l'essai échoue.
 
 Les deux tests **échouent** dès qu'un problème est signalé ou que le pilote plante : une
 dernière étape vérifie que `problems.json` existe et est vide.
@@ -71,7 +78,7 @@ l'usage ; trois contrôles l'attrapent avant :
   chaque fonction du téléphone appelée par l'app est essayée par le pilote ;
 - `tests/android/plugins.mjs`, dans les trois émulateurs : fichiers, rappels (et leur
   icône), vibrations, widget (posé sur l'accueil du téléphone, en texte normal puis au plus
-  grand : `widget.png`, `widget-grand-texte.png`), scanner, Health Connect (une pesée écrite puis
+  grand : `widget-demande.png`, `widget.png`, `widget-grand-texte.png`), scanner, Health Connect (une pesée écrite puis
   relue),
   partage, séance reçue par un lien puis renvoyée, lien collé à la main, lien du site ouvert
   par l'app (et le reste du site laissé au navigateur), app arrêtée puis rouverte sans rejouer

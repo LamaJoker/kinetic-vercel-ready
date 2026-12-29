@@ -6,14 +6,8 @@ const BASE = 'http://localhost:3000';
 
 test.describe.configure({ timeout: 90_000 });
 
-async function ready(page: Page): Promise<void> {
-  await page.waitForFunction(() => 'Alpine' in window, { timeout: 10_000 });
-  await page.evaluate(() => window.dispatchEvent(new CustomEvent('kinetic:auth-ready')));
-}
-
-test('« 2 œufs, 150 g de riz et une banane » : compris, corrigé, ajouté, annulable', async ({
-  page,
-}) => {
+/** Démo, page Nutrition, feuille d'ajout au repas du matin : son champ de recherche. */
+async function searching(page: Page): Promise<string[]> {
   const errors: string[] = [];
   page.on('pageerror', (e) => {
     if (!isIgnorablePageError(e.message)) errors.push(e.message);
@@ -23,10 +17,21 @@ test('« 2 œufs, 150 g de riz et une banane » : compris, corrigé, ajouté, an
   await clickDemoAndWaitForReload(page);
   await page.goto(`${BASE}/nutrition`);
   await ready(page);
-
   await page.getByRole('button', { name: 'Ajouter un aliment au repas Matin' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Chercher', exact: true }).click();
+  return errors;
+}
+
+async function ready(page: Page): Promise<void> {
+  await page.waitForFunction(() => 'Alpine' in window, { timeout: 10_000 });
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('kinetic:auth-ready')));
+}
+
+test('« 2 œufs, 150 g de riz et une banane » : compris, corrigé, ajouté, annulable', async ({
+  page,
+}) => {
+  const errors = await searching(page);
   const sheet = page.getByRole('dialog');
-  await sheet.getByRole('button', { name: 'Chercher', exact: true }).click();
   const field = sheet.getByRole('textbox', { name: 'Rechercher un aliment' });
   await field.fill('2 œufs, 150 g de riz, une banane, 30 g de xyzwv');
 
@@ -52,5 +57,29 @@ test('« 2 œufs, 150 g de riz et une banane » : compris, corrigé, ajouté, an
   await page.getByRole('button', { name: 'Annuler', exact: true }).last().click();
   // Le journal revient en arrière ; les récents, eux, gardent l'aliment à portée de main.
   await expect(journal('Riz complet cuit')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('nom de produit lu comme plusieurs aliments : à chercher dans les marques, ou à créer', async ({
+  page,
+}) => {
+  const errors = await searching(page);
+  const sheet = page.getByRole('dialog');
+  const field = sheet.getByRole('textbox', { name: 'Rechercher un aliment' });
+  const lines = sheet.getByTestId('meal-lines');
+  const brands = sheet.getByRole('button', { name: 'Chercher dans les marques' });
+
+  // Une énumération : seulement les aliments compris.
+  await field.fill('poulet, riz, banane');
+  await expect(lines.getByRole('spinbutton')).toHaveCount(3);
+  await expect(brands).toBeHidden();
+
+  await field.fill('barre protéinée chocolat noisette');
+  await expect(lines).toBeVisible();
+  await expect(brands).toBeVisible();
+  await expect(sheet.getByText('Aucun aliment trouvé.')).toBeHidden();
+  await sheet.getByRole('button', { name: 'Créer « barre protéinée chocolat noisette »' }).click();
+  await expect(lines).toHaveCount(0);
+  await expect(sheet.locator('#f-nutrition-1')).toBeFocused();
   expect(errors).toEqual([]);
 });

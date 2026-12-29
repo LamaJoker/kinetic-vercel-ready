@@ -192,10 +192,7 @@
         x-text="me ? me.avatar_emoji : ''"
       ></span>
       <span class="min-w-0" style="flex: 1 1 5.5rem">
-        <span
-          class="block text-base font-semibold text-white truncate"
-          x-text="me ? me.handle : ''"
-        ></span>
+        <span class="block text-base font-semibold text-white" x-text="me ? me.handle : ''"></span>
         <span class="block text-xs text-gray-500" x-text="'Je partage : ' + visibilityLabel"></span>
       </span>
       <button type="button" class="k-pill ml-auto" @click="openPrivacy()">Réglage</button>
@@ -218,7 +215,7 @@
                 aria-hidden="true"
                 x-text="r.avatar_emoji"
               ></span>
-              <span class="flex-1 min-w-0 text-base text-white truncate" x-text="r.handle"></span>
+              <span class="flex-1 min-w-0 text-base text-white" x-text="r.handle"></span>
               <button
                 type="button"
                 class="k-pill-accent"
@@ -262,7 +259,7 @@
                 x-text="r.avatar_emoji"
               ></span>
               <span class="flex-1 min-w-0" aria-hidden="true">
-                <span class="block text-base truncate" :class="r.nameClass" x-text="r.name"></span>
+                <span class="block text-base" :class="r.nameClass" x-text="r.name"></span>
                 <span class="block text-xs text-gray-500" x-text="r.label"></span>
               </span>
             </li>
@@ -288,7 +285,7 @@
             x-text="f.avatar_emoji"
           ></span>
           <span class="flex-1 min-w-0">
-            <span class="block text-base text-white truncate" x-text="f.handle"></span>
+            <span class="block text-base text-white" x-text="f.handle"></span>
             <span class="block text-xs text-gray-500" x-text="friendVisibility(f)"></span>
           </span>
           <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
@@ -318,7 +315,7 @@
                 x-text="r.avatar_emoji"
               ></span>
               <span class="flex-1 min-w-0">
-                <span class="block text-base text-white truncate" x-text="r.handle"></span>
+                <span class="block text-base text-white" x-text="r.handle"></span>
                 <span class="block text-xs text-gray-500">En attente de sa réponse</span>
               </span>
               <button type="button" class="k-pill" :disabled="isBusy(r.user_id)" @click="cancel(r)">
@@ -371,10 +368,7 @@
                   x-text="item.avatar_emoji"
                 ></span>
                 <a :href="friendHref(item.user_id)" class="flex-1 min-w-0">
-                  <span
-                    class="block text-sm font-semibold text-white truncate"
-                    x-text="item.handle"
-                  ></span>
+                  <span class="block text-sm font-semibold text-white" x-text="item.handle"></span>
                   <span
                     class="block text-xs text-gray-500"
                     x-text="dayLabel(item.started_at)"
@@ -391,7 +385,7 @@
               <ul class="mt-2 space-y-0.5">
                 <template x-for="ex in topExercises(item)" :key="ex.name">
                   <li class="text-sm text-gray-300 flex justify-between gap-3">
-                    <span class="truncate" x-text="ex.name"></span>
+                    <span class="min-w-0" x-text="ex.name"></span>
                     <span
                       class="text-gray-500 tabular-nums flex-shrink-0"
                       x-text="exerciseLine(ex)"
@@ -452,7 +446,7 @@
                 x-text="r.avatar_emoji"
               ></span>
               <span class="flex-1 min-w-0">
-                <span class="block text-base truncate text-white" x-text="r.name"></span>
+                <span class="block text-base text-white" x-text="r.name"></span>
                 <span class="block text-xs text-gray-500" x-text="r.label"></span>
               </span>
             </div>

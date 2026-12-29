@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Textes réglés sur la place qu'ils ont (autoSize) : voir widget_kinetic.xml. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -111,8 +112,9 @@
                 android:maxLines="1"
                 android:text="0 / 0"
                 android:textColor="@color/widget_accent"
-                android:textSize="20sp"
-                android:textStyle="bold" />
+                android:textSize="20dp"
+                android:textStyle="bold"
+                tools:ignore="SpUsage" />
         </LinearLayout>
 
         <ProgressBar

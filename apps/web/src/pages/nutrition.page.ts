@@ -1799,6 +1799,9 @@ export function nutrition() {
     _rowKcal(l: MealRow): number {
       return ((l.choices[l.pick]?.kcal ?? 0) * amount(l.grams)) / 100;
     },
+    mealRowName(l: MealRow): string {
+      return l.choices[l.pick]?.name ?? l.text;
+    },
     mealRowHint(l: MealRow): string {
       return l.choices.length
         ? `${Math.round(this._rowKcal(l))} kcal`
@@ -1863,7 +1866,8 @@ export function nutrition() {
       if (this.hasMealLines) {
         this.foodResults = [];
         this.foodHasMore = false;
-        this.foodSearched = false;
+        // « barre protéinée chocolat noisette » : peut-être un seul produit, à chercher ou à créer.
+        this.foodSearched = !/[\d,;+]/.test(q);
         return;
       }
       const found = searchFoodDb(this._searchable(db), q, 60);
@@ -1889,7 +1893,12 @@ export function nutrition() {
       this.foodLimit = FOOD_PAGE;
     },
     get noFood(): boolean {
-      return this.foodSearched && this.foodResults.length === 0 && !this.brandLoading;
+      return (
+        this.foodSearched &&
+        !this.hasMealLines &&
+        this.foodResults.length === 0 &&
+        !this.brandLoading
+      );
     },
     get canSearchBrands(): boolean {
       return this.foodSearched && !this.brandMode && this.foodQuery.trim().length > 2;
@@ -1914,6 +1923,7 @@ export function nutrition() {
           return;
         }
         this.brandMode = true;
+        this.mealLines = [];
         this.foodHasMore = false;
         this.foodResults = foods.map((f) => ({
           ...foodToLocal({

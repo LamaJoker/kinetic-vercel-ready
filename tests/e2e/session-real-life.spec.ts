@@ -42,7 +42,7 @@ async function startPushA(page: Page): Promise<void> {
   await waitForApp(page);
   await page.getByRole('button', { name: /^Modèles/ }).click();
   await page
-    .getByRole('button', { name: /^Push A \d+ ex/ })
+    .getByRole('button', { name: /^Push A \d+ exercices/ })
     .first()
     .click();
   await expect(page.getByRole('heading', { name: 'Séance en cours' })).toBeVisible();

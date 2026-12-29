@@ -147,7 +147,7 @@
                     ></span>
                   </span>
                   <div class="min-w-0 flex-1 big:basis-28">
-                    <p class="text-base font-semibold text-white truncate" x-text="s.name"></p>
+                    <p class="text-base font-semibold text-white" x-text="s.name"></p>
                     <p class="mt-0.5 text-xs text-gray-500">
                       <!-- Le modèle, seulement s'il apprend autre chose que le nom -->
                       <span
@@ -620,7 +620,7 @@
             <div class="mt-3 rounded-2xl bg-kinetic-ink/60 p-3.5">
               <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
-                  <p class="truncate text-base font-semibold text-white" x-text="d.name"></p>
+                  <p class="text-base font-semibold text-white" x-text="d.name"></p>
                   <p class="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-gray-500">
                     <span :class="kindChip(d.kind)"><span x-text="d.kindLabel"></span></span>
                     <span x-text="d.time"></span>

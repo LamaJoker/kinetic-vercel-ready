@@ -54,12 +54,10 @@ html[data-text-size$='l'] .k-stat:not([class*='text-['], [class*='xl'], .text-ba
   font-size: calc(34 * var(--k-px));
 }
 /* Titres et lignes de liste coupés (« … ») : en grand, ils passent à la ligne. */
-html[data-text-size$='l']
-  :is(h1, h2, h3, p, :is(#app-outlet, .k-copy) span, .k-session-banner span).truncate {
+html[data-text-size$='l'] :is(h1, h2, h3, p, :is(#app-outlet, .k-copy) span).truncate {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   white-space: normal;
-  overflow-wrap: break-word;
 }
 /* Rangées : là où le mot le plus long n'a plus sa place, ce qui suit le texte passe dessous. */
 html[data-text-size='xl'] :is(.k-row, .flex:has(> .flex-1.min-w-0)) {
@@ -141,7 +139,6 @@ html[data-text-size='xl'] .k-topbar-back span {
 .k-ex-name,
 .line-clamp-3,
 .line-clamp-4 {
-  overflow-wrap: break-word;
   -webkit-hyphens: auto;
   hyphens: auto;
   -webkit-hyphenate-limit-before: 6;

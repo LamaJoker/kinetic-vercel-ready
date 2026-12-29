@@ -61,7 +61,6 @@ async function phone(page: Page, width: number, scale: number): Promise<void> {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript((value) => {
     Object.assign(window, { KineticTextSize: { scale: () => value } });
-    localStorage.setItem('kinetic:first-run-tour', 'done');
     localStorage.setItem('kinetic:pwa:install-dismissed', String(Date.now()));
   }, scale);
   await page.goto(`${BASE}/onboarding`);
@@ -117,14 +116,122 @@ test('réglage changé sur le téléphone, app ouverte : la page suit, puis revi
   expect(await base(page)).toBe(16);
 });
 
-test.describe('320 px, texte au plus grand', () => {
-  const button = (page: Page, name: string | RegExp): Locator =>
-    page.getByRole('button', { name }).filter({ visible: true }).first();
+const button = (page: Page, name: string | RegExp): Locator =>
+  page.getByRole('button', { name }).filter({ visible: true }).first();
 
-  const open = async (page: Page, path: string): Promise<void> => {
-    await page.goto(BASE + path);
+const open = async (page: Page, path: string): Promise<void> => {
+  await page.goto(BASE + path);
+  await settled(page);
+};
+
+// Les noms de la démo sont courts ; ceux qu'on écrit soi-même, moins : aucun n'est coupé par « … ».
+for (const scale of [1, 2]) {
+  test(`noms longs, 320 px, texte du téléphone × ${scale}`, async ({ page }) => {
+    await phone(page, 320, scale);
+    const name = 'Haut du corps, force et volume (semaine A)';
+    const free = /Séance libre \(/; // « Séance libre (mar. 29 déc.) »
+
+    await open(page, '/seances');
+    await button(page, /^Séance libre Commencer/).click();
+    await pickExercise(page, 'tirage vertical', 'lat');
+    await expect(page.getByText(free).filter({ visible: true }).first()).toBeVisible();
+    await reads(page, 'séance libre');
+    await page.getByLabel('Enregistrer comme modèle').fill(name);
+    await button(page, 'Enregistrer').click();
+    await button(page, '+ Série').click();
+    await expect(page.getByTitle('Modifier la série').filter({ visible: true })).toHaveCount(1);
+
+    await open(page, '/');
+    await expect(page.locator('.k-session-banner')).toContainText(free);
+    await reads(page, 'accueil, bandeau d’une séance libre');
+    await open(page, '/seances');
+    await button(page, 'Sauver').click();
+    await expect(page.getByRole('heading', { name: 'Séance terminée' })).toBeVisible();
     await settled(page);
-  };
+    await reads(page, 'fin d’une séance libre');
+
+    await open(page, '/seances');
+    await button(page, /^Modèles \d+ modèles$/).click();
+    const template = button(page, new RegExp(`^${name.replace(/[()]/g, '\\$&')} 1 exercice$`));
+    await expect(template).toBeVisible();
+    await reads(page, 'modèles');
+    await template.click();
+    await button(page, '+ Série').click();
+    await expect(page.getByTitle('Modifier la série').filter({ visible: true })).toHaveCount(1);
+    await reads(page, 'séance d’un modèle au nom long');
+    await button(page, 'Sauver').click();
+    await expect(page.getByRole('heading', { name: 'Séance terminée' })).toBeVisible();
+    await settled(page);
+    await reads(page, 'fin d’une séance au nom long');
+
+    await open(page, '/seances?vue=historique');
+    await expect(page.getByText(name).filter({ visible: true }).first()).toBeVisible();
+    await expect(page.getByText(free).filter({ visible: true }).first()).toBeVisible();
+    await reads(page, 'historique');
+
+    await open(page, '/nutrition');
+    await button(page, 'Ajouter un aliment au repas Matin').click();
+    const sheet = page.getByRole('dialog');
+    await button(page, 'Chercher').click();
+    const search = sheet.getByRole('textbox', { name: 'Rechercher un aliment' });
+    // Un repas en une phrase : le nom de chaque aliment compris, en entier.
+    await search.fill('150 g de riz, yaourt aux fruits, haricots rouges, une glace');
+    await expect(sheet.getByTestId('meal-lines').getByRole('combobox')).toHaveCount(4);
+    await reads(page, 'repas en une phrase', '.k-sheet');
+    const food = 'Yaourt brassé au lait entier fruits rouges et vanille';
+    await search.fill(food);
+    const create = sheet.getByRole('button', { name: `Créer « ${food} »` });
+    await expect(create).toBeVisible();
+    await reads(page, 'aliment à créer', '.k-sheet');
+    await create.click();
+    await sheet.locator('#f-nutrition-2').fill('4');
+    await reads(page, 'nouvel aliment', '.k-sheet');
+    await sheet
+      .getByRole('button', { name: /^Ajouter/ })
+      .last()
+      .click();
+    await expect(page.locator('#app-outlet').getByText(food).first()).toBeVisible();
+    await settled(page);
+    await reads(page, 'journal du jour');
+  });
+}
+
+test.describe('320 px, texte au plus grand', () => {
+  test('visite guidée, nouveautés et bilan en histoire', async ({ page }) => {
+    await phone(page, 320, 2);
+    // « Revoir la visite » (Tout Kinetic).
+    await page.evaluate(() => localStorage.setItem('kinetic:first-run-tour', 'replay'));
+    await page.goto(`${BASE}/`);
+    const bubble = page.locator('.k-tour-bubble');
+    for (let last = false; !last; ) {
+      await expect(bubble).toBeVisible();
+      await expect(bubble).not.toHaveClass(/is-changing/);
+      const title = await bubble.getByRole('heading').innerText();
+      await reads(page, `visite, ${title}`, '.k-tour-bubble');
+      await expect(bubble, title).toBeInViewport({ ratio: 1 });
+      last = await bubble.getByRole('button', { name: 'C’est parti' }).isVisible();
+      await bubble.getByRole('button', { name: /^(Suivant|C’est parti)$/ }).click();
+      await expect(bubble.getByRole('heading', { name: title, exact: true })).toHaveCount(0);
+    }
+
+    // Comme après une mise à jour : quatre versions d'un coup.
+    await page.evaluate(() => localStorage.setItem('kinetic:whats-new-seen', '10.0.0'));
+    await page.goto(`${BASE}/`);
+    await expect(page.getByRole('heading', { name: /^Nouveautés de la version/ })).toBeVisible();
+    await reads(page, 'nouveautés', '.k-sheet');
+    await button(page, 'C’est noté').click();
+
+    await open(page, '/bilan');
+    await button(page, 'Voir en histoire').click();
+    const story = page.getByRole('dialog', { name: 'Ton bilan en histoire' });
+    const again = story.getByRole('button', { name: 'Revoir depuis le début' });
+    for (let i = 1; ; i++) {
+      await expect(story.getByText(new RegExp(`^Page ${i} sur`))).toBeVisible();
+      await reads(page, `histoire, page ${i}`, '[aria-label="Ton bilan en histoire"]');
+      if (await again.isVisible()) break;
+      await story.getByRole('button', { name: 'Page suivante' }).click();
+    }
+  });
 
   test('séance en cours, mode salle, repos et fin de séance', async ({ page }) => {
     await phone(page, 320, 2);

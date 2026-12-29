@@ -72,7 +72,7 @@
         </div>
         <div class="min-w-0 flex-1 big:basis-full">
           <p
-            class="font-display font-bold text-[1.375rem] leading-tight tracking-tight text-white truncate"
+            class="font-display font-bold text-[1.375rem] leading-tight tracking-tight text-white"
             x-text="displayName || 'Anonyme'"
           ></p>
           <p
@@ -488,7 +488,7 @@
           ></span>
           <span class="flex-1 min-w-0">
             <span
-              class="block text-base truncate"
+              class="block text-base"
               :class="$store.rewards.isUnlocked(reward.level) ? 'text-white' : 'text-gray-500'"
               x-text="reward.title"
             ></span>
@@ -1077,7 +1077,7 @@
                 «&nbsp;Encoder l'URL&nbsp;» ce texte, puis «&nbsp;Ouvrir les URL&nbsp;» avec cette
                 adresse, où [n] est la valeur n du dictionnaire :
                 <span class="mt-1 flex items-start gap-2">
-                  <span class="min-w-0 break-words text-white"
+                  <span class="min-w-0 text-white"
                     >com.lamajoker.kinetic://<wbr />open/sante?<wbr />n=[n]&amp;<wbr />d=[texte
                     encodé]</span
                   >
@@ -1120,7 +1120,7 @@
               <li>
                 «&nbsp;Ouvrir les URL&nbsp;», où [n] est la valeur n du dictionnaire :
                 <span class="mt-1 flex items-start gap-2">
-                  <span class="min-w-0 break-words text-white"
+                  <span class="min-w-0 text-white"
                     >com.lamajoker.kinetic://<wbr />open/sante-pesee?<wbr />n=[n]&amp;<wbr />ok=1</span
                   >
                   <button
@@ -2254,7 +2254,7 @@
         <template x-for="item in recoveryItems" :key="item.id">
           <div class="k-row">
             <span class="flex-1 min-w-0">
-              <span class="block text-sm text-white truncate" x-text="item.title"></span>
+              <span class="block text-sm text-white" x-text="item.title"></span>
               <span class="block text-xs text-gray-500" x-text="item.detail"></span>
             </span>
             <button

@@ -137,7 +137,7 @@ test('une séance part de chez l’un et rejoint les modèles de l’autre', asy
   expect((await stored<Row[]>(other, TEMPLATES))?.length).toBe(before);
 
   await sheet.getByRole('button', { name: 'Ajouter à mes modèles' }).dblclick();
-  const added = other.getByRole('button', { name: /^Dos du mardi \(partagé\) 3 ex$/ });
+  const added = other.getByRole('button', { name: /^Dos du mardi \(partagé\) 3 exercices$/ });
   await expect(added).toBeInViewport();
   await expect(other).toHaveURL('http://localhost:3000/seances');
   const kept = (await stored<Row[]>(other, TEMPLATES))!.filter((t) => /^Dos du/.test(t.name));
@@ -190,7 +190,7 @@ test('séance reçue : le même lien rouvert la reconnaît, et elle se lance', a
   const sheet = page.getByRole('dialog', { name: 'Dos du mardi' });
   await expect(sheet).toContainText('Elle est déjà dans tes modèles.');
   await sheet.getByRole('button', { name: 'Voir mes modèles' }).click();
-  const added = page.getByRole('button', { name: /^Dos du mardi \(partagé\) 3 ex$/ });
+  const added = page.getByRole('button', { name: /^Dos du mardi \(partagé\) 3 exercices$/ });
   await expect(added).toBeInViewport();
   expect(await stored<Row[]>(page, TEMPLATES)).toHaveLength(1);
 
@@ -249,7 +249,7 @@ test('jamais venu, séance fournie par Kinetic : elle l’attend dans ses modèl
   await clickDemoAndWaitForReload(page);
   await expect(sheet).toContainText('Elle est déjà dans tes modèles.');
   await sheet.getByRole('button', { name: 'Voir mes modèles' }).click();
-  await expect(page.getByRole('button', { name: /^Push A 6 ex$/ })).toBeInViewport();
+  await expect(page.getByRole('button', { name: /^Push A 6 exercices$/ })).toBeInViewport();
   await expect(page.getByRole('button', { name: /partagé/ })).toHaveCount(0);
 });
 
@@ -300,7 +300,7 @@ test('lien collé : du message entier au modèle ajouté', async ({ page }) => {
   await expect(paste).toHaveCount(0);
   await sheet.getByRole('button', { name: 'Ajouter à mes modèles' }).click();
   await expect(
-    page.getByRole('button', { name: /^Dos du mardi \(partagé\) 3 ex$/ }),
+    page.getByRole('button', { name: /^Dos du mardi \(partagé\) 3 exercices$/ }),
   ).toBeInViewport();
 
   // Un profil se colle au même endroit.

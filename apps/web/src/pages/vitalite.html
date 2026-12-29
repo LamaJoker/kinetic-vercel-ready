@@ -141,7 +141,7 @@
             x-text="spec.icon"
           ></span>
           <div class="flex-1 min-w-0">
-            <p class="text-base text-white truncate" x-text="spec.title"></p>
+            <p class="text-base text-white" x-text="spec.title"></p>
             <p class="text-xs text-gray-500 tabular-nums">+<span x-text="spec.xp"></span> XP</p>
           </div>
           <button @click="$store.vitalite.unhideTask(spec.id)" class="k-pill">Restaurer</button>
@@ -190,7 +190,7 @@
         ></span>
         <div class="min-w-0">
           <p
-            class="text-base font-semibold truncate"
+            class="text-base font-semibold"
             :class="$store.vitalite.newTaskTitle ? 'text-white' : 'text-gray-500'"
             x-text="$store.vitalite.newTaskTitle || 'Titre de la tâche'"
           ></p>
@@ -432,7 +432,7 @@
         <template x-for="r in $store.vitalite.regularity" :key="r.id">
           <li>
             <p class="flex items-baseline gap-2 text-sm">
-              <span class="min-w-0 flex-1 truncate text-white" x-text="r.title"></span>
+              <span class="min-w-0 flex-1 text-white" x-text="r.title"></span>
               <span class="text-gray-400 tabular-nums" x-text="r.label"></span>
             </p>
             <div class="mt-1 h-1.5 bg-kinetic-ink rounded-full overflow-hidden" aria-hidden="true">
@@ -453,7 +453,7 @@
             :aria-expanded="$store.vitalite.detailDay && $store.vitalite.detailDay.date === day.date ? 'true' : 'false'"
           >
             <div class="flex-1 min-w-0">
-              <p class="text-base text-white capitalize truncate" x-text="day.label"></p>
+              <p class="text-base text-white capitalize" x-text="day.label"></p>
               <p class="text-xs text-gray-500">
                 <span
                   x-text="$plural(day.doneIds.length, 'tâche complétée', 'tâches complétées')"
@@ -506,7 +506,7 @@
                   aria-hidden="true"
                   x-text="t.icon"
                 ></span>
-                <span class="flex-1 min-w-0 text-sm text-gray-400 truncate" x-text="t.title"></span>
+                <span class="flex-1 min-w-0 text-sm text-gray-400" x-text="t.title"></span>
                 <svg
                   class="w-4 h-4 flex-shrink-0 text-kinetic-neon"
                   fill="none"

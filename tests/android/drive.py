@@ -23,10 +23,12 @@ import base64
 import json
 import os
 import re
+import struct
 import subprocess
 import sys
 import time
 import traceback
+from collections import Counter
 
 SERIAL, OUT = sys.argv[1], sys.argv[2]
 APK = sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] else None
@@ -43,8 +45,9 @@ ROUTES = [
     "/mobilite?exo=st-couch",
 ]
 BUFFERS = ["-b", "main", "-b", "system", "-b", "crash"]
-# Texte du téléphone au plus grand (Android 14 et suivants ; avant, 1,3).
+# Texte du téléphone au plus grand : Android 14 et suivants, puis les versions d'avant.
 LARGE_TEXT = 2.0
+OLD_LARGE_TEXT = 1.3
 # Largeur de l'écran, en dp (run-emulator.sh).
 WIDTH = 360
 problems = []
@@ -124,7 +127,37 @@ def read_app_file(name):
     return out if out.strip() else None
 
 
+def screen_items():
+    """Éléments affichés (uiautomator) : [(texte, identifiant, (gauche, haut, droite, bas)), …]."""
+    path = "/data/local/tmp/ecran.xml"
+    adb("shell", "uiautomator", "dump", path, quiet=True)
+    items = []
+    for node in re.findall(r"<node [^>]*>", adb("shell", "cat", path, quiet=True)):
+        read = dict(re.findall(r'([\w-]+)="([^"]*)"', node))
+        box = re.fullmatch(r"\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]", read.get("bounds", ""))
+        if box:
+            items.append((read.get("text") or read.get("content-desc", ""),
+                          read.get("resource-id", ""), tuple(map(int, box.groups()))))
+    return items
+
+
+def close_frozen_window():
+    """« … ne répond pas » d'une AUTRE app (barre du haut, lanceur) sur l'émulateur saturé : elle
+    cache Kinetic sur la capture. On touche « Attendre ». Celle de Kinetic reste : c'est un défaut."""
+    windows = adb("shell", "dumpsys", "window", "windows", quiet=True)
+    frozen = re.search(r"Application Not Responding: ([\w.]+)", windows)
+    if not frozen or frozen.group(1) == PKG:
+        return
+    for _, ident, (left, top, right, bottom) in screen_items():
+        if ident == "android:id/aerr_wait":
+            adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
+            print(f"  fenêtre « {frozen.group(1)} ne répond pas » écartée", flush=True)
+            time.sleep(1)
+            return
+
+
 def shot(name):
+    close_frozen_window()
     path = f"{OUT}/{name}.png"
     data = adb("exec-out", "screencap", "-p", binary=True)
     if data:
@@ -344,20 +377,56 @@ def old_webview():
     return int(m.group(1)) if m and int(m.group(1)) < 92 else None
 
 
+def brightness(pixel):
+    """Luminance relative d'une couleur (WCAG 2.1)."""
+    part = [c / 255 / 12.92 if c / 255 <= 0.03928 else ((c / 255 + 0.055) / 1.055) ** 2.4
+            for c in pixel]
+    return 0.2126 * part[0] + 0.7152 * part[1] + 0.0722 * part[2]
+
+
+def contrast(raw, box):
+    """Contraste d'un texte sur son fond, dans une capture brute (screencap sans -p) : couleur la plus
+    courante du cadre contre la plus éloignée d'elle."""
+    width, height = struct.unpack("<II", raw[:8])
+    start = len(raw) - width * height * 4  # en-tête de 12 ou 16 octets selon la version d'Android
+    seen = Counter()
+    left, top, right, bottom = max(box[0], 0), max(box[1], 0), min(box[2], width), min(box[3], height)
+    for y in range(top, bottom, 2):
+        line = raw[start + (y * width + left) * 4 : start + (y * width + right) * 4]
+        seen.update(line[i : i + 3] for i in range(0, len(line), 4))
+    if not seen:
+        return 1.0
+    ground = brightness(seen.most_common(1)[0][0])
+    return max((max(b, ground) + 0.05) / (min(b, ground) + 0.05) for b in map(brightness, seen))
+
+
 def check_old_system(version):
-    """WebView trop ancienne (apps/web/public/compat.js) : l'app dit quoi mettre à jour."""
+    """WebView trop ancienne (apps/web/public/compat.js) : l'app dit quoi mettre à jour, et cela se
+    lit (contraste d'au moins 4,5), en entier à l'écran, au texte normal et au plus grand."""
     print(f"WebView {version}, trop ancienne : le message d'aide est attendu", flush=True)
-    install_fresh()
-    adb("shell", "am", "start", "-W", "-n", ACTIVITY, check=True)
-    end = time.time() + 60
-    while time.time() < end:
-        time.sleep(3)
-        adb("shell", "uiautomator", "dump", "/data/local/tmp/ecran.xml", quiet=True)
-        if "Android System WebView" in adb("shell", "cat", "/data/local/tmp/ecran.xml", quiet=True):
-            shot("systeme-ancien")
-            return
-    shot("systeme-ancien")
-    problems.append(f"WebView {version} : aucun message n'explique quoi mettre à jour")
+    for scale in (1.0, OLD_LARGE_TEXT):
+        set_text_scale(scale)
+        install_fresh()
+        adb("shell", "am", "start", "-W", "-n", ACTIVITY, check=True)
+        end, box = time.time() + 60, None
+        while time.time() < end and not box:
+            time.sleep(3)
+            box = next((b for text, _, b in screen_items() if "Android System WebView" in text), None)
+        time.sleep(1)
+        shot("systeme-ancien" if scale == 1 else "systeme-ancien-grand-texte")
+        if not box:
+            problems.append(f"WebView {version}, texte ×{scale:g} : aucun message n'explique quoi "
+                            "mettre à jour")
+            continue
+        raw = adb("exec-out", "screencap", binary=True)
+        found = contrast(raw, box)
+        width, height = struct.unpack("<II", raw[:8])
+        print(f"message ×{scale:g} : contraste {found:.1f}, cadre {box}, écran {width}×{height}", flush=True)
+        if found < 4.5:
+            problems.append(f"WebView {version}, texte ×{scale:g} : message illisible (contraste "
+                            f"{found:.1f})")
+        if box[0] < 0 or box[1] < 0 or box[2] > width or box[3] > height:
+            problems.append(f"WebView {version}, texte ×{scale:g} : message hors de l'écran {box}")
 
 
 def main():

@@ -1,4 +1,8 @@
-/** Système trop ancien pour l'app (public/compat.js) : un message utile, pas « connexion lente ». */
+/**
+ * Système trop ancien pour l'app (public/compat.js) : un message utile, pas « connexion lente ».
+ * Ces moteurs ignorent une partie de la feuille de style, jusqu'à la couleur du texte : essayé
+ * aussi sans elle, et le message doit rester clair, entier et seul à l'écran.
+ */
 import { expect, test } from '@playwright/test';
 
 const CASES = [
@@ -23,28 +27,49 @@ const CASES = [
   },
 ];
 
-for (const c of CASES) {
-  test(`${c.name} : dit quoi mettre à jour`, async ({ browser }) => {
-    const ctx = await browser.newContext({ userAgent: c.ua, serviceWorkers: 'block' });
-    const page = await ctx.newPage();
-    // Comme sur un vieux système : pas de `at`, et le code récent de l'app n'est pas lu.
-    await page.addInitScript(() => {
-      delete (Array.prototype as unknown as { at?: unknown }).at;
+for (const c of CASES)
+  for (const styled of [true, false])
+    test(`${c.name} : dit quoi mettre à jour${styled ? '' : ', sans feuille de style'}`, async ({
+      browser,
+    }) => {
+      const ctx = await browser.newContext({ userAgent: c.ua, serviceWorkers: 'block' });
+      const page = await ctx.newPage();
+      // Comme sur un vieux système : pas de `at`, et le code récent de l'app n'est pas lu.
+      await page.addInitScript(() => {
+        delete (Array.prototype as unknown as { at?: unknown }).at;
+      });
+      if (c.phoneText)
+        await page.addInitScript((size) => {
+          Object.assign(window, { KineticTextSize: { scale: () => size } });
+        }, c.phoneText);
+      await page.route(styled ? /\/static\/.*\.js$/ : /\/static\/.*\.(js|css)$/, (r) => r.abort());
+      await page.goto('http://localhost:3000/');
+      const message = page.locator('.k-boot-slow');
+      await expect(message).toBeVisible({ timeout: 3000 }); // avant les 6 s du message habituel
+      await expect(message).toContainText(c.says);
+      await expect(message).not.toContainText('connexion');
+      const link = message.getByRole('link');
+      await expect(link).toHaveCount(c.link ? 1 : 0);
+      if (c.link) await link.click({ trial: true }); // rien par-dessus
+      // Aussi gros que le texte du téléphone (au plus un seizième de l'écran, comme l'app).
+      const size = c.phoneText ? Math.min(16 * c.phoneText, page.viewportSize()!.width / 16) : 16;
+      const seen = await message.evaluate((el) => {
+        const { color, backgroundColor, fontSize } = getComputedStyle(el);
+        const others = [...document.body.children].filter((e) => e !== el);
+        return {
+          color,
+          backgroundColor,
+          fontSize: parseFloat(fontSize),
+          whole: el.scrollHeight <= innerHeight && el.scrollWidth <= innerWidth,
+          alone: others.every((e) => e.getClientRects().length === 0),
+        };
+      });
+      expect(seen.fontSize).toBeCloseTo(size, 1);
+      expect(seen).toMatchObject({
+        color: 'rgb(255, 255, 255)',
+        backgroundColor: 'rgb(11, 14, 26)',
+        whole: true,
+        alone: true,
+      });
+      await ctx.close();
     });
-    if (c.phoneText)
-      await page.addInitScript((size) => {
-        Object.assign(window, { KineticTextSize: { scale: () => size } });
-      }, c.phoneText);
-    await page.route(/\/static\/.*\.js$/, (r) => r.abort());
-    await page.goto('http://localhost:3000/');
-    const message = page.locator('.k-boot-slow');
-    await expect(message).toBeVisible({ timeout: 3000 }); // avant les 6 s du message habituel
-    await expect(message).toContainText(c.says);
-    await expect(message).not.toContainText('connexion');
-    await expect(message.getByRole('link')).toHaveCount(c.link ? 1 : 0);
-    // Aussi gros que le texte du téléphone, et toujours entier à l'écran.
-    if (c.phoneText) await expect(message).toHaveCSS('font-size', `${14 * c.phoneText}px`);
-    await expect(message).toBeInViewport({ ratio: 1 });
-    await ctx.close();
-  });
-}

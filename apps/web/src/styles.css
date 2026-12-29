@@ -267,6 +267,8 @@ body {
   color: var(--tx);
   background: rgb(var(--ink));
   letter-spacing: -0.011em;
+  /* Nom trop long pour sa place (compte, tâche, modèle) : coupé en deux lignes, jamais caché. */
+  overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;

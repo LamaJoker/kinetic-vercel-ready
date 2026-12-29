@@ -9,7 +9,7 @@
     <template x-if="block.group">
       <p class="flex items-baseline gap-2 px-2.5 pt-1.5 text-xs">
         <span class="font-semibold text-kinetic-purple" x-text="supersetTitle(block)"></span>
-        <span class="truncate text-gray-500">Repos après le tour</span>
+        <span class="text-gray-500">Repos après le tour</span>
       </p>
     </template>
     <template x-for="entry in block.items" :key="entry.exerciseId">
@@ -252,7 +252,7 @@
                 <path d="M3 17l5-5 4 3 4-6h5" />
               </svg>
               <span
-                class="min-w-0 flex-1 truncate text-xs font-semibold text-kinetic-gold"
+                class="min-w-0 flex-1 text-xs font-semibold text-kinetic-gold"
                 x-text="plateauLabel(entry.exerciseId)"
               ></span>
               <span
@@ -620,7 +620,7 @@
                   </svg>
                   <span class="text-sm font-semibold text-white">Coach</span>
                   <span
-                    class="min-w-0 flex-1 truncate text-sm text-gray-400 tabular-nums"
+                    class="min-w-0 flex-1 text-sm text-gray-400 tabular-nums"
                     x-text="$num.loc(coachSummary(entry.exerciseId))"
                   ></span>
                   <svg
@@ -1279,10 +1279,9 @@
                 type="button"
                 x-show="nextEntryLabel(entry)"
                 @click="openNextEntry(entry)"
-                class="mt-2 h-12 w-full rounded-xl bg-kinetic-raised px-4 text-base font-bold text-white transition active:opacity-80"
-              >
-                <span class="truncate" x-text="nextEntryLabel(entry)"></span>
-              </button>
+                class="mt-2 min-h-[3rem] w-full rounded-xl bg-kinetic-raised px-4 py-2 text-base font-bold text-white transition active:opacity-80"
+                x-text="nextEntryLabel(entry)"
+              ></button>
             </div>
           </div>
         </template>

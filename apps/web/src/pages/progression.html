@@ -886,10 +886,7 @@
                     @click="select(r.key)"
                     :aria-pressed="isSelected(r.key) ? 'true' : 'false'"
                   >
-                    <span
-                      class="w-28 flex-shrink-0 truncate text-sm text-white"
-                      x-text="r.label"
-                    ></span>
+                    <span class="w-28 flex-shrink-0 text-sm text-white" x-text="r.label"></span>
                     <!-- Trop peu de place (petit téléphone, grand texte) : sous le nom. -->
                     <span class="flex min-w-[6rem] flex-1 items-center gap-3">
                       <span class="k-mm-track" aria-hidden="true">
@@ -935,7 +932,7 @@
           <template x-for="(m, i) in muscles" :key="m.muscle">
             <div class="k-row py-3">
               <span
-                class="w-28 flex-shrink-0 text-base text-white truncate"
+                class="w-28 flex-shrink-0 text-base text-white"
                 :class="i === 0 ? 'font-semibold' : ''"
                 x-text="$num.loc(muscleLabel(m.muscle))"
               ></span>

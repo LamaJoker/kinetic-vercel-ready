@@ -166,13 +166,17 @@ describe('plugins.mjs : lecture des journaux', () => {
     const xml = `<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation="0">${node(
       'text="" content-desc="Show roots"',
       '[0,48][112,160]',
+    )}${node(
+      'text="Add automatically" content-desc="" clickable="true"',
+      '[400,900][680,980]',
     )}${node('text="strong.csv" content-desc=""', '[24,600][360,641]')}${node(
       'text="" content-desc=""',
       '[0,0][720,1600]',
     )}</hierarchy>`;
     expect(screenItems(xml)).toEqual([
-      { name: 'Show roots', x: 56, y: 104 },
-      { name: 'strong.csv', x: 192, y: 620.5 },
+      { name: 'Show roots', x: 56, y: 104, button: false },
+      { name: 'Add automatically', x: 540, y: 940, button: true },
+      { name: 'strong.csv', x: 192, y: 620.5, button: false },
     ]);
     expect(screenItems('ERROR: could not get idle state.')).toEqual([]);
   });

@@ -75,13 +75,14 @@ export function topActivity(dump) {
   return m?.[1] ?? '';
 }
 
-/** Ce qu'un écran d'Android montre (uiautomator dump) : nom de chaque élément et son milieu. */
+/** Ce qu'un écran d'Android montre (uiautomator dump) : nom, milieu, et si l'élément se touche. */
 export function screenItems(xml) {
   return [...xml.matchAll(/<node [^>]*>/g)].flatMap(([node]) => {
     const read = (field) => new RegExp(` ${field}="([^"]*)"`).exec(node)?.[1] ?? '';
     const name = read('text') || read('content-desc');
     const box = /^\[(\d+),(\d+)\]\[(\d+),(\d+)\]$/.exec(read('bounds'))?.slice(1).map(Number);
-    return name && box ? [{ name, x: (box[0] + box[2]) / 2, y: (box[1] + box[3]) / 2 }] : [];
+    const [x, y] = box ? [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2] : [];
+    return name && box ? [{ name, x, y, button: read('clickable') === 'true' }] : [];
   });
 }
 
@@ -266,13 +267,17 @@ const press = (name) =>
       `[b.ariaLabel, b.textContent.trim(), b.innerText.trim()].includes(${JSON.stringify(name)})).at(-1))`,
   );
 
-/** Touche un élément d'un écran d'Android, s'il paraît dans les secondes qui suivent. */
+/**
+ * Touche un élément d'un écran d'Android, s'il paraît dans les secondes qui suivent : le bouton
+ * d'abord, un titre peut porter le même nom.
+ */
 async function touch(name, tries = 6) {
   let seen = [];
   for (let i = 0; i < tries; i++) {
     sh('uiautomator dump /data/local/tmp/ecran.xml');
     seen = screenItems(sh('cat /data/local/tmp/ecran.xml'));
-    const item = seen.find((e) => name.test(e.name));
+    const named = seen.filter((e) => name.test(e.name));
+    const item = named.find((e) => e.button) ?? named[0];
     if (item) {
       sh(`input tap ${Math.round(item.x)} ${Math.round(item.y)}`);
       await pause(1500);
@@ -360,9 +365,13 @@ async function widget(api) {
   await pause(4000);
   const seen = top();
   expect(seen !== MAIN, "la demande d'ajout du widget ne s'est pas affichée");
-  const refusal = await touch(/^(add automatically|add to home screen)$/i);
-  if (refusal) picture('widget-demande');
-  expect(!refusal, refusal);
+  picture('widget-demande');
+  // La demande se referme quand l'accueil l'a prise : un toucher peut se perdre sur l'émulateur.
+  for (let i = 0; i < 3 && top() === seen; i++) {
+    const refusal = await touch(/^(add automatically|add to home screen)$/i);
+    if (top() === seen) expect(!refusal, refusal);
+  }
+  expect(top() !== seen, "la demande d'ajout du widget est restée affichée");
   const answer = await page.run('window.__essai');
   expect(answer?.ok?.requested === true, `demande : ${JSON.stringify(answer)}`);
 
@@ -381,6 +390,12 @@ async function widget(api) {
   };
   const normal = await texts();
   picture('widget');
+  if (!normal.length) {
+    const posed = sh('dumpsys appwidget')
+      .split('\n')
+      .filter((l) => l.includes(PKG));
+    console.log(`  widgets connus d'Android :\n${posed.slice(0, 12).join('\n')}`);
+  }
   sh(`settings put system font_scale ${api < 34 ? 1.3 : 2}`); // le plus grand réglage proposé
   await pause(5000);
   const large = await texts();

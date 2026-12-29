@@ -151,10 +151,7 @@
                 ></span>
                 <span class="relative h-2.5 w-2.5 rounded-full bg-kinetic-electric"></span>
               </span>
-              <span
-                class="w-0 flex-1 truncate"
-                x-text="currentSession ? currentSession.name : ''"
-              ></span>
+              <span class="w-0 flex-1" x-text="currentSession ? currentSession.name : ''"></span>
             </p>
             <p class="k-stat mt-2 text-[3.5rem]" x-text="$num.loc(elapsedLabel())"></p>
             <p class="mt-2 text-xs text-gray-400 tabular-nums">
@@ -510,7 +507,7 @@
       </span>
       <div class="min-w-0 flex-1">
         <h2 id="seances-done" class="text-base font-semibold text-white">Séance terminée</h2>
-        <p class="truncate text-sm text-gray-400" x-text="justSavedName()"></p>
+        <p class="text-sm text-gray-400" x-text="justSavedName()"></p>
       </div>
       <button
         type="button"
@@ -811,12 +808,13 @@
         >
           <button
             @click="startFromTemplate(t.id)"
-            class="k-press min-w-[7rem] flex-1 rounded-2xl bg-kinetic-elevated px-4 py-3.5 text-left ring-1 ring-inset ring-white/[0.06] active:bg-kinetic-raised"
+            class="k-press min-w-[7rem] flex-1 rounded-2xl bg-kinetic-elevated px-4 py-2.5 text-left ring-1 ring-inset ring-white/[0.06] active:bg-kinetic-raised"
           >
-            <div class="flex items-center justify-between">
-              <p class="text-white font-medium" x-text="t.name"></p>
-              <span class="text-xs text-gray-500" x-text="t.exercises.length + ' ex'"></span>
-            </div>
+            <span class="block font-medium text-white" x-text="t.name"></span>
+            <span
+              class="block text-xs text-gray-500"
+              x-text="$plural(t.exercises.length, 'exercice')"
+            ></span>
           </button>
           <button
             type="button"

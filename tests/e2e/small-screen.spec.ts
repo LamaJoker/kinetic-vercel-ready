@@ -193,9 +193,9 @@ for (const width of [320, 360]) {
           .filter((el) => {
             const text = document.createRange();
             text.selectNodeContents(el.children[0]!);
-            return (
-              text.getBoundingClientRect().right > el.children[1]!.getBoundingClientRect().left
-            );
+            const name = text.getBoundingClientRect();
+            const portion = el.children[1]!.getBoundingClientRect(); // à côté, ou à la ligne
+            return name.right > portion.left && name.bottom > portion.top;
           })
           .map((el) => el.textContent?.trim()),
       ),

@@ -48,7 +48,7 @@
         class="relative flex-1 min-w-0 text-center rounded-xl focus-within:ring-2 focus-within:ring-kinetic-neon"
       >
         <p
-          class="text-lg font-semibold text-white truncate"
+          class="text-lg font-semibold text-white"
           x-text="dayTitle"
           aria-hidden="true"
           data-nutrition-day-label
@@ -337,12 +337,12 @@
                 data-k-menu
                 @k-menu="itemMenu($event.detail, meal.mealName, item.idx)"
               >
-                <div class="flex-1 min-w-0">
-                  <p class="text-base text-white line-clamp-2" x-text="item.food.name"></p>
+                <div class="min-w-0 flex-1 big:basis-full">
+                  <p class="line-clamp-4 text-base text-white" x-text="item.food.name"></p>
                   <p class="text-xs text-gray-500 tabular-nums" x-text="$num.loc(item.detail)"></p>
                 </div>
                 <span
-                  class="text-sm font-semibold text-white tabular-nums flex-shrink-0"
+                  class="flex-shrink-0 text-sm font-semibold tabular-nums text-white big:mr-auto"
                   x-text="$num.round(item.food.kcalPer100 * item.grams / 100) + ' kcal'"
                 ></span>
                 <button
@@ -685,7 +685,7 @@
     class="fixed inset-x-3 top-[calc(env(safe-area-inset-top)+0.75rem)] z-[75] mx-auto flex max-w-md items-center gap-3 rounded-2xl k-toast px-4 py-2.5"
     role="status"
   >
-    <span class="flex-1 min-w-0 truncate text-sm text-white" x-text="undoLabel"></span>
+    <span class="flex-1 min-w-0 text-sm text-white" x-text="undoLabel"></span>
     <button type="button" class="k-link" @click="undoLast()">Annuler</button>
   </div>
 
@@ -721,7 +721,7 @@
         </button>
         <h2
           id="nutri-add-title"
-          class="flex-1 min-w-0 truncate text-lg font-semibold text-white"
+          class="flex-1 min-w-0 text-lg font-semibold text-white"
           x-text="sheetTitle"
         >
           Ajouter un aliment
@@ -808,7 +808,7 @@
                   @click="quickAddRecent(r.i)"
                   :aria-label="'Ajouter ' + r.name + ', ' + r.summary"
                 >
-                  <span class="block text-base text-white truncate" x-text="r.name"></span>
+                  <span class="block text-base text-white" x-text="r.name"></span>
                   <span
                     class="block text-xs text-gray-500 tabular-nums"
                     x-text="$num.loc(r.summary)"
@@ -876,7 +876,7 @@
                   @click="quickAddFavorite(f.i)"
                   :aria-label="'Ajouter ' + f.name + ', ' + f.summary"
                 >
-                  <span class="block text-base text-white truncate" x-text="f.name"></span>
+                  <span class="block text-base text-white" x-text="f.name"></span>
                   <span
                     class="block text-xs text-gray-500 tabular-nums"
                     x-text="$num.loc(f.summary)"
@@ -952,7 +952,7 @@
                   @click="addRecipeServing(r.id)"
                   :aria-label="'Ajouter 1 portion de ' + r.name"
                 >
-                  <span class="block text-base text-white truncate" x-text="r.name"></span>
+                  <span class="block text-base text-white" x-text="r.name"></span>
                   <span
                     class="block text-xs text-gray-500 tabular-nums"
                     x-text="$num.loc(r.summary)"
@@ -1055,7 +1055,7 @@
                 </svg>
               </span>
               <div class="min-w-0">
-                <p class="text-sm font-medium text-white truncate" x-text="selectedFood.name"></p>
+                <p class="text-sm font-medium text-white" x-text="selectedFood.name"></p>
                 <p class="text-xs text-gray-500 tabular-nums" x-text="foodMacros(selectedFood)"></p>
               </div>
             </div>
@@ -1066,29 +1066,47 @@
             <div class="mt-3" data-testid="meal-lines">
               <div class="overflow-hidden rounded-xl bg-kinetic-ink">
                 <template x-for="(line, i) in mealLines" :key="i + line.text">
-                  <div class="k-item flex items-center gap-2 py-2 pl-3.5 pr-1">
-                    <div class="min-w-0 flex-1">
-                      <select
-                        :name="'mealFood-' + i"
-                        x-show="line.choices.length > 0"
-                        class="w-full truncate bg-transparent bg-[position:right_0_center] !pr-5 py-1 text-base text-white"
-                        :aria-label="'Aliment pour ' + line.text"
-                        @change="mealRowPicked(i, $event.target.value)"
+                  <div class="k-item flex items-center gap-2 py-2 pl-3.5 pr-1 big:flex-wrap">
+                    <div class="min-w-0 flex-1 big:basis-full">
+                      <!-- Nom entier ; la liste native, posée dessus, propose les autres aliments. -->
+                      <div
+                        class="relative flex items-center gap-1.5 rounded-lg focus-within:ring-2 focus-within:ring-kinetic-neon"
                       >
-                        <template x-for="(food, n) in line.choices" :key="food.id">
-                          <option :value="n" x-text="food.name"></option>
-                        </template>
-                      </select>
-                      <p
-                        x-show="line.choices.length === 0"
-                        class="text-base text-white"
-                        x-text="line.text"
-                      ></p>
+                        <p
+                          class="min-w-0 text-base text-white"
+                          x-text="mealRowName(line)"
+                          :aria-hidden="line.choices.length > 0"
+                        ></p>
+                        <svg
+                          x-show="line.choices.length > 0"
+                          class="h-4 w-3 flex-shrink-0 text-gray-500"
+                          viewBox="0 0 12 16"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="1.8"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M3 6l3-3 3 3M3 10l3 3 3-3" />
+                        </svg>
+                        <select
+                          :name="'mealFood-' + i"
+                          x-show="line.choices.length > 0"
+                          class="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                          :aria-label="'Aliment pour ' + line.text"
+                          @change="mealRowPicked(i, $event.target.value)"
+                        >
+                          <template x-for="(food, n) in line.choices" :key="food.id">
+                            <option :value="n" x-text="food.name"></option>
+                          </template>
+                        </select>
+                      </div>
                       <p class="text-xs text-gray-500 tabular-nums" x-text="mealRowHint(line)"></p>
                     </div>
                     <label
                       x-show="line.choices.length > 0"
-                      class="flex flex-shrink-0 items-center gap-1 text-sm text-gray-500"
+                      class="flex flex-shrink-0 items-center gap-1 text-sm text-gray-500 big:mr-auto"
                     >
                       <input
                         type="number"
@@ -1103,7 +1121,7 @@
                     </label>
                     <button
                       type="button"
-                      class="k-icon-btn flex-shrink-0 bg-transparent"
+                      class="k-icon-btn ml-auto flex-shrink-0 bg-transparent"
                       :aria-label="'Retirer ' + line.text"
                       @click="removeMealRow(i)"
                     >
@@ -1168,7 +1186,7 @@
             ></button>
             <button
               type="button"
-              class="k-link min-h-[44px] min-w-0 max-w-full truncate"
+              class="k-link min-h-[44px] min-w-0 max-w-full text-left"
               @click="createFood()"
               x-text="createFoodLabel"
             ></button>
@@ -1508,7 +1526,7 @@
             <template x-for="ing in recipeIngredientViews" :key="ing.i + ing.name">
               <div class="k-row">
                 <div class="flex-1 min-w-0">
-                  <p class="text-base text-white truncate" x-text="ing.name"></p>
+                  <p class="text-base text-white" x-text="ing.name"></p>
                   <p class="text-xs text-gray-500 tabular-nums" x-text="$num.loc(ing.summary)"></p>
                   <template x-if="ing.hasServing">
                     <span class="k-stepper mt-2">
@@ -1590,10 +1608,7 @@
           >
             <template x-for="food in recipeResults" :key="food.id">
               <button type="button" @click="addIngredientFromSearch(food)" class="k-row">
-                <span
-                  class="flex-1 min-w-0 text-base text-white truncate"
-                  x-text="food.name"
-                ></span>
+                <span class="flex-1 min-w-0 text-base text-white" x-text="food.name"></span>
                 <span class="text-xs text-gray-500 tabular-nums" x-text="food.addHint"></span>
               </button>
             </template>

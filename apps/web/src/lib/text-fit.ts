@@ -16,9 +16,10 @@ export function unreadable(scope = 'body'): string[] {
   if (!root) return [`rien à lire dans ${scope}`];
 
   // Repliés : gardent une place sans être affichés. Dessins : lus par leur nom, pas leur texte.
-  // Barre du haut : elle répète le grand titre de la page, et le coupe s'il est long.
+  // Barre du haut : elle répète le grand titre de la page, et le coupe s'il est long. Visite
+  // guidée : la petite scène qui mime un geste, où un menu s'ouvre exprès sur une ligne.
   const skipped =
-    'script, style, noscript, svg, select, .sr-only, .k-topbar, details:not([open]) > :not(summary)';
+    'script, style, noscript, svg, select, .sr-only, .k-topbar, .k-tour-demo, details:not([open]) > :not(summary)';
   const holders =
     'button, a, .k-chip, .k-seg-item, label, li, .k-row, .k-card, .k-hero, .k-recap-slide, .k-sheet';
   const pictures = 'img, canvas, .k-ring-box, .k-step-btn';
@@ -144,11 +145,8 @@ export function unreadable(scope = 'body'): string[] {
     range.selectNodeContents(walker.currentNode);
     const { boxes, cut, floating } = visible(el, [...range.getClientRects()].filter(seen));
     if (boxes.length === 0) continue;
-    // Un résumé long s'arrête exprès par « … » : la suite se lit en l'ouvrant. Comme le nom de la
-    // séance en cours, dans son bandeau.
-    const summary =
-      el.closest('.truncate, [class*="line-clamp"]') &&
-      (el.textContent!.length > 50 || el.closest('.k-session-banner'));
+    // Un résumé long s'arrête exprès par « … » : la suite se lit en l'ouvrant.
+    const summary = el.textContent!.length > 50 && el.closest('.truncate, [class*="line-clamp"]');
     if (cut > 0 && !summary) found.add(`${quote(label)} coupé (${cut} px)`);
     const broken = boxes.length > 1 && brokenWord(walker.currentNode, el);
     if (broken) found.add(`${quote(broken)} cassé en deux lignes`);
@@ -224,9 +222,11 @@ export function unreadable(scope = 'body'): string[] {
   const checkField = (field: HTMLInputElement | HTMLSelectElement): void => {
     if (field.getClientRects().length === 0) return;
     const typed = 'options' in field ? '' : field.value;
+    if (typed.length > 30) return; // une phrase défile sous le doigt ; un nom ou un nombre, non
     const text =
       typed || ('options' in field ? field.options[field.selectedIndex]?.text : field.placeholder);
     const st = getComputedStyle(field);
+    if (st.opacity === '0') return; // liste posée sur son texte, qui est lu, lui
     const pen = document.createElement('canvas').getContext('2d')!;
     pen.font = `${st.fontWeight} ${st.fontSize} ${st.fontFamily}`;
     const edges = [st.paddingLeft, st.paddingRight, st.borderLeftWidth, st.borderRightWidth];
