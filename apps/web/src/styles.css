@@ -372,8 +372,10 @@ h5,
 }
 
 /* ─── En-tête de page : barre de navigation + grand titre ───
-   <div class="k-nav"> [a.k-back] <h1> | <div><h1><p></div> [élément de droite] </div>
-   Rangée 1 : retour à gauche, action/indicateur à droite. Rangée 2 : le titre. */
+   <div class="k-nav"> [a.k-back] <h1> | <div class="flex-1"><h1><p></div> [élément de droite] </div>
+   Rangée 1 : retour à gauche, action/indicateur à droite. Rangée 2 : le titre.
+   Sans `:has(h1)` : inconnu avant Chrome 105, où le titre restait à côté de la date, et un mot
+   s'y cassait en grand texte. */
 .k-nav {
   display: flex;
   flex-wrap: wrap;
@@ -384,12 +386,11 @@ h5,
 .k-nav > .k-back {
   order: 0;
 }
-.k-nav > :not(.k-back):not(h1):not(:has(h1)) {
+.k-nav > :not(.k-back, h1, .flex-1) {
   order: 1;
   margin-left: auto;
 }
-.k-nav > h1,
-.k-nav > :has(h1) {
+.k-nav > :is(h1, .flex-1) {
   order: 2;
   flex: 0 0 100%;
   min-width: 0;
@@ -400,12 +401,8 @@ h5,
   line-height: 1.25rem;
   margin-top: 0.125rem;
 }
-/* Pages racines (onglets) : pas de retour, la date passe au-dessus du titre
-   (:not(h1) et .k-nav deux fois : autant de poids que la règle « à droite » ci-dessus, sinon
-   elle l'emporte ; Safari 15 compte un cran de plus pour :has()).
-   Jamais `.k-nav:not(:has(.k-back)) > :has(h1)` : sans classe ni balise à droite, Chrome
-   recalculait le style de TOUTE la page au moindre texte modifié (style-has.test.ts). */
-.k-nav.k-nav > span:not(h1):not(.k-back ~ *) {
+/* Pages racines (onglets) : pas de retour, la date passe au-dessus du titre. */
+.k-nav > span:not(.k-back ~ *) {
   margin-left: 0;
   font-size: 0.8125rem;
   font-weight: 600;
@@ -413,8 +410,7 @@ h5,
   letter-spacing: 0.02em;
   color: var(--tx2);
 }
-.k-nav > h1:not(.k-back ~ *),
-.k-nav > :has(h1):not(.k-back ~ *) {
+.k-nav > :is(h1, .flex-1):not(.k-back ~ *) {
   margin-top: 0.125rem;
 }
 /* Bouton retour : pastille ronde, 44 px de zone tactile */

@@ -284,7 +284,10 @@ describe('revealOpened : la section ouverte se voit', () => {
   const rect = ([top, bottom]: Span) => ({
     top: top - (page - START),
     bottom: bottom - (page - START),
+    height: bottom - top,
   });
+  /** Retiré de l'écran : le navigateur ne donne que des zéros. */
+  const nowhere = { top: 0, bottom: 0, height: 0 };
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -318,6 +321,8 @@ describe('revealOpened : la section ouverte se voit', () => {
     after?: Span;
     /** Page redessinée à la seconde image seulement (section voisine masquée plus tard). */
     late?: boolean;
+    /** Bouton retiré par son propre appui (remplacé par ce qu'il montre). */
+    gone?: boolean;
     /** Section ouverte. */
     section: Span;
     /** Repli (`summary`), ou bouton posé dans sa section, au lieu d'un bouton relié à elle. */
@@ -333,6 +338,7 @@ describe('revealOpened : la section ouverte se voit', () => {
   /** Un appui, puis deux images ; renvoie de combien la page a monté en tout. */
   function press(c: Case): number {
     let place: Span = c.button ?? [640, 690];
+    let shown = true;
     const open = c.open ?? true;
     const section = { open, getBoundingClientRect: () => rect(c.section) };
     const button = {
@@ -342,7 +348,7 @@ describe('revealOpened : la section ouverte se voit', () => {
         selector === 'details' ? section : selector.includes('.k-sheet') ? !!c.inSheet : button,
       getAttribute: (name: string) =>
         name === 'aria-expanded' ? String(open) : c.inside ? null : 'zone',
-      getBoundingClientRect: () => rect(place),
+      getBoundingClientRect: () => (shown ? rect(place) : nowhere),
     };
     const bars = (c.bars ?? [[700, 780]]).map(([top, bottom]) => ({
       getBoundingClientRect: () => ({ top, bottom }),
@@ -354,6 +360,7 @@ describe('revealOpened : la section ouverte se voit', () => {
     revealOpened({ target: button } as unknown as Event);
     vi.advanceTimersByTime(5);
     c.then?.();
+    shown = !c.gone;
     for (let i = 0; i < 2; i++) {
       if (i === (c.late ? 1 : 0)) place = c.after ?? place;
       frames.splice(0).forEach((cb) => cb());
@@ -419,6 +426,7 @@ describe('revealOpened : la section ouverte se voit', () => {
     ['entière à l’écran, même petite', { button: [600, 650], section: [650, 695] }],
     ['loin sous un bouton déjà en haut de l’écran', { button: [100, 150], section: [760, 2400] }],
     ['refermée', { section: [690, 890], open: false }],
+    ['ouverte par un bouton qui disparaît aussitôt', { section: [640, 2400], gone: true }],
     ['ouverte au-dessus du bouton, qui descend', { section: [600, 900], after: [900, 950] }],
     ['dans une feuille, qui défile à part', { section: [690, 890], inSheet: true }],
   ])('%s : la page ne bouge pas', (_, c) => {

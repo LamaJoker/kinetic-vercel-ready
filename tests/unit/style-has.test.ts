@@ -13,14 +13,25 @@ import { join, resolve } from 'path';
 
 const SRC = resolve(__dirname, '../../apps/web/src');
 
-function cssFiles(dir: string): string[] {
+function filesOf(kind: '.css' | '.html', dir = SRC): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
     e.isDirectory()
-      ? cssFiles(join(dir, e.name))
-      : e.name.endsWith('.css')
+      ? filesOf(kind, join(dir, e.name))
+      : e.name.endsWith(kind)
         ? [join(dir, e.name)]
         : [],
   );
+}
+
+/** Balises encore ouvertes à la fin de `html` (attributs compris). */
+function stillOpen(html: string): string[] {
+  const open: string[] = [];
+  const tags = /<(\/?)([a-z][\w-]*)((?:"[^"]*"|[^>"])*)>/g;
+  for (const [, close, name, rest] of html.replace(/<!--[\s\S]*?-->/g, '').matchAll(tags)) {
+    if (close) open.pop();
+    else if (!rest!.endsWith('/') && !/^(br|img|input)$/.test(name!)) open.push(name! + rest!);
+  }
+  return open;
 }
 
 /** Découpe `text` sur les caractères de `at` situés hors parenthèses et crochets. */
@@ -59,7 +70,7 @@ describe('sélecteurs :has()', () => {
   it('aucune règle de l’app ne fait recalculer toute la page', () => {
     const bad: string[] = [];
     let seen = 0;
-    for (const file of cssFiles(SRC)) {
+    for (const file of filesOf('.css')) {
       const css = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
       for (const [, prelude] of css.matchAll(/([^{};]+)\{/g)) {
         if (!prelude!.includes(':has(') || prelude!.trim().startsWith('@')) continue;
@@ -71,6 +82,25 @@ describe('sélecteurs :has()', () => {
     }
     expect(seen).toBeGreaterThan(20);
     expect(bad).toEqual([]);
+  });
+
+  it('sans :has() (Chrome 92 à 104), le titre d’une page passe sous la date ou le retour', () => {
+    const css = readFileSync(join(SRC, 'styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const rules = [...css.matchAll(/[^{};]*\.k-nav [^{};]*(?=\{)/g)].map(([rule]) => rule.trim());
+    expect(rules).toContain('.k-nav > :is(h1, .flex-1)');
+    expect(rules.filter((rule) => rule.includes(':has('))).toEqual([]);
+    // Le bloc d'un titre se reconnaît donc à sa classe, sur chaque page.
+    const headers = filesOf('.html').flatMap((file) =>
+      [...readFileSync(file, 'utf8').matchAll(/<div class="k-nav">([\s\S]*?)<h1\b/g)].map((m) => ({
+        file: file.slice(SRC.length),
+        around: stillOpen(m[1]!),
+      })),
+    );
+    expect(headers.length).toBeGreaterThan(20);
+    const wrong = headers.filter(({ around: [block, ...more] }) =>
+      block ? !/^div class="flex-1\b/.test(block) || more.length > 0 : false,
+    );
+    expect(wrong).toEqual([]);
   });
 
   it('sans :has() (Chrome 92 à 104), notification et « Annuler » restent au-dessus du minuteur', () => {

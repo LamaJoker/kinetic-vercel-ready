@@ -176,9 +176,10 @@ export function revealOpened(ev: Event): void {
   const { top } = button.getBoundingClientRect();
   let spot = top + scrollY; // place dans la page : un défilement ne la change pas
   const hold = (): void => {
-    const at = button.getBoundingClientRect().top;
-    const next = at + scrollY;
-    if (next < spot - 2 && !userActedSince(since)) window.scrollBy(0, at - top);
+    const at = button.getBoundingClientRect();
+    if (!at.height) return; // bouton retiré par son propre appui : plus rien à tenir
+    const next = at.top + scrollY;
+    if (next < spot - 2 && !userActedSince(since)) window.scrollBy(0, at.top - top);
     spot = next;
   };
   const resized = new ResizeObserver(hold); // appelé avant que l'image soit montrée
