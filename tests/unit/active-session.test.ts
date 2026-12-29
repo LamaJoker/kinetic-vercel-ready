@@ -230,18 +230,12 @@ describe('stockage', () => {
   });
 });
 
-describe('createActiveSessionWriter (écritures regroupées)', () => {
-  function fakeTimers() {
+describe('createActiveSessionWriter (une écriture par appui)', () => {
+  function manualLater() {
     let fn: (() => void) | null = null;
     return {
-      timers: {
-        set: (f: () => void) => {
-          fn = f;
-          return 1;
-        },
-        clear: () => {
-          fn = null;
-        },
+      later: (f: () => void) => {
+        fn = f;
       },
       fire: () => fn?.(),
     };
@@ -249,8 +243,8 @@ describe('createActiveSessionWriter (écritures regroupées)', () => {
 
   it('regroupe plusieurs changements rapprochés en une écriture (la dernière)', async () => {
     const writes: Array<ActiveSessionSnapshot | null> = [];
-    const t = fakeTimers();
-    const w = createActiveSessionWriter(async (s) => void writes.push(s), 400, t.timers);
+    const t = manualLater();
+    const w = createActiveSessionWriter(async (s) => void writes.push(s), t.later);
     w.schedule(snap({ savedAtMs: 1 }));
     w.schedule(snap({ savedAtMs: 2 }));
     expect(writes).toHaveLength(0);
@@ -261,10 +255,27 @@ describe('createActiveSessionWriter (écritures regroupées)', () => {
     expect(w.pending()).toBe(false);
   });
 
+  it('dans l’app : une écriture par appui, sans attendre l’affichage ni un minuteur', async () => {
+    vi.useFakeTimers(); // aucun minuteur n'avance : page fermée juste après l'appui
+    try {
+      const writes: Array<ActiveSessionSnapshot | null> = [];
+      const w = createActiveSessionWriter(async (s) => void writes.push(s));
+      for (const press of [10, 20]) {
+        w.schedule(snap({ savedAtMs: press })); // la série…
+        w.schedule(snap({ savedAtMs: press + 1 })); // … et le repos qui démarre
+        await new Promise<void>((next) => queueMicrotask(() => queueMicrotask(next)));
+        expect(w.pending()).toBe(false);
+      }
+      expect(writes.map((s) => s?.savedAtMs)).toEqual([11, 21]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('l’effacement part tout de suite et remplace l’écriture en attente', async () => {
     const writes: Array<ActiveSessionSnapshot | null> = [];
-    const t = fakeTimers();
-    const w = createActiveSessionWriter(async (s) => void writes.push(s), 400, t.timers);
+    const t = manualLater();
+    const w = createActiveSessionWriter(async (s) => void writes.push(s), t.later);
     w.schedule(snap());
     w.schedule(null);
     await w.flush();
@@ -275,8 +286,8 @@ describe('createActiveSessionWriter (écritures regroupées)', () => {
 
   it('flush() écrit immédiatement (app mise en arrière-plan)', async () => {
     const storage = new InMemoryStorage();
-    const t = fakeTimers();
-    const w = createActiveSessionWriter((s) => writeActiveSession(storage, s), 400, t.timers);
+    const t = manualLater();
+    const w = createActiveSessionWriter((s) => writeActiveSession(storage, s), t.later);
     w.schedule(snap());
     await w.flush();
     expect(await loadActiveSession(storage)).toEqual(snap());
@@ -369,7 +380,6 @@ describe('séance en cours non enregistrée (audit stockage local F9)', () => {
       async () => {
         if (!ok) throw new Error('closed');
       },
-      400,
       undefined,
       { onFailure: (_e, n) => void seen.push(n), onRecovered: () => void recovered++ },
     );

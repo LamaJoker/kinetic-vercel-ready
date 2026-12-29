@@ -12,6 +12,7 @@ import { unreadable } from '../../apps/web/src/lib/text-fit';
 import { clickDemoAndWaitForReload } from './support/demo';
 import { pickExercise } from './support/pick-exercise';
 import { settled } from './support/settled';
+import { sessionWritten } from './support/stored';
 
 const BASE = 'http://localhost:3000';
 const router = readFileSync(resolve(__dirname, '../../apps/web/src/router.ts'), 'utf8');
@@ -140,6 +141,7 @@ for (const scale of [1, 2]) {
     await button(page, 'Enregistrer').click();
     await button(page, '+ Série').click();
     await expect(page.getByTitle('Modifier la série').filter({ visible: true })).toHaveCount(1);
+    await sessionWritten(page, 1);
 
     await open(page, '/');
     await expect(page.locator('.k-session-banner')).toContainText(free);

@@ -664,7 +664,6 @@ export function seances() {
           await writeActiveSession(deps.storage, snap);
         },
         undefined,
-        undefined,
         {
           onFailure: (err, consecutive) => {
             ACTIVE_SESSION_EVENTS.onFailure(err, consecutive);

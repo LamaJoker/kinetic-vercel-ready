@@ -8,21 +8,11 @@
 import { test, expect, type Page } from '@playwright/test';
 import { clickDemoAndWaitForReload, DEMO_NOW, isIgnorablePageError } from './support/demo';
 import { pickExercise } from './support/pick-exercise';
-import { stored } from './support/stored';
+import { sessionWritten } from './support/stored';
 
 const BASE = 'http://localhost:3000';
 
 test.describe.configure({ timeout: 90_000 });
-
-/** Séance en cours écrite d'elle-même, `sets` séries comprises (400 ms, plus si l'appareil peine). */
-const written = (page: Page, sets: number) =>
-  expect
-    .poll(async () => {
-      type Kept = { session: { entries: { sets: unknown[] }[] } };
-      const kept = await stored<Kept>(page, 'kinetic:training:active-session');
-      return kept?.session.entries.reduce((n, e) => n + e.sets.length, 0);
-    })
-    .toBe(sets);
 
 async function waitForApp(page: Page): Promise<void> {
   await page.waitForFunction(() => 'Alpine' in window, { timeout: 10_000 });
@@ -96,6 +86,22 @@ test('la série faite est reproposée ; l’exercice suivant s’ouvre prêt à 
   expect(errors).toEqual([]);
 });
 
+test('série notée, page rechargée aussitôt : gardée', async ({ page }) => {
+  await startPushA(page);
+  await sessionWritten(page, 0);
+  // 200 ms après l'affichage de la série : à peine le temps de la voir et de partir.
+  await Promise.all([
+    page.waitForEvent('load'),
+    addSet(page).evaluate((button: HTMLElement) => {
+      button.click();
+      requestAnimationFrame(() => setTimeout(() => location.reload(), 200));
+    }),
+  ]);
+  await waitForApp(page);
+  await expect(page.getByRole('heading', { name: 'Séance en cours' })).toBeVisible();
+  await expect(active(page).getByText('1 série', { exact: false }).first()).toBeVisible();
+});
+
 test('app tuée pendant le repos, puis hors réseau : rien de perdu, séance terminée', async ({
   page,
   context,
@@ -104,7 +110,7 @@ test('app tuée pendant le repos, puis hors réseau : rien de perdu, séance ter
   await reps(page).fill('7');
   await addSet(page).click();
   await expect(rest(page)).toBeVisible();
-  await written(page, 1);
+  await sessionWritten(page, 1);
   // Tuée : aucune chance de ranger ses affaires (runBeforeUnload absent).
   await page.close();
 
@@ -232,7 +238,7 @@ test('une autre séance lancée par erreur ne remplace pas celle en cours', asyn
   await page.getByRole('button', { name: 'Jambes', exact: true }).click();
   await expect(active(page).getByText('1 série', { exact: false }).first()).toBeVisible();
   // App rouverte : la série est toujours là.
-  await written(page, 1);
+  await sessionWritten(page, 1);
   await page.reload();
   await waitForApp(page);
   await expect(active(page).getByText('1 série', { exact: false }).first()).toBeVisible();

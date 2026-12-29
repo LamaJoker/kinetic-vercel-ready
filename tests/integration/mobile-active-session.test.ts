@@ -3,8 +3,8 @@
  * un repos, batterie vide) et au stockage plein.
  *
  * Complète sync-scenarios.test.ts › « Mobile » (instantané écrit directement) en passant
- * par le VRAI chemin de la page Séances : `createActiveSessionWriter` (écritures
- * regroupées + flush au passage en arrière-plan) → `writeActiveSession` → SyncedStorage
+ * par le VRAI chemin de la page Séances : `createActiveSessionWriter` (une écriture par
+ * appui + flush au passage en arrière-plan) → `writeActiveSession` → SyncedStorage
  * sur l'IndexedDB en mémoire, puis reprise par `loadActiveSession` / `restoreActiveSession`.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -24,18 +24,12 @@ import { FakeSyncServer, cloudSessions, phoneOf, type Phone } from '../support/p
 
 const ALICE = 'user-alice';
 
-/** Minuteur manuel : l'écriture regroupée part quand le test le décide. */
-function manualTimers() {
+/** L'écriture part quand le test le décide. */
+function manualLater() {
   let pending: (() => void) | null = null;
   return {
-    timers: {
-      set: (fn: () => void) => {
-        pending = fn;
-        return 1;
-      },
-      clear: () => {
-        pending = null;
-      },
+    later: (fn: () => void) => {
+      pending = fn;
     },
     fire: () => {
       const fn = pending;
@@ -84,18 +78,14 @@ afterEach(() => {
 });
 
 describe('Mobile — fermeture forcée pendant une séance', () => {
-  it('séries regroupées puis app passée en arrière-plan (flush) et tuée : séance retrouvée intacte, repos recalé', async () => {
+  it('séries notées puis app passée en arrière-plan (flush) et tuée : séance retrouvée intacte, repos recalé', async () => {
     const server = new FakeSyncServer();
     const phone = await phoneOf(server, ALICE);
-    const t = manualTimers();
-    const writer = createActiveSessionWriter(
-      (s) => writeActiveSession(phone.storage, s),
-      400,
-      t.timers,
-    );
+    const t = manualLater();
+    const writer = createActiveSessionWriter((s) => writeActiveSession(phone.storage, s), t.later);
 
     writer.schedule(snap(phone, 1));
-    writer.schedule(snap(phone, 2)); // deux séries rapprochées : une seule écriture
+    writer.schedule(snap(phone, 2)); // deux changements d'un même appui : une seule écriture
     t.fire();
     await writer.flush();
     writer.schedule(snap(phone, 3, 90)); // 3e série, repos de 90 s lancé
@@ -122,19 +112,15 @@ describe('Mobile — fermeture forcée pendant une séance', () => {
     phone.dispose();
   });
 
-  it('tuée AVANT l écriture regroupée : la dernière série écrite est retrouvée (perte bornée à une série)', async () => {
+  it('tuée AVANT l écriture : la dernière série écrite est retrouvée (perte bornée à une série)', async () => {
     const server = new FakeSyncServer();
     const phone = await phoneOf(server, ALICE);
-    const t = manualTimers();
-    const writer = createActiveSessionWriter(
-      (s) => writeActiveSession(phone.storage, s),
-      400,
-      t.timers,
-    );
+    const t = manualLater();
+    const writer = createActiveSessionWriter((s) => writeActiveSession(phone.storage, s), t.later);
     writer.schedule(snap(phone, 4));
     t.fire();
     await writer.flush();
-    writer.schedule(snap(phone, 5)); // pas encore écrite (anti-rebond de 400 ms)
+    writer.schedule(snap(phone, 5)); // app coupée à l'instant de l'appui : pas encore écrite
     phone.kill();
 
     const s = await phone.startup();

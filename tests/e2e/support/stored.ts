@@ -1,5 +1,5 @@
 /** Lire ou écrire directement le stockage de l'appareil (invité, sans compte). */
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 const kv = <T>(page: Page, op: 'get' | 'put' | 'getAllKeys', key: string, value?: unknown) =>
   page.evaluate(
@@ -31,6 +31,20 @@ const kv = <T>(page: Page, op: 'get' | 'put' | 'getAllKeys', key: string, value?
 export async function stored<T>(page: Page, key: string, value?: T): Promise<T | undefined> {
   if (value !== undefined) await kv(page, 'put', key, value);
   return kv<T | undefined>(page, 'get', key);
+}
+
+/**
+ * Séance en cours écrite d'elle-même, `sets` séries comprises. À attendre avant de recharger la
+ * page ou d'en changer par son adresse : un essai va plus vite qu'une personne.
+ */
+export async function sessionWritten(page: Page, sets: number): Promise<void> {
+  await expect
+    .poll(async () => {
+      type Kept = { session: { entries: { sets: unknown[] }[] } };
+      const kept = await stored<Kept>(page, 'kinetic:training:active-session');
+      return kept?.session.entries.reduce((n, e) => n + e.sets.length, 0);
+    })
+    .toBe(sets);
 }
 
 /** Corrige chaque valeur dont la clé commence par `prefix` (une séance par clé). */

@@ -218,7 +218,7 @@ export function announceActiveSession(summary: ActiveSessionSummary | null): voi
 }
 
 export interface ActiveSessionWriter {
-  /** Programme l'écriture (regroupée) ; null = effacement, écrit tout de suite. */
+  /** Programme l'écriture (une par appui) ; null = effacement, écrit tout de suite. */
   schedule(snap: ActiveSessionSnapshot | null): void;
   /** Écrit immédiatement ce qui est en attente. */
   flush(): Promise<void>;
@@ -259,8 +259,11 @@ export const ACTIVE_SESSION_EVENTS: Required<ActiveSessionWriterEvents> = {
 };
 
 /**
- * Écritures légères : plusieurs changements rapprochés (série + repos qui démarre)
- * donnent une seule écriture après `delayMs`. L'effacement n'attend pas.
+ * Écritures légères : ce que change un même appui (série + repos qui démarre) donne une
+ * seule écriture, lancée avant que la page l'affiche. L'effacement n'attend pas. Elles
+ * étaient regroupées sur 400 ms : page rechargée ou fermée juste après un appui, le
+ * navigateur coupait l'écriture de dernière seconde (`pagehide`), et la série était perdue.
+ * Rien de tapé au clavier ne passe par ici (brouillon, formulaires).
  *
  * Une écriture en échec (stockage plein, base fermée) n'est plus seulement journalisée :
  * l'utilisateur est prévenu que la séance n'est pas protégée contre une fermeture de
@@ -268,26 +271,15 @@ export const ACTIVE_SESSION_EVENTS: Required<ActiveSessionWriterEvents> = {
  */
 export function createActiveSessionWriter(
   write: (snap: ActiveSessionSnapshot | null) => Promise<void>,
-  delayMs = 400,
-  timers: {
-    set: (fn: () => void, ms: number) => unknown;
-    clear: (h: unknown) => void;
-  } = {
-    set: (fn, ms) => setTimeout(fn, ms),
-    clear: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
-  },
+  later: (fn: () => void) => void = (fn) => queueMicrotask(fn),
   events: ActiveSessionWriterEvents = ACTIVE_SESSION_EVENTS,
 ): ActiveSessionWriter {
-  let handle: unknown = null;
+  let planned = false;
   let queued: { snap: ActiveSessionSnapshot | null } | null = null;
   let chain: Promise<void> = Promise.resolve();
   let failures = 0;
 
   const run = (): Promise<void> => {
-    if (handle !== null) {
-      timers.clear(handle);
-      handle = null;
-    }
     if (!queued) return chain;
     const { snap } = queued;
     queued = null;
@@ -313,11 +305,14 @@ export function createActiveSessionWriter(
   return {
     schedule(snap) {
       queued = { snap };
-      if (snap === null) {
-        void run();
-        return;
+      if (snap === null) void run();
+      else if (!planned) {
+        planned = true;
+        later(() => {
+          planned = false;
+          void run();
+        });
       }
-      if (handle === null) handle = timers.set(() => void run(), delayMs);
     },
     flush: run,
     pending: () => queued !== null,
