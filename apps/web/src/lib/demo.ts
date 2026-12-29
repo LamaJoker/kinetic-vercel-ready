@@ -1045,10 +1045,17 @@ export async function demoExit(storage: StoragePort, everything = false): Promis
     .map((p) => p?.id)
     .filter((id): id is string => (everything ? typeof id === 'string' : isDemoPhotoId(id)));
   const follows = demoKeyTest(manifest.filter((entry) => FOLLOWS_DEMO.includes(entry)));
-  for (const key of await storage.keys()) {
-    if (key === STORAGE_KEYS.DEMO_MANIFEST || (everything && isAutomaticKey(key))) continue;
-    if (everything || follows(key)) await left.remove(key);
-    else if (manifest.includes(key)) await removeDemoKey(left, key);
+  // L'app écrit pendant ce tri (succès débloqués à la première ouverture) : relu tant qu'il y a du
+  // nouveau, sans quoi ce qu'elle déduit de la démo passerait pour une saisie.
+  const sorted = new Set<StorageKey>();
+  const unsorted = async () => (await storage.keys()).filter((key) => !sorted.has(key));
+  for (let keys = await unsorted(); keys.length > 0; keys = await unsorted()) {
+    for (const key of keys) {
+      sorted.add(key);
+      if (key === STORAGE_KEYS.DEMO_MANIFEST || (everything && isAutomaticKey(key))) continue;
+      if (everything || follows(key)) await left.remove(key);
+      else if (manifest.includes(key)) await removeDemoKey(left, key);
+    }
   }
   await left.remove(STORAGE_KEYS.TRAINING_ACTIVE_SESSION);
   // Démo chargée par une version antérieure, dont la liste ne dit rien de ce qui en a été déduit :

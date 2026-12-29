@@ -226,6 +226,27 @@ describe('sortir de la démo sans rien laisser', () => {
     expect(storage.snapshot()).toEqual(empty);
   });
 
+  it('… même écrit pendant la lecture (succès débloqués à la première ouverture)', async () => {
+    const storage = new InMemoryStorage();
+    await loadDemoData(storage, NOW);
+    // Le Profil ouvert aussitôt : l'app écrit ce qu'elle déduit de la démo au milieu du tri.
+    const read = storage.get.bind(storage);
+    let late = false;
+    storage.get = async <T>(key: Parameters<typeof read>[0]): Promise<T | null> => {
+      if (!late && key === STORAGE_KEYS.BODYWEIGHT_ENTRIES) {
+        late = true;
+        await storage.set(STORAGE_KEYS.ACHIEVEMENTS_UNLOCKED, { first: '2026-09-27' });
+      }
+      return read<T>(key);
+    };
+    const { storage: left, commit } = await demoExit(storage);
+    expect(late).toBe(true);
+    // Rien n'a été saisi : « Effacer aussi ce que j'ai ajouté » n'a pas à être proposé.
+    expect((await left.keys()).filter((key) => !isAutomaticKey(key))).toEqual([]);
+    await commit();
+    expect(await storage.get(STORAGE_KEYS.ACHIEVEMENTS_UNLOCKED)).toBeNull();
+  });
+
   it('… mais jamais ce qui existait avant elle', async () => {
     const storage = new InMemoryStorage();
     const mine: Array<[string, unknown]> = [
