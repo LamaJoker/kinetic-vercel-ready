@@ -67,7 +67,9 @@ test('Bro Split : la séance du jour est la bonne, et c’est elle qui démarre'
   await page.getByRole('button', { name: 'Démarrer la séance du jour' }).click();
   await expect(page).toHaveURL(/\/seances$/);
   await expect(page.getByRole('heading', { name: 'Séance en cours' })).toBeVisible();
-  await expect(page.getByText('Pectoraux', { exact: true }).first()).toBeVisible();
+  // Dans la page : la barre « Séance en cours », cachée ici, porte le même nom.
+  const title = page.locator('#app-outlet').getByText('Pectoraux', { exact: true }).first();
+  await expect(title).toBeVisible();
   for (const name of names)
     await expect(page.getByText(name, { exact: true }).first()).toBeAttached();
 });

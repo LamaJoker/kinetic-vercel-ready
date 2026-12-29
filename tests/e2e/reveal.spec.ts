@@ -200,6 +200,9 @@ test.describe('section ouverte au bas de l’écran', () => {
   }
   /** Chaque section fermée, touchée juste au-dessus de la barre du bas. */
   async function openEach(page: Page, path: string, height: number, scale: number) {
+    // Séances montre jusqu'à six gestes en 3D à la fois : sous Safari, sans carte graphique, une
+    // demi-minute à lui seul, et le double à côté de trois autres essais.
+    test.slow();
     const errors = await openPhone(page, path, height, scale);
     await page.evaluate(screenTools);
     const opened: string[] = [];

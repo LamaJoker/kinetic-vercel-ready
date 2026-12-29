@@ -8,6 +8,9 @@ import { clickDemoAndWaitForReload, isIgnorablePageError } from './support/demo'
 async function openYear(page: Page, extra = ''): Promise<string[]> {
   const errors: string[] = [];
   page.on('pageerror', (e) => {
+    // Une page trop haute se réduit elle-même avant d'être montrée (`fitStory`, story.ts). Safari le
+    // signale, sans effet : l'app ignore ce message (main.ts), et ce parcours aussi.
+    if (/^ResizeObserver loop/.test(e.message)) return;
     if (!isIgnorablePageError(e.message)) errors.push(e.message);
   });
   page.on('console', (m) => {

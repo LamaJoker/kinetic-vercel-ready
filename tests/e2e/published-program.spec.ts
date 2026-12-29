@@ -96,7 +96,9 @@ test('de l’accueil à la séance suivante : ses mouvements, ses charges, puis 
   await page.getByRole('button', { name: 'Commencer : Corps entier B' }).click();
   await expect(inSession(page)).toBeVisible();
   await set(page, '82.5', '5');
-  await expect(page.getByText('Corps entier B', { exact: true }).first()).toBeVisible();
+  // Dans la page : la barre « Séance en cours », cachée ici, porte le même nom.
+  const title = page.locator('#app-outlet').getByText('Corps entier B', { exact: true }).first();
+  await expect(title).toBeVisible();
 });
 
 test('« Reprendre la dernière séance » : ses charges du jour, pas seulement ses exercices', async ({
