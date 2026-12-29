@@ -331,7 +331,7 @@ export function challengeTitle(def: ChallengeDef, now: Date | null): string {
     case 'tonnage':
       return `${formatTons(t)} de tonnage ${when}`;
     case 'minutes':
-      return `${challengeAmount(def, t)} d'entraînement ${when}`;
+      return `${challengeAmount(def, t)} de sport ${when}`;
     case 'checkinStreak':
       return `${fmt(t)} check-ins d'affilée ${when}`;
     case 'waterDays':

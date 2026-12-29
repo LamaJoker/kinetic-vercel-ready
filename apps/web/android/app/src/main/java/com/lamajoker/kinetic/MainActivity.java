@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(KineticWidgetPlugin.class);
         registerPlugin(KineticIconPlugin.class);
+        registerPlugin(KineticTextSizePlugin.class);
         if (savedInstanceState != null || openedFromRecents()) forgetFirstLaunch();
         super.onCreate(savedInstanceState);
     }

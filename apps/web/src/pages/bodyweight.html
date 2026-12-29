@@ -53,10 +53,10 @@
 
   <!-- Hero : poids actuel, évolution, objectif -->
   <section x-show="entries.length > 0" class="k-hero k-enter mb-3">
-    <div class="flex items-start justify-between gap-4">
-      <div class="min-w-0">
+    <div class="flex items-start justify-between gap-4 big:gap-2">
+      <div class="min-w-0 flex-1">
         <p class="text-sm font-medium text-gray-400">Poids actuel</p>
-        <p class="k-stat text-[min(3.75rem,30vw-55px)] tracking-tight mt-2">
+        <p class="k-stat text-[min(3.75rem,30vw-55*var(--k-px))] tracking-tight mt-2">
           <span x-text="$num.loc((latest ? latest.weight : 0).toFixed(1))" x-count></span
           ><span class="k-unit">kg</span>
         </p>
@@ -352,7 +352,7 @@
 
   <!-- Statistiques de la période -->
   <div x-show="filteredEntries.length > 0" class="grid grid-cols-3 gap-2 mb-3 k-stagger">
-    <div class="k-card py-3 px-3 text-center">
+    <div class="k-card py-3 px-3 text-center big:px-1">
       <p class="text-xs font-medium text-gray-400">Min</p>
       <p
         class="k-stat text-[1.5rem] mt-1"
@@ -360,7 +360,7 @@
         x-count
       ></p>
     </div>
-    <div class="k-card py-3 px-3 text-center">
+    <div class="k-card py-3 px-3 text-center big:px-1">
       <p class="text-xs font-medium text-gray-400">Moyenne</p>
       <p
         class="k-stat text-[1.5rem] mt-1"
@@ -368,7 +368,7 @@
         x-count
       ></p>
     </div>
-    <div class="k-card py-3 px-3 text-center">
+    <div class="k-card py-3 px-3 text-center big:px-1">
       <p class="text-xs font-medium text-gray-400">Max</p>
       <p
         class="k-stat text-[1.5rem] mt-1"
@@ -434,7 +434,7 @@
 
   <!-- Historique -->
   <section>
-    <div class="flex items-baseline justify-between mb-2.5">
+    <div class="flex flex-wrap items-baseline justify-between gap-x-3 mb-2.5">
       <h2 class="k-section">Historique</h2>
       <div x-show="filteredEntries.length > 0" class="flex items-baseline gap-3">
         <span
@@ -487,7 +487,7 @@
               <span x-show="sourceBadge(entry)" class="k-badge" x-text="sourceBadge(entry)"></span>
             </p>
             <p
-              class="text-xs text-gray-500 line-clamp-2"
+              class="text-xs text-gray-500 line-clamp-4"
               x-show="entry.note || entry.bodyFatPct"
               x-text="$num.loc(entry.note ? entry.note : (entry.bodyFatPct ? entry.bodyFatPct.toFixed(1) + ' % MG' : ''))"
             ></p>

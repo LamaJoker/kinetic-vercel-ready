@@ -296,10 +296,11 @@
             </div>
 
             <p
-              class="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-kinetic-elevated/70 px-4 min-h-[3.25rem]"
+              class="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-kinetic-elevated/70 px-4 py-2 min-h-[3.25rem]"
             >
               <span class="text-sm font-medium text-gray-400">Écart</span>
-              <span class="k-stat text-lg" x-text="gapLabel"></span>
+              <!-- Une phrase, pas un chiffre de tuile : « −1,8 kg » reste entier (text-directive.ts) -->
+              <span class="k-stat text-lg"><span x-text="gapLabel"></span></span>
             </p>
 
             <div class="k-list mt-3">
@@ -439,7 +440,7 @@
             class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent px-3 pt-8 pb-2.5 pointer-events-none"
           >
             <p class="text-sm font-semibold text-gray-50" x-text="photoDateLabel(p)"></p>
-            <p class="text-[11px] text-gray-50/80 tabular-nums" x-text="photoCaption(p)"></p>
+            <p class="text-[0.6875rem] text-gray-50/80 tabular-nums" x-text="photoCaption(p)"></p>
           </figcaption>
           <span
             x-show="isUntyped(p)"

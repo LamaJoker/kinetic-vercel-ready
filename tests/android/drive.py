@@ -12,7 +12,8 @@ cours dans kinetic-autotest-step.json et attend l'accusé de la capture.
 
 Avec un APK et KINETIC_REPEAT=n : n installations neuves (désinstallation puis
 installation, donc données effacées) parcourues l'une après l'autre ; la dernière
-avec le texte du téléphone agrandi (Réglages › Affichage), jugée sur ses captures.
+avec le texte du téléphone au plus grand (Réglages › Affichage). À chaque écran, l'app
+dit si elle suit cette taille, et quels textes on ne lit pas en entier.
 
 Sortie : captures PNG, vidéo du début du 1er parcours (screenrecord, 35 s),
 journaux des plantages, problems.json ; la dernière ligne est « PROBLÈMES: [...] ».
@@ -42,8 +43,10 @@ ROUTES = [
     "/mobilite?exo=st-couch",
 ]
 BUFFERS = ["-b", "main", "-b", "system", "-b", "crash"]
-# Texte du téléphone au plus grand (Android 11 à 13 ; les suivants vont plus loin).
-LARGE_TEXT = 1.3
+# Texte du téléphone au plus grand (Android 14 et suivants ; avant, 1,3).
+LARGE_TEXT = 2.0
+# Largeur de l'écran, en dp (run-emulator.sh).
+WIDTH = 360
 problems = []
 slow_reads = []
 
@@ -203,7 +206,7 @@ def system_kill_cause():
     return m.group(1)[:200] if m else None
 
 
-def run_once(it):
+def run_once(it, scale=1.0):
     prefix = f"{it}-" if it else ""
     first_problem = len(problems)
     for name in ("kinetic-autotest-step.json", "kinetic-autotest-ack.json",
@@ -270,6 +273,13 @@ def run_once(it):
             if diag.get("reloads"):
                 print(f"  rechargements pendant le parcours : {diag['reloads']} "
                       f"(auto il y a {diag.get('rechargementAuto')} ms)", flush=True)
+            for text in diag.get("illisible") or []:
+                problems.append(f"{step['route']}, texte ×{scale:g} : {text}")
+            # Un seizième de l'écran au plus (packages/core, text-size.domain.ts).
+            expected = min(16 * scale, max(20, WIDTH / 16))
+            if abs(float(diag.get("base") or 0) - expected) > 0.2:
+                problems.append(f"{step['route']} : texte de {diag.get('base')} px au lieu de "
+                                f"{expected:g} px (téléphone ×{scale:g})")
             if step["route"] == "fin":
                 # Fiche d'exercice en 3D : dessinée par la WebView de cette version d'Android.
                 print(f"mannequin 3D : {diag.get('mannequin')}", flush=True)
@@ -363,13 +373,14 @@ def main():
         if APK:
             print(f"--- installation neuve n° {it + 1}", flush=True)
             install_fresh()
+        scale = LARGE_TEXT if repeat > 1 and it == repeat - 1 else 1.0
         if repeat > 1:
-            set_text_scale(LARGE_TEXT if it == repeat - 1 else 1)
-        if run_once(it) == "system-kill":
+            set_text_scale(scale)
+        if run_once(it, scale) == "system-kill":
             print(f"--- parcours {it + 1} rejoué (arrêt dû au système ou à la saturation)", flush=True)
             if APK:
                 install_fresh()
-            if run_once(it) == "system-kill":
+            if run_once(it, scale) == "system-kill":
                 problems.append(f"parcours {it + 1} : rejoué puis de nouveau interrompu par le système "
                                 "(services Google Play ou émulateur saturé)")
 

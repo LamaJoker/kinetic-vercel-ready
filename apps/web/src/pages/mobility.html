@@ -745,8 +745,9 @@
         </button>
         <p
           class="k-stage-muted min-w-0 flex-1 truncate text-center text-sm font-semibold tabular-nums"
-          x-text="progressLabel()"
-        ></p>
+        >
+          <span class="big:hidden">Mouvement </span><span x-text="progressCount()"></span>
+        </p>
         <button
           type="button"
           class="k-stage-btn min-h-[3rem] px-3 text-base"

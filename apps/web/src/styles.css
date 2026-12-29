@@ -341,7 +341,7 @@ h5,
 /* Grand titre de page (.k-copy : copie figée d'une page, lib/page-layers.ts) */
 :is(#app-outlet, .k-copy) h1 {
   font-variant-numeric: normal;
-  font-size: 2.125rem;
+  font-size: min(2.125rem, 12.8vw); /* grand texte : « Confidentialité » entier */
   line-height: 2.5625rem;
   font-weight: 700;
   letter-spacing: -0.03em;
@@ -628,6 +628,7 @@ input,
 select,
 textarea {
   accent-color: rgb(var(--kinetic-neon));
+  text-overflow: ellipsis;
 }
 input::placeholder,
 textarea::placeholder {
@@ -1603,7 +1604,7 @@ html:not([data-density='advanced']) .adv-only {
 .k-storage-stuck p {
   max-width: 34ch;
   margin: 0;
-  font-size: 17px;
+  font-size: 1.0625rem;
   line-height: 1.45;
 }
 .k-storage-stuck button {

@@ -121,7 +121,7 @@
       <a
         href="/seances"
         :aria-label="ariaLabel()"
-        class="k-toast pointer-events-auto mx-auto flex h-11 max-w-md items-center gap-2.5 rounded-full pl-4 pr-3 text-sm transition active:scale-[0.98]"
+        class="k-toast pointer-events-auto mx-auto flex min-h-[2.75rem] max-w-md items-center gap-2.5 rounded-full py-1.5 pl-4 pr-3 text-sm transition active:scale-[0.98]"
       >
         <span class="relative flex h-2 w-2 flex-shrink-0" aria-hidden="true">
           <span
@@ -129,8 +129,10 @@
           ></span>
           <span class="relative h-2 w-2 rounded-full bg-kinetic-electric"></span>
         </span>
-        <span class="flex-shrink-0 font-semibold text-kinetic-electric">Séance en cours</span>
-        <span class="min-w-0 flex-1 truncate text-gray-400" x-text="'· ' + name()"></span>
+        <span class="min-w-0 flex-1 truncate text-gray-400"
+          ><span class="font-semibold text-kinetic-electric">Séance en cours</span> ·
+          <span x-text="name()"></span
+        ></span>
         <span class="flex-shrink-0 tabular-nums text-white" x-text="duration()"></span>
         <svg
           class="h-4 w-4 flex-shrink-0 text-gray-500 max-[340px]:hidden"

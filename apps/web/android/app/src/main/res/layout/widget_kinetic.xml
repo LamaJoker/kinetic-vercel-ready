@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- La taille du widget ne suit pas celle du texte : chaque texte se règle sur la place qu'il a
+     (autoSize), pour ne jamais être coupé quand le texte du téléphone est agrandi. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
@@ -20,10 +22,16 @@
             android:src="@drawable/widget_logo" />
 
         <TextView
-            android:layout_width="wrap_content"
+            android:autoSizeMaxTextSize="11sp"
+            android:autoSizeMinTextSize="6dp"
+            android:autoSizeStepGranularity="0.5sp"
+            android:autoSizeTextType="uniform"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="6dp"
+            android:layout_weight="1"
             android:letterSpacing="0.12"
+            android:maxLines="1"
             android:text="@string/widget_brand"
             android:textColor="@color/widget_text_secondary"
             android:textSize="11sp"
@@ -32,7 +40,11 @@
 
     <TextView
         android:id="@+id/widget_streak"
-        android:layout_width="wrap_content"
+        android:autoSizeMaxTextSize="40sp"
+        android:autoSizeMinTextSize="18dp"
+        android:autoSizeStepGranularity="0.5sp"
+        android:autoSizeTextType="uniform"
+        android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
         android:gravity="bottom"
@@ -45,7 +57,11 @@
 
     <TextView
         android:id="@+id/widget_streak_label"
-        android:layout_width="wrap_content"
+        android:autoSizeMaxTextSize="12sp"
+        android:autoSizeMinTextSize="6dp"
+        android:autoSizeStepGranularity="0.5sp"
+        android:autoSizeTextType="uniform"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:maxLines="1"
         android:text="@plurals/widget_streak_label"
@@ -71,11 +87,14 @@
 
         <TextView
             android:id="@+id/widget_status"
+            android:autoSizeMaxTextSize="12sp"
+            android:autoSizeMinTextSize="6dp"
+            android:autoSizeStepGranularity="0.5sp"
+            android:autoSizeTextType="uniform"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="1"
+            android:maxLines="2"
             android:text="@string/widget_status_empty"
             android:textColor="@color/widget_text_secondary"
             android:textSize="12sp" />

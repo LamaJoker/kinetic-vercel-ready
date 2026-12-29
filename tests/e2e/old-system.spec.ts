@@ -7,6 +7,7 @@ const CASES = [
     ua: 'Mozilla/5.0 (Linux; Android 11; Pixel 5; wv) AppleWebKit/537.36 Version/4.0 Chrome/83.0.4103.106 Mobile Safari/537.36',
     says: 'Android System WebView',
     link: true,
+    phoneText: 2,
   },
   {
     name: 'iPhone sous iOS 14',
@@ -30,6 +31,10 @@ for (const c of CASES) {
     await page.addInitScript(() => {
       delete (Array.prototype as unknown as { at?: unknown }).at;
     });
+    if (c.phoneText)
+      await page.addInitScript((size) => {
+        Object.assign(window, { KineticTextSize: { scale: () => size } });
+      }, c.phoneText);
     await page.route(/\/static\/.*\.js$/, (r) => r.abort());
     await page.goto('http://localhost:3000/');
     const message = page.locator('.k-boot-slow');
@@ -37,6 +42,9 @@ for (const c of CASES) {
     await expect(message).toContainText(c.says);
     await expect(message).not.toContainText('connexion');
     await expect(message.getByRole('link')).toHaveCount(c.link ? 1 : 0);
+    // Aussi gros que le texte du téléphone, et toujours entier à l'écran.
+    if (c.phoneText) await expect(message).toHaveCSS('font-size', `${14 * c.phoneText}px`);
+    await expect(message).toBeInViewport({ ratio: 1 });
     await ctx.close();
   });
 }

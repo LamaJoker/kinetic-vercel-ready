@@ -88,10 +88,12 @@
     <!-- 2. En chiffres : séances, heures, tonnage, série (la version animée : « Voir en histoire ») -->
     <section class="k-recap-slide k-recap-violet" aria-label="En chiffres">
       <p class="k-recap-kicker">En chiffres</p>
-      <dl class="mt-4 grid grid-cols-2 gap-x-4 gap-y-6">
+      <dl
+        class="mt-4 grid grid-cols-2 gap-x-4 gap-y-6 big:grid-cols-[repeat(auto-fit,minmax(7rem,1fr))]"
+      >
         <div class="min-w-0">
           <dt class="text-sm text-gray-400">Séances</dt>
-          <dd class="k-stat mt-1 text-[2.5rem]" x-text="sessionsText" x-count></dd>
+          <dd class="k-stat mt-1 text-[2.25rem]" x-text="sessionsText" x-count></dd>
           <dd
             x-show="sessionsTrend"
             class="mt-1 text-sm font-semibold tabular-nums"
@@ -101,14 +103,14 @@
         </div>
         <div class="min-w-0">
           <dt class="text-sm text-gray-400">Durée</dt>
-          <dd class="k-stat mt-1 text-[2.5rem]">
+          <dd class="k-stat mt-1 text-[2.25rem]">
             <span x-text="hoursText" x-count></span><span class="k-unit">h</span>
           </dd>
           <dd class="mt-1 text-sm leading-snug text-gray-400" x-text="hoursDetail"></dd>
         </div>
         <div class="min-w-0">
           <dt class="text-sm text-gray-400">Tonnage</dt>
-          <dd class="k-stat mt-1 text-[2.5rem]">
+          <dd class="k-stat mt-1 text-[2.25rem]">
             <span x-text="tonnageValue" x-count></span
             ><span class="k-unit" x-text="tonnageUnit"></span>
           </dd>
@@ -117,7 +119,7 @@
         </div>
         <div class="min-w-0">
           <dt class="text-sm text-gray-400">Plus longue série</dt>
-          <dd class="k-stat mt-1 text-[2.5rem]">
+          <dd class="k-stat mt-1 text-[2.25rem]">
             <span x-text="streakText" x-count></span
             ><span class="k-unit" x-text="streakUnit"></span>
           </dd>
@@ -228,13 +230,13 @@
       <p class="k-recap-kicker">Ton exercice favori</p>
       <p class="k-recap-name mt-3" x-text="favoriteName"></p>
       <p class="mt-1 text-gray-400 leading-snug" x-text="favoriteDetail"></p>
-      <div x-show="muscleLabel" class="mt-6 flex items-center gap-4">
-        <div class="flex-1 min-w-0">
+      <div x-show="muscleLabel" class="mt-6 flex flex-wrap items-center gap-4">
+        <div class="flex-1 min-w-[6rem]">
           <p class="k-recap-kicker">Muscle le plus travaillé</p>
           <p class="mt-2 text-xl font-bold leading-tight text-white" x-text="muscleLabel"></p>
           <p class="mt-1 text-sm text-gray-500 leading-snug" x-text="muscleDetail"></p>
         </div>
-        <div class="w-32 flex-shrink-0" x-effect="paintMuscles($el)"></div>
+        <div class="mx-auto w-32 flex-shrink-0" x-effect="paintMuscles($el)"></div>
       </div>
     </section>
 

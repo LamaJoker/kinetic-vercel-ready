@@ -23,13 +23,13 @@
         <template x-for="p in catalog" :key="p.id">
           <button type="button" @click="select(p.id)" class="k-row !py-3.5">
             <span class="flex-1 min-w-0">
-              <span class="flex items-baseline justify-between gap-3">
+              <span class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                 <span
                   class="font-display text-lg font-bold text-white line-clamp-2"
                   x-text="p.name"
                 ></span>
                 <span
-                  class="flex-shrink-0 rounded-full bg-kinetic-neon/[0.14] px-2.5 py-0.5 text-[12px] font-semibold text-kinetic-neon"
+                  class="flex-shrink-0 rounded-full bg-kinetic-neon/[0.14] px-2.5 py-0.5 text-[0.75rem] font-semibold text-kinetic-neon"
                   x-text="$num.loc(levelLabel(p.level))"
                 ></span>
               </span>
@@ -239,14 +239,15 @@
                 </div>
                 <template x-if="ex.rows.length">
                   <div class="mt-2.5">
-                    <div class="grid grid-cols-3 gap-2 text-xs text-gray-500 pb-1">
-                      <span>Série</span><span>Charge</span><span class="text-right">Reps</span>
+                    <div class="grid grid-cols-3 gap-2 text-xs text-gray-500 pb-1 big:grid-cols-4">
+                      <span>Série</span><span class="big:col-span-2">Charge</span
+                      ><span class="text-right">Reps</span>
                     </div>
                     <template x-for="row in ex.rows" :key="row.at">
-                      <div class="grid grid-cols-3 gap-2 py-1 text-sm text-white">
+                      <div class="grid grid-cols-3 gap-2 py-1 text-sm text-white big:grid-cols-4">
                         <span class="text-gray-500 tabular-nums" x-text="row.at"></span>
                         <span
-                          class="font-display text-base font-bold tabular-nums"
+                          class="font-display text-base font-bold tabular-nums big:col-span-2"
                           x-text="$num.loc(row.load)"
                         ></span>
                         <span

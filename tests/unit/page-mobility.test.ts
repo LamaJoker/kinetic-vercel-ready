@@ -359,7 +359,7 @@ describe('page Mobilité : lecteur guidé', () => {
     expect(p.toneClass()).toBe('k-stage-prep');
     const moves = new Set(p.steps.map((x) => x.stepIndex)).size;
     expect(moves).toBeLessThan(p.steps.length);
-    expect(p.progressLabel()).toBe(`Mouvement 1/${moves}`);
+    expect(p.progressCount()).toBe(`1/${moves}`);
     vi.advanceTimersByTime(5_200);
     expect(p.stageLabel()).toBe('C’est parti');
     expect(p.setLabel()).toBe('');
@@ -379,7 +379,7 @@ describe('page Mobilité : lecteur guidé', () => {
     expect(p.stepName()).toBe('Balancement de jambe latéral');
     expect(p.setLabel()).toBe('Côté gauche');
     expect(p.nextLabel()).toBe('Ensuite : l’autre côté');
-    expect(p.progressLabel()).toBe(`Mouvement 2/${moves}`);
+    expect(p.progressCount()).toBe(`2/${moves}`);
     vi.advanceTimersByTime(5_200);
     expect(p.awaitingReps()).toBe(true);
     expect(p.repsText()).toBe('× 10');
@@ -387,7 +387,7 @@ describe('page Mobilité : lecteur guidé', () => {
     expect(p.pi).toBe(1);
     p.markDone();
     expect(p.setLabel()).toBe('Côté droit');
-    expect(p.progressLabel()).toBe(`Mouvement 2/${moves}`); // même mouvement, autre côté
+    expect(p.progressCount()).toBe(`2/${moves}`); // même mouvement, autre côté
     expect(p.stageLabel()).toBe('Change de côté');
     p.prev();
     expect(p.pi).toBe(1);

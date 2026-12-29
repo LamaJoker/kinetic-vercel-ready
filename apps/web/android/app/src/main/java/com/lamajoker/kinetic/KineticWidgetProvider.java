@@ -33,6 +33,8 @@ public class KineticWidgetProvider extends AppWidgetProvider {
     static final String KEY_DATE = "date";
 
     private static final int WIDE_MIN_WIDTH_DP = 220;
+    /** Texte du téléphone au-delà duquel la phrase d'état garde toute la largeur pour elle. */
+    private static final float LARGE_TEXT_SCALE = 1.3f;
 
     static void refreshAll(Context context) {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
@@ -88,6 +90,9 @@ public class KineticWidgetProvider extends AppWidgetProvider {
         views.setTextViewText(R.id.widget_streak, String.valueOf(streak));
         views.setTextViewText(R.id.widget_streak_label, res.getQuantityString(R.plurals.widget_streak_label, streak));
         views.setTextViewText(R.id.widget_count, res.getString(R.string.widget_count, done, total));
+        // « 2 / 5 » répète « Encore 3 tâches » : sans tâche, ou en très grand texte, il laisse sa place.
+        boolean largeText = res.getConfiguration().fontScale > LARGE_TEXT_SCALE;
+        views.setViewVisibility(R.id.widget_count, total == 0 || largeText ? View.GONE : View.VISIBLE);
         views.setProgressBar(R.id.widget_progress, Math.max(total, 1), done, false);
         views.setViewVisibility(R.id.widget_progress, total == 0 ? View.INVISIBLE : View.VISIBLE);
         views.setTextViewText(R.id.widget_status, status);

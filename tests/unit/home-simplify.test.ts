@@ -172,9 +172,7 @@ describe('gabarit de l’accueil', () => {
 
   it('raccourcis : 4 pastilles sur l’accueil, le reste de l’entraînement dans Séances', () => {
     const nav = html.slice(html.indexOf('data-home-shortcuts'), html.indexOf('</nav>'));
-    const hrefs = [...nav.matchAll(/<a href="([^"]+)" class="k-tile k-tile-mini/g)].map(
-      (m) => m[1],
-    );
+    const hrefs = [...nav.matchAll(/<a href="([^"]+)" class="k-tile k-press/g)].map((m) => m[1]);
     expect(hrefs).toEqual(['/progression', '/records', '/mobilite', '/achievements']);
     const training = read('apps/web/src/pages/seances/training-links.html');
     for (const href of [
@@ -185,12 +183,12 @@ describe('gabarit de l’accueil', () => {
       '/plates',
       '/minuteurs',
     ]) {
-      expect(training).toContain(`<a href="${href}" class="k-tile k-tile-mini`);
+      expect(training).toContain(`<a href="${href}" class="k-tile k-press`);
     }
     // « Tout Kinetic » : bouton en haut de l'accueil.
     expect(html).toContain('href="/explorer"');
     expect(html).not.toContain('class="k-card k-tile');
-    expect(read('apps/web/src/styles/finitions.css')).toContain('.k-tile-mini');
+    expect(read('apps/web/src/styles/finitions.css')).toContain('.k-tile {');
   });
 
   it('la journée d’abord (séance, forme, routine, eau), puis la semaine, puis le reste', () => {

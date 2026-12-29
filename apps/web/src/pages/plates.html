@@ -195,7 +195,7 @@
       </svg>
     </button>
     <div id="plates-inventory" x-show="showPlates" class="px-4 pb-4 pt-1">
-      <div class="grid grid-cols-4 gap-2">
+      <div class="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-2">
         <template x-for="p in PLATE_OPTIONS" :key="p">
           <button
             type="button"

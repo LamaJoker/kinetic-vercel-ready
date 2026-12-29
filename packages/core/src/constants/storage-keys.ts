@@ -341,6 +341,7 @@ export const STORAGE_KEYS = {
   EVENT_ROUTE_CHANGED: 'kinetic:route-changed' as const,
   EVENT_THEME_CHANGED: 'kinetic:theme-changed' as const,
   EVENT_DENSITY_CHANGED: 'kinetic:density-changed' as const,
+  EVENT_PHONE_TEXT_SIZE: 'kinetic:phone-text-size' as const, // réglage Android changé (KineticTextSizePlugin.java)
   EVENT_WAKE_LOCK_CHANGED: 'kinetic:wake-lock-changed' as const, // réglage « Garder l'écran allumé en séance »
   EVENT_REFRESH: 'kinetic:refresh' as const, // tirer pour rafraîchir (lib/native-gestures.ts)
   EVENT_CHECKIN_SAVED: 'kinetic:checkin-saved' as const, // check-in du matin enregistré (components/wellness.ts)

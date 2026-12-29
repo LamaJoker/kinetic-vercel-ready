@@ -21,6 +21,8 @@
   }
   box.textContent = text;
   box.setAttribute('role', 'alert');
+  // App Android : le texte suit celui du téléphone (KineticTextSizePlugin.java), ici aussi.
+  if (window.KineticTextSize) box.style.fontSize = 14 * window.KineticTextSize.scale() + 'px';
   box.style.animation = 'none';
   box.style.visibility = 'visible';
   if (link) {

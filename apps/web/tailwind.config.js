@@ -150,5 +150,9 @@ export default {
     scrollSnapType: false,
     contain: false,
   },
-  plugins: [],
+  plugins: [
+    // `big:flex-wrap` : seulement en texte « Très grand », réglé dans l'app ou sur le téléphone
+    // (lib/text-size.ts, styles/text-size.css).
+    ({ addVariant }) => addVariant('big', "html[data-text-size='xl'] &"),
+  ],
 };

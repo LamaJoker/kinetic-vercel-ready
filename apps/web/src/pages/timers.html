@@ -75,7 +75,7 @@
             class="flex flex-wrap items-center gap-2 rounded-2xl bg-kinetic-elevated py-2 pl-4 pr-2"
           >
             <span class="flex-auto text-base text-white" x-text="f.label"></span>
-            <div class="ml-auto flex max-w-full items-center gap-2">
+            <div class="ml-auto flex max-w-full items-center gap-2 big:gap-0">
               <button
                 type="button"
                 x-hold="bump(f, -1)"
@@ -95,7 +95,7 @@
                 </svg>
               </button>
               <span
-                class="w-24 min-w-0 text-center font-display text-xl font-bold tabular-nums text-white"
+                class="w-24 min-w-0 text-center font-display text-xl font-bold tabular-nums text-white big:text-base"
                 x-text="$num.loc(fieldValue(f))"
               ></span>
               <button

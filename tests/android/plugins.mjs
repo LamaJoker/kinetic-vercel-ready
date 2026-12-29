@@ -341,15 +341,58 @@ async function device() {
   await call('SplashScreen', 'hide');
 }
 
-async function widget() {
-  const date = '2026-12-01';
-  const snapshot = { streak: 3, lastActiveDate: date, done: 2, total: 5, date };
+/**
+ * Widget posé sur l'écran d'accueil du téléphone, comme au doigt : texte normal, puis au plus grand.
+ * Android ne dit pas si un texte y est coupé : à juger sur les deux captures.
+ */
+async function widget(api) {
+  const date = await page.run(
+    '((d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, 0)}-${String(d.getDate()).padStart(2, 0)}`)(new Date())',
+  );
+  const snapshot = { streak: 12, lastActiveDate: date, done: 2, total: 5, date };
   await call('KineticWidget', 'update', snapshot);
   const { supported } = await call('KineticWidget', 'canPin');
   if (!supported) return 'épinglage non proposé par ce lanceur';
-  const { seen, answer } = await screen(native('KineticWidget', 'requestPin', {}));
-  expect(answer.ok?.requested === true, `demande : ${JSON.stringify(answer)}`);
-  return seen;
+  await page.run(
+    `window.__essai = null; ${native('KineticWidget', 'requestPin', {})}` +
+      '.then((r) => { window.__essai = r; }); true',
+  );
+  await pause(4000);
+  const seen = top();
+  expect(seen !== MAIN, "la demande d'ajout du widget ne s'est pas affichée");
+  const refusal = await touch(/^(add automatically|add to home screen)$/i);
+  if (refusal) picture('widget-demande');
+  expect(!refusal, refusal);
+  const answer = await page.run('window.__essai');
+  expect(answer?.ok?.requested === true, `demande : ${JSON.stringify(answer)}`);
+
+  sh('input keyevent KEYCODE_HOME');
+  await pause(2500);
+  /** Textes du widget à l'écran ; s'il n'est pas sur cette page de l'accueil, page suivante. */
+  const texts = async () => {
+    for (let i = 0; i < 3; i++) {
+      sh('uiautomator dump /data/local/tmp/ecran.xml');
+      const names = screenItems(sh('cat /data/local/tmp/ecran.xml')).map((e) => e.name);
+      if (names.includes('jours de série')) return names;
+      sh('input swipe 650 800 70 800 200');
+      await pause(1500);
+    }
+    return [];
+  };
+  const normal = await texts();
+  picture('widget');
+  sh(`settings put system font_scale ${api < 34 ? 1.3 : 2}`); // le plus grand réglage proposé
+  await pause(5000);
+  const large = await texts();
+  picture('widget-grand-texte');
+  sh('settings put system font_scale 1.0');
+  sh(`am start -W -n ${MAIN}`);
+  await pause(2000);
+  expect(top() === MAIN, `retour à l'app : ${top()}`);
+  for (const names of [normal, large])
+    for (const text of ['12', 'jours de série', 'Encore 3 tâches'])
+      expect(names.includes(text), `widget sans « ${text} » : ${names.join(', ')}`.slice(0, 300));
+  return `posé sur l'accueil (${seen})`;
 }
 
 async function scanner(api) {
@@ -696,7 +739,7 @@ async function main(apk, folder) {
     fichiers: files,
     rappels: reminders,
     'vibrations, barre d’état, écran de lancement': device,
-    widget,
+    widget: () => widget(api),
     'code-barres': () => scanner(api),
     'Health Connect': () => health(api),
     partage: share,

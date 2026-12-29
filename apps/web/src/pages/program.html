@@ -98,7 +98,10 @@
           ></span>
         </div>
         <p class="mt-0.5 text-xs text-gray-500 line-clamp-2" x-text="title + ' · ' + subtitle"></p>
-        <ol class="mt-3 grid grid-cols-7" aria-label="Jours de la semaine">
+        <ol
+          class="mt-3 grid grid-cols-7 big:grid-cols-4 big:gap-y-2"
+          aria-label="Jours de la semaine"
+        >
           <template x-for="c in cells" :key="c.day">
             <li class="min-w-0">
               <button
@@ -114,7 +117,7 @@
                   x-text="c.mark"
                 ></span>
                 <span
-                  class="w-full truncate text-center text-[min(0.625rem,2.65vw)] leading-tight tracking-tighter text-gray-500"
+                  class="w-full truncate text-center text-[min(0.625rem,2.65vw)] leading-tight tracking-tighter text-gray-500 big:text-[0.6875rem]"
                   x-text="c.name"
                 ></span>
               </button>
@@ -127,7 +130,7 @@
         <template x-for="m in messages" :key="m.text">
           <p class="mt-2.5 flex gap-1.5 text-sm leading-snug text-kinetic-neon">
             <span
-              class="w-3 flex-shrink-0 text-center font-bold"
+              class="w-4 flex-shrink-0 text-center font-bold"
               aria-hidden="true"
               x-text="m.icon"
             ></span

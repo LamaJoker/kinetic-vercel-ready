@@ -1,7 +1,8 @@
 """Parcourt Kinetic dans le simulateur iPhone et capture chaque écran.
 
 Usage : python3 tests/ios/drive.py <UDID> <dossier de sortie> [App.app à réinstaller]
-(KINETIC_REPEAT=n : n installations neuves de suite.)
+(KINETIC_REPEAT=n : n installations neuves de suite, la dernière avec le texte de
+l'iPhone agrandi. À chaque écran, l'app dit quels textes on ne lit pas en entier.)
 
 Aucun toucher ni lien : le script dépose un plan (kinetic-autotest.json) dans
 le dossier Documents privé de l'application, qui charge la démonstration et
@@ -26,6 +27,8 @@ ROUTES = [
     # Fiche d'un mouvement, montré en 3D (jugé sur la capture).
     "/mobilite?exo=st-couch",
 ]
+# Texte de l'iPhone (Réglages › Accessibilité) : « Accessibilité, grand », presque le double.
+LARGE_TEXT = "accessibility-large"
 problems = []
 slow_reads = []
 
@@ -46,7 +49,15 @@ def shot(name):
     print("capture", path, flush=True)
 
 
-def run_once(it):
+def set_text_size(size):
+    """Taille du texte de l'iPhone ; un simulateur trop ancien ne sait pas la changer."""
+    proc = subprocess.run(["xcrun", "simctl", "ui", UDID, "content_size", size],
+                          capture_output=True, text=True)
+    print(f"texte de l'iPhone : {size}", proc.stderr.strip()[:200], flush=True)
+    return proc.returncode == 0
+
+
+def run_once(it, large=False):
     global problems
     docs = os.path.join(run("xcrun", "simctl", "get_app_container", UDID, BUNDLE, "data", check=True).strip(), "Documents")
     os.makedirs(docs, exist_ok=True)
@@ -94,6 +105,12 @@ def run_once(it):
             # Reprise du stockage bloqué (sync.md § 4.11) : message affiché, rechargements subis.
             if diag.get("secours"):
                 problems.append(f"message « stockage ne répond pas » affiché à l'étape {seen}")
+            for text in diag.get("illisible") or []:
+                problems.append(f"{step['route']}{', texte agrandi' if large else ''} : {text}")
+            base = float(diag.get("base") or 0)
+            if (base <= 20) if large else (base != 16):
+                problems.append(f"{step['route']} : texte de {base:g} px, la taille de l'iPhone "
+                                "n'est pas suivie")
             # Scanner de codes-barres (plugin natif KineticBarcode) : doit répondre,
             # « enregistré (caméra absente) » dans le simulateur.
             if "scanner" in diag:
@@ -140,7 +157,9 @@ for it in range(REPEAT):
         run("xcrun", "simctl", "terminate", UDID, BUNDLE)
         run("xcrun", "simctl", "uninstall", UDID, BUNDLE, check=True)
         run("xcrun", "simctl", "install", UDID, APP, check=True)
-    run_once(it)
+    run_once(it, large=REPEAT > 1 and it == REPEAT - 1 and set_text_size(LARGE_TEXT))
+if REPEAT > 1:
+    set_text_size("large")  # la taille d'origine
 
 # Une seule lecture lente : machine de GitHub chargée, l'app a continué. Plusieurs : un défaut.
 if len(slow_reads) > 1:

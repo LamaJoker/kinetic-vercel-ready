@@ -35,9 +35,11 @@ Dossier du plan (`autotestDirectory`) :
 
 Chaque pilote enchaîne plusieurs installations neuves (`KINETIC_REPEAT` : 6 sur
 iPhone, 2 sur Android) et termine par la ligne `PROBLÈMES: [...]`, reprise dans
-`problems.json`. Sur Android, la dernière a le texte du téléphone agrandi (× 1,3) : la
-WebView agrandit alors tout le texte, ce qu'aucun navigateur de test ne fait. À juger sur
-les captures `1-*.png`.
+`problems.json`. La dernière installation a le texte du téléphone agrandi : × 2 sur Android
+(le plus grand réglage d'Android 14 et suivants), « Accessibilité, grand » sur iPhone. À chaque
+écran, l'app donne la taille de son texte (`base`) et la liste de ce qu'on ne lit pas en entier
+(`illisible`), avec la règle des essais du navigateur (`apps/web/src/lib/text-fit.ts`,
+`tests/e2e/large-text.spec.ts`).
 
 ## Problèmes détectés
 
@@ -47,6 +49,8 @@ les captures `1-*.png`.
 - parcours incomplet (plus de 7 min) ou abandonné (rechargements répétés) ;
 - application arrêtée pendant ou à la fin du parcours ;
 - mannequin 3D d'une fiche d'exercice non dessiné ;
+- texte coupé, caché, collé à un autre ou sorti de son cadre, en taille normale comme agrandie ;
+  taille du texte du téléphone non suivie (`packages/core/src/domain/text-size.domain.ts`) ;
 - iPhone seulement : scanner de codes-barres (plugin natif `KineticBarcode`) non enregistré
   — la sonde `scanner` de l'étape doit valoir « enregistré (caméra absente) » dans le
   simulateur ;
@@ -66,7 +70,9 @@ l'usage ; trois contrôles l'attrapent avant :
 - `tests/unit/android-shrink.test.ts` : chaque extension Capacitor installée a sa règle, et
   chaque fonction du téléphone appelée par l'app est essayée par le pilote ;
 - `tests/android/plugins.mjs`, dans les trois émulateurs : fichiers, rappels (et leur
-  icône), vibrations, widget, scanner, Health Connect (une pesée écrite puis relue),
+  icône), vibrations, widget (posé sur l'accueil du téléphone, en texte normal puis au plus
+  grand : `widget.png`, `widget-grand-texte.png`), scanner, Health Connect (une pesée écrite puis
+  relue),
   partage, séance reçue par un lien puis renvoyée, lien collé à la main, lien du site ouvert
   par l'app (et le reste du site laissé au navigateur), app arrêtée puis rouverte sans rejouer
   son premier lien, export de Strong pris dans les téléchargements du téléphone, navigateur,

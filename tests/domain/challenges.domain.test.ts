@@ -157,7 +157,7 @@ describe('évaluation', () => {
       ),
     ).toBe("3 L d'eau 5 jours cette semaine");
     expect(challengeTitle(def({ metric: 'minutes', target: 600 }), now)).toBe(
-      "10 h d'entraînement ce mois-ci",
+      '10 h de sport ce mois-ci',
     );
   });
 

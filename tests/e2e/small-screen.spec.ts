@@ -1,4 +1,7 @@
-/** tests/e2e/small-screen.spec.ts — petit téléphone et grand texte : rien ne sort des cartes. */
+/**
+ * tests/e2e/small-screen.spec.ts — petit téléphone et grand texte : rien ne sort des cartes.
+ * Texte agrandi dans les réglages du téléphone : large-text.spec.ts.
+ */
 import { test, expect, type Page } from '@playwright/test';
 import { clickDemoAndWaitForReload } from './support/demo';
 import { pickExercise } from './support/pick-exercise';
@@ -47,27 +50,19 @@ const cutTexts = (page: Page) =>
     return cut;
   });
 
-for (const [label, width, fontSize] of [
-  ['320 px', 320, '100%'],
-  ['360 px, texte agrandi de 30 %', 360, '130%'],
-] as const) {
-  test(`${label} : onglets et grandes cartes entiers`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 740 });
-    await page.goto(`${BASE}/onboarding`);
+test('320 px : onglets et grandes cartes entiers', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto(`${BASE}/onboarding`);
+  await ready(page);
+  await clickDemoAndWaitForReload(page);
+  for (const path of SCREENS) {
+    await page.goto(BASE + path);
     await ready(page);
-    await clickDemoAndWaitForReload(page);
-    for (const path of SCREENS) {
-      await page.goto(BASE + path);
-      await ready(page);
-      await page.evaluate((size) => {
-        document.documentElement.style.fontSize = size;
-      }, fontSize);
-      await expect(page.locator('.k-hero:visible, .k-card:visible').first()).toBeVisible();
-      await settled(page);
-      await expect.poll(() => cutTexts(page), { message: path }).toEqual([]);
-    }
-  });
-}
+    await expect(page.locator('.k-hero:visible, .k-card:visible').first()).toBeVisible();
+    await settled(page);
+    await expect.poll(() => cutTexts(page), { message: path }).toEqual([]);
+  }
+});
 
 /** Libellés trop larges pour leur boîte : coupés, ou recouverts par ce qui suit. */
 const squeezed = (page: Page, selector: string) =>
@@ -82,7 +77,7 @@ const squeezed = (page: Page, selector: string) =>
       .map((el) => el.textContent?.trim()),
   );
 
-for (const mode of ['taille normale', 'réglage « Très grand »', 'texte du téléphone à 130 %']) {
+for (const mode of ['taille normale', 'réglage « Très grand »']) {
   test(`360 px, ${mode} : titres, minuteurs, tuiles et records lisibles`, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await page.goto(`${BASE}/onboarding`);
@@ -94,16 +89,12 @@ for (const mode of ['taille normale', 'réglage « Très grand »', 'texte du t�
       ['/', 'h1, .k-tile-label'],
       ['/minuteurs', '.k-hero .rounded-2xl > span'],
       ['/mobilite', '.k-seg-item'],
-      ['/records', 'p.line-clamp-3'],
+      ['/records', 'p.line-clamp-4'],
       ['/program', 'p.line-clamp-2'],
       ['/profile?vue=reglages', '.k-seg-item'],
     ] as const) {
       await page.goto(BASE + path);
       await ready(page);
-      if (mode.startsWith('texte'))
-        await page.evaluate(() => {
-          document.documentElement.style.fontSize = '130%';
-        });
       await expect(page.locator(selector).filter({ visible: true }).first()).toBeVisible();
       await settled(page);
       await expect.poll(() => squeezed(page, selector), { message: path }).toEqual([]);

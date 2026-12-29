@@ -480,10 +480,10 @@
         ></span>
         <span
           x-show="currentValue(m.key) !== null"
-          class="block text-[11px] text-gray-500 tabular-nums"
+          class="block text-[0.6875rem] text-gray-500 tabular-nums"
           x-text="$num.loc(metricDelta(m.key) !== null ? formatDelta(m.key) + ' cm' : 'cm')"
         ></span>
-        <span x-show="currentValue(m.key) === null" class="block text-[11px] text-gray-500">
+        <span x-show="currentValue(m.key) === null" class="block text-[0.6875rem] text-gray-500">
           Non mesuré
         </span>
       </button>
@@ -505,7 +505,7 @@
 
     <template x-if="hasEstimate">
       <div>
-        <div class="mt-2 flex items-end justify-between gap-3">
+        <div class="mt-2 flex flex-wrap items-end justify-between gap-x-3">
           <p class="k-stat text-[2.75rem] tracking-tight">
             <span x-text="pctText" x-count></span><span class="k-unit">%</span>
           </p>
@@ -643,7 +643,10 @@
               class="text-base font-bold text-white tabular-nums mt-0.5"
               x-text="$num.loc(row.value)"
             ></dd>
-            <dd class="text-[11px] text-gray-400 tabular-nums" x-text="$num.loc(row.delta)"></dd>
+            <dd
+              class="text-[0.6875rem] text-gray-400 tabular-nums"
+              x-text="$num.loc(row.delta)"
+            ></dd>
           </div>
         </template>
       </dl>
@@ -766,10 +769,10 @@
         </div>
 
         <!-- Détail du jour : toutes les mesures, écart avec la précédente, note complète -->
-        <div :id="'mens-day-' + day.id" x-show="isDayOpen(day.id)" class="px-4 pb-4">
+        <div :id="'mens-day-' + day.id" x-show="isDayOpen(day.id)" class="px-4 pb-4 big:px-3">
           <dl class="grid grid-cols-2 gap-2">
             <template x-for="row in day.rows" :key="row.key">
-              <div class="rounded-2xl bg-kinetic-elevated/60 px-3 py-2.5">
+              <div class="rounded-2xl bg-kinetic-elevated/60 px-3 py-2.5 big:px-2">
                 <dt class="text-xs font-medium text-gray-400" x-text="row.label"></dt>
                 <dd
                   class="text-base font-bold text-white tabular-nums mt-0.5"
@@ -777,7 +780,7 @@
                 ></dd>
                 <dd
                   x-show="row.delta"
-                  class="text-[11px] text-gray-400 tabular-nums"
+                  class="text-[0.6875rem] text-gray-400 tabular-nums"
                   x-text="$num.loc(row.delta)"
                 ></dd>
               </div>

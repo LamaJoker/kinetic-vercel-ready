@@ -1,0 +1,196 @@
+/**
+ * tests/e2e/large-text.spec.ts — texte du téléphone agrandi : tout se lit, dans toute l'app.
+ *
+ * L'app Android donne à la page la taille de texte réglée sur le téléphone
+ * (KineticTextSizePlugin.java) : ici, un téléphone simulé. La règle (rien de coupé, caché, collé
+ * ni sorti de son cadre) est celle des simulateurs Android et iPhone : lib/text-fit.ts.
+ */
+import { test, expect, type Locator, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { unreadable } from '../../apps/web/src/lib/text-fit';
+import { clickDemoAndWaitForReload } from './support/demo';
+import { pickExercise } from './support/pick-exercise';
+import { settled } from './support/settled';
+
+const BASE = 'http://localhost:3000';
+const router = readFileSync(resolve(__dirname, '../../apps/web/src/router.ts'), 'utf8');
+const block = router.match(/const ROUTES[^=]*=\s*\{([\s\S]*?)\n\};/)![1]!;
+/** Toutes les pages du routeur, puis les vues qui ont leur propre adresse. */
+const PAGES = [
+  ...[...block.matchAll(/^\s*'(\/[^']*)'\s*:/gm)].map((m) => m[1]!),
+  '/seances?vue=historique',
+  '/profile?vue=reglages',
+  '/profile?vue=donnees',
+  '/outils?tab=pct',
+  '/mobilite?exo=st-couch',
+].filter((path) => path !== '/auth-callback'); // retour de connexion : rien à lire
+
+test.skip(({ isMobile }) => !isMobile, 'texte du téléphone');
+test.describe.configure({ timeout: 180_000 });
+
+/** Largeur du téléphone (px), agrandissement de son texte, taille du texte attendue (px). */
+const PHONES = [
+  [320, 1, 16],
+  [390, 1, 16],
+  [320, 2, 20], // le plus serré : un seizième de l'écran
+  [360, 1.3, 20.8], // Android courant, texte un cran au-dessus
+  [411, 2, 25.7], // l'agrandissement le plus fort
+] as const;
+
+/** Taille du texte courant, en pixels. */
+const base = (page: Page) =>
+  page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+
+/** Réglage changé pendant que l'app est ouverte (KineticTextSizePlugin.java). */
+const setScale = (page: Page, scale: number) =>
+  page.evaluate(async (value) => {
+    Object.assign(window, { KineticTextSize: { scale: () => value } });
+    window.dispatchEvent(new Event('kinetic:phone-text-size'));
+    // Un changement de taille prend quelques images : le laisser finir.
+    const moving = () => document.getAnimations().some((a) => a instanceof CSSTransition);
+    for (let calm = 0, i = 0; calm < 3 && i < 60; i++) {
+      await new Promise(requestAnimationFrame);
+      calm = moving() ? 0 : calm + 1;
+    }
+  }, scale);
+
+/** Téléphone de `width` px de large, texte agrandi `scale` fois, avec les données de la démo. */
+async function phone(page: Page, width: number, scale: number): Promise<void> {
+  await page.setViewportSize({ width, height: 740 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript((value) => {
+    Object.assign(window, { KineticTextSize: { scale: () => value } });
+    localStorage.setItem('kinetic:first-run-tour', 'done');
+    localStorage.setItem('kinetic:pwa:install-dismissed', String(Date.now()));
+  }, scale);
+  await page.goto(`${BASE}/onboarding`);
+  await clickDemoAndWaitForReload(page);
+}
+
+const reads = (page: Page, where: string, scope?: string) =>
+  expect.poll(() => page.evaluate(unreadable, scope), { message: where }).toEqual([]);
+
+// Une page sur deux par essai : aucun n'approche de sa limite de temps.
+for (const half of [0, 1]) {
+  test(`chaque page se lit en entier, du petit écran au plus grand texte (${half + 1}/2)`, async ({
+    page,
+  }) => {
+    await phone(page, 320, 2);
+    // « Animations réduites » donne une micro-transition à chaque élément : dans Safari, chaque
+    // changement de taille prendrait six fois plus de temps.
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const wrong: Record<string, string[]> = {};
+    for (const path of PAGES.filter((_, i) => i % 2 === half)) {
+      await page.goto(BASE + path);
+      await settled(page);
+      for (const [width, scale, px] of PHONES) {
+        await page.setViewportSize({ width, height: 740 });
+        await setScale(page, scale);
+        expect(await base(page), 'le téléphone est suivi').toBeCloseTo(px, 0);
+        const found = await page.evaluate(unreadable, undefined);
+        if (found.length > 0) wrong[`${path} (${width} px × ${scale})`] = found;
+      }
+    }
+    expect(wrong).toEqual({});
+  });
+}
+
+test('réglage changé sur le téléphone, app ouverte : la page suit, puis revient', async ({
+  page,
+}) => {
+  await phone(page, 360, 1);
+  await settled(page);
+  expect(await base(page)).toBe(16);
+  await setScale(page, 1.15); // au quart de pixel près
+  expect(await base(page)).toBeCloseTo(18.5, 1);
+  await setScale(page, 2);
+  expect(await base(page)).toBeCloseTo(22.5, 1);
+  await setScale(page, 1);
+  expect(await base(page)).toBe(16);
+
+  // Taille choisie dans l'app : elle passe avant celle du téléphone.
+  await page.goto(`${BASE}/profile?vue=reglages`);
+  await settled(page);
+  await page.getByRole('button', { name: 'Normal', exact: true }).click();
+  await setScale(page, 2);
+  expect(await base(page)).toBe(16);
+});
+
+test.describe('320 px, texte au plus grand', () => {
+  const button = (page: Page, name: string | RegExp): Locator =>
+    page.getByRole('button', { name }).filter({ visible: true }).first();
+
+  const open = async (page: Page, path: string): Promise<void> => {
+    await page.goto(BASE + path);
+    await settled(page);
+  };
+
+  test('séance en cours, mode salle, repos et fin de séance', async ({ page }) => {
+    await phone(page, 320, 2);
+    await open(page, '/seances');
+    await button(page, /^Séance libre Commencer/).click();
+    await pickExercise(page, 'tirage vertical', 'lat');
+    // « Coach · 62,5 kg × 11 » : passait à la ligne au milieu de « kg ».
+    await expect(page.locator('summary').filter({ hasText: 'Coach' })).toBeVisible();
+    await reads(page, 'séance');
+    await button(page, '+ Série').click();
+    await expect(page.getByTitle('Modifier la série').filter({ visible: true })).toHaveCount(1);
+    await reads(page, 'séance, une série faite');
+
+    await button(page, /^Mode salle/).click();
+    const stage = page.getByRole('region', { name: 'Mode salle' });
+    // D'abord le repos lancé par cette série, puis la série suivante.
+    await expect(stage.getByRole('timer', { name: 'Repos restant' })).toBeVisible();
+    await reads(page, 'mode salle, repos', '.k-stage');
+    await stage.getByRole('button', { name: 'Passer' }).click();
+    await expect(stage.getByRole('button', { name: 'Valider la série' })).toBeVisible();
+    await reads(page, 'mode salle, série', '.k-stage');
+    await stage.getByRole('button', { name: 'Quitter le mode salle' }).click();
+
+    await page.goto(`${BASE}/`);
+    await settled(page);
+    await expect(page.locator('.k-session-banner')).toBeVisible();
+    await reads(page, 'accueil, bandeau « Séance en cours »');
+
+    await open(page, '/seances');
+    await button(page, 'Sauver').click();
+    await expect(page.getByRole('heading', { name: 'Séance terminée' })).toBeVisible();
+    await settled(page);
+    await reads(page, 'fin de séance');
+  });
+
+  test('calendrier, séance passée, mesures d’un jour, programme et modèle', async ({ page }) => {
+    await phone(page, 320, 2);
+    await open(page, '/seances?vue=historique');
+    await page.locator('[id^="history-"] > button').first().click();
+    await expect(page.getByText('Touche une série pour la corriger.').first()).toBeVisible();
+    await reads(page, 'séance passée ouverte');
+    // Les cases des jours se chevauchaient, et « 137,6 t » passait à la ligne.
+    await button(page, 'Calendrier').click();
+    const days = page.locator('.k-cal-on').filter({ visible: true });
+    await expect(days.first()).toBeVisible();
+    await reads(page, 'calendrier');
+    await days.first().click();
+    await reads(page, 'calendrier, séance d’un jour');
+
+    await open(page, '/mensurations');
+    await button(page, /^\d+ .*Poitrine/).click();
+    await reads(page, 'mesures d’un jour');
+    await button(page, '+ Mesures').click();
+    await expect(page.locator('#mens-form-body')).toBeVisible();
+    await reads(page, 'saisie des mesures');
+
+    await open(page, '/programs');
+    await button(page, /^5\/3\/1 BBB/).click();
+    await expect(page.getByText('Semaine 1', { exact: false }).first()).toBeVisible();
+    await settled(page);
+    await reads(page, 'programme ouvert');
+
+    await open(page, '/program');
+    await button(page, 'Modifier cette séance').click();
+    await expect(page.locator('.k-stepper').first()).toBeVisible();
+    await settled(page);
+    await reads(page, 'modèle ouvert');
+  });
+});

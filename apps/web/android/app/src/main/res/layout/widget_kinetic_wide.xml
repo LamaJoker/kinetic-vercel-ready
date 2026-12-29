@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Textes réglés sur la place qu'ils ont (autoSize) : voir widget_kinetic.xml. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
@@ -9,13 +10,13 @@
     android:padding="16dp">
 
     <LinearLayout
-        android:layout_width="wrap_content"
+        android:layout_width="0dp"
         android:layout_height="match_parent"
-        android:minWidth="96dp"
+        android:layout_weight="1"
         android:orientation="vertical">
 
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal">
@@ -27,10 +28,16 @@
                 android:src="@drawable/widget_logo" />
 
             <TextView
-                android:layout_width="wrap_content"
+                android:autoSizeMaxTextSize="11sp"
+                android:autoSizeMinTextSize="6dp"
+                android:autoSizeStepGranularity="0.5sp"
+                android:autoSizeTextType="uniform"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
+                android:layout_weight="1"
                 android:letterSpacing="0.12"
+                android:maxLines="1"
                 android:text="@string/widget_brand"
                 android:textColor="@color/widget_text_secondary"
                 android:textSize="11sp"
@@ -39,7 +46,11 @@
 
         <TextView
             android:id="@+id/widget_streak"
-            android:layout_width="wrap_content"
+            android:autoSizeMaxTextSize="44sp"
+            android:autoSizeMinTextSize="18dp"
+            android:autoSizeStepGranularity="0.5sp"
+            android:autoSizeTextType="uniform"
+            android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
             android:gravity="bottom"
@@ -52,7 +63,11 @@
 
         <TextView
             android:id="@+id/widget_streak_label"
-            android:layout_width="wrap_content"
+            android:autoSizeMaxTextSize="12sp"
+            android:autoSizeMinTextSize="6dp"
+            android:autoSizeStepGranularity="0.5sp"
+            android:autoSizeTextType="uniform"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:maxLines="1"
             android:text="@plurals/widget_streak_label"
@@ -64,7 +79,7 @@
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_marginStart="20dp"
-        android:layout_weight="1"
+        android:layout_weight="2"
         android:gravity="bottom"
         android:orientation="vertical">
 
@@ -75,10 +90,13 @@
             android:orientation="horizontal">
 
             <TextView
+                android:autoSizeMaxTextSize="14sp"
+                android:autoSizeMinTextSize="6dp"
+                android:autoSizeStepGranularity="0.5sp"
+                android:autoSizeTextType="uniform"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:ellipsize="end"
                 android:maxLines="1"
                 android:text="@string/widget_routine_title"
                 android:textColor="@color/widget_text"
@@ -109,11 +127,14 @@
 
         <TextView
             android:id="@+id/widget_status"
+            android:autoSizeMaxTextSize="12sp"
+            android:autoSizeMinTextSize="6dp"
+            android:autoSizeStepGranularity="0.5sp"
+            android:autoSizeTextType="uniform"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:ellipsize="end"
-            android:maxLines="1"
+            android:maxLines="2"
             android:text="@string/widget_status_empty"
             android:textColor="@color/widget_text_secondary"
             android:textSize="12sp" />

@@ -957,7 +957,7 @@
                     class="block text-xs text-gray-500 tabular-nums"
                     x-text="$num.loc(r.summary)"
                   ></span>
-                  <span class="block text-[11px] text-gray-500" x-text="r.detail"></span>
+                  <span class="block text-[0.6875rem] text-gray-500" x-text="r.detail"></span>
                 </button>
                 <button
                   type="button"
@@ -1403,14 +1403,14 @@
                 class="font-display text-xl font-bold text-white tabular-nums leading-tight"
                 x-text="$num.round(preview.kcal)"
               ></p>
-              <p class="text-[11px] text-gray-500">kcal</p>
+              <p class="text-[0.6875rem] text-gray-500">kcal</p>
             </div>
             <div>
               <p
                 class="font-display text-xl font-semibold text-white tabular-nums leading-tight"
                 x-text="preview.protein"
               ></p>
-              <p class="text-[11px] text-gray-500 inline-flex items-center gap-1">
+              <p class="text-[0.6875rem] text-gray-500 inline-flex items-center gap-1">
                 <span class="w-1.5 h-1.5 rounded-full bg-kinetic-protein" aria-hidden="true"></span>
                 Prot. (g)
               </p>
@@ -1420,7 +1420,7 @@
                 class="font-display text-xl font-semibold text-white tabular-nums leading-tight"
                 x-text="preview.carbs"
               ></p>
-              <p class="text-[11px] text-gray-500 inline-flex items-center gap-1">
+              <p class="text-[0.6875rem] text-gray-500 inline-flex items-center gap-1">
                 <span class="w-1.5 h-1.5 rounded-full bg-kinetic-carbs" aria-hidden="true"></span>
                 Gluc. (g)
               </p>
@@ -1430,7 +1430,7 @@
                 class="font-display text-xl font-semibold text-white tabular-nums leading-tight"
                 x-text="preview.fat"
               ></p>
-              <p class="text-[11px] text-gray-500 inline-flex items-center gap-1">
+              <p class="text-[0.6875rem] text-gray-500 inline-flex items-center gap-1">
                 <span class="w-1.5 h-1.5 rounded-full bg-kinetic-fat" aria-hidden="true"></span>
                 Lip. (g)
               </p>
@@ -1754,11 +1754,11 @@
           <template x-for="m in copyMeals" :key="m.mealName">
             <button
               type="button"
-              class="k-row text-left"
+              class="k-row text-left big:flex-wrap"
               @click="copyFrom(m.mealName)"
               :aria-label="'Copier ' + m.mealName + ' (' + m.count + ' aliments)'"
             >
-              <span class="flex-1 min-w-0">
+              <span class="flex-1 min-w-0 big:basis-full">
                 <span class="block text-base text-white" x-text="m.mealName"></span>
                 <span class="block text-xs text-gray-500 truncate" x-text="m.preview"></span>
               </span>

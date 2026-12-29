@@ -564,13 +564,13 @@
                       ></span>
                       <span
                         x-show="isTimedEntrySet(s) ? isTimedSetPr(entry, s) : isSetPr(entry, s)"
-                        class="ml-1.5 text-[11px] font-bold text-kinetic-electric"
+                        class="ml-1.5 text-[0.6875rem] font-bold text-kinetic-electric"
                         >PR</span
                       >
                       <span
                         x-show="intensityTag(s)"
                         x-text="intensityTag(s)"
-                        class="ml-1.5 text-[11px] font-bold text-kinetic-neon"
+                        class="ml-1.5 text-[0.6875rem] font-bold text-kinetic-neon"
                       ></span>
                       <span class="float-right mt-1 flex gap-2 text-right text-sm">
                         <span class="w-9 text-gray-400" x-text="$num.loc(s.rpe)"></span>
@@ -620,7 +620,7 @@
                   </svg>
                   <span class="text-sm font-semibold text-white">Coach</span>
                   <span
-                    class="min-w-0 truncate text-sm text-gray-400 tabular-nums"
+                    class="min-w-0 flex-1 truncate text-sm text-gray-400 tabular-nums"
                     x-text="$num.loc(coachSummary(entry.exerciseId))"
                   ></span>
                   <svg
@@ -1034,9 +1034,13 @@
                       autocomplete="off"
                       placeholder="0"
                       x-model="draft.distance"
-                      class="h-12 w-[72px] rounded-lg bg-transparent text-right font-display text-2xl font-bold tabular-nums text-white placeholder:text-gray-600"
+                      class="h-12 w-[max(72px,3.6rem)] rounded-lg bg-transparent text-right font-display text-2xl font-bold tabular-nums text-white placeholder:text-gray-600"
                     />
-                    <div class="k-seg w-[104px]" role="group" aria-label="Unité de distance">
+                    <div
+                      class="k-seg w-[max(104px,5.2rem)]"
+                      role="group"
+                      aria-label="Unité de distance"
+                    >
                       <button
                         type="button"
                         class="k-seg-item"
@@ -1071,10 +1075,10 @@
                       inputmode="decimal"
                       placeholder="0"
                       x-model.number="draft.weightKg"
-                      class="h-12 w-[68px] rounded-lg bg-transparent text-center font-display text-2xl font-bold tabular-nums text-white k-nospin"
+                      class="h-12 w-[max(68px,3.4rem)] rounded-lg bg-transparent text-center font-display text-2xl font-bold tabular-nums text-white k-nospin"
                     />
                     <div
-                      class="flex h-12 w-[96px] overflow-hidden rounded-xl bg-kinetic-raised divide-x divide-white/10"
+                      class="flex h-12 w-[max(96px,4.8rem)] overflow-hidden rounded-xl bg-kinetic-raised divide-x divide-white/10"
                     >
                       <button
                         type="button"
@@ -1166,10 +1170,10 @@
                   step="0.5"
                   inputmode="decimal"
                   x-model.number="draft.rpe"
-                  class="h-12 w-[44px] rounded-lg bg-transparent text-center font-display text-2xl font-bold tabular-nums text-white k-nospin"
+                  class="h-12 w-[max(44px,2.2rem)] rounded-lg bg-transparent text-center font-display text-2xl font-bold tabular-nums text-white k-nospin"
                 />
                 <div
-                  class="flex h-12 w-[96px] overflow-hidden rounded-xl bg-kinetic-raised divide-x divide-white/10"
+                  class="flex h-12 w-[max(96px,4.8rem)] overflow-hidden rounded-xl bg-kinetic-raised divide-x divide-white/10"
                 >
                   <button
                     type="button"

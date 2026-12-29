@@ -1,18 +1,16 @@
 /**
- * Taille du texte (Dynamic Type sur iPhone + réglage Profil › Préférences).
+ * Taille du texte : celle du téléphone, ou le réglage Profil › Préférences.
  *
  * Toutes les mesures Tailwind sont en rem : régler la taille de police de <html>
- * agrandit texte ET espacements, sans casser les proportions.
+ * agrandit texte ET espacements, sans casser les proportions (bornes : text-size.domain.ts ;
+ * ce qui ne grandit pas autant : styles/text-size.css).
  *
- * - iPhone (WKWebView) : `font: -apple-system-body` donne la taille choisie dans
- *   Réglages › Accessibilité › Affichage et taille du texte. On la lit sur un
- *   élément témoin, puis la base est ramenée à l'échelle 16 px et bornée
- *   (text-size.domain.ts). Relu au retour au premier plan (réglage changé entre-temps).
- * - Android (WebView) : le zoom de texte de la WebView suit déjà l'échelle de
- *   police du système (Capacitor ne le force pas à 100 %) ; « Système » n'y
- *   touche donc pas. Les autres choix s'ajoutent à ce zoom.
+ * - iPhone : `font: -apple-system-body` donne la taille choisie dans Réglages ›
+ *   Accessibilité › Affichage et taille du texte ; on la lit sur un élément témoin.
+ * - App Android : la vue web agrandissait d'elle-même tout le texte, même celui de la barre du
+ *   bas. KineticTextSizePlugin.java coupe ce zoom et donne l'échelle du téléphone.
  *
- * Appelé au démarrage (main.ts), avant le premier rendu.
+ * Appelé au démarrage (main.ts), avant le premier rendu ; relu au retour au premier plan.
  */
 import {
   STORAGE_KEYS,
@@ -35,10 +33,15 @@ export function isAppleTouchDevice(nav: Pick<Navigator, 'userAgent' | 'maxTouchP
   );
 }
 
-/** Taille de `-apple-system-body` en px, ou null hors iPhone / iPad. */
-export function readAppleBodyPx(): number | null {
-  if (typeof document === 'undefined' || !document.body) return null;
+/** Taille de `-apple-system-body` au réglage iOS par défaut (« Grand »). */
+const APPLE_BODY_DEFAULT_PX = 17;
+
+/** Taille du texte réglée sur le téléphone (1 = normale), ou null si on ne la connaît pas. */
+export function readPhoneScale(): number | null {
   try {
+    // Posé par l'app Android avant le chargement de la page.
+    const android = (window as Window & { KineticTextSize?: { scale(): number } }).KineticTextSize;
+    if (android) return android.scale();
     if (typeof navigator === 'undefined' || !isAppleTouchDevice(navigator)) return null;
     if (typeof CSS === 'undefined' || !CSS.supports('font', '-apple-system-body')) return null;
     const probe = document.createElement('span');
@@ -48,7 +51,7 @@ export function readAppleBodyPx(): number | null {
     document.body.appendChild(probe);
     const px = parseFloat(getComputedStyle(probe).fontSize);
     probe.remove();
-    return Number.isFinite(px) && px > 0 ? px : null;
+    return Number.isFinite(px) ? px / APPLE_BODY_DEFAULT_PX : null;
   } catch {
     return null;
   }
@@ -58,7 +61,11 @@ export function readAppleBodyPx(): number | null {
 export function applyTextSize(pref: TextSizePref = getTextSizePref()): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
-  const px = textBasePx(pref, pref === 'system' ? readAppleBodyPx() : null);
+  const px = textBasePx(
+    pref,
+    pref === 'system' ? readPhoneScale() : null,
+    Math.min(screen.width, screen.height),
+  );
   root.style.fontSize = textBaseCss(px);
   root.dataset.textSize = px !== null && px >= 18.5 ? 'xl' : px !== null && px >= 17 ? 'l' : 'n';
 }
@@ -74,8 +81,10 @@ export function initTextSize(): void {
   applyTextSize();
   if (listening || typeof document === 'undefined') return;
   listening = true;
-  // Réglage iOS modifié pendant que l'app était en arrière-plan.
+  // Réglage changé pendant que l'app était en arrière-plan, ou par-dessus elle (réglages
+  // rapides d'Android : l'événement vient de KineticTextSizePlugin.java).
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') applyTextSize();
   });
+  window.addEventListener(STORAGE_KEYS.EVENT_PHONE_TEXT_SIZE, () => applyTextSize());
 }

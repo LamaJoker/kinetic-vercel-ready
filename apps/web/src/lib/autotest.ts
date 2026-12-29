@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { STORAGE_KEYS } from '@kinetic/core';
 import { finishCountUps } from './count-up';
+import { unreadable } from './text-fit';
 
 /**
  * Parcours automatique pour les tests dans le simulateur iPhone et l'émulateur Android.
@@ -19,6 +20,8 @@ import { finishCountUps } from './count-up';
  *      cette étape et le compte (`reloads`) ; le plan n'est supprimé qu'à la fin ;
  *   4. dernière étape, « fiche » : un exercice ouvert depuis la recherche. Son mannequin 3D
  *      dépend de la vue web du téléphone (`mannequin` : dessiné, ou ce qui a manqué).
+ * À chaque étape, `base` (taille du texte courant, en px : suit-elle le téléphone ?) et
+ * `illisible` (textes coupés, cachés ou collés : lib/text-fit.ts).
  */
 export interface AutotestPlan {
   demo?: boolean;
@@ -209,6 +212,32 @@ export function resumeStep(plan: AutotestPlan): { start: number; reloads: number
 
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
+/** Page complète : données lues, puis plus rien qui change pendant une demi-seconde (10 s au plus). */
+export async function pageSettled(): Promise<void> {
+  let last = '';
+  for (let i = 0; i < 20; i++) {
+    await pause(500);
+    const outlet = document.getElementById('app-outlet');
+    const waiting = [...(outlet?.querySelectorAll('.k-wait, .k-skeleton') ?? [])];
+    const ready =
+      outlet?.getAttribute('aria-busy') === 'false' &&
+      !waiting.some((el) => el.getClientRects().length > 0);
+    const now = ready ? `${outlet.innerText} ${document.documentElement.scrollHeight}` : '';
+    if (now && now === last) return;
+    last = now;
+  }
+}
+
+/** Taille du texte courant, et textes qu'on ne lit pas en entier. */
+function readability(): { base: number; illisible: string[] } {
+  const base = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  try {
+    return { base, illisible: unreadable() };
+  } catch (err) {
+    return { base, illisible: [`mesure impossible : ${String(err).slice(0, 160)}`] };
+  }
+}
+
 /** Attend (10 s) un élément affiché, qui contient `text`. */
 async function shown<T extends HTMLElement>(selector: string, text = ''): Promise<T> {
   for (let i = 0; i < 100; i++) {
@@ -330,6 +359,7 @@ export async function runAutotest(openRoute: (route: string) => void): Promise<v
   const writeStep = async (step: number, route: string) => {
     const diag = {
       ...snapshot(),
+      ...readability(),
       storage: await storageProbe(),
       ...(scanner === null ? {} : { scanner }),
       mannequin,
@@ -434,7 +464,7 @@ export async function runAutotest(openRoute: (route: string) => void): Promise<v
     });
     if (routes[i]) openRoute(route);
     else mannequin = await openGuide(openRoute).catch((err) => `échec : ${describe(err)}`);
-    await pause(1200);
+    await pageSettled();
     await writeStep(i + 1, route);
     await waitForAck(i + 1, plan.stepMs ?? 3500);
   }

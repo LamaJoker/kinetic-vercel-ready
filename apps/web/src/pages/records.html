@@ -51,7 +51,7 @@
               <div class="flex items-center gap-3.5">
                 <span x-thumb="r.id" class="k-thumb"></span>
                 <div class="flex-1 min-w-0">
-                  <p class="text-base font-semibold text-white line-clamp-3" x-text="r.name"></p>
+                  <p class="text-base font-semibold text-white line-clamp-4" x-text="r.name"></p>
                   <p class="flex flex-wrap gap-x-2 text-xs text-gray-500 mt-0.5 tabular-nums">
                     <span x-text="r.set"></span>
                     <span x-text="r.when"></span>
@@ -214,11 +214,11 @@
         <div class="space-y-2.5 k-stagger">
           <template x-for="r in sec.items" :key="r.exerciseId">
             <a :href="r.href" class="k-card block py-3.5">
-              <div class="flex items-center gap-3.5">
+              <div class="flex items-center gap-3.5 big:flex-wrap">
                 <span x-thumb="r.exerciseId" class="k-thumb" aria-hidden="true"></span>
-                <div class="flex-1 min-w-0">
+                <div class="flex-1 min-w-0 big:basis-28">
                   <p
-                    class="text-base font-semibold text-white line-clamp-3"
+                    class="text-base font-semibold text-white line-clamp-4"
                     x-text="r.exerciseName"
                   ></p>
                   <p class="flex flex-wrap gap-x-2 text-xs text-gray-500 mt-0.5 tabular-nums">
@@ -226,7 +226,7 @@
                     <span x-text="$num.loc(r.dateLabel)"></span>
                   </p>
                 </div>
-                <p class="k-stat flex-shrink-0 text-[min(1.625rem,7vw)]">
+                <p class="k-stat ml-auto flex-shrink-0 text-[min(1.625rem,7vw)]">
                   <span x-text="$num.loc(r.e1rmKg)"></span><span class="k-unit">kg</span>
                 </p>
               </div>

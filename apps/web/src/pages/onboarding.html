@@ -55,7 +55,7 @@
         role="radio"
         @click="goal = 'lose_fat'"
         :aria-checked="goal === 'lose_fat' ? 'true' : 'false'"
-        class="k-card k-press flex min-h-[7.5rem] flex-col items-start text-left"
+        class="k-card k-press flex min-h-[7.5rem] flex-col items-start text-left big:px-3"
         :class="goalCardClass('lose_fat')"
       >
         <span class="flex w-full items-start justify-between">
@@ -101,7 +101,7 @@
         role="radio"
         @click="goal = 'gain_muscle'"
         :aria-checked="goal === 'gain_muscle' ? 'true' : 'false'"
-        class="k-card k-press flex min-h-[7.5rem] flex-col items-start text-left"
+        class="k-card k-press flex min-h-[7.5rem] flex-col items-start text-left big:px-3"
         :class="goalCardClass('gain_muscle')"
       >
         <span class="flex w-full items-start justify-between">
@@ -144,7 +144,7 @@
         role="radio"
         @click="goal = 'recomp'"
         :aria-checked="goal === 'recomp' ? 'true' : 'false'"
-        class="k-card k-press flex min-h-[7.5rem] flex-col items-start text-left"
+        class="k-card k-press flex min-h-[7.5rem] flex-col items-start text-left big:px-3"
         :class="goalCardClass('recomp')"
       >
         <span class="flex w-full items-start justify-between">
@@ -187,7 +187,7 @@
         role="radio"
         @click="goal = 'performance'"
         :aria-checked="goal === 'performance' ? 'true' : 'false'"
-        class="k-card k-press flex min-h-[7.5rem] flex-col items-start text-left"
+        class="k-card k-press flex min-h-[7.5rem] flex-col items-start text-left big:px-3"
         :class="goalCardClass('performance')"
       >
         <span class="flex w-full items-start justify-between">
@@ -303,12 +303,12 @@
         </span>
       </label>
 
-      <label for="f-onboarding-4" class="k-row">
+      <label for="f-onboarding-4" class="k-row big:flex-wrap">
         <span class="text-base text-white flex-shrink-0">Activité</span>
         <select
           id="f-onboarding-4"
           x-model="activity"
-          class="flex-1 min-w-0 truncate bg-transparent text-right [text-align-last:right] text-base text-gray-400 focus:outline-none cursor-pointer"
+          class="flex-1 min-w-0 truncate bg-transparent text-right [text-align-last:right] text-base text-gray-400 focus:outline-none cursor-pointer big:basis-full"
         >
           <option value="sedentary">Sédentaire</option>
           <option value="light">Léger (1 à 2 fois/sem.)</option>

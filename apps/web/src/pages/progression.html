@@ -116,7 +116,9 @@
       <span class="k-unit">kg soulevés</span>
     </p>
 
-    <dl class="flex justify-between gap-2 mt-5 pt-4 border-t border-white/10">
+    <dl
+      class="flex justify-between gap-2 mt-5 pt-4 border-t border-white/10 big:grid big:grid-cols-2"
+    >
       <div>
         <dt class="text-xs text-gray-400">Séances</dt>
         <dd class="k-stat text-[1.625rem] mt-1" x-text="weeklyReview.sessions"></dd>
@@ -649,7 +651,7 @@
                 </li>
               </template>
             </ul>
-            <p class="mt-3 text-[11px] text-gray-500 leading-snug">
+            <p class="mt-3 text-[0.6875rem] text-gray-500 leading-snug">
               Moyenne des 14 derniers jours. Une série compte pour le muscle principal de
               l'exercice, ½ pour les secondaires. Bande verte : plage visée pour ton objectif
               (Schoenfeld 2017, Pelland 2024).
@@ -734,9 +736,9 @@
         <div x-show="weeklyBuckets.length > 0" class="flex justify-between gap-1.5 mt-1.5">
           <template x-for="(b, i) in weeklyBuckets" :key="'l-' + b.isoWeek">
             <span
-              class="flex-1 text-center text-[11px] tabular-nums"
+              class="flex min-w-0 flex-1 justify-center text-[0.6875rem] tabular-nums"
               :class="i === weeklyBuckets.length - 1 ? 'text-white font-semibold' : 'text-gray-500'"
-              x-text="formatWeek(b.isoWeek)"
+              x-text="formatWeek(b.isoWeek).slice(1)"
             ></span>
           </template>
         </div>
@@ -968,7 +970,7 @@
           <div class="flex flex-col gap-[3px]" aria-hidden="true">
             <template x-for="d in ['D','L','M','M','J','V','S']">
               <span
-                class="flex-1 w-3 flex items-center justify-center text-[11px] leading-none text-gray-500"
+                class="flex-1 w-3 flex items-center justify-center text-[min(0.6875rem,2.8vw)] leading-none text-gray-500"
                 x-text="d"
               ></span>
             </template>
@@ -991,10 +993,10 @@
 
         <!-- Repères temporels + légende -->
         <div
-          class="flex items-center justify-between gap-3 mt-2 pl-[1.125rem] text-[11px] text-gray-500"
+          class="flex items-center justify-between gap-3 mt-2 pl-[1.125rem] text-[0.6875rem] text-gray-500"
         >
           <span>Il y a 20 sem.</span>
-          <span class="inline-flex items-center gap-1" aria-hidden="true">
+          <span class="inline-flex items-center gap-1 big:hidden" aria-hidden="true">
             Moins
             <span class="w-2.5 h-2.5 rounded-[3px] bg-kinetic-elevated"></span>
             <span class="w-2.5 h-2.5 rounded-[3px] bg-kinetic-teal/45"></span>
@@ -1006,7 +1008,7 @@
         </div>
 
         <!-- Résumé période -->
-        <dl class="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-white/10">
+        <dl class="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-white/10 big:grid-cols-2">
           <div>
             <dt class="text-xs text-gray-500">20 semaines</dt>
             <dd
@@ -1061,7 +1063,7 @@
                   <span x-text="$num.loc(formatNumber(pr.e1rmKg, 1))"></span
                   ><span class="k-unit">kg</span>
                 </p>
-                <p class="text-[11px] text-gray-500 mt-0.5">e1RM</p>
+                <p class="text-[0.6875rem] text-gray-500 mt-0.5">e1RM</p>
               </div>
             </a>
           </template>
@@ -1152,9 +1154,12 @@
 
           <ul class="k-list mb-6" aria-label="Indicateurs">
             <template x-for="m in comparison.metrics" :key="m.key">
-              <li class="k-row gap-3">
-                <span class="flex-1 min-w-0 text-base text-white" x-text="m.label"></span>
-                <span class="text-right">
+              <li class="k-row gap-3 big:flex-wrap">
+                <span
+                  class="min-w-0 flex-1 big:basis-full text-base text-white"
+                  x-text="m.label"
+                ></span>
+                <span class="text-right big:mr-auto big:text-left">
                   <span
                     class="block font-semibold tabular-nums text-white"
                     x-text="$num.loc(cmpValue(m, 'a'))"
@@ -1203,12 +1208,12 @@
           <h2 class="k-section mb-2.5">Top exercices (tonnage)</h2>
           <ul class="k-list mb-6" x-show="comparison.topExercises.length">
             <template x-for="r in comparison.topExercises" :key="r.id">
-              <li class="k-row gap-3">
+              <li class="k-row gap-3 big:flex-wrap">
                 <span
-                  class="flex-1 min-w-0 line-clamp-2 text-base text-white"
+                  class="min-w-0 flex-1 big:basis-full line-clamp-2 text-base text-white"
                   x-text="exerciseName(r.id)"
                 ></span>
-                <span class="text-right">
+                <span class="text-right big:mr-auto big:text-left">
                   <span
                     class="block font-semibold tabular-nums text-white"
                     x-text="$num.loc(formatTonnage(r.a) + ' kg')"
@@ -1260,12 +1265,12 @@
           <h2 class="k-section mb-2.5">Séries par groupe musculaire</h2>
           <ul class="k-list" x-show="comparison.muscles.length">
             <template x-for="r in comparison.muscles" :key="r.id">
-              <li class="k-row gap-3">
+              <li class="k-row gap-3 big:flex-wrap">
                 <span
-                  class="flex-1 min-w-0 line-clamp-2 text-base text-white"
+                  class="min-w-0 flex-1 big:basis-full line-clamp-2 text-base text-white"
                   x-text="muscleLabel(r.id)"
                 ></span>
-                <span class="text-right tabular-nums">
+                <span class="text-right tabular-nums big:mr-auto big:text-left">
                   <span class="font-semibold text-white" x-text="$num.loc(r.a)"></span>
                   <span class="text-xs text-gray-500" x-text="$num.loc('vs ' + r.b)"></span>
                 </span>
@@ -1376,7 +1381,7 @@
   <section x-show="totalSessions > 0" class="mb-6" aria-labelledby="prog-recap-title">
     <h2 id="prog-recap-title" class="k-section mb-2.5">Bilans</h2>
     <div class="grid grid-cols-2 gap-3">
-      <a :href="recapMonthHref" class="k-hero k-press block !p-4">
+      <a :href="recapMonthHref" class="k-hero k-press block !p-4 big:!p-3">
         <span class="block text-2xl leading-none" aria-hidden="true">🎉</span>
         <span
           class="mt-2 block font-semibold text-white leading-snug"
@@ -1384,7 +1389,7 @@
         ></span>
         <span class="mt-0.5 block text-xs text-gray-400">Le mois en grand</span>
       </a>
-      <a :href="recapYearHref" class="k-card k-press block !p-4">
+      <a :href="recapYearHref" class="k-card k-press block !p-4 big:!p-3">
         <span class="block text-2xl leading-none" aria-hidden="true">🏆</span>
         <span
           class="mt-2 block font-semibold text-white leading-snug"
