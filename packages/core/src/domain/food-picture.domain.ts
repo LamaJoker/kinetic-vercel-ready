@@ -24,15 +24,15 @@ export const UNKNOWN_FOOD = 'meal';
 export const FOOD_WORDS: Readonly<Record<string, string>> = {
   // Viandes, poissons, œufs
   poultry:
-    'poulet,dinde,volaille,canard,pintade,chapon,coq,caille,oie,magret,gésier,aiguillette,chicken,turkey,wings',
+    'poulet,dinde,volaille,canard,pintade,chapon,coq,caille,oie,magret,gésier,aiguillette,chicken,turkey,wings,rillettes de poulet',
   nuggets:
     'nuggets,falafel,croquette,boulette,cordon bleu,poisson pané,tenders,accra,kefta,köfte,pomme dauphine,pomme noisette,grignotte',
   meat: 'bœuf,veau,agneau,porc,mouton,lapin,gibier,sanglier,chevreuil,cerf,biche,cheval,bison,viande,entrecôte,bavette,rumsteck,rumsteak,faux filet,rosbif,onglet,tournedos,côtelette,gigot,travers,ribs,rognon,foie,abats,tripes,filet mignon,noix de veau,noix de porc,beef,pork,lamb',
   sausage: 'saucisse,merguez,chipolata,boudin,andouille,andouillette,knack,knacki,cervelas,diot',
-  ham: 'jambon,jambonneau,bacon,lardon,charcuterie,bresaola,coppa,mortadelle,viande des grisons,viande séchée,prosciutto,pancetta,speck,pâté,rillettes,terrine,foie gras,ham',
-  salami: 'saucisson,salami,chorizo,rosette,pepperoni,fuet',
-  fish: 'poisson,thon,cabillaud,sardine,maquereau,truite,colin,lieu,merlu,merlan,sole,dorade,daurade,^bar,de bar,loup,hareng,anchois,morue,lotte,raie,flétan,églefin,haddock,panga,tilapia,espadon,rouget,limande,turbot,fish,tuna,cod',
-  salmon: 'saumon,gravlax,salmon',
+  ham: 'jambon,jambonneau,bacon,lardon,charcuterie,bresaola,coppa,mortadelle,viande des grisons,viande séchée,prosciutto,pancetta,speck,pâté,rillettes,terrine,foie gras,ham,bon paris',
+  salami: 'saucisson,salami,chorizo,rosette,pepperoni,fuet,bâton de berger,cochonou,justin bridou',
+  fish: 'poisson,thon,cabillaud,sardine,maquereau,truite,colin,lieu,merlu,merlan,sole,dorade,daurade,^bar,de bar,loup,hareng,anchois,morue,lotte,raie,flétan,églefin,haddock,panga,tilapia,espadon,rouget,limande,turbot,fish,tuna,cod,rillettes de thon,terrine de poisson',
+  salmon: 'saumon,gravlax,salmon,rillettes de saumon',
   shrimp: 'crevette,gambas,langoustine,langouste,homard,écrevisse,shrimp,prawn',
   shell:
     'moule,huître,saint jacques,st jacques,noix de saint jacques,noix de st jacques,pétoncle,palourde,coque,bulot,bigorneau,crabe,bâton de crabe,tourteau,calamar,calmar,encornet,poulpe,seiche,surimi,fruit de mer',
@@ -40,13 +40,13 @@ export const FOOD_WORDS: Readonly<Record<string, string>> = {
   tofu: 'tofu,tempeh,seitan,soja texturé,protéine de soja,steak végétal,steak végé,steak de soja,steak soja,haché végétal,végétarien,végétal',
   // Produits laitiers
   yogurt:
-    'skyr,yaourt,yogourt,yoghourt,yoghurt,yogurt,fromage blanc,petit suisse,faisselle,quark,crème,activia,actimel,hipro,danone',
+    'skyr,yaourt,yogourt,yoghourt,yoghurt,yogurt,fromage blanc,petit suisse,faisselle,quark,crème,activia,actimel,hipro,danone,petit filou,perly,gervita,laitière,calin,sojasun',
   fruityogurt: 'yaourt aux fruits,yaourt à la fraise,yaourt fruit,yaourt fraise,skyr fraise',
-  milk: 'lait,kéfir,yaourt à boire,lassi,boisson à l avoine,boisson avoine,boisson à l amande,boisson amande,boisson au riz,boisson riz,boisson au soja,boisson soja,boisson végétale,milk,yop',
+  milk: 'lait,kéfir,yaourt à boire,lassi,boisson à l avoine,boisson avoine,boisson à l amande,boisson amande,boisson au riz,boisson riz,boisson au soja,boisson soja,boisson végétale,milk,yop,lactel,candia,oatly',
   cheese:
     'fromage,emmental,gruyère,comté,cantal,gouda,cheddar,saint nectaire,morbier,mimolette,munster,tomme,cancoillotte,parmesan,raclette,edam,beaufort,abondance,leerdammer,babybel,vache qui rit,pecorino,manchego,cheese,apéricube',
   whitecheese:
-    'camembert,brie,coulommiers,reblochon,chèvre,feta,mozzarella,burrata,ricotta,mascarpone,cottage,halloumi,boursin,kiri,philadelphia,st moret,saint moret,saint marcellin,fromage frais,fromage de chèvre,fromage de brebis,bûche de chèvre,cream cheese',
+    'camembert,brie,coulommiers,reblochon,chèvre,feta,mozzarella,burrata,ricotta,mascarpone,cottage,halloumi,boursin,kiri,philadelphia,st moret,saint moret,saint marcellin,fromage frais,fromage de chèvre,fromage de brebis,bûche de chèvre,cream cheese,carré frais,caprice des dieux,cœur de lion,chavroux,ail et fines herbes,ail fines herbes',
   bluecheese: 'bleu,roquefort,gorgonzola,fourme,fromage bleu',
   butter: 'beurre,margarine,ghee,butter',
   dessert: 'mousse,crème dessert,danette,liégeois,café liégeois,viennois,dessert,coupe glacée',
@@ -70,13 +70,15 @@ export const FOOD_WORDS: Readonly<Record<string, string>> = {
   sweetpotato: 'patate douce,sweet potato',
   mash: 'purée,aligot,écrasé',
   fries: 'frite,pomme frite,potatoes,fries',
-  bread: 'pain,toast,tartine,biscotte,bretzel,focaccia,ciabatta,bruschetta,crouton,wasa,bread',
+  bread:
+    'pain,toast,tartine,biscotte,bretzel,focaccia,ciabatta,bruschetta,crouton,wasa,bread,cracotte,krisprolls,heudebert,grilletine,american sandwich',
   darkbread:
     'pain complet,pain de mie complet,pain aux céréales,pain de seigle,pain intégral,pain noir,pain d épices',
   baguette: 'baguette,demi baguette,ficelle',
   bagel: 'bagel,pain bagel',
-  cereal: 'céréale,granola,muesli,corn flakes,cornflakes,pétale,special k,weetabix,cruesli',
-  chococereal: 'chocapic,coco pops,céréales chocolat,céréales au chocolat',
+  cereal:
+    'céréale,granola,muesli,corn flakes,cornflakes,pétale,special k,weetabix,cruesli,country crisp,frosties',
+  chococereal: 'chocapic,coco pops,céréales chocolat,céréales au chocolat,lion céréales',
   oatmeal: 'avoine,porridge,flocon,flocon d avoine,son d avoine,oat,oatmeal,crème de riz',
   wheat: 'farine,fécule,maïzena,levure,germe de blé,son,son de blé,chapelure,gluten,flour',
   flatbread:
@@ -117,7 +119,7 @@ export const FOOD_WORDS: Readonly<Record<string, string>> = {
   date: 'datte,pruneau,raisin sec,figue sèche,figue séchée,cranberry séchée,cranberries séchées',
   driedapricot: 'abricot sec',
   fruits:
-    'fruit,compote,salade de fruits,figue,papaye,grenade,goyave,litchi,kaki,maracuja,rhubarbe,pitaya,carambole',
+    'fruit,compote,salade de fruits,figue,papaye,grenade,goyave,litchi,kaki,maracuja,rhubarbe,pitaya,carambole,pom potes',
   // Légumes
   broccoli: 'brocoli,broccoli',
   cauliflower: 'chou fleur,romanesco',
@@ -146,7 +148,7 @@ export const FOOD_WORDS: Readonly<Record<string, string>> = {
   vegetables:
     'légume,macédoine,jardinière,asperge,poireau,céleri,fenouil,artichaut,cœur de palmier,pousse de soja,germe de soja,petit pois carotte,ratatouille,poêlée,crudité',
   // Graines, matières grasses, bocaux, sauces
-  nuts: 'noix,amande,noisette,noix de cajou,cajou,pécan,macadamia,pistache,pignon,châtaigne,marron,fruit sec,fruit à coque,oléagineux,almond,nut',
+  nuts: 'noix,amande,noisette,noix de cajou,cajou,pécan,macadamia,pistache,pignon,châtaigne,marron,fruit sec,fruit à coque,oléagineux,almond,nut,mélange apéritif',
   peanut: 'cacahuète,arachide,peanut,cacahouète',
   seeds: 'graine,chia,lin,sésame,tournesol,pavot,seed',
   olive: 'olive,olive verte',
@@ -156,12 +158,13 @@ export const FOOD_WORDS: Readonly<Record<string, string>> = {
   vinegar: 'vinaigre,balsamique',
   jar: 'miel,honey',
   jam: 'confiture,gelée,marmelade,compotée,jam',
-  spread: 'pâte à tartiner,nutella,crème de marron,crème de spéculoos',
+  spread: 'pâte à tartiner,nutella,crème de marron,crème de spéculoos,nocciolata',
   nutbutter:
     'beurre de cacahuète,beurre de cacahuètes,beurre d amande,beurre de noisette,purée d amande,purée de cacahuète,purée de noisette,purée de sésame,purée de cajou,tahin,tahini,peanut butter,almond butter,beurre de cacahouète,purée de cacahouète',
-  cocoa: 'cacao,poudre chocolatée,poudre de cacao,chocolat en poudre,nesquik,banania',
+  cocoa: 'cacao,poudre chocolatée,poudre de cacao,chocolat en poudre,nesquik,banania,ovomaltine',
   syrup: 'sirop,agave,maple syrup',
-  sauce: 'sauce,ketchup,harissa,sriracha,tabasco,coulis,pesto rosso,concentré de tomate',
+  sauce:
+    'sauce,ketchup,harissa,sriracha,tabasco,coulis,pesto rosso,concentré de tomate,tomato ketchup',
   mustard: 'moutarde,sauce curry,sauce au curry,sauce moutarde',
   mayonnaise:
     'mayonnaise,mayo,béchamel,sauce béchamel,sauce blanche,sauce césar,sauce caesar,sauce tartare,sauce yaourt,aïoli',
@@ -174,15 +177,15 @@ export const FOOD_WORDS: Readonly<Record<string, string>> = {
   pinkdip: 'tarama',
   darkdip: 'tapenade,caviar d aubergine',
   // Sucré, boulangerie, apéritif
-  chocolate: 'chocolat,chocolate,lindt,toblerone,ferrero',
+  chocolate: 'chocolat,chocolate,lindt,toblerone,ferrero,côte d or',
   milkchocolate: 'chocolat au lait,milka',
   whitechocolate: 'chocolat blanc',
-  bar: 'barre,bar,protein bar',
+  bar: 'barre,bar,protein bar,barebells',
   cerealbar: 'barre de céréales,barre céréales,barre céréalière,barre granola,barre aux fruits',
   chocolatebar:
     'barre chocolatée,barre au chocolat,barre chocolat,snickers,twix,mars,bounty,kit kat,kitkat,lion,kinder,balisto',
   cookie:
-    'cookie,biscuit,sablé,spéculoos,petit beurre,petit écolier,galette bretonne,boudoir,palet,palmier,macaron,oreo,prince,belvita,granola biscuit',
+    'cookie,biscuit,sablé,spéculoos,petit beurre,petit écolier,galette bretonne,boudoir,palet,palmier,macaron,oreo,prince,belvita,granola biscuit,pépito,palmito,mikado,bn',
   croissant:
     'croissant,pain au chocolat,chocolatine,pain aux raisins,chausson,viennoiserie,kouign amann',
   brioche:
@@ -192,13 +195,14 @@ export const FOOD_WORDS: Readonly<Record<string, string>> = {
   muffin: 'muffin,cupcake,madeleine,financier,cannelé,bowl cake,bowlcake,mug cake',
   pie: 'tarte,tartelette,crumble,clafoutis,galette des rois',
   quiche: 'quiche,tourte,tarte salée,tarte au citron,flan pâtissier',
-  icecream: 'glace,crème glacée,ice cream,cornet,esquimau,magnum',
+  icecream: 'glace,crème glacée,ice cream,cornet,esquimau,magnum,ben jerry,häagen dazs,carte d or',
   sorbet: 'sorbet',
   donut: 'donut,beignet,churros',
   candy:
-    'bonbon,guimauve,marshmallow,chamallow,nougat,caramel,réglisse,sucette,pâte de fruits,pâte d amande,haribo,meringue,chewing gum,smarties,maltesers,dragibus',
+    'bonbon,guimauve,marshmallow,chamallow,nougat,caramel,réglisse,sucette,pâte de fruits,pâte d amande,haribo,meringue,chewing gum,smarties,maltesers,dragibus,tagada,carambar,toffifee,skittles,m m s',
   sugar: 'sucre,cassonade,édulcorant,stévia,sucralose',
-  chips: 'chips,cracker,nachos,doritos,pringles,biscuit apéritif,biscuit salé,tortilla chips,lays',
+  chips:
+    'chips,cracker,nachos,doritos,pringles,biscuit apéritif,biscuit salé,tortilla chips,lays,tuc,curly,monster munch',
   popcorn: 'pop corn,popcorn',
   // Plats
   burger: 'burger,hamburger,cheeseburger,big mac,mcdo,whopper',
@@ -214,24 +218,25 @@ export const FOOD_WORDS: Readonly<Record<string, string>> = {
     'gratin,lasagne,hachis parmentier,parmentier,tartiflette,moussaka,cannelloni,brandade,soufflé,endive au jambon',
   skewer: 'brochette,yakitori,souvlaki',
   // Boissons
-  coffee: 'café,espresso,expresso,cappuccino,latte,coffee,nespresso',
+  coffee: 'café,espresso,expresso,cappuccino,latte,coffee,nespresso,nescafé,ricoré,senseo',
   tea: 'thé,tisane,infusion,matcha,tea',
   hotchocolate: 'chocolat chaud,lait chocolaté,boisson chocolatée',
-  juice: 'jus,nectar,boisson,multifruit,juice,oasis,tropico',
+  juice: 'jus,nectar,boisson,multifruit,juice,oasis,tropico,tropicana,capri sun',
   tomatojuice: 'jus de tomate',
   grapejuice: 'jus de raisin',
   applejuice: 'jus de pomme,jus d ananas,jus de citron,citronnade',
   smoothie: 'smoothie,milkshake,milk shake,sirop à l eau',
   icedtea: 'thé glacé,ice tea,iced tea,lipton',
-  water: 'eau,water,perrier,badoit,evian,volvic,cristaline,vittel',
+  water: 'eau,water,perrier,badoit,evian,volvic,cristaline,vittel,san pellegrino,contrex,hépar',
   can: 'soda,cola,coca,pepsi,fanta,orangina,sprite,limonade,schweppes',
   dietsoda:
-    'soda zéro,soda light,coca zéro,coca light,coca cola zéro,coca cola light,cola zéro,pepsi zéro,pepsi max',
-  energydrink: 'boisson énergisante,boisson énergétique,red bull,redbull,monster,energy drink',
+    'soda zéro,soda light,coca zéro,coca light,coca cola zéro,coca cola light,cola zéro,pepsi zéro,pepsi max,coca sans sucre,coca cola sans sucre',
+  energydrink:
+    'boisson énergisante,boisson énergétique,red bull,redbull,monster,energy drink,isostar,gatorade,powerade',
   wine: 'vin,vin rouge,sangria,porto,wine',
   whitewine: 'vin blanc,champagne,cidre,prosecco,crémant',
   rosewine: 'vin rosé,rosé,kir',
-  beer: 'bière,panaché,beer',
+  beer: 'bière,panaché,beer,heineken,leffe,1664,desperados,kronenbourg',
   darkbeer: 'bière brune,bière ambrée',
   cocktail:
     'cocktail,alcool,whisky,vodka,rhum,gin,tequila,pastis,ricard,mojito,spritz,punch,liqueur,eau de vie',
@@ -239,6 +244,9 @@ export const FOOD_WORDS: Readonly<Record<string, string>> = {
 
 /** Mots vagues : morceau, cuisson. Une viande, faute de mieux. */
 const VAGUE = 'steak,steack,haché,émincé,rôti,escalope,côte,grillade,carpaccio,tartare,jarret';
+
+/** « Sans sucres ajoutés », « goût noisette » : le mot qui suit ne dit pas ce qu'est l'aliment. */
+const BEFORE_OTHER = 'sans,ni,goût,saveur,arôme,parfum';
 
 /** Mots d'un nom, sans accent ni pluriel ; « pâtes » garde le sien, pour ne pas devenir « pâté ». */
 function words(text: string): string[] {
@@ -262,12 +270,15 @@ function dictionary(): Map<string, string> {
 export function foodPicture(name: string): string {
   const all = dictionary();
   const list = words(name);
-  for (let i = 0; i < list.length; i++)
+  const beforeOther = words(BEFORE_OTHER);
+  for (let i = 0; i < list.length; i++) {
+    if (beforeOther.includes(list[i - 1] ?? '')) continue;
     for (let n = Math.min(4, list.length - i); n > 0; n--) {
       const phrase = list.slice(i, i + n).join(' ');
       const found = (i === 0 && all.get(`^${phrase}`)) || all.get(phrase);
       if (found) return found;
     }
+  }
   const vague = words(VAGUE);
   return list.some((w) => vague.includes(w)) ? 'meat' : UNKNOWN_FOOD;
 }

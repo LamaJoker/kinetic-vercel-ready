@@ -26,7 +26,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     date: '2026-12-30',
     items: [
       "Nutrition : chaque aliment et chaque repas a son image, pour le repérer d'un coup d'œil dans la recherche, les récents, les favoris, les recettes, le journal et l'historique.",
-      "Un aliment que tu crées ou que tu scannes en a une aussi, d'après son nom. Si Kinetic ne le reconnaît pas, il garde une assiette, jamais l'image d'un autre.",
+      "Un aliment que tu crées ou que tu scannes en a une aussi, choisie d'après son nom. Si Kinetic ne reconnaît pas ce nom, il montre une assiette.",
       'Recherche, journal et recettes : la quantité passe sous le nom, qui a plus de place.',
       '« Autre jour… » montre tout ce que contient le repas avant de le copier.',
     ],
