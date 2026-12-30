@@ -31,7 +31,9 @@ vi.mock('@kinetic/adapters-web', () => ({
   callbackUrl: vi.fn().mockReturnValue('https://example.com/callback'),
 }));
 
+const stored = new Map<string, unknown>();
 vi.mock('../../apps/web/src/deps.js', () => ({
+  getDeps: async () => ({ storage: { get: async (key: string) => stored.get(key) ?? null } }),
   flushAndResetDeps: vi.fn().mockResolvedValue(undefined),
   resetDeps: vi.fn(),
   // Rien en attente de synchro : la déconnexion n'a pas à demander confirmation.
@@ -369,6 +371,36 @@ describe('authStore', () => {
     it('returns true when user is set', () => {
       store.user = { id: 'u1', email: 'a@b.com', full_name: 'Alice', avatar_url: null };
       expect(store.isAuthenticated).toBe(true);
+    });
+  });
+
+  describe('photo de profil', () => {
+    const src = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==';
+    beforeEach(() => stored.clear());
+
+    it('lue avec le prénom, elle remplace l’initiale ; retirée, l’initiale revient', async () => {
+      stored.set('kinetic:profile', { displayName: 'Élodie' });
+      stored.set('kinetic:avatar', { src, at: '2026-12-30T08:00:00.000Z', shared: false });
+      await store.loadProfile();
+      expect([store.photo, store.avatarText, store.showAvatarIcon]).toEqual([src, '', false]);
+
+      stored.set('kinetic:avatar', { src: '', at: '2026-12-30T09:00:00.000Z', shared: false });
+      await store.loadProfile();
+      expect([store.photo, store.avatarText, store.showAvatarIcon]).toEqual(['', 'É', false]);
+    });
+
+    it('autre compte sans photo ni prénom : rien du précédent ne reste', async () => {
+      stored.set('kinetic:avatar', { src, at: '2026-12-30T08:00:00.000Z', shared: false });
+      await store.loadProfile();
+      stored.clear();
+      await store.loadProfile();
+      expect([store.photo, store.avatarText, store.showAvatarIcon]).toEqual(['', '', true]);
+    });
+
+    it('donnée illisible : jamais affichée', async () => {
+      stored.set('kinetic:avatar', { src: 'https://exemple.fr/x.jpg', at: 'hier' });
+      await store.loadProfile();
+      expect([store.photo, store.showAvatarIcon]).toEqual(['', true]);
     });
   });
 

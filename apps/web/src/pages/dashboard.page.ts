@@ -357,16 +357,9 @@ export function dashboard() {
           this.activeSessionName = snap?.session.name ?? '';
         });
 
-        // Avatar : initiale du prénom saisi dans le profil (même sans compte)
-        void storage
-          .get<{ displayName?: string }>(STORAGE_KEYS.PROFILE)
-          .then((profile) => {
-            const auth = Alpine.store('auth') as
-              | { setProfileName?: (name: string | undefined) => void }
-              | undefined;
-            auth?.setProfileName?.(profile?.displayName);
-          })
-          .catch(() => undefined);
+        // Avatar : photo ou initiale du prénom saisi dans le profil (même sans compte)
+        const auth = Alpine.store('auth') as { loadProfile?: () => Promise<void> } | undefined;
+        void auth?.loadProfile?.().catch(() => undefined);
 
         // Premier écran : tout est lu en parallèle, puis la carte du jour.
         const [sessions, templates, planned] = await Promise.all([

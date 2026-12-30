@@ -724,6 +724,19 @@ describe('objets indexés et réglages', () => {
     expect(r.recovery).toEqual([{ value: { name: 'Lea', heightCm: 170 }, reason: 'conflict' }]);
   });
 
+  it('photo de profil : la plus récente gagne d’un bloc, retrait compris', () => {
+    const phone = { src: 'data:image/jpeg;base64,AAAA', at: '2026-12-30T08:00:00Z', shared: false };
+    const tablet = { src: 'data:image/jpeg;base64,BBBB', at: '2026-12-30T09:00:00Z', shared: true };
+    const removed = { src: '', at: '2026-12-30T10:00:00Z', shared: false };
+    const latest = (local: object, server: object) =>
+      valueOf(resolve(STORAGE_KEYS.AVATAR, alive(local), alive(server)));
+    expect(strategyNameForKey(STORAGE_KEYS.AVATAR)).toBe('newest');
+    expect(latest(phone, tablet)).toEqual(tablet);
+    expect(latest(tablet, phone)).toEqual(tablet);
+    expect(latest(removed, tablet)).toEqual(removed);
+    expect(latest(phone, removed)).toEqual(removed);
+  });
+
   it('défis : acceptés et réussis fusionnés séparément', () => {
     const a1 = { id: 'c1', periodKey: '2026-11' };
     const a2 = { id: 'c2', periodKey: '2026-11' };

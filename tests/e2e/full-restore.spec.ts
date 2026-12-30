@@ -12,6 +12,8 @@ import {
   isIgnorablePageError,
   reloadedBy,
 } from './support/demo';
+import { twoColors } from './support/pictures';
+import { stored } from './support/stored';
 
 const BASE = 'http://localhost:3000';
 
@@ -94,6 +96,8 @@ test.describe('Sauvegarde complète : export puis restauration sur un appareil n
     // Une sauvegarde laisse la démo de côté : ses données passent ici pour de vraies.
     await demoAsRealData(page);
     await waitForApp(page);
+    const photo = `data:image/jpeg;base64,${(await twoColors(page)).toString('base64')}`;
+    await stored(page, 'kinetic:avatar', { src: photo, at: DEMO_NOW.toISOString(), shared: false });
     const before = await dumpKv(page);
     const sessionsBefore = sessionCount(before);
     expect(sessionsBefore).toBeGreaterThan(0);
@@ -143,6 +147,11 @@ test.describe('Sauvegarde complète : export puis restauration sur un appareil n
     const missing = restored.filter((k) => !(k in after));
     expect(missing).toEqual([]);
     for (const key of restored) expect(after[key], key).toEqual(before[key]);
+    expect(restored).toContain('kinetic:avatar'); // la photo de profil suit, elle aussi
+    await other.goto(`${BASE}/profile`);
+    await expect(
+      other.getByRole('button', { name: 'Photo de profil' }).locator('img'),
+    ).toHaveAttribute('src', photo);
 
     // Les pages principales affichent les données restaurées.
     await other.goto(`${BASE}/seances`);

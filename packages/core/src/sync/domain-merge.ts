@@ -279,6 +279,11 @@ export const SYNC_MERGE_RULES: readonly SyncMergeRule[] = /* @__PURE__ */ (() =>
   // ── Réglages : champ par champ ──
   exact(K.USER_PROFILE, FIELDS, 'Profil : champ par champ.'),
   exact(K.PROFILE, FIELDS, 'Profil d’affichage : champ par champ.'),
+  exact(
+    K.AVATAR,
+    { kind: 'newest', stamp: 'at' },
+    'Photo de profil : la plus récente (at) gagne, retrait compris (image vide, jamais une clé supprimée).',
+  ),
   exact(K.STRENGTH_SCORE_PROFILE, FIELDS, 'Profil de force : champ par champ.'),
   exact(K.NUTRITION_PLAN, FIELDS, 'Plan nutritionnel : champ par champ.'),
   exact(K.NUTRITION_PREFS, FIELDS, 'Réglages nutrition : champ par champ.'),

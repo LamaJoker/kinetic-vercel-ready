@@ -320,6 +320,7 @@ export function rewardsDigest<R extends { level: number; title: string }>(
 
 // Section « Amis et partage » : composant imbriqué, enregistré avec la page (page-components.ts).
 export { friendsSharing } from '../components/friends-sharing';
+export { avatarSheet } from '../components/avatar-sheet';
 
 export function profile() {
   return {
@@ -635,7 +636,9 @@ export function profile() {
           this.displayName = profileData.displayName ?? '';
           this.displayNameInput = this.displayName;
         }
-        this._syncAvatarName();
+        void (Alpine.store('auth') as { loadProfile?: () => Promise<void> } | undefined)
+          ?.loadProfile?.()
+          .catch(() => undefined);
         if (stats && typeof stats === 'object') {
           this.tasksCompleted = stats.tasksCompleted ?? 0;
         }

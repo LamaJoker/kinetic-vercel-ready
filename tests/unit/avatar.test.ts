@@ -3,7 +3,45 @@
  * compte, ou silhouette quand rien n'est connu).
  */
 import { describe, expect, it } from 'vitest';
-import { accountInitials, avatarText, firstInitial } from '../../apps/web/src/lib/avatar.js';
+import {
+  accountInitials,
+  asAvatarPhoto,
+  avatarText,
+  firstInitial,
+} from '../../apps/web/src/lib/avatar.js';
+
+describe('asAvatarPhoto', () => {
+  const src = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==';
+  const at = '2026-12-30T08:00:00.000Z';
+
+  it('garde une photo telle qu’elle a été enregistrée, montrée aux amis seulement si demandé', () => {
+    expect(asAvatarPhoto({ src, at, shared: true })).toEqual({ src, at, shared: true });
+    expect(asAvatarPhoto({ src, at })).toEqual({ src, at, shared: false });
+    expect(asAvatarPhoto({ src, at, shared: 'oui' })?.shared).toBe(false);
+  });
+
+  it('garde un retrait : les autres appareils doivent le savoir', () => {
+    expect(asAvatarPhoto({ src: '', at, shared: false })).toEqual({ src: '', at, shared: false });
+  });
+
+  it('refuse tout ce qui n’est pas un JPEG intégré (sauvegarde modifiée, donnée abîmée)', () => {
+    for (const bad of [
+      'https://exemple.fr/moi.jpg',
+      'javascript:alert(1)',
+      'data:image/svg+xml;base64,PHN2Zz4=',
+      'data:text/html;base64,PHA+',
+      `${src}" onerror="alert(1)`,
+      `${src}\n`,
+      'data:image/jpeg;base64,',
+      42,
+      null,
+      undefined,
+    ])
+      expect(asAvatarPhoto({ src: bad, at }), String(bad)).toBeNull();
+    for (const bad of [null, undefined, 'photo', 12, [], {}, { src }])
+      expect(asAvatarPhoto(bad)).toBeNull();
+  });
+});
 
 describe('firstInitial', () => {
   it('returns the uppercase first letter, accents included', () => {

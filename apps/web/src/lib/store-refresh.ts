@@ -1,5 +1,5 @@
 /**
- * Stores globaux (XP, routine, nutrition, récompenses) rechargés quand leurs données
+ * Stores globaux (XP, routine, nutrition, récompenses, avatar) rechargés quand leurs données
  * changent hors de l'écran :
  *  - autre base ouverte (`EVENT_DEPS_READY` : connexion, autre compte, retour de
  *    connexion sur mobile, sans rechargement de page) : tout est relu, sinon l'accueil
@@ -11,7 +11,7 @@
  */
 import { STORAGE_KEYS } from '@kinetic/core';
 
-type StoreName = 'xp' | 'vitalite' | 'nutrition' | 'rewards';
+type StoreName = 'xp' | 'vitalite' | 'nutrition' | 'rewards' | 'auth';
 type GetStore = (name: StoreName) => unknown;
 
 const NUTRITION_LOG_PREFIX = STORAGE_KEYS.NUTRITION_LOG('');
@@ -19,7 +19,7 @@ const VITALITE_DONE_PREFIX = STORAGE_KEYS.VITALITE_DONE('');
 
 /** Stores dont une clé a changé ; liste absente ou vide = tous (lot inconnu). */
 export function storesTouchedBy(keys: unknown): Set<StoreName> {
-  const all = new Set<StoreName>(['xp', 'vitalite', 'nutrition', 'rewards']);
+  const all = new Set<StoreName>(['xp', 'vitalite', 'nutrition', 'rewards', 'auth']);
   if (!Array.isArray(keys) || keys.length === 0) return all;
   const out = new Set<StoreName>();
   for (const k of keys) {
@@ -45,6 +45,7 @@ export function storesTouchedBy(keys: unknown): Set<StoreName> {
       k === STORAGE_KEYS.REWARDS_THEME
     )
       out.add('rewards');
+    else if (k === STORAGE_KEYS.PROFILE || k === STORAGE_KEYS.AVATAR) out.add('auth');
   }
   return out;
 }
@@ -54,12 +55,15 @@ async function reloadStore(name: StoreName, getStore: GetStore): Promise<void> {
     | {
         init?: (withHealth?: boolean) => unknown;
         reload?: () => unknown;
+        loadProfile?: () => unknown;
         day?: string;
         showDay?: (d: string) => unknown;
       }
     | undefined;
   if (!s) return;
   if (name === 'xp') await s.reload?.();
+  else if (name === 'auth')
+    await s.loadProfile?.(); // prénom et photo de l'avatar, rien de la session
   else if (name === 'nutrition') {
     // Jour passé affiché dans Nutrition : il reste affiché, relu lui aussi.
     const day = s.day;

@@ -138,6 +138,8 @@ export const STORAGE_KEYS = {
   DELETE_ACCOUNT_RESUME: 'kinetic:delete-account:resume' as const, // localStorage, horodatage : reconnexion demandée pour supprimer le compte (SEC-11), la feuille se rouvre au retour (30 min)
   DEMO_MANIFEST: 'kinetic:demo:manifest' as const,
   PROFILE: 'kinetic:profile' as const, // displayName et préférences UI
+  /** Photo de profil recadrée (AvatarPhoto, apps/web/src/lib/avatar.ts) : à part du profil, qui s'écrit plus souvent. */
+  AVATAR: 'kinetic:avatar' as const,
   STATS: 'kinetic:stats' as const, // stats agrégées en cache (totalSessions, etc.)
 
   // ─── Objectifs ────────────────────────────────────────────────

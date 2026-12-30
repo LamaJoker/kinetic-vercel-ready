@@ -98,11 +98,11 @@ plein). Depuis la 10.15.2, `lib/device-store.ts` s'en charge à la place d'une t
 `try/catch` identiques : 0,5 Ko gzip, la place de « Coller un lien reçu ». Les fichiers de
 quelques lignes vont dans le lot dont ils ont de toute façon besoin (`SMALL_COMPANIONS`).
 
-Noms de stockage : la liste `STORAGE_KEYS` (179 noms) partait entière au démarrage, alors que
+Noms de stockage : la liste `STORAGE_KEYS` (180 noms) partait entière au démarrage, alors que
 chaque écran n'en lit que quelques-uns. Depuis la 10.15.3, la construction écrit chaque nom là où il
 sert (`apps/web/storage-names.ts`) : −5,9 Ko gzip au total, dont 3,3 au démarrage. Sources, essais
 et serveur de développement lisent toujours la liste. Un nom changé par erreur ferait perdre une
-donnée : `tests/unit/storage-names.test.ts` compare les 179 noms écrits à la liste, et refuse un
+donnée : `tests/unit/storage-names.test.ts` compare les 180 noms écrits à la liste, et refuse un
 usage qui la ramènerait entière (`Object.keys(STORAGE_KEYS)`).
 
 Place retrouvée avant la 10.17 (la 10.16.0 finissait à 6,4 Ko des 3,05 MiB et à 4,8 Ko du

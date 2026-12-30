@@ -41,6 +41,9 @@
       <span
         class="w-full h-full rounded-full bg-kinetic-surface flex items-center justify-center text-white font-semibold text-sm"
       >
+        <template x-if="$store.auth.photo">
+          <img class="w-full h-full rounded-full object-cover" :src="$store.auth.photo" alt="" />
+        </template>
         <span x-show="!$store.auth.showAvatarIcon" x-text="$store.auth.avatarText"></span>
         <svg
           x-show="$store.auth.showAvatarIcon"

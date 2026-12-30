@@ -649,10 +649,8 @@ input[type='range'] {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
-  height: 4px;
-  border-radius: 2px;
-  background: rgb(var(--raised));
-  outline: none;
+  height: 2.75rem; /* le doigt n'a pas à viser la piste, de 4 px */
+  background: linear-gradient(rgb(var(--raised)) 0 0) center / 100% 4px no-repeat;
 }
 input[type='range']::-webkit-slider-thumb {
   -webkit-appearance: none;

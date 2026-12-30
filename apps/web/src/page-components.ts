@@ -61,6 +61,7 @@ export const PAGE_COMPONENTS: Record<string, () => Promise<ComponentMap>> = {
     ]).then(([m, n, g, f]) => ({
       profile: withReady(m.profile),
       friendsSharing: m.friendsSharing,
+      avatarSheet: m.avatarSheet,
       goalCard: withReady(g.goalCard),
       feedbackCard: f.feedbackCard,
       appShortcuts: n.appShortcuts,

@@ -30,8 +30,8 @@ import type { AuthUser } from '@kinetic/adapters-web';
 import { STORAGE_KEYS } from '@kinetic/core';
 import { isValidEmail } from '../lib/security.js';
 import { readDevice } from '../lib/device-store';
-import { flushAndResetDeps, resetDeps, pendingAfterFlush } from '../deps';
-import { avatarText as computeAvatarText } from '../lib/avatar.js';
+import { flushAndResetDeps, getDeps, resetDeps, pendingAfterFlush } from '../deps';
+import { asAvatarPhoto, avatarText as computeAvatarText } from '../lib/avatar.js';
 import { fullReload } from '../lib/full-reload';
 import { rememberOAuthProvider } from '../lib/oauth-feedback';
 import { isNativeShell } from '../lib/platform';
@@ -94,6 +94,8 @@ export function authStore() {
     _authSubscription: null as { unsubscribe: () => void } | null,
     /** Nom de profil local (Profil → prénom), renseigné par les pages accueil et profil. */
     profileName: '',
+    /** Photo de profil (data URL), '' : aucune. */
+    photo: '',
     /** Déconnexion demandée alors que des modifications ne sont pas encore dans le cloud. */
     showLogoutWarning: false,
     logoutPendingCount: 0,
@@ -437,19 +439,30 @@ export function authStore() {
       return this.user?.id === 'guest';
     },
 
+    /** Prénom et photo de l'avatar, lus dans la base ouverte. */
+    async loadProfile(): Promise<void> {
+      const { storage } = await getDeps();
+      const [profile, photo] = await Promise.all([
+        storage.get<{ displayName?: string }>(STORAGE_KEYS.PROFILE),
+        storage.get<unknown>(STORAGE_KEYS.AVATAR),
+      ]);
+      this.setProfileName(profile?.displayName);
+      this.photo = asAvatarPhoto(photo)?.src ?? '';
+    },
+
     /** Mémorise le nom de profil local (pour l'initiale de l'avatar). */
     setProfileName(name: string | null | undefined): void {
       this.profileName = typeof name === 'string' ? name.trim() : '';
     },
 
-    /** Texte de l'avatar : initiale du prénom local, sinon du compte ; '' → silhouette. */
+    /** Texte de l'avatar : initiale du prénom local, sinon du compte ; '' → photo ou silhouette. */
     get avatarText(): string {
-      return computeAvatarText(this.profileName, this.user);
+      return this.photo ? '' : computeAvatarText(this.profileName, this.user);
     },
 
-    /** Aucune initiale connue : l'avatar affiche une silhouette. */
+    /** Ni photo ni initiale : l'avatar affiche une silhouette. */
     get showAvatarIcon(): boolean {
-      return this.avatarText === '';
+      return !this.photo && this.avatarText === '';
     },
   };
 }

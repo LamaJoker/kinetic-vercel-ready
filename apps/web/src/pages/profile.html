@@ -51,10 +51,22 @@
               :style="levelRingStyle"
             />
           </svg>
-          <div
-            class="w-[3.75rem] h-[3.75rem] rounded-full flex items-center justify-center font-display font-bold text-2xl select-none ring-1 ring-white/10"
+          <button
+            type="button"
+            class="k-press w-[3.75rem] h-[3.75rem] rounded-full flex items-center justify-center font-display font-bold text-2xl select-none ring-1 ring-white/10"
             :class="$store.rewards.hasLegendBadge ? 'bg-kinetic-neon text-kinetic-on-accent' : 'bg-kinetic-raised text-white'"
+            aria-label="Photo de profil"
+            aria-haspopup="dialog"
+            data-testid="avatar-button"
+            @click="$dispatch('avatar-open')"
           >
+            <template x-if="$store.auth.photo">
+              <img
+                class="w-full h-full rounded-full object-cover"
+                :src="$store.auth.photo"
+                alt=""
+              />
+            </template>
             <span x-show="!$store.auth.showAvatarIcon" x-text="$store.auth.avatarText"></span>
             <svg
               x-show="$store.auth.showAvatarIcon"
@@ -68,7 +80,26 @@
                 d="M3.75 20.25c.9-4.1 4.2-6.5 8.25-6.5s7.35 2.4 8.25 6.5a.75.75 0 0 1-.74.9H4.49a.75.75 0 0 1-.74-.9Z"
               />
             </svg>
-          </div>
+            <span
+              class="absolute -bottom-1.5 -right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-kinetic-elevated text-white ring-2 ring-kinetic-ink"
+            >
+              <svg
+                class="h-3.5 w-3.5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path
+                  d="M4 8h3l1.6-2.5h6.8L17 8h3a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"
+                />
+                <circle cx="12" cy="13.3" r="3.3" />
+              </svg>
+            </span>
+          </button>
         </div>
         <div class="min-w-0 flex-1 big:basis-full">
           <p
@@ -107,6 +138,132 @@
         Niveau maximum atteint
       </p>
     </section>
+
+    <!-- Photo de profil (components/avatar-sheet.ts) : choisir, cadrer, changer, retirer -->
+    <div
+      x-data="avatarSheet"
+      x-show="open"
+      class="k-backdrop fixed"
+      style="display: none"
+      data-avatar-sheet
+      @avatar-open.window="show()"
+      @click.self="close()"
+      @keydown.escape.window="close()"
+    >
+      <div class="k-sheet" role="dialog" aria-modal="true" aria-labelledby="avatar-title">
+        <h3
+          id="avatar-title"
+          class="text-center font-display text-xl font-bold text-white"
+          x-text="picture ? 'Cadre ta photo' : 'Photo de profil'"
+        ></h3>
+        <template x-if="!picture">
+          <div>
+            <p class="mt-1 text-center text-sm text-gray-400">
+              Elle s'affiche ici et sur l'accueil.
+            </p>
+            <template x-if="$store.auth.photo">
+              <img
+                class="mx-auto mt-4 h-28 w-28 rounded-full object-cover"
+                :src="$store.auth.photo"
+                alt="Ta photo de profil"
+              />
+            </template>
+            <p
+              x-show="error"
+              class="mt-4 text-center text-sm !text-kinetic-coral"
+              role="alert"
+              x-text="error"
+            ></p>
+            <label
+              class="k-btn-primary mt-5 cursor-pointer focus-within:ring-2 focus-within:ring-kinetic-neon focus-within:ring-offset-2 focus-within:ring-offset-kinetic-ink"
+              :class="busy ? 'opacity-40 pointer-events-none' : ''"
+            >
+              <span
+                x-text="$store.auth.photo ? 'Choisir une autre photo' : 'Choisir une photo'"
+              ></span>
+              <input
+                name="avatarFile"
+                type="file"
+                accept="image/*"
+                class="sr-only"
+                :disabled="busy"
+                @change="pick($event)"
+              />
+            </label>
+            <label
+              class="k-btn-2 mt-2 cursor-pointer focus-within:ring-2 focus-within:ring-kinetic-neon focus-within:ring-offset-2 focus-within:ring-offset-kinetic-ink"
+              :class="busy ? 'opacity-40 pointer-events-none' : ''"
+            >
+              <span>Prendre une photo</span>
+              <input
+                name="avatarCamera"
+                type="file"
+                accept="image/*"
+                capture="user"
+                class="sr-only"
+                :disabled="busy"
+                @change="pick($event)"
+              />
+            </label>
+            <template x-if="$store.auth.photo">
+              <button
+                type="button"
+                class="k-btn-2 mt-2 !text-kinetic-coral"
+                :disabled="busy"
+                @click="remove()"
+              >
+                Retirer la photo
+              </button>
+            </template>
+            <button type="button" class="k-btn-2 mt-2" @click="close()">Fermer</button>
+          </div>
+        </template>
+        <template x-if="picture">
+          <div>
+            <p class="mt-1 text-center text-sm text-gray-400">
+              Déplace-la, écarte deux doigts pour zoomer.
+            </p>
+            <div
+              class="relative mx-auto mt-4 aspect-square w-[min(60vw,16rem,30vh)] touch-none select-none overflow-hidden rounded-full bg-kinetic-elevated"
+              role="group"
+              tabindex="0"
+              aria-label="Cadrage : les flèches déplacent la photo"
+              data-k-noswipe
+              data-testid="avatar-frame"
+              @pointerdown="grab($event)"
+              @pointermove="drag($event)"
+              @pointerup="release($event)"
+              @pointercancel="release($event)"
+              @wheel.prevent="wheel($event)"
+              @keydown="nudge($event)"
+            >
+              <img
+                class="pointer-events-none absolute"
+                :src="picture"
+                :style="place"
+                alt=""
+                draggable="false"
+              />
+            </div>
+            <input
+              name="avatarZoom"
+              type="range"
+              min="1"
+              max="4"
+              step="0.01"
+              class="mt-2"
+              aria-label="Zoom"
+              :value="crop.zoom"
+              @input="zoomTo($event)"
+            />
+            <button type="button" class="k-btn-primary mt-4" :disabled="busy" @click="save()">
+              Enregistrer
+            </button>
+            <button type="button" class="k-btn-2 mt-2" @click="back()">Annuler</button>
+          </div>
+        </template>
+      </div>
+    </div>
 
     <!-- Chiffres clés -->
     <!-- (L'XP est déjà dans l'en-tête, avec le niveau.) -->

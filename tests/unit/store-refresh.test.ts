@@ -21,10 +21,13 @@ describe('storesTouchedBy', () => {
       'vitalite',
     ]);
     expect(names([STORAGE_KEYS.TRAINING_SESSION_PREFIX + 'abc'])).toEqual([]);
+    // Prénom et photo de l'avatar : posés sur le téléphone, ils changent sur la tablette.
+    expect(names([STORAGE_KEYS.PROFILE])).toEqual(['auth']);
+    expect(names([STORAGE_KEYS.AVATAR])).toEqual(['auth']);
   });
 
   it('lot inconnu (liste absente, vide ou illisible) : tous les stores', () => {
-    for (const keys of [undefined, null, [], [42]]) expect(storesTouchedBy(keys).size).toBe(4);
+    for (const keys of [undefined, null, [], [42]]) expect(storesTouchedBy(keys).size).toBe(5);
   });
 });
 
@@ -40,6 +43,7 @@ describe('installStoreRefresh', () => {
       vitalite: { init: vi.fn() },
       nutrition: { init: vi.fn(), showDay: vi.fn(), day: '' },
       rewards: { init: vi.fn() },
+      auth: { loadProfile: vi.fn(), init: vi.fn() },
     };
     installStoreRefresh(target as unknown as Window, (name) => stores[name]);
   });
@@ -57,6 +61,8 @@ describe('installStoreRefresh', () => {
     expect(stores['vitalite']!['init']).toHaveBeenCalledWith(false); // sans relire Santé
     expect(stores['nutrition']!['init']).toHaveBeenCalledTimes(1);
     expect(stores['rewards']!['init']).toHaveBeenCalledTimes(1);
+    expect(stores['auth']!['loadProfile']).toHaveBeenCalledTimes(1);
+    expect(stores['auth']!['init']).not.toHaveBeenCalled(); // la session n'est pas relue
   });
 
   it('synchro : seuls les stores concernés sont relus', async () => {

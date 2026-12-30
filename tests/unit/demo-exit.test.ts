@@ -331,6 +331,7 @@ describe('sortir de la démo sans rien laisser', () => {
     // Saisies et réglages de la personne : gardés à la sortie (« Effacer aussi ce que j'ai ajouté »).
     const KEPT = [
       'AVAILABLE_EQUIPMENT',
+      'AVATAR',
       'HEALTH_ACTIVITIES',
       'LOAD_CAPS',
       'MEASUREMENTS_PHOTOS',
