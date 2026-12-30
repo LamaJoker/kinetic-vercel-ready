@@ -27,6 +27,9 @@ en salle (curl, dips, hip thrust…) et les sigles expliqués au glossaire (RPE,
 **Un glossaire qui se lit d'un coup d'œil** : chaque définition est en entier dans la liste ; toutes
 finissaient par « … ».
 
+**Des charges toujours entières** : en séance, « 102,5 » ou « 101,25 » ne finissent plus par « … » sur un
+petit écran, et « Dernière fois » montre toutes ses séries.
+
 <table>
   <tr>
     <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Accueil&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
@@ -253,15 +256,15 @@ pnpm test:sql
 
 | Métrique   | Seuil CI | Réel   |
 | ---------- | -------- | ------ |
-| Lines      | 86%      | 88.20% |
-| Statements | 85%      | 87.34% |
+| Lines      | 86%      | 88.18% |
+| Statements | 85%      | 87.33% |
 | Functions  | 88%      | 88.89% |
 | Branches   | 84%      | 85.21% |
 
 Depuis la 10.21, Vitest 5 compte plus finement : mêmes tests, même code, chiffres plus bas (la 10.20
 affichait 91,63 % des lignes) ; voir [`docs/architecture/code-quality.md`](docs/architecture/code-quality.md).
 
-Seuils plus stricts sur le domaine pur (`packages/core/src`) : 98 % des lignes et des fonctions. 525
+Seuils plus stricts sur le domaine pur (`packages/core/src`) : 98 % des lignes et des fonctions. 526
 scénarios Playwright, joués sur trois navigateurs, et à chaque version des tests sur émulateur Android
 et simulateur iPhone.
 

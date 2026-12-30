@@ -203,10 +203,10 @@
             Objectif
           </button>
         </div>
-        <!-- La dernière fois + feuille Historique de l'exercice -->
+        <!-- La dernière fois, toutes ses séries + feuille Historique de l'exercice -->
         <div class="mt-1 flex items-center gap-2">
           <p
-            class="line-clamp-2 min-w-0 flex-1 text-xs text-gray-500 tabular-nums"
+            class="min-w-0 flex-1 text-xs text-gray-500 tabular-nums"
             x-text="lastTimeLabel(entry.exerciseId)"
           ></p>
           <button
@@ -809,6 +809,7 @@
                       step="0.5"
                       inputmode="decimal"
                       x-model.number="draft.weightKg"
+                      :style="gymFit(draft.weightKg)"
                       class="block h-16 w-full min-w-0 rounded-lg bg-transparent text-center font-display font-bold leading-none tabular-nums text-white k-nospin"
                     />
                     <button
@@ -1067,10 +1068,10 @@
                 <div
                   class="flex flex-wrap items-center gap-2 rounded-2xl bg-kinetic-elevated py-2 pl-3 pr-2 ring-1 ring-inset ring-white/[0.06]"
                 >
-                  <label for="f-seances-timed-kg" class="min-w-[5rem] flex-1 text-base text-white"
+                  <label for="f-seances-timed-kg" class="min-w-[4rem] flex-1 text-base text-white"
                     >Charge <span class="text-sm text-gray-500">facultative</span></label
                   >
-                  <div class="ml-auto flex items-center gap-[8px]">
+                  <div class="ml-auto flex items-center gap-1">
                     <input
                       id="f-seances-timed-kg"
                       type="number"
@@ -1079,7 +1080,7 @@
                       inputmode="decimal"
                       placeholder="0"
                       x-model.number="draft.weightKg"
-                      class="h-12 w-[max(68px,3.4rem)] rounded-lg bg-transparent text-center font-display text-2xl font-bold tabular-nums text-white k-nospin"
+                      class="h-12 w-[max(82px,4.1rem)] rounded-lg bg-transparent text-center font-display text-2xl font-bold tabular-nums text-white k-nospin"
                     />
                     <div
                       class="flex h-12 w-[max(96px,4.8rem)] overflow-hidden rounded-xl bg-kinetic-raised divide-x divide-white/10"
@@ -1174,7 +1175,7 @@
                   step="0.5"
                   inputmode="decimal"
                   x-model.number="draft.rpe"
-                  class="h-12 w-[max(44px,2.2rem)] rounded-lg bg-transparent text-center font-display text-2xl font-bold tabular-nums text-white k-nospin"
+                  class="h-12 w-[max(47px,2.2rem)] rounded-lg bg-transparent text-center font-display text-2xl font-bold tabular-nums text-white k-nospin"
                 />
                 <div
                   class="flex h-12 w-[max(96px,4.8rem)] overflow-hidden rounded-xl bg-kinetic-raised divide-x divide-white/10"

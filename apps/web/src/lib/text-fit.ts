@@ -232,11 +232,23 @@ export function unreadable(scope = 'body'): string[] {
       typed || ('options' in field ? field.options[field.selectedIndex]?.text : field.placeholder);
     const st = getComputedStyle(field);
     if (st.opacity === '0') return; // liste posée sur son texte, qui est lu, lui
-    const pen = document.createElement('canvas').getContext('2d')!;
-    pen.font = `${st.fontWeight} ${st.fontSize} ${st.fontFamily}`;
+    // Une copie invisible, dessinée comme le champ : chiffres de même largeur compris.
+    const copy = document.createElement('span');
+    copy.textContent = text ?? '';
+    copy.style.cssText = 'position: absolute; visibility: hidden; white-space: pre';
+    for (const rule of [
+      'font-weight',
+      'font-size',
+      'font-family',
+      'font-variant',
+      'letter-spacing',
+    ])
+      copy.style.setProperty(rule, st.getPropertyValue(rule));
+    document.body.append(copy);
+    const need = copy.getBoundingClientRect().width;
+    copy.remove();
     const edges = [st.paddingLeft, st.paddingRight, st.borderLeftWidth, st.borderRightWidth];
     const room = edges.reduce((w, e) => w - parseFloat(e), field.offsetWidth);
-    const need = pen.measureText(text ?? '').width;
     // Une indication ou un choix de liste peut finir par « … », si la moitié se lit ; une saisie non.
     const enough = typed || st.textOverflow !== 'ellipsis' ? need : need / 2;
     if (enough > room + 1)
