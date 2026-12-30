@@ -17,8 +17,7 @@
 
 /** État d'une clé : vivante (avec sa valeur, éventuellement `null`) ou supprimée. */
 export type SyncKeyState =
-  | { readonly deleted: false; readonly value: unknown }
-  | { readonly deleted: true };
+  { readonly deleted: false; readonly value: unknown } | { readonly deleted: true };
 
 /** Écriture locale en attente au moment du conflit. */
 export interface PendingWriteInfo {

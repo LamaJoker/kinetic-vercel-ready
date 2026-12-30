@@ -675,8 +675,7 @@ export function initRouter(): void {
     if (hasRenderedPage()) return; // déjà rendu
     type WindowWithAlpine = Window & { Alpine?: { store?: (name: string) => unknown } };
     const auth = (window as WindowWithAlpine).Alpine?.store?.('auth') as
-      | { loading?: boolean }
-      | undefined;
+      { loading?: boolean } | undefined;
     if (!auth || auth.loading === false) {
       renderInitial();
     }

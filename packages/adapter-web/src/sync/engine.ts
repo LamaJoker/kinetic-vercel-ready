@@ -207,8 +207,7 @@ export class SyncEngine {
       for (const [key, snap] of eligible) {
         if (out.length >= this.h.batchMaxItems) break;
         const entry = (await requestToPromise(tx.objectStore(S_OUTBOX).get(key))) as
-          | OutboxEntry
-          | undefined;
+          OutboxEntry | undefined;
         if (!entry || entry.state !== 'pending' || entry.rev !== snap.rev) continue;
         if (entry.op === 'delete') {
           out.push({ key, rev: entry.rev, item: { key, deleted: true, base: entry.base } });
@@ -573,8 +572,7 @@ export class SyncEngine {
     const current = stateOf(await requestToPromise(kv.get(key)));
     const nowIso = new Date(nowMs).toISOString();
     const version = (await requestToPromise(tx.objectStore(S_VERSIONS).get(key))) as
-      | VersionInfo
-      | undefined;
+      VersionInfo | undefined;
     const tombstones =
       seen === undefined || seen.deleted
         ? ((await requestToPromise(kv.get(STORAGE_KEYS.ITEM_TOMBSTONES(key)))) ?? null)
@@ -819,8 +817,7 @@ export class SyncEngine {
           if (isLocalOnlyKey(c.key) || !validateStorageKey(c.key)) continue;
           // Écriture locale en attente : jamais écrasée (le conflit sera traité au push).
           const entry = (await requestToPromise(tx.objectStore(S_OUTBOX).get(c.key))) as
-            | OutboxEntry
-            | undefined;
+            OutboxEntry | undefined;
           if (entry !== undefined) {
             this.adoptLegacyAncestor(tx, c, entry, mode, legacy.legacySeen);
             continue;

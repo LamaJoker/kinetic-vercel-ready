@@ -29,11 +29,7 @@ export type MobilityReviewKind = 'mouvement' | 'routine' | 'test' | 'general';
 
 /** Professions acceptées pour une relecture affichée dans l'application. */
 export type MobilityReviewerProfession =
-  | 'kinesitherapeute'
-  | 'medecin'
-  | 'medecin-du-sport'
-  | 'enseignant-apa'
-  | 'preparateur-physique';
+  'kinesitherapeute' | 'medecin' | 'medecin-du-sport' | 'enseignant-apa' | 'preparateur-physique';
 
 export const MOBILITY_REVIEWER_PROFESSION_LABELS: Readonly<
   Record<MobilityReviewerProfession, string>

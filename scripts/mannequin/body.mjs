@@ -132,7 +132,7 @@ function reorder({ pts, tris }) {
     recent.length = Math.min(recent.length, 60);
     out.push(tris[i].map((v) => id[v]));
   };
-  for (let from = 0; from < tris.length; ) {
+  for (let from = 0; from < tris.length;) {
     let best = -1;
     let score = -1;
     for (const v of recent)

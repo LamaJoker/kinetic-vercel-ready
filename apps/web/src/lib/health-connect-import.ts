@@ -124,7 +124,7 @@ export function dayRanges(from: Date, to: Date): Range[] {
     if (b > a) out.push({ startDate: a.toISOString(), endDate: b.toISOString() });
   };
   let seg = new Date(from);
-  for (let cur = new Date(from); cur < to; ) {
+  for (let cur = new Date(from); cur < to;) {
     const next = new Date(cur);
     next.setDate(next.getDate() + 1);
     if (next.getTime() - cur.getTime() !== 86_400_000) {

@@ -216,10 +216,7 @@ export function timerWorkedSec(phases: readonly TimerPhase[], elapsedMs: number)
 // ─── Signaux (bips, vibrations) ─────────────────────────────────────────────
 
 export type TimerCue =
-  | { kind: 'count'; n: number }
-  | { kind: 'work' }
-  | { kind: 'rest' }
-  | { kind: 'done' };
+  { kind: 'count'; n: number } | { kind: 'work' } | { kind: 'rest' } | { kind: 'done' };
 
 /**
  * Signaux franchis entre deux instants : « 3-2-1 » avant chaque changement de

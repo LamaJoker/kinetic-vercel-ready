@@ -5,8 +5,7 @@
  */
 
 export type Validation<T> =
-  | { readonly ok: true; readonly value: T }
-  | { readonly ok: false; readonly reason: string };
+  { readonly ok: true; readonly value: T } | { readonly ok: false; readonly reason: string };
 
 export function ok<T>(value: T): Validation<T> {
   return { ok: true, value };

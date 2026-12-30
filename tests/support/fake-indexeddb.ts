@@ -98,8 +98,8 @@ export class FakeRequest<T = unknown> {
 
 export class FakeOpenRequest extends FakeRequest<FakeDatabase> {
   onupgradeneeded:
-    | ((ev: { target: FakeOpenRequest; oldVersion: number; newVersion: number }) => void)
-    | null = null;
+    ((ev: { target: FakeOpenRequest; oldVersion: number; newVersion: number }) => void) | null =
+    null;
   onblocked: (() => void) | null = null;
 }
 

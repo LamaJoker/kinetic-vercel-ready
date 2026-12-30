@@ -49,8 +49,7 @@ async function run(opts: DeviceHealthOptions): Promise<void> {
     const alpine = (window as { Alpine?: { store(name: string): unknown } }).Alpine;
     await (
       alpine?.store('vitalite') as
-        | { syncHealth?: (o: { noAuto: boolean }) => Promise<void> }
-        | undefined
+        { syncHealth?: (o: { noAuto: boolean }) => Promise<void> } | undefined
     )?.syncHealth?.({ noAuto: true });
   }
 }

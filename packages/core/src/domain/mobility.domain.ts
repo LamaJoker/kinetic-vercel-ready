@@ -37,13 +37,7 @@ export type MobilityDrillCategory =
   | 'calme';
 
 export type MobilityJoint =
-  | 'cheville'
-  | 'genou'
-  | 'hanche'
-  | 'lombaires'
-  | 'thoracique'
-  | 'epaule'
-  | 'coude-poignet';
+  'cheville' | 'genou' | 'hanche' | 'lombaires' | 'thoracique' | 'epaule' | 'coude-poignet';
 
 /**
  * Même vocabulaire que MuscleRegion (muscle-map.domain) — redéclaré ici pour ne pas
@@ -69,14 +63,7 @@ export type MobilityRegion =
 
 /** Schémas de mouvement préparés (nommé ainsi : `MovementPattern` existe déjà ailleurs). */
 export type MobilityPattern =
-  | 'squat'
-  | 'hinge'
-  | 'fente'
-  | 'hip-thrust'
-  | 'poussee-h'
-  | 'poussee-v'
-  | 'tirage-v'
-  | 'tirage-h';
+  'squat' | 'hinge' | 'fente' | 'hip-thrust' | 'poussee-h' | 'poussee-v' | 'tirage-v' | 'tirage-h';
 
 /** A = méta-analyse / RS d'ECR ; B = RS sans MA, ECR, fiabilité, revue ; C = consensus, praticien. */
 export type MobilityEvidence = 'A' | 'B' | 'C';
@@ -279,14 +266,7 @@ export interface RomTest {
 }
 
 export type MobilitySourceType =
-  | 'MA'
-  | 'RS'
-  | 'ECR'
-  | 'RN'
-  | 'position'
-  | 'fiabilite'
-  | 'transversale'
-  | 'praticien';
+  'MA' | 'RS' | 'ECR' | 'RN' | 'position' | 'fiabilite' | 'transversale' | 'praticien';
 
 export interface MobilitySource {
   key: MobilitySourceKey;

@@ -559,14 +559,12 @@ function finalizeMutableSessions(
       startedAt: s.startedAt,
       endedAt,
       ...(s.durationMin ? { durationMin: s.durationMin } : {}),
-      entries: s.entries.map(
-        (e): SessionExerciseEntry => ({
-          exerciseId: e.exerciseId,
-          // Échauffements (« W » de Strong, sans numéro) d'abord, puis numérotation
-          // contiguë : pas de setIndex en double (clés d'affichage uniques).
-          sets: orderSetEntries([...e.sets].sort((a, b) => a.setIndex - b.setIndex)),
-        }),
-      ),
+      entries: s.entries.map((e): SessionExerciseEntry => ({
+        exerciseId: e.exerciseId,
+        // Échauffements (« W » de Strong, sans numéro) d'abord, puis numérotation
+        // contiguë : pas de setIndex en double (clés d'affichage uniques).
+        sets: orderSetEntries([...e.sets].sort((a, b) => a.setIndex - b.setIndex)),
+      })),
     });
     for (const [id, name] of s.exerciseNames) {
       if (!exercisesById.has(id)) {

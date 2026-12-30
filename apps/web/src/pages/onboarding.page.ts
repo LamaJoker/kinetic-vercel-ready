@@ -151,8 +151,7 @@ export function onboarding() {
     /** Rien de saisi ici, et pas de compte : la démo ne peut se mêler à aucune vraie donnée. */
     async _isEmpty(storage: StoragePort): Promise<boolean> {
       const auth = Alpine.store('auth') as
-        | { isAuthenticated: boolean; isGuest: boolean }
-        | undefined;
+        { isAuthenticated: boolean; isGuest: boolean } | undefined;
       if (auth?.isAuthenticated && !auth.isGuest) return false;
       return (await storage.keys()).every(isAutomaticKey);
     },

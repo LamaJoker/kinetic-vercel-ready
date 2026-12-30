@@ -28,8 +28,7 @@ export const PUSH_HOST_SUFFIXES: readonly string[] = [
 export const MAX_ENDPOINT_LENGTH = 1000;
 
 export type EndpointCheck =
-  | { readonly ok: true; readonly url: string }
-  | { readonly ok: false; readonly reason: string };
+  { readonly ok: true; readonly url: string } | { readonly ok: false; readonly reason: string };
 
 const LABEL = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
 

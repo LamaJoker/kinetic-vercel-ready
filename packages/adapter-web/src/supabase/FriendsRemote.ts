@@ -185,12 +185,7 @@ export interface FeedPage {
   next: FeedCursor | null;
 }
 export type SendRequestStatus =
-  | 'pending'
-  | 'accepted'
-  | 'already_requested'
-  | 'already_friends'
-  | 'self'
-  | 'unknown_code';
+  'pending' | 'accepted' | 'already_requested' | 'already_friends' | 'self' | 'unknown_code';
 export interface SendRequestResult {
   status: SendRequestStatus;
   profile: SocialProfile | null;

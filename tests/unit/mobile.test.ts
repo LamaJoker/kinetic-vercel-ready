@@ -308,9 +308,9 @@ describe('debugLog internal catch (via handleOAuthCallback)', () => {
             error: { message: string } | null;
           }> => ({ data: { user: { id: 'abc12345' } }, error: null }),
         ),
-        exchangeCodeForSession: vi.fn(
-          async (): Promise<{ error: { message: string } | null }> => ({ error: null }),
-        ),
+        exchangeCodeForSession: vi.fn(async (): Promise<{ error: { message: string } | null }> => ({
+          error: null,
+        })),
         getSession: vi.fn(async () => ({ data: { session: { user: { id: 'abc12345' } } } })),
       },
     };
@@ -420,9 +420,9 @@ describe('handleOAuthCallback', () => {
             error: { message: string } | null;
           }> => ({ data: { user: { id: 'abc12345' } }, error: null }),
         ),
-        exchangeCodeForSession: vi.fn(
-          async (): Promise<{ error: { message: string } | null }> => ({ error: null }),
-        ),
+        exchangeCodeForSession: vi.fn(async (): Promise<{ error: { message: string } | null }> => ({
+          error: null,
+        })),
         getSession: vi.fn(async () => ({ data: { session: { user: { id: 'abc12345' } } } })),
       },
     };

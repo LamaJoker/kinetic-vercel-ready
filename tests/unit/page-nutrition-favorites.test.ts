@@ -57,8 +57,7 @@ function page(meal: string) {
 
 const lastSavedFavorites = () =>
   storageSet.mock.calls.filter((c) => c[0] === STORAGE_KEYS.NUTRITION_FAVORITES).at(-1)?.[1] as
-    | Array<{ name: string; meals?: string[] }>
-    | undefined;
+    Array<{ name: string; meals?: string[] }> | undefined;
 
 describe('favoris par repas', () => {
   beforeEach(() => {

@@ -234,8 +234,7 @@ describe('handleOAuthCallback (lien profond)', () => {
 
   function notified(): { kind: string; message: string } | undefined {
     const e = dispatched.find((ev) => ev.type === 'kinetic:notify') as
-      | (Event & { detail: { kind: string; message: string } })
-      | undefined;
+      (Event & { detail: { kind: string; message: string } }) | undefined;
     return e?.detail;
   }
 

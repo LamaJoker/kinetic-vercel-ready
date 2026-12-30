@@ -233,7 +233,7 @@ test.describe('320 px, texte au plus grand', () => {
     await page.evaluate(() => localStorage.setItem('kinetic:first-run-tour', 'replay'));
     await page.goto(`${BASE}/`);
     const bubble = page.locator('.k-tour-bubble');
-    for (let last = false; !last; ) {
+    for (let last = false; !last;) {
       await expect(bubble).toBeVisible();
       await expect(bubble).not.toHaveClass(/is-changing/);
       const title = await bubble.getByRole('heading').innerText();

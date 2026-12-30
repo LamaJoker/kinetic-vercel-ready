@@ -473,8 +473,7 @@ export class SyncedStorage implements StoragePort {
           continue;
         }
         const version = (await requestToPromise(tx.objectStore(S_VERSIONS).get(w.key))) as
-          | VersionInfo
-          | undefined;
+          VersionInfo | undefined;
         // Écriture sans effet (même valeur que la version serveur connue) ou suppression
         // d'une clé que l'appareil n'a jamais vue : rien à pousser.
         if (w.deleted && current === undefined && (!version || version.deleted)) continue;

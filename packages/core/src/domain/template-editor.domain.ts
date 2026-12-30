@@ -97,12 +97,7 @@ export function validateTemplateDraft(name: string, lines: readonly TemplateLine
 // ─── Exercices personnalisés ────────────────────────────────────────────────
 
 export type ExerciseEquipment =
-  | 'barbell'
-  | 'dumbbell'
-  | 'machine'
-  | 'bodyweight'
-  | 'cable'
-  | 'other';
+  'barbell' | 'dumbbell' | 'machine' | 'bodyweight' | 'cable' | 'other';
 
 export interface CustomExerciseInput {
   name: string;

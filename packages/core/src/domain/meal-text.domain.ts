@@ -395,7 +395,7 @@ export function parseMealText<T extends MealFood>(
   };
 
   let named = -1;
-  for (let i = 0; i < words.length; ) {
+  for (let i = 0; i < words.length;) {
     const word = words[i]!;
     const after = words[i + 1];
     // « pizza 4 fromages », « quatre-quarts » : ce nombre et sa suite sont dans le nom.

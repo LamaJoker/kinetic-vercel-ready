@@ -18,13 +18,7 @@
 import { isWarmupSet, sidesOf } from './workout-sets.domain.js';
 
 export type ChallengeMetric =
-  | 'sessions'
-  | 'tonnage'
-  | 'sets'
-  | 'reps'
-  | 'minutes'
-  | 'checkinStreak'
-  | 'waterDays';
+  'sessions' | 'tonnage' | 'sets' | 'reps' | 'minutes' | 'checkinStreak' | 'waterDays';
 export type ChallengePeriod = 'week' | 'month';
 export type ChallengeOrigin = 'auto' | 'suggested' | 'custom';
 export type ChallengeState = 'upcoming' | 'active' | 'done' | 'failed';

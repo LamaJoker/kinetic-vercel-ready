@@ -15,19 +15,9 @@ export type CoachNature = 'mesure' | 'declaration' | 'interpretation';
 export type CoachFiabilite = 'haute' | 'moyenne' | 'basse' | 'non_evaluable';
 export type CoachFamille = 'performance' | 'physiologie' | 'sommeil' | 'ressenti' | 'contexte';
 export type CoachNiveau =
-  | 'stable'
-  | 'observation'
-  | 'piste'
-  | 'adaptation'
-  | 'contradiction'
-  | 'insuffisant';
+  'stable' | 'observation' | 'piste' | 'adaptation' | 'contradiction' | 'insuffisant';
 export type AdaptationChoix =
-  | 'normal'
-  | 'garder'
-  | 'moins_une_serie'
-  | 'moins_de_series'
-  | 'rpe_moins_1'
-  | 'alleger_10';
+  'normal' | 'garder' | 'moins_une_serie' | 'moins_de_series' | 'rpe_moins_1' | 'alleger_10';
 
 /** Pastilles de « Pourquoi ? ». */
 export const NATURE_LABELS: Readonly<Record<CoachNature, string>> = {

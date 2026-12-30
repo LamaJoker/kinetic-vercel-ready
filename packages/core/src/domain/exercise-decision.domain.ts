@@ -31,12 +31,7 @@ import { isStackEquipment, snapToUsedLoad, usedLoadsOf } from './used-loads.doma
 import { isIntensitySet } from './workout-sets.domain.js';
 
 export type ExerciseVerdict =
-  | 'demarrer'
-  | 'reprendre'
-  | 'alleger'
-  | 'monter'
-  | 'changer'
-  | 'garder';
+  'demarrer' | 'reprendre' | 'alleger' | 'monter' | 'changer' | 'garder';
 
 export interface ExerciseDecision {
   verdict: ExerciseVerdict;

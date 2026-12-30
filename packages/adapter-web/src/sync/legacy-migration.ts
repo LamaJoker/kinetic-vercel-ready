@@ -230,8 +230,7 @@ async function dropJournal(
 }
 
 export type FallbackImportResult =
-  | { status: 'none' }
-  | { status: 'imported'; written: number; setAside: number };
+  { status: 'none' } | { status: 'imported'; written: number; setAside: number };
 
 /**
  * Reprise des écritures faites dans l'ancienne base pendant un REPLI

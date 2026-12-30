@@ -296,8 +296,7 @@ test.describe('Kinetic App — PWA & Offline', () => {
               .catch(() => null);
             await new Promise((done) => setTimeout(done, 100));
             const entry = performance.getEntriesByName(probe)[0] as
-              | PerformanceResourceTiming
-              | undefined;
+              PerformanceResourceTiming | undefined;
             return !!entry && entry.workerStart > 0;
           }),
         { timeout: 30_000 },

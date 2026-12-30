@@ -117,8 +117,7 @@ export function syncStore() {
     /** Carte « Tes données » de l'accueil (null : rien à signaler). */
     get notice(): SafetyNotice | null {
       const auth = Alpine.store('auth') as
-        | { isAuthenticated: boolean; isGuest: boolean }
-        | undefined;
+        { isAuthenticated: boolean; isGuest: boolean } | undefined;
       return dataSafetyNotice({
         status: this.status,
         signedIn: !!auth && auth.isAuthenticated && !auth.isGuest,

@@ -665,8 +665,7 @@ export function nutrition() {
     /** Anneau des calories (extérieur). */
     get kcalRingStyle(): string {
       const store = Alpine.store('nutrition') as
-        | { plan: NutritionPlan | null; consumed?: { kcal: number } }
-        | undefined;
+        { plan: NutritionPlan | null; consumed?: { kcal: number } } | undefined;
       return ringVar(clampPct(store?.consumed?.kcal ?? 0, store?.plan?.macros?.kcal ?? 0));
     },
 

@@ -84,14 +84,7 @@ export interface ProgressionContext {
 }
 
 export type LoadAction =
-  | 'first'
-  | 'planned'
-  | 'add_reps'
-  | 'add_load'
-  | 'jump_load'
-  | 'hold'
-  | 'deload'
-  | 'comeback';
+  'first' | 'planned' | 'add_reps' | 'add_load' | 'jump_load' | 'hold' | 'deload' | 'comeback';
 
 export interface LoadPlan {
   weightKg: number;

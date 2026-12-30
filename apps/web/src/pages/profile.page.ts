@@ -922,8 +922,7 @@ export function profile() {
     /** Partage le prénom local avec le store auth (initiale de l'avatar, accueil compris). */
     _syncAvatarName(): void {
       const auth = Alpine.store('auth') as
-        | { setProfileName?: (name: string | undefined) => void }
-        | undefined;
+        { setProfileName?: (name: string | undefined) => void } | undefined;
       auth?.setProfileName?.(this.displayName);
     },
 

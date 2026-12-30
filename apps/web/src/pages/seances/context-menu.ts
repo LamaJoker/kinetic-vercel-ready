@@ -116,9 +116,7 @@ export function contextMenuSlice(): ContextMenuSlice {
     /** Résumé d'une ligne du conseil : « 62,5 kg × 9 · RPE 8 » (visible replié). */
     coachSummary(exerciseId: string): string {
       const a = this.coachAdvice(exerciseId) as
-        | { weightKg?: number; reps?: number; rpe?: number; max?: true }
-        | null
-        | undefined;
+        { weightKg?: number; reps?: number; rpe?: number; max?: true } | null | undefined;
       if (!a || !a.weightKg || !a.reps) return 'Voir le conseil';
       const kg = a.weightKg.toLocaleString('fr-FR', { maximumFractionDigits: 2 });
       return `${kg} kg × ${a.reps}${a.max ? '+' : ''}${a.rpe ? ` · RPE ${a.rpe}` : ''}`;

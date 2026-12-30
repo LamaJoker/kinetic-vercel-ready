@@ -103,14 +103,7 @@ export const HEALTH_REQUEST = { maxSessions: 3, withinDays: 3, minMin: 10, maxMi
 
 export type SleepStage = 'inBed' | 'awake' | 'core' | 'deep' | 'rem' | 'asleep';
 export type HealthWorkoutType =
-  | 'marche'
-  | 'course'
-  | 'velo'
-  | 'natation'
-  | 'muscu'
-  | 'hiit'
-  | 'yoga'
-  | 'autre';
+  'marche' | 'course' | 'velo' | 'natation' | 'muscu' | 'hiit' | 'yoga' | 'autre';
 
 /** Valeur d'un jour (`day` : « AAAA-MM-JJ »). */
 export interface HealthDayValue {
@@ -1344,14 +1337,7 @@ export function applyHealthImport<W extends { date: string }>(
 
 /** Champs d'un jour affichés dans Récupération. */
 export type HealthDayField =
-  | 'rhr'
-  | 'hrv'
-  | 'steps'
-  | 'kcal'
-  | 'exMin'
-  | 'sleepMin'
-  | 'bb'
-  | 'stress';
+  'rhr' | 'hrv' | 'steps' | 'kcal' | 'exMin' | 'sleepMin' | 'bb' | 'stress';
 
 /** Bornes d'affichage (données synchronisées : une valeur hors bornes est ignorée). */
 const FIELD_BOUNDS: Readonly<Record<HealthDayField, Bounds>> = {

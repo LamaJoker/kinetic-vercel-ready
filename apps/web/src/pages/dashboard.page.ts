@@ -69,8 +69,7 @@ function whatsNewPending(): boolean {
 /** Transmet au store des objectifs les séances prévues par le programme (0 = aucun). */
 function usePlanTarget(total: number): void {
   const goals = Alpine.store('goals') as
-    | { usePlanTarget?: (n: number) => Promise<void> }
-    | undefined;
+    { usePlanTarget?: (n: number) => Promise<void> } | undefined;
   void goals?.usePlanTarget?.(total)?.catch((err: unknown) => {
     console.warn('[dashboard] objectif du programme non enregistré :', err);
   });

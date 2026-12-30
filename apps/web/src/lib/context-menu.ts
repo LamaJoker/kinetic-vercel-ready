@@ -26,14 +26,7 @@ export const LONG_PRESS_MS = 450;
 export const LONG_PRESS_SLOP_PX = 10;
 
 export type ContextMenuIcon =
-  | 'copy'
-  | 'share'
-  | 'trash'
-  | 'edit'
-  | 'play'
-  | 'plus'
-  | 'link'
-  | 'chart';
+  'copy' | 'share' | 'trash' | 'edit' | 'play' | 'plus' | 'link' | 'chart';
 
 export type ContextMenuAction = {
   label: string;

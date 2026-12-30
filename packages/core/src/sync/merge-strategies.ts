@@ -17,8 +17,7 @@ import { isPlainObject, jsonEqual, readPath, stableStringify, type JsonObject } 
 
 /** Ancêtre commun : valeur de la clé à la version `base`. `value: undefined` = clé absente. */
 export type MergeAncestor =
-  | { readonly known: false }
-  | { readonly known: true; readonly value: unknown };
+  { readonly known: false } | { readonly known: true; readonly value: unknown };
 
 export const UNKNOWN_ANCESTOR: MergeAncestor = /* @__PURE__ */ Object.freeze({ known: false });
 export const ABSENT_ANCESTOR: MergeAncestor = /* @__PURE__ */ Object.freeze({
