@@ -273,7 +273,7 @@ export async function openGuide(openRoute: (route: string) => void): Promise<str
 }
 
 const PHOTO_SHEET = '[data-avatar-sheet] .k-sheet';
-const AVATAR = '#app-outlet button[aria-label="Photo de profil"]';
+const AVATAR = '#app-outlet [data-testid=avatar-button]';
 
 /** Choisit pour photo de profil une image dessinée ici, comme une photo de la galerie : elle se cadre. */
 export async function choosePhoto(openRoute: (route: string) => void): Promise<void> {

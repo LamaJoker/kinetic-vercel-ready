@@ -43,6 +43,22 @@ describe('parcours réservé aux apps d’essai', () => {
       );
     }
   });
+
+  // Sinon, seuls les téléphones simulés de GitHub le disent, dix minutes plus tard.
+  it('ce que le parcours cherche à l’écran existe dans les pages', () => {
+    const pages = ['profile', 'seances', 'shared/exercise-picker']
+      .map((name) => read(`apps/web/src/pages/${name}.html`))
+      .join('\n')
+      .replaceAll(`="'`, '="'); // nom calculé : :aria-label="'Voir le geste : ' + ex.name"
+    const source = read('apps/web/src/lib/autotest.ts');
+    const marks = [
+      ...source.matchAll(/\[(name|aria-label|data-[a-z-]+)(?:="?([^"\]]+)"?)?\]/g),
+    ].map(([, name, value]) => (value ? `${name}="${value.split(' : ')[0]}` : name!));
+    expect(marks.length).toBeGreaterThan(5);
+    for (const mark of [...marks, 'Séance libre', 'Enregistrer', 'Retirer la photo']) {
+      expect(pages, mark).toContain(mark);
+    }
+  });
 });
 
 describe('parsePlan', () => {
