@@ -5,7 +5,7 @@
 > installée. Côté serveur, seules `delete-account` et `report-error` servent encore ;
 > `ai-coach` et `send-push` restent dans `supabase/functions` sans être appelées.
 
-Mise à jour : **30 décembre 2026**, version **10.20.0**.
+Mise à jour : **30 décembre 2026**, version **10.21.0**.
 
 [Où en est Kinetic](#où-en-est-kinetic) · [En images](#en-images) · [À venir](#à-venir) · [Livré](#livré) · [Archives](#archives--le-plan-de-mai-et-juin-2026)
 
@@ -13,6 +13,7 @@ Mise à jour : **30 décembre 2026**, version **10.20.0**.
 
 | Versions              | Ce qu'elles ont apporté                                                                                                                                                                    |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 10.21                 | **Un seul logo**, corail partout : connexion, onglet, site installé, AltStore et widget Android ; **fondations à jour** : moteur des apps, compte et outils                                |
 | 10.20                 | **Photo de profil**, montrée aux amis seulement si on le demande ; **derniers emojis dessinés** : amis, Bilan, niveaux et tâches ont les mêmes images sur tous les téléphones              |
 | 10.19                 | **Nutrition en images** : un dessin par famille d'aliments et par repas, dans la recherche, le journal, les recettes et l'historique ; des listes mieux rangées                            |
 | 10.18                 | **Texte agrandi sur Android** : l'app et son widget suivent la taille réglée sur le téléphone, sans rien couper ; les noms longs se lisent en entier                                       |
@@ -28,6 +29,29 @@ Mise à jour : **30 décembre 2026**, version **10.20.0**.
 ## En images
 
 Captures de la démo ou d'un profil neuf : toutes les séances et tous les chiffres sont fictifs.
+
+### La 10.21 : un seul logo, et des fondations à jour
+
+<table>
+  <tr>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;10.21&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>Bienvenue</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;10.21&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>Connexion</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;10.21&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>Installer</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;10.21&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>Widget Android</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/roadmap/10.21-bienvenue.jpg" width="183" alt="Bienvenue : le logo corail en entier, au-dessus du choix de l’objectif"></td>
+    <td align="center"><img src="docs/screenshots/roadmap/10.21-connexion.jpg" width="183" alt="Connexion : le même logo corail, il était jaune"></td>
+    <td align="center"><img src="docs/screenshots/roadmap/10.21-installer.jpg" width="183" alt="Bannière « Installer Kinetic » du site, avec le logo corail"></td>
+    <td align="center"><img src="docs/screenshots/roadmap/10.21-widget.jpg" width="183" alt="Écran d’accueil d’un Android : le widget aux couleurs de l’app, et l’icône corail en bas"></td>
+  </tr>
+  <tr>
+    <td align="center">Le logo entier, avec son anneau</td>
+    <td align="center">Jaune jusqu’ici, comme l’onglet du navigateur</td>
+    <td align="center">Le site posé sur l’écran d’accueil a la même icône</td>
+    <td align="center">Le widget aux couleurs de l’app, comme son icône</td>
+  </tr>
+</table>
 
 ### La 10.20 : ta photo de profil, et les derniers emojis dessinés
 
@@ -284,10 +308,6 @@ Captures de la démo ou d'un profil neuf : toutes les séances et tous les chiff
 
 Des pistes, sans date promise. Dans chaque partie, le plus utile d'abord.
 
-### Allure
-
-- **Logo** : jaune sur l'icône, corail sur l'écran de bienvenue ; la couleur reste à choisir.
-
 ### Contenu
 
 - **Mobilité, relecture par un kinésithérapeute.** La fiche à remplir est prête
@@ -301,11 +321,14 @@ Des pistes, sans date promise. Dans chaque partie, le plus utile d'abord.
 
 ### Technique
 
-- **Place** : les limites de poids restent proches (code 534,1 Kio sur 538 depuis la 10.20, contenu
+- **Place** : les limites de poids restent proches (code 534,8 Kio sur 538 depuis la 10.21, contenu
   57,7 sur 58, feuille de style au plus juste) ; voir
   [`docs/architecture/code-quality.md`](docs/architecture/code-quality.md).
-- **Outils** : passer Vite, Vitest et TypeScript à leurs versions majeures suivantes ; trier les
-  mises à jour proposées par Dependabot.
+- **Outils** : quelques versions majeures attendent, avec leur raison. Vite 8 et Alpine 3.17,
+  essayés, alourdissent l'app sans rien lui apporter. Les notifications locales 8.3 laisseraient « Repos
+  terminé » affiché une fois la série reprise. Tailwind 4 abandonne les vieux téléphones.
+  TypeScript 7, ESLint 10, Capacitor 9 et le Playwright suivant viendront quand ce qui les entoure
+  sera prêt.
 - **Fichiers chargés à la demande** : sur le site, quelques-uns n'ont pas de secours si le réseau
   coupe à cet instant (compteur d'usage, rappel de protéines).
 - **CSP** : `style-src 'unsafe-inline'` reste nécessaire aux attributs `style` et `:style` ; risque
@@ -325,6 +348,7 @@ La version la plus récente d'abord, depuis la 9.28 ; les plus anciennes restent
 
 ### Version 10
 
+- ✅ **v10.21.0 — Un seul logo, et des fondations à jour** : l'icône du site, l'onglet du navigateur, la connexion, le retour d'e-mail, la bannière d'installation, AltStore et les images du Play Store gardaient le jaune de l'ancien habillage, et l'écran de bienvenue montrait un disque simplifié. Tout sort maintenant d'un seul dessin ([`logo.mjs`](scripts/logo.mjs)), de la couleur de l'app ; les icônes Android et iPhone, déjà corail, sont identiques au point près. Le widget Android prend les couleurs de l'app en sombre, logo compris. Un essai lit les vrais fichiers et refuse une image d'une autre couleur. Téléphones : Capacitor 8.7 ne sert plus que les dossiers de l'app, ne répond qu'à elle et garde chaque fichier dans le dossier demandé. Compte : une connexion encore valable est gardée quand le serveur refuse un instant de la prolonger ; elle était coupée. Essayé en passant de la 10.20 à la 10.21 en étant connecté, hors ligne et avec une pesée en attente d'envoi : rien n'est perdu. Outils : Vite 7, Vitest 5 (tests unitaires deux fois plus rapides), TypeScript 6, Node 24 et les actions GitHub ; les alertes de sécurité connues des outils passent de 67 à 3, aucune ne touche l'app. Poids : moins de 1 Ko de code en plus.
 - ✅ **v10.20.0 — Ta photo de profil, et les derniers emojis dessinés** : dans Profil, l'avatar se touche : choisir une photo ou la prendre, la cadrer dans le rond (au doigt, à la souris ou au clavier), la changer, la retirer. Elle s'affiche dans Profil et sur l'accueil. C'est une petite image redessinée sur l'appareil (256 points, sans le lieu ni la date de la prise de vue), gardée avec les autres données : sauvegardes, synchronisation du compte, « Effacer mes données ». Amis : elle n'est montrée que si on le demande (« Montrer à mes amis », éteint au départ), à la place de l'emoji ; cachée ou retirée, elle est effacée du serveur, et un changement fait sans réseau part à son retour ([`friends.md`](docs/architecture/friends.md), § 5 bis ; sans la migration 014 sur le serveur, ce choix n'apparaît pas). « Supprimer toutes mes données » efface aussi ce que voient les amis (stats, séances, photo), qui restait en ligne. Petit écran et grand texte : chez les amis et dans un profil connecté, plus un nom, un chiffre ou une adresse e-mail coupé, et les boutons d'une demande passent sous le nom ; « Grand » est maintenant mesuré sur toute l'app dès 320 points. Dessins : 52 emojis de plus sont dessinés par l'app (avatars et réactions des amis, médailles, récompenses de niveau, Bilan, tâches de Récupération), les mêmes sur tous les téléphones ([`generate-emoji-art.mjs`](scripts/generate-emoji-art.mjs)) ; les données gardent l'emoji, et celui qu'on tape soi-même reste celui du téléphone. « Tout Kinetic » : la recherche connaît plus de mots de tous les jours (« avatar », « rappels », « recettes », « importer », « Apple Santé »…). Place : les schémas d'exercices tiennent dans un seul fichier, trois fois plus léger ; le site pèse 210 Ko de moins.
 - ✅ **v10.19.0 — La Nutrition en images** : chaque aliment et chaque repas a son dessin, dans la recherche, les récents, les favoris, les recettes et leurs ingrédients, un repas en une phrase, le journal, la répartition conseillée, « Autre jour… » et l'historique. 183 dessins de l'app, les mêmes sur tous les téléphones, générés ([`generate-food-art.mjs`](scripts/generate-food-art.mjs)). Le nom décide, donc un aliment créé, scanné ou importé a le sien aussi ([`food-picture.domain.ts`](packages/core/src/domain/food-picture.domain.ts)) : les 589 aliments de la base et les marques courantes sont reconnus (liste relue, [`food-pictures.txt`](tests/domain/food-pictures.txt)), et un nom inconnu garde une assiette plutôt que l'image d'un autre aliment. Rien n'est ajouté aux données enregistrées. Listes mieux rangées : la quantité passe sous le nom dans la recherche, le journal et les recettes, « Autre jour… » montre tout ce que contient le repas à copier, et « P 41 g » ne se coupe plus au bout d'une ligne. Amis : dans le « Défi de la semaine », chacun retrouve son emoji ; depuis la 10.16, il ne restait que le rond de couleur. Un essai ouvre désormais les pages et vérifie que chaque nom qu'elles lisent existe dans leurs données ([`page-names.spec.ts`](tests/e2e/page-names.spec.ts)). Les dessins et les mots qui les choisissent ajoutent 20 Ko à télécharger, avec la Nutrition seulement ; la base d'aliments livrée en perd 2 (deux champs que l'app ne lisait pas).
 - ✅ **v10.18.0 — Le texte agrandi du téléphone, sur Android** : l'app suit la taille choisie dans les réglages d'Android, avec les mêmes règles que sur iPhone, et sans se recharger quand elle change. La vue web agrandissait d'elle-même tout le texte, même celui qui n'avait pas la place de grandir : « Séan… » et « Nutrit… » dans la barre du bas, « cm » derrière l'image de Mensurations, « Commencer la séance » hors de son bouton. Ce zoom est coupé, et la page grandit d'un bloc, autant que l'écran le permet : jusqu'à 125 % à 320 px de large, 140 % à 360 px, 160 % à 411 px ([`text-size.domain.ts`](packages/core/src/domain/text-size.domain.ts)). Le widget suit aussi ; son aperçu, au moment de l'ajouter, montrait un code à la place d'un texte. Dans les listes, un nom long (séance, modèle, exercice, aliment, tâche, ami) passe à la ligne au lieu de finir par « … ». Nutrition : un produit au nom composé (« barre protéinée chocolat noisette ») se cherche dans les marques ou se crée, même quand il est lu comme plusieurs aliments ; dans un repas en une phrase, chaque aliment se lit en entier. Un bouton touché au bas de l'écran ouvrait parfois sa section sous la barre : sur un petit téléphone, « Modèles » et « Générer une séance » paraissaient sans effet. La page monte maintenant juste assez pour la montrer. Et quand une autre se referme plus haut (une séance de l'historique, l'exercice d'avant pendant une séance), la ligne touchée reste sous le doigt : elle filait hors de l'écran, et sur iPhone « + Série » finissait parfois caché ([`scroll-guard.ts`](apps/web/src/lib/scroll-guard.ts)). En séance, une série est écrite sur l'appareil dès l'appui ; elle l'était 0,4 seconde plus tard, et une page rechargée ou fermée entre-temps la perdait ([`active-session.ts`](apps/web/src/lib/training/active-session.ts)). Téléphone réglé sur « Réduire les animations » : chaque élément lançait quand même des transitions de 0,01 ms, plus de mille quand le texte change de taille ; Safari les laissait attendre, parfois plus d'une seconde. Il n'y en a plus aucune : pages, thème et taille du texte changent aussitôt. Vue web d'Android d'avant Chrome 105 : le titre d'une page passe sous la date, comme ailleurs. Démo à peine ouverte : le Profil proposait d'effacer « ce que j'ai ajouté » alors que rien ne l'avait été, ce n'est plus le cas. Android trop ancien pour l'app : le message qui dit quoi mettre à jour était illisible, c'est corrigé. Vérifié sur les 34 pages et leurs feuilles, de 320 à 411 px, et sur trois Android simulés (11, 14 et 16), où l'essai échoue dès qu'un texte est coupé, caché ou hors de l'écran ([`tests-mobiles.md`](docs/tests-mobiles.md)).

@@ -22,6 +22,16 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '10.21.0',
+    date: '2026-12-30',
+    items: [
+      "Un seul logo, corail partout : bienvenue, connexion, onglet du navigateur, écran d'accueil. Sur Android, le widget prend aussi les couleurs de l'app.",
+      "Compte : moins de déconnexions surprises. Si le serveur refuse un instant de prolonger ta connexion, elle reste ouverte tant qu'elle est valable.",
+      "Android et iPhone : le moteur de l'app est à jour, avec des protections renforcées autour de tes fichiers (sauvegardes, photos, partages).",
+      'Rien ne change dans tes données : le reste de cette version est sous le capot.',
+    ],
+  },
+  {
     version: '10.20.0',
     date: '2026-12-30',
     items: [
@@ -52,14 +62,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "Un bouton touché en bas de l'écran montre aussitôt ce qu'il ouvre. Et la page ne saute plus quand tu passes d'une séance ou d'un exercice à l'autre.",
       'Un produit au nom composé, comme « barre protéinée chocolat noisette », se cherche dans les marques ou se crée, même si Kinetic y lit plusieurs aliments.',
       "En séance, chaque série est gardée dès que tu la notes, même si l'app ou la page se ferme juste après.",
-    ],
-  },
-  {
-    version: '10.17.0',
-    date: '2026-12-29',
-    items: [
-      'Succès et défis : des dessins remplacent les emojis, les mêmes sur tous les téléphones. Un badge verrouillé se reconnaît enfin.',
-      "Les messages brefs prennent moins de place. Petit écran et texte « Très grand » : ils ne cachent plus la croix ni les boutons d'une feuille.",
     ],
   },
 ];

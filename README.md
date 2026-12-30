@@ -4,9 +4,9 @@
 
 [![CI](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml/badge.svg)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/codeql.yml/badge.svg)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/codeql.yml)
-[![Tests](https://img.shields.io/badge/tests-6615%20passing-brightgreen)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml)
-[![Coverage](https://img.shields.io/badge/coverage-92%25%20lines-brightgreen)](#-tests)
-[![Version](https://img.shields.io/badge/version-10.20.0-ff7a59)](https://github.com/LamaJoker/kinetic-vercel-ready/releases/latest)
+[![Tests](https://img.shields.io/badge/tests-6640%20passing-brightgreen)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml)
+[![Coverage](https://img.shields.io/badge/coverage-88%25%20lines-brightgreen)](#-tests)
+[![Version](https://img.shields.io/badge/version-10.21.0-ff7a59)](https://github.com/LamaJoker/kinetic-vercel-ready/releases/latest)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![License](https://img.shields.io/badge/license-MIT-blue)](#-licence)
 
@@ -15,26 +15,26 @@ navigateur : séances et progression de charge, nutrition, poids et mensurations
 avec les données de la montre, et un coach qui croise le tout sans jamais poser de diagnostic.
 Construite avec Alpine.js, TypeScript, Vite et Supabase ; tout fonctionne hors ligne.
 
-## 🆕 Nouveau dans la 10.20
+## 🆕 Nouveau dans la 10.21
 
-**Ta photo de profil** : choisis-la ou prends-la, cadre-la du doigt ; elle s'affiche dans Profil et sur
-l'accueil. Elle reste privée : tes amis ne la voient que si tu actives « Montrer à mes amis ».
+**Un seul logo, corail partout** : la connexion, l'onglet du navigateur, l'icône du site, AltStore et le
+widget Android gardaient le jaune de l'ancien habillage. Toutes ces images sortent maintenant d'un seul dessin.
 
-**Les derniers emojis deviennent des dessins**, les mêmes sur tous les téléphones : avatars et
-réactions des amis, médailles, Bilan, récompenses de niveau, tâches de Récupération.
+**Des fondations à jour** : le moteur des apps Android et iPhone protège mieux les fichiers de l'app, et
+le compte ne se déconnecte plus quand le serveur refuse un instant de prolonger une connexion encore valable.
 
 <table>
   <tr>
-    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Cadrer&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
-    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Ma&nbsp;photo&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
-    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Amis&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
-    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Bilan&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Bienvenue&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Connexion&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Installer&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Widget&nbsp;Android&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/roadmap/10.20-cadrer.jpg" width="183" alt="Cadre ta photo : une photo dans un rond, un curseur de zoom, « Montrer à mes amis » éteint"></td>
-    <td align="center"><img src="docs/screenshots/roadmap/10.20-photo.jpg" width="183" alt="Photo de profil : la photo choisie, et les boutons pour la changer ou la retirer"></td>
-    <td align="center"><img src="docs/screenshots/roadmap/10.20-amis.jpg" width="183" alt="Amis : le défi de la semaine et le fil, avec des photos de profil et des emojis dessinés"></td>
-    <td align="center"><img src="docs/screenshots/roadmap/10.20-bilan.jpg" width="183" alt="Bilan de l’année : la page « Records battus », avec sa coupe dessinée"></td>
+    <td align="center"><img src="docs/screenshots/roadmap/10.21-bienvenue.jpg" width="183" alt="Bienvenue : le logo corail en entier, au-dessus du choix de l’objectif"></td>
+    <td align="center"><img src="docs/screenshots/roadmap/10.21-connexion.jpg" width="183" alt="Connexion : le même logo corail, il était jaune"></td>
+    <td align="center"><img src="docs/screenshots/roadmap/10.21-installer.jpg" width="183" alt="Bannière « Installer Kinetic » du site, avec le logo corail"></td>
+    <td align="center"><img src="docs/screenshots/roadmap/10.21-widget.jpg" width="183" alt="Écran d’accueil d’un Android : le widget aux couleurs de l’app, et l’icône corail en bas"></td>
   </tr>
 </table>
 
@@ -245,16 +245,19 @@ pnpm test:sql
 
 ### Couverture réelle (CI bloquant)
 
-`6615 tests` répartis sur `459 fichiers` (décembre 2026, v10.20.0) — couverture mesurée sur `packages/*/src` et `apps/web/src` (hors pages et adapters couverts en E2E) :
+`6640 tests` répartis sur `461 fichiers` (décembre 2026, v10.21.0) — couverture mesurée sur `packages/*/src` et `apps/web/src` (hors pages et adapters couverts en E2E) :
 
 | Métrique   | Seuil CI | Réel   |
 | ---------- | -------- | ------ |
-| Lines      | 83%      | 91.63% |
-| Statements | 83%      | 91.63% |
-| Functions  | 88%      | 92.80% |
-| Branches   | 87%      | 93.12% |
+| Lines      | 86%      | 88.19% |
+| Statements | 85%      | 87.33% |
+| Functions  | 88%      | 88.86% |
+| Branches   | 84%      | 85.21% |
 
-Seuils plus stricts sur le domaine pur (`packages/core/src`) : 97 % des lignes et des fonctions. 520
+Depuis la 10.21, Vitest 5 compte plus finement : mêmes tests, même code, chiffres plus bas (la 10.20
+affichait 91,63 % des lignes) ; voir [`docs/architecture/code-quality.md`](docs/architecture/code-quality.md).
+
+Seuils plus stricts sur le domaine pur (`packages/core/src`) : 98 % des lignes et des fonctions. 520
 scénarios Playwright, joués sur trois navigateurs, et à chaque version des tests sur émulateur Android
 et simulateur iPhone.
 
@@ -349,7 +352,7 @@ Fonctionnalités offline :
 
 ## 🗺️ Roadmap
 
-Version actuelle : **10.20.0**. Détail et nouveautés en images dans [`ROADMAP.md`](ROADMAP.md).
+Version actuelle : **10.21.0**. Détail et nouveautés en images dans [`ROADMAP.md`](ROADMAP.md).
 
 - ✅ Entraînement : montée en charge expliquée (v9.29), historique par séance d'origine (v9.30), muscles principal et secondaires (v9.31), retours bêta (v9.35.1–9.35.2)
 - ✅ Récupération : mobilité guidée, gestes montrés en 3D (v9.28, v10.9)
@@ -365,6 +368,7 @@ Version actuelle : **10.20.0**. Détail et nouveautés en images dans [`ROADMAP.
 - ✅ Taille du texte du téléphone suivie sur Android comme sur iPhone, widget compris, sans rien couper (v10.18)
 - ✅ Nutrition en images : un dessin par famille d'aliments et par repas, les mêmes sur tous les téléphones (v10.19)
 - ✅ Photo de profil, montrée aux amis seulement si on le demande ; derniers emojis dessinés par l'app (v10.20)
+- ✅ Un seul logo, corail partout, widget Android compris ; moteur des apps, compte et outils à jour (v10.21)
 - 📋 À venir : relecture de la mobilité par un kinésithérapeute ; liste complète dans [`ROADMAP.md`](ROADMAP.md#à-venir)
 
 ---
