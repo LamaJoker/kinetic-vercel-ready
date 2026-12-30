@@ -80,7 +80,8 @@ entry at the top of `RELEASE_NOTES` (`packages/core/src/domain/release-notes.dom
 the app shows it once after the update, and a test fails without it. The descriptions follow
 too: version badge and « Nouveau dans la … » in `README.md` (each repository has its own), header
 and section in `ROADMAP.md`. `tests/unit/repo-descriptions.test.ts` checks them, and nothing is
-released while it fails.
+released while it fails. The GitHub release page takes its text from the same `RELEASE_NOTES` entry
+(`scripts/release-body.mjs`), in both repositories.
 
 ### Signed APKs from GitHub Actions
 

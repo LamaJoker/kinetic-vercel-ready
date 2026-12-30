@@ -148,10 +148,16 @@ jobs:
             exit 1
           fi
 
+      # Page de la version sur GitHub : les nouveautés que montre l'app, puis l'installation.
+      - name: Write the release description
+        run: node scripts/release-body.mjs ${{ steps.version.outputs.version }} release-body.md
+
       - uses: actions/upload-artifact@v7
         with:
           name: android
-          path: kinetic-v${{ steps.version.outputs.version }}.apk
+          path: |
+            kinetic-v${{ steps.version.outputs.version }}.apk
+            release-body.md
           retention-days: 30
 
   ios:
@@ -391,6 +397,10 @@ jobs:
               echo "::warning::Pas de source AltStore précédente à reprendre."
           fi
 
+      # Le texte de la page n'est pas un fichier à télécharger.
+      - name: Take the description out of the release files
+        run: mv out/release-body.md release-body.md
+
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
@@ -401,25 +411,7 @@ jobs:
           make_latest: true
           overwrite_files: true
           files: out/*
-          body: |
-            ## Kinetic ${{ needs.android.outputs.version }}
-
-            Carnet de musculation hors-ligne : séance du jour, suivi des charges et des records,
-            nutrition, poids et mensurations, récupération.
-
-            **Android :** télécharge `kinetic-v${{ needs.android.outputs.version }}.apk` sur ton
-            téléphone, ouvre-le et autorise l'installation depuis cette source.
-            Avant de mettre à jour, fais une sauvegarde JSON depuis le Profil.
-
-            **iPhone :** installe `kinetic-v${{ needs.android.outputs.version }}.ipa` avec SideStore ou
-            AltStore et ton compte Apple (gratuit). Dans AltStore, ajoute une fois la source
-            `https://github.com/LamaJoker/kinetic-vercel-ready/releases/latest/download/altstore.json` :
-            les versions suivantes s'y proposent toutes seules. Mode d'emploi : `docs/iphone.md` dans le dépôt.
-
-            **Apple Santé (iPhone) :** passe par l'app Raccourcis (raccourcis « Kinetic Santé » et
-            « Kinetic Pesée »), avec l'IPA normale et un compte Apple gratuit. Guide : `docs/iphone.md`.
-
-            **Essayer sans compte :** au premier lancement, choisis « Voir la démo ».
+          body_path: release-body.md
 
   # Dépôt vitrine (LamaJoker/Kinetic, copie du code) : ni clé de signature ni réglages
   # Supabase. Plutôt que d'y compiler un APK de débogage, qui ne s'installerait pas
