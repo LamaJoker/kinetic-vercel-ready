@@ -31,6 +31,7 @@ select (public.ensure_social_profile('Victime') ->> 'invite_code') as code_v \gs
 select public.set_social_visibility('sessions');
 select public.publish_shared_stats((select v from fx97 where k = 'stats'));
 select (public.publish_shared_session('v-s1', (select v from fx97 where k = 'session')) ->> 'id') as sess_v \gset
+select public.set_social_photo('data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==', now());
 reset role;
 select t.login(:W);
 set role authenticated;
@@ -55,6 +56,8 @@ select t.eq((select count(*) from public.social_profiles where user_id <> :E)::i
 select t.eq((select count(*) from public.shared_stats)::int + (select count(*) from public.shared_sessions)::int, 0,
   'attaquant : shared_stats / shared_sessions d''autrui invisibles (RLS)');
 select t.throws(format('select public.friend_profile(%L)', :V), '42501', 'attaquant : profil d''un non-ami refusé');
+select t.eq(public.friend_photos(array[:V, 'e7e7e7e7-0000-0000-0000-0000000000ff']::uuid[]), '{}'::jsonb,
+  'attaquant : photo d''un non-ami illisible, même réponse que pour un compte inventé');
 select t.throws(format('select public.react(%L, true)', :'sess_v'), '42501', 'attaquant : réaction sur la séance d''un non-ami refusée');
 select t.eq(public.friends_feed() -> 'items', '[]'::jsonb, 'attaquant : fil vide');
 -- Oracle d'existence : même code ET même message pour un compte réel non ami et un uuid inventé.
