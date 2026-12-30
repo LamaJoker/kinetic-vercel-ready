@@ -5,7 +5,7 @@
 > installée. Côté serveur, seules `delete-account` et `report-error` servent encore ;
 > `ai-coach` et `send-push` restent dans `supabase/functions` sans être appelées.
 
-Mise à jour : **30 décembre 2026**, version **10.21.0**.
+Mise à jour : **30 décembre 2026**, version **10.22.0**.
 
 [Où en est Kinetic](#où-en-est-kinetic) · [En images](#en-images) · [À venir](#à-venir) · [Livré](#livré) · [Archives](#archives--le-plan-de-mai-et-juin-2026)
 
@@ -13,6 +13,7 @@ Mise à jour : **30 décembre 2026**, version **10.21.0**.
 
 | Versions              | Ce qu'elles ont apporté                                                                                                                                                                    |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 10.22                 | **En français partout** : séances, programmes, coach, records, succès, raccourcis et glossaire, sans toucher aux séances déjà enregistrées ni aux noms choisis                             |
 | 10.21                 | **Un seul logo**, corail partout : connexion, onglet, site installé, AltStore et widget Android ; **fondations à jour** : moteur des apps, compte et outils                                |
 | 10.20                 | **Photo de profil**, montrée aux amis seulement si on le demande ; **derniers emojis dessinés** : amis, Bilan, niveaux et tâches ont les mêmes images sur tous les téléphones              |
 | 10.19                 | **Nutrition en images** : un dessin par famille d'aliments et par repas, dans la recherche, le journal, les recettes et l'historique ; des listes mieux rangées                            |
@@ -29,6 +30,29 @@ Mise à jour : **30 décembre 2026**, version **10.21.0**.
 ## En images
 
 Captures de la démo ou d'un profil neuf : toutes les séances et tous les chiffres sont fictifs.
+
+### La 10.22 : Kinetic en français partout
+
+<table>
+  <tr>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;10.22&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>Accueil</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;10.22&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>Générer</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;10.22&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>Programmes</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;10.22&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br>Glossaire</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/roadmap/10.22-accueil.jpg" width="183" alt="Accueil : le programme « Poussée / Tirage / Jambes » et sa semaine, « Tirage B passe à vendredi »"></td>
+    <td align="center"><img src="docs/screenshots/roadmap/10.22-generer.jpg" width="183" alt="Générer une séance : Poussée, Tirage, Jambes, Haut, Bas, Tout le corps"></td>
+    <td align="center"><img src="docs/screenshots/roadmap/10.22-programmes.jpg" width="183" alt="Programmes : Poussée / Tirage / Jambes, Haut / Bas, Tout le corps, Un muscle par jour"></td>
+    <td align="center"><img src="docs/screenshots/roadmap/10.22-glossaire.jpg" width="183" alt="Glossaire : chaque terme avec sa définition en entier, « Semaine allégée », « Max d’entraînement »"></td>
+  </tr>
+  <tr>
+    <td align="center">La semaine du programme, des noms qui se comprennent</td>
+    <td align="center">Une séance créée en un appui, au choix</td>
+    <td align="center">« Bro Split » s’appelait ainsi : un muscle par jour</td>
+    <td align="center">Chaque définition en entier, sans rien ouvrir</td>
+  </tr>
+</table>
 
 ### La 10.21 : un seul logo, et des fondations à jour
 
@@ -321,8 +345,8 @@ Des pistes, sans date promise. Dans chaque partie, le plus utile d'abord.
 
 ### Technique
 
-- **Place** : les limites de poids restent proches (code 534,8 Kio sur 538 depuis la 10.21, contenu
-  57,7 sur 58, feuille de style au plus juste) ; voir
+- **Place** : les limites de poids restent proches (code 535,8 Kio sur 538 depuis la 10.22, contenu
+  57,8 sur 58, feuille de style au plus juste) ; voir
   [`docs/architecture/code-quality.md`](docs/architecture/code-quality.md).
 - **Outils** : quelques versions majeures attendent, avec leur raison. Vite 8 et Alpine 3.17,
   essayés, alourdissent l'app sans rien lui apporter. Les notifications locales 8.3 laisseraient « Repos
@@ -348,6 +372,7 @@ La version la plus récente d'abord, depuis la 9.28 ; les plus anciennes restent
 
 ### Version 10
 
+- ✅ **v10.22.0 — Kinetic en français partout** : les séances de départ, les programmes créés par l'app et « Générer une séance » portent des noms français (« Push A » devient « Poussée A », « Full Body » « Tout le corps », « Bro Split » « Un muscle par jour »). Le coach, les records, les succès, les défis, les minuteurs, l'équilibre musculaire, la forme du jour, les rappels et les raccourcis de l'icône parlent français aussi. Restent les noms d'exercices qu'on entend en salle (curl, dips, hip thrust…), les sigles expliqués au glossaire (RPE, 1RM, AMRAP…) et les programmes connus par leur nom (5/3/1, Madcow…). Les séances déjà enregistrées gardent le leur et restent reliées à leur modèle : courbes, « Dernière fois », filtres de l'historique, coach et planning les reconnaissent sous l'un ou l'autre nom. Rien n'est réécrit au passage : un ancien nom de l'app est montré en français quand on le lit, et un nom choisi soi-même ne change pas, même en anglais (sauf un modèle nommé à la main, avant cette version, exactement comme l'app le faisait, « Push A » par exemple). Un lien envoyé par une ancienne version s'ouvre comme avant ([`session-names.domain.ts`](packages/core/src/domain/session-names.domain.ts)). Un essai relit plus de 10 000 textes de l'app et refuse un mot anglais qui a son mot français ([`french-texts.test.ts`](tests/unit/french-texts.test.ts)) : il en compte 107 dans la 10.21, aucun dans celle-ci. Glossaire : chaque définition se lit en entier dans la liste ; toutes finissaient par « … ». « Générer une séance » : sur un petit écran au texte agrandi, « Jambes » se coupait en deux ; plus aucun bouton ne coupe un mot. Démo : un défi réussi disait « 20 latraise », le code interne de l'exercice ; il dit « 20 élévations latérales ».
 - ✅ **v10.21.0 — Un seul logo, et des fondations à jour** : l'icône du site, l'onglet du navigateur, la connexion, le retour d'e-mail, la bannière d'installation, AltStore et les images du Play Store gardaient le jaune de l'ancien habillage, et l'écran de bienvenue montrait un disque simplifié. Tout sort maintenant d'un seul dessin ([`logo.mjs`](scripts/logo.mjs)), de la couleur de l'app ; les icônes Android et iPhone, déjà corail, sont identiques au point près. Le widget Android prend les couleurs de l'app en sombre, logo compris. Un essai lit les vrais fichiers et refuse une image d'une autre couleur. Téléphones : Capacitor 8.7 ne sert plus que les dossiers de l'app, ne répond qu'à elle et garde chaque fichier dans le dossier demandé. Compte : une connexion encore valable est gardée quand le serveur refuse un instant de la prolonger ; elle était coupée. Essayé en passant de la 10.20 à la 10.21 en étant connecté, hors ligne et avec une pesée en attente d'envoi : rien n'est perdu. Outils : Vite 7, Vitest 5 (tests unitaires deux fois plus rapides), TypeScript 6, Node 24 et les actions GitHub ; les alertes de sécurité connues des outils passent de 67 à 3, aucune ne touche l'app. Première séance : la carte « Séance du jour » gardait la place de l'avis du coach, qui n'a encore rien à dire, puis la retirait ; « Commencer la séance » remontait de 47 points, et un appui à ce moment tombait à côté. Lecteurs d'écran : sur l'accueil, le défi en cours, l'objectif de force, la carte des muscles et le bilan n'annonçaient qu'un titre, comme une recette ou un repas à copier dans Nutrition ; ils se lisent en entier, et les réactions des amis disent leur nombre. Poids : moins de 1 Ko de code en plus.
 - ✅ **v10.20.0 — Ta photo de profil, et les derniers emojis dessinés** : dans Profil, l'avatar se touche : choisir une photo ou la prendre, la cadrer dans le rond (au doigt, à la souris ou au clavier), la changer, la retirer. Elle s'affiche dans Profil et sur l'accueil. C'est une petite image redessinée sur l'appareil (256 points, sans le lieu ni la date de la prise de vue), gardée avec les autres données : sauvegardes, synchronisation du compte, « Effacer mes données ». Amis : elle n'est montrée que si on le demande (« Montrer à mes amis », éteint au départ), à la place de l'emoji ; cachée ou retirée, elle est effacée du serveur, et un changement fait sans réseau part à son retour ([`friends.md`](docs/architecture/friends.md), § 5 bis ; sans la migration 014 sur le serveur, ce choix n'apparaît pas). « Supprimer toutes mes données » efface aussi ce que voient les amis (stats, séances, photo), qui restait en ligne. Petit écran et grand texte : chez les amis et dans un profil connecté, plus un nom, un chiffre ou une adresse e-mail coupé, et les boutons d'une demande passent sous le nom ; « Grand » est maintenant mesuré sur toute l'app dès 320 points. Dessins : 52 emojis de plus sont dessinés par l'app (avatars et réactions des amis, médailles, récompenses de niveau, Bilan, tâches de Récupération), les mêmes sur tous les téléphones ([`generate-emoji-art.mjs`](scripts/generate-emoji-art.mjs)) ; les données gardent l'emoji, et celui qu'on tape soi-même reste celui du téléphone. « Tout Kinetic » : la recherche connaît plus de mots de tous les jours (« avatar », « rappels », « recettes », « importer », « Apple Santé »…). Place : les schémas d'exercices tiennent dans un seul fichier, trois fois plus léger ; le site pèse 210 Ko de moins.
 - ✅ **v10.19.0 — La Nutrition en images** : chaque aliment et chaque repas a son dessin, dans la recherche, les récents, les favoris, les recettes et leurs ingrédients, un repas en une phrase, le journal, la répartition conseillée, « Autre jour… » et l'historique. 183 dessins de l'app, les mêmes sur tous les téléphones, générés ([`generate-food-art.mjs`](scripts/generate-food-art.mjs)). Le nom décide, donc un aliment créé, scanné ou importé a le sien aussi ([`food-picture.domain.ts`](packages/core/src/domain/food-picture.domain.ts)) : les 589 aliments de la base et les marques courantes sont reconnus (liste relue, [`food-pictures.txt`](tests/domain/food-pictures.txt)), et un nom inconnu garde une assiette plutôt que l'image d'un autre aliment. Rien n'est ajouté aux données enregistrées. Listes mieux rangées : la quantité passe sous le nom dans la recherche, le journal et les recettes, « Autre jour… » montre tout ce que contient le repas à copier, et « P 41 g » ne se coupe plus au bout d'une ligne. Amis : dans le « Défi de la semaine », chacun retrouve son emoji ; depuis la 10.16, il ne restait que le rond de couleur. Un essai ouvre désormais les pages et vérifie que chaque nom qu'elles lisent existe dans leurs données ([`page-names.spec.ts`](tests/e2e/page-names.spec.ts)). Les dessins et les mots qui les choisissent ajoutent 20 Ko à télécharger, avec la Nutrition seulement ; la base d'aliments livrée en perd 2 (deux champs que l'app ne lisait pas).

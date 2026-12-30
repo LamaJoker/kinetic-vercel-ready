@@ -4,9 +4,9 @@
 
 [![CI](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml/badge.svg)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/codeql.yml/badge.svg)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/codeql.yml)
-[![Tests](https://img.shields.io/badge/tests-6642%20passing-brightgreen)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/tests-6683%20passing-brightgreen)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml)
 [![Coverage](https://img.shields.io/badge/coverage-88%25%20lines-brightgreen)](#-tests)
-[![Version](https://img.shields.io/badge/version-10.21.0-ff7a59)](https://github.com/LamaJoker/kinetic-vercel-ready/releases/latest)
+[![Version](https://img.shields.io/badge/version-10.22.0-ff7a59)](https://github.com/LamaJoker/kinetic-vercel-ready/releases/latest)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![License](https://img.shields.io/badge/license-MIT-blue)](#-licence)
 
@@ -15,29 +15,30 @@ navigateur : séances et progression de charge, nutrition, poids et mensurations
 avec les données de la montre, et un coach qui croise le tout sans jamais poser de diagnostic.
 Construite avec Alpine.js, TypeScript, Vite et Supabase ; tout fonctionne hors ligne.
 
-## 🆕 Nouveau dans la 10.21
+## 🆕 Nouveau dans la 10.22
 
-**Un seul logo, corail partout** : la connexion, l'onglet du navigateur, l'icône du site, AltStore et le
-widget Android gardaient le jaune de l'ancien habillage. Toutes ces images sortent maintenant d'un seul dessin.
+**En français partout** : séances, programmes, coach, records, succès, raccourcis et glossaire. « Push »,
+« Pull », « Legs » deviennent « Poussée », « Tirage », « Jambes ». Restent les noms d'exercices qu'on entend
+en salle (curl, dips, hip thrust…) et les sigles expliqués au glossaire (RPE, 1RM…).
 
-**Des fondations à jour** : le moteur des apps Android et iPhone protège mieux les fichiers de l'app, et
-le compte ne se déconnecte plus quand le serveur refuse un instant de prolonger une connexion encore valable.
+**Tes séances enregistrées ne changent pas** : elles gardent leur nom et restent reliées à leur modèle
+(courbes, « Dernière fois », filtres, coach). Un nom que tu as choisi reste le tien, même en anglais.
 
-**Des détails qui comptent** : à la toute première séance, « Commencer la séance » ne bouge plus sous le
-doigt. Avec un lecteur d'écran, les cartes de l'accueil et les réactions des amis se lisent en entier.
+**Un glossaire qui se lit d'un coup d'œil** : chaque définition est en entier dans la liste ; toutes
+finissaient par « … ».
 
 <table>
   <tr>
-    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Bienvenue&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
-    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Connexion&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
-    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Installer&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
-    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Widget&nbsp;Android&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Accueil&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Générer&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Programmes&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Glossaire&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/roadmap/10.21-bienvenue.jpg" width="183" alt="Bienvenue : le logo corail en entier, au-dessus du choix de l’objectif"></td>
-    <td align="center"><img src="docs/screenshots/roadmap/10.21-connexion.jpg" width="183" alt="Connexion : le même logo corail, il était jaune"></td>
-    <td align="center"><img src="docs/screenshots/roadmap/10.21-installer.jpg" width="183" alt="Bannière « Installer Kinetic » du site, avec le logo corail"></td>
-    <td align="center"><img src="docs/screenshots/roadmap/10.21-widget.jpg" width="183" alt="Écran d’accueil d’un Android : le widget aux couleurs de l’app, et l’icône corail en bas"></td>
+    <td align="center"><img src="docs/screenshots/roadmap/10.22-accueil.jpg" width="183" alt="Accueil : le programme « Poussée / Tirage / Jambes » et sa semaine, « Tirage B passe à vendredi »"></td>
+    <td align="center"><img src="docs/screenshots/roadmap/10.22-generer.jpg" width="183" alt="Générer une séance : Poussée, Tirage, Jambes, Haut, Bas, Tout le corps"></td>
+    <td align="center"><img src="docs/screenshots/roadmap/10.22-programmes.jpg" width="183" alt="Programmes : Poussée / Tirage / Jambes, Haut / Bas, Tout le corps, Un muscle par jour"></td>
+    <td align="center"><img src="docs/screenshots/roadmap/10.22-glossaire.jpg" width="183" alt="Glossaire : chaque terme avec sa définition en entier, « Semaine allégée », « Max d’entraînement »"></td>
   </tr>
 </table>
 
@@ -58,7 +59,7 @@ Les données arrivent dans Récupération, Séances, Pesées et la routine ; une
 
 ## 👀 Aperçu
 
-_Captures de la 10.20 en mode démo (données fictives, thème sombre)._
+_Captures de la 10.22 en mode démo (données fictives, thème sombre)._
 
 <table>
   <tr>
@@ -96,7 +97,7 @@ _Captures de la 10.20 en mode démo (données fictives, thème sombre)._
   contraction), programmes connus suivis avec leurs charges, échauffement ciblé, minuteur de repos,
   mode salle ; les 244 exercices montrés par un mannequin 3D animé, à tourner du doigt, muscles
   travaillés en couleur ; montée en charge expliquée (« Pourquoi ce poids »), « Préc. » et « Dernière
-  fois » tirés de la dernière séance du **même modèle**, records (un record égalé n'est pas un PR),
+  fois » tirés de la dernière séance du **même modèle**, records (l'égaler n'en est pas un),
   plateaux détectés.
 - **Coach transversal** (v9.36) : croise charges, sommeil, FC au repos, VFC, ressenti et contexte
   (nutrition, poids). Il ne propose d'adapter la séance (charges gardées, RPE −1, une série de moins,
@@ -115,7 +116,7 @@ _Captures de la 10.20 en mode démo (données fictives, thème sombre)._
 - **Lisible partout** : thème sombre ou clair, texte agrandi du téléphone suivi sur toutes les pages.
 - **Hors ligne et synchronisation** entre appareils (optionnelle, avec un compte).
 
-**Essayer sans compte :** ouvre l'app, puis en haut de l'écran de démarrage choisis **Voir la démo** (proposée tant que l'app est vide). Kinetic se remplit avec 8 semaines d'entraînement fictives (Push/Pull/Legs, pesées, mensurations). Tout s'efface depuis le profil, et rien n'en reste.
+**Essayer sans compte :** ouvre l'app, puis en haut de l'écran de démarrage choisis **Voir la démo** (proposée tant que l'app est vide). Kinetic se remplit avec 8 semaines d'entraînement fictives (poussée, tirage, jambes ; pesées, mensurations). Tout s'efface depuis le profil, et rien n'en reste.
 
 **Étude de cas :** [comment la synchro hors-ligne a été rendue fiable](docs/case-study-sync.md).
 
@@ -248,19 +249,19 @@ pnpm test:sql
 
 ### Couverture réelle (CI bloquant)
 
-`6642 tests` répartis sur `461 fichiers` (décembre 2026, v10.21.0) — couverture mesurée sur `packages/*/src` et `apps/web/src` (hors pages et adapters couverts en E2E) :
+`6683 tests` répartis sur `464 fichiers` (décembre 2026, v10.22.0) — couverture mesurée sur `packages/*/src` et `apps/web/src` (hors pages et adapters couverts en E2E) :
 
 | Métrique   | Seuil CI | Réel   |
 | ---------- | -------- | ------ |
-| Lines      | 86%      | 88.19% |
-| Statements | 85%      | 87.33% |
-| Functions  | 88%      | 88.86% |
+| Lines      | 86%      | 88.20% |
+| Statements | 85%      | 87.34% |
+| Functions  | 88%      | 88.89% |
 | Branches   | 84%      | 85.21% |
 
 Depuis la 10.21, Vitest 5 compte plus finement : mêmes tests, même code, chiffres plus bas (la 10.20
 affichait 91,63 % des lignes) ; voir [`docs/architecture/code-quality.md`](docs/architecture/code-quality.md).
 
-Seuils plus stricts sur le domaine pur (`packages/core/src`) : 98 % des lignes et des fonctions. 520
+Seuils plus stricts sur le domaine pur (`packages/core/src`) : 98 % des lignes et des fonctions. 524
 scénarios Playwright, joués sur trois navigateurs, et à chaque version des tests sur émulateur Android
 et simulateur iPhone.
 
@@ -348,14 +349,14 @@ Kinetic est installable comme app native :
 Fonctionnalités offline :
 
 - Lecture des données depuis IndexedDB
-- Séances, repas, pesées et check-ins saisis sans connexion
+- Séances, repas, pesées et forme du jour saisis sans connexion
 - Synchronisation automatique au retour online
 
 ---
 
 ## 🗺️ Roadmap
 
-Version actuelle : **10.21.0**. Détail et nouveautés en images dans [`ROADMAP.md`](ROADMAP.md).
+Version actuelle : **10.22.0**. Détail et nouveautés en images dans [`ROADMAP.md`](ROADMAP.md).
 
 - ✅ Entraînement : montée en charge expliquée (v9.29), historique par séance d'origine (v9.30), muscles principal et secondaires (v9.31), retours bêta (v9.35.1–9.35.2)
 - ✅ Récupération : mobilité guidée, gestes montrés en 3D (v9.28, v10.9)
@@ -372,6 +373,7 @@ Version actuelle : **10.21.0**. Détail et nouveautés en images dans [`ROADMAP.
 - ✅ Nutrition en images : un dessin par famille d'aliments et par repas, les mêmes sur tous les téléphones (v10.19)
 - ✅ Photo de profil, montrée aux amis seulement si on le demande ; derniers emojis dessinés par l'app (v10.20)
 - ✅ Un seul logo, corail partout, widget Android compris ; moteur des apps, compte et outils à jour (v10.21)
+- ✅ Kinetic en français partout, sans toucher aux séances déjà enregistrées ni aux noms choisis (v10.22)
 - 📋 À venir : relecture de la mobilité par un kinésithérapeute ; liste complète dans [`ROADMAP.md`](ROADMAP.md#à-venir)
 
 ---

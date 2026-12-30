@@ -180,6 +180,8 @@
 | Un seul logo, corail partout, widget Android compris                              | ✅ v10.21.0                    | `scripts/logo.mjs` : un seul dessin pour le site, les apps, le widget et le Play Store ; `tests/unit/logo.test.ts` lit les vraies images et refuse une autre couleur                                  |
 | Compte gardé si le serveur refuse un instant de le prolonger                      | ✅ v10.21.0                    | `adapter-web` avec Supabase 2.121 : une connexion encore valable reste ouverte ; la synchronisation repart dès le retour du réseau                                                                    |
 | Accueil et réactions des amis lus en entier par un lecteur d'écran                | ✅ v10.21.0                    | `dashboard.html`, `lib/friends/reactions.ts` : une carte est nommée par son contenu, une réaction dit son nombre ; `tests/e2e/a11y.spec.ts` ouvre l'accueil avec ses cartes                           |
+| App en français partout, séances enregistrées inchangées                          | ✅ v10.22.0                    | `session-names.domain.ts` : un ancien nom de l'app est montré en français à la lecture, jamais réécrit ; `tests/unit/french-texts.test.ts` relit tous les textes et refuse l'anglais traduisible      |
+| Définitions du glossaire lues en entier dans la liste                             | ✅ v10.22.0                    | `glossaire.html`, `components/week-plan.ts` (`shortName`) ; `tests/e2e/large-text.spec.ts` lit chaque nom de séance de 320 à 411 points                                                               |
 | TestFlight (compte Apple payant)                                                  | 🧪 prêt, inactif sans secrets  | `.github/workflows/testflight.yml`, `docs/testflight.md`                                                                                                                                              |
 | Apple Santé direct (IPA d'essai HealthKit)                                        | 🧪 optionnelle (compte payant) | `lib/health.ts` (`healthPlatform`), `scripts/ios-health-test.mjs`                                                                                                                                     |
 | Estimation e1RM (Epley)                                                           | ✅ existant                    | `lib/training/rpe.ts`                                                                                                                                                                                 |
@@ -190,12 +192,12 @@
 
 ### 📅 Planification avancée
 
-| Feature                                                 | État                                                                                        |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Splits PPL / Upper-Lower / Full Body / Bro Split        | ✅ existant (`program.domain.ts`)                                                           |
-| Génération automatique depuis un split + objectifs      | ✅ existant (`workout-generator.domain.ts`)                                                 |
-| Adaptation fatigue/récupération (insert deload semaine) | ✅ semaine allégée proposée (v9.60), séance allégée ou repos par le coach du jour (v9.99.6) |
-| Planning par jour de la semaine                         | ✅ existant (`todayFocus()`)                                                                |
+| Feature                                                                  | État                                                                                        |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| Poussée / Tirage / Jambes, Haut / Bas, Tout le corps, Un muscle par jour | ✅ existant (`program.domain.ts`)                                                           |
+| Génération automatique depuis un split + objectifs                       | ✅ existant (`workout-generator.domain.ts`)                                                 |
+| Adaptation fatigue/récupération (insert deload semaine)                  | ✅ semaine allégée proposée (v9.60), séance allégée ou repos par le coach du jour (v9.99.6) |
+| Planning par jour de la semaine                                          | ✅ existant (`todayFocus()`)                                                                |
 
 ### 📊 Analytics — _livré dans cette branche_
 
@@ -439,7 +441,7 @@ create policy "own sets" on workout_sets
 > usage unique. Définitions : `docs/raccourcis/`. L'IPA d'essai HealthKit n'est plus publiée
 > (construction à la demande pour un compte payant).
 >
-> **v9.33.0** — Exercice présent dans plusieurs modèles (squat en Legs A et Legs B) : le
+> **v9.33.0** — Exercice présent dans plusieurs modèles (squat en Jambes A et Jambes B) : le
 > plan de charge, la décharge et la périodisation partent de l'historique du modèle en
 > cours dès qu'il en a un (sinon, séance libre ou première fois : toutes les séances) ;
 > « Dernière fois » affiche le nom actuel du modèle.

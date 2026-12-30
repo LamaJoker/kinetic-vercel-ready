@@ -22,6 +22,16 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '10.22.0',
+    date: '2026-12-30',
+    items: [
+      'Kinetic parle français partout : « Push », « Pull » et « Legs » deviennent « Poussée », « Tirage » et « Jambes », « Full Body » devient « Tout le corps ». Coach, succès, minuteurs et raccourcis aussi.',
+      'Tes séances déjà enregistrées ne changent pas : elles gardent leur nom et restent reliées à leur modèle (courbes, « Dernière fois », filtres, coach). Un nom que tu as choisi reste le tien.',
+      'Glossaire : chaque définition se lit en entier dans la liste, avant même de toucher le terme.',
+      '« Générer une séance » : plus de mot coupé en deux sur les boutons, même sur un petit écran au texte agrandi.',
+    ],
+  },
+  {
     version: '10.21.0',
     date: '2026-12-30',
     items: [
@@ -51,17 +61,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       'Recherche, journal et recettes : la quantité passe sous le nom, qui a plus de place.',
       '« Autre jour… » montre tout ce que contient le repas avant de le copier.',
       'Amis : dans le « Défi de la semaine », chacun retrouve son emoji.',
-    ],
-  },
-  {
-    version: '10.18.0',
-    date: '2026-12-29',
-    items: [
-      "Android : si tu as agrandi le texte de ton téléphone, tout se lit dans Kinetic et dans son widget. Plus rien n'est coupé ni caché, même au plus grand.",
-      'Dans les listes, un nom long (séance, modèle, exercice, aliment, tâche, ami) passe à la ligne au lieu de finir par « … ».',
-      "Un bouton touché en bas de l'écran montre aussitôt ce qu'il ouvre. Et la page ne saute plus quand tu passes d'une séance ou d'un exercice à l'autre.",
-      'Un produit au nom composé, comme « barre protéinée chocolat noisette », se cherche dans les marques ou se crée, même si Kinetic y lit plusieurs aliments.',
-      "En séance, chaque série est gardée dès que tu la notes, même si l'app ou la page se ferme juste après.",
     ],
   },
 ];
