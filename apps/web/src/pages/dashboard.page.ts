@@ -306,7 +306,7 @@ export function dashboard() {
       const b = this.balance;
       if (!b || !b.reliable) return null;
       if (b.underWorked) {
-        return `Très peu de ${PATTERN_LABELS[b.underWorked]} sur 4 semaines : pense à équilibrer.`;
+        return `Très peu de ${PATTERN_LABELS[b.underWorked]} sur 4\u00a0semaines : pense à équilibrer.`;
       }
       if (b.overWorked) {
         return `Beaucoup de ${PATTERN_LABELS[b.overWorked]} : varie les mouvements pour rester équilibré.`;

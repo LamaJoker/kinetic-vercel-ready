@@ -28,7 +28,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       'Kinetic parle français partout : « Push », « Pull » et « Legs » deviennent « Poussée », « Tirage » et « Jambes », « Full Body » devient « Tout le corps ». Coach, succès, minuteurs et raccourcis aussi.',
       'Tes séances déjà enregistrées ne changent pas : elles gardent leur nom et restent reliées à leur modèle (courbes, « Dernière fois », filtres, coach). Un nom que tu as choisi reste le tien.',
       'Glossaire : chaque définition se lit en entier dans la liste, avant même de toucher le terme.',
-      '« Générer une séance » : plus de mot coupé en deux sur les boutons, même sur un petit écran au texte agrandi.',
+      '« Générer une séance » et les scores de force de Records : plus de mot ni de chiffre coupé en deux, même sur un petit écran au texte agrandi.',
     ],
   },
   {

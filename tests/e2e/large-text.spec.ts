@@ -13,7 +13,7 @@ import { clickDemoAndWaitForReload } from './support/demo';
 import { PHONES, setScale } from './support/phone-text';
 import { pickExercise } from './support/pick-exercise';
 import { settled } from './support/settled';
-import { sessionWritten } from './support/stored';
+import { editStored, sessionWritten } from './support/stored';
 
 const BASE = 'http://localhost:3000';
 const router = readFileSync(resolve(__dirname, '../../apps/web/src/router.ts'), 'utf8');
@@ -188,6 +188,68 @@ test('Séances et programmes : chaque nom de séance se lit en un mot', async ({
   }
   await open(page, '/');
   await check('accueil, un muscle par jour');
+  expect(wrong).toEqual({});
+});
+
+test('affichage avancé et série record : rien de coupé, RPE et e1RM à côté de la charge', async ({
+  page,
+}) => {
+  await phone(page, 320, 1);
+  // Profil › « Avancé » : trois blocs que les autres essais, en affichage simple, ne voient pas.
+  await page.evaluate(() => localStorage.setItem('kinetic:display-density', 'advanced'));
+  const wrong: Record<string, string[]> = {};
+  const check = async (where: string): Promise<void> => {
+    for (const [width, scale] of [...PHONES, [344, 1], [360, 1]] as const) {
+      await page.setViewportSize({ width, height: 2400 });
+      await setScale(page, scale);
+      const found = await page.evaluate(unreadable, undefined);
+      if (found.length > 0) wrong[`${where} (${width} px × ${scale})`] = found;
+    }
+    await setScale(page, 1);
+  };
+
+  await open(page, '/records');
+  await expect(page.getByText('Total SBD')).toBeVisible();
+  await check('scores de force');
+  await button(page, /^Modifier$/).click();
+  await expect(page.getByLabel('Poids corporel')).toBeVisible();
+  await check('scores de force, réglages');
+
+  await open(page, '/seances');
+  await button(page, /^Séance libre Commencer/).click();
+  await pickExercise(page, 'tirage vertical', 'lat');
+  await expect(page.getByText(/^Cible\s:/)).toBeVisible();
+  await page
+    .getByLabel(/^(Charge|Poids)/)
+    .filter({ visible: true })
+    .first()
+    .fill('187.5');
+  await expect(page.getByText(/Nouveau\srecord\s!/)).toBeVisible();
+  await check('cible et record annoncé');
+  await button(page, '+ Série').click();
+  const set = page.getByTitle('Modifier la série').filter({ visible: true });
+  await expect(set.getByText('Record', { exact: true })).toBeVisible();
+  await sessionWritten(page, 1);
+  await check('série record');
+  /** Milieu de la ligne où se lit ce texte. */
+  const line = async (text: string | RegExp): Promise<number> => {
+    const box = (await set.getByText(text).first().boundingBox())!;
+    return box.y + box.height / 2;
+  };
+  for (const width of [360, 375, 390, 430]) {
+    await page.setViewportSize({ width, height: 844 });
+    const gap = (await line('256')) - (await line(/^187,5$/));
+    expect(Math.abs(gap), `e1RM sous la charge à ${width} px`).toBeLessThan(8);
+  }
+
+  // Sans tirages, l'accueil montre l'équilibre des quatre dernières semaines.
+  type Kept = { templateId?: string; entries: unknown[] };
+  await editStored<Kept>(page, 'kinetic:training:session:', (session) => {
+    if (session.templateId?.includes('pull')) session.entries = [];
+  });
+  await open(page, '/');
+  await expect(page.getByText(/^Très peu de tirage sur 4\s?semaines/)).toBeVisible();
+  await check('équilibre musculaire');
   expect(wrong).toEqual({});
 });
 

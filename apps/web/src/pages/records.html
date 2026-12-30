@@ -423,14 +423,14 @@
         <div class="space-y-3">
           <!-- Total + niveau, détail SBD -->
           <div class="k-card">
-            <div class="flex items-end justify-between gap-3">
-              <div class="min-w-0">
+            <div class="flex flex-wrap items-end justify-between gap-3">
+              <div>
                 <p class="text-sm text-gray-500">Total SBD</p>
-                <p class="k-stat text-[2.5rem] mt-1">
+                <p class="k-stat whitespace-nowrap text-[2.5rem] mt-1">
                   <span x-text="$num.loc(sbdTotalKg)" x-count></span><span class="k-unit">kg</span>
                 </p>
               </div>
-              <div class="text-right flex-shrink-0">
+              <div class="ml-auto text-right flex-shrink-0">
                 <p class="text-sm text-gray-500">Niveau</p>
                 <p
                   class="mt-1.5 inline-flex rounded-full bg-kinetic-neon/15 px-3 py-1 text-sm font-semibold text-kinetic-neon"
@@ -438,26 +438,33 @@
                 ></p>
               </div>
             </div>
-            <div class="grid grid-cols-3 gap-2 mt-4">
+            <!-- Côte à côte, ou la dernière dessous quand un mot n'y tient pas. -->
+            <div class="flex flex-wrap gap-2 mt-4">
               <div
-                class="flex flex-col justify-between bg-kinetic-ink rounded-2xl px-2 py-3 text-center"
+                class="flex flex-1 flex-col justify-between bg-kinetic-ink rounded-2xl px-1 py-3 text-center"
               >
                 <p class="text-xs text-gray-500">Squat</p>
-                <p class="k-stat text-lg mt-0.5" x-text="$num.loc(sbdBreakdown.squat + ' kg')"></p>
+                <p
+                  class="k-stat text-lg mt-0.5"
+                  x-text="$num.loc(sbdBreakdown.squat + '&nbsp;kg')"
+                ></p>
               </div>
               <div
-                class="flex flex-col justify-between bg-kinetic-ink rounded-2xl px-2 py-3 text-center"
+                class="flex flex-1 flex-col justify-between bg-kinetic-ink rounded-2xl px-1 py-3 text-center"
               >
                 <p class="text-xs text-gray-500">Développé couché</p>
-                <p class="k-stat text-lg mt-0.5" x-text="$num.loc(sbdBreakdown.bench + ' kg')"></p>
+                <p
+                  class="k-stat text-lg mt-0.5"
+                  x-text="$num.loc(sbdBreakdown.bench + '&nbsp;kg')"
+                ></p>
               </div>
               <div
-                class="flex flex-col justify-between bg-kinetic-ink rounded-2xl px-2 py-3 text-center"
+                class="flex flex-1 flex-col justify-between bg-kinetic-ink rounded-2xl px-1 py-3 text-center"
               >
                 <p class="text-xs text-gray-500">Soulevé de terre</p>
                 <p
                   class="k-stat text-lg mt-0.5"
-                  x-text="$num.loc(sbdBreakdown.deadlift + ' kg')"
+                  x-text="$num.loc(sbdBreakdown.deadlift + '&nbsp;kg')"
                 ></p>
               </div>
             </div>

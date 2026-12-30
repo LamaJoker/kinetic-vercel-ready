@@ -548,7 +548,10 @@
                       x-text="i + 1"
                     ></span>
                     <span class="min-w-0 flex-1 text-xs tabular-nums text-gray-500">
-                      <span x-show="!isTimedEntrySet(s)" class="whitespace-nowrap text-sm">
+                      <span
+                        x-show="!isTimedEntrySet(s)"
+                        class="mr-1.5 whitespace-nowrap text-sm big:mr-0"
+                      >
                         <span
                           class="text-lg font-semibold text-white"
                           x-text="$num.loc(s.weightKg)"
@@ -559,18 +562,13 @@
                       </span>
                       <span
                         x-show="isTimedEntrySet(s)"
-                        class="text-base font-semibold leading-tight text-white"
+                        class="mr-1.5 text-base font-semibold leading-tight text-white"
                         x-text="$num.loc(timedMain(s))"
                       ></span>
                       <span
-                        x-show="isTimedEntrySet(s) ? isTimedSetPr(entry, s) : isSetPr(entry, s)"
-                        class="ml-1.5 text-[0.6875rem] font-bold text-kinetic-electric"
-                        >Record</span
-                      >
-                      <span
                         x-show="intensityTag(s)"
                         x-text="intensityTag(s)"
-                        class="ml-1.5 text-[0.6875rem] font-bold text-kinetic-neon"
+                        class="mr-1.5 text-[0.6875rem] font-bold text-kinetic-neon"
                       ></span>
                       <span class="float-right mt-1 flex gap-2 text-right text-sm">
                         <span class="w-9 text-gray-400" x-text="$num.loc(s.rpe)"></span>
@@ -580,6 +578,12 @@
                           x-text="setSideValue(s)"
                         ></span>
                       </span>
+                      <!-- Après RPE et e1RM : ils gardent leur place à côté de la charge. -->
+                      <span
+                        x-show="isTimedEntrySet(s) ? isTimedSetPr(entry, s) : isSetPr(entry, s)"
+                        class="mr-1.5 whitespace-nowrap text-[0.6875rem] font-bold text-kinetic-electric"
+                        >Record</span
+                      >
                       <span
                         class="whitespace-nowrap"
                         x-text="previousHint(entry.exerciseId, i)"
@@ -695,7 +699,7 @@
               </div>
             </template>
 
-            <div class="mb-2.5 flex items-baseline justify-between gap-2 px-1">
+            <div class="mb-2.5 flex flex-wrap items-baseline justify-between gap-x-2 px-1">
               <p class="font-display text-xl font-bold text-white" x-text="draftTitle(entry)"></p>
               <p
                 class="text-sm font-semibold text-kinetic-electric"
