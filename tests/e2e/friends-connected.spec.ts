@@ -14,6 +14,7 @@
  * RPC) ; carte « Fil des amis » sur l'accueil, masquée sans ami ou hors ligne.
  */
 import { isIgnorablePageError } from './support/demo';
+import { namesRead } from './support/names';
 import { missingRoom, textSpill } from './support/room';
 import { cutByVisit, reload, visit } from './support/visit';
 import { test, expect, type Page } from '@playwright/test';
@@ -276,6 +277,9 @@ test.describe('Amis (connecté)', () => {
     await expect(week.getByRole('listitem')).toHaveCount(2);
     await expect(week.getByRole('listitem', { name: /^\d+(er|e) : Bob, / })).toBeVisible();
     await expect(week.getByRole('listitem', { name: /\(toi\), / })).toBeVisible();
+    // L'emoji de chacun, dans son rond de couleur.
+    for (const emoji of ['🦊', '🔥'])
+      await expect(week.getByText(emoji, { exact: true })).toBeVisible();
 
     const incoming = page.getByRole('heading', { name: 'Demandes reçues' }).locator('..');
     await incoming.getByRole('button', { name: 'Accepter' }).click();
@@ -611,6 +615,24 @@ test.describe('Amis (connecté)', () => {
       expect(errors).toEqual([]);
     });
   }
+
+  test('chaque nom lu par les pages d’un compte connecté existe', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile-chrome', 'mêmes gabarits');
+    const be = seed();
+    be.befriend(CHLOE);
+    be.requestFrom(DAN);
+    await openApp(page, be, '/amis');
+    await expect(page.getByTestId('friends-feed').getByText('Push A')).toBeVisible();
+    await expect(page.locator('[data-feed-record]').first()).toBeVisible();
+    await expect(page.getByTestId('friends-week')).toBeVisible();
+    expect((await namesRead(page)).missing, '/amis').toEqual([]);
+    await visit(page, `${APP_ORIGIN}/ami?id=${BOB}`);
+    await expect(page.getByTestId('friend-ready')).toBeVisible();
+    expect((await namesRead(page)).missing, '/ami').toEqual([]);
+    await visit(page, `${APP_ORIGIN}/`);
+    await expect(page.locator('[data-friends-card]')).toBeVisible({ timeout: 15_000 });
+    expect((await namesRead(page)).missing, 'accueil').toEqual([]);
+  });
 
   for (const theme of ['dark', 'light'] as const) {
     test(`accessibilité (${theme}) : Amis, feuille d’invitation, profil d’un ami`, async ({

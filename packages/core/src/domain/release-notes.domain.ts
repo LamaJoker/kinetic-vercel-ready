@@ -29,6 +29,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "Un aliment que tu crées ou que tu scannes en a une aussi, choisie d'après son nom. Si Kinetic ne reconnaît pas ce nom, il montre une assiette.",
       'Recherche, journal et recettes : la quantité passe sous le nom, qui a plus de place.',
       '« Autre jour… » montre tout ce que contient le repas avant de le copier.',
+      'Amis : dans le « Défi de la semaine », chacun retrouve son emoji.',
     ],
   },
   {

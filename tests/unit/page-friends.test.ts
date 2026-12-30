@@ -10,6 +10,7 @@ import { resolve } from 'node:path';
 import { STORAGE_KEYS } from '@kinetic/core';
 import { FriendsRemote } from '@kinetic/adapters-web';
 import { FakeFriendsServer } from '../support/fake-friends-server';
+import { pageHtml } from '../helpers/page-html';
 
 vi.mock('../../apps/web/src/lib/haptics', () => ({
   hapticTap: vi.fn(),
@@ -606,6 +607,13 @@ describe('/amis : défi de la semaine', () => {
       ['🥈', 'Léa (toi)', '1 séance · 800 kg'],
     ]);
     expect(page.weekRows[1]!.aria).toBe('2e : Léa (toi), 1 séance · 800 kg');
+    // Un nom mal écrit dans la page laisserait un vide, sans erreur (l'emoji, de la 10.16 à la 10.18).
+    const html = pageHtml('friends.html')
+      .split('x-for="r in weekRows"')[1]!
+      .split('</template>')[0]!;
+    const names = [...html.matchAll(/="r\.(\w+)"/g)].map((m) => m[1]!);
+    expect(names).toContain('emoji');
+    for (const name of names) expect(page.weekRows[0], name).toHaveProperty(name);
     expect(page.weekSubtitle).toBe('Le plus de séances depuis lundi · encore 3 jours');
   });
 
