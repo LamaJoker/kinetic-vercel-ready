@@ -270,7 +270,7 @@ describe('démo', () => {
     const storage = new InMemoryStorage();
     await loadDemoData(storage, WED);
     const view = (await loadProgramWeek(storage, WED))!;
-    expect(view.title).toBe('Poussée / Tirage / Jambes — 4 jours');
+    expect(view.title).toBe('Poussée\u00a0/ Tirage\u00a0/ Jambes');
     expect(view.plan.total).toBe(4);
     expect(view.plan.doneCount).toBeGreaterThanOrEqual(1);
     expect(view.plan.days[3]!.unavailable).toBe(true); // jeudi, prochain jour prévu

@@ -11,7 +11,7 @@ const TODAY: Readonly<Record<string, string>> = {
   Legs: 'Jambes',
   Upper: 'Haut du corps',
   'Full Body': 'Tout le corps',
-  'Push Pull Legs': 'Poussée / Tirage / Jambes',
+  'Push Pull Legs': 'Poussée\u00a0/ Tirage\u00a0/ Jambes',
   'Bro Split': 'Un muscle par jour',
 };
 /** Au caractère près : « Push pecs » ou « push a », tapés par quelqu'un, sont les siens. */

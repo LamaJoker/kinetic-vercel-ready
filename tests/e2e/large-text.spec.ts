@@ -153,6 +153,44 @@ test('Nutrition : chaque liste se lit en entier, images comprises', async ({ pag
   expect(wrong).toEqual({});
 });
 
+test('Séances et programmes : chaque nom de séance se lit en un mot', async ({ page }) => {
+  await phone(page, 320, 1);
+  const wrong: Record<string, string[]> = {};
+  const check = async (where: string): Promise<void> => {
+    for (const [width, scale] of [...PHONES, [344, 1], [344, 1.1], [360, 1], [375, 1.1]] as const) {
+      await page.setViewportSize({ width, height: 2400 });
+      await setScale(page, scale);
+      const found = await page.evaluate(unreadable, undefined);
+      if (found.length > 0) wrong[`${where} (${width} px × ${scale})`] = found;
+    }
+  };
+
+  await open(page, '/seances');
+  await button(page, /^Générer une séance/).click();
+  await expect(button(page, 'Tout le corps')).toBeVisible();
+  await check('générer une séance');
+  await button(page, /^Modèles/).click();
+  await expect(button(page, /^Poussée A/)).toBeVisible();
+  await check('modèles');
+
+  // Le découpage suivi donne ses noms à la semaine, à l'accueil et à Séances.
+  await open(page, '/program');
+  for (const split of [
+    'Poussée / Tirage / Jambes',
+    'Haut / Bas',
+    'Tout le corps',
+    'Un muscle par jour',
+  ]) {
+    await button(page, split).click();
+    await expect(page.locator('#app-outlet h2').filter({ hasText: split })).toBeVisible();
+    await settled(page);
+    await check(`programme, ${split}`);
+  }
+  await open(page, '/');
+  await check('accueil, un muscle par jour');
+  expect(wrong).toEqual({});
+});
+
 // Les noms de la démo sont courts ; ceux qu'on écrit soi-même, moins : aucun n'est coupé par « … ».
 for (const scale of [1, 2]) {
   test(`noms longs, 320 px, texte du téléphone × ${scale}`, async ({ page }) => {

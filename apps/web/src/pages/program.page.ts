@@ -97,7 +97,7 @@ export function program() {
     availableSplits: [
       {
         type: 'ppl',
-        name: 'Poussée / Tirage / Jambes',
+        name: 'Poussée\u00a0/ Tirage\u00a0/ Jambes',
         description: 'Optimal hypertrophie',
         daysPerWeek: 6,
         goal: 'hypertrophie',

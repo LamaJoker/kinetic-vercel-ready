@@ -2,7 +2,7 @@
  * demo.ts — jeu de données de démonstration (app encore vide, sans compte).
  *
  * Permet d'explorer Kinetic « rempli » sans rien saisir : 8 semaines de
- * Push/Pull/Legs avec surcharge progressive (sauf un plateau au développé
+ * Poussée / Tirage / Jambes avec surcharge progressive (sauf un plateau au développé
  * militaire), objectifs de force, pesées, mensurations, XP et série.
  * Déterministe (PRNG à graine fixe) et réversible : ce qu'elle écrit, et ce que l'app en
  * déduit, est listé dans `DEMO_MANIFEST` ; `clearDemoData()` le retire. Tant que cette liste
@@ -25,6 +25,7 @@ import {
 } from '@kinetic/core';
 import type { WorkoutSession, SetEntry } from './training/types';
 import { DEFAULT_TEMPLATES } from './training/seed';
+import { EXERCISE_NAMES_FR } from './training/exercise-names-fr';
 import { sessionStorageKey } from './training/storage';
 import { localIsoDate } from './training/next-session';
 import { setCelebrationsMuted } from './celebration';
@@ -497,7 +498,7 @@ export function buildDemoData(now: Date = new Date()): DemoDataset {
       STORAGE_KEYS.PROGRAM_ACTIVE,
       {
         id: 'demo-program',
-        name: 'Poussée / Tirage / Jambes — 4 jours',
+        name: 'Poussée\u00a0/ Tirage\u00a0/ Jambes',
         splitType: 'ppl',
         daysPerWeek: TRAINING_WEEKDAYS.length,
         goal: 'hypertrophie',
@@ -832,8 +833,7 @@ function demoChallenges(
     checkinDays: Object.keys(checkins),
     water: (read(STORAGE_KEYS.WELLNESS_WATER) ?? {}) as Record<string, number[]>,
   };
-  const names: Record<string, string> = { pullup: 'Tractions', dip: 'Dips' };
-  const nameOf = (id: string): string => names[id] ?? id;
+  const nameOf = (id: string): string => EXERCISE_NAMES_FR[id]?.[1] ?? id;
   const ctx = { data, now, nameOf };
   const accepted = suggestedChallenges(ctx, autoChallenges(ctx)).filter(
     (d) => d.metric === 'checkinStreak',

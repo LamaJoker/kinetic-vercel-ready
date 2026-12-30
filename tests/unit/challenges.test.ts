@@ -196,4 +196,20 @@ describe('démo : défis', () => {
       .filter((p) => p.state === 'done');
     for (const p of done) expect(store.completed.some((c) => c.id === p.def.id)).toBe(true);
   });
+
+  it('chaque défi d’exercice dit son nom français, jamais son code (« 20 latraise »)', async () => {
+    const { buildDemoData } = await import('../../apps/web/src/lib/demo');
+    const { normalizeChallengeStore } = await import('@kinetic/core');
+    const { EXERCISE_NAMES_FR } = await import('../../apps/web/src/lib/training/exercise-names-fr');
+    const names = Object.values(EXERCISE_NAMES_FR).map(([, fr]) => fr.toLowerCase());
+    const cited = new Set<string>();
+    for (let day = 1; day <= 28; day++) {
+      const { values } = buildDemoData(new Date(2026, 10, day, 12));
+      const raw = values.find(([k]) => k === STORAGE_KEYS.CHALLENGES)?.[1];
+      for (const c of normalizeChallengeStore(raw).completed)
+        if (c.metric === 'reps') cited.add(c.title.replace(/^\d+ | (cette )?semaine.*$/g, ''));
+    }
+    expect(cited.size).toBeGreaterThan(1);
+    expect([...cited].filter((name) => !names.includes(name))).toEqual([]);
+  });
 });

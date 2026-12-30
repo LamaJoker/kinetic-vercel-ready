@@ -17,7 +17,8 @@ const splits = (['ppl', 'upper_lower', 'full_body', 'bro_split'] as const).map((
 describe('noms de la semaine', () => {
   it('découpages : la lettre reste visible', () => {
     expect(splits.map((names) => names.map(shortName))).toEqual([
-      ['Poussée A', 'Tirage A', 'Jambes A', 'Poussée B', 'Tirage B', 'Jambes B'],
+      // Un mot long prend toute la place d'un jour : sa lettre passe dessous.
+      ['Poussée\nA', 'Tirage\nA', 'Jambes\nA', 'Poussée\nB', 'Tirage\nB', 'Jambes\nB'],
       ['Haut A', 'Bas A', 'Haut B', 'Bas B'],
       ['Tout A', 'Tout B', 'Tout C'],
       ['Pecs', 'Dos', 'Épaules', 'Bras', 'Jambes'],
@@ -53,5 +54,6 @@ describe('noms de la semaine', () => {
   it('modèle à soi : le nom choisi', () => {
     expect(shortName('Mardi gras')).toBe('Mardi gras');
     expect(shortName('Body pump')).toBe('Body pump');
+    expect(shortName('Poussée lourde A')).toBe('Poussée lourde A');
   });
 });

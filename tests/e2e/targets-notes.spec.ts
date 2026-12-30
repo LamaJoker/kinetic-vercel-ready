@@ -136,7 +136,7 @@ test.describe('Objectifs de séance', () => {
       await openTemplates(page);
       await page
         .locator('[data-k-menu]')
-        .filter({ hasText: /^\s*Pull\sA\b/ })
+        .filter({ hasText: /^\s*Tirage\sA\b/ })
         .first()
         .getByRole('button', { name: 'Modifier ce modèle' })
         .click();

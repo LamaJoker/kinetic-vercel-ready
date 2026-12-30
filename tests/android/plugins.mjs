@@ -273,10 +273,12 @@ async function refused(plugin, method, options, message) {
 const phoneTime = () => page.run('Date.now()');
 
 /** Laisse un autre écran s'afficher, puis touche RETOUR jusqu'à revenir à l'app. */
-async function closeScreen() {
+export async function closeScreen() {
   await pause(4000);
   const seen = top();
   for (let i = 0; i < 5 && top() !== MAIN; i++) {
+    // Devant l'écran, « … ne répond pas » prend l'appui. « Attendre » ne l'écarte que 5 secondes.
+    await closeFrozen();
     sh('input keyevent KEYCODE_BACK');
     await pause(1500);
   }

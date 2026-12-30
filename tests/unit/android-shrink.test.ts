@@ -3,10 +3,12 @@
  * retiré. Garde-fous : rien de ce qui parle au téléphone ne l'est, et les émulateurs
  * essaient exactement le code publié (tests/android/plugins.mjs).
  */
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  closeScreen,
   freezes,
   missingCode,
   notificationIcon,
@@ -226,5 +228,43 @@ describe('plugins.mjs : lecture des journaux', () => {
       { name: 'strong.csv', id: '', x: 192, y: 620.5, height: 41, button: false },
     ]);
     expect(screenItems('ERROR: could not get idle state.')).toEqual([]);
+  });
+});
+
+describe('essai Android : un autre écran se referme', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'faux-telephone-'));
+  const state = join(folder, 'etat.json');
+  const path = process.env['PATH'];
+  // Faux « adb » : Chrome au premier plan, et la fenêtre d'Android qui prend les appuis.
+  writeFileSync(
+    join(folder, 'adb'),
+    `#!${process.execPath}
+const fs = require('node:fs');
+const s = JSON.parse(fs.readFileSync(${JSON.stringify(state)}, 'utf8'));
+const command = process.argv.slice(3).join(' ');
+if (command === 'dumpsys window windows' && s.frozen) console.log('Window{1 u0 Application Not Responding: com.lamajoker.kinetic}');
+if (command === 'dumpsys activity activities') console.log('  topResumedActivity=ActivityRecord{1 u0 ' + s.top + ' t1}');
+if (command.startsWith('cat ') && s.frozen) console.log('<node text="Wait" resource-id="android:id/aerr_wait" clickable="true" bounds="[0,0][10,10]" />');
+if (command === 'input tap 5 5') s.frozen = false;
+if (command === 'input keyevent KEYCODE_BACK' && !s.frozen) s.top = 'com.lamajoker.kinetic/.MainActivity';
+fs.writeFileSync(${JSON.stringify(state)}, JSON.stringify(s));
+`,
+    { mode: 0o755 },
+  );
+  afterEach(() => {
+    vi.useRealTimers();
+    process.env['PATH'] = path;
+  });
+  afterAll(() => rmSync(folder, { recursive: true, force: true }));
+
+  it.each([false, true])('« ne répond pas » posé devant : %s', async (frozen) => {
+    const chrome = 'com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity';
+    writeFileSync(state, JSON.stringify({ top: chrome, frozen }));
+    process.env['PATH'] = `${folder}:${path}`;
+    vi.useFakeTimers();
+    const seen = closeScreen();
+    const done = expect(seen).resolves.toBe(chrome);
+    await vi.advanceTimersByTimeAsync(20_000);
+    await done;
   });
 });

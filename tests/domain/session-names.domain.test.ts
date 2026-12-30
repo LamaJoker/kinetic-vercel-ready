@@ -25,8 +25,8 @@ const WAS: readonly (readonly [string, string])[] = [
   ['Full Body A', 'Tout le corps A'],
   ['Full Body B', 'Tout le corps B'],
   ['Full Body C', 'Tout le corps C'],
-  ['Push Pull Legs', 'Poussée / Tirage / Jambes'],
-  ['Push Pull Legs — 4 jours', 'Poussée / Tirage / Jambes — 4 jours'],
+  ['Push Pull Legs', 'Poussée\u00a0/ Tirage\u00a0/ Jambes'],
+  ['Push Pull Legs — 4 jours', 'Poussée\u00a0/ Tirage\u00a0/ Jambes — 4 jours'],
   ['Bro Split', 'Un muscle par jour'],
 ];
 
@@ -111,7 +111,7 @@ describe('noms donnés par l’app', () => {
     const before = JSON.stringify(stored);
     expect(withFrenchNames(stored)).toEqual({
       id: 'p',
-      name: 'Poussée / Tirage / Jambes',
+      name: 'Poussée\u00a0/ Tirage\u00a0/ Jambes',
       createdAt: '2026-11-01',
       schedule: [
         { dayOfWeek: 1, focus: 'Poussée A', restDay: false },

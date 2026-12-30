@@ -30,7 +30,7 @@ export const PRESET_SPLITS: Record<
   Omit<TrainingProgram, 'id' | 'createdAt' | 'active'>
 > = {
   ppl: {
-    name: 'Poussée / Tirage / Jambes',
+    name: 'Poussée\u00a0/ Tirage\u00a0/ Jambes', // jamais de « / » en début de ligne
     splitType: 'ppl',
     daysPerWeek: 6,
     goal: 'hypertrophie',

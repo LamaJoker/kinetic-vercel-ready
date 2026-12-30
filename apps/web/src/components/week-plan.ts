@@ -30,7 +30,10 @@ export interface PlanTodayDetail {
 }
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
-/** Sous le rond d'un jour, la place d'un mot : « Haut A », « Tout B », « Pecs », « Couché ». */
+/**
+ * Sous le rond d'un jour, la place d'un mot : « Haut A », « Tout B », « Pecs », « Couché ». La
+ * lettre d'un mot long passe dessous : « Jambes A » et « Poussée B » se touchaient.
+ */
 export const shortName = (name: string): string =>
   cap(
     name
@@ -38,7 +41,8 @@ export const shortName = (name: string): string =>
         /^(Développé( couché(?= volume))?|Soulevé de|Corps entier|Jour( de)?) | du corps| le corps| lourd$/g,
         '',
       )
-      .replace('Pectoraux', 'Pecs'),
+      .replace('Pectoraux', 'Pecs')
+      .replace(/^(\S{6,}) (?=\S$)/, '$1\n'),
   );
 
 export function weekPlan() {

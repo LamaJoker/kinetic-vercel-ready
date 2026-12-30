@@ -741,7 +741,7 @@
 
   <!-- Auto-générateur -->
   <div id="seances-generate" x-show="showAutoGen" x-transition class="k-card mb-6 -mt-3">
-    <div class="flex items-center justify-between mb-3">
+    <div class="flex items-center justify-between gap-3 mb-3">
       <div>
         <h2 class="font-semibold text-white">Générer une séance</h2>
         <p class="text-xs text-gray-500 mt-0.5">
@@ -752,7 +752,8 @@
         Fermer
       </button>
     </div>
-    <div class="grid grid-cols-3 gap-2 big:grid-cols-2">
+    <!-- Trois par rangée, ou deux quand « Poussée » n'y tient pas en un mot. -->
+    <div class="grid grid-cols-[repeat(auto-fit,minmax(max(5.5rem,30%),1fr))] gap-2">
       <button
         @click="startAutoWorkout('push')"
         class="k-press h-14 rounded-2xl bg-kinetic-elevated px-2 text-center ring-1 ring-inset ring-white/[0.06] active:bg-kinetic-raised"
