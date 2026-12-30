@@ -4,7 +4,7 @@ Kinetic is wrapped as a native Android app via [Capacitor](https://capacitorjs.c
 
 ## Prerequisites
 
-1. **Node.js ≥ 20** and **pnpm ≥ 9**
+1. **Node.js 24** (22.22.1 or later works too) and **pnpm ≥ 9**
 2. **Java JDK 21** (required by Capacitor 8 / AGP 8)
    - Windows: `winget install EclipseAdoptium.Temurin.21.JDK`
 3. **Android Studio** (latest stable)

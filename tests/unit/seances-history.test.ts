@@ -211,7 +211,7 @@ describe('historique complet', () => {
     const io = { observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() };
     vi.stubGlobal(
       'IntersectionObserver',
-      vi.fn((cb: typeof onSeen) => {
+      vi.fn(function (cb: typeof onSeen) {
         onSeen = cb;
         return io;
       }),

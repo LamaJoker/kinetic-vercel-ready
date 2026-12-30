@@ -16,14 +16,21 @@ un plan.
 
 ### Seuils de couverture (`pnpm test:coverage`)
 
-Mesure du 26/11/2026 (lignes / branches / fonctions), et seuils fixés un peu en dessous :
+Mesure du 30/12/2026, avec Vitest 5 (lignes, instructions / branches / fonctions), et seuils
+fixés un peu en dessous :
 
-| Périmètre                       | Mesure             | Seuils (lignes, instructions / branches / fonctions) |
-| ------------------------------- | ------------------ | ---------------------------------------------------- |
-| Global                          | 85,2 / 89,0 / 90,3 | 83, 83 / 87 / 88                                     |
-| `packages/core/src`             | 98,8 / 91,4 / 98,6 | 97, 97 / 89 / 97                                     |
-| `packages/adapter-web/src/sync` | 89,8 / 81,9 / 85,7 | 87, 87 / 79 / 83                                     |
-| `apps/web/src/lib/training`     | 96,5 / 91,2 / 96,7 | 94, 94 / 88 / 94                                     |
+| Périmètre                       | Mesure                   | Seuils           |
+| ------------------------------- | ------------------------ | ---------------- |
+| Global                          | 88,2, 87,3 / 85,2 / 88,9 | 86, 85 / 84 / 88 |
+| `packages/core/src`             | 99,5, 98,6 / 94,1 / 99,8 | 98, 97 / 92 / 98 |
+| `packages/adapter-web/src/sync` | 93,3, 88,6 / 79,9 / 87,7 | 91, 87 / 79 / 85 |
+| `apps/web/src/lib/training`     | 98,2, 96,3 / 91,7 / 98,1 | 96, 94 / 90 / 96 |
+
+Vitest 5 compte plus finement que Vitest 2 : chaque côté d'une condition, et toutes les
+branches d'un fichier essayé seulement au navigateur (gestes, feuilles, visite guidée), qui
+comptait pour une seule. Mêmes tests, même code : le total affiché passe de 91,6 à 88,2 % des
+lignes et de 93,1 à 85,2 % des branches. Le seuil des branches du total est le seul baissé
+(87 → 84), pour cette raison ; dix autres sont remontés.
 
 Règle : on remonte un seuil quand la couverture progresse. On ne le baisse jamais pour
 faire passer la CI : on ajoute le test manquant.

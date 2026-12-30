@@ -309,10 +309,10 @@ describe('goalsStore._maybeAwardBonus and _awardBonus', () => {
   let fakeWindow: ReturnType<typeof makeFakeWindow> & { dispatchEvent: ReturnType<typeof vi.fn> };
   let deps: ReturnType<typeof makeDeps>;
   let goalsStore: Awaited<typeof import('../../apps/web/src/stores/goals.js')>['goalsStore'];
-  let dispatchSpy: ReturnType<typeof vi.fn>;
+  let dispatchSpy: ReturnType<typeof vi.fn<(event: Event) => boolean>>;
 
   beforeEach(async () => {
-    dispatchSpy = vi.fn();
+    dispatchSpy = vi.fn<(event: Event) => boolean>();
     const base = makeFakeWindow();
     fakeWindow = { ...base, dispatchEvent: dispatchSpy };
     vi.stubGlobal('window', fakeWindow);

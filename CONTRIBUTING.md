@@ -16,7 +16,7 @@ Merci de ton intérêt pour Kinetic ! Ce guide explique comment proposer une con
 ## Setup local
 
 ```bash
-# Prérequis : Node 20+, pnpm 9+
+# Prérequis : Node 24 (ou 22.22.1 et plus), pnpm 9+
 git clone https://github.com/LamaJoker/kinetic-vercel-ready.git
 cd kinetic-vercel-ready
 pnpm install
@@ -71,7 +71,7 @@ Le pre-push hook lance `pnpm typecheck && pnpm test`. Tu peux le bypasser avec `
 ```bash
 pnpm test              # vitest unit
 pnpm test:watch        # vitest watch
-pnpm coverage          # couverture, avec les seuils de vitest.config.ts (83 % des lignes, 97 % dans packages/core)
+pnpm coverage          # couverture, avec les seuils de vitest.config.ts (86 % des lignes, 98 % dans packages/core)
 pnpm e2e               # Playwright sur build prod
 pnpm e2e:a11y          # smoke a11y (axe-core)
 ```

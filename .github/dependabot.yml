@@ -18,6 +18,9 @@ updates:
       frontend:
         patterns: ['@alpinejs/*', 'tailwindcss']
     ignore:
+      # Versions majeures : à la main. Vite 8 mesuré le 30/12/2026 : son nouveau moteur découpe
+      # l'app autrement (12 Kio de code en plus, 14 fichiers de plus au démarrage), sans gain pour
+      # elle. Vite 7 reste entretenu. TypeScript 7 : attendre typescript-eslint.
       - dependency-name: '*'
         update-types: ['version-update:semver-major']
       # 8.3 : « Repos terminé » resterait affiché, et les réglages s'ouvriraient en pleine séance

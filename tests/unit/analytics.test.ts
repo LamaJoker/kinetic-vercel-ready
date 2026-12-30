@@ -15,7 +15,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 let _observerCbs: Array<(list: { getEntries: () => unknown[] }) => void> = [];
 
 const makePerformanceObserverStub = () =>
-  vi.fn((cb: (list: { getEntries: () => unknown[] }) => void) => {
+  vi.fn(function (cb: (list: { getEntries: () => unknown[] }) => void) {
     _observerCbs.push(cb);
     return { observe: vi.fn(), disconnect: vi.fn() };
   });

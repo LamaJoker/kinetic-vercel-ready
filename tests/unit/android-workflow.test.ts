@@ -62,7 +62,7 @@ describe('android-test.yml', () => {
     const apps = readFileSync(resolve(ROOT, '.github/workflows/apps.yml'), 'utf8');
     for (const w of [yml, apps]) {
       expect(w).toMatch(
-        /uses: actions\/setup-java@v4\n\s+with:[\s\S]*?cache: gradle\n\s+cache-dependency-path:/,
+        /uses: actions\/setup-java@v6\n\s+with:[\s\S]*?cache: gradle\n\s+cache-dependency-path:/,
       );
       expect(w).toContain('apps/web/android/gradle/wrapper/gradle-wrapper.properties');
     }

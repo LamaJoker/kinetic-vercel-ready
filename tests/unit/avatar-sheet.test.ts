@@ -65,7 +65,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   auth.photoShared = false;
   openPicture.mockImplementation(async () => picture());
-  vi.stubGlobal('URL', { revokeObjectURL: revoked });
+  // `URL` reste entier : l'outil de test s'en sert pour charger lib/avatar-crop à la demande.
+  vi.spyOn(URL, 'revokeObjectURL').mockImplementation(revoked);
   sheet = avatarSheet();
   sheet.show();
 });

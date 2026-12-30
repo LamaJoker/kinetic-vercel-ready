@@ -20,7 +20,9 @@ describe('lazyLoadImage', () => {
     vi.resetModules();
     vi.stubGlobal(
       'IntersectionObserver',
-      vi.fn(() => ({ observe: mockObserve, unobserve: vi.fn() })),
+      vi.fn(function () {
+        return { observe: mockObserve, unobserve: vi.fn() };
+      }),
     );
     mockObserve.mockClear();
   });
@@ -55,7 +57,9 @@ describe('initLazyImages', () => {
     vi.resetModules();
     vi.stubGlobal(
       'IntersectionObserver',
-      vi.fn(() => ({ observe: mockObserve, unobserve: vi.fn() })),
+      vi.fn(function () {
+        return { observe: mockObserve, unobserve: vi.fn() };
+      }),
     );
     mockObserve.mockClear();
   });
@@ -154,7 +158,7 @@ describe('lazyLoadImage (IntersectionObserver callback)', () => {
     vi.resetModules();
     vi.stubGlobal(
       'IntersectionObserver',
-      vi.fn((cb: (entries: IntersectionObserverEntry[]) => void) => {
+      vi.fn(function (cb: (entries: IntersectionObserverEntry[]) => void) {
         observerCallback = cb;
         return { observe: mockObserve, unobserve: mockUnobserve };
       }),

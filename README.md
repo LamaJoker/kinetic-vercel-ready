@@ -168,7 +168,7 @@ kinetic/
 
 ### Prérequis
 
-- Node.js 20+
+- Node.js 24 (ou 22.22.1 et plus)
 - pnpm 9+
 - Compte Supabase (optionnel pour le dev)
 

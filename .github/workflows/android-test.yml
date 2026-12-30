@@ -14,7 +14,7 @@ on:
       - '.github/workflows/android-test.yml'
 
 env:
-  NODE_VERSION: '22'
+  NODE_VERSION: '24'
   PNPM_VERSION: '9.15.9'
 
 jobs:
@@ -31,12 +31,12 @@ jobs:
       cancel-in-progress: true
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: pnpm/action-setup@v6
         with: { version: '${{ env.PNPM_VERSION }}' }
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: '${{ env.NODE_VERSION }}'
           cache: pnpm
@@ -57,7 +57,7 @@ jobs:
           VITE_AUTOTEST: 'true'
 
       # Mêmes versions que le job « APK Android » de apps.yml.
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           java-version: '21'
           distribution: temurin
@@ -123,7 +123,7 @@ jobs:
       # dès l'ouverture et Android referme l'app qui l'a appelé (tests/android/plugins.mjs).
       # La clé du cache change avec l'écran et la caméra : l'instantané doit avoir les mêmes.
       - name: AVD cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         id: avd-cache
         with:
           path: |
