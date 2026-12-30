@@ -88,6 +88,24 @@ describe('mode clair : accent texte vs accent graphique', () => {
   });
 });
 
+describe('curseur (zoom de la photo de profil)', () => {
+  // Fond des feuilles, mesuré à l'écran : en clair, il laisse passer la page assombrie.
+  const SHEET: Rgb[] = [
+    [18, 23, 40],
+    [232, 232, 232],
+  ];
+
+  it('shows its track on the sheet, dark and light (3:1)', () => {
+    expect(styles).toMatch(
+      /input\[type='range'\] \{[^}]*linear-gradient\(rgb\(var\(--k-fill\)\) 0 0\)/,
+    );
+    // Sombre puis clair, dans l'ordre de la feuille de style.
+    const track = [...styles.matchAll(/--k-fill: ([0-9 ]+);/g)].map((m) => parseRgb(m[1]!));
+    expect(track).toHaveLength(2);
+    track.forEach((color, i) => expect(contrast(color, SHEET[i]!)).toBeGreaterThanOrEqual(3));
+  });
+});
+
 describe('anneau de focus', () => {
   const sheets = readdirSync(resolve(WEB, 'styles')).map((f) => `styles/${f}`);
   const all = [...sheets, 'styles.css', 'lib/first-run-tour.css'].map(
