@@ -1,7 +1,8 @@
 /**
  * Carte « Séance du jour » de Séances : lue après coup, elle grandit (nom ou jour sur deux
  * lignes) et décale le reste. Au retour sur une page laissée plus bas, elle est là d'emblée,
- * même si le programme se relit lentement ; en haut de page, seul le jour est repris.
+ * même si le programme se relit lentement ; en haut de page, seul le jour est repris. Avant une
+ * séance terminée, le coach n'a rien à dire : aucune place ne lui est gardée, puis retirée.
  */
 import { beforeEach, expect, it, vi } from 'vitest';
 import type { DayDecision } from '@kinetic/core';
@@ -20,8 +21,16 @@ const ADVICE: DayDecision = {
   conseil: false,
   semaine: false,
 };
+const DONE = {
+  id: 'fait',
+  name: 'Haut du corps A',
+  startedAt: '2026-01-02T10:00:00Z',
+  endedAt: '2026-01-02T11:00:00Z',
+  entries: [],
+};
 let when = 'vendredi';
 let made = false;
+let done = true;
 vi.mock('../../apps/web/src/deps.js', () => ({
   getDeps: async () => ({
     storage: {
@@ -38,7 +47,7 @@ vi.mock('../../apps/web/src/lib/today-session.js', () => ({
 vi.mock('../../apps/web/src/lib/coach.js', async (original) => ({
   ...(await original<object>()),
   readCoachToday: async () => null,
-  readDay: async () => ADVICE,
+  readDay: async () => (done ? ADVICE : null),
 }));
 
 const { seances } = await import('../../apps/web/src/pages/seances.page.js');
@@ -51,6 +60,7 @@ const open = () => {
   page.loading = false;
   const other = { ...TEMPLATE, id: 'autre', name: 'Autre' };
   page.templates = made ? [other] : [TEMPLATE, other];
+  page.sessions = done ? [DONE] : [];
   return page;
 };
 const card = (page: ReturnType<typeof open>) => [
@@ -81,6 +91,7 @@ beforeEach(() => {
   forgetScroll(currentHistoryIdx());
   when = 'vendredi';
   made = false;
+  done = true;
 });
 
 it('page neuve : seul le jour est repris de la dernière visite, puis il suit le programme', async () => {
@@ -125,4 +136,17 @@ it('retour pendant une séance, puis séance abandonnée : la carte est relue', 
   watched.forEach((cb) => cb());
   await vi.waitFor(() => expect(todaySession).toHaveBeenCalledTimes(1));
   vi.unstubAllGlobals();
+});
+
+it('première séance : aucune place gardée pour l’avis du coach, la carte ne rétrécit pas', async () => {
+  done = false;
+  const [first, read] = await visit();
+  expect([first.at(-1), read.at(-1)]).toEqual([false, false]);
+  expect(read).toEqual([FULL[0], FULL[1], FULL[2], '', '', false]);
+
+  // Page montrée avant ses données (téléphone très lent) : on ne sait pas encore, place gardée.
+  const slow = seances();
+  slow.loading = true;
+  expect(slow.reading).toBe(true);
+  expect(slow.todayCoach()).toBe(true);
 });

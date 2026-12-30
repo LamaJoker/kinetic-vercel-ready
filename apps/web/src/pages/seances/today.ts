@@ -125,9 +125,14 @@ export function todaySlice(): TodaySlice {
       const sets = list.reduce((n, e) => n + e.sets, 0);
       return list.length ? `${plural(list.length, 'exercice')}, ${plural(sets, 'série')}` : '';
     },
-    /** Avis du coach affiché, ou place réservée pendant sa lecture. */
+    /**
+     * Avis du coach affiché, ou place réservée pendant sa lecture. Comme sur l'accueil, pas avant
+     * une séance terminée : il n'a rien à dire, et sa place retirée faisait remonter le bouton.
+     */
     todayCoach(this: SeancesPage): boolean {
-      return !this.deload().offer && (this.todayDay !== null || !this.todayRead);
+      if (this.deload().offer) return false;
+      const wait = !this.todayRead && (this.reading || this.hasFinishedSession);
+      return wait || this.todayDay !== null;
     },
     /** Corps à côté du nom : en corail ce que la séance travaille surtout, en jaune le reste. */
     paintToday(this: SeancesPage, box: HTMLElement): void {

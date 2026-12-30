@@ -609,7 +609,8 @@ describe('mètre ruban : là où se prend chaque tour de corps', () => {
             wrong.push(`${id} ${breath} : lâche vers ${t * 15}°`);
       }
     expect(wrong).toEqual([]);
-  });
+    // 2,4 s de calcul, le double sur une machine chargée.
+  }, 30_000);
 
   it('la peau des bras reste dehors : le ruban passe sous les aisselles', () => {
     for (const id of ['tape-chest', 'tape-waist', 'tape-waist-narrow', 'tape-hips']) {

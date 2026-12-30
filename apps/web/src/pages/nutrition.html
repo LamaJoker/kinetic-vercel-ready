@@ -981,7 +981,6 @@
                   type="button"
                   class="k-press flex min-w-0 flex-1 items-center gap-3 py-1.5 text-left"
                   @click="addRecipeServing(r.id)"
-                  :aria-label="'Ajouter 1 portion de ' + r.name"
                 >
                   <span
                     class="h-[36px] w-[36px] flex-shrink-0 max-[340px]:hidden"
@@ -989,6 +988,7 @@
                     aria-hidden="true"
                   ></span>
                   <span class="min-w-0 flex-1">
+                    <span class="sr-only">Ajouter 1 portion de</span>
                     <span class="block text-base text-white" x-text="r.name"></span>
                     <span
                       class="block text-xs text-gray-500 tabular-nums"
@@ -1860,18 +1860,14 @@
         </p>
         <div class="bg-kinetic-ink rounded-xl overflow-hidden" x-show="copyMeals.length > 0">
           <template x-for="m in copyMeals" :key="m.mealName">
-            <button
-              type="button"
-              class="k-row text-left"
-              @click="copyFrom(m.mealName)"
-              :aria-label="'Copier ' + m.mealName + ' (' + m.count + ' aliments)'"
-            >
+            <button type="button" class="k-row text-left" @click="copyFrom(m.mealName)">
               <span
                 class="h-[36px] w-[36px] flex-shrink-0"
                 x-svg="mealImage(m.mealName)"
                 aria-hidden="true"
               ></span>
               <span class="min-w-0 flex-1">
+                <span class="sr-only">Copier</span>
                 <span class="flex items-baseline justify-between gap-3 big:flex-wrap">
                   <span class="text-base text-white" x-text="m.mealName"></span>
                   <span

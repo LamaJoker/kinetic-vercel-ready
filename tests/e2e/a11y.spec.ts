@@ -86,6 +86,8 @@ async function runAxe(page: Page, name: string): Promise<void> {
 
 test('« Aller au contenu principal » : invisible, sauf au clavier', async ({ page }) => {
   await setupApp(page, '/');
+  // Page posée, le routeur donne le focus au contenu : après, il ne le reprend plus au lien.
+  await expect(page.locator('#app-outlet')).toBeFocused();
   const link = page.getByRole('link', { name: 'Aller au contenu principal' });
   const size = async () => (await link.boundingBox())!;
   expect((await size()).width).toBeLessThanOrEqual(1);
@@ -104,6 +106,25 @@ test.describe('A11y — Smoke (axe-core)', () => {
   test('Dashboard /', async ({ page }) => {
     await setupApp(page, '/');
     await runAxe(page, 'dashboard');
+  });
+
+  // Un nom écrit à part remplace le contenu : « Défi le plus proche » ne disait pas lequel.
+  test('Accueil avec ses cartes (démo) : chacune dit ce qu’elle affiche', async ({ page }) => {
+    const now = new Date('2026-12-22T12:00:00'); // « Ton année 2026 » est affichée
+    await page.clock.install({ time: now });
+    await setupApp(page, '/onboarding');
+    await clickDemoAndWaitForReload(page, { ownClock: true });
+    for (const name of [
+      /^Bilan Ton année 2026 en mouvement Tes chiffres/,
+      /^Muscles frais : /,
+      /^Défi en cours \S.* \/ .*Plus que /,
+      /Objectif de force \S.* kg × \d+/,
+    ]) {
+      const card = page.getByRole('link', { name });
+      await expect(card).toHaveCount(1);
+      await card.scrollIntoViewIfNeeded();
+    }
+    await runAxe(page, 'dashboard-demo');
   });
 
   test('Vitalité /vitalite', async ({ page }) => {
@@ -206,6 +227,23 @@ test.describe('A11y — Smoke (axe-core)', () => {
   test('Nutrition /nutrition', async ({ page }) => {
     await setupApp(page, '/nutrition');
     await runAxe(page, 'nutrition');
+  });
+
+  test('Nutrition (démo) : recettes et repas à copier se lisent en entier', async ({ page }) => {
+    await setupApp(page, '/onboarding');
+    await clickDemoAndWaitForReload(page);
+    await page.goto('http://localhost:3000/nutrition');
+    await page.getByRole('button', { name: 'Ajouter un aliment au repas Dîner' }).click();
+    const sheet = page.getByRole('dialog');
+    await sheet.getByRole('button', { name: 'Recettes', exact: true }).click();
+    const recipe = sheet.getByRole('button', { name: /^Ajouter 1 portion de \S.*\d+\skcal/ });
+    await expect(recipe.first()).toBeVisible();
+    await runAxe(page, 'nutrition-recettes');
+    await sheet.getByRole('button', { name: 'Fermer' }).click();
+    await page.getByRole('button', { name: /^Copier un repas d’un autre jour dans Dîner/ }).click();
+    const meal = page.getByRole('button', { name: /^Copier Déjeuner \d+\skcal · P\s\d+\sg \S/ });
+    await expect(meal).toBeVisible();
+    await runAxe(page, 'nutrition-autre-jour');
   });
 
   test('Historique nutrition /nutrition-historique', async ({ page }) => {

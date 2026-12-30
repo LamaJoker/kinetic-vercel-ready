@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml/badge.svg)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/codeql.yml/badge.svg)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/codeql.yml)
-[![Tests](https://img.shields.io/badge/tests-6640%20passing-brightgreen)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/tests-6641%20passing-brightgreen)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml)
 [![Coverage](https://img.shields.io/badge/coverage-88%25%20lines-brightgreen)](#-tests)
 [![Version](https://img.shields.io/badge/version-10.21.0-ff7a59)](https://github.com/LamaJoker/kinetic-vercel-ready/releases/latest)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -22,6 +22,9 @@ widget Android gardaient le jaune de l'ancien habillage. Toutes ces images sorte
 
 **Des fondations à jour** : le moteur des apps Android et iPhone protège mieux les fichiers de l'app, et
 le compte ne se déconnecte plus quand le serveur refuse un instant de prolonger une connexion encore valable.
+
+**Des détails qui comptent** : à la toute première séance, « Commencer la séance » ne bouge plus sous le
+doigt. Avec un lecteur d'écran, les cartes de l'accueil et les réactions des amis se lisent en entier.
 
 <table>
   <tr>
@@ -245,7 +248,7 @@ pnpm test:sql
 
 ### Couverture réelle (CI bloquant)
 
-`6640 tests` répartis sur `461 fichiers` (décembre 2026, v10.21.0) — couverture mesurée sur `packages/*/src` et `apps/web/src` (hors pages et adapters couverts en E2E) :
+`6641 tests` répartis sur `461 fichiers` (décembre 2026, v10.21.0) — couverture mesurée sur `packages/*/src` et `apps/web/src` (hors pages et adapters couverts en E2E) :
 
 | Métrique   | Seuil CI | Réel   |
 | ---------- | -------- | ------ |

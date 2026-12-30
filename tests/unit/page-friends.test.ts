@@ -203,7 +203,7 @@ describe('/amis', () => {
     await page.react(item, '💪');
     expect(item).toMatchObject({ reactions: 1, reacted_by_me: true });
     expect(page.reactionButtons(item)[0]).toMatchObject({
-      label: 'Retirer mon 💪',
+      label: 'Retirer mon 💪, 1 reçu',
       pressed: 'true',
       count: 1,
     });
@@ -381,7 +381,7 @@ describe('/ami', () => {
     expect(page.exerciseLine(page.topExercises(v)[0]!)).toBe('5 séries · 120 kg × 5');
     expect(page.dayLabel(v.started_at)).toBe('hier');
     await page.react(v, '💪');
-    expect(page.reactionButtons(v)[0]!.label).toBe('Retirer mon 💪');
+    expect(page.reactionButtons(v)[0]!.label).toBe('Retirer mon 💪, 1 reçu');
     expect(page.avatarStyle).toBe('background-color: #6366f1');
     page.askRemove();
     expect(page.showRemove).toBe(true);
@@ -783,11 +783,11 @@ describe('/amis : réactions rapides (migration 013)', () => {
         .reactionButtons(item)
         .map((b) => `${b.emoji}${b.count}${b.pressed === 'true' ? '*' : ''}`);
     expect(view()).toEqual(['💪0', '🔥0', '👏0']);
-    expect(page.reactionButtons(item)[1]!.label).toBe('Envoyer un 🔥');
+    expect(page.reactionButtons(item)[1]!.label).toBe('Envoyer un 🔥, 0 reçu');
 
     await page.react(item, '🔥');
     expect(view()).toEqual(['💪0', '🔥1*', '👏0']);
-    expect(page.reactionButtons(item)[1]!.label).toBe('Retirer mon 🔥');
+    expect(page.reactionButtons(item)[1]!.label).toBe('Retirer mon 🔥, 1 reçu');
     expect(server.emojis.get(item.id)?.get(ME)).toBe('🔥');
 
     await page.react(item, '👏'); // change : une seule réaction par personne

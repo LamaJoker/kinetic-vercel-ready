@@ -6,6 +6,7 @@
  * Serveur pas encore à jour : le 💪 seul, comme avant (react). Mise à jour optimiste,
  * annulée si le serveur refuse (l'erreur est relancée pour le message).
  */
+import { plural } from '../plural';
 import type { FriendsRemote, SharedSessionView } from './client';
 
 export const REACTIONS = ['💪', '🔥', '👏'] as const;
@@ -23,7 +24,8 @@ function button(emoji: string, count: number, on: boolean): ReactionButton {
     emoji,
     count,
     pressed: on ? 'true' : 'false',
-    label: on ? `Retirer mon ${emoji}` : `Envoyer un ${emoji}`,
+    // Le nombre aussi : ce nom remplace tout le contenu du bouton pour un lecteur d'écran.
+    label: `${on ? 'Retirer mon' : 'Envoyer un'} ${emoji}, ${plural(count, 'reçu')}`,
     cls: on ? 'k-pill-accent' : 'k-pill',
   };
 }

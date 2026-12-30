@@ -5,7 +5,9 @@
  *      clair, jusqu'au plus petit écran ; rien ne s'y touche ;
  *   2. « Importer mon historique » (Strong, Hevy) remplit la page ouverte, et l'exemple s'en va ;
  *   3. un message bref ne se pose plus sur les boutons d'une feuille : au premier lancement par un
- *      lien reçu, « Profil créé » couvrait « Copier le lien » (iPhone) ou « Ajouter à mes modèles ».
+ *      lien reçu, « Profil créé » couvrait « Copier le lien » (iPhone) ou « Ajouter à mes modèles » ;
+ *   4. « Commencer la séance » ne bouge plus une fois montré : la place de l'avis du coach, qui n'a
+ *      rien à dire avant une séance terminée, se retirait et le bouton remontait sous le doigt.
  */
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
@@ -157,6 +159,40 @@ test('premier lancement par un lien reçu : « Profil créé » laisse la feuill
   await expect(created).toBeVisible();
   const height = page.viewportSize()!.height;
   await expect.poll(async () => (await created.boundingBox())!.y).toBeGreaterThan(height / 2);
+});
+
+test('première séance : « Commencer la séance » ne bouge pas une fois montré', async ({ page }) => {
+  await newcomer(page);
+  // Le coach se lit après la séance, plus longtemps sur un téléphone lent.
+  await page.route(/\/coach-[\w-]+\.js$/, async (route) => {
+    await new Promise((done) => setTimeout(done, 400));
+    await route.continue();
+  });
+  // Hauteurs de la carte, image par image, une fois son bouton prêt depuis l'image d'avant (Alpine
+  // masque un bloc à l'image qui suit).
+  await page.addInitScript(() => {
+    const seen = new Set<number>();
+    Object.assign(window, { cardHeights: seen });
+    let ready = false;
+    const look = (): void => {
+      const card = document.querySelector<HTMLElement>('section[aria-label="Séance du jour"]');
+      const start = card?.querySelector<HTMLButtonElement>('.k-btn-primary');
+      if (ready && card?.offsetHeight) seen.add(card.offsetHeight);
+      ready = !!start && !start.disabled;
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await page.goto('/seances');
+  const card = page.getByRole('region', { name: 'Séance du jour' });
+  await expect(card.getByRole('button', { name: 'Commencer la séance' })).toBeEnabled();
+  const seen = () =>
+    page.evaluate(() => [...(window as unknown as { cardHeights: Set<number> }).cardHeights]);
+  await expect.poll(async () => (await seen()).length).toBeGreaterThan(0);
+  await page.waitForTimeout(900);
+  expect(await seen()).toEqual([await card.evaluate((el: HTMLElement) => el.offsetHeight)]);
+  await card.getByRole('button', { name: 'Commencer la séance' }).click();
+  await expect(page.getByRole('heading', { name: 'Séance en cours' })).toBeVisible();
 });
 
 test('aucun message ne cache un bouton ou un champ d’une feuille ouverte', async ({ page }) => {

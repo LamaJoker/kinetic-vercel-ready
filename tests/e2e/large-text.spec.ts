@@ -144,7 +144,7 @@ test('Nutrition : chaque liste se lit en entier, images comprises', async ({ pag
   await check('aliment choisi', '.k-sheet');
   await sheet.getByRole('button', { name: 'Fermer' }).click();
   await button(page, /^Copier un repas d’un autre jour dans Dîner/).click();
-  await expect(button(page, /^Copier Déjeuner \(/)).toBeVisible();
+  await expect(button(page, /^Copier Déjeuner \d/)).toBeVisible();
   await check('repas d’un autre jour', '.k-sheet');
   await open(page, '/nutrition-historique');
   await button(page, /^mar\. 15 déc\./).click(); // hier, pour la démo

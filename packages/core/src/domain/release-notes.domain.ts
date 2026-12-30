@@ -27,8 +27,8 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     items: [
       "Un seul logo, corail partout : bienvenue, connexion, onglet du navigateur, écran d'accueil. Sur Android, le widget prend aussi les couleurs de l'app.",
       "Compte : moins de déconnexions surprises. Si le serveur refuse un instant de prolonger ta connexion, elle reste ouverte tant qu'elle est valable.",
-      "Android et iPhone : le moteur de l'app est à jour, avec des protections renforcées autour de tes fichiers (sauvegardes, photos, partages).",
-      'Rien ne change dans tes données : le reste de cette version est sous le capot.',
+      "Android et iPhone : le moteur de l'app est à jour, avec des protections renforcées autour de tes fichiers (sauvegardes, photos, partages). Tes données ne changent pas.",
+      "Première séance : « Commencer la séance » ne bouge plus à l'ouverture de la page. Lecteur d'écran : les cartes de l'accueil et les réactions de tes amis se lisent en entier.",
     ],
   },
   {
