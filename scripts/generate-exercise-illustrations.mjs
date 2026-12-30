@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Génère les schémas d'exercices (apps/web/public/exercises/*.svg).
+ * Génère les schémas d'exercices et de mobilité (apps/web/src/lib/exercise-illustrations.json).
  *
  *   node scripts/generate-exercise-illustrations.mjs
  *
@@ -11,14 +11,12 @@
  * g : matériel, gr : cerclage des disques, p : disques, m : muscle, s : sol) : dans
  * l'app, le SVG est inséré dans la page (x-svg) et
  * apps/web/src/lib/exercise-illustrations.css (.k-ill) applique la palette du thème.
- * Ouvert seul, un fichier n'a donc pas de couleur.
  *
  * Les poses sont décrites par des angles absolus (degrés) : 0 = vers le bas,
  * 90 = vers l'avant (+x), 180 = vers le haut, -90 = vers l'arrière.
  */
-import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { writeFileSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   L,
   FLOOR,
@@ -35,9 +33,8 @@ import {
   roll,
   band,
 } from './exercise-illustrations/kit.mjs';
+import { packDrawing } from './exercise-illustrations/pack.mjs';
 import { EX } from './exercise-illustrations/strength.mjs';
-
-const OUT = resolve(dirname(fileURLToPath(import.meta.url)), '../apps/web/public/exercises');
 
 const MOB = {};
 
@@ -775,16 +772,26 @@ MOB['act-marche-laterale'] = () => {
   );
 };
 
-mkdirSync(OUT, { recursive: true });
-// Un schéma retiré de la liste ne reste pas dans l'app.
-for (const f of readdirSync(OUT)) if (f.endsWith('.svg')) rmSync(resolve(OUT, f));
-for (const [id, make] of Object.entries(MOB)) {
-  writeFileSync(resolve(OUT, `mob-${id}.svg`), make());
-}
+/** Tous les schémas, en SVG : ceux de la mobilité portent « mob- » devant l'identifiant du geste. */
+export const DRAWINGS = Object.fromEntries([
+  ...Object.entries(EX).map(([name, make]) => [name, make()]),
+  ...Object.entries(MOB).map(([id, make]) => [`mob-${id}`, make()]),
+]);
 
-for (const [name, make] of Object.entries(EX)) {
-  writeFileSync(resolve(OUT, `${name}.svg`), make());
+/** Contenu de exercise-illustrations.json : un schéma par ligne, dans son écriture courte. */
+export const packed = () =>
+  `${JSON.stringify(
+    Object.fromEntries(Object.entries(DRAWINGS).map(([name, svg]) => [name, packDrawing(svg)])),
+    null,
+    2,
+  )}\n`;
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const out = fileURLToPath(
+    new URL('../apps/web/src/lib/exercise-illustrations.json', import.meta.url),
+  );
+  writeFileSync(out, packed());
+  console.log(
+    `${Object.keys(EX).length} schémas d’exercices et ${Object.keys(MOB).length} de mobilité écrits dans ${out}`,
+  );
 }
-console.log(
-  `${Object.keys(EX).length} schémas d’exercices et ${Object.keys(MOB).length} de mobilité écrits dans ${OUT}`,
-);

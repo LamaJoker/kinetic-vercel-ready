@@ -26,12 +26,7 @@
     @kinetic:route-changed.window="setPath($event.detail.path)"
   >
     <!-- Skip to main content (accessibility) -->
-    <a
-      href="#app-outlet"
-      class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:bg-kinetic-neon focus:text-gray-950 focus:rounded-lg focus:font-semibold focus:shadow-xl"
-    >
-      Aller au contenu principal
-    </a>
+    <a href="#app-outlet" class="k-skip sr-only"> Aller au contenu principal </a>
 
     <!-- Toasts : capsules en verre en bas, au-dessus de la barre d'onglets
          (styles/native-feel.css → .k-toast-stack ; annoncées aux lecteurs d'écran) -->

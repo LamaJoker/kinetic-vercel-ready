@@ -11,14 +11,6 @@ export const W = { torso: 15.5, ua: 8.4, fa: 7, th: 10.5, sh: 8, foot: 6 };
 export const HEAD_R = 8;
 export const FLOOR = 146;
 
-/*
- * Pas de couleur dans les fichiers : la feuille de style (apps/web/src/lib/
- * exercise-illustrations.css) les donne toutes d'après la classe, en clair comme en sombre.
- * Les écrire aussi sur chaque trait ajoutait 95 Ko à l'app sans jamais servir. Une exception,
- * le trait « muscle » : les versions déjà installées ne colorent que les formes pleines.
- */
-const strokeOf = (cls) => (cls === 'm' ? ' stroke="#FF7A66"' : '');
-
 export const r2 = (n) => Math.round(n * 10) / 10;
 export const rad = (deg) => (deg * Math.PI) / 180;
 export const dir = (deg) => [Math.sin(rad(deg)), Math.cos(rad(deg))];
@@ -91,12 +83,16 @@ export function rawJoints(pose) {
   };
 }
 
-/** Vrai pour tous les traits : écrit une fois sur la racine, hérité (fichiers plus légers). */
+/*
+ * Pas de couleur dans les dessins : la feuille de style (apps/web/src/lib/
+ * exercise-illustrations.css) les donne toutes d'après la classe, en clair comme en sombre.
+ */
+/** Vrai pour tous les traits : écrit une fois sur la racine, hérité. */
 const TRAITS = `fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="${W.ua}"`;
 export const line = (a, b, w, cls) =>
-  `<path class="${cls}" d="M${r2(a[0])} ${r2(a[1])}L${r2(b[0])} ${r2(b[1])}"${strokeOf(cls)} stroke-width="${w}"/>`;
+  `<path class="${cls}" d="M${r2(a[0])} ${r2(a[1])}L${r2(b[0])} ${r2(b[1])}" stroke-width="${w}"/>`;
 export const poly = (pts, w, cls) =>
-  `<path class="${cls}" d="M${pts.map((p) => `${r2(p[0])} ${r2(p[1])}`).join('L')}"${strokeOf(cls)} stroke-width="${w}"/>`;
+  `<path class="${cls}" d="M${pts.map((p) => `${r2(p[0])} ${r2(p[1])}`).join('L')}" stroke-width="${w}"/>`;
 export const circle = (c, r, cls) =>
   `<circle class="${cls}" cx="${r2(c[0])}" cy="${r2(c[1])}" r="${r}"/>`;
 export const rect = (x, y, w, h, rx, cls) =>
@@ -251,12 +247,12 @@ export function svg(title, parts) {
     .join('')
     .replace(/ d="([^"]*)"/g, (_, d) => ` d="${shortPath(d)}"`)
     .replaceAll(` stroke-width="${W.ua}"`, '');
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" ${TRAITS}><title>${title}</title>${body}</svg>\n`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" ${TRAITS}><title>${title}</title>${body}</svg>`;
 }
 
 // ─── Mobilité : schémas à deux poses ────────────────────────────────────────
 /*
- * public/exercises/mob-<id du mouvement>.svg : sol et décor communs, puis la pose de
+ * Schéma « mob-<id du mouvement> » : sol et décor communs, puis la pose de
  * départ (<g class="k-fa">) et la pose d'arrivée (<g class="k-fb">). Le fondu alterné
  * est en CSS (exercise-illustrations.css, .k-ill-anim) : la directive x-svg n'accepte
  * ni <animate> ni style. Mouvement réduit : seule la pose d'arrivée reste.

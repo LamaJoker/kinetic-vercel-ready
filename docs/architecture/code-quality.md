@@ -56,7 +56,7 @@ synchro, core) est mesurée, elle.
 Seuils (gzip) : JS initial ≤ 130 KiB (ce que paie chaque ouverture de l'app), total JS
 ≤ 538 KiB (écrans chargés à la demande compris, plus `sw.js`), contenu et dessins (lots
 `data-…`) ≤ 52 KiB, gabarits de pages (`.txt`) ≤ 127 KiB, CSS ≤ 31 KiB, tout `dist`
-≤ 3,05 MiB (sans les copies de `index.html`, propres au site). Le script affiche les octets
+≤ 2,9 MiB (sans les copies de `index.html`, propres au site). Le script affiche les octets
 libres avant chaque seuil et passe en jaune (« à alléger avant tout ajout ») sous 1 %. Il
 affiche aussi les 10 plus gros fichiers JS : c'est par eux qu'il faut commencer quand un seuil
 approche.
@@ -124,6 +124,14 @@ retiré, aucun seuil relevé.
   animations mortes : −0,5 Ko. On écrit `bg-kinetic-ink/50`, jamais `bg-opacity-50`.
 
 Garde-fous : `tests/unit/bundle-budget.test.ts` et `tests/unit/app-weight.test.ts`.
+
+Schémas d'exercices et de mobilité : jusqu'à la 10.19, 204 fichiers SVG (370 Ko), qui ne servent
+plus qu'aux appareils sans 3D. Depuis la 10.20, un seul fichier, `lib/exercise-illustrations.json`
+(129 Ko, 31 Ko gzip), dans une écriture courte que l'app remet en SVG au moment de montrer le
+schéma (`drawIllustration`). Même image, au caractère près : la limite de tout `dist` a été
+**abaissée** de 3,05 à 2,9 MiB. Copié avec les autres fichiers de la version, il marche hors ligne
+sans règle à part. Il se génère (`node scripts/generate-exercise-illustrations.mjs`) et un test
+vérifie qu'il est à jour.
 
 Une partie de cette place a servi aux dessins des succès et des défis (10.17) : 31 dessins, 5,7 Ko
 en clair et 2,5 Ko gzip, écrits en tracés dans le code plutôt qu'en fichiers SVG. Une image de plus

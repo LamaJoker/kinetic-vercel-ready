@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -39,6 +39,7 @@ import {
 import * as library from '../../packages/core/src/domain/mobility-library.domain.js';
 import { MUSCLE_REGIONS } from '../../packages/core/src/domain/muscle-map.domain.js';
 import { DEFAULT_TEMPLATES } from '../../apps/web/src/lib/training/seed.js';
+import { DRAWINGS } from '../support/drawings.js';
 
 const {
   MOBILITY_DRILLS,
@@ -1106,9 +1107,7 @@ describe('échauffement suggéré (suggestWarmup)', () => {
 });
 
 describe('noms usuels et schémas des mouvements (lot 4)', () => {
-  const DIR = join(__dirname, '../../apps/web/public/exercises');
-  const files = readdirSync(DIR).filter((f) => f.endsWith('.svg'));
-  const mobFiles = files.filter((f) => f.startsWith('mob-'));
+  const mobility = Object.keys(DRAWINGS).filter((name) => name.startsWith('mob-'));
 
   it('les noms usuels attendus sont là, uniques, de 40 caractères au plus', () => {
     const expected: Record<string, string> = {
@@ -1159,11 +1158,11 @@ describe('noms usuels et schémas des mouvements (lot 4)', () => {
     expect(errs).toContain('mouvement dyn-x4 : schéma invalide');
   });
 
-  it('chaque schéma déclaré a son fichier, chaque mob-*.svg sert à un mouvement', () => {
+  it('chaque schéma déclaré existe, chaque « mob-… » sert à un mouvement', () => {
     const declared = MOBILITY_DRILLS.flatMap((d) => (d.illustration ? [d.illustration] : []));
     expect(declared.length).toBeGreaterThanOrEqual(30);
-    for (const name of declared) expect(files, name).toContain(`${name}.svg`);
-    for (const f of mobFiles) expect(declared, f).toContain(f.replace(/\.svg$/, ''));
+    for (const name of declared) expect(Object.keys(DRAWINGS), name).toContain(name);
+    for (const name of mobility) expect(declared, name).toContain(name);
     // Schémas d'exercices existants réutilisés tels quels (aucun octet de plus).
     expect(drill('ch-gobelet-tenu').illustration).toBe('goblet-squat');
     expect(drill('ch-squat-tempo').illustration).toBe('squat');
@@ -1177,9 +1176,9 @@ describe('noms usuels et schémas des mouvements (lot 4)', () => {
     expect(wave1.length).toBeGreaterThanOrEqual(20);
   });
 
-  it.each(mobFiles)('%s : deux poses (ou une), balises sûres, nom accessible', (f) => {
-    const text = readFileSync(join(DIR, f), 'utf8');
-    const id = f.replace(/^mob-|\.svg$/g, '');
+  it.each(mobility)('%s : deux poses (ou une), balises sûres, nom accessible', (name) => {
+    const text = DRAWINGS[name]!;
+    const id = name.replace(/^mob-/, '');
     const d = MOBILITY_DRILLS.find((x) => x.illustration === `mob-${id}`)!;
     expect(text).toMatch(/^<svg [^>]*viewBox="0 0 160 160"/);
     // <title> : nom accessible d'un SVG (l'écrire aussi en aria-label le doublait).

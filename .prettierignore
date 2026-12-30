@@ -13,6 +13,9 @@ docs/mobilite-relecture/fiche-relecture.*
 # Mouvements du mannequin 3D, générés (node scripts/generate-mannequin.mjs) : une seule ligne.
 apps/web/src/lib/mannequin/moves.json
 
+# Schémas d'exercices, générés (node scripts/generate-exercise-illustrations.mjs) : une ligne chacun.
+apps/web/src/lib/exercise-illustrations.json
+
 # Dessins des succès et des défis, générés (node scripts/generate-medal-art.mjs) : une ligne chacun.
 apps/web/src/lib/medals/*-art.ts
 

@@ -1,50 +1,73 @@
 /**
- * Schémas d'exercices : fichiers statiques `public/exercises/<nom>.svg`
- * (générés par scripts/generate-exercise-illustrations.mjs), téléchargés au
- * premier affichage puis gardés en mémoire. Rien dans le JS initial : ce
- * module n'est importé que par la fiche d'un exercice et la Mobilité.
+ * Schémas d'exercices et de gestes de mobilité : ils remplacent le mannequin 3D sur un appareil
+ * qui ne peut pas l'afficher. Tous dans un fichier, exercise-illustrations.json (généré par
+ * scripts/generate-exercise-illustrations.mjs), téléchargé au premier affichage puis gardé en
+ * mémoire. Rien dans le JS initial : ce module n'est importé que par la fiche d'un exercice et la
+ * Mobilité.
  *
  * Le SVG est inséré dans la page (directive x-svg, liste fermée d'éléments)
- * pour que exercise-illustrations.css (.k-ill) lui applique les couleurs du thème. Pas
- * d'illustration → chaîne vide, rien n'est affiché.
+ * pour que exercise-illustrations.css (.k-ill) lui applique les couleurs du thème.
  */
 import './exercise-illustrations.css';
+import drawingsUrl from './exercise-illustrations.json?url';
 
-/** URL publique du schéma (servi tel quel, hors bundle). */
-export function illustrationUrl(name: string): string {
-  return `/exercises/${name}.svg`;
-}
+type Fetcher = (url: string) => Promise<Response>;
 
-type Fetcher = (
-  url: string,
-) => Promise<{ ok: boolean; headers: { get(n: string): string | null }; text(): Promise<string> }>;
-
-const cache = new Map<string, Promise<string>>();
+/** Formes à nombres : lettre de l'écriture courte → balise et attributs, dans l'ordre. */
+const SHAPES: Readonly<Record<string, readonly string[]>> = {
+  O: ['circle', 'cx', 'cy', 'r'],
+  E: ['ellipse', 'cx', 'cy', 'rx', 'ry'],
+  R: ['rect', 'x', 'y', 'width', 'height', 'rx'],
+};
 
 /**
- * Texte SVG du schéma (mémorisé). Refuse ce qui n'est pas un SVG (page de
- * repli HTML d'un déploiement, erreur) ; un échec permet un nouvel essai.
+ * « Titre;forme;forme… » → SVG. Une forme : sa classe et l'épaisseur de son trait, puis un tracé
+ * (`b8 M…`), un cercle (`b O x y r`), une ellipse et son inclinaison (`m E x y rx ry 45`) ou un
+ * rectangle (`g R x y l h r`). `{a`, `{b` : pose de départ, pose d'arrivée ; `{0.45` : opacité ;
+ * `{translate(…)` : déplacement ; `}` ferme.
  */
-export function loadIllustration(
+export function drawIllustration(packed: string): string {
+  const [title, ...shapes] = packed.split(';');
+  const tags = shapes.map((shape) => {
+    if (shape === '}') return '</g>';
+    const inside = shape.slice(1);
+    if (shape.startsWith('{')) {
+      if (inside.length === 1) return `<g class="k-f${inside}">`;
+      return `<g ${/^\d/.test(inside) ? 'opacity' : 'transform'}="${inside}">`;
+    }
+    const [, cls, width, letter = '', rest = ''] = /^([a-z]+)(\S*) (.)(.*)$/.exec(shape) ?? [];
+    const line = width ? ` stroke-width="${width}"` : '';
+    const [tag, ...names] = SHAPES[letter] ?? [];
+    if (!tag) return `<path class="${cls}" d="${letter}${rest}"${line}/>`;
+    const n = rest.split(' ');
+    const turn = n[names.length];
+    return `<${tag} class="${cls}"${names.map((name, i) => ` ${name}="${n[i]}"`).join('')}${line}${
+      turn ? ` transform="rotate(${turn} ${n[0]} ${n[1]})"` : ''
+    }/>`;
+  });
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="8.4"><title>${title}</title>${tags.join('')}</svg>`;
+}
+
+let drawings: Promise<Record<string, string>> | null = null;
+
+/** SVG d'un schéma. Le fichier n'est lu qu'une fois ; un échec permet un nouvel essai. */
+export async function loadIllustration(
   name: string,
   fetcher: Fetcher = (url) => fetch(url),
 ): Promise<string> {
-  let pending = cache.get(name);
-  if (!pending) {
-    pending = fetcher(illustrationUrl(name)).then(async (res) => {
-      const type = res.headers.get('content-type') ?? '';
-      if (!res.ok || /text\/html/i.test(type)) throw new Error(`Schéma indisponible : ${name}`);
-      const text = await res.text();
-      if (!/^\s*<svg[\s>]/i.test(text)) throw new Error(`Schéma invalide : ${name}`);
-      return text;
-    });
-    pending.catch(() => cache.delete(name));
-    cache.set(name, pending);
-  }
-  return pending;
+  drawings ??= fetcher(drawingsUrl).then((res) => {
+    // Page de repli du site (réécriture SPA) à la place d'un fichier disparu.
+    if (!res.ok || /text\/html/i.test(res.headers.get('content-type') ?? ''))
+      throw new Error('Schémas indisponibles');
+    return res.json() as Promise<Record<string, string>>;
+  });
+  drawings.catch(() => (drawings = null));
+  const packed = (await drawings)[name];
+  if (!packed) throw new Error(`Schéma inconnu : ${name}`);
+  return drawIllustration(packed);
 }
 
 /** Vide la mémoire (tests). */
 export function clearIllustrationCache(): void {
-  cache.clear();
+  drawings = null;
 }

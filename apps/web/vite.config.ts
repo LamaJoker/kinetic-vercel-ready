@@ -10,36 +10,12 @@ import { isStartupChunk } from '../../scripts/startup-chunks.mjs';
 
 /**
  * Remplit les jetons de public/sw.js (copié tel quel par Vite) :
- *   __SW_BUILD__      version unique du déploiement (nom des caches versionnés) ;
- *   __SW_EXERCISES__  noms des schémas (public/exercises/*.svg) précachés à l'installation
- *                     pour fonctionner hors ligne (offlineDrawings) ;
- *   __SW_FILES__      adresse de la liste des fichiers /static/ du build (sans elle, le
- *                     jeton reste : aucun fichier à précacher).
+ *   __SW_BUILD__  version unique du déploiement (nom des caches versionnés) ;
+ *   __SW_FILES__  adresse de la liste des fichiers /static/ du build (sans elle, le jeton
+ *                 reste : aucun fichier à précacher).
  */
-export function injectSwTokens(
-  src: string,
-  version: string,
-  exerciseNames: string[],
-  fileList = '__SW_FILES__',
-): string {
-  const names = exerciseNames
-    .filter((n) => /^[a-z0-9-]+$/.test(n))
-    .sort()
-    .join(',');
-  return src
-    .replace(/__SW_BUILD__/g, version)
-    .replace(/__SW_EXERCISES__/g, names)
-    .replace(/__SW_FILES__/g, fileList);
-}
-
-/**
- * Schémas gardés hors ligne dès l'installation : ceux de la page Mobilité. Les autres ne
- * remplacent la 3D des fiches d'exercice que sur un appareil sans elle : au premier affichage.
- */
-export function offlineDrawings(): string[] {
-  const library = resolve(__dirname, '../../packages/core/src/domain/mobility-library.domain.ts');
-  const names = readFileSync(library, 'utf8').matchAll(/\billustration: '([\w-]+)'/g);
-  return [...new Set([...names].map((m) => m[1]!))];
+export function injectSwTokens(src: string, version: string, fileList = '__SW_FILES__'): string {
+  return src.replace(/__SW_BUILD__/g, version).replace(/__SW_FILES__/g, fileList);
 }
 
 /** Adresses des fichiers /static/ d'un build : tout ce que l'app peut charger à la demande. */
@@ -95,11 +71,11 @@ function injectSwVersion(): Plugin {
         const list = `/static/${version}.json`;
         writeFileSync(resolve(outDir, `.${list}`), JSON.stringify(staticUrls(outDir)));
         // Minifié (commentaires, espaces) : ~1,6 KiB gzip de moins à chaque installation.
-        const { code } = await transformWithEsbuild(
-          injectSwTokens(src, version, offlineDrawings(), list),
-          'sw.js',
-          { minify: true, loader: 'js', target: 'es2020' },
-        );
+        const { code } = await transformWithEsbuild(injectSwTokens(src, version, list), 'sw.js', {
+          minify: true,
+          loader: 'js',
+          target: 'es2020',
+        });
         writeFileSync(swOut, code, 'utf8');
       } catch {
         // Not a production build (e.g. vite dev) — silently skip.

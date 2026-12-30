@@ -21,7 +21,7 @@ function site(version: string, files: string[]) {
   return {
     asked,
     page,
-    src: injectSwTokens(SW_SRC, `kinetic-${version}`, [], list),
+    src: injectSwTokens(SW_SRC, `kinetic-${version}`, list),
     async fetch(path: string): Promise<Response> {
       asked.push(path);
       if (path === list) return new Response(JSON.stringify(urls));

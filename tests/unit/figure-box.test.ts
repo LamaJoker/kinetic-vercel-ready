@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { figureBox, type Shown } from '../../apps/web/src/components/figure-box';
 import { clearIllustrationCache } from '../../apps/web/src/lib/exercise-illustrations';
+import { DRAWINGS, PACKED_DRAWINGS } from '../support/drawings';
 
 /** Lecteur 3D factice ; `blocked` : téléphone sans 3D. */
 const three = vi.hoisted(() => ({
@@ -48,13 +49,7 @@ let fetcher: ReturnType<typeof vi.fn>;
 beforeEach(() => {
   clearIllustrationCache();
   Object.assign(three, { blocked: false, asked: 0, ready: Promise.resolve(), shown: [] });
-  fetcher = vi.fn((url: string) =>
-    Promise.resolve(
-      new Response(`<svg><title>${url}</title></svg>`, {
-        headers: { 'content-type': 'image/svg+xml' },
-      }),
-    ),
-  );
+  fetcher = vi.fn(() => Promise.resolve(new Response(PACKED_DRAWINGS)));
   vi.stubGlobal('fetch', fetcher);
 });
 
@@ -126,7 +121,7 @@ describe('figureBox', () => {
     three.blocked = true;
     const b = box();
     await b.present(couch);
-    expect(b.svg).toContain('/exercises/mob-st-couch.svg');
+    expect(b.svg).toBe(DRAWINGS['mob-st-couch']);
     expect(b.drawingLabel).toBe('Schéma : Avant de cuisse');
     await b.present(couch);
     expect(three.asked).toBe(1);
@@ -169,9 +164,25 @@ describe('figureBox', () => {
     fetcher.mockImplementationOnce(() => new Promise((done) => (arrive = done)));
     const late = b.present(couch);
     await vi.waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1));
-    await b.present({ id: 'dyn-chat-vache', name: 'Dos rond', drawing: 'mob-dyn-chat-vache' });
-    arrive(new Response('<svg></svg>', { headers: { 'content-type': 'image/svg+xml' } }));
-    await late;
-    expect(b.svg).toContain('mob-dyn-chat-vache');
+    const shown: string[] = [];
+    let svg = b.svg;
+    Object.defineProperty(b, 'svg', {
+      get: () => svg,
+      set: (next: string) => {
+        shown.push((svg = next));
+      },
+    });
+    const next = b.present({
+      id: 'dyn-chat-vache',
+      name: 'Dos rond',
+      drawing: 'mob-dyn-chat-vache',
+    });
+    await vi.waitFor(() => expect(three.asked).toBe(2));
+    arrive(new Response(PACKED_DRAWINGS));
+    await Promise.all([late, next]);
+    expect(b.svg).toBe(DRAWINGS['mob-dyn-chat-vache']);
+    // Le premier n'est jamais passé à l'écran, et le fichier n'a été lu qu'une fois.
+    expect(shown.filter(Boolean)).toEqual([DRAWINGS['mob-dyn-chat-vache']]);
+    expect(fetcher).toHaveBeenCalledTimes(1);
   });
 });

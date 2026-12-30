@@ -18,17 +18,6 @@ const ASSETS_CACHE  = 'kinetic-assets-v1';
 const OLD_ASSETS_KEPT = 200;
 // Adresse de la liste (JSON) des fichiers /static/ de cette version, écrite au build.
 const FILE_LIST = '__SW_FILES__';
-// Schémas (/exercises/*.svg) : cache PERSISTANT entre versions (pas vidé à l'activation)
-// pour qu'ils marchent hors ligne même juste après une mise à jour. Ceux de la page Mobilité
-// sont précachés à l'installation (~30 petits SVG) ; les autres, qui ne remplacent la 3D des
-// fiches d'exercice que sur un appareil sans elle, au premier affichage. Rafraîchis ensuite
-// en arrière-plan (stale-while-revalidate).
-const EXERCISES_CACHE = 'kinetic-exercises-v1';
-// __SW_EXERCISES__ : noms séparés par des virgules, injectés au build (vite.config.ts).
-const EXERCISE_LIST = '__SW_EXERCISES__';
-const EXERCISE_URLS = EXERCISE_LIST.startsWith('__')
-  ? []
-  : EXERCISE_LIST.split(',').filter(Boolean).map((n) => `/exercises/${n}.svg`);
 
 // Page et fichiers sans empreinte dans leur nom : une copie par version (STATIC_CACHE).
 const SHELL_URLS = [
@@ -62,15 +51,6 @@ self.addEventListener('install', (event) => {
       const assets = await caches.open(ASSETS_CACHE);
       await each(files, async (url) => {
         if (!(await assets.match(url))) await save(assets, url, await download(url));
-      });
-      // Schémas : nouvelle copie à chaque version (non bloquant si l'un manque).
-      const exercises = await caches.open(EXERCISES_CACHE);
-      await each(EXERCISE_URLS, async (url) => {
-        try {
-          await save(exercises, url, await download(url, 'no-cache'));
-        } catch {
-          /* mis en cache au premier usage */
-        }
       });
       await self.skipWaiting();
     })(),
@@ -118,7 +98,7 @@ async function versionFiles() {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
-      const kept = [STATIC_CACHE, ASSETS_CACHE, EXERCISES_CACHE];
+      const kept = [STATIC_CACHE, ASSETS_CACHE];
       const keys = await caches.keys();
       await Promise.all(keys.filter((k) => !kept.includes(k)).map((k) => caches.delete(k)));
       await dropOldAssets();
@@ -155,12 +135,6 @@ self.addEventListener('fetch', (event) => {
   // Navigations (SPA) → page du réseau, ou copie locale : le routeur prend le relais.
   if (req.mode === 'navigate') {
     event.respondWith(handleNavigation(req));
-    return;
-  }
-
-  // Schémas d'exercices → cache persistant, stale-while-revalidate
-  if (url.pathname.startsWith('/exercises/') && url.pathname.endsWith('.svg')) {
-    event.respondWith(exerciseSvg(req));
     return;
   }
 
@@ -212,20 +186,6 @@ async function cacheFirst(req, cacheName) {
  */
 function isFile(resp) {
   return resp.ok && !(resp.headers.get('content-type') || '').includes('text/html');
-}
-
-async function exerciseSvg(req) {
-  const cache = await caches.open(EXERCISES_CACHE);
-  // ignoreSearch : « ?v=… » éventuel ne doit pas rater la copie hors ligne.
-  const cached = await cache.match(req, { ignoreSearch: true });
-  const network = fetch(req)
-    .then((resp) => {
-      if (isFile(resp)) save(cache, req, resp.clone()).catch(() => {});
-      return resp;
-    })
-    .catch(() => null);
-  if (cached) return cached;
-  return (await network) || new Response('Offline', { status: 503 });
 }
 
 // ─── Background sync (optionnel) ────────────────────────────

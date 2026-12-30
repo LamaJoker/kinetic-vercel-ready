@@ -12,7 +12,7 @@ export interface Shown {
   /** Exercice du catalogue, geste de mobilité ou mètre ruban (`tape-…`). */
   id: string;
   name: string;
-  /** Schéma de secours (public/exercises), s'il y en a un. */
+  /** Schéma de secours (lib/exercise-illustrations.ts), s'il y en a un. */
   drawing?: string | undefined;
   /** L'autre côté du corps. */
   mirror?: boolean;

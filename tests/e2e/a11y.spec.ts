@@ -84,6 +84,22 @@ async function runAxe(page: Page, name: string): Promise<void> {
   expect(critical).toEqual([]);
 }
 
+test('« Aller au contenu principal » : invisible, sauf au clavier', async ({ page }) => {
+  await setupApp(page, '/');
+  const link = page.getByRole('link', { name: 'Aller au contenu principal' });
+  const size = async () => (await link.boundingBox())!;
+  expect((await size()).width).toBeLessThanOrEqual(1);
+  await link.focus();
+  const shown = await size();
+  expect(shown.x).toBeGreaterThanOrEqual(0);
+  expect(shown.y).toBeGreaterThanOrEqual(0);
+  expect(shown.width).toBeGreaterThan(150);
+  expect(shown.height).toBeGreaterThan(30);
+  await expect(link).toHaveCSS('position', 'fixed');
+  await link.blur();
+  expect((await size()).width).toBeLessThanOrEqual(1);
+});
+
 test.describe('A11y — Smoke (axe-core)', () => {
   test('Dashboard /', async ({ page }) => {
     await setupApp(page, '/');

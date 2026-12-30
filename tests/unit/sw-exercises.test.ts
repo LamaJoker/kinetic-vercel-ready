@@ -1,80 +1,80 @@
 /**
- * Service worker : les schémas de la mobilité (/exercises/*.svg) sont précachés
- * à l'installation dans un cache persistant et servis hors ligne.
+ * Service worker : les schémas d'exercices et de mobilité (un seul fichier du build) sont copiés à
+ * l'installation, servis hors ligne, et l'ancienne copie, un fichier par schéma, est effacée.
  */
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
-import { MOBILITY_DRILLS } from '@kinetic/core';
-import { injectSwTokens, offlineDrawings } from '../../apps/web/vite.config';
+import { injectSwTokens, staticUrls } from '../../apps/web/vite.config';
+import { PACKED_DRAWINGS } from '../support/drawings';
 import { FakeCache, SW_SRC, bootSw } from '../support/service-worker';
 
-const svg = (body = '<svg></svg>') =>
-  new Response(body, { status: 200, headers: { 'Content-Type': 'image/svg+xml' } });
+const FILE = '/static/assets/exercise-illustrations-abc123.json';
+const LIST = '/static/kinetic-vtest.json';
+
+/** Site publié : la page de l'app répond à toute adresse inconnue. */
+const site = async (path: string): Promise<Response> => {
+  if (path === LIST) return new Response(JSON.stringify([FILE]));
+  if (path === FILE) return new Response(PACKED_DRAWINGS);
+  if (/^\/(manifest|foods|exercises|exercise-cues|compat|favicon|icons\/)/.test(path)) {
+    return new Response('donnée');
+  }
+  return new Response('<!doctype html>', { headers: { 'Content-Type': 'text/html' } });
+};
 
 describe('injectSwTokens', () => {
-  it('remplace version et liste triée, filtre les noms suspects', () => {
-    const out = injectSwTokens("'__SW_BUILD__' '__SW_EXERCISES__'", 'v1', [
-      'squat',
-      'curl',
-      '../x',
-    ]);
-    expect(out).toBe("'v1' 'curl,squat'");
+  it('remplace la version et l’adresse de la liste des fichiers', () => {
+    const out = injectSwTokens("'__SW_BUILD__' '__SW_FILES__'", 'v1', '/static/v1.json');
+    expect(out).toBe("'v1' '/static/v1.json'");
   });
-});
 
-describe('offlineDrawings', () => {
-  it('tous les schémas de la page Mobilité, y compris ceux empruntés aux exercices', () => {
-    const used = new Set(MOBILITY_DRILLS.map((d) => d.illustration).filter(Boolean));
-    expect(offlineDrawings().sort()).toEqual([...used].sort());
-    expect(used).toContain('goblet-squat');
+  it('le service worker livré ne garde aucun jeton', () => {
+    expect(injectSwTokens(SW_SRC, 'v1', LIST)).not.toMatch(/'__SW_\w+__'(?!\))/);
   });
 });
 
 describe('sw.js — schémas hors ligne', () => {
-  const src = injectSwTokens(SW_SRC, 'kinetic-vtest', ['squat', 'curl']);
+  const src = injectSwTokens(SW_SRC, 'kinetic-vtest', LIST);
 
-  it('précache tous les schémas à l’installation, dans un cache persistant', async () => {
-    const sw = bootSw(src, async (url) =>
-      url.endsWith('.svg') ? svg(url) : new Response('ok', { status: 200 }),
-    );
-    await sw.install();
-    const ex = sw.caches.get('kinetic-exercises-v1')!;
-    expect([...ex.store.keys()].sort()).toEqual(['/exercises/curl.svg', '/exercises/squat.svg']);
+  it('le fichier des schémas fait partie de la liste du build', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'kinetic-dessins-'));
+    mkdirSync(join(dir, 'static/assets'), { recursive: true });
+    writeFileSync(join(dir, FILE), PACKED_DRAWINGS);
+    expect(staticUrls(dir)).toEqual([FILE]);
   });
 
-  it('garde le cache des schémas à l’activation d’une nouvelle version', async () => {
-    const sw = bootSw(src, async () => svg());
+  it('copié à l’installation, servi réseau coupé', async () => {
+    let online = true;
+    const sw = bootSw(src, async (path) => {
+      if (!online) throw new TypeError('Failed to fetch');
+      return site(path);
+    });
     await sw.install();
-    sw.caches.set('kinetic-vOLD-runtime', new FakeCache());
     await sw.activate();
+    online = false;
+    expect(await (await sw.request(FILE))!.text()).toBe(PACKED_DRAWINGS);
+  });
+
+  it('efface la copie des versions d’avant, un fichier par schéma', async () => {
+    const sw = bootSw(src, site);
+    sw.caches.set('kinetic-exercises-v1', new FakeCache());
+    sw.caches.set('kinetic-vOLD-runtime', new FakeCache());
+    await sw.install();
+    // Version pas encore active : l'ancienne sert toujours ses fichiers.
     expect(sw.caches.has('kinetic-exercises-v1')).toBe(true);
+    await sw.activate();
+    expect(sw.caches.has('kinetic-exercises-v1')).toBe(false);
     expect(sw.caches.has('kinetic-vOLD-runtime')).toBe(false);
   });
 
-  it('sert le schéma depuis le cache quand le réseau est coupé', async () => {
-    let online = true;
-    const sw = bootSw(src, async () => {
-      if (!online) throw new Error('offline');
-      return svg('<svg id="squat"></svg>');
-    });
-    await sw.install();
-    online = false;
-    const resp = await sw.request('/exercises/squat.svg');
-    expect(await resp!.text()).toBe('<svg id="squat"></svg>');
-  });
-
-  it('ne met jamais en cache une page HTML de repli', async () => {
-    const sw = bootSw(src, async (url) =>
-      url.startsWith('/exercises/')
-        ? new Response('<html>', { headers: { 'Content-Type': 'text/html' } })
-        : new Response('ok'),
-    );
-    await sw.install();
-    expect(sw.caches.get('kinetic-exercises-v1')!.store.size).toBe(0);
-    await sw.request('/exercises/squat.svg');
-    expect(sw.caches.get('kinetic-exercises-v1')!.store.size).toBe(0);
+  it('jamais la page HTML de repli à la place du fichier', async () => {
+    const sw = bootSw(src, async (path) => site(path === FILE ? '/inconnu' : path));
+    await expect(sw.install()).rejects.toThrow(FILE);
+    expect(sw.ready()).toBe(false);
   });
 
   it('sans jeton injecté (dev), aucune liste et pas d’erreur', () => {
-    expect(() => bootSw(SW_SRC, async () => svg())).not.toThrow();
+    expect(() => bootSw(SW_SRC, site)).not.toThrow();
   });
 });

@@ -4,6 +4,7 @@ import { exerciseGuide } from '../../apps/web/src/components/exercise-guide';
 import { exercisePicker } from '../../apps/web/src/components/exercise-picker';
 import { _resetExerciseCuesForTesting } from '../../apps/web/src/lib/exercise-cues';
 import { clearIllustrationCache } from '../../apps/web/src/lib/exercise-illustrations';
+import { DRAWINGS, PACKED_DRAWINGS } from '../support/drawings';
 
 /** Lecteur 3D factice ; `blocked` : téléphone sans 3D (le schéma prend le relais). */
 const three = vi.hoisted(() => ({
@@ -35,13 +36,10 @@ vi.mock('../../apps/web/src/lib/mannequin/mannequin', () => ({
 
 const cue = (t: string) => ({ execution: [t], mistakes: ['Erreur'], tips: ['Conseil'] });
 const CUES = { bp: cue('Allonge-toi'), sq: cue('Descends') };
-const svg = (url: string) => `<svg viewBox="0 0 1 1"><title>${url}</title></svg>`;
 
 const respond = (url: string) =>
   Promise.resolve(
-    url.endsWith('.json')
-      ? new Response(JSON.stringify(CUES))
-      : new Response(svg(url), { headers: { 'content-type': 'image/svg+xml' } }),
+    new Response(url === '/exercise-cues.fr.json' ? JSON.stringify(CUES) : PACKED_DRAWINGS),
   );
 
 beforeEach(() => {
@@ -62,10 +60,14 @@ describe('exerciseGuide', () => {
     a.show('bp', 'Développé couché');
     expect(a.hasDrawing).toBe(true);
     expect(a.drawingLabel).toBe('Mouvement : Développé couché');
-    await vi.waitFor(() => expect(a.svg).toMatch(/^<svg/));
+    await vi.waitFor(() => expect(a.svg).toBe(DRAWINGS['bench-press']));
     expect(a.cues?.execution).toEqual(['Allonge-toi']);
     expect(a.drawingLabel).toBe('Schéma : Développé couché');
-    await exerciseGuide().load('sq');
+    const b = exerciseGuide();
+    await b.load('sq');
+    expect(b.svg).toBe(DRAWINGS['squat']);
+    // Un fichier de consignes et un fichier de schémas, rien de plus.
+    expect(fetcher).toHaveBeenCalledTimes(2);
     expect(fetcher.mock.calls.filter(([u]) => u === '/exercise-cues.fr.json')).toHaveLength(1);
   });
 

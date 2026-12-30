@@ -839,6 +839,10 @@ button.k-row:active {
   .k-pill-accent {
     @apply inline-flex h-9 flex-shrink-0 items-center justify-center gap-1.5 rounded-full bg-kinetic-neon px-4 text-sm font-semibold text-kinetic-on-accent transition active:scale-95 active:brightness-90 disabled:cursor-not-allowed disabled:opacity-40;
   }
+  /* « Aller au contenu principal » (index.html, class="k-skip sr-only") : montré au clavier. */
+  .k-skip:focus {
+    @apply not-sr-only fixed left-2 top-2 z-[100] rounded-lg bg-kinetic-neon px-4 py-2 font-semibold text-gray-950;
+  }
   /* Interrupteur iOS : <input type="checkbox" class="peer sr-only"> puis
      <span class="k-switch" aria-hidden="true">, dans un <label>. */
   .k-switch {

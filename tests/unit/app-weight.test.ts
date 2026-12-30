@@ -6,6 +6,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { shortPath } from '../../scripts/exercise-illustrations/kit.mjs';
+import { DRAWINGS, PACKED_DRAWINGS } from '../support/drawings';
 
 const ROOT = resolve(__dirname, '../..');
 const read = (file: string) => readFileSync(resolve(ROOT, file), 'utf8');
@@ -43,8 +44,7 @@ describe('icônes de l’app', () => {
 });
 
 describe('dessins d’exercices', () => {
-  const DIR = 'apps/web/public/exercises';
-  const drawings = list(DIR, /\.svg$/);
+  const drawings = Object.entries(DRAWINGS);
   const css = read('apps/web/src/lib/exercise-illustrations.css').replace(/\/\*[\s\S]*?\*\//g, '');
 
   /** « path.b stroke » : ce que la feuille de style colore. */
@@ -58,42 +58,36 @@ describe('dessins d’exercices', () => {
     }
   }
 
-  it('la feuille de style colore chaque forme (les fichiers n’ont pas de couleur)', () => {
+  it('la feuille de style colore chaque forme (les dessins n’ont pas de couleur)', () => {
     expect(drawings.length).toBeGreaterThan(200);
     const missing = new Set<string>();
-    for (const file of drawings) {
-      for (const [, tag, cls, rest] of read(file).matchAll(
+    for (const [name, svg] of drawings) {
+      for (const [, tag, cls, rest] of svg.matchAll(
         /<(path|circle|ellipse|rect|line|polyline|polygon)\b(?: class="([^"]*)")?([^>]*)>/g,
       )) {
         // Un tracé sans épaisseur prend celle de la racine : c'est toujours un trait.
         const prop = tag === 'path' || /stroke-width=/.test(rest!) ? 'stroke' : 'fill';
         if (painted.has(`${tag}.${cls} ${prop}`) || painted.has(`.${cls} ${prop}`)) continue;
-        missing.add(`${file} : <${tag} class="${cls ?? ''}"> sans ${prop}`);
+        missing.add(`${name} : <${tag} class="${cls ?? ''}"> sans ${prop}`);
       }
     }
     expect([...missing]).toEqual([]);
   });
 
-  it('aucune couleur ni nom en double dans les fichiers', () => {
-    for (const file of drawings) {
-      const svg = read(file);
-      // Trait « muscle » : gardé pour les versions installées, qui ne le colorent pas.
-      const colors = svg.replace(/<path class="m"[^>]*>/g, '').match(/(?:stroke|fill)="#[^"]*"/g);
-      expect(colors, file).toBeNull();
-      expect(svg, file).not.toMatch(/aria-label=/);
+  it('aucune couleur ni nom en double dans les dessins', () => {
+    for (const [name, svg] of drawings) {
+      expect(svg.match(/(?:stroke|fill)="#[^"]*"/g), name).toBeNull();
+      expect(svg, name).not.toMatch(/aria-label=/);
     }
   });
 
   it('écrits au plus court : épaisseur courante une seule fois, tracés sans détour', () => {
-    let bytes = 0;
-    for (const file of drawings) {
-      const svg = read(file);
-      bytes += Buffer.byteLength(svg);
-      expect(svg.split('stroke-width="8.4"'), file).toHaveLength(2); // sur la racine
-      expect(svg, file).not.toMatch(/ d="[^"]*(?:L[^"]* 0l|l0 0|[lL] )/);
+    for (const [name, svg] of drawings) {
+      expect(svg.split('stroke-width="8.4"'), name).toHaveLength(2); // sur la racine
+      expect(svg, name).not.toMatch(/ d="[^"]*(?:L[^"]* 0l|l0 0|[lL] )/);
     }
-    // 395 Ko en 10.16 ; le même dessin, au pixel près, en tient 370.
-    expect(bytes).toBeLessThan(375_000);
+    // 395 Ko en 10.16, un fichier par dessin ; les mêmes, au pixel près, tiennent en 129 Ko.
+    expect(Buffer.byteLength(PACKED_DRAWINGS)).toBeLessThan(132_000);
   });
 
   it('le tracé court passe par les mêmes points que le tracé d’origine', () => {

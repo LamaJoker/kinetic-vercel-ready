@@ -167,7 +167,7 @@ export interface MobilityDrill {
   name: string;
   /** Nom usuel en salle ou chez le kiné, souvent anglais (« Couch stretch »), ≤ 40 caractères. */
   alias?: string;
-  /** Schéma public/exercises/<illustration>.svg (« mob-… » à deux poses, ou schéma d'exercice). */
+  /** Son nom dans exercise-illustrations.json (« mob-… » à deux poses, ou schéma d'exercice). */
   illustration?: string;
   category: MobilityDrillCategory;
   joints: MobilityJoint[];
