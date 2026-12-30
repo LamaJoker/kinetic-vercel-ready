@@ -1,13 +1,10 @@
 #!/usr/bin/env node
 /**
- * Génère les icônes et écrans de démarrage Android et iOS à partir du logo Kinetic
- * (disque de fonte), en trois variantes choisies dans Profil › Apparence :
- *
- *  - Corail (par défaut) : disque corail sur fond bleu nuit ;
- *  - Nuit : disque sombre cerclé de corail, fond bleu nuit plus profond ;
- *  - Minimaliste : disque au trait sur fond clair.
+ * Refait toutes les images du logo (scripts/logo.mjs, trois variantes) : site, Android et iOS.
  *
  * Sorties :
+ *  - Site : public/favicon.svg et public/icons/icon-{96,192,512}.png (onglet, écran d'accueil,
+ *    connexion, notifications ; la source AltStore montre aussi la plus grande) ;
  *  - Android : mipmap-<densité>/ic_launcher[_<variante>][_round].png (repli),
  *    icônes adaptatives vectorielles (drawable/ic_launcher_foreground[_<variante>].xml,
  *    mipmap-anydpi-v26/ic_launcher[_<variante>][_round].xml, couleurs de fond dans
@@ -16,82 +13,33 @@
  *    AppIcon-Minimal (icônes alternatives, déclarées par le réglage
  *    ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES du projet Xcode), écran de démarrage.
  *
- * Usage : node scripts/generate-native-assets.mjs
+ * Usage : pnpm assets
  * (PLAYWRIGHT_CHROMIUM=/chemin/vers/chromium pour imposer un navigateur)
  */
 import { chromium } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { favicon, icon, LOGO, plate, VARIANTS } from './logo.mjs';
 
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), '../apps/web');
 const RES = resolve(APP, 'android/app/src/main/res');
 const IOS_ASSETS = resolve(APP, 'ios/App/App/Assets.xcassets');
-
-/** Palette « Nuit profonde & corail » (src/lib/palette.ts). */
-const NIGHT = '#0B0E1A';
-const CORAL = '#FF7A66';
-
-/**
- * Variantes d'icône. `suffix` : suffixe des ressources Android ; `ios` : nom du
- * jeu d'icônes iOS (null = icône principale). Garder les identifiants alignés sur
- * APP_ICONS (apps/web/src/lib/app-icon.ts) et les plugins natifs KineticIcon.
- */
-const VARIANTS = [
-  {
-    id: 'corail',
-    suffix: '',
-    ios: 'AppIcon',
-    bg: NIGHT,
-    plate: { fill: CORAL },
-    ring: { color: NIGHT, opacity: 0.25 },
-    hub: NIGHT,
-  },
-  {
-    id: 'nuit',
-    suffix: '_nuit',
-    ios: 'AppIcon-Nuit',
-    bg: '#05070F',
-    plate: { fill: '#1A2036' },
-    ring: { color: CORAL, opacity: 0.9 },
-    hub: CORAL,
-  },
-  {
-    id: 'minimal',
-    suffix: '_minimal',
-    ios: 'AppIcon-Minimal',
-    bg: '#F4F2EE',
-    plate: { fill: 'none', stroke: NIGHT },
-    ring: { color: NIGHT, opacity: 0.25 },
-    hub: NIGHT,
-  },
-];
-const DEFAULT = VARIANTS[0];
-
-/** Disque centré dans un carré de 32 unités. */
-const plate = (v) => {
-  const disc = v.plate.stroke
-    ? `<circle cx="16" cy="16" r="11.2" fill="none" stroke="${v.plate.stroke}" stroke-width="1.6"/>`
-    : `<circle cx="16" cy="16" r="12" fill="${v.plate.fill}"/>`;
-  return `${disc}
-  <circle cx="16" cy="16" r="8.5" fill="none" stroke="${v.ring.color}" stroke-opacity="${v.ring.opacity}" stroke-width="1.5"/>
-  <circle cx="16" cy="16" r="3.2" fill="${v.hub}"/>`;
-};
+const PUBLIC = resolve(APP, 'public');
 
 const svg = (inner) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="100%" height="100%">${inner}</svg>`;
 
 /** Icône Android de repli (avant Android 8) : carré arrondi ou rond. */
-const androidIcon = (v, round) =>
-  svg(`<rect width="32" height="32" rx="${round ? 16 : 7}" fill="${v.bg}"/>${plate(v)}`);
+const androidIcon = (v, round) => svg(icon(v, round ? 16 : 7));
 
 /** iOS : icône carrée opaque (le système arrondit les coins). */
-const iosIcon = (v) => svg(`<rect width="32" height="32" fill="${v.bg}"/>${plate(v)}`);
+const iosIcon = (v) => svg(icon(v));
 
 const splash = (w, h, d = Math.round(Math.min(w, h) * 0.3)) => {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="100%" height="100%">
-    <rect width="${w}" height="${h}" fill="${DEFAULT.bg}"/>
-    <svg x="${(w - d) / 2}" y="${(h - d) / 2}" width="${d}" height="${d}" viewBox="0 0 32 32">${plate(DEFAULT)}</svg></svg>`;
+    <rect width="${w}" height="${h}" fill="${LOGO.bg}"/>
+    <svg x="${(w - d) / 2}" y="${(h - d) / 2}" width="${d}" height="${d}" viewBox="0 0 32 32">${plate()}</svg></svg>`;
 };
 
 /** Couleur Android #AARRGGBB. */
@@ -178,12 +126,13 @@ const SPLASHES = {
 };
 
 // Fichiers texte (sans navigateur).
+write(resolve(PUBLIC, 'favicon.svg'), favicon());
 write(resolve(RES, 'values/ic_launcher_background.xml'), backgroundColors());
 for (const v of VARIANTS) {
   write(resolve(RES, `drawable/ic_launcher_foreground${v.suffix}.xml`), adaptiveForeground(v));
   write(resolve(RES, `mipmap-anydpi-v26/ic_launcher${v.suffix}.xml`), adaptiveIcon(v));
   write(resolve(RES, `mipmap-anydpi-v26/ic_launcher${v.suffix}_round.xml`), adaptiveIcon(v));
-  const file = v === DEFAULT ? 'AppIcon-512@2x.png' : `${v.ios}-1024.png`;
+  const file = v === LOGO ? 'AppIcon-512@2x.png' : `${v.ios}-1024.png`;
   write(resolve(IOS_ASSETS, `${v.ios}.appiconset/Contents.json`), appIconSet(file));
 }
 
@@ -203,6 +152,10 @@ async function render(svgText, w, h, file, transparent = false, root = RES) {
   console.log(`  ${file} (${w}×${h})`);
 }
 
+// Site : carré plein, l'écran d'accueil arrondit les coins lui-même.
+for (const size of [96, 192, 512]) {
+  await render(iosIcon(LOGO), size, size, `icons/icon-${size}.png`, false, PUBLIC);
+}
 for (const v of VARIANTS) {
   for (const [density, size] of Object.entries(LAUNCHER)) {
     await render(
@@ -220,7 +173,7 @@ for (const v of VARIANTS) {
       true,
     );
   }
-  const file = v === DEFAULT ? 'AppIcon-512@2x.png' : `${v.ios}-1024.png`;
+  const file = v === LOGO ? 'AppIcon-512@2x.png' : `${v.ios}-1024.png`;
   await render(iosIcon(v), 1024, 1024, `${v.ios}.appiconset/${file}`, false, IOS_ASSETS);
 }
 for (const [folder, [w, h]] of Object.entries(SPLASHES)) {

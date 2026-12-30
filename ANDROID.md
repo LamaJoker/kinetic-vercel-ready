@@ -265,7 +265,8 @@ splash screens are rendered from the same logo:
 pnpm assets
 ```
 
-Edit the SVG at the top of `scripts/generate-native-assets.mjs` to change the logo.
+Edit `scripts/logo.mjs` to change the logo: the site, Android, iPhone, AltStore and Play Store images
+all come from it.
 
 ## Publishing
 

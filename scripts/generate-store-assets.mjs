@@ -4,18 +4,17 @@
  * 1024×500 et captures 1080×1920 prises sur l'application avec les données de démo.
  *
  * Prérequis : `pnpm build && pnpm --filter @kinetic/web preview:ci` (port 3000).
- * Usage : node scripts/generate-store-assets.mjs
+ * Usage : node scripts/generate-store-assets.mjs (KINETIC_URL pour une autre adresse)
  */
 /* global window, document */
 import { chromium } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { icon, NIGHT, plate } from './logo.mjs';
 
 const OUT = resolve(dirname(fileURLToPath(import.meta.url)), '../docs/play-store');
 const BASE = process.env.KINETIC_URL ?? 'http://localhost:3000';
-const INK = '#16171A';
-const GOLD = '#F2C230';
 const SHOTS = [
   ['/', 'accueil'],
   ['/seances', 'seances'],
@@ -25,11 +24,6 @@ const SHOTS = [
   ['/nutrition', 'nutrition'],
 ];
 
-const plate = `
-  <circle cx="16" cy="16" r="12" fill="${GOLD}"/>
-  <circle cx="16" cy="16" r="8.5" fill="none" stroke="${INK}" stroke-opacity=".25" stroke-width="1.5"/>
-  <circle cx="16" cy="16" r="3.2" fill="${INK}"/>`;
-
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch(
   process.env.PLAYWRIGHT_CHROMIUM ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM } : {},
@@ -38,13 +32,13 @@ const browser = await chromium.launch(
 const art = await browser.newPage();
 await art.setViewportSize({ width: 512, height: 512 });
 await art.setContent(
-  `<body style="margin:0;line-height:0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="512" height="512"><rect width="32" height="32" fill="${INK}"/>${plate}</svg></body>`,
+  `<body style="margin:0;line-height:0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="512" height="512">${icon()}</svg></body>`,
 );
 await art.screenshot({ path: resolve(OUT, 'icon-512.png') });
 
 await art.setViewportSize({ width: 1024, height: 500 });
-await art.setContent(`<body style="margin:0;width:1024px;height:500px;background:${INK};display:flex;align-items:center;gap:56px;padding:0 88px;box-sizing:border-box;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#fff">
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="2 2 28 28" width="240" height="240" style="flex:none">${plate}</svg>
+await art.setContent(`<body style="margin:0;width:1024px;height:500px;background:${NIGHT};display:flex;align-items:center;gap:56px;padding:0 88px;box-sizing:border-box;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#fff">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="2 2 28 28" width="240" height="240" style="flex:none">${plate()}</svg>
   <div>
     <div style="font-size:92px;font-weight:700;letter-spacing:-3px;line-height:1">Kinetic</div>
     <div style="font-size:34px;line-height:1.3;color:#AEAEB2;margin-top:22px">Ton carnet de musculation,<br>hors ligne et sans publicité.</div>
@@ -86,8 +80,9 @@ await page.waitForTimeout(1500);
 let index = 1;
 for (const [path, name] of SHOTS) {
   await open(path);
-  await page.screenshot({ path: resolve(OUT, `screenshot-${index}-${name}.png`) });
-  console.log(`  screenshot-${index}-${name}.png`);
+  // JPEG : quatre fois plus léger que le PNG pour ces dégradés, et accepté par la Play Console.
+  await page.screenshot({ path: resolve(OUT, `screenshot-${index}-${name}.jpg`), quality: 90 });
+  console.log(`  screenshot-${index}-${name}.jpg`);
   index++;
 }
 await browser.close();

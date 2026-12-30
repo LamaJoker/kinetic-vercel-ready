@@ -68,7 +68,7 @@ Générés par `node scripts/generate-store-assets.mjs` dans `docs/play-store/` 
 | --------------------- | -------------------------- | ----------- |
 | `icon-512.png`        | Icône de la fiche          | 512 × 512   |
 | `feature-graphic.png` | Bannière de la fiche       | 1024 × 500  |
-| `screenshot-*.png`    | Captures téléphone (2 à 8) | 1080 × 1920 |
+| `screenshot-*.jpg`    | Captures téléphone (2 à 8) | 1080 × 1920 |
 
 Les captures utilisent les données de démonstration de l'application.
 
