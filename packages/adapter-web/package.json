@@ -14,8 +14,8 @@
   },
   "dependencies": {
     "@kinetic/core": "workspace:*",
-    "@supabase/supabase-js": "^2.106.2",
-    "idb-keyval": "^6.2.1"
+    "@supabase/supabase-js": "^2.121.0",
+    "idb-keyval": "^6.3.0"
   },
   "devDependencies": {
     "typescript": "^5.5.0",

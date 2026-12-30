@@ -76,6 +76,7 @@ export {
   getAuthUser,
   getLocalSessionUser,
   AUTH_STORAGE_KEY,
+  forgetRefreshFailure,
   signInWithEmail,
   verifyEmailCode,
   signInWithGitHub,

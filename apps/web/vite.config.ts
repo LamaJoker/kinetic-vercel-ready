@@ -231,6 +231,12 @@ export const GOTRUE_UNUSED_METHODS = [
   '_challengeAndVerify',
   '_listFactors',
   '_getAuthenticatorAssuranceLevel',
+  // auth.mfa.recoveryCodes
+  '_getRecoveryCodesStatus',
+  '_generateRecoveryCodes',
+  '_verifyRecoveryCode',
+  '_regenerateRecoveryCodes',
+  '_unenrollRecoveryCodes',
   // auth.oauth (Kinetic n'est pas un serveur OAuth)
   '_getAuthorizationDetails',
   '_approveAuthorization',
@@ -302,6 +308,7 @@ export const POSTGREST_UNUSED_METHODS = [
   'insert',
   'update',
   'schema',
+  'getOpenApiSpec',
 ] as const;
 
 /** Ce que le build retire d'un fichier de `@supabase/*` (voir cutLibraryCode). */
@@ -312,6 +319,8 @@ interface LibraryCut {
   methods?: readonly string[];
   /** Champs dont l'affectation `this.<champ> = …` est retirée. */
   fields?: readonly string[];
+  /** Méthodes dont les appels `this.<méthode>(…);`, sans résultat utilisé, sont retirés. */
+  calls?: readonly string[];
   /** Fonctions du module → nouveau corps. */
   functions?: Readonly<Record<string, string>>;
 }
@@ -327,6 +336,13 @@ export const SUPABASE_CUTS: readonly LibraryCut[] = [
     file: 'auth-js/dist/module/GoTrueClient.js',
     methods: GOTRUE_UNUSED_METHODS,
     fields: GOTRUE_UNUSED_FIELDS,
+    // Journal de mise au point (option `debug`, désactivée) : il recopie la session, jetons compris.
+    calls: ['_debug'],
+  },
+  {
+    file: 'auth-js/dist/module/lib/helpers.js',
+    // Numéro de connexion ajouté à l'adresse de retour (option `experimental`, désactivée).
+    functions: { appendFlowIdToRedirectTo: '{ return redirectTo; }' },
   },
   {
     file: 'postgrest-js/dist/index.mjs',
@@ -336,18 +352,38 @@ export const SUPABASE_CUTS: readonly LibraryCut[] = [
   {
     file: 'supabase-js/dist/index.mjs',
     // Realtime (voir SUPABASE_UNUSED_STUBS) et autre schéma que `public` : jamais appelés.
-    methods: ['channel', 'getChannels', 'removeChannel', 'removeAllChannels', 'schema'],
+    methods: [
+      'channel',
+      'getChannels',
+      'removeChannel',
+      'removeAllChannels',
+      'schema',
+      'getOpenApiSpec',
+    ],
     functions: {
       ...NATIVE_SPREAD,
       // Traces OpenTelemetry (option `tracePropagation`, désactivée par défaut).
       getDefaultPropagationTargets: '{ return null; }',
       getTraceHeaders: '{ return null; }',
+      // Description de l'appareil jointe à chaque requête (navigateur, moteur, versions) et
+      // option `global.clientInfo` : rien de plus n'est envoyé que le nom de la bibliothèque.
+      detectClientEnvironment: '{ return {}; }',
+      formatClientEnvironment: '{ return []; }',
+      appendClientInfo: '{ return headers; }',
+      // Avertissement pour une option mal placée.
+      checkTopLevelSchemaOption: '{}',
     },
   },
 ];
 
+/** Nom de la propriété quand `node` est `this.<nom>`, sinon ''. */
+function memberOfThis(node: unknown): string {
+  if (!isAstNode(node) || !isAstNode(node['object'])) return '';
+  return node['object'].type === 'ThisExpression' ? nameOf(node['property']) : '';
+}
+
 /**
- * Applique `cut` au source d'une bibliothèque : méthodes et champs retirés, corps de
+ * Applique `cut` au source d'une bibliothèque : méthodes, champs et appels retirés, corps de
  * fonctions remplacés. `missing` liste ce qui n'a pas été trouvé (nouvelle version de la
  * bibliothèque : le build échoue plutôt que d'élaguer en aveugle).
  */
@@ -373,11 +409,12 @@ export function cutLibraryCode(
       if (cut.methods?.includes(name)) return edit(name, node, '');
     }
     if (node.type === 'ExpressionStatement') {
-      const left = (node['expression'] as AstNode)['left'];
-      if (isAstNode(left) && isAstNode(left['object'])) {
-        const name = left['object'].type === 'ThisExpression' ? nameOf(left['property']) : '';
-        if (cut.fields?.includes(name)) return edit(name, node, '');
-      }
+      const { left, callee } = node['expression'] as AstNode;
+      const field = memberOfThis(left);
+      if (field && cut.fields?.includes(field)) return edit(field, node, '');
+      const called = memberOfThis(callee);
+      // Instruction vide : l'appel peut être seul après un `if`, sans accolades.
+      if (called && cut.calls?.includes(called)) return edit(called, node, ';');
     }
     if (node.type === 'FunctionDeclaration' && isAstNode(node['body'])) {
       const name = nameOf(node['id']);
@@ -392,6 +429,7 @@ export function cutLibraryCode(
   const wanted = [
     ...(cut.methods ?? []),
     ...(cut.fields ?? []),
+    ...(cut.calls ?? []),
     ...Object.keys(cut.functions ?? {}),
   ];
   return { code: applyEdits(code, edits), missing: wanted.filter((n) => !found.has(n)) };

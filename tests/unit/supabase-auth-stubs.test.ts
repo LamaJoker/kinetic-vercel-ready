@@ -196,9 +196,25 @@ describe('supabase-js : code inutilisé retiré au build', () => {
       const names = [...(cut.methods ?? []), ...(cut.fields ?? [])]
         // `this.schema`, `this.retry`… : options du même nom, pas des appels.
         .map((n) => `this\\.${n}\\s*\\(|this\\.${n}\\.bind`);
+      if (names.length === 0) continue; // coupe faite de seuls corps de fonctions
       const uncommented = code.replace(/\/\*[\s\S]*?\*\//g, '');
       expect(uncommented, cut.file).not.toMatch(new RegExp(names.join('|')));
     }
+  });
+
+  it('journal de mise au point : appels retirés, le reste du code intact', () => {
+    const sample = `class A { m(x) { if (x) this._debug('a', x); else this.b(); return this._debug('c'); } }`;
+    const cut = cutLibraryCode(sample, parseAst(sample), { calls: ['_debug'] });
+    expect(cut.missing).toEqual([]);
+    expect(cut.code).toBe(`class A { m(x) { if (x) ; else this.b(); return this._debug('c'); } }`);
+    expect(() => parseAst(cut.code)).not.toThrow();
+    expect(cutLibraryCode(sample, parseAst(sample), { calls: ['_autre'] }).missing).toEqual([
+      '_autre',
+    ]);
+    // Il recopiait la session enregistrée : jetons compris, si quelqu'un activait l'option.
+    const { source, code } = cutSource('auth-js/dist/module/GoTrueClient.js');
+    expect(source).toMatch(/^\s*this\._debug\(/m);
+    expect(code).not.toMatch(/^\s*this\._debug\(/m);
   });
 
   it('aucune méthode conservée de GoTrueClient ne passe par une méthode retirée', () => {

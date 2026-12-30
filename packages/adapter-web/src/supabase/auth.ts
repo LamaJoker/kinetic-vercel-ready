@@ -148,6 +148,21 @@ export const supabase =
       })
     : null;
 
+/**
+ * auth-js retient une minute l'échec d'un renouvellement du jeton, même s'il ne manquait que
+ * le réseau. Au retour du réseau, la synchro recevrait cet échec au lieu d'un jeton neuf et
+ * attendrait son essai suivant (jusqu'à 5 min) : l'échec est donc oublié à ce moment-là.
+ */
+export function forgetRefreshFailure(client: Pick<SupabaseClient<Database>, 'auth'>): void {
+  (client.auth as unknown as { lastRefreshFailure: unknown }).lastRefreshFailure = null;
+}
+
+// Posé à l'import, donc avant l'écouteur de la synchro (SyncedStorage) : appelé avant lui.
+if (supabase && typeof window !== 'undefined') {
+  const client = supabase;
+  window.addEventListener('online', () => forgetRefreshFailure(client));
+}
+
 export type AuthUser = {
   id: string;
   email: string | null;
@@ -273,15 +288,19 @@ export async function signInWithGoogle(): Promise<void> {
 
 /**
  * Déconnexion VOLONTAIRE. auth-js ne supprime la session de l'appareil qu'après réponse du
- * serveur (même avec `scope: 'local'`) : hors-ligne ou serveur en erreur, `signOut()` renvoie
- * une erreur et GARDE la session — au rechargement l'app serait de nouveau connectée alors
- * que l'utilisateur a demandé à se déconnecter. Dans ce cas la session est effacée du
- * stockage local directement ; le jeton de rafraîchissement reste valide côté serveur jusqu'à
- * son expiration, mais n'existe plus sur l'appareil.
+ * serveur : hors-ligne ou serveur en erreur, `signOut()` renvoie une erreur et GARDE la
+ * session — au rechargement l'app serait de nouveau connectée alors que l'utilisateur a
+ * demandé à se déconnecter. Dans ce cas la session est effacée du stockage local
+ * directement, avec tout ce qu'auth-js range sous le même nom (`kinetic-auth-user`,
+ * `kinetic-auth-code-verifier`, `kinetic-auth-flow-…`) ; le jeton de rafraîchissement reste
+ * valide côté serveur jusqu'à son expiration, mais n'existe plus sur l'appareil.
+ * Pas de second `signOut({ scope: 'local' })` : hors-ligne avec un jeton expiré, il
+ * essaierait d'abord de le renouveler, pendant 30 s.
  */
 export async function signOut(
   client: Pick<SupabaseClient<Database>, 'auth'> | null = supabase,
-  storage: Pick<Storage, 'removeItem'> | null = typeof localStorage !== 'undefined'
+  storage: Pick<Storage, 'removeItem' | 'key' | 'length'> | null = typeof localStorage !==
+  'undefined'
     ? localStorage
     : null,
   storageKey: string = AUTH_STORAGE_KEY,
@@ -294,11 +313,12 @@ export async function signOut(
     failed = true;
   }
   if (!failed || !storage) return;
-  for (const key of [storageKey, `${storageKey}-code-verifier`, `${storageKey}-user`]) {
-    try {
-      storage.removeItem(key);
-    } catch {
-      /* stockage refusé */
+  try {
+    const keys = Array.from({ length: storage.length }, (_, i) => storage.key(i));
+    for (const key of keys) {
+      if (key === storageKey || key?.startsWith(`${storageKey}-`)) storage.removeItem(key);
     }
+  } catch {
+    /* stockage refusé */
   }
 }

@@ -3,11 +3,13 @@
  * supabase-js (auth-js 2.x) sur un faux serveur d'authentification, et le vrai store auth.
  *
  * - Cause certaine : l'écouteur onAuthStateChange de l'app attendait `getUser()` ; auth-js
- *   l'appelle en tenant son verrou → blocage définitif du client (échange du code OAuth jamais
- *   terminé, jeton plus jamais rafraîchi, synchro figée).
+ *   l'appelait en tenant son verrou → blocage définitif du client (échange du code OAuth jamais
+ *   terminé, jeton plus jamais rafraîchi, synchro figée). auth-js n'a plus de verrou depuis
+ *   (vérifié ci-dessous) ; l'écouteur de l'app n'attend toujours rien d'auth-js.
  * - Jeton refusé (« already used ») : auth-js SUPPRIME la session ; l'app garde le compte de
  *   l'appareil (pas de bascule en invité) et affiche le bandeau « Session expirée ».
- * - Rafraîchissements de la synchro : un seul à la fois, pas de rotation inutile.
+ * - Rafraîchissements de la synchro : un seul à la fois, pas de rotation inutile, et sans
+ *   délai au retour du réseau.
  */
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
@@ -138,7 +140,17 @@ vi.mock('@kinetic/adapters-web', async () => {
       };
     },
     signOut: () =>
-      actual.signOut(client() as never, { removeItem: (k) => void h.mem.delete(k) }, h.KEY),
+      actual.signOut(
+        client() as never,
+        {
+          removeItem: (k) => void h.mem.delete(k),
+          key: (i) => [...h.mem.keys()][i] ?? null,
+          get length() {
+            return h.mem.size;
+          },
+        },
+        h.KEY,
+      ),
   };
 });
 
@@ -149,6 +161,7 @@ vi.mock('../../apps/web/src/deps.js', () => ({
 }));
 
 import { SupabaseSyncRemote } from '../../packages/adapter-web/src/supabase/SupabaseSyncRemote';
+import { forgetRefreshFailure } from '../../packages/adapter-web/src/supabase/auth';
 import { authStore } from '../../apps/web/src/stores/auth.js';
 import { flushAndResetDeps } from '../../apps/web/src/deps.js';
 import {
@@ -204,13 +217,18 @@ async function bootWith(stored: ReturnType<typeof session> | null) {
   await client().auth.initialize();
 }
 
-describe('verrou auth-js : jamais d’appel auth attendu dans l’écouteur', () => {
-  it('cause : un écouteur qui attend getUser() bloque le client pour toujours', async () => {
+describe('jamais d’appel auth attendu dans l’écouteur', () => {
+  it('ancienne cause : un écouteur qui attend getUser() ne bloque plus le client', async () => {
+    // Jusqu'à auth-js 2.106 : 'BLOQUÉ'. Si ce test échoue après une mise à jour, le verrou est revenu.
     await bootWith(session('r0', 3600));
+    let answered = false;
     client().auth.onAuthStateChange(async (event) => {
-      if (event === 'TOKEN_REFRESHED') await client().auth.getUser();
+      if (event !== 'TOKEN_REFRESHED') return;
+      await client().auth.getUser();
+      answered = true;
     });
-    expect(await settle(client().auth.refreshSession(), 300)).toBe('BLOQUÉ');
+    expect(await settle(client().auth.refreshSession())).not.toBe('BLOQUÉ');
+    expect(answered).toBe(true);
   });
 
   it('écouteur de l’app : rafraîchissement terminé, client toujours utilisable', async () => {
@@ -256,11 +274,27 @@ describe('jeton refusé au relancement', () => {
     expect(deviceOwnerId(null)).toBe('u1');
   });
 
+  it('renouvellement refusé, jeton d’accès encore valable : session gardée, rien à refaire', async () => {
+    // Jusqu'à auth-js 2.106, la session était supprimée ici, avec jusqu'à une heure d'avance.
+    await bootWith(session('r0', 3600));
+    const store = authStore();
+    await store.init();
+    h.mode.refresh = 'already_used';
+    await settle(client().auth.refreshSession());
+    expect(h.calls.refresh).toBe(1);
+    expect(h.mem.has(h.KEY)).toBe(true);
+    expect(store.user).toMatchObject({ id: 'u1' });
+    expect(store.sessionExpired).toBe(false);
+    const { data } = await client().auth.getSession();
+    expect(data.session?.user.id).toBe('u1');
+  });
+
   it('session refusée PENDANT l’utilisation (SIGNED_OUT) : compte gardé, base non réinitialisée', async () => {
     await bootWith(session('r0', 3600));
     const store = authStore();
     await store.init();
     expect(store.sessionExpired).toBe(false);
+    h.mem.set(h.KEY, JSON.stringify(session('r0', -60))); // l'heure est passée : jeton d'accès expiré
     h.mode.refresh = 'already_used';
     await settle(client().auth.refreshSession());
     await until(() => !h.mem.has(h.KEY));
@@ -320,11 +354,20 @@ describe('déconnexion volontaire hors-ligne', () => {
     const store = authStore();
     await store.init();
     window.location = { pathname: '/', search: '', replace: vi.fn() } as never;
+    // Connexion commencée puis abandonnée : auth-js range le vérificateur sous trois noms.
+    await client().auth.signInWithOAuth({
+      provider: 'google',
+      options: { skipBrowserRedirect: true },
+    });
+    const left = (): string[] => [...h.mem.keys()].filter((k) => k.startsWith(h.KEY));
+    expect(left().length).toBe(4); // la session et ces trois noms
+    h.mem.set('kinetic:theme-mode', 'dark');
     h.mode.refresh = 'offline';
     await store.logout();
     // Sinon : compte oublié mais session gardée → au rechargement, l'app est de nouveau
     // connectée (la déconnexion demandée n'a pas eu lieu).
-    expect(h.mem.has(h.KEY)).toBe(false);
+    expect(left()).toEqual([]);
+    expect(h.mem.get('kinetic:theme-mode')).toBe('dark'); // le reste n'est pas touché
     expect(readDeviceAccount()).toBeNull();
     expect(store.user).toBeNull();
   });
@@ -343,6 +386,45 @@ describe('synchro : un seul rafraîchissement à la fois', () => {
     expect(h.calls.refresh).toBe(1);
     // Le jeton enregistré est le dernier émis par le serveur.
     expect(JSON.parse(h.mem.get(h.KEY) ?? '{}').refresh_token).toBe('r1');
+  });
+
+  it('retour du réseau : jeton renouvelé tout de suite, sans la minute de pause d’auth-js', async () => {
+    const realNow = Date.now.bind(Date);
+    let offset = 0;
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => realNow() + offset);
+    onTestFinished(() => clock.mockRestore());
+    h.hooks.onOffline = () => {
+      offset += 31_000; // fin des essais d'auth-js (~30 s), sans attendre
+    };
+    h.mode.refresh = 'offline';
+    await bootWith(session('r0', -60)); // en salle, sans réseau, jeton d'accès expiré
+    const remote = new SupabaseSyncRemote(client() as never, 'u1', () => 'u1');
+    expect(await remote.refreshSession()).toBe(false);
+    const tries = h.calls.refresh;
+    h.mode.refresh = 'ok'; // le réseau revient
+    // Ce que ferait auth-js seul : l'échec retenu est rendu sans même demander au serveur.
+    expect(await remote.refreshSession()).toBe(false);
+    expect(h.calls.refresh).toBe(tries);
+    forgetRefreshFailure(client() as never);
+    expect(await remote.refreshSession()).toBe(true);
+    expect(h.calls.refresh).toBeGreaterThan(tries);
+  });
+
+  it('cet oubli est branché sur l’événement `online`, avant l’écouteur de la synchro', async () => {
+    const page = Object.assign(new EventTarget(), { location: { origin: 'https://k.test' } });
+    vi.stubGlobal('window', page);
+    vi.stubEnv('VITE_SUPABASE_URL', 'https://kinetic-test.supabase.co');
+    vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'eyJ' + 'x'.repeat(40));
+    onTestFinished(() => void vi.unstubAllEnvs());
+    vi.resetModules();
+    const { supabase } = await import('../../packages/adapter-web/src/supabase/auth');
+    const auth = supabase!.auth as unknown as { lastRefreshFailure: unknown };
+    onTestFinished(() => supabase!.auth.stopAutoRefresh());
+    let seenBySync: unknown = 'jamais appelé';
+    page.addEventListener('online', () => (seenBySync = auth.lastRefreshFailure));
+    auth.lastRefreshFailure = { refreshToken: 'r0', result: {}, expiresAt: Infinity };
+    page.dispatchEvent(new Event('online'));
+    expect(seenBySync).toBeNull();
   });
 
   it('autre compte sur le client : refusé sans appel réseau', async () => {
