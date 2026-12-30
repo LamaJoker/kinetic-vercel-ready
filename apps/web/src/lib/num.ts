@@ -30,6 +30,11 @@ export const num = {
   abs(n: number): number {
     return Math.abs(n);
   },
+  /** Place d'un nombre géant, en chiffres (« , » et « : » comptent pour un demi) : `--n`, lu par le CSS. */
+  fit(value: string | number): string {
+    const text = String(value);
+    return `--n:${Math.max(1, (text.length + text.replace(/\D/g, '').length) / 2)}`;
+  },
   /** Pourcentage borné 0–100, arrondi. */
   pct(value: number, total: number): number {
     if (!Number.isFinite(value) || !Number.isFinite(total) || total <= 0) return 0;

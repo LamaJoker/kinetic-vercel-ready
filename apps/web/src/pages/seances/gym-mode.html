@@ -120,7 +120,7 @@
         </button>
         <p
           class="k-stage-digits font-display min-w-0 flex-1 text-center text-[min(6.5rem,19vw,(100vw-160px-3rem)/var(--n)/.63)]"
-          :style="gymFit(draft.weightKg)"
+          :style="$num.fit(draft.weightKg)"
           x-text="$num.loc(draft.weightKg)"
         ></p>
         <button
@@ -146,7 +146,7 @@
         </button>
         <p
           class="k-stage-digits font-display min-w-0 flex-1 text-center text-[min(6.5rem,19vw,(100vw-160px-3rem)/var(--n)/.63)]"
-          :style="gymFit(draft.reps)"
+          :style="$num.fit(draft.reps)"
           x-text="draft.reps"
         ></p>
         <button
@@ -176,7 +176,7 @@
       <p
         class="k-stage-digits font-display min-w-0 flex-1 text-center text-[min(6.5rem,19vw,(100vw-160px-3rem)/var(--n)/.63)]"
         :class="gymStopwatchRunning() ? 'text-kinetic-neon' : ''"
-        :style="gymFit(gymDurationLabel())"
+        :style="$num.fit(gymDurationLabel())"
         x-text="gymDurationLabel()"
       ></p>
       <button

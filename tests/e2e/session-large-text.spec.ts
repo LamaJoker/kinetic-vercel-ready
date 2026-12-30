@@ -7,7 +7,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { clickDemoAndWaitForReload } from './support/demo';
 import { pickExercise } from './support/pick-exercise';
-import { covers, textSpill } from './support/room';
+import { covers, share, textSpill } from './support/room';
 
 const BASE = 'http://localhost:3000';
 
@@ -28,24 +28,6 @@ async function demoAt(page: Page, width: number, textSize: string, path: string)
   await page.goto(BASE + path);
   await ready(page);
 }
-
-/**
- * Part du champ que prend ce nombre, avec ses chiffres de même largeur : au-delà de 97 %, un vieux
- * Safari le coupe déjà (« 102,5 » finissait en « 10… »).
- */
-const share = (field: Locator, text: string) =>
-  field.evaluate((el, value) => {
-    const st = getComputedStyle(el);
-    const copy = document.createElement('span');
-    copy.textContent = value;
-    copy.style.cssText = 'position: absolute; visibility: hidden';
-    for (const rule of ['font-weight', 'font-size', 'font-family', 'font-variant'])
-      copy.style.setProperty(rule, st.getPropertyValue(rule));
-    document.body.append(copy);
-    const need = copy.getBoundingClientRect().width;
-    copy.remove();
-    return need / (el.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight));
-  }, text);
 
 /** Lignes que prend ce texte à l'écran. */
 const linesOf = (text: Locator) =>

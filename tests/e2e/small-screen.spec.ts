@@ -5,7 +5,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { clickDemoAndWaitForReload } from './support/demo';
 import { pickExercise } from './support/pick-exercise';
-import { missingRoom, underMessage } from './support/room';
+import { missingRoom, share, underMessage } from './support/room';
 import { settled } from './support/settled';
 
 const BASE = 'http://localhost:3000';
@@ -124,16 +124,6 @@ test('minuteur AMRAP, 320 et 375 px : « Pause » et « Passer » restent à l�
   }
 });
 
-/** Chiffre saisi plus large que son champ : « 102,5 » se lirait « 02,5 ». */
-const cutNumber = (page: Page, id: string) =>
-  page.locator(id).evaluate((el) => {
-    const st = getComputedStyle(el);
-    const ctx = document.createElement('canvas').getContext('2d')!;
-    ctx.font = `${st.fontWeight} ${st.fontSize} ${st.fontFamily}`;
-    const room = el.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight);
-    return Math.max(0, Math.round(ctx.measureText('102,5').width - room));
-  });
-
 for (const width of [320, 360]) {
   test(`${width} px, « Très grand » : on lit ce qu’on tape dans chaque formulaire`, async ({
     page,
@@ -242,7 +232,10 @@ for (const width of [320, 360, 390]) {
       await expect(page.getByLabel('Développé militaire', { exact: true })).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       for (const lift of ['overhead_press', 'deadlift', 'bench', 'squat'])
-        expect(await cutNumber(page, `#f-programs-${lift}`), `${lift}, texte ${size}`).toBe(0);
+        expect(
+          await missingRoom(page.locator(`#f-programs-${lift}`), '102,5'),
+          `${lift}, texte ${size}`,
+        ).toBe(0);
       expect(await squeezed(page, 'label[for^="f-programs-"]'), `texte ${size}`).toEqual([]);
     }
   });
@@ -266,9 +259,17 @@ for (const width of [320, 360, 390]) {
         await page.evaluate((v) => localStorage.setItem('kinetic:text-size', v), size);
         await page.reload();
         await ready(page);
-        await expect(page.locator(id)).toBeVisible();
+        const field = page.locator(id);
+        await expect(field).toBeVisible();
         await page.evaluate(() => document.fonts.ready);
-        expect(await cutNumber(page, id), `${path}, texte ${size} : « 102,5 » coupé`).toBe(0);
+        for (const text of ['101.25', '102.5']) {
+          await field.fill(text);
+          await expect
+            .poll(() => share(field, text), {
+              message: `${path}, texte ${size} : « ${text} » coupé`,
+            })
+            .toBeLessThan(0.97);
+        }
       }
     // Table de pourcentages : tous les disques de chaque ligne, sans « … ».
     const discs = page.getByText(/^Par côté\s: /);

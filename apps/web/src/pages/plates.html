@@ -43,6 +43,7 @@
         type="number"
         inputmode="decimal"
         x-model.number="targetKg"
+        :style="$num.fit(targetKg)"
         min="0"
         step="0.5"
         class="h-20 w-full min-w-0 rounded-2xl bg-kinetic-ink/70 text-center font-display font-bold tabular-nums text-white outline-none transition-shadow focus:ring-2 focus:ring-kinetic-neon k-nospin"

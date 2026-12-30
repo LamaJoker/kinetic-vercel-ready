@@ -2,15 +2,10 @@
 import type { Locator, Page } from '@playwright/test';
 
 /**
- * Pixels qui manquent pour lire `text` dans un champ, saisi ou en indication (`::placeholder`,
- * souvent plus petite). Mesuré sur la boîte du champ, moins ses marges et bordures :
- * `clientWidth` les compte ou non selon le navigateur.
+ * Largeur que demande `text` dans un champ, et celle qu'il y trouve. Mesuré sur la boîte du champ,
+ * moins ses marges et bordures : `clientWidth` les compte ou non selon le navigateur.
  */
-export const missingRoom = (
-  field: Locator,
-  text: string,
-  part?: '::placeholder',
-): Promise<number> =>
+const widths = (field: Locator, text: string, part?: '::placeholder') =>
   field.evaluate(
     (el, { sample, part }) => {
       const st = getComputedStyle(el, part);
@@ -27,10 +22,26 @@ export const missingRoom = (
       const box = getComputedStyle(el);
       const edges = [box.paddingLeft, box.paddingRight, box.borderLeftWidth, box.borderRightWidth];
       const room = edges.reduce((w, e) => w - parseFloat(e), el.getBoundingClientRect().width);
-      return Math.max(0, Math.round(need - room));
+      return { need, room };
     },
     { sample: text, part },
   );
+
+/** Pixels qui manquent pour lire `text`, saisi ou en indication (`::placeholder`, souvent plus petite). */
+export async function missingRoom(
+  field: Locator,
+  text: string,
+  part?: '::placeholder',
+): Promise<number> {
+  const { need, room } = await widths(field, text, part);
+  return Math.max(0, Math.round(need - room));
+}
+
+/** Part du champ que prend `text` : au-delà de 97 %, un vieux Safari le coupe déjà (« 102,5 » → « 10… »). */
+export async function share(field: Locator, text: string): Promise<number> {
+  const { need, room } = await widths(field, text);
+  return need / room;
+}
 
 /** Pixels dont le texte d'un bouton sort de son cadre (trois lignes là où deux tiennent). */
 export const textSpill = (button: Locator): Promise<number> =>

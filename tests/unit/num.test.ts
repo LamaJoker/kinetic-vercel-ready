@@ -11,4 +11,13 @@ describe('$num', () => {
     expect(num.pct(12, 8)).toBe(100);
     expect(num.pct(1, 0)).toBe(0);
   });
+
+  it('un nombre géant rétrécit avec sa longueur : la virgule et « : » comptent pour un demi-chiffre', () => {
+    expect(num.fit(105)).toBe('--n:3');
+    expect(num.fit(102.5)).toBe('--n:4.5');
+    expect(num.fit(101.25)).toBe('--n:5.5');
+    expect(num.fit('12:30')).toBe('--n:4.5');
+    // Jamais zéro : la taille est une division par ce nombre.
+    expect(num.fit('')).toBe('--n:1');
+  });
 });

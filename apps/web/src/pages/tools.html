@@ -76,6 +76,7 @@
           step="0.5"
           inputmode="decimal"
           x-model.number="weight"
+          :style="$num.fit(weight)"
           class="block h-16 w-full min-w-0 bg-transparent text-center font-display font-bold tabular-nums text-white outline-none k-nospin"
         />
         <button
@@ -220,6 +221,7 @@
         inputmode="decimal"
         aria-label="Max en kilos"
         x-model.number="oneRm"
+        :style="$num.fit(oneRm)"
         class="block h-16 w-full min-w-0 bg-transparent text-center font-display font-bold tabular-nums text-white outline-none k-nospin"
       />
       <button

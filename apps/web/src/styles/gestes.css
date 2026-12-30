@@ -177,7 +177,7 @@
   align-items: center;
   gap: 8px;
 }
-/* « 102,5 » entier entre « − » et « + », marge comprise ; « 101,25 » rétrécit (`gymFit`). */
+/* « 102,5 » entier entre « − » et « + », marge comprise ; « 101,25 » rétrécit (`$num.fit`). */
 .k-gym-stepper :is(input, p) {
   font-size: min(52px, (100vw - 128px - 5.5rem) / max(4.5, var(--n, 4.5)) / 0.66);
 }

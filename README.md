@@ -27,8 +27,8 @@ en salle (curl, dips, hip thrust…) et les sigles expliqués au glossaire (RPE,
 **Un glossaire qui se lit d'un coup d'œil** : chaque définition est en entier dans la liste ; toutes
 finissaient par « … ».
 
-**Des charges toujours entières** : en séance, « 102,5 » ou « 101,25 » ne finissent plus par « … » sur un
-petit écran, et « Dernière fois » montre toutes ses séries.
+**Des charges toujours entières** : en séance et dans les calculateurs, « 101,25 » ne finit plus par « … »
+sur un petit écran, et « Dernière fois » montre toutes ses séries.
 
 <table>
   <tr>
@@ -258,7 +258,7 @@ pnpm test:sql
 | ---------- | -------- | ------ |
 | Lines      | 86%      | 88.18% |
 | Statements | 85%      | 87.33% |
-| Functions  | 88%      | 88.89% |
+| Functions  | 88%      | 88.90% |
 | Branches   | 84%      | 85.21% |
 
 Depuis la 10.21, Vitest 5 compte plus finement : mêmes tests, même code, chiffres plus bas (la 10.20
