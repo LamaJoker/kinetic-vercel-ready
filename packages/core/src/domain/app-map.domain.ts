@@ -50,7 +50,7 @@ export const APP_MAP: readonly AppSection[] = [
       {
         id: 'programs',
         title: 'Programmes',
-        hint: 'Programmes complets : 5/3/1, Push Pull Legs, débutant…',
+        hint: 'Programmes complets : 5/3/1, GZCLP, débutant…',
         href: '/programs',
         where: 'Séances › Programmes',
         keywords: ['programme', 'plan', 'ppl', '531', 'gzclp', 'full body', 'split'],
@@ -308,7 +308,7 @@ export const APP_MAP: readonly AppSection[] = [
       {
         id: 'glossary',
         title: 'Glossaire',
-        hint: 'RPE, e1RM, deload… expliqués simplement',
+        hint: 'RPE, e1RM, tonnage… expliqués simplement',
         href: '/glossaire',
         where: 'Profil › Explorer',
         keywords: ['glossaire', 'definition', 'terme', 'aide', 'rpe', 'e1rm'],

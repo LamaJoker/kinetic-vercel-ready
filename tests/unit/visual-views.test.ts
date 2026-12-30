@@ -86,14 +86,14 @@ describe('calendrier : lecture', () => {
   it('dayAriaLabel nomme la date, le nombre de séances et leur type', () => {
     const label = dayAriaLabel(day({ kinds: ['push', 'push'], isToday: true }));
     expect(label).toContain('17 novembre');
-    expect(label).toContain('2 séances (Push)');
+    expect(label).toContain('2 séances (Poussée)');
     expect(label).toContain('aujourd’hui');
     expect(dayAriaLabel(day({}))).not.toContain('séance');
   });
 
   it('daySessionView : séries de travail, échauffements à part, tonnage hors échauffement', () => {
     const v = daySessionView(session('a', '2026-11-17T18:00:00'), 'push', (id) => `ex:${id}`);
-    expect(v.kindLabel).toBe('Push');
+    expect(v.kindLabel).toBe('Poussée');
     expect(v.time).toBe('18:00');
     expect(v.meta).toMatch(/^55 min · 800\skg$/);
     expect(v.exercises).toEqual([
@@ -178,7 +178,7 @@ describe('calendrier : composant', () => {
       EXERCISES,
     );
     expect(c.legend()).toEqual([
-      { kind: 'push', label: 'Push', count: 2, cls: 'k-kind-chip k-kind-push' },
+      { kind: 'push', label: 'Poussée', count: 2, cls: 'k-kind-chip k-kind-push' },
     ]);
   });
 });

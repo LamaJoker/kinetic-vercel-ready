@@ -1990,7 +1990,7 @@ export const MOBILITY_ROUTINES: readonly MobilityRoutine[] = [
     id: 'echauffer-complet',
     goal: 'echauffer',
     name: 'Échauffement corps complet',
-    target: 'Séance full body ou séance mixte',
+    target: 'Séance de tout le corps, ou mixte',
     patterns: ['squat', 'hinge', 'poussee-h', 'poussee-v', 'tirage-v', 'tirage-h'],
     intro: 'Un peu de tout quand ta séance touche le haut et le bas du corps.',
     steps: [

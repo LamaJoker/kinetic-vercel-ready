@@ -68,7 +68,7 @@ export function achievements(): AchievementsAlpine {
       { key: 'all', label: 'Tout' },
       { key: 'milestone', label: 'Séances' },
       { key: 'streak', label: 'Séries' },
-      { key: 'pr', label: 'PR' },
+      { key: 'pr', label: 'Records' },
       { key: 'volume', label: 'Volume' },
       { key: 'strength', label: 'Force' },
     ],

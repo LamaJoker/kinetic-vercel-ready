@@ -707,7 +707,7 @@
       <h2 id="vit-form-title" class="k-card-title">Forme · 30 jours</h2>
       <span x-show="hasData" class="text-xs text-gray-500 tabular-nums" x-text="countLabel"></span>
     </div>
-    <p class="text-xs text-gray-500">Estimation Kinetic d'après tes check-ins</p>
+    <p class="text-xs text-gray-500">Estimation Kinetic d'après ta forme du jour</p>
     <template x-if="ready && hasData">
       <div>
         <dl class="mt-3 grid grid-cols-2 gap-3">
@@ -734,8 +734,8 @@
     </template>
     <template x-if="ready && !hasData">
       <p class="mt-2 text-sm text-gray-400">
-        Fais ton check-in du matin depuis l'accueil (sommeil, énergie, courbatures) : ta courbe de
-        forme apparaîtra ici.
+        Note ta forme du jour depuis l'accueil (sommeil, énergie, courbatures) : ta courbe de forme
+        apparaîtra ici.
       </p>
     </template>
   </section>

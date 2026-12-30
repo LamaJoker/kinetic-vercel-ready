@@ -198,10 +198,12 @@ test('arrêter le programme : l’accueil et Séances reviennent aux modèles, r
 
   // Comme avant de l'avoir choisi.
   await page.goto('/');
-  await expect(today).toHaveText('Push A');
+  await expect(today).toHaveText('Poussée A');
   await page.goto('/seances');
   await expect(
-    page.getByRole('region', { name: 'Séance du jour' }).getByRole('heading', { name: 'Push A' }),
+    page
+      .getByRole('region', { name: 'Séance du jour' })
+      .getByRole('heading', { name: 'Poussée A' }),
   ).toBeVisible();
 
   // La page rouvre sur le catalogue, et le programme peut être repris.

@@ -1,6 +1,6 @@
 /**
  * Calendrier d'entraînement — grille d'un mois (lundi en premier), type de
- * chaque séance (Push / Pull / Jambes / Haut du corps / Full body) et résumé
+ * chaque séance (Poussée / Tirage / Jambes / Haut du corps / Tout le corps) et résumé
  * du mois. Pur, sans I/O.
  *
  * Les dates sont regroupées par jour LOCAL (fuseau de l'appareil), comme la
@@ -13,11 +13,11 @@ import { workSetsOf, sidesOf } from './workout-sets.domain.js';
 export type SessionKind = 'push' | 'pull' | 'legs' | 'upper' | 'full' | 'other';
 
 export const SESSION_KIND_LABELS: Readonly<Record<SessionKind, string>> = {
-  push: 'Push',
-  pull: 'Pull',
+  push: 'Poussée',
+  pull: 'Tirage',
   legs: 'Jambes',
   upper: 'Haut du corps',
-  full: 'Full body',
+  full: 'Tout le corps',
   other: 'Autre',
 };
 
@@ -130,12 +130,13 @@ function fold(s: string): string {
 }
 
 /**
- * Type d'après le nom de la séance (« Push A », « Jambes », « Full body »…).
+ * Type d'après le nom de la séance, en français ou en anglais (« Poussée A », « Push A »,
+ * « Jambes », « Full body »…).
  * null si le nom ne dit rien.
  */
 export function kindFromName(name: string): SessionKind | null {
   const n = fold(name ?? '');
-  if (/\bfull\b|fullbody|corps entier|total body/.test(n)) return 'full';
+  if (/\bfull\b|fullbody|corps entier|tout le corps|total body/.test(n)) return 'full';
   if (/\bupper\b|haut du corps/.test(n)) return 'upper';
   const push = /\bpush\b|\bpousser\b|\bpoussee\b/.test(n);
   const pull = /\bpull\b|\btirer\b|\btirage\b/.test(n);
@@ -148,7 +149,7 @@ export function kindFromName(name: string): SessionKind | null {
 
 /**
  * Type d'après les muscles des séries de travail : un pattern ≥ 70 % des
- * séries l'emporte ; sinon haut du corps si les jambes font < 20 %, full body
+ * séries l'emporte ; sinon haut du corps si les jambes font < 20 %, tout le corps
  * sinon. « other » sans muscle classable (gainage, cardio).
  */
 export function kindFromMuscles(session: CalendarSession, musclesOf: MusclesOf): SessionKind {

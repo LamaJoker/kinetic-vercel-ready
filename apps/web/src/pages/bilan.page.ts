@@ -464,7 +464,7 @@ export function bilan() {
       const f = this.recap?.form;
       if (!f) return '';
       const level = f.level === 'good' ? 'bonne' : f.level === 'ok' ? 'correcte' : 'basse';
-      return `Forme ${level} en moyenne, sur ${f.count} ${plural(f.count, 'check-in', 'check-ins')} du matin.`;
+      return `Forme ${level} en moyenne, sur ${f.count} ${plural(f.count, 'jour noté', 'jours notés')}.`;
     },
 
     // Objectifs

@@ -286,7 +286,7 @@ describe('ressenti (déclaré)', () => {
     expect(ids(t.constats).sort()).toEqual(['courbatures_fortes', 'energie_basse_declaree']);
     expect(t.poids).toBe(1);
     expect(t.constats.find((c) => c.id === 'energie_basse_declaree')!.texte).toContain(
-      '3 de tes 3',
+      '3 des 3 derniers jours notés',
     );
   });
 

@@ -26,11 +26,11 @@ function layout(plan: WeekPlan): string[] {
 describe('sources', () => {
   it('découpage PPL : 6 séances du lundi au samedi, dimanche de repos', () => {
     expect(PPL.map((s) => [s.name, s.day])).toEqual([
-      ['Push A', 0],
-      ['Pull A', 1],
+      ['Poussée A', 0],
+      ['Tirage A', 1],
       ['Jambes A', 2],
-      ['Push B', 3],
-      ['Pull B', 4],
+      ['Poussée B', 3],
+      ['Tirage B', 4],
       ['Jambes B', 5],
     ]);
   });
@@ -55,6 +55,27 @@ describe('sources', () => {
     expect(sameSessionName('', 'Push A')).toBe(false);
     expect(sameSessionName('Jambes A', 'Legs A')).toBe(true);
     expect(sameSessionName('Haut du corps B', 'Upper B')).toBe(true);
+    expect(sameSessionName('Poussée A', 'push a')).toBe(true);
+    expect(sameSessionName('Tirage B', 'Pull B')).toBe(true);
+    expect(sameSessionName('Tout le corps C', 'Full Body C')).toBe(true);
+    expect(sameSessionName('Poussée A', 'Tirage A')).toBe(false);
+    expect(sameSessionName('Tout le corps A', 'Full Body B')).toBe(false);
+    // « Corps entier A » est un jour de Starting Strength, pas celui du découpage.
+    expect(sameSessionName('Tout le corps A', 'Corps entier A')).toBe(false);
+  });
+
+  it('semaine commencée avant la mise à jour : les séances aux noms anglais sont cochées', () => {
+    const done = (sessions: readonly PlanSession[], ...names: string[]) =>
+      planWeek(
+        sessions,
+        names.map((name, day) => ({ day, name })),
+        4,
+      )
+        .items.filter((i) => i.status === 'done')
+        .map((i) => i.name);
+    expect(done(PPL, 'Pull A', 'Push B', 'Legs A')).toEqual(['Tirage A', 'Jambes A', 'Poussée B']);
+    expect(done(FB, 'Full Body B', 'Full Body A')).toEqual(['Tout le corps A', 'Tout le corps B']);
+    expect(done(UL, 'Lower B', 'Upper A')).toEqual(['Haut du corps A', 'Bas du corps B']);
   });
 });
 
@@ -63,7 +84,7 @@ describe('semaine normale', () => {
     const plan = planWeek(PPL, [], 0);
     expect(plan.items.every((i) => i.status === 'planned' && i.day === i.baseDay)).toBe(true);
     expect(plan.messages).toEqual([]);
-    expect(plan.today?.name).toBe('Push A');
+    expect(plan.today?.name).toBe('Poussée A');
     expect(plan.days[6]!.item).toBeNull();
   });
 
@@ -71,8 +92,8 @@ describe('semaine normale', () => {
     const plan = planWeek(
       PPL,
       [
-        { day: 0, name: 'Push A' },
-        { day: 1, name: 'Pull A' },
+        { day: 0, name: 'Poussée A' },
+        { day: 1, name: 'Tirage A' },
       ],
       2,
     );
@@ -83,7 +104,7 @@ describe('semaine normale', () => {
   });
 
   it('déjà entraîné aujourd’hui : la séance du jour est faite, rien n’est proposé aujourd’hui', () => {
-    const plan = planWeek(PPL, [{ day: 0, name: 'Push A' }], 0);
+    const plan = planWeek(PPL, [{ day: 0, name: 'Poussée A' }], 0);
     expect(plan.today).toBeNull();
     expect(plan.items[1]!.day).toBe(1);
   });
@@ -95,14 +116,14 @@ describe('semaine normale', () => {
   });
 
   it('une autre séance choisie le jour prévu est reconnue par son nom', () => {
-    // Lundi : Pull A au lieu de Push A → Push A est ratée et glisse à mardi.
-    const plan = planWeek(PPL, [{ day: 0, name: 'Pull A' }], 1);
-    expect(plan.items.find((i) => i.name === 'Pull A')!.status).toBe('done');
-    expect(plan.today?.name).toBe('Push A');
+    // Lundi : Tirage A au lieu de Poussée A → Poussée A est ratée et glisse à mardi.
+    const plan = planWeek(PPL, [{ day: 0, name: 'Tirage A' }], 1);
+    expect(plan.items.find((i) => i.name === 'Tirage A')!.status).toBe('done');
+    expect(plan.today?.name).toBe('Poussée A');
   });
 
   it('jours au-delà de la semaine ignorés', () => {
-    const plan = planWeek(PPL, [{ day: 9, name: 'Push A' }], 0);
+    const plan = planWeek(PPL, [{ day: 9, name: 'Poussée A' }], 0);
     expect(plan.doneCount).toBe(0);
   });
 });
@@ -116,30 +137,33 @@ describe('séance ratée', () => {
       'Haut du corps B@3:planned',
       'Bas du corps B@4:planned',
     ]);
-    expect(plan.messages).toContain('Haut du corps A déplacé à mardi');
-    expect(plan.messages).toContain('Bas du corps A déplacé à mercredi');
+    expect(plan.messages).toContain('Haut du corps A passe à mardi');
+    expect(plan.messages).toContain('Bas du corps A passe à mercredi');
     expect(plan.today?.name).toBe('Haut du corps A');
   });
 
   it('Full body : un jour de repos minimum entre deux séances corps entier', () => {
     const plan = planWeek(FB, [], 1);
     expect(layout(plan)).toEqual([
-      'Full Body A@1:moved',
-      'Full Body B@3:moved',
-      'Full Body C@5:moved',
+      'Tout le corps A@1:moved',
+      'Tout le corps B@3:moved',
+      'Tout le corps C@5:moved',
     ]);
   });
 
-  it('PPL : Pull B raté vendredi → samedi, Jambes B glisse à dimanche', () => {
-    const done = ['Push A', 'Pull A', 'Jambes A', 'Push B'].map((name, day) => ({ day, name }));
+  it('PPL : Tirage B raté vendredi → samedi, Jambes B glisse à dimanche', () => {
+    const done = ['Poussée A', 'Tirage A', 'Jambes A', 'Poussée B'].map((name, day) => ({
+      day,
+      name,
+    }));
     const plan = planWeek(PPL, done, 5);
-    expect(plan.messages[0]).toBe('Pull B déplacé à samedi');
-    expect(layout(plan).slice(4)).toEqual(['Pull B@5:moved', 'Jambes B@6:moved']);
+    expect(plan.messages[0]).toBe('Tirage B passe à samedi');
+    expect(layout(plan).slice(4)).toEqual(['Tirage B@5:moved', 'Jambes B@6:moved']);
   });
 
   it('respecte le repos des mêmes muscles quand une séance faite est la veille', () => {
     // Full body A fait mardi (au lieu de lundi). Mercredi : B prévu, mais pas de repos → jeudi.
-    const plan = planWeek(FB, [{ day: 1, name: 'Full Body A' }], 2);
+    const plan = planWeek(FB, [{ day: 1, name: 'Tout le corps A' }], 2);
     expect(plan.items[1]!.day).toBe(3);
     expect(plan.items[2]!.day).toBe(5);
     expect(plan.today).toBeNull();
@@ -151,7 +175,7 @@ describe('deux séances ratées', () => {
     const plan = planWeek(PPL, [], 2);
     expect(plan.items.map((i) => i.day)).toEqual([2, 3, 4, 5, 6, null]);
     expect(plan.items[5]!.status).toBe('unplaced');
-    expect(plan.today?.name).toBe('Push A');
+    expect(plan.today?.name).toBe('Poussée A');
     expect(plan.messages.at(-1)).toMatch(/Semaine trop entamée.*Jambes B.*sauter/);
   });
 
@@ -166,11 +190,11 @@ describe('fin de semaine', () => {
   it('samedi sans rien fait : on garde ce qui rentre, le reste est proposé à sauter', () => {
     const plan = planWeek(FB, [], 5);
     expect(layout(plan)).toEqual([
-      'Full Body A@5:moved',
-      'Full Body B@-:unplaced',
-      'Full Body C@-:unplaced',
+      'Tout le corps A@5:moved',
+      'Tout le corps B@-:unplaced',
+      'Tout le corps C@-:unplaced',
     ]);
-    expect(plan.messages.at(-1)).toMatch(/Full Body B, Full Body C.*les sauter/);
+    expect(plan.messages.at(-1)).toMatch(/Tout le corps B, Tout le corps C.*les sauter/);
   });
 
   it('dimanche, déjà entraîné : plus rien de possible', () => {
@@ -181,12 +205,12 @@ describe('fin de semaine', () => {
   it('séance sautée par l’utilisateur : plus de message', () => {
     const plan = planWeek(FB, [], 5, { skipped: ['d3', 'd5'] });
     expect(plan.items.map((i) => i.status)).toEqual(['moved', 'skipped', 'skipped']);
-    expect(plan.messages).toEqual(['Full Body A déplacé à samedi']);
+    expect(plan.messages).toEqual(['Tout le corps A passe à samedi']);
   });
 });
 
 describe('jours indisponibles', () => {
-  it('jeudi indisponible : Push B passe au premier jour libre sans enchaîner les mêmes muscles', () => {
+  it('jeudi indisponible : Poussée B passe au premier jour libre sans enchaîner les mêmes muscles', () => {
     const plan = planWeek(UL, [{ day: 0 }, { day: 1 }], 2, { unavailable: [3] });
     expect(layout(plan).slice(2)).toEqual(['Haut du corps B@4:moved', 'Bas du corps B@5:moved']);
     expect(plan.days[3]!.unavailable).toBe(true);
@@ -204,12 +228,12 @@ describe('jours indisponibles', () => {
 });
 
 describe('déplacement manuel', () => {
-  it('Pull B choisi jeudi : il y est, et le reste s’organise autour', () => {
+  it('Tirage B choisi jeudi : il y est, et le reste s’organise autour', () => {
     const plan = planWeek(PPL, [], 0, { moves: { d5: 3 } });
     const pullB = plan.items.find((i) => i.key === 'd5')!;
     expect(pullB).toMatchObject({ day: 3, status: 'moved', manual: true });
-    expect(plan.messages).toContain('Pull B déplacé à jeudi (ton choix)');
-    expect(plan.items.find((i) => i.key === 'd4')!.day).toBe(4); // Push B → vendredi
+    expect(plan.messages).toContain('Tirage B passe à jeudi (ton choix)');
+    expect(plan.items.find((i) => i.key === 'd4')!.day).toBe(4); // Poussée B → vendredi
   });
 
   it('prévient si le jour choisi colle à une séance des mêmes muscles', () => {
@@ -288,7 +312,7 @@ describe('programme du catalogue à semaines numérotées', () => {
       // Squat vendredi possible (soulevé de terre mercredi = 1 jour de repos jeudi).
       'Squat@4:planned',
     ]);
-    expect(plan.messages).toEqual(['Soulevé de terre déplacé à mercredi']);
+    expect(plan.messages).toEqual(['Soulevé de terre passe à mercredi']);
   });
 
   /** Noms affichés jusqu'à la 10.13 : dans l'historique et les modèles de ceux qui les ont suivis. */
@@ -366,7 +390,16 @@ describe('programme du catalogue à semaines numérotées', () => {
 
   it('une séance sans rapport n’est pas prise pour une autre', () => {
     const all = Object.keys(OLD_NAMES).flatMap(namesOf);
-    for (const other of ['Abdos', 'Séance abdos', 'Leg press', 'Course', 'Pectoraux', 'Push A'])
+    for (const other of [
+      'Abdos',
+      'Séance abdos',
+      'Leg press',
+      'Course',
+      'Pectoraux',
+      'Poussée A',
+      'Tirage B',
+      'Tout le corps A',
+    ])
       expect(
         all.filter((n) => sameSessionName(n, other)),
         other,

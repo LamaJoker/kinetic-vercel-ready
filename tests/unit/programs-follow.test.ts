@@ -34,6 +34,7 @@ const { program } = await import('../../apps/web/src/pages/program.page.js');
 const { loadProgramWeek, resolveFollowedProgram } =
   await import('../../apps/web/src/lib/program-week.js');
 
+/** Découpage enregistré avant la 10.22, sous son nom anglais. */
 const SPLIT = {
   id: 's',
   name: 'Bro Split',
@@ -72,7 +73,7 @@ describe('programmes publiés', () => {
     await p.select('gzclp');
     expect(p.isFollowed(p.selectedProgram)).toBe(false);
     expect(storage.set).not.toHaveBeenCalled();
-    expect(followed()).toBe('Bro Split');
+    expect(followed()).toBe('Un muscle par jour');
   });
 
   it('« Suivre ce programme » : il remplace le découpage, sa semaine est retenue', async () => {
@@ -114,7 +115,7 @@ describe('programmes publiés', () => {
     expect(p.isFollowed(p.selectedProgram)).toBe(false);
     await p.nextWeek();
     expect(p.offWeek()).toBe(false); // pas suivi : aucune semaine en cours à rappeler
-    expect(followed()).toBe('Bro Split');
+    expect(followed()).toBe('Un muscle par jour');
     await p.follow();
     expect(p.isFollowed(p.selectedProgram)).toBe(true);
     expect(followed()).toBe('5/3/1 BBB');
@@ -171,7 +172,7 @@ describe('programmes publiés', () => {
       const p = Object.assign(program(), { $store: { goals } });
       vi.spyOn(p, '_showWeekPlan').mockResolvedValue();
       await p.init();
-      expect(p.activeProgram?.name).toBe('Bro Split');
+      expect(p.activeProgram?.name).toBe('Un muscle par jour');
       expect(p.sessionNames).toHaveLength(5);
       return p;
     };

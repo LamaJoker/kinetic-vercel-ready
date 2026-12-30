@@ -151,7 +151,7 @@
                     <p class="mt-0.5 text-xs text-gray-500">
                       <!-- Le modèle, seulement s'il apprend autre chose que le nom -->
                       <span
-                        x-show="sessionTypeLabel(s) !== s.name"
+                        x-show="sessionTypeShown(s)"
                         class="mr-1 rounded-full bg-kinetic-neon/15 px-1.5 py-px font-semibold text-kinetic-neon"
                         x-text="sessionTypeLabel(s)"
                       ></span>

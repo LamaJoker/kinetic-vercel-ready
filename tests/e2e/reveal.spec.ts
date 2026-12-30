@@ -243,7 +243,7 @@ test.describe('section ouverte au bas de l’écran', () => {
       page.getByRole('button', { name }),
     );
     await first!.click();
-    await expect(page.getByRole('button', { name: 'Push', exact: true })).toBeInViewport();
+    await expect(page.getByRole('button', { name: 'Poussée', exact: true })).toBeInViewport();
     await second!.click();
     // Le premier panneau se referme en fondu au-dessus du second, qui remonte d'autant.
     await expect(page.locator('#seances-generate')).toBeHidden();

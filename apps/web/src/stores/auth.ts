@@ -265,7 +265,7 @@ export function authStore() {
       const email = this.emailInput.trim().toLowerCase();
 
       if (!email || !isValidEmail(email)) {
-        this.error = 'Adresse email invalide';
+        this.error = 'Adresse e-mail invalide';
         return;
       }
 

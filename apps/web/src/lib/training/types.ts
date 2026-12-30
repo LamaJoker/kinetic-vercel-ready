@@ -52,6 +52,8 @@ export interface TemplateExercise {
 export interface WorkoutTemplate {
   id: WorkoutTemplateId;
   name: string;
+  /** « Push A » écrit exprès : à garder, alors que l'app dit désormais « Poussée A ». */
+  nameChosen?: boolean;
   createdAt: IsoDateTime;
   /** Dernière modification (départage la synchro quand deux appareils modifient le modèle). */
   updatedAt?: IsoDateTime;

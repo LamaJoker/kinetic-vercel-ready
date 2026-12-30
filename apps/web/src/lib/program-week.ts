@@ -18,6 +18,7 @@ import {
   programWeekIndex,
   sessionNameKey,
   splitPlanSessions,
+  withFrenchNames,
   type PlanDone,
   type PlanSession,
   type SplitDayLike,
@@ -99,12 +100,13 @@ export function resolveFollowedProgram(
     };
   }
   if (!splitOk) return null;
+  const { id, name, schedule } = withFrenchNames(split!);
   return {
-    programId: split!.id ?? 'split',
-    title: split!.name ?? 'Programme',
+    programId: id ?? 'split',
+    title: name ?? 'Programme',
     subtitle: 'Cette semaine',
     href: '/program',
-    sessions: splitPlanSessions(split!.schedule!),
+    sessions: splitPlanSessions(schedule!),
   };
 }
 
@@ -229,8 +231,8 @@ export function nextPlanned({ plan, today, sessions }: ProgramWeekView): NextPla
 
 /**
  * Modèle d'une séance du programme : celui qui porte son nom, sinon un modèle à soi au nom
- * proche (« Jambes » pour « Jambes B »). Pas ceux livrés avec l'app : « Full Body » ne vaut ni
- * pour A, ni pour B, ni pour C, qui se complètent.
+ * proche (« Jambes » pour « Jambes B »). Pas ceux livrés avec l'app : « Tout le corps » ne vaut
+ * ni pour A, ni pour B, ni pour C, qui se complètent.
  */
 export function templateFor(
   name: string,

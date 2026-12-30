@@ -11,6 +11,6 @@
     <string name="shortcut_pesee_long">Saisir mon poids</string>
     <string name="shortcut_eau_short">+1 verre</string>
     <string name="shortcut_eau_long">Ajouter un verre d\'eau</string>
-    <string name="shortcut_checkin_short">Check-in</string>
-    <string name="shortcut_checkin_long">Check-in du matin</string>
+    <string name="shortcut_checkin_short">Ma forme</string>
+    <string name="shortcut_checkin_long">Forme du jour</string>
 </resources>

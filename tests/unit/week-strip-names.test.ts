@@ -17,9 +17,9 @@ const splits = (['ppl', 'upper_lower', 'full_body', 'bro_split'] as const).map((
 describe('noms de la semaine', () => {
   it('découpages : la lettre reste visible', () => {
     expect(splits.map((names) => names.map(shortName))).toEqual([
-      ['Push A', 'Pull A', 'Jambes A', 'Push B', 'Pull B', 'Jambes B'],
+      ['Poussée A', 'Tirage A', 'Jambes A', 'Poussée B', 'Tirage B', 'Jambes B'],
       ['Haut A', 'Bas A', 'Haut B', 'Bas B'],
-      ['Full A', 'Full B', 'Full C'],
+      ['Tout A', 'Tout B', 'Tout C'],
       ['Pecs', 'Dos', 'Épaules', 'Bras', 'Jambes'],
     ]);
   });

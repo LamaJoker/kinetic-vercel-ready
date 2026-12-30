@@ -142,7 +142,7 @@ describe('évaluation', () => {
       ),
     ).toBe('100 tractions cette semaine');
     expect(challengeTitle(def({ metric: 'checkinStreak', target: 7 }), now)).toBe(
-      "7 check-ins d'affilée ce mois-ci",
+      "Forme notée 7 jours d'affilée ce mois-ci",
     );
     expect(
       challengeTitle(

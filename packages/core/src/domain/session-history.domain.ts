@@ -9,12 +9,14 @@
  *  - sans modèle (ou modèle supprimé) mais dont le nom, sans « (reprise) » /
  *    « (copie) », est celui d'un modèle existant → ce modèle (anciennes reprises) ;
  *  - « Séance libre (…) » ou sans nom → « Libre » ;
- *  - sinon son nom (séance générée « Push · Force », import, modèle supprimé).
+ *  - sinon son nom (séance générée « Poussée · Force », import, modèle supprimé).
+ * Un nom donné par l'app et celui qu'il portait avant (« Push A », « Poussée A ») ne font qu'un.
  *
  * Les listes rendues vont de la plus récente à la plus ancienne (`startedAt`).
  */
 
 import { frDate } from './fr-format.domain.js';
+import { sessionTypeName } from './session-names.domain.js';
 
 export interface HistorySessionLike {
   id: string;
@@ -87,6 +89,11 @@ export function templateIndex(templates: readonly HistoryTemplateLike[]): Templa
     const n = norm(t.name);
     if (n && !byName.has(n)) byName.set(n, t.id);
   }
+  // Après tous les noms exacts, qui passent d'abord.
+  for (const [n, id] of [...byName]) {
+    const same = sessionTypeName(n);
+    if (!byName.has(same)) byName.set(same, id);
+  }
   return { byId, byName };
 }
 
@@ -97,10 +104,11 @@ export function sessionType(session: HistorySessionLike, index: TemplateIndex): 
   if (tid && byId !== undefined) return { key: `t:${tid}`, label: byId };
   const base = session.name.replace(SUFFIX, '').trim();
   const n = base.toLocaleLowerCase('fr');
-  const named = index.byName.get(n);
+  const same = sessionTypeName(n);
+  const named = index.byName.get(n) ?? index.byName.get(same);
   if (named) return { key: `t:${named}`, label: index.byId.get(named) ?? base };
   if (!n || n.startsWith('séance libre')) return { key: HISTORY_FREE, label: FREE_LABEL };
-  return { key: `n:${n}`, label: base };
+  return { key: `n:${same}`, label: base };
 }
 
 /** Copie triée de la plus récente à la plus ancienne. */

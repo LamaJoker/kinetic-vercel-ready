@@ -156,7 +156,7 @@ describe('accueil : coach du jour', () => {
     expect(c.why).toBeNull();
     c.openWhy();
     expect(c.why!.map((r) => r.t)).toContain(
-      'Déclaré · ton check-in · fiabilité moyenne · confiance modérée',
+      'Déclaré · ta forme du jour · fiabilité moyenne · confiance modérée',
     );
     c.closeWhy();
     // Nouveau check-in (événement de l'accueil) : la ligne est relue.
@@ -220,10 +220,8 @@ describe('Récupération : carte « Lecture croisée »', () => {
     expect(montre!.tags).toBe('Mesure (estimation) · montre (Garmin) · fiabilité moyenne');
     expect(sommeil!.tags).toMatch(/^Mesure \(estimation\) · montre \(Garmin\)/);
     // Pas de check-in récent : on dit ce qui manque.
-    expect(ressenti!.etat).toBe(
-      'Pas assez de données : il manque un check-in « Forme du jour » récent.',
-    );
-    expect(ressenti!.tags).toBe('Déclaré · ton check-in');
+    expect(ressenti!.etat).toBe('Pas assez de données : il manque une « Forme du jour » récente.');
+    expect(ressenti!.tags).toBe('Déclaré · ta forme du jour');
     expect(contexte!.etat).toBe('Rien à noter.');
     expect(contexte!.tags).toContain('non compté');
     // La conclusion d'abord, toujours visible ; ce qui l'explique est replié dessous.

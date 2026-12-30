@@ -77,7 +77,7 @@ describe('loadProgramWeek', () => {
     expect(view.done).toEqual([{ day: 0, name: 'Upper A' }]);
     expect(view.plan.items[0]!.status).toBe('done');
     expect(view.plan.today?.name).toBe('Bas du corps A');
-    expect(view.plan.messages).toContain('Bas du corps A déplacé à mercredi');
+    expect(view.plan.messages).toContain('Bas du corps A passe à mercredi');
   });
 
   it('programme publié suivi avant la 10.14 : séance faite et modèle, sous leur nom anglais', async () => {
@@ -183,18 +183,18 @@ describe('séance du programme (accueil, Séances, raccourcis, rappel, échauffe
     });
     expect(templateFor('Jambes A', [t('x', 'Jambes'), t('y', 'Legs A')])?.id).toBe('y');
     expect(templateFor('Jambes B', [t('x', 'Jambes (lourd)'), t('z', 'Jambes')])?.id).toBe('z');
-    // « Full Body » livré avec l’app : A, B et C se complètent, il n’en tient pas lieu…
-    expect(templateFor('Full Body B', [t('tpl-fullbody-a', 'Full Body')])).toBeNull();
+    // « Tout le corps » livré avec l’app : A, B et C se complètent, il n’en tient pas lieu…
+    expect(templateFor('Tout le corps B', [t('tpl-fullbody-a', 'Tout le corps')])).toBeNull();
     // …sauf retouché : c’est alors la séance de l’utilisateur.
-    expect(templateFor('Full Body B', [t('tpl-fullbody-a', 'Full Body', '2026-12-01')])?.id).toBe(
-      'tpl-fullbody-a',
-    );
+    expect(
+      templateFor('Tout le corps B', [t('tpl-fullbody-a', 'Tout le corps', '2026-12-01')])?.id,
+    ).toBe('tpl-fullbody-a');
     const storage = await follow('bro_split');
     await saveTemplates(storage, [t('perso', 'Pectoraux')]);
     expect((await programSession(storage, day(16)))?.session.id).toBe('perso');
   });
 
-  it('Full Body : trois séances différentes dans la semaine', async () => {
+  it('Tout le corps : trois séances différentes dans la semaine', async () => {
     const storage = await follow('full_body');
     const seen = [];
     for (const d of [16, 18, 20]) {
@@ -202,23 +202,27 @@ describe('séance du programme (accueil, Séances, raccourcis, rappel, échauffe
       seen.push([session.name, session.exercises.map((e) => e.exerciseId).join()]);
       await saveSession(storage, workout(session.name, day(d, 18)));
     }
-    expect(seen.map(([name]) => name)).toEqual(['Full Body A', 'Full Body B', 'Full Body C']);
+    expect(seen.map(([name]) => name)).toEqual([
+      'Tout le corps A',
+      'Tout le corps B',
+      'Tout le corps C',
+    ]);
     expect(new Set(seen.map(([, list]) => list)).size).toBe(3);
   });
 
   it('jour de repos, ou séance déjà faite : la prochaine, et quand', async () => {
     const storage = await follow('full_body'); // lundi, mercredi, vendredi
-    await saveSession(storage, workout('Full Body A', day(16, 18)));
+    await saveSession(storage, workout('Tout le corps A', day(16, 18)));
     expect(await programSession(storage, day(16, 20))).toMatchObject({
-      session: { name: 'Full Body B' },
+      session: { name: 'Tout le corps B' },
       when: 'mercredi',
     });
     expect(await programSession(storage, day(17))).toMatchObject({ when: 'demain' });
-    await saveSession(storage, workout('Full Body B', day(18, 18)));
-    await saveSession(storage, workout('Full Body C', day(20, 18)));
+    await saveSession(storage, workout('Tout le corps B', day(18, 18)));
+    await saveSession(storage, workout('Tout le corps C', day(20, 18)));
     // Semaine finie : la première de la suivante.
     expect(await programSession(storage, day(21))).toMatchObject({
-      session: { name: 'Full Body A' },
+      session: { name: 'Tout le corps A' },
       when: 'lundi',
     });
     expect(await programSession(storage, day(22))).toMatchObject({ when: 'demain' });
@@ -229,7 +233,7 @@ describe('séance du programme (accueil, Séances, raccourcis, rappel, échauffe
     const view = (await loadProgramWeek(storage, day(16)))!;
     const moved = await saveProgramWeekAdjust(storage, view, { unavailable: [0] });
     expect(nextPlanned(moved)).toEqual({
-      name: 'Full Body A',
+      name: 'Tout le corps A',
       when: 'demain',
       index: 0,
       nextWeek: false,
@@ -266,11 +270,11 @@ describe('démo', () => {
     const storage = new InMemoryStorage();
     await loadDemoData(storage, WED);
     const view = (await loadProgramWeek(storage, WED))!;
-    expect(view.title).toBe('Push Pull Legs — 4 jours');
+    expect(view.title).toBe('Poussée / Tirage / Jambes — 4 jours');
     expect(view.plan.total).toBe(4);
     expect(view.plan.doneCount).toBeGreaterThanOrEqual(1);
     expect(view.plan.days[3]!.unavailable).toBe(true); // jeudi, prochain jour prévu
-    expect(view.plan.messages.some((m) => m.includes('déplacé à vendredi'))).toBe(true);
+    expect(view.plan.messages.some((m) => m.includes('passe à vendredi'))).toBe(true);
   });
 
   it('chaque jour de la semaine : aujourd’hui n’est jamais marqué indisponible', async () => {

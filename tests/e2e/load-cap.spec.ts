@@ -1,7 +1,7 @@
 /**
  * tests/e2e/load-cap.spec.ts — charge max disponible (v9.67.0).
  *
- * Démo, modèle « Push A », développé couché : dans « Pourquoi ? », « Je n'ai pas plus
+ * Démo, modèle « Poussée A », développé couché : dans « Pourquoi ? », « Je n'ai pas plus
  * lourd » fixe la charge max à la plus lourde déjà notée ; la proposition ne la dépasse
  * plus ; ± change d'un pas ; « Retirer » l'enlève ; gardée après rechargement ; axe.
  */
@@ -28,7 +28,7 @@ async function startPushA(page: Page): Promise<void> {
   await page.getByRole('button', { name: /^Modèles/ }).click();
   await expect(page.getByRole('heading', { name: 'Modèles', exact: true })).toBeVisible();
   await page
-    .getByRole('button', { name: /^Push A/ })
+    .getByRole('button', { name: /^Poussée A/ })
     .first()
     .click();
   await expect(page.getByRole('heading', { name: 'Séance en cours' })).toBeVisible();

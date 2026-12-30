@@ -13,6 +13,7 @@
  */
 import { isWarmupSet, sidesOf } from './workout-sets.domain.js';
 import { e1rm } from './progression.domain.js';
+import { frenchSessionName } from './session-names.domain.js';
 import { currentStreak, type StreakState } from './streak.domain.js';
 
 // ─── Types publiés (identiques au serveur) ───────────────────────────────────
@@ -338,7 +339,8 @@ export function buildSharedSession(
     tonnageKg: int(tonnage, 1_000_000),
     topExercises,
   };
-  if (templateName) out.templateName = templateName;
+  // « Push A », enregistrée avant la 10.22, et son modèle « Poussée A » : rien de plus à dire.
+  if (templateName && templateName !== frenchSessionName(out.name)) out.templateName = templateName;
   while (utf8Length(JSON.stringify(out)) > SHARED_SESSION_MAX_BYTES && out.topExercises.length) {
     out.topExercises.pop();
   }

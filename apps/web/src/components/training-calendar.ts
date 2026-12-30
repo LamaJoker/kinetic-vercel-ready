@@ -43,7 +43,7 @@ export function dayClasses(day: CalendarDay, selected: string | null): string {
   return c.join(' ');
 }
 
-/** « mardi 3 novembre, 1 séance (Push) » : nom accessible d'une case. */
+/** « mardi 3 novembre, 1 séance (Poussée) » : nom accessible d'une case. */
 export function dayAriaLabel(day: CalendarDay): string {
   const [y, m, d] = day.date.split('-').map(Number) as [number, number, number];
   const date = frDate(new Date(y, m - 1, d), {

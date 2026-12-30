@@ -173,7 +173,7 @@ export const CT = {
     `Tu as indiqué une forme basse aujourd'hui (${score}/100).`,
   formeBonne: (score: number): string => `Tu as indiqué être en forme aujourd'hui (${score}/100).`,
   energieBasse: (n: number, of: number): string =>
-    `Tu as indiqué une énergie basse sur ${n} de tes ${of} derniers check-ins.`,
+    `Tu as indiqué une énergie basse sur ${n} des ${of} derniers jours notés.`,
   courbatures: (): string => `Tu as indiqué des courbatures fortes aujourd'hui.`,
   deficit: (kcal: number): string =>
     `Kinetic estime que tu manges environ ${fmt(kcal)} kcal par jour sous ta maintenance depuis 2 semaines.`,
@@ -206,7 +206,7 @@ export const MANQUE = {
   vfcSemaine: '4 mesures de VFC sur les 7 derniers jours',
   fcr: '2 semaines de FC au repos avec la même montre',
   sommeil: '2 nuits mesurées sur les 3 dernières',
-  ressenti: 'un check-in « Forme du jour » récent',
+  ressenti: 'une « Forme du jour » récente',
 } as const;
 
 // ─── Synthèse ────────────────────────────────────────────────────────────────
@@ -257,7 +257,7 @@ export const COACH_FOOTER = 'Ce sont des repères, pas un avis médical.';
 /** D'où vient le fait (clé : `CoachSource` de coach.domain). */
 export const SOURCE_LABELS: Readonly<Record<string, string>> = {
   seances: 'tes séances',
-  checkin: 'ton check-in',
+  checkin: 'ta forme du jour',
   pesees: 'tes pesées',
   nutrition: 'ton journal alimentaire',
   'montre:garmin': 'montre (Garmin)',
@@ -360,10 +360,10 @@ export const DL = {
   ecart: 'Écart avec ta variation habituelle',
   nuits: (n: number): string => `Sommeil mesuré, ${n} dernières nuits (estimation de la montre)`,
   nuitsReference: 'Ta moyenne sur 4 semaines',
-  checkIn: 'Check-in du jour',
+  checkIn: 'Forme du jour',
   scoreForme: 'Score de forme (estimation Kinetic)',
   scoreSansSommeil: 'Score de forme sans le sommeil (estimation Kinetic, nuit déjà mesurée)',
-  energie: 'Énergie notée, derniers check-ins',
+  energie: 'Énergie notée, derniers jours',
   apports: 'Apports notés, moyenne',
   maintenance: 'Maintenance estimée',
   proteines: 'Protéines notées, moyenne',
@@ -405,6 +405,6 @@ export const FAMILLE_SOURCES: Readonly<Record<CoachFamille, string>> = {
   performance: 'Déclaré · tes séances',
   physiologie: 'Mesure (estimation) · ta montre',
   sommeil: 'Mesure (estimation) · ta montre',
-  ressenti: 'Déclaré · ton check-in',
+  ressenti: 'Déclaré · ta forme du jour',
   contexte: 'Déclaré · ton journal alimentaire et tes pesées · non compté',
 };

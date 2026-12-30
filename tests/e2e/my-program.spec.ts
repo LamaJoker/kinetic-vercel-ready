@@ -48,16 +48,18 @@ const todayNames = async (page: Page) =>
     (label) => label.replace(/^Marquer (.*) comme fait$/, '$1'),
   );
 
-async function followBroSplit(page: Page): Promise<string[]> {
+async function followOneMuscleADay(page: Page): Promise<string[]> {
   await newProfile(page);
   await open(page, '/program');
-  await choose(page, /^Bro Split/);
+  await choose(page, /^Un muscle par jour/);
   await expect(today(page)).toHaveCount(4);
   return todayNames(page);
 }
 
-test('Bro Split : la séance du jour est la bonne, et c’est elle qui démarre', async ({ page }) => {
-  const names = await followBroSplit(page);
+test('Un muscle par jour : la séance du jour est la bonne, et c’est elle qui démarre', async ({
+  page,
+}) => {
+  const names = await followOneMuscleADay(page);
   await expect(page.getByText('Pectoraux', { exact: true }).last()).toBeVisible();
   for (const name of names) expect(name).toMatch(/développé|écarté/i);
   // Le même muscle travaillé long, puis court.
@@ -77,7 +79,7 @@ test('Bro Split : la séance du jour est la bonne, et c’est elle qui démarre'
 test('pectoraux cochés : le lendemain est « Dos », avec des tirages et jamais de squat', async ({
   page,
 }) => {
-  await followBroSplit(page);
+  await followOneMuscleADay(page);
   for (let left = 4; left > 0; left--) {
     await expect(today(page)).toHaveCount(left);
     await today(page).first().click();
@@ -95,7 +97,7 @@ test('pectoraux cochés : le lendemain est « Dos », avec des tirages et jamais
 test('programme suivi : l’accueil et Séances proposent sa séance, enregistrée quand elle démarre', async ({
   page,
 }) => {
-  const names = await followBroSplit(page);
+  const names = await followOneMuscleADay(page);
   await open(page, '/');
   await expect(page.locator('#today-session-title')).toHaveText('Pectoraux');
   await expect(page.getByText('4 exercices, 12 séries')).toBeVisible();
@@ -116,7 +118,7 @@ test('programme suivi : l’accueil et Séances proposent sa séance, enregistr�
 test('arrêter son programme : plus de séance imposée, la page propose de nouveau de choisir', async ({
   page,
 }) => {
-  await followBroSplit(page);
+  await followOneMuscleADay(page);
   const stop = page.getByRole('button', { name: 'Arrêter ce programme' });
   page.once('dialog', (d) => d.accept());
   await stop.click();
@@ -127,7 +129,7 @@ test('arrêter son programme : plus de séance imposée, la page propose de nouv
   await expect(stop).toBeHidden();
 
   await open(page, '/');
-  await expect(page.locator('#today-session-title')).toHaveText('Push A');
+  await expect(page.locator('#today-session-title')).toHaveText('Poussée A');
   await open(page, '/program');
   await expect(choice).toBeVisible();
   await expect(stop).toBeHidden();
@@ -136,7 +138,7 @@ test('arrêter son programme : plus de séance imposée, la page propose de nouv
 test('programme suivi : sa page s’ouvre dessus, sans montrer la liste un instant', async ({
   page,
 }) => {
-  await followBroSplit(page);
+  await followOneMuscleADay(page);
   // Titres et boutons vus image par image, dès l'ouverture de la page.
   await page.addInitScript(() => {
     const seen = new Set<string>();
@@ -156,7 +158,7 @@ test('programme suivi : sa page s’ouvre dessus, sans montrer la liste un insta
   await open(page, '/program');
   await expect(page.getByRole('heading', { name: 'Changer de programme' })).toBeVisible();
   // Le relevé se fait à l'image suivante : on l'attend avant de chercher la liste.
-  await expect.poll(() => seen('Bro Split')).toBe(true);
+  await expect.poll(() => seen('Un muscle par jour')).toBe(true);
   expect(await seen('Choisir un programme')).toBe(false);
 
   await stored(page, 'kinetic:active-program', { id: '531-bbb', weekIndex: 0 });
@@ -167,7 +169,7 @@ test('programme suivi : sa page s’ouvre dessus, sans montrer la liste un insta
 });
 
 test('lire un programme publié ne remplace pas celui qu’on suit', async ({ page }) => {
-  await followBroSplit(page);
+  await followOneMuscleADay(page);
   const home = page.locator('#today-session-title');
 
   await open(page, '/programs');
@@ -205,9 +207,9 @@ test('programme publié suivi : sa semaine se lit en français, en entier même 
   await page.evaluate(() => localStorage.setItem('kinetic:text-size', 'xlarge'));
   // Un mercredi, rien de fait : les séances du début de semaine ont glissé.
   for (const [id, names, message] of [
-    ['gzclp', ['Squat', 'Militaire', 'Couché'], 'Développé militaire lourd déplacé à vendredi'],
-    ['madcow-5x5', ['Lourd', 'Léger', 'Record'], 'Jour lourd déplacé à mercredi'],
-    ['531-bbb', ['Militaire', 'Terre', 'Couché', 'Squat'], 'Soulevé de terre déplacé à jeudi'],
+    ['gzclp', ['Squat', 'Militaire', 'Couché'], 'Développé militaire lourd passe à vendredi'],
+    ['madcow-5x5', ['Lourd', 'Léger', 'Record'], 'Jour lourd passe à mercredi'],
+    ['531-bbb', ['Militaire', 'Terre', 'Couché', 'Squat'], 'Soulevé de terre passe à jeudi'],
   ] as const) {
     await stored(page, 'kinetic:active-program', { id, weekIndex: 0 });
     await open(page, '/');
@@ -234,7 +236,7 @@ test('programme publié suivi : sa semaine se lit en français, en entier même 
 test('modèles créés par une ancienne version : refaits sur demande, l’historique garde son modèle', async ({
   page,
 }) => {
-  await followBroSplit(page);
+  await followOneMuscleADay(page);
 
   // Ce que l'ancien bouton « Créer les modèles » écrivait : quatre squats, quelle que soit la séance.
   const squats = ['sq', 'fsq', 'box_sq', 'pause_sq'].map((exerciseId, i) => ({

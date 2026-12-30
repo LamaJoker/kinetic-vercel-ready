@@ -636,7 +636,7 @@ export function formHistory() {
     },
     get countLabel(): string {
       const n = this.count;
-      return `${n} check-in${n > 1 ? 's' : ''} sur 30 jours`;
+      return `${n} jour${n > 1 ? 's' : ''} noté${n > 1 ? 's' : ''} sur 30`;
     },
 
     chartScrub(): ScrubData | null {

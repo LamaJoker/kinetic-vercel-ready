@@ -8,7 +8,7 @@ export type SplitType = 'ppl' | 'upper_lower' | 'full_body' | 'bro_split' | 'cus
 export interface ProgramDay {
   dayOfWeek: 0 | 1 | 2 | 3 | 4 | 5 | 6; // 0=dim, 1=lun...
   label: string;
-  focus: string; // ex: "Push", "Jambes", "Full Body A"
+  focus: string; // ex : « Poussée A », « Jambes », « Tout le corps A »
   muscleGroups: string[];
   templateId?: string; // lié à un WorkoutTemplate
   restDay: boolean;
@@ -30,7 +30,7 @@ export const PRESET_SPLITS: Record<
   Omit<TrainingProgram, 'id' | 'createdAt' | 'active'>
 > = {
   ppl: {
-    name: 'Push Pull Legs',
+    name: 'Poussée / Tirage / Jambes',
     splitType: 'ppl',
     daysPerWeek: 6,
     goal: 'hypertrophie',
@@ -38,14 +38,14 @@ export const PRESET_SPLITS: Record<
       {
         dayOfWeek: 1,
         label: 'Lundi',
-        focus: 'Push A',
+        focus: 'Poussée A',
         muscleGroups: ['pectoraux', 'épaules', 'triceps'],
         restDay: false,
       },
       {
         dayOfWeek: 2,
         label: 'Mardi',
-        focus: 'Pull A',
+        focus: 'Tirage A',
         muscleGroups: ['dos', 'biceps', 'trapèzes'],
         restDay: false,
       },
@@ -59,14 +59,14 @@ export const PRESET_SPLITS: Record<
       {
         dayOfWeek: 4,
         label: 'Jeudi',
-        focus: 'Push B',
+        focus: 'Poussée B',
         muscleGroups: ['pectoraux', 'épaules', 'triceps'],
         restDay: false,
       },
       {
         dayOfWeek: 5,
         label: 'Vendredi',
-        focus: 'Pull B',
+        focus: 'Tirage B',
         muscleGroups: ['dos', 'biceps', 'trapèzes'],
         restDay: false,
       },
@@ -120,7 +120,7 @@ export const PRESET_SPLITS: Record<
     ],
   },
   full_body: {
-    name: 'Full Body',
+    name: 'Tout le corps',
     splitType: 'full_body',
     daysPerWeek: 3,
     goal: 'débutant / maintenance',
@@ -128,7 +128,7 @@ export const PRESET_SPLITS: Record<
       {
         dayOfWeek: 1,
         label: 'Lundi',
-        focus: 'Full Body A',
+        focus: 'Tout le corps A',
         muscleGroups: ['corps entier'],
         restDay: false,
       },
@@ -136,7 +136,7 @@ export const PRESET_SPLITS: Record<
       {
         dayOfWeek: 3,
         label: 'Mercredi',
-        focus: 'Full Body B',
+        focus: 'Tout le corps B',
         muscleGroups: ['corps entier'],
         restDay: false,
       },
@@ -144,7 +144,7 @@ export const PRESET_SPLITS: Record<
       {
         dayOfWeek: 5,
         label: 'Vendredi',
-        focus: 'Full Body C',
+        focus: 'Tout le corps C',
         muscleGroups: ['corps entier'],
         restDay: false,
       },
@@ -153,7 +153,7 @@ export const PRESET_SPLITS: Record<
     ],
   },
   bro_split: {
-    name: 'Bro Split',
+    name: 'Un muscle par jour',
     splitType: 'bro_split',
     daysPerWeek: 5,
     goal: 'hypertrophie',

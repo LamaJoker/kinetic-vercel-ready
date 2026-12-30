@@ -1,6 +1,8 @@
 import { plural } from '../lib/plural';
 import {
+  chosenName,
   frDate,
+  frenchSessionName,
   frNumber,
   STORAGE_KEYS,
   MUSCLE_CATEGORIES,
@@ -1058,7 +1060,11 @@ export function seances() {
       const before = this.currentSession;
       const plan = past.program ? await this._planAgain(past.program) : null;
       if (this.currentSession !== before) return; // une autre a démarré pendant la lecture
-      const session = { ...sessionFromPast(past, newId(), nowIso()), name };
+      const mine = this.templates.some((t) => t.id === past.templateId && t.nameChosen);
+      const session = {
+        ...sessionFromPast(past, newId(), nowIso()),
+        name: mine ? name : frenchSessionName(name),
+      };
       this.currentSession = this._withTargets(session, plan);
       this._revealCurrentSession();
       const loaded = plural(past.entries.length, 'exercice chargé', 'exercices chargés');
@@ -1515,7 +1521,7 @@ export function seances() {
         const deps = await getDeps();
         const template: WorkoutTemplate = {
           id: newId(),
-          name,
+          ...chosenName(name),
           createdAt: nowIso(),
           exercises: normalizeSupersets(this.currentSession.entries).map((e) => ({
             exerciseId: e.exerciseId,

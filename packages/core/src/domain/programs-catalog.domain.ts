@@ -132,7 +132,7 @@ const FIVE_THREE_ONE: ProgramCatalogEntry = {
   trainingMaxFactor: 0.9,
   summary: 'Une barre lourde, puis du volume léger',
   description:
-    '4 jours/semaine, charges calées sur 90 % de ton vrai 1RM (« training max »). Série marquée « + » : fais le plus de répétitions possible. Viennent ensuite 5 × 10 légers, pour le volume, puis du tirage ou des abdominaux. À chaque cycle de 4 semaines : +2.5 kg pour les développés, +5 kg pour le squat et le soulevé de terre.',
+    '4 jours/semaine, charges calées sur 90 % de ton vrai 1RM (ton « max d’entraînement »). Série marquée « + » : fais le plus de répétitions possible. Viennent ensuite 5 × 10 légers, pour le volume, puis du tirage ou des abdominaux. À chaque cycle de 4 semaines : +2.5 kg pour les développés, +5 kg pour le squat et le soulevé de terre.',
   citation: 'Jim Wendler — 5/3/1 for Powerlifting (2009)',
   weeks: /* @__PURE__ */ makeBbbWeeks(),
 };

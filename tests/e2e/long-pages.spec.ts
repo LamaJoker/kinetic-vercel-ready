@@ -111,7 +111,7 @@ test('Accueil : la journée d’abord, la forme en trois questions l’une aprè
   await expect(energy.getByRole('button', { name: '4' })).toHaveAttribute('aria-pressed', 'true');
   await energy.getByRole('button', { name: '4' }).click();
   await form.getByRole('button', { name: 'Aucune' }).click();
-  await expect(form.getByRole('button', { name: 'Modifier le check-in du jour' })).toBeVisible();
+  await expect(form.getByRole('button', { name: 'Modifier ta forme du jour' })).toBeVisible();
 
   const y = async (sel: string) => (await page.locator(sel).first().boundingBox())!.y;
   expect(await y('[data-home-card="water"]')).toBeLessThan(await y('[data-home-week]'));

@@ -6,6 +6,7 @@ import {
   decodeProfile,
   decodeWorkout,
   exerciseMeasure,
+  frenchSessionName,
   matchReceived,
   shareAppLink,
   shareWebLink,
@@ -194,7 +195,8 @@ async function workoutSheet(token: string): Promise<Sheet | null> {
     ]);
   });
   // « (partagé) » : jamais le nom d'un de ses modèles, dont elle reprendrait l'historique.
-  const title = sharedText(workout.name.replace(/( \(partagé[ \d]*\))+$/, ''), 45) || 'Séance';
+  const given = frenchSessionName(workout.name.replace(/( \(partagé[ \d]*\))+$/, ''));
+  const title = sharedText(given, 45) || 'Séance';
   let name = `${title} (partagé)`;
   const templates = await loadTemplates(storage);
   const kept = templates.find(

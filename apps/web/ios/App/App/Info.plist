@@ -102,7 +102,7 @@
 			<key>UIApplicationShortcutItemType</key>
 			<string>com.lamajoker.kinetic.shortcut.checkin</string>
 			<key>UIApplicationShortcutItemTitle</key>
-			<string>Check-in du matin</string>
+			<string>Forme du jour</string>
 			<key>UIApplicationShortcutItemSubtitle</key>
 			<string>Sommeil, énergie, courbatures</string>
 			<key>UIApplicationShortcutItemIconSymbolName</key>

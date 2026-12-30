@@ -2,7 +2,7 @@
  * Dupliquer une séance passée ou un modèle (menu contextuel de Séances).
  * Logique pure : les identifiants et la date sont fournis par l'appelant.
  */
-import { normalizeSupersets } from '@kinetic/core';
+import { chosenName, normalizeSupersets } from '@kinetic/core';
 import type { WorkoutSession, WorkoutTemplate } from './types';
 
 /**
@@ -37,7 +37,7 @@ export function withDuplicatedTemplate(
   const src = list[i]!;
   const copy: WorkoutTemplate = {
     id,
-    name: `${src.name} (copie)`,
+    ...chosenName(`${src.name} (copie)`),
     createdAt: now,
     exercises: src.exercises.map((ex) => ({ ...ex })),
   };

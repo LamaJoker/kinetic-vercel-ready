@@ -2,7 +2,7 @@
  * tests/e2e/targets-notes.spec.ts — notes de séries dans l'historique et
  * objectifs modifiables (feuille « Objectif »).
  *
- * Avec la démo (8 semaines de PPL), modèle « Push A » (1er exercice : Développé couché) :
+ * Avec la démo (8 semaines de PPL), modèle « Poussée A » (1er exercice : Développé couché) :
  *   1. une note de série est visible dans le détail de la séance passée et
  *      dans la feuille « Historique » de l'exercice (« S1 · … ») ;
  *   2. objectif changé pour cette séance seulement : résumé, brouillon
@@ -59,7 +59,7 @@ async function openTemplates(page: Page): Promise<void> {
 async function startPushA(page: Page): Promise<void> {
   await openTemplates(page);
   await page
-    .getByRole('button', { name: /^Push A/ })
+    .getByRole('button', { name: /^Poussée A/ })
     .first()
     .click();
   await expect(page.getByRole('heading', { name: 'Séance en cours' })).toBeVisible();
@@ -84,12 +84,12 @@ async function openTarget(page: Page) {
   return sheet;
 }
 
-/** Éditeur du modèle « Push A » (depuis le panneau Modèles). */
+/** Éditeur du modèle « Poussée A » (depuis le panneau Modèles). */
 async function openPushAEditor(page: Page): Promise<void> {
   await openTemplates(page);
   await page
     .locator('[data-k-menu]')
-    .filter({ hasText: /^\s*Push\sA\b/ })
+    .filter({ hasText: /^\s*Poussée\sA\b/ })
     .first()
     .getByRole('button', { name: 'Modifier ce modèle' })
     .click();

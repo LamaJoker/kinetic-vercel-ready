@@ -2466,11 +2466,11 @@ Verdict : ☐ Validé ☐ À corriger ☐ À retirer — Commentaire :
 
 ## 61. Routine — Échauffement corps complet
 
-Identifiant `echauffer-complet` · empreinte `81ec698e`
+Identifiant `echauffer-complet` · empreinte `36a02bbf`
 
 **Objectif et usage**
 
-- Objectif : Échauffer · Cible : Séance full body ou séance mixte
+- Objectif : Échauffer · Cible : Séance de tout le corps, ou mixte
 - Un peu de tout quand ta séance touche le haut et le bas du corps.
 
 **Enchaînement et doses**

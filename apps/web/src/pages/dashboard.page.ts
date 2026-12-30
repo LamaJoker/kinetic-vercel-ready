@@ -45,8 +45,8 @@ import {
 import type { PlanTodayDetail } from '../components/week-plan';
 
 const PATTERN_LABELS: Record<'push' | 'pull' | 'legs', string> = {
-  push: 'pousser',
-  pull: 'tirer',
+  push: 'poussée',
+  pull: 'tirage',
   legs: 'jambes',
 };
 
@@ -306,10 +306,10 @@ export function dashboard() {
       const b = this.balance;
       if (!b || !b.reliable) return null;
       if (b.underWorked) {
-        return `Volume "${PATTERN_LABELS[b.underWorked]}" très bas sur 4 semaines — pense à équilibrer.`;
+        return `Très peu de ${PATTERN_LABELS[b.underWorked]} sur 4 semaines : pense à équilibrer.`;
       }
       if (b.overWorked) {
-        return `Beaucoup de « ${PATTERN_LABELS[b.overWorked]} » : varie les mouvements pour rester équilibré.`;
+        return `Beaucoup de ${PATTERN_LABELS[b.overWorked]} : varie les mouvements pour rester équilibré.`;
       }
       return null;
     },

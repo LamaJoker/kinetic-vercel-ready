@@ -113,7 +113,7 @@ export function buildAchievementCatalog(): Achievement[] {
   for (const m of PR_MILESTONES) {
     list.push({
       id: `pr:${m.count}`,
-      title: m.count === 1 ? 'Premier record' : `${m.count} PR`,
+      title: m.count === 1 ? 'Premier record' : `${m.count} records`,
       description: `${m.count} record${m.count > 1 ? 's' : ''} personnel${m.count > 1 ? 's' : ''} atteint${m.count > 1 ? 's' : ''}.`,
       category: 'pr',
       tier: m.tier,

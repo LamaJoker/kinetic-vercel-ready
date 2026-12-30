@@ -1,5 +1,5 @@
 ﻿import { plural } from '../lib/plural';
-import { STORAGE_KEYS, PRESET_SPLITS, splitRankForGoal } from '@kinetic/core';
+import { STORAGE_KEYS, PRESET_SPLITS, splitRankForGoal, withFrenchNames } from '@kinetic/core';
 import { getDeps } from '../deps';
 import { navigate } from '../router';
 import { loadWeekPlan } from '../lib/lazy-component';
@@ -97,29 +97,29 @@ export function program() {
     availableSplits: [
       {
         type: 'ppl',
-        name: 'Push / Pull / Legs',
-        description: 'Optimal hypertrophie, 6j/sem',
+        name: 'Poussée / Tirage / Jambes',
+        description: 'Optimal hypertrophie',
         daysPerWeek: 6,
         goal: 'hypertrophie',
       },
       {
         type: 'upper_lower',
         name: 'Haut / Bas',
-        description: 'Force + masse, 4j/sem',
+        description: 'Force + masse',
         daysPerWeek: 4,
         goal: 'force',
       },
       {
         type: 'full_body',
-        name: 'Full Body',
-        description: 'Fréquence maximale, 3j/sem',
+        name: 'Tout le corps',
+        description: 'Fréquence maximale',
         daysPerWeek: 3,
         goal: 'débutant',
       },
       {
         type: 'bro_split',
-        name: 'Bro Split',
-        description: '1 muscle / jour, 5j/sem',
+        name: 'Un muscle par jour',
+        description: 'Chacun à fond, une fois par semaine',
         daysPerWeek: 5,
         goal: 'isolation',
       },
@@ -290,7 +290,7 @@ export function program() {
           deps.storage.get<{ goal?: string }>(STORAGE_KEYS.USER_PROFILE).catch(() => null),
         ]);
         this.userGoal = profile?.goal ?? null;
-        if (stored) this.activeProgram = stored;
+        if (stored) this.activeProgram = withFrenchNames(stored);
         if (completed) this.completedDayIds = completed;
         if (todo) this.todoStatus = todo;
         await Promise.all([

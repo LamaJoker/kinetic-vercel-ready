@@ -46,7 +46,7 @@ async function openDemoSeances(page: Page): Promise<string[]> {
 }
 
 const rows = (page: Page) => page.locator('[id^="history-"]');
-/** En-têtes de section : « Novembre 2026 · 12 séances » ou « Push A · 6 séances · Hier ». */
+/** En-têtes de section : « Novembre 2026 · 12 séances » ou « Poussée A · 6 séances · Hier ». */
 const monthHeads = (page: Page) =>
   page.getByRole('heading', { level: 3, name: /^[A-ZÉÛ][a-zéû]+ \d{4} · \d+ séances?$/ });
 const templateHeads = (page: Page) =>
@@ -110,7 +110,7 @@ test.describe('Historique complet des séances', () => {
     await expect(
       rows(page)
         .first()
-        .getByText(/^(Push|Pull|Legs|Jambes)/)
+        .getByText(/^(Poussée|Tirage|Jambes)/)
         .first(),
     ).toBeVisible();
     expect(errors).toEqual([]);
@@ -268,10 +268,10 @@ test.describe('Relancer une séance : retour direct sur la séance en cours', ()
   test('depuis un modèle', async ({ page }) => {
     const errors = await openDemoSeances(page);
     await page.getByRole('button', { name: /^Modèles/ }).click();
-    // Panneau ouvert d'abord : le filtre d'historique « Push A · N » porte aussi ce nom.
+    // Panneau ouvert d'abord : le filtre d'historique « Poussée A · N » porte aussi ce nom.
     await expect(page.getByRole('heading', { name: 'Modèles', exact: true })).toBeVisible();
     await page
-      .getByRole('button', { name: /^Push A/ })
+      .getByRole('button', { name: /^Poussée A/ })
       .first()
       .click();
     await expectCurrentSessionOnScreen(page);
@@ -394,7 +394,7 @@ test.describe('Semaine allégée (v9.61.0)', () => {
     await page.getByRole('button', { name: /^Modèles/ }).click();
     await page.getByRole('heading', { name: 'Modèles', exact: true }).waitFor();
     await page
-      .getByRole('button', { name: /^Push A/ })
+      .getByRole('button', { name: /^Poussée A/ })
       .first()
       .click();
     await expect(page.getByText(/^0\/2 séries · même charge$/).first()).toBeVisible();

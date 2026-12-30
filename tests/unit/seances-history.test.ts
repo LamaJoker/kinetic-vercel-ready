@@ -360,7 +360,7 @@ describe('relancer une séance : retour direct sur la séance en cours', () => {
   it('reprendre la dernière, séance libre, générée : même retour ; la reprise garde le modèle', () => {
     const p = makePage(4); // dernière : s3 (Push A)
     p.quickRestartLast();
-    expect(p.currentSession).toMatchObject({ name: 'Push A (reprise)', templateId: 'push' });
+    expect(p.currentSession).toMatchObject({ name: 'Poussée A (reprise)', templateId: 'push' });
     expect(revealed().focus).toHaveBeenCalledTimes(1);
     p.currentSession = null;
     p.startFreeSession();

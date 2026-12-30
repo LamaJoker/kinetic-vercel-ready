@@ -37,12 +37,12 @@ const LEGS = ['quads', 'glutes', 'hamstrings', 'calves'];
 const PUSH = ['chest', 'shoulders', 'triceps'];
 const PULL = ['back', 'rear_delts', 'biceps', 'brachialis'];
 const MUSCLES: Record<string, string[]> = {
-  Push: PUSH,
-  Pull: PULL,
+  Poussée: PUSH,
+  Tirage: PULL,
   Jambes: LEGS,
   'Haut du corps': [...PUSH, ...PULL],
   'Bas du corps': LEGS,
-  'Full Body': [...PUSH, ...PULL, ...LEGS],
+  'Tout le corps': [...PUSH, ...PULL, ...LEGS],
   Pectoraux: ['chest'],
   Dos: ['back'],
   Épaules: ['shoulders', 'rear_delts'],
@@ -94,9 +94,9 @@ describe('séance composée d’après son nom', () => {
       compose(name)!
         .exercises.map((e) => e.exerciseId)
         .join();
-    for (const base of ['Push', 'Pull', 'Jambes', 'Haut du corps', 'Bas du corps'])
+    for (const base of ['Poussée', 'Tirage', 'Jambes', 'Haut du corps', 'Bas du corps'])
       expect(list(`${base} A`), base).not.toBe(list(`${base} B`));
-    expect(new Set(['A', 'B', 'C'].map((x) => list(`Full Body ${x}`))).size).toBe(3);
+    expect(new Set(['A', 'B', 'C'].map((x) => list(`Tout le corps ${x}`))).size).toBe(3);
   });
 
   it('séance B : le deuxième exercice habituel de chaque geste, sinon le même', () => {
@@ -118,6 +118,7 @@ describe('séance composée d’après son nom', () => {
   });
 
   it('nom lu sans tenir compte des accents, de la casse ni de la langue', () => {
+    expect(namedFocus('Poussée B')).toEqual({ focus: 'push', variant: 1 });
     expect(namedFocus('Push B')).toEqual({ focus: 'push', variant: 1 });
     expect(namedFocus('legs a')).toEqual(namedFocus('Jambes A'));
     expect(namedFocus('Epaules')).toEqual({ focus: 'shoulders', variant: 0 });
@@ -131,7 +132,7 @@ describe('modèles du programme', () => {
     PRESET_SPLITS[split].schedule.flatMap((d) => (d.restDay ? [] : [d.focus]));
 
   it('modèles d’origine jamais enregistrés : gardés, les séances déjà là ne sont pas doublées', async () => {
-    expect(await prepareSplit(storage, names('ppl'))).toEqual([]); // Push A… Legs B existent
+    expect(await prepareSplit(storage, names('ppl'))).toEqual([]); // Poussée A… Jambes B existent
     const made = await prepareSplit(storage, names('upper_lower'));
     expect(made.map((t) => t.name)).toEqual([
       'Bas du corps A',

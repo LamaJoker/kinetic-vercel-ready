@@ -7,6 +7,7 @@ import {
   EQUIPMENT_OPTIONS,
   MUSCLE_OPTIONS,
   addTemplateLine,
+  chosenName,
   clampTemplateLine,
   cleanLabel,
   customExerciseId,
@@ -377,7 +378,7 @@ export function templateEditor() {
         const now = new Date().toISOString();
         const template: WorkoutTemplate = {
           id: previous?.id ?? `tpl_${Date.now().toString(36)}`,
-          name: cleanLabel(this.name),
+          ...chosenName(cleanLabel(this.name)),
           createdAt: previous?.createdAt ?? now,
           updatedAt: now,
           exercises: normalizeSupersets(this.lines.map((l) => clampTemplateLine(l))),

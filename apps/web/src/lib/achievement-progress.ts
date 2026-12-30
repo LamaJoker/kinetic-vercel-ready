@@ -63,7 +63,7 @@ export function achievementProgress(
     case 'pr':
       target = Number(parts[1]);
       current = m.totalPRs;
-      label = (c, t) => `${fmt(c)} / ${fmt(t)} PR`;
+      label = (c, t) => `${fmt(c)} / ${fmt(t)} record${t > 1 ? 's' : ''}`;
       break;
     case 'volume':
       target = Number(String(parts[1]).replace(/t$/, ''));

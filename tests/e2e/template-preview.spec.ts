@@ -37,7 +37,7 @@ async function openPreview(page: Page): Promise<string[]> {
   await waitForApp(page);
   await page.getByRole('button', { name: /^Modèles/ }).click();
   await expect(page.getByRole('heading', { name: 'Modèles', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Aperçu de la prochaine séance Push A' }).click();
+  await page.getByRole('button', { name: 'Aperçu de la prochaine séance Poussée A' }).click();
   return errors;
 }
 
@@ -46,7 +46,7 @@ test.describe('Aperçu de la prochaine séance', () => {
 
   test('cibles par exercice, échéance de l’allègement, puis démarrage', async ({ page }) => {
     const errors = await openPreview(page);
-    const dialog = page.getByRole('dialog', { name: 'Prochaine séance : Push A' });
+    const dialog = page.getByRole('dialog', { name: 'Prochaine séance : Poussée A' });
     await expect(dialog).toBeVisible();
     const rows = dialog.getByTestId('preview-rows');
     await expect(rows.locator('li').first()).toBeVisible();
@@ -65,7 +65,7 @@ test.describe('Aperçu de la prochaine séance', () => {
 
   test('Échap referme l’aperçu sans lancer de séance', async ({ page }) => {
     const errors = await openPreview(page);
-    const dialog = page.getByRole('dialog', { name: 'Prochaine séance : Push A' });
+    const dialog = page.getByRole('dialog', { name: 'Prochaine séance : Poussée A' });
     await expect(dialog).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();

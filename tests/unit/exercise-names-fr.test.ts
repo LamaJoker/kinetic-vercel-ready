@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { FINISHER_EXERCISE } from '@kinetic/core';
 import {
   EXERCISE_NAMES_FR,
   exerciseDisplayName,
@@ -19,8 +20,10 @@ describe('noms d exercices en français', () => {
   // installés) ; ceux ajoutés depuis la v3 y sont écrits directement en français.
   it('chaque nom anglais du catalogue et du seed a sa traduction, sous son nom exact', () => {
     const byId = new Map([...DEFAULT_EXERCISES, ...catalog].map((e) => [e.id, e.name]));
-    for (const [id, [english]] of Object.entries(EXERCISE_NAMES_FR))
-      expect(byId.get(id), id).toBe(english);
+    // Celui des minuteurs n'est pas au catalogue : l'app le crée elle-même, en français.
+    const { finisher_hiit: finisher, ...names } = EXERCISE_NAMES_FR;
+    for (const [id, [english]] of Object.entries(names)) expect(byId.get(id), id).toBe(english);
+    expect(finisher![1]).toBe(FINISHER_EXERCISE.name);
     // Exercices embarqués (premier lancement hors ligne) : les mêmes noms que le catalogue.
     const online = new Map(catalog.map((e) => [e.id, e.name]));
     for (const ex of DEFAULT_EXERCISES) expect(ex.name, ex.id).toBe(online.get(ex.id));

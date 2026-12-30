@@ -2,7 +2,7 @@
  * tests/e2e/template-progress.spec.ts — « Évolution » d'un modèle (v9.39.0).
  *
  * Avec la démo (8 semaines de PPL) :
- *   1. Historique filtré sur « Pull B » : carte « Évolution · Pull B » avec bilan,
+ *   1. Historique filtré sur « Tirage B » : carte « Évolution · Tirage B » avec bilan,
  *      courbe et détail par exercice ; mesures Volume / RPE, période 3 mois ;
  *   2. « Tous » : la carte disparaît ;
  *   3. aucune erreur de page ni de CSP.
@@ -40,11 +40,11 @@ test('historique filtré sur un modèle : carte Évolution', async ({ page }, in
   await waitForApp(page);
 
   const filters = page.getByRole('group', { name: 'Filtrer par modèle' });
-  await filters.getByRole('button', { name: /^Pull B · \d+/ }).click();
+  await filters.getByRole('button', { name: /^Tirage B · \d+/ }).click();
 
   const card = page.locator('#template-progress');
   await expect(card).toBeVisible();
-  await expect(card.getByRole('heading', { name: 'Évolution · Pull B' })).toBeVisible();
+  await expect(card.getByRole('heading', { name: 'Évolution · Tirage B' })).toBeVisible();
   await expect(card.locator('p.k-stat')).toHaveText(/^[+−]?\d+(,\d)?\s%$/);
   await expect(card.locator('svg')).toHaveCount(1);
   await expect(

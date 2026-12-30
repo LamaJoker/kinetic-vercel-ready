@@ -43,9 +43,9 @@ const LINK = [
 const LINK_BEFORE = LINK.replace('/partage', '/');
 /** Liens écrits par une version d'avant : catalogue seulement. */
 const OLD = `v1.${b64({ n: 'Lien d’avant', e: [{ i: 'bp', s: 4, r: 6, p: 8, w: 97.5 }] })}`;
-/** Modèle de départ, tel que Kinetic l'envoie. */
-const PUSH_A =
-  'v2.-IlB1c2ggQSI.bp.4.8.8.fly.3.12.8.ohp.3.8.8.latraise.3.15.8.ohtriext.3.12.8.triext.3.12.8.z';
+/** Modèle de départ, tel que Kinetic l'envoie ; avant la 10.22, il s'appelait « Push A ». */
+const starter = (name: string): string =>
+  `v2.-${b64(name)}.bp.4.8.8.fly.3.12.8.ohp.3.8.8.latraise.3.15.8.ohtriext.3.12.8.triext.3.12.8.z`;
 const PROFILE = `kp1.${b64({
   p: 'Paul',
   l: 14,
@@ -233,9 +233,9 @@ test('jamais venu, séance fournie par Kinetic : elle l’attend dans ses modèl
   isMobile,
 }) => {
   watch(page);
-  // « Push A » telle que Kinetic la fournit : envoyée sans l'avoir changée.
-  await page.goto(`/#import=${PUSH_A}`);
-  const sheet = page.getByRole('dialog', { name: 'Push A' });
+  // « Poussée A » telle que Kinetic la fournit : envoyée sans l'avoir changée.
+  await page.goto(`/#import=${starter('Poussée A')}`);
+  const sheet = page.getByRole('dialog', { name: 'Poussée A' });
   await expect(sheet).toContainText('Séance reçue : 6 exercices, 19 séries.');
   // Rien n'est encore à lui.
   await expect(sheet).not.toContainText('déjà dans tes modèles');
@@ -249,7 +249,14 @@ test('jamais venu, séance fournie par Kinetic : elle l’attend dans ses modèl
   await clickDemoAndWaitForReload(page);
   await expect(sheet).toContainText('Elle est déjà dans tes modèles.');
   await sheet.getByRole('button', { name: 'Voir mes modèles' }).click();
-  await expect(page.getByRole('button', { name: /^Push A 6 exercices$/ })).toBeInViewport();
+  const mine = page.getByRole('button', { name: /^Poussée A 6 exercices$/ });
+  await expect(mine).toBeInViewport();
+
+  // Envoyée par une version d'avant, sous son nom anglais : c'est la même.
+  await page.goto(`/#import=${starter('Push A')}`);
+  await expect(sheet).toContainText('Elle est déjà dans tes modèles.');
+  await sheet.getByRole('button', { name: 'Voir mes modèles' }).click();
+  await expect(mine).toBeInViewport();
   await expect(page.getByRole('button', { name: /partagé/ })).toHaveCount(0);
 });
 

@@ -2,6 +2,7 @@ import type { StoragePort } from '@kinetic/core';
 import {
   EXERCISE_CATALOG_VERSION,
   STORAGE_KEYS,
+  frenchSessionName,
   mergeCatalog,
   mergeExerciseLists,
   needsCatalogUpdate,
@@ -24,7 +25,7 @@ const KEY_CATALOG_VERSION = STORAGE_KEYS.TRAINING_CATALOG_VERSION;
 export async function loadExercises(storage: StoragePort): Promise<Exercise[]> {
   const [catalog, custom] = await Promise.all([
     loadCatalogExercises(storage),
-    loadCustomExercises(storage),
+    loadCustomExercises(storage).then(localizeExercises),
   ]);
   return mergeExerciseLists(catalog, custom);
 }
@@ -127,11 +128,15 @@ export async function saveExercises(storage: StoragePort, exercises: Exercise[])
  * (audit qualité F3, sync.md § 4.6). Ils sont enregistrés à la première modification
  * (saveTemplates). Un échec de lecture est propagé (jamais traité comme « absent »).
  * Une liste vide est un choix de l'utilisateur (tous ses modèles supprimés) : respectée.
+ * Les noms que l'app donnait en anglais sont montrés en français, sans rien réécrire.
  */
 export async function loadTemplates(storage: StoragePort): Promise<WorkoutTemplate[]> {
   const data = await storage.get<WorkoutTemplate[]>(KEY_TEMPLATES);
-  if (Array.isArray(data)) return data;
-  return [...DEFAULT_TEMPLATES];
+  if (!Array.isArray(data)) return [...DEFAULT_TEMPLATES];
+  return data.map((t) => {
+    const name = t.nameChosen || !t.name ? t.name : frenchSessionName(t.name);
+    return name === t.name ? t : { ...t, name };
+  });
 }
 
 export async function saveTemplates(

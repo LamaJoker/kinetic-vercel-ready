@@ -391,7 +391,7 @@ export function removeTimerPreset(list: readonly TimerPreset[], id: string): Tim
 /** Exercice chronométré créé à la demande (masqué des listes de choix). */
 export const FINISHER_EXERCISE = {
   id: 'finisher_hiit',
-  name: 'Finisher HIIT',
+  name: 'HIIT de fin de séance',
   muscles: ['conditioning'] as readonly string[],
   equipment: 'bodyweight' as const,
   incrementKg: 1,
@@ -426,7 +426,7 @@ interface FinisherEntry {
 
 /**
  * Ajoute le finisher (série chronométrée de `durationSec`) à la séance : à la
- * suite de l'exercice « Finisher HIIT » s'il y est déjà, sinon en dernier.
+ * suite de l'exercice « HIIT de fin de séance » s'il y est déjà, sinon en dernier.
  * Séance inchangée si la durée est nulle.
  */
 export function withFinisherSet<E extends FinisherEntry, S extends { entries: readonly E[] }>(

@@ -417,7 +417,11 @@ const LEGS: WorkoutTemplate[] = [
   { id: 'lb', name: 'Legs B', createdAt: '2026-01-01T00:00:00Z', exercises: [] },
 ];
 
-/** Squat 100 kg × 5 en Legs A et 60 kg × 12 en Legs B, en alternance (A, B, A, B, A, B). */
+/**
+ * Squat 100 kg × 5 en Legs A et 60 kg × 12 en Legs B, en alternance (A, B, A, B, A, B) :
+ * modèles et séances enregistrés avant la 10.22. Les pages montrent « Jambes A » et « Jambes B »,
+ * séances toujours rattachées à leur modèle.
+ */
 function legsSessions(): WorkoutSession[] {
   return Array.from({ length: 6 }, (_, i) => {
     const a = i % 2 === 0;
@@ -485,8 +489,12 @@ describe('Séance d’origine : /progression › Force', () => {
 
   it('« Toutes » : deux courbes sur les mêmes axes, légende, chiffres globaux', async () => {
     const p = await page();
-    // À égalité (3 séances chacune) : la plus récente d'abord (Legs B).
-    expect(p.sessionFacets().map((f) => f.text)).toEqual(['Toutes', 'Legs B · 3', 'Legs A · 3']);
+    // À égalité (3 séances chacune) : la plus récente d'abord (Jambes B).
+    expect(p.sessionFacets().map((f) => f.text)).toEqual([
+      'Toutes',
+      'Jambes B · 3',
+      'Jambes A · 3',
+    ]);
     expect(p.sessionFilterKey()).toBe('all');
     expect(p.sessionFilterPressed('all')).toBe('true');
     expect(p.forcePoints()).toHaveLength(6);
@@ -495,22 +503,22 @@ describe('Séance d’origine : /progression › Force', () => {
       ['t:la', 1, 3],
     ]);
     expect(p.forceLegend()).toEqual([
-      { key: 't:lb', label: 'Legs B', dot: 'bg-kinetic-neon', off: false },
-      { key: 't:la', label: 'Legs A', dot: 'bg-kinetic-teal', off: false },
+      { key: 't:lb', label: 'Jambes B', dot: 'bg-kinetic-neon', off: false },
+      { key: 't:la', label: 'Jambes A', dot: 'bg-kinetic-teal', off: false },
     ]);
     const svg = p.forceSvg();
     expect(svg).toContain('aria-label="Courbe e1RM : ');
     expect(svg).toContain('class="text-kinetic-teal"');
     expect(svg).toContain('stroke-dasharray="4 3"');
     expect(svg).not.toMatch(/(fill|stroke)-kinetic-teal/);
-    expect(p.forceScrub()!.points[0]!.label).toMatch(/ · Legs A$/);
+    expect(p.forceScrub()!.points[0]!.label).toMatch(/ · Jambes A$/);
     expect(p.forceSubtitle()).toBe('Charge max estimée · Toutes les séances');
-    // Record global (Legs A). Comportement changé à la relecture (demande 6) : l'évolution
-    // compare la dernière séance (Legs B, légère) aux Legs B d'avant, pas au squat lourd
-    // de Legs A → plus de fausse baisse sur « Toutes ».
+    // Record global (Jambes A). Comportement changé à la relecture (demande 6) : l'évolution
+    // compare la dernière séance (Jambes B, légère) aux Jambes B d'avant, pas au squat lourd
+    // de Jambes A → plus de fausse baisse sur « Toutes ».
     expect(p.forceBest()).toBeGreaterThan(110);
     expect(p.forceTrend()).toBe('up');
-    expect(p.forceDeltaLabel()).toMatch(/^\+\d+\s%\sdepuis le .+ · Legs B$/);
+    expect(p.forceDeltaLabel()).toMatch(/^\+\d+\s%\sdepuis le .+ · Jambes B$/);
   });
 
   it('4 types : « Autres » inactif dans la légende, son toucher n’enregistre rien', async () => {
@@ -548,12 +556,12 @@ describe('Séance d’origine : /progression › Force', () => {
     );
     const p = await page();
     p.sessions = list;
-    // Legs B n'a aucun point e1RM : un seul type avec courbe → pas de segments.
+    // Jambes B n'a aucun point e1RM : un seul type avec courbe → pas de segments.
     expect(p.sessionFacets()).toEqual([]);
     expect(p.forcePoints()).toHaveLength(3);
   });
 
-  it('filtre Legs B : points de B seulement, record de B, pas de fausse baisse, mémorisé', async () => {
+  it('filtre Jambes B : points de B seulement, record de B, pas de fausse baisse, mémorisé', async () => {
     const p = await page();
     p.setSessionFilter('t:lb');
     expect(p.sessionFilterKey()).toBe('t:lb');
@@ -562,12 +570,12 @@ describe('Séance d’origine : /progression › Force', () => {
     expect(p.forceLegend()).toEqual([]);
     expect(p.forceBest()).toBeCloseTo(65 * (1 + 12 / 30), 0);
     expect(p.forceTrend()).toBe('up');
-    expect(p.forceDeltaLabel()).not.toContain('Legs B'); // une seule courbe : déjà dans le titre
-    expect(p.forceSubtitle()).toBe('Charge max estimée · Legs B');
+    expect(p.forceDeltaLabel()).not.toContain('Jambes B'); // une seule courbe : déjà dans le titre
+    expect(p.forceSubtitle()).toBe('Charge max estimée · Jambes B');
     expect(p.forceRecent().map((r) => [r.type, r.href])).toEqual([
-      ['Legs B', '/seances?seance=l5'],
-      ['Legs B', '/seances?seance=l3'],
-      ['Legs B', '/seances?seance=l1'],
+      ['Jambes B', '/seances?seance=l5'],
+      ['Jambes B', '/seances?seance=l3'],
+      ['Jambes B', '/seances?seance=l1'],
     ]);
     expect(JSON.parse(ls.get(STORAGE_KEYS.EXERCISE_SESSION_FILTER)!)).toEqual({ sq: 't:lb' });
     // Relu au chargement suivant.
@@ -578,14 +586,14 @@ describe('Séance d’origine : /progression › Force', () => {
     expect(JSON.parse(ls.get(STORAGE_KEYS.EXERCISE_SESSION_FILTER)!)).toEqual({});
   });
 
-  it('moins de 2 séances dans le filtre : message « dans Legs B »', async () => {
+  it('moins de 2 séances dans le filtre : message « dans Jambes B »', async () => {
     const sessions = legsSessions().filter((s) => s.id !== 'l3' && s.id !== 'l5');
     await storage.set(STORAGE_KEYS.TRAINING_SESSIONS, sessions);
     const p = await page();
     p.setSessionFilter('t:lb');
     expect(p.forcePoints()).toHaveLength(1);
     expect(p.forceEmptyText()).toBe(
-      'Il faut au moins 2 séances avec cet exercice dans Legs B pour tracer une courbe.',
+      'Il faut au moins 2 séances avec cet exercice dans Jambes B pour tracer une courbe.',
     );
   });
 
@@ -629,7 +637,7 @@ describe('Séance d’origine : /progression › Force', () => {
     const pr = (p.records as Array<{ exerciseId: string; sessionId: string }>).find(
       (r) => r.exerciseId === 'sq',
     )!;
-    expect(p.prDetail(pr)).toMatch(/^104 kg × 5 · Legs A · /);
+    expect(p.prDetail(pr)).toMatch(/^104 kg × 5 · Jambes A · /);
     expect(p.prHref(pr)).toBe('/seances?seance=l4');
   });
 });
@@ -657,11 +665,11 @@ describe('Séance d’origine : /records', () => {
     ]);
   });
 
-  it('« 104 kg × 5 · Legs A · … » et lien vers la séance (records chronométrés aussi)', async () => {
+  it('« 104 kg × 5 · Jambes A · … » et lien vers la séance (records chronométrés aussi)', async () => {
     const p = records();
     await p.init();
     const sq = p.records.find((r) => r.exerciseId === 'sq')!;
-    expect(sq.dateLabel).toMatch(/^Legs A · /);
+    expect(sq.dateLabel).toMatch(/^Jambes A · /);
     expect(sq.href).toBe('/seances?seance=l4');
     const plank = p.timedRecords.find((t) => t.exerciseId === 'plank')!;
     expect(plank.detail).toMatch(/^Meilleure durée · Libre · /);
@@ -682,7 +690,7 @@ describe('Séance d’origine : /records', () => {
       await storage.set(STORAGE_KEYS.TRAINING_SESSIONS, list);
       const p = records();
       await p.init();
-      expect(p.records.find((r) => r.exerciseId === 'sq')!.dateLabel).toBe('Legs A · il y a 4 j');
+      expect(p.records.find((r) => r.exerciseId === 'sq')!.dateLabel).toBe('Jambes A · il y a 4 j');
     } finally {
       vi.useRealTimers();
     }

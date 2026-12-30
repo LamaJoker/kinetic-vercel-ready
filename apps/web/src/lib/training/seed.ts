@@ -190,7 +190,7 @@ export const DEFAULT_EXERCISES: readonly Exercise[] = [
 export const DEFAULT_TEMPLATES: readonly WorkoutTemplate[] = [
   {
     id: 'tpl-push-a',
-    name: 'Push A',
+    name: 'Poussée A',
     createdAt: new Date(0).toISOString(),
     exercises: [
       { exerciseId: 'bp', sets: 4, targetReps: 8, targetRpe: 8 },
@@ -203,7 +203,7 @@ export const DEFAULT_TEMPLATES: readonly WorkoutTemplate[] = [
   },
   {
     id: 'tpl-pull-a',
-    name: 'Pull A',
+    name: 'Tirage A',
     createdAt: new Date(0).toISOString(),
     exercises: [
       { exerciseId: 'row', sets: 4, targetReps: 8, targetRpe: 8 },
@@ -230,7 +230,7 @@ export const DEFAULT_TEMPLATES: readonly WorkoutTemplate[] = [
   },
   {
     id: 'tpl-push-b',
-    name: 'Push B',
+    name: 'Poussée B',
     createdAt: new Date(0).toISOString(),
     exercises: [
       { exerciseId: 'ibp', sets: 4, targetReps: 10, targetRpe: 8 },
@@ -243,7 +243,7 @@ export const DEFAULT_TEMPLATES: readonly WorkoutTemplate[] = [
   },
   {
     id: 'tpl-pull-b',
-    name: 'Pull B',
+    name: 'Tirage B',
     createdAt: new Date(0).toISOString(),
     exercises: [
       { exerciseId: 'pullup', sets: 4, targetReps: 8, targetRpe: 8 },
@@ -287,7 +287,7 @@ export const DEFAULT_TEMPLATES: readonly WorkoutTemplate[] = [
   },
   {
     id: 'tpl-fullbody-a',
-    name: 'Full Body',
+    name: 'Tout le corps',
     createdAt: new Date(0).toISOString(),
     exercises: [
       { exerciseId: 'sq', sets: 3, targetReps: 6, targetRpe: 8 },

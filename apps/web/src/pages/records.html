@@ -192,7 +192,7 @@
         class="k-seg-item"
         :aria-pressed="sort === 'e1rm' ? 'true' : 'false'"
       >
-        Top e1RM
+        Par e1RM
       </button>
       <button
         type="button"
@@ -364,7 +364,7 @@
         </button>
       </div>
       <p class="text-sm text-gray-500 mb-3">
-        Ton total squat, bench et deadlift, rapporté à ton poids.
+        Ton total squat, développé couché et soulevé de terre, rapporté à ton poids.
       </p>
 
       <!-- Réglages du profil de force -->
@@ -414,7 +414,7 @@
       <template x-if="!scoresReady">
         <p class="k-card text-sm text-gray-500 leading-relaxed">
           Indique ton poids corporel (bouton Modifier) et établis au moins un record au squat, au
-          bench ou au deadlift pour calculer ton score.
+          développé couché ou au soulevé de terre pour calculer ton score.
         </p>
       </template>
 
@@ -439,16 +439,22 @@
               </div>
             </div>
             <div class="grid grid-cols-3 gap-2 mt-4">
-              <div class="bg-kinetic-ink rounded-2xl px-2 py-3 text-center">
+              <div
+                class="flex flex-col justify-between bg-kinetic-ink rounded-2xl px-2 py-3 text-center"
+              >
                 <p class="text-xs text-gray-500">Squat</p>
                 <p class="k-stat text-lg mt-0.5" x-text="$num.loc(sbdBreakdown.squat + ' kg')"></p>
               </div>
-              <div class="bg-kinetic-ink rounded-2xl px-2 py-3 text-center">
-                <p class="text-xs text-gray-500">Bench</p>
+              <div
+                class="flex flex-col justify-between bg-kinetic-ink rounded-2xl px-2 py-3 text-center"
+              >
+                <p class="text-xs text-gray-500">Développé couché</p>
                 <p class="k-stat text-lg mt-0.5" x-text="$num.loc(sbdBreakdown.bench + ' kg')"></p>
               </div>
-              <div class="bg-kinetic-ink rounded-2xl px-2 py-3 text-center">
-                <p class="text-xs text-gray-500">Deadlift</p>
+              <div
+                class="flex flex-col justify-between bg-kinetic-ink rounded-2xl px-2 py-3 text-center"
+              >
+                <p class="text-xs text-gray-500">Soulevé de terre</p>
                 <p
                   class="k-stat text-lg mt-0.5"
                   x-text="$num.loc(sbdBreakdown.deadlift + ' kg')"

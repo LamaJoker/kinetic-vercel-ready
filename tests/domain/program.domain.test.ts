@@ -43,7 +43,7 @@ describe('PRESET_SPLITS', () => {
     expect(trainingDays).toHaveLength(4);
   });
 
-  it('Full Body a 3 jours de travail', () => {
+  it('Tout le corps a 3 jours de travail', () => {
     const trainingDays = PRESET_SPLITS.full_body.schedule.filter((d) => !d.restDay);
     expect(trainingDays).toHaveLength(3);
   });
@@ -93,7 +93,7 @@ describe('todayFocus', () => {
     const focus = todayFocus(program);
     expect(focus).not.toBeNull();
     expect(focus!.dayOfWeek).toBe(1);
-    expect(focus!.focus).toBe('Push A');
+    expect(focus!.focus).toBe('Poussée A');
   });
 
   it("retourne dimanche (repos) si aujourd'hui est dimanche", () => {

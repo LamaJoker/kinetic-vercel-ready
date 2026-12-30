@@ -391,7 +391,7 @@ describe('historique de forme', () => {
     await h.init();
     expect(h.points).toHaveLength(30);
     expect(h.hasData).toBe(true);
-    expect(h.countLabel).toBe('1 check-in sur 30 jours');
+    expect(h.countLabel).toBe('1 jour noté sur 30');
     expect(h.chartSvg()).toContain('<circle');
     expect(h.chartScrub()!.points).toHaveLength(1);
   });

@@ -1231,8 +1231,14 @@ describe('noms usuels et schémas des mouvements (lot 4)', () => {
         r.steps.map((s) => [s.note ?? null, s.altDrillId ?? null]),
       ]),
     });
-    // Empreinte identique sur v9.31.0 et après les noms usuels et les schémas.
-    expect(createHash('sha256').update(texts).digest('hex')).toBe(
+    // Empreinte de la v9.31.0, au libellé d'une routine près : « Séance full body ou séance mixte »
+    // est devenu « Séance de tout le corps, ou mixte » dans la 10.22. Aucune consigne ne change.
+    const before = texts.replace(
+      '"Séance de tout le corps, ou mixte"',
+      '"Séance full body ou séance mixte"',
+    );
+    expect(before).not.toBe(texts);
+    expect(createHash('sha256').update(before).digest('hex')).toBe(
       '5e6b0943afc6bcb9a68c13064ca3d48b184b93d25f9bd2ef58df041b4cef5a1f',
     );
   });

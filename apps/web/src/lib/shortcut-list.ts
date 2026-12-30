@@ -19,7 +19,7 @@ const TEXTS: ReadonlyArray<{ slug: string; title: string; hint: string }> = [
   { slug: 'seance-du-jour', title: 'Séance du jour', hint: 'Démarre la séance prévue aujourd’hui' },
   { slug: 'pesee', title: 'Pesée', hint: 'Ouvre la saisie du poids' },
   { slug: 'eau', title: 'Un verre d’eau', hint: 'Ajoute un verre et le confirme' },
-  { slug: 'checkin', title: 'Check-in du matin', hint: 'Sommeil, énergie, courbatures' },
+  { slug: 'checkin', title: 'Forme du jour', hint: 'Sommeil, énergie, courbatures' },
   { slug: 'minuteurs', title: 'Minuteurs', hint: 'EMOM, AMRAP, Tabata, intervalles' },
 ];
 

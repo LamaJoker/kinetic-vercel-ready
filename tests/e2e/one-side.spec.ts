@@ -22,7 +22,7 @@ async function startPullA(page: Page): Promise<string[]> {
   await page.goto(`${BASE}/seances`);
   await page.getByRole('button', { name: /^Modèles/ }).click();
   await page
-    .getByRole('button', { name: /^Pull A \d+ exercices/ })
+    .getByRole('button', { name: /^Tirage A \d+ exercices/ })
     .first()
     .click();
   await expect(page.getByRole('heading', { name: 'Séance en cours' })).toBeVisible();

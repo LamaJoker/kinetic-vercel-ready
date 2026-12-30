@@ -307,7 +307,7 @@ describe('Séances', () => {
   it('une lecture secondaire en échec ne vide pas les listes', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     db.data.set(STORAGE_KEYS.TRAINING_TEMPLATES, [
-      { id: 'push', name: 'Push A', createdAt: '', exercises: [] },
+      { id: 'push', name: 'Poussée A', createdAt: '', exercises: [] },
     ]);
     storage.get.mockImplementation(async (key: string) => {
       if (key === STORAGE_KEYS.STRENGTH_GOALS) throw new Error('illisible');
@@ -315,7 +315,7 @@ describe('Séances', () => {
     });
     const p = page(seances());
     await p.init();
-    expect(p.templates.map((t) => t.name)).toContain('Push A');
+    expect(p.templates.map((t) => t.name)).toContain('Poussée A');
     expect(p.ready).toBe(true);
   });
 });

@@ -185,7 +185,7 @@ export function suggestProgression(input: ProgressionInput): ProgressionSuggesti
         suggestedReps: targetReps,
         suggestedRpe: Math.max(6, targetRpe - 2),
         confidence: 0.8,
-        rationale: `RPE moyen ${avgRpeRecent.toFixed(1)} sur ${recentSets.length} séances (14j) sans gain d'e1RM — semaine de deload (-10%) recommandée.`,
+        rationale: `RPE moyen ${avgRpeRecent.toFixed(1)} sur ${recentSets.length} séances (14j) sans gain d'e1RM — semaine allégée (−10 %) recommandée.`,
       };
     }
   }
@@ -356,7 +356,7 @@ export function suggestStartingWeight(input: StartingWeightInput): StartingWeigh
   const sexLabel = sex === 'female' ? 'F' : sex === 'male' ? 'M' : '';
   return {
     weightKg: weight,
-    rationale: `Estimation ${sexLabel} ${level} : ~${oneRm.toFixed(0)} kg max → ${weight} kg × ${reps} (≈ ${(intensity * 100).toFixed(0)} % 1RM). Ajuste après ton 1er set.`,
+    rationale: `Estimation ${sexLabel} ${level} : ~${oneRm.toFixed(0)} kg max → ${weight} kg × ${reps} (≈ ${(intensity * 100).toFixed(0)} % 1RM). Ajuste après ta 1re série.`,
     confidence: 0.4,
   };
 }

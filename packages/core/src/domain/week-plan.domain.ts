@@ -71,7 +71,7 @@ export interface PlanDay {
 export interface WeekPlan {
   items: PlanItem[];
   days: PlanDay[];
-  /** Messages clairs : « Pull B déplacé à jeudi ». */
+  /** Messages clairs : « Tirage B passe à jeudi ». */
   messages: string[];
   /** Séance prévue aujourd'hui et pas encore faite. */
   today: PlanItem | null;
@@ -97,8 +97,9 @@ export function mondayIndex(jsDay: number): number {
 
 /**
  * Un même nom en français et en anglais, dans l'ordre. Les programmes publiés s'affichaient
- * jusqu'à la 10.13 sous « Press Day », « Lundi — A » ou « Jeudi — Bench T1 / Squat T2 » : ces
- * noms restent dans l'historique et les modèles de ceux qui les ont suivis.
+ * jusqu'à la 10.13 sous « Press Day », « Lundi — A » ou « Jeudi — Bench T1 / Squat T2 », les
+ * découpages jusqu'à la 10.21 sous « Push A » ou « Full Body B » : ces noms restent dans
+ * l'historique et les modèles de ceux qui les ont suivis.
  */
 const SAME_NAMES: readonly (readonly [RegExp, string])[] = [
   [/^\S+di [—-] (?=[ab]$)/, 'corps entier '],
@@ -108,12 +109,15 @@ const SAME_NAMES: readonly (readonly [RegExp, string])[] = [
   [/^ohp\b|^press$/, 'developpe militaire'],
   [/^bench\b/, 'developpe couche'],
   [/^deadlift\b/, 'souleve de terre'],
+  [/^poussee\b/, 'push'],
+  [/^tirage\b/, 'pull'],
   [/^jambes\b/, 'legs'],
   [/^haut du corps\b/, 'upper'],
   [/^bas du corps\b/, 'lower'],
+  [/^tout le corps\b/, 'full body'],
 ];
 
-/** Nom comparable : sans accents ni majuscules, « Jambes A » et « Legs A » identiques. */
+/** Nom comparable : sans accents ni majuscules, « Poussée A » et « Push A » identiques. */
 export function sessionNameKey(s: string): string {
   return SAME_NAMES.reduce(
     (key, [from, to]) => key.replace(from, to),
@@ -135,7 +139,7 @@ const NAMED: Readonly<Partial<Record<string, WorkoutFocus>>> = {
   bras: 'arms',
 };
 
-/** Pour le générateur : « Push B » → pecs, épaules, triceps, deuxième variante. */
+/** Pour le générateur : « Poussée B » → pecs, épaules, triceps, deuxième variante. */
 export function namedFocus(name: string): { focus: WorkoutFocus; variant: number } | null {
   const key = sessionNameKey(name);
   const letter = / [abc]$/.test(key);
@@ -143,7 +147,7 @@ export function namedFocus(name: string): { focus: WorkoutFocus; variant: number
   return focus ? { focus, variant: letter ? 'abc'.indexOf(key.slice(-1)) : 0 } : null;
 }
 
-/** « Push A » ≈ « push a » ; « Jambes » ≈ « Jambes B (lourd) ». */
+/** « Poussée A » ≈ « push a » ; « Jambes » ≈ « Jambes B (lourd) ». */
 export function sameSessionName(a: string, b: string): boolean {
   const x = sessionNameKey(a);
   const y = sessionNameKey(b);
@@ -182,7 +186,7 @@ function planMessages(
   for (const it of items) {
     if (it.status === 'moved' && it.day !== null) {
       messages.push(
-        `${it.name} déplacé à ${PLAN_DAY_NAMES[it.day]}${it.manual ? ' (ton choix)' : ''}`,
+        `${it.name} passe à ${PLAN_DAY_NAMES[it.day]}${it.manual ? ' (ton choix)' : ''}`,
       );
     }
     if (it.manual && it.day !== null && !restOk(it.day, it)) {

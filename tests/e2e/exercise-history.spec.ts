@@ -1,7 +1,7 @@
 /**
  * tests/e2e/exercise-history.spec.ts — historique en direct pendant la séance.
  *
- * Avec la démo (8 semaines de PPL) : on lance un modèle (« Push A »), puis on
+ * Avec la démo (8 semaines de PPL) : on lance un modèle (« Poussée A »), puis on
  * vérifie le raccourci « Précédent » (recopie charge et reps sans valider), le
  * « Préc. » de chaque série faite, la feuille « Historique » (records, 5
  * dernières séances, Échap, focus rendu) et l'état vide d'un exercice jamais fait.
@@ -24,7 +24,7 @@ async function waitForApp(page: Page): Promise<void> {
 }
 
 /** Démo chargée, séance lancée depuis les modèles. */
-async function start(page: Page, template = 'Push A'): Promise<string[]> {
+async function start(page: Page, template = 'Poussée A'): Promise<string[]> {
   const errors: string[] = [];
   page.on('pageerror', (e) => {
     if (!isIgnorablePageError(e.message)) errors.push(e.message);
@@ -38,7 +38,7 @@ async function start(page: Page, template = 'Push A'): Promise<string[]> {
   await page.goto(`${BASE}/seances`);
   await waitForApp(page);
   await page.getByRole('button', { name: /^Modèles/ }).click();
-  // Panneau ouvert d'abord : le filtre d'historique « Push A · N » porte aussi ce nom.
+  // Panneau ouvert d'abord : le filtre d'historique « Poussée A · N » porte aussi ce nom.
   await expect(page.getByRole('heading', { name: 'Modèles', exact: true })).toBeVisible();
   await page
     .getByRole('button', { name: new RegExp(`^${template.replace(' ', '\\s')}`) })
@@ -101,7 +101,7 @@ test.describe('Historique en direct (séance en cours)', () => {
       sheet.getByText(/^Cette semaine\s: ([\d ]+\skg|pas encore) · semaine dernière\s: [\d ]+\skg/),
     ).toBeVisible();
     // Chaque passage nomme sa séance d'origine (modèle de la démo).
-    for (const row of await rows.all()) await expect(row).toContainText('Push A');
+    for (const row of await rows.all()) await expect(row).toContainText('Poussée A');
     // Dates alignées à droite, avec ou sans flèche de tendance sur la ligne.
     const rights = await rows.evaluateAll((els) =>
       els.map((li) =>
@@ -110,7 +110,7 @@ test.describe('Historique en direct (séance en cours)', () => {
     );
     expect(new Set(rights).size).toBe(1);
     // Sous-titre d'un record : la séance où il a été fait.
-    await expect(sheet.getByText(/e1RM [\d,]+\skg · Push\sA · /)).toBeVisible();
+    await expect(sheet.getByText(/e1RM [\d,]+\skg · Poussée\sA · /)).toBeVisible();
     // Une flèche par séance qui a une séance d'avant : 5, ou 4 quand la plus ancienne des
     // 5 est la toute première de l'exercice (la démo dépend du jour de la semaine).
     const trends = await sheet
@@ -131,7 +131,7 @@ test.describe('Historique en direct (séance en cours)', () => {
   });
 
   test('poids du corps (Tractions) : meilleure série en reps', async ({ page }) => {
-    const errors = await start(page, 'Pull B');
+    const errors = await start(page, 'Tirage B');
     await page.getByRole('button', { name: /^Historique de Tractions/ }).click();
     const sheet = page.getByRole('dialog', { name: /^Historique · Tractions/ });
     await expect(sheet.getByText('Meilleure série')).toBeVisible();

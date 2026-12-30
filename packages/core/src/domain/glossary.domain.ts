@@ -38,7 +38,7 @@ export const GLOSSARY: readonly GlossaryTerm[] = [
     id: 'rir',
     term: 'RIR',
     category: 'intensité',
-    short: 'Reps In Reserve : nombre de répétitions que tu aurais encore pu faire.',
+    short: 'Nombre de répétitions que tu aurais encore pu faire.',
     long: "RIR (Reps In Reserve = répétitions en réserve) est l'inverse direct du RPE. RIR 2 = RPE 8, RIR 0 = RPE 10. Certains préfèrent compter en RIR car c'est plus intuitif : « combien j'aurais pu en faire de plus ? ».",
   },
   {
@@ -61,15 +61,15 @@ export const GLOSSARY: readonly GlossaryTerm[] = [
     id: 'amrap',
     term: 'AMRAP',
     category: 'volume',
-    short: 'As Many Reps As Possible : fais le maximum de répétitions sur cette série.',
-    long: "AMRAP (As Many Reps As Possible = autant de reps que possible) signifie que sur cette série, tu pousses jusqu'à ne plus pouvoir (ou presque). Souvent utilisé sur le dernier set d'un exercice dans des programmes comme le 5/3/1, pour mesurer ta progression réelle.",
+    short: 'Fais le maximum de répétitions sur cette série.',
+    long: "AMRAP (As Many Reps As Possible = autant de reps que possible) signifie que sur cette série, tu pousses jusqu'à ne plus pouvoir (ou presque). Souvent utilisé sur la dernière série d'un exercice dans des programmes comme le 5/3/1, pour mesurer ta progression réelle.",
     example: '« 85 % × 5+ » veut dire : au moins 5 reps, mais fais-en le plus possible.',
   },
   {
     id: 'tonnage',
     term: 'Tonnage',
     category: 'volume',
-    short: 'Le poids total soulevé sur une séance : somme de (poids × reps) de tous les sets.',
+    short: 'Le poids total soulevé sur une séance : somme de (poids × reps) de toutes les séries.',
     long: "Le tonnage (ou volume-charge) est la quantité totale de poids déplacé. On l'obtient en additionnant poids × répétitions pour chaque série. C'est un bon indicateur du volume d'entraînement et de la charge globale imposée au corps.",
     formula: 'Tonnage = Σ (poids × reps). Ex : 3 séries de 100 kg × 5 = 1500 kg.',
   },
@@ -82,11 +82,10 @@ export const GLOSSARY: readonly GlossaryTerm[] = [
   },
   {
     id: 'deload',
-    term: 'Deload',
+    term: 'Semaine allégée',
     category: 'progression',
-    short:
-      'Semaine allégée (charges et volume réduits) pour récupérer et éviter le surentraînement.',
-    long: "Un deload est une période (souvent 1 semaine) où tu réduis volontairement l'intensité et/ou le volume — typiquement à 60 % du volume et −10 % de charge. L'objectif est de dissiper la fatigue accumulée pour revenir plus fort. Kinetic le suggère quand ton RPE reste très élevé sans progression d'e1RM.",
+    short: 'Charges et volume réduits pour récupérer et éviter le surentraînement.',
+    long: "Pendant une semaine allégée (« deload »), tu réduis volontairement l'intensité et/ou le volume, typiquement à 60 % du volume et −10 % de charge. L'objectif est de dissiper la fatigue accumulée pour revenir plus fort. Kinetic la suggère quand ton RPE reste très élevé sans progression d'e1RM.",
   },
   {
     id: 'surcharge-progressive',
@@ -112,17 +111,18 @@ export const GLOSSARY: readonly GlossaryTerm[] = [
   },
   {
     id: 'tm',
-    term: 'Training Max (TM)',
+    term: "Max d'entraînement (TM)",
     category: 'progression',
     short: 'Un 1RM « de travail » volontairement sous-estimé (souvent 90 % du vrai 1RM).',
-    long: "Le Training Max (TM) est une base de calcul utilisée par des programmes comme le 5/3/1. Au lieu d'utiliser ton vrai 1RM, on prend 90 % pour avoir une marge de sécurité, garantir une bonne technique et permettre une progression durable sur plusieurs cycles.",
+    long: "Le max d'entraînement (TM, pour Training Max) est une base de calcul utilisée par des programmes comme le 5/3/1. Au lieu d'utiliser ton vrai 1RM, on prend 90 % pour avoir une marge de sécurité, garantir une bonne technique et permettre une progression durable sur plusieurs cycles.",
   },
   {
     id: 'sbd',
     term: 'SBD',
     category: 'force',
-    short: 'Squat, Bench, Deadlift — les trois mouvements de la force athlétique (powerlifting).',
-    long: "SBD est l'acronyme de Squat (squat), Bench (développé couché) et Deadlift (soulevé de terre) — les trois mouvements jugés en powerlifting. Le « total SBD » est la somme des meilleurs lifts sur ces trois mouvements, utilisée pour calculer les scores de force normalisés.",
+    short:
+      'Squat, développé couché, soulevé de terre : les trois mouvements de la force athlétique.',
+    long: "SBD vient de l'anglais Squat, Bench (développé couché) et Deadlift (soulevé de terre) : les trois mouvements jugés en force athlétique (powerlifting). Le « total SBD » est la somme de tes meilleures charges sur ces trois mouvements, utilisée pour calculer les scores de force normalisés.",
   },
   {
     id: 'wilks',
@@ -134,17 +134,17 @@ export const GLOSSARY: readonly GlossaryTerm[] = [
   },
   {
     id: 'ipf-gl',
-    term: 'IPF GL Points',
+    term: 'Points IPF GL',
     category: 'force',
     short: "Score officiel actuel de l'IPF pour comparer la force entre catégories de poids.",
-    long: 'Les IPF GL Points (Goodlift) sont le système officiel de la Fédération Internationale de Powerlifting depuis 2020, remplaçant le Wilks. Ils normalisent le total selon le poids de corps avec une formule exponentielle calibrée sur les performances mondiales.',
+    long: 'Les points IPF GL (Goodlift) sont le système officiel de la Fédération internationale de force athlétique depuis 2020, remplaçant le Wilks. Ils normalisent le total selon le poids de corps avec une formule exponentielle calibrée sur les performances mondiales.',
   },
   {
     id: 'dots',
     term: 'DOTS',
     category: 'force',
-    short: 'Alternative open-source au Wilks pour comparer la force relative au poids de corps.',
-    long: "DOTS est un système de scoring de force développé en 2019, populaire car open-source et simple à calculer. Comme le Wilks et l'IPF GL, il normalise ton total selon ton poids pour permettre des comparaisons équitables entre gabarits.",
+    short: 'Alternative libre au Wilks pour comparer la force relative au poids de corps.',
+    long: "DOTS est un score de force développé en 2019, populaire car libre et simple à calculer. Comme le Wilks et l'IPF GL, il normalise ton total selon ton poids pour permettre des comparaisons équitables entre gabarits.",
   },
   {
     id: 'tempo',
@@ -166,16 +166,15 @@ export const GLOSSARY: readonly GlossaryTerm[] = [
     id: 'emom',
     term: 'EMOM',
     category: 'volume',
-    short:
-      'Every Minute On the Minute : une série au début de chaque minute, repos sur le temps restant.',
+    short: 'Une série au début de chaque minute, repos sur le temps restant.',
     long: 'EMOM (Every Minute On the Minute = chaque minute pile) est un format où tu démarres une nouvelle série au début de chaque minute : plus tu finis vite, plus tu te reposes longtemps. Utile pour accumuler du volume de qualité sous contrainte de temps.',
   },
   {
     id: 'pr',
-    term: 'PR / Record',
+    term: 'Record (PR)',
     category: 'force',
-    short: 'Personal Record : ta meilleure performance sur un exercice (charge, reps ou e1RM).',
-    long: "Un PR (Personal Record = record personnel) est ta meilleure performance sur un exercice donné. Ça peut être une charge max, un nombre de reps à un poids donné, ou un e1RM record. Battre un PR est le signe concret d'une progression.",
+    short: 'Ta meilleure performance sur un exercice (charge, reps ou e1RM).',
+    long: "Un record personnel (PR, pour Personal Record) est ta meilleure performance sur un exercice donné. Ça peut être une charge max, un nombre de reps à un poids donné, ou un e1RM record. Battre un record est le signe concret d'une progression.",
   },
   {
     id: 'compound',

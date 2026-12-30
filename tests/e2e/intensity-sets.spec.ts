@@ -1,7 +1,7 @@
 /**
  * tests/e2e/intensity-sets.spec.ts — techniques d'intensification (v9.38.0).
  *
- * Avec la démo, modèle « Push A » (1er exercice : Développé couché) :
+ * Avec la démo, modèle « Poussée A » (1er exercice : Développé couché) :
  *   1. bouton « Technique » : la série suivante est notée rest-pause, sans repos
  *      automatique, avec la marque « RP » dans la liste ;
  *   2. la feuille de correction change la technique (rest-pause → aucune) ;
@@ -45,7 +45,7 @@ async function startPushA(page: Page): Promise<void> {
   await page.getByRole('button', { name: /^Modèles/ }).click();
   await expect(page.getByRole('heading', { name: 'Modèles', exact: true })).toBeVisible();
   await page
-    .getByRole('button', { name: /^Push A/ })
+    .getByRole('button', { name: /^Poussée A/ })
     .first()
     .click();
   await expect(page.getByRole('heading', { name: 'Séance en cours' })).toBeVisible();

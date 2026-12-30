@@ -390,7 +390,7 @@
           <input
             id="f-seances-template"
             x-model="templateName"
-            placeholder="Nom (ex : Push A)"
+            placeholder="Nom (ex : Poussée A)"
             class="k-field flex-1 min-w-[8rem]"
           />
           <button
@@ -441,7 +441,7 @@
         </svg>
       </a>
 
-      <!-- Finisher HIIT : minuteur plein écran, ajouté à la séance à la fin -->
+      <!-- HIIT de fin de séance : minuteur plein écran, ajouté à la séance à la fin -->
       <a href="/minuteurs?finisher=1" class="k-card k-press flex items-center gap-3">
         <span
           class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-kinetic-neon/15 text-kinetic-neon"
@@ -460,7 +460,7 @@
           </svg>
         </span>
         <span class="min-w-0 flex-1">
-          <span class="block text-base font-semibold text-white">Finir par un finisher HIIT</span>
+          <span class="block text-base font-semibold text-white">Finir par du HIIT</span>
           <span class="block text-sm text-gray-400">Tabata, EMOM, AMRAP, intervalles</span>
         </span>
         <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
@@ -725,7 +725,7 @@
       </span>
       <span class="flex-1 min-w-0">
         <span class="block text-base text-white">Générer une séance</span>
-        <span class="block text-xs text-gray-500">Push, Pull, Jambes…</span>
+        <span class="block text-xs text-gray-500">Poussée, tirage, jambes…</span>
       </span>
       <svg class="k-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
         <path
@@ -757,13 +757,13 @@
         @click="startAutoWorkout('push')"
         class="k-press h-14 rounded-2xl bg-kinetic-elevated px-2 text-center ring-1 ring-inset ring-white/[0.06] active:bg-kinetic-raised"
       >
-        <p class="text-base font-semibold text-white">Push</p>
+        <p class="text-base font-semibold text-white">Poussée</p>
       </button>
       <button
         @click="startAutoWorkout('pull')"
         class="k-press h-14 rounded-2xl bg-kinetic-elevated px-2 text-center ring-1 ring-inset ring-white/[0.06] active:bg-kinetic-raised"
       >
-        <p class="text-base font-semibold text-white">Pull</p>
+        <p class="text-base font-semibold text-white">Tirage</p>
       </button>
       <button
         @click="startAutoWorkout('legs')"
@@ -787,7 +787,7 @@
         @click="startAutoWorkout('full')"
         class="k-press h-14 rounded-2xl bg-kinetic-elevated px-2 text-center ring-1 ring-inset ring-white/[0.06] active:bg-kinetic-raised"
       >
-        <p class="text-base font-semibold text-white">Full body</p>
+        <p class="text-base font-semibold text-white">Tout le corps</p>
       </button>
     </div>
   </div>

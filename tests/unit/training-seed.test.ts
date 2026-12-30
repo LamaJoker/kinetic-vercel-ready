@@ -86,10 +86,10 @@ describe('DEFAULT_TEMPLATES', () => {
       for (const l of tpl.exercises)
         expect(exerciseTension(byId.get(l.exerciseId)), l.exerciseId).not.toBeNull();
     }
-    // Séances de « Push Pull Legs » : aucun muscle du jour oublié.
+    // Séances de « Poussée / Tirage / Jambes » : aucun muscle du jour oublié.
     const wanted: Record<string, string[]> = {
-      Push: ['chest', 'shoulders', 'triceps'],
-      Pull: ['back', 'rear_delts', 'biceps'],
+      Poussée: ['chest', 'shoulders', 'triceps'],
+      Tirage: ['back', 'rear_delts', 'biceps'],
       Jambes: ['quads', 'hamstrings', 'glutes', 'calves'],
     };
     for (const day of PRESET_SPLITS.ppl.schedule.filter((d) => !d.restDay)) {
@@ -101,7 +101,7 @@ describe('DEFAULT_TEMPLATES', () => {
     }
   });
 
-  it('portent les noms du programme Push / Pull / Legs et le premier jour de Haut / Bas', () => {
+  it('portent les noms du découpage Poussée / Tirage / Jambes et le premier jour de Haut / Bas', () => {
     const names = DEFAULT_TEMPLATES.map((t) => t.name);
     const days = (type: 'ppl' | 'upper_lower') =>
       PRESET_SPLITS[type].schedule.flatMap((d) => (d.restDay ? [] : [d.focus]));

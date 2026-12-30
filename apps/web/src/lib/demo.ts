@@ -497,7 +497,7 @@ export function buildDemoData(now: Date = new Date()): DemoDataset {
       STORAGE_KEYS.PROGRAM_ACTIVE,
       {
         id: 'demo-program',
-        name: 'Push Pull Legs — 4 jours',
+        name: 'Poussée / Tirage / Jambes — 4 jours',
         splitType: 'ppl',
         daysPerWeek: TRAINING_WEEKDAYS.length,
         goal: 'hypertrophie',

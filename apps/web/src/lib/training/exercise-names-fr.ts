@@ -144,6 +144,7 @@ export const EXERCISE_NAMES_FR: Readonly<Record<string, readonly [string, string
   assault_bike: ['Assault Bike', 'Assault bike'],
   battlerope: ['Battle Rope', 'Cordes ondulatoires'],
   sled: ['Sled Push', 'Poussée de traîneau'],
+  finisher_hiit: ['Finisher HIIT', 'HIIT de fin de séance'],
 };
 
 /** Nom affiché : français si le nom stocké est celui d'origine du catalogue. */

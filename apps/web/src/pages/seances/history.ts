@@ -19,6 +19,7 @@ import {
   groupByTemplate,
   historyDateLabel,
   exerciseMetricTrend,
+  frenchSessionName,
   metricValue,
   newestFirst,
   takeFromGroups,
@@ -81,6 +82,7 @@ export interface HistorySlice {
   historyHasMore(this: SeancesPage): boolean;
   showMoreHistory(this: SeancesPage): void;
   sessionTypeLabel(this: SeancesPage, session: WorkoutSession): string;
+  sessionTypeShown(this: SeancesPage, session: WorkoutSession): boolean;
   historyEmpty(this: SeancesPage): boolean;
   historyListShown(this: SeancesPage): boolean;
   setHistoryView(this: SeancesPage, view: 'list' | 'calendar'): void;
@@ -361,9 +363,14 @@ export function historySlice(records: DerivedCache): HistorySlice {
       lastShown = this.historyShown;
     },
 
-    /** Modèle de la séance (« Push A », « Libre »…), pastille de chaque ligne. */
+    /** Modèle de la séance (« Poussée A », « Libre »…), pastille de chaque ligne. */
     sessionTypeLabel(session: WorkoutSession): string {
       return this._typeOf(session).label;
+    },
+    /** Il apprend autre chose que le nom ; « Push A », son nom d'avant la 10.22, dit la même chose. */
+    sessionTypeShown(session: WorkoutSession): boolean {
+      const label = this.sessionTypeLabel(session);
+      return label !== session.name && label !== frenchSessionName(session.name);
     },
 
     /** Historique vide (aucune séance, aucune séance passée en cours de saisie). */

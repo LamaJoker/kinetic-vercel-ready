@@ -118,7 +118,7 @@ test.describe('Coach : « Adapter la séance ? »', () => {
     await card.getByRole('button', { name: 'Pourquoi ?' }).click();
     const why = page.getByRole('dialog', { name: 'Pourquoi ?' });
     await expect(why).toBeVisible();
-    await expect(why).toContainText('Déclaré · ton check-in');
+    await expect(why).toContainText('Déclaré · ta forme du jour');
     await expect(why).toContainText('Période : le ');
     await expect(why).toContainText('Limites');
     await expect(why).toContainText('Ce sont des repères, pas un avis médical.');

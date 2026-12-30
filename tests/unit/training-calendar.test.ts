@@ -10,6 +10,7 @@ import {
   shiftMonth,
   type CalendarSession,
 } from '../../packages/core/src/domain/training-calendar.domain.js';
+import { frenchSessionName } from '../../packages/core/src/domain/session-names.domain.js';
 
 const MUSCLES: Record<string, readonly string[]> = {
   bench: ['chest', 'triceps'],
@@ -45,6 +46,16 @@ describe('kindFromName', () => {
     expect(kindFromName('Haut du corps')).toBe('upper');
     expect(kindFromName('Upper B')).toBe('upper');
     expect(kindFromName('Poussée')).toBe('push');
+    expect(kindFromName('Tirage · Force')).toBe('pull');
+    expect(kindFromName('Tout le corps B')).toBe('full');
+  });
+
+  it('même type sous l’ancien nom anglais et sous le nom français (10.22)', () => {
+    for (const old of ['Push A', 'Pull B', 'Legs', 'Upper A', 'Full Body C', 'Push Pull Legs']) {
+      const kind = kindFromName(old);
+      expect(kind, old).not.toBeNull();
+      expect(kindFromName(frenchSessionName(old)), old).toBe(kind);
+    }
   });
 
   it('combine plusieurs patterns', () => {

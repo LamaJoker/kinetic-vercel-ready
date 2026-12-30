@@ -175,12 +175,12 @@ const PLAN: Readonly<Record<WorkoutFocus, readonly Muscle[]>> = {
 const FULL_B: readonly Muscle[] = ['quads', 'glutes', 'shoulders', 'back'];
 
 const FOCUS_LABEL: Readonly<Record<WorkoutFocus, string>> = {
-  push: 'Push',
-  pull: 'Pull',
+  push: 'Poussée',
+  pull: 'Tirage',
   legs: 'Jambes',
   upper: 'Haut du corps',
   lower: 'Bas du corps',
-  full: 'Full body',
+  full: 'Tout le corps',
   chest: 'Pectoraux',
   back: 'Dos',
   shoulders: 'Épaules',

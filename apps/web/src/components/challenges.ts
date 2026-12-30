@@ -36,7 +36,7 @@ export const CUSTOM_METRICS: ReadonlyArray<{ key: ChallengeMetric; label: string
   { key: 'tonnage', label: 'Tonnage (kg)' },
   { key: 'sets', label: 'Séries de travail' },
   { key: 'minutes', label: "Minutes d'entraînement" },
-  { key: 'checkinStreak', label: "Check-ins d'affilée" },
+  { key: 'checkinStreak', label: "Forme notée, jours d'affilée" },
   { key: 'waterDays', label: "Jours à l'objectif d'eau" },
 ];
 

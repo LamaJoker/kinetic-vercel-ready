@@ -97,10 +97,10 @@ export interface CustomTaskSpec {
  * fixe (icône, XP et priorité se modifient). Texte montré dans la fiche de modification.
  */
 export const AUTO_TASK_HINTS: Readonly<Record<string, string>> = {
-  'sleep-routine': 'Cochée toute seule quand ta nuit atteint 7 h (montre ou check-in du matin).',
+  'sleep-routine': 'Cochée toute seule quand ta nuit atteint 7 h (montre ou forme du jour).',
   'evening-walk': 'Cochée toute seule à 8 000 pas (Santé, Health Connect ou Garmin).',
   hydration: 'Cochée toute seule quand ton objectif d’eau du jour est atteint.',
-  journaling: 'Cochée toute seule quand tu fais ton check-in du matin.',
+  journaling: 'Cochée toute seule quand tu notes ta forme du jour.',
   'morning-stretch': 'Cochée toute seule dès 8 minutes de mobilité dans la journée.',
 };
 

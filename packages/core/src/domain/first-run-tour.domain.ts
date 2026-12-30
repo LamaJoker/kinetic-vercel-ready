@@ -39,7 +39,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
   {
     id: 'tab-seances',
     title: 'Séances',
-    body: 'Ton historique, tes modèles et les programmes complets (5/3/1, Push Pull Legs…).',
+    body: 'Ton historique, tes modèles et les programmes complets (5/3/1, GZCLP…).',
     targets: ['nav[aria-label="Navigation principale"] a[href="/seances"]'],
   },
   {

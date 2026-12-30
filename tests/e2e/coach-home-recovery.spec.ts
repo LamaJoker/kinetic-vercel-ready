@@ -123,7 +123,7 @@ test.describe('Coach : accueil et Récupération', () => {
     await card.getByRole('heading', { name: 'Ce que Kinetic a lu' }).click();
     for (const t of ['Charges', 'Mesures de la montre', 'Sommeil', 'Ressenti', 'Contexte'])
       await expect(card.getByText(t, { exact: true })).toBeVisible();
-    await expect(card).toContainText('Déclaré · ton check-in');
+    await expect(card).toContainText('Déclaré · ta forme du jour');
     await expect(card).toContainText('non compté');
     expect(await card.innerText()).not.toMatch(FORBIDDEN);
     await card.getByRole('button', { name: 'Pourquoi ?' }).click();

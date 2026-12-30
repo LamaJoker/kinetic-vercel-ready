@@ -311,13 +311,13 @@ export function challengeAmount(def: ChallengeDef, n: number): string {
     case 'minutes':
       return n >= 120 && n % 60 === 0 ? `${fmt(n / 60)} h` : `${fmt(n)} min`;
     case 'checkinStreak':
-      return `${fmt(n)} check-in${s(n)}`;
+      return `${fmt(n)} jour${s(n)} noté${s(n)}`;
     case 'waterDays':
       return `${fmt(n)} jour${s(n)}`;
   }
 }
 
-/** « 12 séances ce mois-ci », « 7 check-ins d'affilée », « 2 L d'eau 5 jours cette semaine ». */
+/** « 12 séances ce mois-ci », « Forme notée 7 jours d'affilée », « 2 L d'eau 5 jours cette semaine ». */
 export function challengeTitle(def: ChallengeDef, now: Date | null): string {
   const when = periodPhrase(def.period, def.periodKey, now);
   const t = def.target;
@@ -327,7 +327,7 @@ export function challengeTitle(def: ChallengeDef, now: Date | null): string {
     case 'minutes':
       return `${challengeAmount(def, t)} de sport ${when}`;
     case 'checkinStreak':
-      return `${fmt(t)} check-ins d'affilée ${when}`;
+      return `Forme notée ${fmt(t)} jours d'affilée ${when}`;
     case 'waterDays':
       return `${formatLiters(def.waterMl ?? 2000)} d'eau ${fmt(t)} jour${s(t)} ${when}`;
     default:

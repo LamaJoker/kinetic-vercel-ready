@@ -8,7 +8,7 @@
  * - Bips « 3-2-1 » (Web Audio, oscillateur court, sans fichier) et vibrations.
  * - Écran gardé allumé pendant le minuteur (lib/wake-lock.ts, même réglage).
  * - Ouvert depuis la séance en cours (?finisher=1) : à la fin, le finisher est
- *   ajouté à la séance (exercice chronométré « Finisher HIIT »). Sinon, rien
+ *   ajouté à la séance (exercice chronométré « HIIT de fin de séance »). Sinon, rien
  *   n'est enregistré.
  */
 import {
@@ -406,7 +406,7 @@ export function timersPage() {
         const snap = await loadActiveSession(deps.storage);
         if (!snap) {
           this.finisher = false;
-          notify('warning', 'Plus de séance en cours : le finisher n’a pas été enregistré.');
+          notify('warning', 'Plus de séance en cours : le HIIT n’a pas été enregistré.');
           return;
         }
         // Exercice chronométré créé une fois (masqué des listes de choix).
@@ -427,10 +427,10 @@ export function timersPage() {
         await writeActiveSession(deps.storage, next);
         announceActiveSession(summarizeActiveSession(next));
         this.recorded = true;
-        notify('success', 'Finisher ajouté à ta séance.');
+        notify('success', 'HIIT ajouté à ta séance.');
       } catch (err) {
         console.warn('[minuteurs] finisher save failed:', err);
-        notify('warning', 'Impossible d’enregistrer le finisher.');
+        notify('warning', 'Impossible d’enregistrer le HIIT.');
       }
     },
 

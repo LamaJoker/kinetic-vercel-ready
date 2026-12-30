@@ -2,7 +2,7 @@
  * tests/e2e/mobility-session.spec.ts — Récup › Mobilité, intégration à la séance (lot 2).
  *
  * Avec la démo :
- *   1. Séances : séance Push A lancée, carte « S’échauffer » → échauffement suggéré cohérent
+ *   1. Séances : séance Poussée A lancée, carte « S’échauffer » → échauffement suggéré cohérent
  *      avec le modèle (poussée horizontale puis verticale), lecteur, « Commencer la séance »
  *      revient à la séance en cours (aucune autre lancée) ; « Retour au calme » proposé
  *      après « Terminer » ;
@@ -64,7 +64,7 @@ test.describe('Mobilité et séance', () => {
     await page.goto(`${BASE}/seances`);
     await waitForApp(page);
     await page.getByRole('button', { name: /^Modèles/ }).click();
-    await page.getByRole('button', { name: /^Push A\s+6 exercices$/ }).click();
+    await page.getByRole('button', { name: /^Poussée A\s+6 exercices$/ }).click();
     await expect(page.getByRole('heading', { name: 'Séance en cours' })).toBeVisible();
 
     await page.getByRole('link', { name: /S’échauffer : mobilité ciblée/ }).click();
@@ -72,7 +72,7 @@ test.describe('Mobilité et séance', () => {
     await waitForApp(page);
     const card = warmupCard(page);
     await expect(card).toContainText(
-      'Pour ta séance Push A : poussée horizontale, poussée verticale',
+      'Pour ta séance Poussée A : poussée horizontale, poussée verticale',
     );
     await expect(card).toContainText('Développé couché en premier');
     await expect(card).toContainText('Ensuite : tes séries d’approche chargées');

@@ -156,7 +156,7 @@ export function rewardsStore() {
 
         notify(
           'success',
-          `Streak protégé ! Il te reste ${newCount} jeton${newCount !== 1 ? 's' : ''}.`,
+          `Série protégée ! Il te reste ${newCount} jeton${newCount !== 1 ? 's' : ''}.`,
         );
       } catch (err) {
         console.error('[rewards] useStreakFreeze failed:', err);
