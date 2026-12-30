@@ -22,6 +22,17 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '10.20.0',
+    date: '2026-12-30',
+    items: [
+      "Mets ta photo de profil : dans Profil, touche ton avatar, choisis une photo ou prends-la, puis cadre-la du doigt. Elle s'affiche aussi sur l'accueil.",
+      'Elle reste privée : tes amis ne la voient que si tu actives « Montrer à mes amis ». Cachée ou retirée, elle disparaît aussi chez eux.',
+      'Les derniers emojis deviennent des dessins, les mêmes sur tous les téléphones : avatars et réactions des amis, médailles, Bilan, récompenses de niveau, tâches de Récup.',
+      'Amis sur petit écran ou en grand texte : noms, chiffres et boutons se lisent en entier.',
+      '« Supprimer toutes mes données » efface aussi ce que voient tes amis : stats, séances et photo.',
+    ],
+  },
+  {
     version: '10.19.0',
     date: '2026-12-30',
     items: [
@@ -49,16 +60,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     items: [
       'Succès et défis : des dessins remplacent les emojis, les mêmes sur tous les téléphones. Un badge verrouillé se reconnaît enfin.',
       "Les messages brefs prennent moins de place. Petit écran et texte « Très grand » : ils ne cachent plus la croix ni les boutons d'une feuille.",
-    ],
-  },
-  {
-    version: '10.16.0',
-    date: '2026-12-28',
-    items: [
-      "Progression, Records et Amis ne sont plus vides les premiers jours : un exemple, clairement marqué, montre ce qui va s'y afficher.",
-      "Tu viens de Strong ou de Hevy ? « Importer mon historique » est maintenant aussi sur Progression et Records tant qu'elles sont vides. La page se remplit aussitôt.",
-      'Les messages brefs (« Profil créé »…) passent en haut quand une feuille est ouverte : ils ne cachent plus ses boutons.',
-      "Téléphone à encoche : après l'ajout d'un aliment, « Annuler » se posait sur la croix, et fermer la feuille retirait l'aliment. C'est corrigé.",
     ],
   },
 ];

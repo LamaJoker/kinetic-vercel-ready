@@ -4,9 +4,9 @@
 
 [![CI](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml/badge.svg)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/codeql.yml/badge.svg)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/codeql.yml)
-[![Tests](https://img.shields.io/badge/tests-6495%20passing-brightgreen)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/tests-6589%20passing-brightgreen)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml)
 [![Coverage](https://img.shields.io/badge/coverage-92%25%20lines-brightgreen)](#-tests)
-[![Version](https://img.shields.io/badge/version-10.19.0-ff7a59)](https://github.com/LamaJoker/kinetic-vercel-ready/releases/latest)
+[![Version](https://img.shields.io/badge/version-10.20.0-ff7a59)](https://github.com/LamaJoker/kinetic-vercel-ready/releases/latest)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![License](https://img.shields.io/badge/license-MIT-blue)](#-licence)
 
@@ -15,26 +15,26 @@ navigateur : séances et progression de charge, nutrition, poids et mensurations
 avec les données de la montre, et un coach qui croise le tout sans jamais poser de diagnostic.
 Construite avec Alpine.js, TypeScript, Vite et Supabase ; tout fonctionne hors ligne.
 
-## 🆕 Nouveau dans la 10.19
+## 🆕 Nouveau dans la 10.20
 
-**La Nutrition en images** : chaque aliment et chaque repas a son dessin, pour le repérer d'un coup
-d'œil dans la recherche, le journal, les recettes et l'historique. Un aliment que tu crées ou que tu
-scannes en a un aussi, choisi d'après son nom.
+**Ta photo de profil** : choisis-la ou prends-la, cadre-la du doigt ; elle s'affiche dans Profil et sur
+l'accueil. Elle reste privée : tes amis ne la voient que si tu actives « Montrer à mes amis ».
 
-Corrigé aussi : dans le « Défi de la semaine » entre amis, chacun retrouve son emoji.
+**Les derniers emojis deviennent des dessins**, les mêmes sur tous les téléphones : avatars et
+réactions des amis, médailles, Bilan, récompenses de niveau, tâches de Récupération.
 
 <table>
   <tr>
-    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Journal&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
-    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Recherche&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
-    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;En&nbsp;une&nbsp;phrase&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
-    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Historique&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Cadrer&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Ma&nbsp;photo&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Amis&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Bilan&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/roadmap/10.19-journal.jpg" width="183" alt="Journal du jour : un dessin devant chaque aliment et chaque repas"></td>
-    <td align="center"><img src="docs/screenshots/roadmap/10.19-recherche.jpg" width="183" alt="Recherche d'un aliment : chaque résultat a son dessin"></td>
-    <td align="center"><img src="docs/screenshots/roadmap/10.19-phrase.jpg" width="183" alt="Un repas écrit en une phrase : trois aliments reconnus, trois dessins"></td>
-    <td align="center"><img src="docs/screenshots/roadmap/10.19-historique.jpg" width="183" alt="Historique : une journée passée, un dessin par aliment"></td>
+    <td align="center"><img src="docs/screenshots/roadmap/10.20-cadrer.jpg" width="183" alt="Cadre ta photo : une photo dans un rond, un curseur de zoom, « Montrer à mes amis » éteint"></td>
+    <td align="center"><img src="docs/screenshots/roadmap/10.20-photo.jpg" width="183" alt="Photo de profil : la photo choisie, et les boutons pour la changer ou la retirer"></td>
+    <td align="center"><img src="docs/screenshots/roadmap/10.20-amis.jpg" width="183" alt="Amis : le défi de la semaine et le fil, avec des photos de profil et des emojis dessinés"></td>
+    <td align="center"><img src="docs/screenshots/roadmap/10.20-bilan.jpg" width="183" alt="Bilan de l’année : la page « Records battus », avec sa coupe dessinée"></td>
   </tr>
 </table>
 
@@ -55,7 +55,7 @@ Les données arrivent dans Récupération, Séances, Pesées et la routine ; une
 
 ## 👀 Aperçu
 
-_Captures de la 10.19 en mode démo (données fictives, thème sombre)._
+_Captures de la 10.20 en mode démo (données fictives, thème sombre)._
 
 <table>
   <tr>
@@ -245,16 +245,16 @@ pnpm test:sql
 
 ### Couverture réelle (CI bloquant)
 
-`6495 tests` répartis sur `453 fichiers` (décembre 2026, v10.19.0) — couverture mesurée sur `packages/*/src` et `apps/web/src` (hors pages et adapters couverts en E2E) :
+`6589 tests` répartis sur `459 fichiers` (décembre 2026, v10.20.0) — couverture mesurée sur `packages/*/src` et `apps/web/src` (hors pages et adapters couverts en E2E) :
 
 | Métrique   | Seuil CI | Réel   |
 | ---------- | -------- | ------ |
-| Lines      | 83%      | 91.64% |
-| Statements | 83%      | 91.64% |
-| Functions  | 88%      | 92.77% |
-| Branches   | 87%      | 93.07% |
+| Lines      | 83%      | 91.70% |
+| Statements | 83%      | 91.70% |
+| Functions  | 88%      | 92.84% |
+| Branches   | 87%      | 93.12% |
 
-Seuils plus stricts sur le domaine pur (`packages/core/src`) : 97 % des lignes et des fonctions. 509
+Seuils plus stricts sur le domaine pur (`packages/core/src`) : 97 % des lignes et des fonctions. 519
 scénarios Playwright, joués sur trois navigateurs, et à chaque version des tests sur émulateur Android
 et simulateur iPhone.
 
@@ -349,7 +349,7 @@ Fonctionnalités offline :
 
 ## 🗺️ Roadmap
 
-Version actuelle : **10.19.0**. Détail et nouveautés en images dans [`ROADMAP.md`](ROADMAP.md).
+Version actuelle : **10.20.0**. Détail et nouveautés en images dans [`ROADMAP.md`](ROADMAP.md).
 
 - ✅ Entraînement : montée en charge expliquée (v9.29), historique par séance d'origine (v9.30), muscles principal et secondaires (v9.31), retours bêta (v9.35.1–9.35.2)
 - ✅ Récupération : mobilité guidée, gestes montrés en 3D (v9.28, v10.9)
@@ -364,7 +364,8 @@ Version actuelle : **10.19.0**. Détail et nouveautés en images dans [`ROADMAP.
 - ✅ Succès et défis dessinés : les mêmes images sur tous les téléphones, badges verrouillés lisibles (v10.17)
 - ✅ Taille du texte du téléphone suivie sur Android comme sur iPhone, widget compris, sans rien couper (v10.18)
 - ✅ Nutrition en images : un dessin par famille d'aliments et par repas, les mêmes sur tous les téléphones (v10.19)
-- 📋 À venir : derniers emojis, relecture de la mobilité par un kinésithérapeute ; liste complète dans [`ROADMAP.md`](ROADMAP.md#à-venir)
+- ✅ Photo de profil, montrée aux amis seulement si on le demande ; derniers emojis dessinés par l'app (v10.20)
+- 📋 À venir : relecture de la mobilité par un kinésithérapeute ; liste complète dans [`ROADMAP.md`](ROADMAP.md#à-venir)
 
 ---
 
