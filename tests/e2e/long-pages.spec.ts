@@ -4,6 +4,7 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import { clickDemoAndWaitForReload } from './support/demo';
+import { settled } from './support/settled';
 
 const screens = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollHeight / window.innerHeight);
@@ -22,6 +23,7 @@ test('Succès, Mensurations et Tout Kinetic : longueur bornée, détail à la de
   await expect(page.getByRole('heading', { name: 'Défis', exact: true })).toBeVisible();
   // Les badges à portée d'abord : leur barre de progression est affichée.
   await expect(page.locator('.k-medal-progress').first()).toBeVisible();
+  await settled(page);
   expect(await screens(page)).toBeLessThan(3.8);
   await all.click();
   await expect.poll(() => page.locator('.k-medal-lock').count()).toBeGreaterThan(30);
@@ -32,11 +34,13 @@ test('Succès, Mensurations et Tout Kinetic : longueur bornée, détail à la de
   const fat = page.getByRole('heading', { name: 'Masse grasse estimée' });
   await expect(fat).toBeVisible();
   await expect(page.getByText(/^\d+ entrées$/)).toBeVisible();
+  await settled(page);
   expect((await tiles.boundingBox())!.y).toBeLessThan((await fat.boundingBox())!.y);
   expect(await screens(page)).toBeLessThan(3.6);
 
   await page.goto('/explorer');
   await expect(page.getByText(/^\d+ fonctionnalités$/)).toBeVisible();
+  await settled(page);
   expect(await screens(page)).toBeLessThan(1.5);
 });
 
@@ -49,6 +53,7 @@ test('Récupération et Mobilité : la date est alignée sur le titre', async ({
     const title = page.locator('#app-outlet .k-nav h1');
     const date = page.locator('#app-outlet .k-nav > span').first();
     await expect(date).toBeVisible();
+    await settled(page);
     const [t, d] = [await title.boundingBox(), await date.boundingBox()];
     expect(Math.abs(t!.x - d!.x), path).toBeLessThanOrEqual(1);
     expect(d!.y, path).toBeLessThan(t!.y);
@@ -66,6 +71,7 @@ test('Séances : l’historique avant les courbes, sans répéter le nom du mod�
     (await page.getByRole('heading', { name, level: 2 }).boundingBox())!.y;
   const row = page.locator('[id^="history-"]').first();
   await expect(row).toBeVisible();
+  await settled(page);
   expect(await y('Historique')).toBeLessThan(await y(/^Progression/));
   expect(await y(/^Progression/)).toBeLessThan(await y('Objectif'));
   // Nom et modèle identiques : une seule fois, la durée se lit en entier.
@@ -90,6 +96,7 @@ test('Accueil : la journée d’abord, la forme en trois questions l’une aprè
   const energy = form.getByRole('group', { name: /^Énergie/ });
   await expect(sleep).toBeVisible();
   await expect(energy).toBeHidden();
+  await settled(page);
   const height = (await form.boundingBox())!.height;
   expect(height).toBeLessThan(230);
 
@@ -120,6 +127,7 @@ test('Progression : les courbes au premier écran et demi, les bilans à la fin'
   const goals = page.getByRole('region', { name: 'Mes objectifs' });
   await expect(goals.locator('.k-row').nth(1)).toBeVisible();
   await expect(goals.locator('.k-row')).toHaveCount(2);
+  await settled(page);
   const y = async (name: string) =>
     (await page.getByRole('heading', { name, exact: true }).boundingBox())!.y;
   expect(await y('Courbe e1RM')).toBeLessThan(844 * 1.5);
@@ -145,6 +153,7 @@ test('Bilan et Records : longueur bornée, partage dès le premier écran', asyn
     await expect(figures.getByText(label, { exact: true })).toHaveCount(1);
   await expect(page.getByText('Muscle le plus travaillé')).toHaveCount(1);
   await expect(page.getByText(/Jour préféré/)).toHaveCount(1);
+  await settled(page);
   expect(await screens(page)).toBeLessThan(4.2); // 10,6 puis 5,5 avant
   // Chaque carte se révèle au défilement, jusqu'à la dernière.
   await slides.last().scrollIntoViewIfNeeded();

@@ -4,6 +4,11 @@
  * `aria-busy="false"` dit que le routeur a posé la page, pas que ses données sont lues. Entre les
  * deux, une page presque vide n'a ni texte pâle, ni mot coupé, ni bouton caché : l'essai passait
  * sans l'avoir regardée (Succès, machine lente : 7 textes au lieu de 100).
+ *
+ * La démo fige la date (`page.clock`), et cette horloge joue aussi les images : les blocs qu'Alpine
+ * montre et cache ensemble y changent l'un après l'autre. Mesurée à cet instant, Progression avait
+ * sa liste d'objectifs et le cadre d'attente l'un sous l'autre (288 px de trop), ce que l'app,
+ * elle, ne montre jamais : tout change sur la même image.
  */
 import { expect, type Page } from '@playwright/test';
 
