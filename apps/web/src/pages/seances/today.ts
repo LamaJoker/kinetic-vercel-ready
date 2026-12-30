@@ -4,9 +4,9 @@
  *  - « Séance terminée » : ce qui a progressé et ce que le coach prévoit la prochaine fois.
  * Les moteurs sont chargés à la demande.
  */
+import { localIsoDay } from '@kinetic/core';
 import type { DayDecision, ProgramStamp, WrapRow } from '@kinetic/core';
 import { getDeps } from '../../deps';
-import { localDayKey } from '../../lib/derived-cache';
 import { currentHistoryIdx, scrollAt } from '../../lib/nav-motion';
 import { plural } from '../../lib/plural';
 import { rawOf } from '../../lib/reactive-raw';
@@ -90,8 +90,8 @@ export function todaySlice(): TodaySlice {
     /** Rien en cours, et pas encore entraîné aujourd'hui. */
     _todayFree(this: SeancesPage): boolean {
       if (this.currentSession) return false;
-      const today = localDayKey();
-      return !this.sessions.some((s) => s.endedAt && localDayKey(new Date(s.startedAt)) === today);
+      const today = localIsoDay();
+      return !this.sessions.some((s) => s.endedAt && localIsoDay(new Date(s.startedAt)) === today);
     },
     /**
      * Carte « Séance du jour » : des modèles, ou un programme suivi. Vide tant qu'ils se lisent :

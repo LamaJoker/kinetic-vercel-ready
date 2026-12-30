@@ -15,6 +15,7 @@
  *
  * Pur — aucune dépendance d'E/S.
  */
+import { localIsoDay as dayOf } from './dated-log.domain.js';
 import { isWarmupSet, sidesOf } from './workout-sets.domain.js';
 
 export type ChallengeMetric =
@@ -126,10 +127,7 @@ const TARGET_BOUNDS: Readonly<Record<ChallengeMetric, readonly [number, number]>
 
 const pad = (n: number): string => String(n).padStart(2, '0');
 
-/** Jour local « AAAA-MM-JJ ». */
-export function dayOf(d: Date): string {
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
+export { dayOf };
 
 /** Jour local d'un horodatage ISO ('' si invalide). */
 export function isoDayOf(iso: string): string {

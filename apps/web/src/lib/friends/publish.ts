@@ -19,6 +19,7 @@ import {
   type ShareableSession,
   type SocialVisibility,
   type StreakState,
+  localIsoDay,
 } from '@kinetic/core';
 import { FriendsError, type FriendsRemote } from '@kinetic/adapters-web';
 import {
@@ -59,10 +60,6 @@ export interface PublishRequest {
 }
 
 export type PublishOutcome = 'done' | 'skipped' | 'retry' | 'signed-out';
-
-const pad = (n: number): string => String(n).padStart(2, '0');
-const dayKey = (d: Date): string =>
-  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
 const kindOf = (err: unknown): string => (err instanceof FriendsError ? err.kind : 'unknown');
 
@@ -148,7 +145,7 @@ export async function publishFriends(
       exercises: data.exercises,
     });
     const fp = sharedStatsFingerprint(stats);
-    const day = dayKey(now);
+    const day = localIsoDay(now);
     if (req.forceStats || fp !== state.statsFp || day !== state.statsDay) {
       await deps.remote.publishStats(stats);
       save({ ...state, statsFp: fp, statsDay: day });

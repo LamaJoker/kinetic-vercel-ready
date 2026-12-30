@@ -7,6 +7,7 @@
  * La règle d'attribution du bonus XP (+100 si all goals atteints) est isolée
  * dans `shouldAwardWeeklyBonusXp` — testable indépendamment du stockage.
  */
+import { localIsoDay } from './dated-log.domain.js';
 import { workSetsOf, type SetKind, sidesOf } from './workout-sets.domain.js';
 
 export interface WeeklyGoalTargets {
@@ -45,21 +46,6 @@ export interface WeeklyGoalsState {
 }
 
 /**
- * localIsoDate — formate une Date en "YYYY-MM-DD" dans le fuseau LOCAL.
- *
- * On n'utilise PAS toISOString() qui retourne UTC — en UTC+14 (Kiribati) ou
- * UTC-12 (Baker Island), le lundi local peut être dimanche ou mardi UTC.
- * ClockPort.todayIsoDate() retourne déjà la date locale ; startOfWeek() doit
- * rester cohérent avec cette convention.
- */
-function localIsoDate(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
-/**
  * startOfWeek — retourne le lundi 00:00:00 LOCAL de la semaine contenant `now`.
  *
  * BUG FIX #4 : l'ancienne implémentation utilisait `d.getUTCDay()` pour
@@ -82,7 +68,7 @@ export function startOfWeek(now: Date = new Date()): Date {
 
 /** Identifiant compact de la semaine (YYYY-MM-DD du lundi, fuseau local). */
 export function weekKey(now: Date = new Date()): string {
-  return localIsoDate(startOfWeek(now));
+  return localIsoDay(startOfWeek(now));
 }
 
 /** État courant des objectifs hebdo, dérivé des sessions terminées. */

@@ -9,6 +9,7 @@
  *
  * Pur — aucune dépendance d'E/S.
  */
+import { localIsoDay as dayKey } from './dated-log.domain.js';
 import { isWarmupSet, type SetKind, sidesOf } from './workout-sets.domain.js';
 import { e1rm } from './progression.domain.js';
 
@@ -94,12 +95,7 @@ export interface PeriodComparison {
 
 // ─── Dates locales ───────────────────────────────────────────────────────────
 
-const pad = (n: number): string => String(n).padStart(2, '0');
-
-/** Jour local « AAAA-MM-JJ » d'une date. */
-export function dayKey(d: Date): string {
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
+export { dayKey };
 
 /** Jour local d'un horodatage ISO ('' si invalide). */
 export function localDayOf(iso: string): string {

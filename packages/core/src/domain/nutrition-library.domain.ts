@@ -12,6 +12,7 @@
  * saisie et à l'affichage (« 2 tranches · 70 g »).
  */
 
+import { localIsoDay } from './dated-log.domain.js';
 import {
   matchServing,
   sanitizeServings,
@@ -593,8 +594,7 @@ export function copyableMeals(log: readonly MealLog[]): CopyableMeal[] {
 /** Date locale « AAAA-MM-JJ » décalée de `days` jours. */
 export function shiftIsoDate(iso: string, days: number): string {
   const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
-  const at = new Date(y, m - 1, d + days);
-  return `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`;
+  return localIsoDay(new Date(y, m - 1, d + days));
 }
 
 // ─── Protéines réparties ────────────────────────────────────────────────────

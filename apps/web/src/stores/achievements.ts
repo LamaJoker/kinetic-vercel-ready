@@ -23,11 +23,7 @@ import type { Exercise, WorkoutSession } from '../lib/training/types';
 import { estimateE1rmKg } from '../lib/training/rpe';
 import type { AchievementMetrics } from '../lib/achievement-progress';
 import { notify } from '../lib/notify';
-
-interface StreakShape {
-  count?: number;
-  best?: number;
-}
+import { syncStreak } from '../lib/streak';
 
 export function achievementsStore() {
   return {
@@ -39,6 +35,8 @@ export function achievementsStore() {
     _sessionSavedHandler: null as ((event: Event) => void) | null,
     _depsReadyHandler: null as (() => void) | null,
     _evaluating: false,
+    /** Séance enregistrée pendant un calcul : il est refait, sinon elle ne compterait pas. */
+    _again: false,
 
     get unlockedCount(): number {
       return this.unlockedIds.length;
@@ -114,14 +112,17 @@ export function achievementsStore() {
      * et a déjà débloqué des trucs en arrière-plan.
      */
     async evaluate(opts?: { silent?: boolean }): Promise<void> {
-      if (this._evaluating) return;
+      if (this._evaluating) {
+        this._again = true;
+        return;
+      }
       this._evaluating = true;
       try {
         const deps = await getDeps();
         const [sessions, exercises, streak] = await Promise.all([
           loadSessions(deps.storage),
           loadExercises(deps.storage),
-          deps.storage.get<StreakShape>(STORAGE_KEYS.STREAK),
+          syncStreak(deps.storage), // une séance fait avancer la série de jours
         ]);
 
         const completedSessions = (sessions as WorkoutSession[]).filter((s) => s.endedAt);
@@ -155,7 +156,7 @@ export function achievementsStore() {
 
         const metrics: AchievementMetrics = {
           totalCompletedSessions: completedSessions.length,
-          bestStreak: streak?.best ?? 0,
+          bestStreak: streak.best,
           totalPRs,
           totalTonnageKg,
           bestE1rmByLift,
@@ -184,6 +185,10 @@ export function achievementsStore() {
         console.warn('[achievements] evaluate failed:', err);
       } finally {
         this._evaluating = false;
+      }
+      if (this._again) {
+        this._again = false;
+        await this.evaluate(opts);
       }
     },
   };

@@ -8,6 +8,7 @@
  * Pur — aucune dépendance, aucun I/O.
  */
 
+import { localIsoDay } from './dated-log.domain.js';
 import { sidesOf } from './workout-sets.domain.js';
 import { e1rm } from './progression.domain.js';
 
@@ -69,9 +70,7 @@ export function isoLocalDay(iso: string): string {
   if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
   const t = Date.parse(iso);
   if (!Number.isFinite(t)) return '';
-  const d = new Date(t);
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  return localIsoDay(new Date(t));
 }
 
 /**

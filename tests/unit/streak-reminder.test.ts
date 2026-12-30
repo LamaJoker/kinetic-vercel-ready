@@ -132,8 +132,8 @@ describe('scheduleStreakReminder', () => {
   it('sends web notification when on PWA and shouldRemind is true', async () => {
     vi.setSystemTime(new Date('2026-05-16T12:00:00'));
     const storage = new InMemoryStorage();
-    // No reminder date stored → shouldRemind returns true
-    // No daily log with >= 5 entries → shouldRemind returns true
+    // Rien encore aujourd'hui : dernière activité hier, aucun rappel déjà envoyé
+    await storage.set('kinetic:streak', { count: 4, best: 9, lastActiveDate: '2026-05-15' });
     vi.mocked(getDeps).mockResolvedValue(
       makeDeps(storage) as unknown as Awaited<ReturnType<typeof getDeps>>,
     );
@@ -187,13 +187,10 @@ describe('scheduleStreakReminder', () => {
     expect(stored).toBe('2026-05-16');
   });
 
-  it('does not send notification when daily log already has >= 5 completed entries', async () => {
+  it('journée déjà comptée (séance, mobilité ou tâche) : pas de rappel, la série est assurée', async () => {
     vi.setSystemTime(new Date('2026-05-16T12:00:00'));
-    const today = '2026-05-16';
     const storage = new InMemoryStorage();
-    const log: Record<string, unknown> = {};
-    for (let i = 0; i < 5; i++) log[`task-${i}`] = true;
-    await storage.set(`kinetic:dailyLog:${today}`, log);
+    await storage.set('kinetic:streak', { count: 5, best: 9, lastActiveDate: '2026-05-16' });
     vi.mocked(getDeps).mockResolvedValue(
       makeDeps(storage) as unknown as Awaited<ReturnType<typeof getDeps>>,
     );

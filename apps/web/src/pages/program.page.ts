@@ -1,5 +1,11 @@
 ﻿import { plural } from '../lib/plural';
-import { STORAGE_KEYS, PRESET_SPLITS, splitRankForGoal, withFrenchNames } from '@kinetic/core';
+import {
+  STORAGE_KEYS,
+  PRESET_SPLITS,
+  splitRankForGoal,
+  withFrenchNames,
+  localIsoDay,
+} from '@kinetic/core';
 import { getDeps } from '../deps';
 import { navigate } from '../router';
 import { loadWeekPlan } from '../lib/lazy-component';
@@ -332,11 +338,7 @@ export function program() {
     },
 
     todayKey(): string {
-      const d = new Date();
-      // FIX C2: getMonth() retourne 0-11, on ajoute 1 et on zero-pad
-      const m = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
-      return `${d.getFullYear()}-${m}-${day}`;
+      return localIsoDay();
     },
 
     async selectSplit(type: ActiveProgram['splitType']): Promise<void> {

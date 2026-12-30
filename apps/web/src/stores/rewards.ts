@@ -12,7 +12,7 @@
  * par vitaliteStore via `Alpine.store('rewards')`.
  */
 
-import { STORAGE_KEYS, REWARDS, processActivity } from '@kinetic/core';
+import { STORAGE_KEYS, REWARDS, processActivity, localIsoDay } from '@kinetic/core';
 import type { StreakState } from '@kinetic/core';
 import { getDeps } from '../deps';
 import { notify } from '../lib/notify';
@@ -50,11 +50,6 @@ export const THEMES: readonly Theme[] = [
 ] as const;
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
-
-function todayIso(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
 
 /** Numéro de semaine ISO-8601. */
 function isoWeekKey(date: Date = new Date()): string {
@@ -124,7 +119,7 @@ export function rewardsStore() {
 
     /**
      * useStreakFreeze — consomme un jeton pour marquer aujourd'hui comme actif
-     * dans le streak, sans exiger de tâche complétée.
+     * dans le streak, sans séance, mobilité ni tâche. Jour déjà compté : jeton gardé.
      */
     async useStreakFreeze(): Promise<void> {
       if (this.freezeTokens <= 0 || this.freezeLoading) return;
@@ -133,7 +128,7 @@ export function rewardsStore() {
       this.freezeLoading = true;
       try {
         const deps = await getDeps();
-        const today = todayIso();
+        const today = localIsoDay();
 
         // Lire le streak courant
         const streakData = (await deps.storage.get<StreakState>(KEY_STREAK)) ?? {
@@ -141,6 +136,11 @@ export function rewardsStore() {
           best: 0,
           lastActiveDate: null,
         };
+
+        if (streakData.lastActiveDate === today) {
+          notify('info', 'Ta série est déjà assurée aujourd’hui : jeton gardé.');
+          return;
+        }
 
         // Appliquer l'activité du jour (même logique que compléter une tâche)
         const updated = processActivity(streakData, today);
@@ -156,7 +156,7 @@ export function rewardsStore() {
 
         notify(
           'success',
-          `Série protégée ! Il te reste ${newCount} jeton${newCount !== 1 ? 's' : ''}.`,
+          `Série protégée ! Il te reste ${newCount} jeton${newCount > 1 ? 's' : ''}.`,
         );
       } catch (err) {
         console.error('[rewards] useStreakFreeze failed:', err);

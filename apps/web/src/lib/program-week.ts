@@ -25,11 +25,11 @@ import {
   type StoragePort,
   type WeekAdjust,
   type WeekPlan,
+  localIsoDay,
 } from '@kinetic/core';
 import { getDeps } from '../deps';
 import { notify } from './notify';
 import { loadSessions } from './training/storage';
-import { localIsoDate } from './training/next-session';
 import { notifyWriteFailed } from './write-errors';
 import type { WorkoutTemplate } from './training/types';
 
@@ -151,7 +151,7 @@ export async function loadProgramWeek(
   now: Date = new Date(),
 ): Promise<ProgramWeekView | null> {
   const monday = mondayOf(now);
-  const week = localIsoDate(monday);
+  const week = localIsoDay(monday);
   const [split, catalog, stored, checked] = await Promise.all([
     storage.get<SplitProgram>(STORAGE_KEYS.PROGRAM_ACTIVE),
     storage.get<CatalogState>(STORAGE_KEYS.ACTIVE_PROGRAM),

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { InMemoryStorage } from '../helpers/stubs.js';
 import {
   buildDemoData,
@@ -7,6 +7,7 @@ import {
   isDemoActive,
 } from '../../apps/web/src/lib/demo.js';
 import { loadSessions } from '../../apps/web/src/lib/training/storage.js';
+import { syncStreak } from '../../apps/web/src/lib/streak.js';
 import { buildTrainingSnapshot } from '../../apps/web/src/lib/training/next-session.js';
 import { DEFAULT_TEMPLATES } from '../../apps/web/src/lib/training/seed.js';
 import {
@@ -20,6 +21,8 @@ import {
 } from '@kinetic/core';
 
 const NOW = new Date(2026, 8, 27, 12, 0); // dimanche
+
+afterEach(() => vi.useRealTimers());
 
 describe('données de démo', () => {
   it('est déterministe', () => {
@@ -44,6 +47,18 @@ describe('données de démo', () => {
       .filter((e) => e.exerciseId === 'bp')
       .map((e) => e.sets[0]!.weightKg);
     expect(bench[bench.length - 1]!).toBeGreaterThan(bench[0]!);
+  });
+
+  it('sa série est celle que l’app recompte : le chiffre ne bouge pas après l’ouverture', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    for (let day = 0; day < 14; day++) {
+      vi.setSystemTime(new Date(2026, 11, 25 + day, 12));
+      const storage = new InMemoryStorage();
+      await loadDemoData(storage, new Date());
+      const shown = await storage.get<{ count: number }>(STORAGE_KEYS.STREAK);
+      expect(shown!.count).toBeGreaterThanOrEqual(4);
+      expect(await syncStreak(storage)).toBe(shown);
+    }
   });
 
   it('se charge puis se retire sans toucher aux autres données', async () => {
@@ -147,10 +162,10 @@ describe('données de démo : historique nutrition', () => {
       buildNutritionPlan,
       dayIntake,
       estimateMaintenance,
+      localIsoDay,
       nutritionRange,
       weightPoints,
     } = await import('@kinetic/core');
-    const { localIsoDate } = await import('../../apps/web/src/lib/training/next-session.js');
     const { values } = buildDemoData(NOW);
     const prefix = STORAGE_KEYS.NUTRITION_LOG('');
     const logs = values.filter(([k]) => k.startsWith(prefix));
@@ -159,7 +174,7 @@ describe('données de démo : historique nutrition', () => {
       for (const m of meals as Array<{ id: string }>) expect(m.id.startsWith('demo-')).toBe(true);
     }
     const intakes = logs.map(([k, v]) => dayIntake(k.slice(prefix.length), v));
-    const today = localIsoDate(NOW);
+    const today = localIsoDay(NOW);
     const weights = weightPoints(values.find(([k]) => k === STORAGE_KEYS.BODYWEIGHT_ENTRIES)![1]);
     const e = estimateMaintenance({
       intakes,

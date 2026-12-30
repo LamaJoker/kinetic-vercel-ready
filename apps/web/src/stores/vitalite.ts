@@ -10,6 +10,7 @@
   sanitizeRoutineTaskEdits,
   syncDailyLog,
   undoTask_usecase,
+  localIsoDay,
 } from '@kinetic/core';
 import type { RoutineRegularity, RoutineTaskEdit, Task } from '@kinetic/core';
 import { getDeps } from '../deps';
@@ -140,15 +141,10 @@ function daysBetween(isoA: string, isoB: string): number {
 /** Module Santé (raccourci iPhone, tâches décochées à la main), chargé à la demande. */
 const healthShortcut = () => import('../lib/health-shortcut');
 
-function todayIso(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
 function dateIso(offset: number): string {
   const d = new Date();
   d.setDate(d.getDate() + offset);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  return localIsoDay(d);
 }
 
 function dateLabel(iso: string): string {
@@ -167,7 +163,7 @@ function buildTasks(
   customSpecs: CustomTaskSpec[],
   edits: Record<string, RoutineTaskEdit> = {},
 ): Task[] {
-  const today = todayIso();
+  const today = localIsoDay();
   const defaults = DEFAULT_TASKS_SPEC.map((spec) => editedSpec(spec, edits));
   return [...defaults, ...customSpecs].map((spec) =>
     createTask({
@@ -290,7 +286,7 @@ export function vitaliteStore() {
       if (withHealth) this.healthSteps = this.healthSleep = null;
       try {
         const deps = await getDeps();
-        const today = todayIso();
+        const today = localIsoDay();
         // Quatre lectures en parallèle (l'anneau « Récupération » de l'accueil en dépend).
         const [specs, doneIdsRaw, hiddenIds, intervalLastDone, edits] = await Promise.all([
           withTimeout(storedSpecs(deps.storage)),
@@ -330,7 +326,7 @@ export function vitaliteStore() {
 
       try {
         const deps = await getDeps();
-        const today = todayIso();
+        const today = localIsoDay();
         const result = await completeTask_usecase(
           { storage: deps.storage, clock: deps.clock, notifier: deps.notifier },
           { task, idempotencyKey: `vitalite:${taskId}:${today}` },
@@ -429,7 +425,7 @@ export function vitaliteStore() {
 
       try {
         const deps = await getDeps();
-        const today = todayIso();
+        const today = localIsoDay();
         const bonusXp = this._hasXpBonus() ? Math.round(task.xp * 0.2) : 0;
         const undoInput = {
           task,
@@ -522,7 +518,7 @@ export function vitaliteStore() {
           xp: spec.xp,
           priority: spec.priority,
           type: 'recurring',
-          createdAt: todayIso(),
+          createdAt: localIsoDay(),
         });
         this.tasks = [...this.tasks, newTask];
         this._syncNative();
@@ -562,7 +558,7 @@ export function vitaliteStore() {
     /** Tâches du jour : défauts modifiés puis tâches perso, sans les masquées ni celles à
      *  intervalle pas encore dues ; cochées d'après les ids faits aujourd'hui. */
     _visibleTasks(doneIds: readonly string[]): Task[] {
-      const today = todayIso();
+      const today = localIsoDay();
       return buildTasks(this.customSpecs, this.taskEdits)
         .filter((task) => {
           if (this.hiddenIds.includes(task.id)) return false;
@@ -801,7 +797,7 @@ export function vitaliteStore() {
         // Mutate in-memory only after storage succeeds
         this.hiddenIds = updatedHiddenIds;
         const doneIds =
-          (await deps.storage.get<string[]>(STORAGE_KEYS.VITALITE_DONE(todayIso()))) ?? [];
+          (await deps.storage.get<string[]>(STORAGE_KEYS.VITALITE_DONE(localIsoDay()))) ?? [];
         // Rebuild tasks list to insert the restored task at its canonical position
         this.tasks = this._visibleTasks(doneIds);
         this._recomputeHiddenSpecsList();
@@ -947,7 +943,7 @@ export function vitaliteStore() {
       const off =
         reached.length > 0
           ? await healthShortcut().then(
-              (m) => m.healthAutoOff(todayIso()),
+              (m) => m.healthAutoOff(localIsoDay()),
               () => [],
             )
           : [];

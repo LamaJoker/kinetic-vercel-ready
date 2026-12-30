@@ -35,6 +35,7 @@ export type { Level, XpState, Reward, RewardKind } from './domain/xp.domain.js';
 export {
   createStreak,
   processActivity,
+  streakFromDays,
   currentStreak,
   isStreakAlive,
   getStreakStatus,

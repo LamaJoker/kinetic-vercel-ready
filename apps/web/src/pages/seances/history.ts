@@ -26,6 +26,7 @@ import {
   templateFacets,
   templateProgress,
   templateSummary,
+  localIsoDay,
 } from '@kinetic/core';
 import { type WorkoutSession } from '../../lib/training/types';
 import { deleteSession as deleteSessionFromStorage } from '../../lib/training/storage';
@@ -33,7 +34,6 @@ import { getDeps } from '../../deps';
 import { hapticLight } from '../../lib/haptics';
 import { lineChart } from '../../lib/line-chart';
 import { loadTrainingCalendar } from '../../lib/lazy-component';
-import { localDayKey } from '../../lib/derived-cache';
 import { notify } from '../../lib/notify';
 import { plural } from '../../lib/plural';
 import { currentHistoryIdx, scrollAt } from '../../lib/nav-motion';
@@ -319,7 +319,7 @@ export function historySlice(records: DerivedCache): HistorySlice {
       const list = this.historyFiltered();
       const templates = rawOf(this.templates);
       const group = this.historyGroup;
-      const today = localDayKey();
+      const today = localIsoDay();
       return records.get('history:sections', [list, templates, group, today], () =>
         group === 'template'
           ? groupByTemplate(list, templates).map((g) => ({

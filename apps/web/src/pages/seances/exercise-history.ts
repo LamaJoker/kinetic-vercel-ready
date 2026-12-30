@@ -33,6 +33,7 @@ import {
   templateIndex,
   withExerciseSessionPref,
   workSetsOf,
+  localIsoDay,
 } from '@kinetic/core';
 import {
   type SessionExerciseEntry,
@@ -44,7 +45,7 @@ import { hapticLight } from '../../lib/haptics';
 import { writeDevice } from '../../lib/device-store';
 import { plural } from '../../lib/plural';
 import { rawOf } from '../../lib/reactive-raw';
-import { type DerivedCache, localDayKey } from '../../lib/derived-cache';
+import type { DerivedCache } from '../../lib/derived-cache';
 
 export interface ExerciseHistorySlice {
   _typeMap(this: SeancesPage): Map<string, SessionType>;
@@ -187,7 +188,7 @@ export function exerciseHistorySlice(records: DerivedCache): ExerciseHistorySlic
       const key = this._exHistoryKey(exerciseId);
       const types = this._typeMap();
       // Par jour aussi : « cette semaine » dépend de la date.
-      return records.get(`hist:${exerciseId}`, [list, key, types, localDayKey()], () =>
+      return records.get(`hist:${exerciseId}`, [list, key, types, localIsoDay()], () =>
         exerciseHistory(filterByTemplate(list, templates, key), exerciseId, {
           limit: 5,
           typeOf: (s) => types.get(s.id)!,

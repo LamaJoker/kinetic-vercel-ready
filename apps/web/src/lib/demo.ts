@@ -16,18 +16,19 @@ import {
   isAutomaticKey,
   periodRange,
   recordCompleted,
+  streakFromDays,
   suggestedChallenges,
   weekKey,
   type ChallengeData,
   type ChallengeDef,
   type StoragePort,
   type StorageKey,
+  localIsoDay,
 } from '@kinetic/core';
 import type { WorkoutSession, SetEntry } from './training/types';
 import { DEFAULT_TEMPLATES } from './training/seed';
 import { EXERCISE_NAMES_FR } from './training/exercise-names-fr';
 import { sessionStorageKey } from './training/storage';
-import { localIsoDate } from './training/next-session';
 import { setCelebrationsMuted } from './celebration';
 import { batchWrites } from './write-journal';
 
@@ -165,7 +166,7 @@ export function buildDemoData(now: Date = new Date()): DemoDataset {
       });
       const end = new Date(t + 4 * 60_000);
       sessions.push({
-        id: `demo-${localIsoDate(day)}`,
+        id: `demo-${localIsoDay(day)}`,
         name: tpl.name,
         templateId: tpl.id,
         startedAt: start.toISOString(),
@@ -219,7 +220,7 @@ export function buildDemoData(now: Date = new Date()): DemoDataset {
     const progress = 1 - d / (WEEKS * 7);
     const weight = 79.4 - 1.8 * progress + (rand() - 0.5) * 0.6;
     bodyweight.push({
-      date: localIsoDate(day),
+      date: localIsoDay(day),
       weight: Math.round(weight * 10) / 10,
       bodyFatPct: d % 14 === 0 ? Math.round((17.5 - 1.5 * progress) * 10) / 10 : null,
       note: null,
@@ -237,7 +238,7 @@ export function buildDemoData(now: Date = new Date()): DemoDataset {
     const r = (x: number) => Math.round(x * 10) / 10;
     return {
       id: `demo-m${i}`,
-      date: localIsoDate(day),
+      date: localIsoDay(day),
       neck: r(37.6 + i * 0.1),
       chest: r(101 + i * 0.4),
       waist: r(84.6 - i * 0.6),
@@ -426,6 +427,8 @@ export function buildDemoData(now: Date = new Date()): DemoDataset {
     },
   ];
   const lastTrained = sessions[sessions.length - 1];
+  const trainedDays = sessions.map((s) => localIsoDay(new Date(s.startedAt)));
+  const mobilityLog = demoMobilityLog(today);
 
   // Objectifs de force : en route (date estimée), tendance plate (plateau), atteint.
   const goalsSince = new Date(today);
@@ -510,15 +513,15 @@ export function buildDemoData(now: Date = new Date()): DemoDataset {
     [
       STORAGE_KEYS.PROGRAM_WEEK_PLAN,
       {
-        week: localIsoDate(mondayThisWeek),
+        week: localIsoDay(mondayThisWeek),
         programId: 'demo-program',
         moves: {},
         skipped: [],
         unavailable: nextSlot === undefined ? [] : [nextSlot],
       },
     ],
-    [STORAGE_KEYS.NUTRITION_LOG(localIsoDate(today)), todayMeals],
-    [STORAGE_KEYS.NUTRITION_LOG(localIsoDate(yesterday)), yesterdayMeals],
+    [STORAGE_KEYS.NUTRITION_LOG(localIsoDay(today)), todayMeals],
+    [STORAGE_KEYS.NUTRITION_LOG(localIsoDay(yesterday)), yesterdayMeals],
     ...nutritionHistory,
     [STORAGE_KEYS.NUTRITION_RECENTS, nutritionRecents],
     [STORAGE_KEYS.NUTRITION_FAVORITES, nutritionFavorites],
@@ -554,18 +557,19 @@ export function buildDemoData(now: Date = new Date()): DemoDataset {
       ],
     ],
     // Mobilité : trois routines faites ces derniers jours (Récup › Mobilité, historique)
-    [STORAGE_KEYS.MOBILITY_LOG, demoMobilityLog(today)],
+    [STORAGE_KEYS.MOBILITY_LOG, mobilityLog],
     // Test genou au mur fait deux fois (tendance, « à refaire » au-delà de 28 jours)
     [STORAGE_KEYS.MOBILITY_ROM_TESTS, demoRomTests(today)],
     // Apple Santé (raccourci iPhone) : 14 jours de pas, sommeil, FC repos, VFC (Récup)
     ...demoHealth(today, lastTrained),
+    // Telle que l'app la recompte (lib/streak.ts) : elle ne change pas sous les yeux.
     [
       STORAGE_KEYS.STREAK,
-      {
-        count: 4,
-        best: 12,
-        lastActiveDate: lastTrained ? localIsoDate(new Date(lastTrained.startedAt)) : null,
-      },
+      streakFromDays(
+        { count: 4, best: 12, lastActiveDate: trainedDays.at(-1) ?? null },
+        [...trainedDays, ...mobilityLog.map((e) => localIsoDay(new Date(e.doneAt)))],
+        localIsoDay(today),
+      ),
     ],
   ];
 
@@ -590,7 +594,7 @@ function demoHealth(
     day.setDate(today.getDate() - i);
     const w = (i * 7) % 5; // variation régulière, de 0 à 4
     const sleepMin = 400 + w * 15;
-    days[localIsoDate(day)] = {
+    days[localIsoDay(day)] = {
       steps: i === 0 ? 4200 : 6500 + w * 900,
       kcal: i === 0 ? 210 : 380 + w * 60,
       exMin: i === 0 ? 12 : 22 + w * 6,
@@ -622,7 +626,7 @@ function demoHealth(
 }
 
 /** Journal de mobilité de démo (durées réelles des routines, sans charger leur contenu). */
-function demoMobilityLog(today: Date): unknown[] {
+function demoMobilityLog(today: Date): Array<{ doneAt: string }> {
   const rows: Array<[string, string, 'courte' | 'complete', number, number, number, number]> = [
     ['demo-mob-1', 'echauffer-squat', 'courte', 1, 18, 330, 8],
     ['demo-mob-2', 'souplesse-bas', 'complete', 2, 20, 1400, 22],
@@ -655,8 +659,7 @@ function demoRomTests(today: Date): unknown[] {
   return rows.map(([id, daysAgo, left, right]) => {
     const at = new Date(today);
     at.setDate(today.getDate() - daysAgo);
-    const pad = (n: number) => String(n).padStart(2, '0');
-    const date = `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
+    const date = localIsoDay(at);
     return { id, testId: 'knee-to-wall', date, left, right, updatedAt: `${date}T18:00:00.000Z` };
   });
 }
@@ -758,7 +761,7 @@ function demoNutritionHistory(
       ['Collation', 17, pick(snacks)],
       ['Dîner', 20, pick(dinners)],
     ];
-    const iso = localIsoDate(day);
+    const iso = localIsoDay(day);
     const meals = plan.map(([mealName, hour, items], i) => {
       const at = new Date(day);
       at.setHours(hour, 15, 0, 0);
@@ -793,8 +796,8 @@ function demoWellness(today: Date): Array<[StorageKey, unknown]> {
     const dip = d === 4 || d === 5; // nuit courte et grosses courbatures
     const hours = dip ? 5.5 : Math.round((6.5 + rand() * 2) * 4) / 4;
     const energy = dip ? 2 : 3 + Math.floor(rand() * 3);
-    checkins[localIsoDate(day)] = {
-      date: localIsoDate(day),
+    checkins[localIsoDay(day)] = {
+      date: localIsoDay(day),
       sleep: sleeps[hours < 6 ? 0 : hours < 7 ? 1 : 2],
       sleepHours: hours,
       // Coach : énergie basse les deux derniers jours (même tirage, le reste ne bouge pas).
@@ -807,7 +810,7 @@ function demoWellness(today: Date): Array<[StorageKey, unknown]> {
     const day = new Date(today);
     day.setDate(today.getDate() - d);
     const glasses = d === 0 ? 3 : d === 3 ? 7 : 11 + Math.floor(rand() * 2);
-    water[localIsoDate(day)] = Array.from({ length: glasses }, () => 250);
+    water[localIsoDay(day)] = Array.from({ length: glasses }, () => 250);
   }
   return [
     [STORAGE_KEYS.WELLNESS_CHECKINS, checkins],

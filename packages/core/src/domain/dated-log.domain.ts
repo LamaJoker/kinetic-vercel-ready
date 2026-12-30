@@ -10,8 +10,8 @@ export const MIN_LOG_DATE = '2000-01-01';
 
 const DAY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-/** Jour LOCAL « AAAA-MM-JJ » de `d` (et non le jour UTC de `toISOString()`). */
-export function localIsoDay(d: Date): string {
+/** Jour LOCAL « AAAA-MM-JJ » de `d`, aujourd'hui par défaut (et non le jour UTC de `toISOString()`). */
+export function localIsoDay(d: Date = new Date()): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 

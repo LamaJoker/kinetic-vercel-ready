@@ -478,6 +478,27 @@ describe('rewardsStore.useStreakFreeze', () => {
     expect(dispatchSpy).toHaveBeenCalledTimes(2);
   });
 
+  it('journée déjà comptée (séance, mobilité ou tâche) : le jeton est gardé', async () => {
+    const set = vi.fn();
+    const now = new Date();
+    const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    vi.mocked(getDeps).mockResolvedValueOnce({
+      storage: {
+        get: vi.fn().mockResolvedValue({ count: 3, best: 9, lastActiveDate: day }),
+        set,
+        remove: vi.fn(),
+      },
+    } as never);
+    const store = makeStoreWithLevel(6);
+    store.freezeTokens = 1;
+    await store.useStreakFreeze();
+    expect(store.freezeTokens).toBe(1);
+    expect(set).not.toHaveBeenCalled();
+    expect(store.freezeLoading).toBe(false);
+    const detail = (dispatchSpy.mock.calls[0]?.[0] as CustomEvent).detail as { message: string };
+    expect(detail.message).toContain('jeton gardé');
+  });
+
   it('uses plural "jetons" in notification when newCount is not 1 (covers line 172 : "s" branch)', async () => {
     const store = makeStoreWithLevel(6);
     store.freezeTokens = 3; // newCount = 3 - 1 = 2; 2 !== 1 → 's'

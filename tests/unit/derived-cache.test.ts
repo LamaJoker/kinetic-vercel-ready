@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { createDerivedCache, localDayKey } from '../../apps/web/src/lib/derived-cache';
+import { createDerivedCache } from '../../apps/web/src/lib/derived-cache';
 import { rawOf } from '../../apps/web/src/lib/reactive-raw';
 
 describe('createDerivedCache', () => {
@@ -32,10 +32,6 @@ describe('createDerivedCache', () => {
     expect(cache.get('a', deps, () => 'autre')).toBe('A');
     cache.clear();
     expect(cache.get('a', deps, () => 'nouveau')).toBe('nouveau');
-  });
-
-  it('localDayKey : date locale AAAA-MM-JJ', () => {
-    expect(localDayKey(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
   });
 
   it('rawOf : valeur inchangée sans Alpine (Node), Alpine.raw sinon', () => {

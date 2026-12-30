@@ -25,16 +25,15 @@ vi.mock('@capacitor/core', () => ({
   registerPlugin: () => ({}),
 }));
 
-import { STORAGE_KEYS } from '@kinetic/core';
+import { STORAGE_KEYS, localIsoDay } from '@kinetic/core';
 import { bodyweight } from '../../apps/web/src/pages/bodyweight.page.js';
 import { mensurations } from '../../apps/web/src/pages/mensurations.page.js';
-import { localIsoDate } from '../../apps/web/src/lib/widget.js';
 import { writeBodyweight } from '../../apps/web/src/lib/health.js';
 
 function daysAgo(n: number): string {
   const d = new Date();
   d.setDate(d.getDate() - n);
-  return localIsoDate(d);
+  return localIsoDay(d);
 }
 
 const events: Event[] = [];
@@ -63,7 +62,7 @@ const bw = (date: string, weight: number) => ({ date, weight, bodyFatPct: null, 
 describe('pesée à une date choisie', () => {
   it('date par défaut = aujourd’hui (local), date future refusée', () => {
     const s = bodyweight();
-    expect(s.newDate).toBe(localIsoDate());
+    expect(s.newDate).toBe(localIsoDay());
     s.newWeight = 80;
     expect(s.canSave).toBe(true);
     s.newDate = '2999-01-01';
@@ -86,7 +85,7 @@ describe('pesée à une date choisie', () => {
     expect(writeBodyweight).toHaveBeenCalledWith(82, null, daysAgo(10));
     // Formulaire remis à zéro, date revenue à aujourd'hui.
     expect(s.newWeight).toBeNull();
-    expect(s.newDate).toBe(localIsoDate());
+    expect(s.newDate).toBe(localIsoDay());
   });
 
   it('demande confirmation avant de remplacer la pesée du même jour', async () => {
@@ -152,7 +151,7 @@ describe('mensurations à une date choisie', () => {
     const s = mensurations();
     s.entriesRead = true;
     s.entries = [{ id: 'a', date: daysAgo(1), waist: 80 }];
-    expect(s.fDate).toBe(localIsoDate());
+    expect(s.fDate).toBe(localIsoDay());
     s.fDate = daysAgo(20);
     s.fWaist = 83;
     await s.addEntry();

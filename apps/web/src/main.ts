@@ -3,7 +3,7 @@
  * FIX: auth-ready dispatché même en guest mode
  */
 import Alpine from 'alpinejs';
-import { STORAGE_KEYS, resetDailyTasks } from '@kinetic/core';
+import { STORAGE_KEYS, resetDailyTasks, localIsoDay } from '@kinetic/core';
 import { readDevice, writeDevice } from './lib/device-store';
 
 // ─── Filets globaux : aucun crash silencieux ────────────────────────────────
@@ -92,7 +92,6 @@ import {
 import { scheduleStreakReminder } from './lib/streak-reminder';
 import { Capacitor } from '@capacitor/core';
 import { syncWeeklyRecap, syncSessionReminder, syncBackupReminder } from './lib/reminders';
-import { localIsoDate } from './lib/widget';
 import { autoCompactOnStartup } from './lib/storage-maintenance';
 import { runMigrationsIfNeeded } from './lib/migrations';
 import { initMobile } from './lib/mobile';
@@ -368,9 +367,9 @@ window.addEventListener(STORAGE_KEYS.EVENT_STREAK_UPDATED, () => {
 });
 
 // Passage à un nouveau jour, application restée ouverte : la routine repart de zéro.
-let currentDay = localIsoDate();
+let currentDay = localIsoDay();
 async function refreshOnNewDay(): Promise<void> {
-  const today = localIsoDate();
+  const today = localIsoDay();
   if (today === currentDay) return;
   currentDay = today;
   try {

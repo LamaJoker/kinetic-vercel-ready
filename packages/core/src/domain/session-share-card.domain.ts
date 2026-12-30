@@ -8,6 +8,7 @@
  * (tonnage, séries, records) ; une série chronométrée (reps = 0) compte comme
  * série mais n'a ni tonnage ni record de charge.
  */
+import { localIsoDay } from './dated-log.domain.js';
 import { sidesOf } from './workout-sets.domain.js';
 
 export type ShareCardFormat = 'post' | 'story';
@@ -300,8 +301,5 @@ export function buildShareCardSummary(
 export function shareCardFileName(session: ShareSessionInput): string {
   const d = new Date(session.startedAt);
   if (!Number.isFinite(d.getTime())) return 'kinetic-seance.png';
-  const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
-    d.getDate(),
-  ).padStart(2, '0')}`;
-  return `kinetic-seance-${iso}.png`;
+  return `kinetic-seance-${localIsoDay(d)}.png`;
 }

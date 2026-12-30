@@ -24,10 +24,12 @@ const line = (code: string): string => {
 describe('écriture sur place', () => {
   it('nom simple, nom avec une date, nom passé à une boucle', () => {
     expect(line('get(STORAGE_KEYS.XP);')).toBe('get("kinetic:xp");');
-    expect(line('get(STORAGE_KEYS.DAILY_LOG(day(0)));')).toBe(
-      'get(("kinetic:dailyLog:"+(day(0))));',
+    expect(line('get(STORAGE_KEYS.XP_EARNED(day(0)));')).toBe(
+      'get(("kinetic:xp:earned:"+(day(0))));',
     );
-    expect(line('days.map(STORAGE_KEYS.DAILY_LOG);')).toBe('days.map((v=>"kinetic:dailyLog:"+v));');
+    expect(line('days.map(STORAGE_KEYS.XP_EARNED);')).toBe(
+      'days.map((v=>"kinetic:xp:earned:"+v));',
+    );
     expect(line('STORAGE_KEYS.ITEM_TOMBSTONES(STORAGE_KEYS.XP);')).toBe(
       '("kinetic:deleted:"+("kinetic:xp"));',
     );

@@ -6,7 +6,7 @@
  * - résumer la dernière séance terminée (volume, séries, durée) ;
  * - afficher la semaine en cours (lundi → dimanche) jour par jour.
  */
-import { sidesOf, workSetsOf } from '@kinetic/core';
+import { sidesOf, workSetsOf, localIsoDay } from '@kinetic/core';
 import type { WorkoutSession, WorkoutTemplate } from './types';
 
 export const PPL_ROTATION = [
@@ -56,14 +56,6 @@ export interface TrainingSnapshot {
 }
 
 const DAY_LABELS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
-
-/** Date locale YYYY-MM-DD (pas UTC : une séance à 23h reste le bon jour). */
-export function localIsoDate(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
 
 export function summarizeSession(s: WorkoutSession): SessionSummary {
   let setCount = 0;
@@ -128,15 +120,15 @@ export function buildTrainingSnapshot(
     .sort((a, b) => (a.startedAt < b.startedAt ? -1 : 1));
   const lastSession = done[done.length - 1] ?? null;
 
-  const todayIso = localIsoDate(now);
+  const todayIso = localIsoDay(now);
   const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
 
-  const trainedDays = new Set(done.map((s) => localIsoDate(new Date(s.startedAt))));
+  const trainedDays = new Set(done.map((s) => localIsoDay(new Date(s.startedAt))));
   const days: WeekDay[] = DAY_LABELS.map((label, i) => {
     const d = new Date(monday);
     d.setDate(monday.getDate() + i);
-    const iso = localIsoDate(d);
+    const iso = localIsoDay(d);
     return {
       label,
       iso,

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   MIN_LOG_DATE,
   STORAGE_KEYS,
@@ -19,6 +19,14 @@ describe('localIsoDay', () => {
   it('donne le jour local, pas le jour UTC', () => {
     expect(localIsoDay(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
     expect(localIsoDay(new Date(2026, 10, 28, 0, 1))).toBe('2026-11-28');
+    expect(localIsoDay(new Date(2026, 0, 1, 23, 30))).toBe('2026-01-01');
+  });
+
+  it("sans date : aujourd'hui", () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2027, 0, 1, 0, 1));
+    expect(localIsoDay()).toBe('2027-01-01');
+    vi.useRealTimers();
   });
 });
 

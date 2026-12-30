@@ -18,11 +18,11 @@ vi.mock('@capacitor/core', () => ({
 vi.mock('../../apps/web/src/deps.js', () => ({ getDeps: vi.fn() }));
 
 import { Capacitor } from '@capacitor/core';
+import { localIsoDay } from '@kinetic/core';
 import { getDeps } from '../../apps/web/src/deps.js';
 import {
   buildWidgetSnapshot,
   canPinWidget,
-  localIsoDate,
   requestPinWidget,
   syncWidget,
 } from '../../apps/web/src/lib/widget.js';
@@ -110,12 +110,6 @@ describe('mise en page du widget Android', () => {
   });
 });
 
-describe('localIsoDate', () => {
-  it('formate la date locale en AAAA-MM-JJ', () => {
-    expect(localIsoDate(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
-  });
-});
-
 describe('deepLinkRoute', () => {
   it('reconnaît les liens du widget', () => {
     expect(deepLinkRoute('com.lamajoker.kinetic://open/vitalite')).toBe('/vitalite');
@@ -163,7 +157,7 @@ describe('syncWidget', () => {
       lastActiveDate: '2026-05-15',
       done: 2,
       total: 5,
-      date: localIsoDate(),
+      date: localIsoDay(),
     });
     expect(await canPinWidget()).toBe(true);
     expect(await requestPinWidget()).toBe(true);

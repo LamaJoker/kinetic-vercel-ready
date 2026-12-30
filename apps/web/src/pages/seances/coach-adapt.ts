@@ -20,12 +20,12 @@ import {
   deloadState,
   fatigueSigns,
   strengthHistories,
+  localIsoDay,
 } from '@kinetic/core';
 import { type SessionExerciseEntry } from '../../lib/training/types';
 import { getDeps } from '../../deps';
 import { hapticLight } from '../../lib/haptics';
 import { writeDevice } from '../../lib/device-store';
-import { localDayKey } from '../../lib/derived-cache';
 import { notify } from '../../lib/notify';
 import { rawOf } from '../../lib/reactive-raw';
 
@@ -58,7 +58,7 @@ export function coachAdaptSlice(): CoachAdaptSlice {
     /** Lit la synthèse du coach pour la séance en cours (lot à la demande, une fois par jour et par historique). */
     async _loadCoach(): Promise<void> {
       if (!this.currentSession) return;
-      const key = `${localDayKey()}|${sessionsCacheVersion(this.sessions)}`;
+      const key = `${localIsoDay()}|${sessionsCacheVersion(this.sessions)}`;
       if (key === this._coachKey) return;
       this._coachKey = key;
       try {
@@ -211,7 +211,7 @@ export function coachAdaptSlice(): CoachAdaptSlice {
 
     /** État de la semaine allégée (recalculé quand l'historique ou le jour change). */
     deload(): DeloadState {
-      const key = `${localDayKey()}|${sessionsCacheVersion(this.sessions)}|${JSON.stringify(this._deloadStored)}`;
+      const key = `${localIsoDay()}|${sessionsCacheVersion(this.sessions)}|${JSON.stringify(this._deloadStored)}`;
       if (this._deloadCache?.key === key) return this._deloadCache.state;
       const state = deloadState({
         sessions: this._pastSessionsSorted(),

@@ -455,6 +455,8 @@ describe('page Mobilité : lecteur guidé', () => {
       stepsTotal: p.steps.length,
     });
     expect(p.hasHistory()).toBe(true);
+    // Elle suffit à faire compter la journée dans la série, sans tâche cochée.
+    await vi.waitFor(() => expect(store.get(STORAGE_KEYS.STREAK)).toMatchObject({ count: 1 }));
   });
 
   it('arrêt avant la moitié : confirmation, rien d’enregistré', async () => {

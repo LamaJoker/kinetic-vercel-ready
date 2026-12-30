@@ -47,6 +47,7 @@ import {
   type CoachWhy,
   type Synthese,
   type DeloadState,
+  localIsoDay,
 } from '@kinetic/core';
 import { getDeps } from '../deps';
 import { openTemplateEditor } from '../lib/training/template-editor-nav';
@@ -69,7 +70,7 @@ import { sessionFromPast } from '../lib/training/duplicate';
 import { canChooseSides, firstSideLoad, switchSides } from '../lib/training/one-side';
 import { plain } from '../lib/plain';
 import { estimateE1rmKg } from '../lib/training/rpe';
-import { createDerivedCache, localDayKey } from '../lib/derived-cache';
+import { createDerivedCache } from '../lib/derived-cache';
 import { rawOf } from '../lib/reactive-raw';
 import { notifyWriteFailed } from '../lib/write-errors';
 import { bestE1rmByExercise, prSetIndex, prWithCurrent } from '../lib/pr-index';
@@ -1237,7 +1238,7 @@ export function seances() {
         rawOf(this.sessions),
         this.currentSession?.id,
         rawOf(this.exercises),
-        localDayKey(),
+        localIsoDay(),
         rawOf(this.templates),
         this._exHistoryKey(id),
       ];

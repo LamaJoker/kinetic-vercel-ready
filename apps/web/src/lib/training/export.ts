@@ -6,13 +6,13 @@
  * feuille de partage native (le `<a download>` ne fonctionne pas en WebView).
  */
 
+import { localIsoDay } from '@kinetic/core';
 import { Capacitor } from '@capacitor/core';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import type { WorkoutSession, Exercise } from './types';
 import { LOCAL_SCHEMA_VERSION } from '../schema-version';
 import { notify } from '../notify';
-import { localDayKey } from '../derived-cache';
 
 export interface ExportBundle {
   version: 1 | 2;
@@ -198,7 +198,7 @@ export async function exportAsJson(
   data?: Record<string, unknown>,
 ): Promise<void> {
   const content = buildJsonExport(sessions, exercises, data);
-  const stamp = localDayKey();
+  const stamp = localIsoDay();
   const name = data ? `kinetic-sauvegarde-${stamp}.json` : `kinetic-export-${stamp}.json`;
   await downloadOrShare(content, name, 'application/json');
 }
@@ -208,7 +208,7 @@ export async function exportAsCsv(
   exercises: readonly Exercise[],
 ): Promise<void> {
   const content = buildCsvExport(sessions, exercises);
-  const stamp = localDayKey();
+  const stamp = localIsoDay();
   await downloadOrShare(content, `kinetic-export-${stamp}.csv`, 'text/csv;charset=utf-8;');
 }
 

@@ -15,6 +15,7 @@
  * Pur — aucune dépendance, aucun I/O.
  */
 
+import { localIsoDay as dayKey } from './dated-log.domain.js';
 import {
   MOBILITY_DRILLS,
   MOBILITY_GOALS,
@@ -883,12 +884,6 @@ export function normalizeMobilityLog(raw: unknown): MobilityLogEntry[] {
 /** Vrai si assez d'étapes ont été faites pour enregistrer la routine (au moins la moitié). */
 export function shouldLogMobility(stepsDone: number, stepsTotal: number): boolean {
   return stepsTotal > 0 && stepsDone / stepsTotal >= MOBILITY_LOG_MIN_RATIO;
-}
-
-function dayKey(d: Date): string {
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${d.getFullYear()}-${m}-${day}`;
 }
 
 export interface MobilityLogSummary {

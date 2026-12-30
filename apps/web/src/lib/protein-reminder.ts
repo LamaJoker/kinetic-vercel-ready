@@ -17,14 +17,11 @@ import {
   sumMacros,
   type MealLog,
   type NutritionPlan,
+  localIsoDay,
 } from '@kinetic/core';
 import { getDeps } from '../deps';
 import { ACCENT_HEX } from './palette';
 import { PROTEIN_NOTIF_ID, mayRemind } from './reminders';
-
-function localIso(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
 
 export async function syncProteinReminder(now: Date = new Date()): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
@@ -34,7 +31,7 @@ export async function syncProteinReminder(now: Date = new Date()): Promise<void>
     const [rawPrefs, plan, log] = await Promise.all([
       storage.get<unknown>(STORAGE_KEYS.NUTRITION_PREFS),
       storage.get<NutritionPlan>(STORAGE_KEYS.NUTRITION_PLAN),
-      storage.get<MealLog[]>(STORAGE_KEYS.NUTRITION_LOG(localIso(now))),
+      storage.get<MealLog[]>(STORAGE_KEYS.NUTRITION_LOG(localIsoDay(now))),
     ]);
     const items = (log ?? []).flatMap((m) => m.items ?? []);
     const reminder = planProteinReminder({

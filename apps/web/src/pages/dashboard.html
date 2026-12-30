@@ -941,7 +941,7 @@
           <p class="flex-1 min-w-0 text-sm text-white">
             Série en cours ·
             <span class="font-semibold tabular-nums" x-text="$store.xp.streak"></span>
-            <span class="text-gray-400" x-text="$store.xp.streak === 1 ? 'jour' : 'jours'"></span>
+            <span class="text-gray-400" x-text="$store.xp.streak > 1 ? 'jours' : 'jour'"></span>
           </p>
           <p class="flex-shrink-0 text-sm text-gray-400 tabular-nums">
             Record
@@ -951,6 +951,13 @@
             ></span>
           </p>
         </div>
+        <p
+          x-show="!$store.xp.loading && !$store.xp.streak"
+          class="text-xs text-gray-500 mt-1.5"
+          data-streak-hint
+        >
+          Une séance, un peu de mobilité ou une tâche suffit pour la lancer.
+        </p>
         <p
           x-show="training.last"
           class="text-xs text-gray-500 mt-3"

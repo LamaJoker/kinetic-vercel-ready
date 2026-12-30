@@ -6,12 +6,15 @@
  *    montrait l'XP et la routine du compte précédent ;
  *  - synchro ou autre onglet (`EVENT_SYNC_APPLIED`, avec les clés modifiées) : seuls
  *    les stores concernés sont relus (un repas ajouté sur la tablette apparaît sur le
- *    téléphone sans relancer l'app).
+ *    téléphone sans relancer l'app). Une séance, une routine de mobilité ou une tâche faite
+ *    là-bas compte aussi dans la série de jours, recomptée ici (`streak`, lib/streak.ts).
  * Les relectures d'un même lot d'événements sont regroupées.
  */
 import { STORAGE_KEYS } from '@kinetic/core';
+import { getDeps } from '../deps';
+import { syncStreak } from './streak';
 
-type StoreName = 'xp' | 'vitalite' | 'nutrition' | 'rewards' | 'auth';
+type StoreName = 'xp' | 'vitalite' | 'nutrition' | 'rewards' | 'auth' | 'streak';
 type GetStore = (name: StoreName) => unknown;
 
 const NUTRITION_LOG_PREFIX = STORAGE_KEYS.NUTRITION_LOG('');
@@ -19,11 +22,17 @@ const VITALITE_DONE_PREFIX = STORAGE_KEYS.VITALITE_DONE('');
 
 /** Stores dont une clé a changé ; liste absente ou vide = tous (lot inconnu). */
 export function storesTouchedBy(keys: unknown): Set<StoreName> {
-  const all = new Set<StoreName>(['xp', 'vitalite', 'nutrition', 'rewards', 'auth']);
+  const all = new Set<StoreName>(['xp', 'vitalite', 'nutrition', 'rewards', 'auth', 'streak']);
   if (!Array.isArray(keys) || keys.length === 0) return all;
   const out = new Set<StoreName>();
   for (const k of keys) {
     if (typeof k !== 'string') return all;
+    if (
+      k === STORAGE_KEYS.MOBILITY_LOG ||
+      k.startsWith(STORAGE_KEYS.TRAINING_SESSION_PREFIX) ||
+      k.startsWith(VITALITE_DONE_PREFIX)
+    )
+      out.add('streak');
     if (k === STORAGE_KEYS.XP || k === STORAGE_KEYS.STREAK) out.add('xp');
     else if (
       k === STORAGE_KEYS.VITALITE_CUSTOM_TASKS ||
@@ -51,6 +60,10 @@ export function storesTouchedBy(keys: unknown): Set<StoreName> {
 }
 
 async function reloadStore(name: StoreName, getStore: GetStore): Promise<void> {
+  if (name === 'streak') {
+    await syncStreak((await getDeps()).storage);
+    return;
+  }
   const s = getStore(name) as
     | {
         init?: (withHealth?: boolean) => unknown;

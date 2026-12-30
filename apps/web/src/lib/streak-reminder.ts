@@ -1,18 +1,15 @@
 /**
- * Rappel de série (web) — notification à 20 h si la routine du jour n'est pas complète.
+ * Rappel de série (web) — notification à 20 h si la journée ne compte pas encore : ni séance,
+ * ni mobilité, ni tâche cochée.
  * Ne fonctionne que si l'application est ouverte : sur Android, les rappels sont
  * programmés auprès du système (voir reminders.ts) et ce module ne fait rien.
  */
 import { Capacitor } from '@capacitor/core';
-import { STORAGE_KEYS } from '@kinetic/core';
+import { STORAGE_KEYS, localIsoDay } from '@kinetic/core';
+import type { StreakState } from '@kinetic/core';
 import { getDeps } from '../deps';
 
 const KEY_REMINDER_DATE = STORAGE_KEYS.REMINDER_DATE;
-
-function todayIso(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
 
 /** Millisecondes jusqu'à 20h00 aujourd'hui (négatif si déjà passé). */
 function msUntil20h(): number {
@@ -26,15 +23,10 @@ async function shouldRemind(): Promise<boolean> {
   try {
     const deps = await getDeps();
     if ((await deps.storage.get(STORAGE_KEYS.DEMO_MANIFEST)) !== null) return false;
-    const lastDate = await deps.storage.get<string>(KEY_REMINDER_DATE);
-    if (lastDate === todayIso()) return false;
-
-    const dailyLog = await deps.storage.get<Record<string, unknown>>(
-      STORAGE_KEYS.DAILY_LOG(todayIso()),
-    );
-    if (dailyLog && Object.keys(dailyLog).length >= 5) return false;
-
-    return true;
+    const today = localIsoDay();
+    if ((await deps.storage.get<string>(KEY_REMINDER_DATE)) === today) return false;
+    const streak = await deps.storage.get<StreakState>(STORAGE_KEYS.STREAK);
+    return streak?.lastActiveDate !== today;
   } catch {
     return false;
   }
@@ -43,7 +35,7 @@ async function shouldRemind(): Promise<boolean> {
 async function markReminderSentToday(): Promise<void> {
   try {
     const deps = await getDeps();
-    await deps.storage.set(KEY_REMINDER_DATE, todayIso());
+    await deps.storage.set(KEY_REMINDER_DATE, localIsoDay());
   } catch {
     /* non-critical */
   }
@@ -51,8 +43,8 @@ async function markReminderSentToday(): Promise<void> {
 
 function sendStreakNotificationWeb(): void {
   if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
-  new Notification('Garde ta série', {
-    body: 'Il reste moins de 4h pour valider ta routine du jour.',
+  new Notification('Ta série de jours', {
+    body: 'Une séance, un peu de mobilité ou une tâche suffit avant minuit.',
     icon: '/icons/icon-96.png',
     tag: 'streak-reminder',
     requireInteraction: false,

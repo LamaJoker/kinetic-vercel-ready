@@ -286,7 +286,6 @@ export const STORAGE_KEYS = {
   GARMIN_KEY: 'kinetic:garmin:key' as const,
   GARMIN_KEY_EXPIRES: 'kinetic:garmin:key-expires' as const,
   GARMIN_STATE: 'kinetic:garmin:state' as const,
-  DAILY_LOG: (date: string) => `kinetic:dailyLog:${date}` as const,
   PWA_INSTALL_DISMISSED: 'kinetic:pwa:install-dismissed' as const, // localStorage, timestamp du dernier dismiss
   PROGRESS_PHOTOS: 'kinetic:progress-photos' as const, // IDB, blobs photos compressés
   ACTIVE_PROGRAM: 'kinetic:active-program' as const, // user-selected program state

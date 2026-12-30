@@ -40,11 +40,11 @@ import {
   type NutritionRange,
   type TrendPoint,
   type WeightPoint,
+  localIsoDay,
 } from '@kinetic/core';
 import { getDeps } from '../deps';
 import { foodImage, mealImage } from '../lib/food/drawing';
 import { loc } from '../lib/num';
-import { localIsoDate } from '../lib/widget';
 import { smoothPath } from '../lib/smooth-path';
 import type { ScrubData } from '../lib/chart-scrub';
 
@@ -310,7 +310,7 @@ export function nutritionHistory() {
     loading: true,
     period: 30 as NutritionPeriod,
     periods: NUTRITION_PERIODS,
-    today: localIsoDate(),
+    today: localIsoDay(),
     firstLogDate: null as string | null,
     intakes: [] as DayIntake[],
     /** Jours marqués « impossibles à noter » (hors moyennes). */

@@ -2,7 +2,6 @@
 import { healthShortcutsAvailable } from '../lib/health-shortcut-gate';
 import { onNewDay } from '../lib/new-day';
 import { bringIntoView } from '../lib/scroll-guard';
-import { localIsoDate } from '../lib/widget';
 import { loc } from '../lib/num';
 import {
   frDate,
@@ -109,7 +108,7 @@ async function dismissHealthWeight(
     const list = await storage.get<unknown>(STORAGE_KEYS.HEALTH_DISMISSED_WEIGHTS);
     const from = new Date();
     from.setDate(from.getDate() - 35);
-    const oldest = localIsoDate(from);
+    const oldest = localIsoDay(from);
     const days = Array.isArray(list)
       ? list.filter((d): d is string => typeof d === 'string' && d >= oldest)
       : [];
@@ -138,7 +137,7 @@ export function bodyweight() {
     newBf: null as number | null,
     newNote: '',
     /** Date de la pesée (jour local), indépendante des valeurs ; aujourd'hui par défaut. */
-    newDate: localIsoDate(),
+    newDate: localIsoDay(),
     minDate: MIN_LOG_DATE,
     /** Date d'origine de la pesée en cours de modification (`null` : nouvelle pesée). */
     editingDate: null as string | null,
@@ -219,10 +218,10 @@ export function bodyweight() {
     },
 
     get maxDate(): string {
-      return localIsoDate();
+      return localIsoDay();
     },
     get dateError(): string | null {
-      return logDateError(this.newDate, localIsoDate());
+      return logDateError(this.newDate, localIsoDay());
     },
     get canSave(): boolean {
       return (
@@ -551,7 +550,7 @@ export function bodyweight() {
           this.period = 9999;
         }
         hapticSuccess();
-        const when = date === localIsoDate() ? '' : ` pour le ${this.formatDate(date)}`;
+        const when = date === localIsoDay() ? '' : ` pour le ${this.formatDate(date)}`;
         if (replaced || editing) {
           this._offerUndo(before, `Pesée${when} mise à jour`);
         } else {
@@ -589,7 +588,7 @@ export function bodyweight() {
       this.newWeight = null;
       this.newBf = null;
       this.newNote = '';
-      this.newDate = localIsoDate();
+      this.newDate = localIsoDay();
       this.editingDate = null;
       this.pendingReplaceDate = '';
     },

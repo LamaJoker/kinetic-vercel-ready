@@ -15,19 +15,22 @@ describe('storesTouchedBy', () => {
     expect(names([STORAGE_KEYS.STREAK])).toEqual(['xp']); // la série de l'accueil
     expect(names([STORAGE_KEYS.NUTRITION_LOG('2026-12-14')])).toEqual(['nutrition']);
     expect(names([STORAGE_KEYS.NUTRITION_PLAN])).toEqual(['nutrition']);
-    expect(names([STORAGE_KEYS.VITALITE_DONE('2026-12-14')])).toEqual(['vitalite']);
+    // Faits sur un autre appareil, ils comptent aussi dans la série de jours.
+    expect(names([STORAGE_KEYS.VITALITE_DONE('2026-12-14')])).toEqual(['streak', 'vitalite']);
+    expect(names([STORAGE_KEYS.TRAINING_SESSION_PREFIX + 'abc'])).toEqual(['streak']);
+    expect(names([STORAGE_KEYS.MOBILITY_LOG])).toEqual(['streak']);
     expect(names([STORAGE_KEYS.VITALITE_CUSTOM_TASKS, STORAGE_KEYS.REWARDS_THEME])).toEqual([
       'rewards',
       'vitalite',
     ]);
-    expect(names([STORAGE_KEYS.TRAINING_SESSION_PREFIX + 'abc'])).toEqual([]);
+    expect(names([STORAGE_KEYS.TRAINING_TEMPLATES])).toEqual([]);
     // Prénom et photo de l'avatar : posés sur le téléphone, ils changent sur la tablette.
     expect(names([STORAGE_KEYS.PROFILE])).toEqual(['auth']);
     expect(names([STORAGE_KEYS.AVATAR])).toEqual(['auth']);
   });
 
   it('lot inconnu (liste absente, vide ou illisible) : tous les stores', () => {
-    for (const keys of [undefined, null, [], [42]]) expect(storesTouchedBy(keys).size).toBe(5);
+    for (const keys of [undefined, null, [], [42]]) expect(storesTouchedBy(keys).size).toBe(6);
   });
 });
 

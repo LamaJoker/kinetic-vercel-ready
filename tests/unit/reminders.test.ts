@@ -188,7 +188,7 @@ describe('syncRoutineReminder', () => {
     });
     const notif = scheduled();
     expect(notif.id).toBe(ROUTINE_NOTIF_ID);
-    expect(notif.body).toContain('3 tâches');
+    expect(notif.body).toBe('Encore 3 tâches. Une seule lance ta série.');
     expect(notif.schedule?.at).toEqual(new Date(2026, 4, 16, 20, 0));
     expect(notif.extra).toEqual({ route: '/vitalite' });
   });
@@ -203,7 +203,24 @@ describe('syncRoutineReminder', () => {
     setReminderPrefs({ routineTime: '18:30' });
     await syncRoutineReminder({ done: 4, total: 5 }, noon);
     expect(scheduled().schedule?.at).toEqual(new Date(2026, 4, 16, 18, 30));
-    expect(scheduled().body).toContain('1 tâche pour');
+    expect(scheduled().body).toBe('Encore 1 tâche. Elle lance ta série.');
+  });
+
+  it('dit ce qui est vraiment en jeu pour la série', async () => {
+    const storage = new InMemoryStorage();
+    vi.mocked(getDeps).mockResolvedValue({ storage } as never);
+    const body = async (lastActiveDate: string): Promise<string | undefined> => {
+      vi.mocked(LocalNotifications.schedule).mockClear();
+      await storage.set(STORAGE_KEYS.STREAK, { count: 4, best: 9, lastActiveDate });
+      await syncRoutineReminder({ done: 0, total: 5 }, noon);
+      return scheduled().body;
+    };
+    // Hier : une seule tâche suffit à la garder.
+    expect(await body('2026-05-15')).toBe('Encore 5 tâches. Une seule garde ta série.');
+    // Séance faite aujourd'hui, sans tâche : elle est assurée.
+    expect(await body('2026-05-16')).toBe('Encore 5 tâches pour finir ta routine.');
+    // Déjà perdue : une nouvelle commence.
+    expect(await body('2026-05-10')).toBe('Encore 5 tâches. Une seule lance ta série.');
   });
 
   it('annule sans reprogrammer si le rappel est désactivé, refusé ou sans routine', async () => {

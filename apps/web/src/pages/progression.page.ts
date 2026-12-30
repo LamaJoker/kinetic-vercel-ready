@@ -11,7 +11,7 @@ import {
 } from '../lib/training-review';
 import { muscleFacts, readLifeFacts, type LifeFacts } from '../lib/plateau-facts';
 import { readDevice, writeDevice } from '../lib/device-store';
-import { createDerivedCache, localDayKey } from '../lib/derived-cache';
+import { createDerivedCache } from '../lib/derived-cache';
 import { rawOf } from '../lib/reactive-raw';
 import {
   sidesOf,
@@ -81,6 +81,7 @@ import {
   recapLabel,
   recapOf,
   applyReviewAction,
+  localIsoDay,
 } from '@kinetic/core';
 import { getDeps } from '../deps';
 import type { Exercise, WorkoutSession, WorkoutTemplate } from '../lib/training/types';
@@ -314,7 +315,7 @@ export function progression() {
     _derive<T>(name: string, compute: (sessions: WorkoutSession[], exercises: Exercise[]) => T): T {
       const sessions = rawOf(this.sessions);
       const exercises = rawOf(this.exercises);
-      return derived.get(name, [sessions, exercises, localDayKey()], () =>
+      return derived.get(name, [sessions, exercises, localIsoDay()], () =>
         compute(sessions, exercises),
       );
     },
@@ -346,7 +347,7 @@ export function progression() {
       const templates = rawOf(this.templates);
       return derived.get(
         `review:${this.userGoal ?? ''}:${goal}`,
-        [sessions, exercises, templates, localDayKey()],
+        [sessions, exercises, templates, localIsoDay()],
         () => {
           const now = Date.now();
           const review = buildTrainingReview({
@@ -1129,7 +1130,7 @@ export function progression() {
           cell.setDate(weekStart.getDate() + w * 7 + d);
           // Jour local de la case (toISOString décalait toute la grille d'un jour
           // quand la page était ouverte entre minuit et 1–2 h).
-          const iso = localDayKey(cell);
+          const iso = localIsoDay(cell);
           const count = byDate.get(iso) ?? 0;
           const isFuture = cell > today;
           days.push({

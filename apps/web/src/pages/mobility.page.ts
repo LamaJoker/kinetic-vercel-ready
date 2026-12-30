@@ -109,6 +109,7 @@ import {
   type WarmupSuggestion,
   type TimerClock,
   type TimerPhase,
+  localIsoDay,
 } from '@kinetic/core';
 import Alpine from 'alpinejs';
 import { getDeps } from '../deps';
@@ -122,11 +123,11 @@ import { startTicking, stopTicking } from '../lib/timer-ticking';
 import { type SessionWakeLock } from '../lib/wake-lock';
 import { loadExercises } from '../lib/training/storage';
 import { loadActiveSession } from '../lib/training/active-session';
-import { localIsoDate } from '../lib/training/next-session';
 import { notify } from '../lib/notify';
 import { notifyWriteFailed } from '../lib/write-errors';
 import { lineChart } from '../lib/line-chart';
 import { plain } from '../lib/plain';
+import { syncStreak } from '../lib/streak';
 import type { Shown } from '../components/figure-box';
 
 type View = 'list' | 'routine' | 'drill' | 'all' | 'player' | 'test' | 'history';
@@ -1088,7 +1089,7 @@ export function mobilityPage() {
 
     _resetForm(): void {
       this.form = {
-        date: localIsoDate(new Date(this.nowMs)),
+        date: localIsoDay(new Date(this.nowMs)),
         left: '',
         right: '',
         value: '',
@@ -1300,7 +1301,7 @@ export function mobilityPage() {
     },
 
     todayIso(): string {
-      return localIsoDate(new Date(this.nowMs));
+      return localIsoDay(new Date(this.nowMs));
     },
 
     retestLabel(): string {
@@ -2172,6 +2173,8 @@ export function mobilityPage() {
         // « Mobilité 10 minutes » (Récup) cochée dès 8 min de routines dans la journée.
         if (mobilityDaySec(this.log, new Date(now)) >= RECUP_TASK_MIN * 60)
           await completeRecupTask();
+        // Même plus courte, la routine compte pour la série de jours.
+        void syncStreak(deps.storage).catch(() => undefined);
       } catch (err) {
         notifyWriteFailed('ta routine de mobilité', err);
       }

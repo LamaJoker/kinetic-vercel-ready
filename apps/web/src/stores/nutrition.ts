@@ -14,6 +14,7 @@ import {
   macroProgress,
   STORAGE_KEYS,
   toUserMeasurements,
+  localIsoDay,
 } from '@kinetic/core';
 import type { NutritionPlan } from '@kinetic/core';
 import { getDeps } from '../deps';
@@ -97,11 +98,6 @@ function readMarks(raw: unknown): UnloggableMarks {
   return raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as UnloggableMarks) : {};
 }
 
-function todayIso(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
 export function nutritionStore() {
   return {
     plan: null as NutritionPlan | null,
@@ -117,7 +113,7 @@ export function nutritionStore() {
 
     /** Le jour affiché est marqué « impossible à noter » : hors moyennes. */
     get dayUnloggable(): boolean {
-      return this.unloggable[this.day || todayIso()]?.off === true;
+      return this.unloggable[this.day || localIsoDay()]?.off === true;
     },
 
     /**
@@ -182,7 +178,7 @@ export function nutritionStore() {
         const deps = await getDeps();
         const [stored, log, marks] = await Promise.all([
           deps.storage.get<NutritionPlan>(KEY_PLAN),
-          deps.storage.get<LoggedMeal[]>(KEY_LOG(todayIso())),
+          deps.storage.get<LoggedMeal[]>(KEY_LOG(localIsoDay())),
           deps.storage.get<unknown>(KEY_UNLOGGABLE),
         ]);
         this.plan = stored;
@@ -204,7 +200,7 @@ export function nutritionStore() {
         const log = (await (await getDeps()).storage.get<LoggedMeal[]>(KEY_LOG(date))) ?? [];
         if (this.day !== date) return;
         this._dayLog = log;
-        if (date === todayIso()) this.todayLog = log;
+        if (date === localIsoDay()) this.todayLog = log;
       } catch (err) {
         console.error('[nutrition] showDay failed:', err);
       }
@@ -215,7 +211,7 @@ export function nutritionStore() {
      * démarque est gardée (`off` faux) : la synchro garde la décision la plus récente.
      */
     async setDayUnloggable(off: boolean): Promise<boolean> {
-      const date = this.day || todayIso();
+      const date = this.day || localIsoDay();
       try {
         const deps = await getDeps();
         const stored = readMarks(await deps.storage.get<unknown>(KEY_UNLOGGABLE));
@@ -233,7 +229,7 @@ export function nutritionStore() {
     /** Journal écrit pour `date` : mis à jour à l'écran s'il est affiché et/ou d'aujourd'hui. */
     _put(date: string, log: LoggedMeal[]): void {
       if (date === this.day) this._dayLog = log;
-      if (date === todayIso()) this.todayLog = log;
+      if (date === localIsoDay()) this.todayLog = log;
     },
 
     /** `opening` : lecture du magasin en cours, faite en même temps que celles du calcul. */
@@ -271,7 +267,7 @@ export function nutritionStore() {
       grams: number,
       day?: string,
     ): Promise<boolean> {
-      const date = day || this.day || todayIso();
+      const date = day || this.day || localIsoDay();
       if (!Number.isFinite(grams) || grams <= 0) {
         notify('warning', 'Quantité invalide (doit être > 0 g).');
         return false;
@@ -317,7 +313,7 @@ export function nutritionStore() {
      * Alpine) : il part dans IDB.
      */
     async applyDayLog(next: LoggedMeal[], day?: string): Promise<boolean> {
-      const date = day || this.day || todayIso();
+      const date = day || this.day || localIsoDay();
       try {
         const deps = await getDeps();
         const clean = next.filter((m) => m.items.length > 0);
@@ -332,7 +328,7 @@ export function nutritionStore() {
     },
 
     async removeMealItem(mealName: string, idx: number, day?: string): Promise<boolean> {
-      const date = day || this.day || todayIso();
+      const date = day || this.day || localIsoDay();
       try {
         const deps = await getDeps();
         const rawLog = (await deps.storage.get<LoggedMeal[]>(KEY_LOG(date))) ?? [];

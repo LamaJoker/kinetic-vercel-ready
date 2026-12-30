@@ -5,7 +5,6 @@ import {
   summarizeSession,
   relativeDayLabel,
   formatVolume,
-  localIsoDate,
 } from '../../apps/web/src/lib/training/next-session.js';
 import { DEFAULT_TEMPLATES } from '../../apps/web/src/lib/training/seed.js';
 import type { WorkoutSession } from '../../apps/web/src/lib/training/types.js';
@@ -107,9 +106,5 @@ describe('helpers', () => {
   it('formatVolume', () => {
     expect(formatVolume(840)).toBe('840 kg');
     expect(formatVolume(12_480)).toMatch(/^12,5\s?t$/);
-  });
-
-  it('localIsoDate ne décale pas en UTC', () => {
-    expect(localIsoDate(new Date(2026, 0, 1, 23, 30))).toBe('2026-01-01');
   });
 });

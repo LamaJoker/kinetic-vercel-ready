@@ -3,7 +3,8 @@
  * @capacitor/local-notifications : ils sonnent même quand l'application est fermée.
  *
  *   - Rappel de routine : chaque jour à l'heure choisie, tant que la routine du
- *     jour n'est pas terminée (reprogrammé à chaque tâche cochée).
+ *     jour n'est pas terminée (reprogrammé à chaque tâche cochée, et quand une séance ou
+ *     une routine de mobilité assure la série du jour : le texte ne la dit plus en jeu).
  *   - Bilan de la semaine : dimanche 18 h, avec les chiffres de la semaine.
  *   - Rappel de séance : les jours choisis, sauf si une séance est déjà enregistrée.
  *   - Rappel de sauvegarde : 30 jours après le dernier export, sans compte synchronisé.
@@ -12,8 +13,14 @@
  */
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
-import { STORAGE_KEYS, buildWeeklyReview, workSetsOf } from '@kinetic/core';
-import type { AnalyticsSet, WeeklyReview } from '@kinetic/core';
+import {
+  STORAGE_KEYS,
+  buildWeeklyReview,
+  currentStreak,
+  localIsoDay,
+  workSetsOf,
+} from '@kinetic/core';
+import type { AnalyticsSet, StreakState, WeeklyReview } from '@kinetic/core';
 import { getDeps } from '../deps';
 import { readDevice, readDeviceJson, writeDevice } from './device-store';
 import { loadSessions, loadTemplates } from './training/storage';
@@ -248,15 +255,24 @@ export async function syncRoutineReminder(
     const remaining = routine.total - routine.done;
     const done = remaining <= 0;
     const at = nextRoutineReminderAt(now, prefs.routineTime, done);
-    const today = at.getDate() === now.getDate();
+    let body = 'Quelques minutes suffisent pour garder ta série.';
+    if (at.getDate() === now.getDate()) {
+      const day = localIsoDay(now);
+      const streak = await (await getDeps()).storage.get<StreakState>(STORAGE_KEYS.STREAK);
+      const left = `Encore ${remaining} tâche${remaining > 1 ? 's' : ''}`;
+      // Séance, mobilité ou tâche déjà faite aujourd'hui : la série ne risque plus rien.
+      if (streak?.lastActiveDate === day) body = `${left} pour finir ta routine.`;
+      else {
+        const one = remaining > 1 ? 'Une seule' : 'Elle';
+        body = `${left}. ${one} ${currentStreak(streak, day) > 0 ? 'garde' : 'lance'} ta série.`;
+      }
+    }
     await LocalNotifications.schedule({
       notifications: [
         {
           id: ROUTINE_NOTIF_ID,
           title: 'Ta routine du jour',
-          body: today
-            ? `Encore ${remaining} tâche${remaining > 1 ? 's' : ''} pour garder ta série.`
-            : 'Quelques minutes suffisent pour garder ta série.',
+          body,
           smallIcon: 'ic_stat_kinetic',
           iconColor: ACCENT_HEX,
           schedule: { at, allowWhileIdle: true },

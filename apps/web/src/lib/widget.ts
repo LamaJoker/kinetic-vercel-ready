@@ -3,7 +3,7 @@
  * routine vers le plugin natif `KineticWidget`. Sans effet sur le web.
  */
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import { STORAGE_KEYS } from '@kinetic/core';
+import { STORAGE_KEYS, localIsoDay } from '@kinetic/core';
 import type { StreakState } from '@kinetic/core';
 import { getDeps } from '../deps';
 
@@ -26,10 +26,6 @@ interface KineticWidgetPlugin {
 }
 
 const KineticWidget = registerPlugin<KineticWidgetPlugin>('KineticWidget');
-
-export function localIsoDate(d: Date = new Date()): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
 
 export function buildWidgetSnapshot(
   streak: StreakState | null | undefined,
@@ -55,7 +51,7 @@ export async function syncWidget(routine: RoutineProgress): Promise<void> {
   try {
     const deps = await getDeps();
     const streak = await deps.storage.get<StreakState>(STORAGE_KEYS.STREAK);
-    await KineticWidget.update(buildWidgetSnapshot(streak, routine, localIsoDate()));
+    await KineticWidget.update(buildWidgetSnapshot(streak, routine, localIsoDay()));
   } catch (err) {
     console.warn('[widget] sync failed:', err);
   }

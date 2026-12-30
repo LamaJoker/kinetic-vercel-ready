@@ -9,6 +9,8 @@
  * Output structuré pour rendu en grille 7×N (lignes = jours de la semaine).
  */
 
+import { localIsoDay } from './dated-log.domain.js';
+
 export interface HeatmapDay {
   /** ISO date locale "YYYY-MM-DD". */
   date: string;
@@ -30,13 +32,6 @@ export interface HeatmapResult {
   bestDay: HeatmapDay | null;
   /** Jours actifs (count > 0) sur la fenêtre. */
   activeDays: number;
-}
-
-function localIsoDate(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
 }
 
 function startOfDay(date: Date): Date {
@@ -77,7 +72,7 @@ export function buildHeatmap(
   for (const iso of sessionDates) {
     const t = Date.parse(iso);
     if (!Number.isFinite(t)) continue;
-    const key = localIsoDate(new Date(t));
+    const key = localIsoDay(new Date(t));
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
 
@@ -95,7 +90,7 @@ export function buildHeatmap(
     for (let di = 0; di < 7; di++) {
       const day = new Date(weekStart);
       day.setDate(day.getDate() + di);
-      const key = localIsoDate(day);
+      const key = localIsoDay(day);
       const count = counts.get(key) ?? 0;
       const heatmapDay: HeatmapDay = { date: key, count, level: levelOf(count) };
       days.push(heatmapDay);
@@ -103,7 +98,7 @@ export function buildHeatmap(
       if (count > 0) activeDays++;
       if (!bestDay || count > bestDay.count) bestDay = heatmapDay;
     }
-    result.push({ weekStart: localIsoDate(weekStart), days });
+    result.push({ weekStart: localIsoDay(weekStart), days });
   }
 
   return {

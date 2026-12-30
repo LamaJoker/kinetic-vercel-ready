@@ -15,6 +15,8 @@
  *   sans poids connu).
  */
 
+import { localIsoDay as localDay } from './dated-log.domain.js';
+
 export type SleepQuality = 'bad' | 'ok' | 'good';
 export type Soreness = 'none' | 'light' | 'heavy';
 export type FormLevel = 'good' | 'ok' | 'low';
@@ -152,10 +154,7 @@ export function upsertCheckIn(
   return next;
 }
 
-/** Jour local « AAAA-MM-JJ ». */
-export function localDay(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
+export { localDay };
 
 /** Les `days` derniers jours (le plus ancien d'abord, aujourd'hui en dernier). */
 export function lastDays(today: Date, days: number): string[] {

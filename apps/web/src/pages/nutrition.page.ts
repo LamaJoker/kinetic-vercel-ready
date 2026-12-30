@@ -89,6 +89,7 @@ import {
   type NutritionPrefs,
   type RecentFood,
   type Recipe,
+  localIsoDay,
 } from '@kinetic/core';
 import { notifyWriteFailed } from '../lib/write-errors';
 import { searchFoodsOnline } from '../lib/openfoodfacts';
@@ -239,10 +240,6 @@ export function nutritionEmptyHint(kcal: number, isToday: boolean, isPlanned: bo
     return 'Rien de noté aujourd’hui : ajoute ton premier repas, les anneaux se remplissent au fil de la journée.';
   if (isPlanned) return 'Prévois tes repas : ils compteront dans les anneaux de ce jour.';
   return 'Rien de noté ce jour-là : tu peux encore l’ajouter.';
-}
-
-function isoDay(d: Date = new Date()): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 /** Adresse de la page pour un jour : `/nutrition` aujourd'hui, sinon `?date=AAAA-MM-JJ`. */
@@ -407,7 +404,7 @@ function emptyMeal(mealName: string) {
 export function nutrition() {
   return {
     /** Aujourd'hui (jour local), recalculé au passage de minuit. */
-    today: isoDay(),
+    today: localIsoDay(),
     _stopNewDay: null as (() => void) | null,
     showAddForm: false,
     trainingToday: new Date().getDay() !== 0 && new Date().getDay() !== 6,
@@ -648,7 +645,7 @@ export function nutrition() {
      * jour prévu devenu aujourd'hui est relu (journal, veille, adresse sans `?date=`).
      */
     _rollDay(): void {
-      const now = isoDay();
+      const now = localIsoDay();
       if (now === this.today) return;
       const wasToday = this.isToday;
       this.today = now;
@@ -1108,7 +1105,7 @@ export function nutrition() {
      */
     _afterLogChange(day?: string): void {
       this.undoLog = null; // l'« Annuler » d'avant effacerait aussi ce changement
-      if ((day && day !== isoDay()) || !Capacitor.isNativePlatform()) return;
+      if ((day && day !== localIsoDay()) || !Capacitor.isNativePlatform()) return;
       void import('../lib/protein-reminder').then((m) => m.syncProteinReminder());
     },
 

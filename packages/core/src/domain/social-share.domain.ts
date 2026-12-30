@@ -11,6 +11,7 @@
  *
  * Pur — aucune dépendance d'E/S.
  */
+import { localIsoDay as localDay } from './dated-log.domain.js';
 import { isWarmupSet, sidesOf } from './workout-sets.domain.js';
 import { e1rm } from './progression.domain.js';
 import { frenchSessionName } from './session-names.domain.js';
@@ -224,10 +225,7 @@ const num = (v: unknown): number => {
 const int = (v: unknown, max: number): number => clamp(Math.round(num(v)), 0, max);
 const dec1 = (v: unknown, max: number): number => clamp(Math.round(num(v) * 10) / 10, 0, max);
 
-const pad = (n: number): string => String(n).padStart(2, '0');
-const localDay = (d: Date): string =>
-  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const localMonth = (d: Date): string => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+const localMonth = (d: Date): string => localDay(d).slice(0, 7);
 
 function timeOf(iso: string): number {
   const t = Date.parse(iso);

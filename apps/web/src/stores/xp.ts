@@ -10,10 +10,9 @@
  *   - Exposer l'état dérivé (currentLevel, progressPercent, etc.)
  *   - Fournir `reload()` pour que d'autres stores demandent un refresh après un use-case
  */
-import { STORAGE_KEYS, computeXpState, currentStreak } from '@kinetic/core';
+import { STORAGE_KEYS, computeXpState, currentStreak, localIsoDay } from '@kinetic/core';
 import type { StreakState, XpState } from '@kinetic/core';
 import { getDeps } from '../deps';
-import { localIsoDate } from '../lib/widget';
 
 const KEY_XP = STORAGE_KEYS.XP;
 
@@ -26,7 +25,7 @@ export function xpStore() {
     progressPercent: empty.progressPercent,
     remaining: empty.remaining,
     isMaxLevel: empty.isMaxLevel,
-    /** Jours d'affilée avec une tâche faite ; 0 dès que la série est perdue. */
+    /** Jours d'affilée avec une séance, de la mobilité ou une tâche ; 0 si la série est perdue. */
     streak: 0,
     bestStreak: 0,
     loading: true,
@@ -43,7 +42,7 @@ export function xpStore() {
           storage.get<StreakState>(STORAGE_KEYS.STREAK),
         ]);
         this._applyState(computeXpState(raw?.xp ?? 0));
-        this.streak = currentStreak(streak, localIsoDate());
+        this.streak = currentStreak(streak, localIsoDay());
         this.bestStreak = streak?.best ?? 0;
       } catch (err) {
         console.error('[xp] reload failed:', err);
