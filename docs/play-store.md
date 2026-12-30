@@ -55,7 +55,7 @@ NUTRITION ET CORPS
 TES DONNÉES T'APPARTIENNENT
 • Fonctionne entièrement hors ligne, sans compte
 • Synchronisation facultative, hébergée en Europe
-• Les photos ne quittent jamais ton téléphone
+• Les photos de progrès ne quittent jamais ton téléphone
 • Export complet en un geste, import depuis Strong et Hevy
 • Aucune publicité, aucune revente de données
 ```
@@ -77,7 +77,8 @@ Les captures utilisent les données de démonstration de l'application.
 **Sécurité des données** (d'après la politique de confidentialité en vigueur) :
 
 - Données collectées **uniquement avec un compte** : adresse e-mail, données de
-  santé et de forme (séances, poids, mensurations, repas).
+  santé et de forme (séances, poids, mensurations, repas), photo de profil si la personne en
+  choisit une.
 - Usage : fonctionnement de l'application (synchronisation). Pas de publicité,
   pas de partage à des fins commerciales.
 - Chiffrées en transit : oui. Suppression possible : oui, depuis Profil, puis
@@ -86,7 +87,8 @@ Les captures utilisent les données de démonstration de l'application.
   ses données Garmin (pas, sommeil, cœur, Body Battery, stress, activités, pesées)
   directement depuis Garmin vers le téléphone. La clé reste sur l'appareil (jamais envoyée
   aux serveurs de Kinetic) ; les données importées suivent les règles ci-dessus.
-- Photos : restent sur l'appareil, non collectées.
+- Photos de progrès : restent sur l'appareil, non collectées. Photo de profil (v10.20) : montrée
+  aux amis acceptés seulement si la personne l'active, effacée dès qu'elle la cache.
 - Coach IA, s'il est activé : la question et un résumé des séances sont transmis
   à un sous-traitant pour générer la réponse — à déclarer comme partage.
 

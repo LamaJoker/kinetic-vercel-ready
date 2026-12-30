@@ -26,19 +26,19 @@ export const VISIBILITY_OPTIONS: readonly VisibilityOption[] = [
   {
     value: 'sessions',
     title: 'Mes stats et mes séances',
-    desc: 'En plus : tes 30 dernières séances (nom, date, durée, exercices principaux, meilleure série). Tes amis peuvent y réagir 💪.',
+    desc: 'En plus : tes 30 dernières séances (nom, date, durée, exercices principaux, meilleure série). Tes amis peuvent y réagir.',
   },
 ];
 
 /** Ce qui ne quitte jamais l'appareil, quel que soit le réglage. */
 export const NEVER_SHARED =
-  'Jamais partagé : poids corporel, mensurations, photos, nutrition, notes de séries, ressenti et calories.';
+  'Jamais partagé : poids corporel, mensurations, photos de progrès, nutrition, notes de séries, ressenti et calories.';
 
 export function visibilityTitle(v: SocialVisibility): string {
   return VISIBILITY_OPTIONS.find((o) => o.value === v)?.title ?? 'Rien';
 }
 
-/** Mémorise le profil lu sur le serveur (visibilité) ; aucun profil → état effacé. */
+/** Mémorise le profil lu sur le serveur (visibilité, photo) ; aucun profil → état effacé. */
 export function rememberProfile(
   userId: string,
   me: MyProfile | null,
@@ -49,15 +49,11 @@ export function rememberProfile(
     return;
   }
   const state = readFriendsState(userId, store);
-  if (state.visibility !== me.visibility) {
-    writeFriendsState(
-      userId,
-      { ...state, visibility: me.visibility, statsFp: null, statsDay: null },
-      store,
-    );
-  } else {
-    writeFriendsState(userId, state, store);
-  }
+  const { told, pending } = state.photo;
+  state.photo = { told, pending, ...(me.photo_at === undefined ? {} : { at: me.photo_at }) };
+  if (state.visibility !== me.visibility)
+    Object.assign(state, { visibility: me.visibility, statsFp: null, statsDay: null });
+  writeFriendsState(userId, state, store);
 }
 
 /**
@@ -79,6 +75,7 @@ export async function applyVisibility(
       visibility,
       statsFp: null,
       statsDay: null,
+      erase: false,
       pendingPublish: visibility === 'sessions' ? state.pendingPublish : [],
       pendingUnpublish: visibility === 'sessions' ? state.pendingUnpublish : [],
     },

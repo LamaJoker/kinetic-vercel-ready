@@ -20,7 +20,7 @@ kinetic/
 ├── packages/
 │   ├── core/                        # Domaine pur + ports + use-cases (0 dep externe)
 │   └── adapter-web/                 # Impls : IdbStorage, Supabase, …
-├── supabase/migrations/             # 001 → 013 (à appliquer dans l'ordre)
+├── supabase/migrations/             # 001 → 014 (à appliquer dans l'ordre)
 ├── supabase/functions/              # Edge Functions (delete-account, report-error ; ai-coach et send-push ne servent plus)
 ├── tests/{domain,usecases,unit,integration,e2e}/
 ├── vercel.json                      # Config déploiement
@@ -103,6 +103,7 @@ Ou via le **SQL Editor** du dashboard — coller dans l'ordre :
 7. `supabase/migrations/011_security_hardening.sql` — **obligatoire, après 010** : RLS partout, droits minimaux, quotas IA / rate limit pour les fonctions Edge (voir `docs/architecture/security.md`, section « Mise en production »)
 8. `supabase/migrations/012_friends.sql` — **après 011** (non destructive, rejouable) : système d'amis (profils sociaux, amitiés, résumés partagés, réactions ; voir `docs/architecture/friends.md`). Sans elle, la page Amis affiche « Les amis ne sont pas encore disponibles sur ce serveur » et rien d'autre ne change. Si 011 est rejouée plus tard, **rejouer 012 ensuite** (011 remet à zéro les droits de tout `public`).
 9. `supabase/migrations/013_friends_reactions.sql` — **après 012** (non destructive, rejouable) : réactions rapides 💪 🔥 👏 sur les séances des amis (RPC `react_with`, décompte par réaction). Sans elle, l'app garde le 💪 seul. Si 011 est rejouée, rejouer 012 puis 013.
+10. `supabase/migrations/014_friends_photo.sql` — **après 013** (non destructive, rejouable) : photo de profil montrée aux amis, seulement si la personne le demande (RPC `set_social_photo`, `friend_photos`). Sans elle, la photo reste sur les appareils de la personne et l'interrupteur « Montrer à mes amis » n'apparaît pas. Si 011 ou 012 est rejouée, rejouer 012, 013 puis 014.
 
 La migration 003 ferme 5 vulnérabilités :
 
@@ -169,7 +170,7 @@ Toutes les variables, leurs valeurs par défaut et le comportement en échec fer
 
 ## Checklist pré-production
 
-- [ ] Migrations 001 → 013 appliquées dans l'ordre (010, 011, 012 puis 013), **avant** le déploiement des fonctions Edge : elles appellent `consume_rate_limit` / `consume_ai_quota` (créées par 011) et répondent 503 tant qu'elles manquent (échec fermé, suppression de compte comprise)
+- [ ] Migrations 001 → 014 appliquées dans l'ordre (010, 011, 012, 013 puis 014), **avant** le déploiement des fonctions Edge : elles appellent `consume_rate_limit` / `consume_ai_quota` (créées par 011) et répondent 503 tant qu'elles manquent (échec fermé, suppression de compte comprise)
 - [ ] Secret `ALLOWED_ORIGINS` défini (domaine Vercel, `capacitor://localhost`, `https://localhost`) et `RATE_LIMIT_SECRET`
 - [ ] Variables `VITE_SUPABASE_*` configurées dans Vercel
 - [ ] Redirect URL OAuth enregistrée côté Supabase pour chaque provider et chaque domaine (prod + preview)

@@ -230,6 +230,7 @@ import {
 } from '../lib/auto-backup';
 import { fullReload } from '../lib/full-reload';
 import { forgetDeviceAccount } from '../lib/device-account';
+import { eraseShared } from '../lib/friends/photo';
 import { notify } from '../lib/notify';
 import { healthShortcutsAvailable } from '../lib/health-shortcut-gate';
 import { loadLazyComponent } from '../lib/lazy-component';
@@ -1385,6 +1386,7 @@ export function profile() {
         const storage = await getSyncedStorage();
         if (!storage || !storage.syncEnabled)
           throw new Error('Aucun compte cloud sur cet appareil.');
+        await eraseShared();
         await storage.deleteAllCloudData();
         this.cloudDeleteState = 'done';
         setTimeout(() => void fullReload(), 1500);

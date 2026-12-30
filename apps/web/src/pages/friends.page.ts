@@ -54,8 +54,16 @@ import {
   visibilityTitle,
 } from '../lib/friends/actions';
 import {
+  alignPhoto,
+  forgetPhotoConsent,
+  friendPhotos,
+  readMyPhoto,
+  togglePhoto,
+} from '../lib/friends/photo';
+import {
   forgetPendingInvite,
   peekPendingInvite,
+  readFriendsState,
   rememberPendingInvite,
 } from '../lib/friends/state';
 import {
@@ -104,7 +112,7 @@ export interface WeekRowView {
   name: string;
   nameClass: string;
   label: string;
-  emoji: string;
+  face: string;
   style: string;
   aria: string;
 }
@@ -148,9 +156,11 @@ const EXAMPLE = {
     { ...SAM, rank: '🥉', name: 'Sam', label: '1 séance · 5,2 t' },
   ],
   feed: [
-    { ...LEA, title: '🏆 Léa : record au squat barre 80 kg × 6', when: 'hier' },
-    { ...SAM, title: '💪 Sam : Tirage A, 17 séries en 58 min', when: 'il y a 2 j' },
+    { ...LEA, badge: '🏆', title: 'Léa : record au squat barre 80 kg × 6', when: 'hier' },
+    { ...SAM, badge: '💪', title: 'Sam : Tirage A, 17 séries en 58 min', when: 'il y a 2 j' },
   ],
+  /** Sans compte, en tête de page. */
+  duo: [LEA, YOU],
 };
 
 /** Textes d'explication de la page, affichés en x-text (gabarit plus léger). */
@@ -177,6 +187,8 @@ export function friendsPage(deps: FriendsPageDeps = defaultDeps) {
     incoming: [] as FriendRequest[],
     outgoing: [] as FriendRequest[],
     busy: {} as Record<string, boolean>,
+    /** Photos montrées par mes amis et par moi : compte → image. */
+    photos: {} as Record<string, string>,
 
     feed: [] as FeedItem[],
     feedNext: null as FeedCursor | null,
@@ -247,6 +259,7 @@ export function friendsPage(deps: FriendsPageDeps = defaultDeps) {
         this.status = 'guest';
         return;
       }
+      void readMyPhoto();
       await this.load();
     },
 
@@ -269,6 +282,7 @@ export function friendsPage(deps: FriendsPageDeps = defaultDeps) {
         }
         this.status = 'ready';
         this.pendingCode = peekPendingInvite();
+        void this.loadPhotos();
         void this.loadFeed(true).then(() => this._fillWeek());
         void this.loadRecords();
         void this.loadWeek();
@@ -333,6 +347,7 @@ export function friendsPage(deps: FriendsPageDeps = defaultDeps) {
       this.saving = true;
       this.setupError = '';
       try {
+        await forgetPhotoConsent();
         const me = await remote.ensureProfile(
           normalizeHandle(this.handleInput),
           this.emojiInput,
@@ -387,6 +402,18 @@ export function friendsPage(deps: FriendsPageDeps = defaultDeps) {
       } finally {
         this.privacyBusy = false;
       }
+    },
+
+    /** Le serveur garde les photos : on peut montrer la sienne. */
+    get canShowPhoto(): boolean {
+      return this.me?.photo_at !== undefined;
+    },
+
+    async sharePhoto(e: Event): Promise<void> {
+      await togglePhoto(e);
+      if (!this._remote || !this.me) return;
+      this.me.photo_at = readFriendsState(this._remote.userId).photo.at ?? null;
+      await this.loadPhotos();
     },
 
     // ─── Invitation ─────────────────────────────────────────────────────────
@@ -639,7 +666,7 @@ export function friendsPage(deps: FriendsPageDeps = defaultDeps) {
           name,
           nameClass: r.me ? 'text-white font-semibold' : 'text-white',
           label,
-          emoji: r.avatar_emoji,
+          face: this.face(r),
           style: `background-color: ${safeAvatarColor(r.avatar_color)}`,
           aria: `${r.rank}${r.rank === 1 ? 'er' : 'e'} : ${name}, ${label}`,
         };
@@ -667,9 +694,9 @@ export function friendsPage(deps: FriendsPageDeps = defaultDeps) {
       return mergeFeed(this.feed, this.records, this.feedNext !== null);
     },
 
-    /** « 🏆 Paul : record au squat 120 kg × 5 » */
+    /** « Paul : record au squat 120 kg × 5 » */
     recordLine(item: FeedRecordItem): string {
-      return `🏆 ${item.handle} : ${recordText(item.rec)}`;
+      return `${item.handle} : ${recordText(item.rec)}`;
     },
 
     /** 💪 🔥 👏 (ou 💪 seul avant la migration 013) : poser, changer, retirer. */
@@ -692,6 +719,18 @@ export function friendsPage(deps: FriendsPageDeps = defaultDeps) {
     },
 
     // ─── Affichage ──────────────────────────────────────────────────────────
+
+    /** Rond d'une personne : la photo qu'elle montre, sinon son emoji (x-emoji). */
+    face(p: Pick<SocialProfile, 'user_id' | 'avatar_emoji'> | null): string {
+      return p ? (this.photos[p.user_id] ?? p.avatar_emoji) : '';
+    },
+
+    async loadPhotos(): Promise<void> {
+      const { _remote: remote, me } = this;
+      if (!remote || !me) return;
+      await alignPhoto(remote, me);
+      this.photos = await friendPhotos(remote, [me, ...this.friends]);
+    },
 
     avatarStyle(p: Pick<SocialProfile, 'avatar_color'> | null): string {
       return `background-color: ${safeAvatarColor(p?.avatar_color)}`;

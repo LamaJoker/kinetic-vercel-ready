@@ -141,9 +141,9 @@
       <template x-for="spec in $store.vitalite.hiddenSpecsList" :key="spec.id">
         <div class="k-row">
           <span
-            class="w-7 flex-shrink-0 text-center text-xl leading-none"
+            class="flex w-7 flex-shrink-0 justify-center text-xl leading-none"
             aria-hidden="true"
-            x-text="spec.icon"
+            x-emoji="spec.icon"
           ></span>
           <div class="flex-1 min-w-0">
             <p class="text-base text-white" x-text="spec.title"></p>
@@ -191,7 +191,7 @@
       <div class="flex items-center gap-3.5 mb-6" aria-hidden="true">
         <span
           class="w-14 h-14 flex-shrink-0 rounded-2xl bg-kinetic-ink flex items-center justify-center text-3xl leading-none"
-          x-text="$store.vitalite.newTaskIcon || ''"
+          x-emoji="$store.vitalite.newTaskIcon"
         ></span>
         <div class="min-w-0">
           <p
@@ -216,7 +216,8 @@
               class="h-11 rounded-xl text-xl flex items-center justify-center transition active:scale-90"
               :class="$store.vitalite.newTaskIcon === e ? 'k-on' : 'k-off'"
               :aria-pressed="$store.vitalite.newTaskIcon === e ? 'true' : 'false'"
-              x-text="e"
+              :aria-label="e"
+              x-emoji="e"
             ></button>
           </template>
         </div>
@@ -508,9 +509,9 @@
             <template x-for="t in day.tasks" :key="t.id">
               <div class="flex items-center gap-3 pl-4 pr-4 py-1.5">
                 <span
-                  class="w-6 flex-shrink-0 text-center text-base leading-none"
+                  class="flex w-6 flex-shrink-0 justify-center text-base leading-none"
                   aria-hidden="true"
-                  x-text="t.icon"
+                  x-emoji="t.icon"
                 ></span>
                 <span class="flex-1 min-w-0 text-sm text-gray-400" x-text="t.title"></span>
                 <svg

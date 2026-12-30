@@ -180,6 +180,15 @@ export interface Database {
         Args: { p_session: string; p_emoji: string | null };
         Returns: Json;
       };
+      /** Migration 014 : ma photo de profil, montrée aux amis (p_photo null = retirer). */
+      set_social_photo: {
+        Args: { p_photo: string | null; p_at: string | null };
+        Returns: Json;
+      };
+      friend_photos: {
+        Args: { p_users: string[] };
+        Returns: Json;
+      };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;

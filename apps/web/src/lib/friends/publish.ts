@@ -104,7 +104,8 @@ export async function publishFriends(
     state.pendingPublish = state.pendingPublish.filter((id) => !removed.has(id));
   }
   const save = (next: FriendsLocalState): void => {
-    state = next;
+    // Ma photo a pu changer pendant un envoi : sa part de l'état n'est pas d'ici.
+    state = { ...next, photo: readFriendsState(deps.userId, deps.store).photo };
     writeFriendsState(deps.userId, state, deps.store);
   };
   save(state);

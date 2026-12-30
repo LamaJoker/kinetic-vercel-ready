@@ -1,25 +1,31 @@
 /**
  * Feuille « Photo de profil » (components/avatar-sheet.ts) : choisir, cadrer, enregistrer,
- * changer, retirer. Le décodage et le dessin sont ceux du navigateur (tests/e2e/avatar.spec.ts) ;
- * ici, ce qui est écrit, ce qui est dit, et la réponse aux doigts.
+ * changer, retirer, montrer à ses amis. Le décodage et le dessin sont ceux du navigateur
+ * (tests/e2e/avatar.spec.ts), l'enregistrement et l'envoi ceux de tests/unit/friends-photo.test.ts ;
+ * ici, ce qui est demandé, ce qui est dit, et la réponse aux doigts.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { STORAGE_KEYS } from '@kinetic/core';
 
 const JPEG = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==';
-const kv = new Map<string, unknown>();
-const storage = {
-  get: vi.fn(async (key: string) => kv.get(key) ?? null),
-  set: vi.fn(async (key: string, value: unknown) => void kv.set(key, value)),
+const auth = {
+  photo: '',
+  photoShared: false,
+  setPhoto: vi.fn(async (_: { src?: string; shared?: boolean }) => undefined),
 };
-const loadProfile = vi.fn(async () => undefined);
+const canShowPhoto = vi.fn(() => false);
+const sendPhoto = vi.fn(async () => '');
+const togglePhoto = vi.fn(async (_: Event) => undefined);
 const said = vi.fn();
 const failed = vi.fn();
 const openPicture = vi.fn();
 const cropPicture = vi.fn((..._: unknown[]) => JPEG);
 
-vi.mock('alpinejs', () => ({ default: { store: () => ({ loadProfile }) } }));
-vi.mock('../../apps/web/src/deps.js', () => ({ getDeps: async () => ({ storage }) }));
+vi.mock('alpinejs', () => ({ default: { store: () => auth } }));
+vi.mock('../../apps/web/src/lib/friends/photo.js', () => ({
+  canShowPhoto: () => canShowPhoto(),
+  sendPhoto: () => sendPhoto(),
+  togglePhoto: (e: Event) => togglePhoto(e),
+}));
 vi.mock('../../apps/web/src/lib/haptics.js', () => ({ hapticSuccess: vi.fn() }));
 vi.mock('../../apps/web/src/lib/notify.js', () => ({ notify: (...a: unknown[]) => said(...a) }));
 vi.mock('../../apps/web/src/lib/write-errors.js', () => ({
@@ -33,7 +39,6 @@ vi.mock('../../apps/web/src/lib/avatar-crop.js', async (original) => ({
 
 import { avatarSheet } from '../../apps/web/src/components/avatar-sheet.js';
 
-const AVATAR = STORAGE_KEYS.AVATAR;
 const revoked = vi.fn();
 let sheet: ReturnType<typeof avatarSheet>;
 
@@ -57,8 +62,8 @@ const finger = (id: number, x: number, y: number) =>
   }) as unknown as PointerEvent & WheelEvent;
 
 beforeEach(() => {
-  kv.clear();
   vi.clearAllMocks();
+  auth.photoShared = false;
   openPicture.mockImplementation(async () => picture());
   vi.stubGlobal('URL', { revokeObjectURL: revoked });
   sheet = avatarSheet();
@@ -73,7 +78,7 @@ describe('choisir', () => {
     expect(sheet.crop).toEqual({ x: 0.5, y: 0.5, zoom: 1 });
     expect(sheet.place).toBe('max-width:none;width:200%;left:-50%;top:0%');
     expect(e.target.value).toBe(''); // la même photo peut être rechoisie
-    expect(kv.size).toBe(0); // rien d'enregistré avant « Enregistrer »
+    expect(auth.setPhoto).not.toHaveBeenCalled(); // rien d'enregistré avant « Enregistrer »
   });
 
   it('photo illisible : c’est dit, et la feuille reste utilisable', async () => {
@@ -136,7 +141,7 @@ describe('cadrer', () => {
     sheet.back();
     expect([sheet.open, sheet.picture]).toEqual([true, '']);
     expect(revoked).toHaveBeenCalledWith('blob:photo');
-    expect(kv.size).toBe(0);
+    expect(auth.setPhoto).not.toHaveBeenCalled();
   });
 });
 
@@ -149,45 +154,86 @@ describe('enregistrer, changer, retirer', () => {
       y: 0.5,
       zoom: 1,
     });
-    expect(kv.get(AVATAR)).toEqual({ src: JPEG, at: expect.any(String), shared: false });
-    expect(loadProfile).toHaveBeenCalledTimes(1);
+    expect(auth.setPhoto).toHaveBeenCalledWith({ src: JPEG, shared: false });
     expect(said).toHaveBeenCalledWith('success', 'Photo de profil enregistrée.');
     expect([sheet.open, sheet.picture]).toEqual([false, '']);
+    expect(sendPhoto).toHaveBeenCalledTimes(1);
   });
 
-  it('une autre photo garde le choix de partage', async () => {
-    kv.set(AVATAR, {
-      src: 'data:image/jpeg;base64,AAAA',
-      at: '2026-01-01T00:00:00Z',
-      shared: true,
-    });
-    await pick(chosen());
-    await sheet.save();
-    expect(kv.get(AVATAR)).toMatchObject({ src: JPEG, shared: true });
-  });
-
-  it('retirée : la trace reste, pour que les autres appareils la retirent aussi', async () => {
-    kv.set(AVATAR, { src: JPEG, at: '2026-01-01T00:00:00Z', shared: false });
+  it('retirée : la suivante ne sera montrée aux amis que si on le redemande', async () => {
+    auth.photoShared = true;
+    sheet.show();
     await sheet.remove();
-    const kept = kv.get(AVATAR) as { src: string; at: string };
-    expect(kept.src).toBe('');
-    expect(kept.at > '2026-01-01').toBe(true);
+    expect(auth.setPhoto).toHaveBeenCalledWith({ src: '', shared: false });
     expect(said).toHaveBeenCalledWith('success', 'Photo de profil retirée.');
     expect(sheet.open).toBe(false);
+    expect(sendPhoto).toHaveBeenCalledTimes(1);
   });
 
-  it('stockage plein : c’est dit, la photo cadrée n’est pas perdue', async () => {
+  it('stockage plein : c’est dit, la photo cadrée n’est pas perdue, rien ne part', async () => {
     await pick(chosen());
-    storage.set.mockRejectedValueOnce(new Error('QuotaExceededError'));
+    auth.setPhoto.mockRejectedValueOnce(new Error('QuotaExceededError'));
     await sheet.save();
     expect(failed).toHaveBeenCalledWith('ta photo', expect.any(Error));
     expect(said).not.toHaveBeenCalled();
+    expect(sendPhoto).not.toHaveBeenCalled();
     expect([sheet.open, sheet.busy, sheet.picture]).toEqual([true, false, 'blob:photo']);
+  });
+
+  it('hors ligne : enregistrée, et on sait que les amis la verront plus tard', async () => {
+    sendPhoto.mockResolvedValueOnce('Tes amis verront le changement dès que tu auras du réseau.');
+    await pick(chosen());
+    await sheet.save();
+    expect(said.mock.calls.map(([kind]) => kind)).toEqual(['success', 'info']);
+    expect(sheet.open).toBe(false);
   });
 
   it('quitter la page libère la photo', async () => {
     await pick(chosen());
     sheet.destroy();
     expect(revoked).toHaveBeenCalledWith('blob:photo');
+  });
+});
+
+describe('montrer à mes amis', () => {
+  const box = (checked: boolean) => ({ target: { checked } }) as unknown as Event;
+
+  it('proposé seulement si c’est possible, et éteint tant qu’on n’y touche pas', async () => {
+    expect([sheet.canShare, sheet.shared]).toEqual([false, false]);
+    canShowPhoto.mockReturnValueOnce(true);
+    sheet.show();
+    expect([sheet.canShare, sheet.shared]).toEqual([true, false]);
+    await pick(chosen());
+    await sheet.save();
+    expect(auth.setPhoto).toHaveBeenCalledWith({ src: JPEG, shared: false });
+  });
+
+  it('avec une photo déjà là : tout de suite', async () => {
+    await sheet.sharePhoto(box(true));
+    expect(togglePhoto).toHaveBeenCalledTimes(1);
+  });
+
+  it('pendant le cadrage : avec la photo, à l’enregistrement', async () => {
+    await pick(chosen());
+    sheet.setShared(box(true));
+    expect(togglePhoto).not.toHaveBeenCalled();
+    expect(auth.setPhoto).not.toHaveBeenCalled();
+    await sheet.save();
+    expect(auth.setPhoto).toHaveBeenCalledWith({ src: JPEG, shared: true });
+  });
+
+  it('« Annuler » le cadrage : le choix pris avec est oublié', async () => {
+    await pick(chosen());
+    sheet.setShared(box(true));
+    sheet.back();
+    expect(sheet.shared).toBe(false);
+  });
+
+  it('une autre photo garde le choix déjà pris', async () => {
+    auth.photoShared = true;
+    sheet.show();
+    await pick(chosen());
+    await sheet.save();
+    expect(auth.setPhoto).toHaveBeenCalledWith({ src: JPEG, shared: true });
   });
 });

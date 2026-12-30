@@ -31,7 +31,7 @@ import { STORAGE_KEYS } from '@kinetic/core';
 import { isValidEmail } from '../lib/security.js';
 import { readDevice } from '../lib/device-store';
 import { flushAndResetDeps, getDeps, resetDeps, pendingAfterFlush } from '../deps';
-import { asAvatarPhoto, avatarText as computeAvatarText } from '../lib/avatar.js';
+import { asAvatarPhoto, avatarText as computeAvatarText, type AvatarPhoto } from '../lib/avatar.js';
 import { fullReload } from '../lib/full-reload';
 import { rememberOAuthProvider } from '../lib/oauth-feedback';
 import { isNativeShell } from '../lib/platform';
@@ -96,6 +96,8 @@ export function authStore() {
     profileName: '',
     /** Photo de profil (data URL), '' : aucune. */
     photo: '',
+    /** Elle peut être montrée aux amis : seulement si la personne l'a demandé. */
+    photoShared: false,
     /** Déconnexion demandée alors que des modifications ne sont pas encore dans le cloud. */
     showLogoutWarning: false,
     logoutPendingCount: 0,
@@ -447,7 +449,25 @@ export function authStore() {
         storage.get<unknown>(STORAGE_KEYS.AVATAR),
       ]);
       this.setProfileName(profile?.displayName);
-      this.photo = asAvatarPhoto(photo)?.src ?? '';
+      const picture = asAvatarPhoto(photo);
+      this.photo = picture?.src ?? '';
+      this.photoShared = picture?.shared ?? false;
+    },
+
+    /** Change la photo de profil ('' : retirée), ou dit si elle est montrée aux amis. */
+    async setPhoto(change: Partial<Omit<AvatarPhoto, 'at'>>): Promise<void> {
+      const { storage } = await getDeps();
+      const now = asAvatarPhoto(await storage.get<unknown>(STORAGE_KEYS.AVATAR));
+      // Toujours après le changement précédent, même si l'horloge du téléphone a reculé : la
+      // synchro et le serveur des amis gardent le plus récent.
+      const after = Date.parse(now?.at ?? '') + 1 || 0;
+      await storage.set<AvatarPhoto>(STORAGE_KEYS.AVATAR, {
+        src: now?.src ?? '',
+        shared: now?.shared ?? false,
+        ...change,
+        at: new Date(Math.max(Date.now(), after)).toISOString(),
+      });
+      await this.loadProfile();
     },
 
     /** Mémorise le nom de profil local (pour l'initiale de l'avatar). */

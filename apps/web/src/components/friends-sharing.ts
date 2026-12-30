@@ -19,6 +19,7 @@ import {
   republishAll,
   visibilityTitle,
 } from '../lib/friends/actions';
+import { alignPhoto, forgetPhotoConsent, togglePhoto } from '../lib/friends/photo';
 import { clearFriendsState, readFriendsState } from '../lib/friends/state';
 import { hapticSuccess, hapticWarning } from '../lib/haptics';
 import { notify } from '../lib/notify';
@@ -71,6 +72,7 @@ export function friendsSharing(deps: FriendsSharingDeps = defaultDeps) {
         rememberProfile(this._remote.userId, list.me);
         this.me = list.me;
         this.status = list.me ? 'ready' : 'none';
+        if (list.me) void alignPhoto(this._remote, list.me);
       } catch (err) {
         if (err instanceof FriendsError && err.kind === 'auth') {
           this.status = 'guest';
@@ -114,6 +116,13 @@ export function friendsSharing(deps: FriendsSharingDeps = defaultDeps) {
       }
     },
 
+    /** Le serveur garde les photos : on peut leur montrer la sienne. */
+    get canShowPhoto(): boolean {
+      return this.me?.photo_at !== undefined;
+    },
+
+    sharePhoto: togglePhoto,
+
     askRegen(): void {
       this.confirmRegen = true;
       hapticWarning();
@@ -154,6 +163,7 @@ export function friendsSharing(deps: FriendsSharingDeps = defaultDeps) {
       try {
         await this._remote.deleteProfile();
         clearFriendsState(this._remote.userId);
+        await forgetPhotoConsent().catch(() => undefined);
         this.me = null;
         this.status = 'none';
         this.confirmLeave = false;

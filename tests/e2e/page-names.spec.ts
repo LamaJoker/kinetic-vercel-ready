@@ -1,11 +1,13 @@
 /**
- * tests/e2e/page-names.spec.ts — chaque nom lu par une page existe dans ses données.
+ * tests/e2e/page-names.spec.ts — chaque nom lu par une page existe dans ses données, et aucun
+ * emoji n'y reste écrit en texte (chaque téléphone a les siens ; l'app dessine : emoji-art.spec.ts).
  *
  * Les gabarits sont du texte : ni TypeScript ni le navigateur ne signalent un nom mal écrit, la
  * page laisse juste un vide. Les pages d'un compte connecté : friends-connected.spec.ts.
  */
 import { test, expect, type Page } from '@playwright/test';
 import { clickDemoAndWaitForReload } from './support/demo';
+import { writtenEmojis } from './support/emoji';
 import { namesRead } from './support/names';
 import { settled } from './support/settled';
 
@@ -68,11 +70,12 @@ for (const screens of SCREENS) {
       const { read, missing } = await namesRead(page);
       expect(missing, path).toEqual([]);
       expect(read, `${path} : noms lus`).toBeGreaterThanOrEqual(least);
+      expect(await writtenEmojis(page), `${path} : emojis en texte`).toEqual([]);
     }
   });
 }
 
-test('le contrôle voit un nom mal écrit', async ({ page }) => {
+test('le contrôle voit un nom mal écrit, et un emoji en texte', async ({ page }) => {
   await openDemo(page);
   await page.goto(`${BASE}/records`);
   await settled(page);
@@ -82,4 +85,11 @@ test('le contrôle voit un nom mal écrit', async ({ page }) => {
     .first()
     .evaluate((el) => el.setAttribute('x-text', 'r.exercice'));
   expect((await namesRead(page)).missing).toEqual(['r.exercice : « exercice » (x-text)']);
+
+  expect(await writtenEmojis(page)).toEqual([]);
+  await page
+    .locator('h1')
+    .first()
+    .evaluate((el) => el.append(' 🏆'));
+  expect(await writtenEmojis(page)).toEqual(['🏆']);
 });

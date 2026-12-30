@@ -49,9 +49,9 @@
         class="w-16 h-16 flex-shrink-0 rounded-full flex items-center justify-center text-3xl ring-1 ring-white/10"
         :style="avatarStyle"
         aria-hidden="true"
-        x-text="friend ? friend.avatar_emoji : ''"
+        x-emoji="face"
       ></span>
-      <span class="min-w-0">
+      <span class="flex-1 min-w-0">
         <span
           class="block font-display text-[1.375rem] font-bold text-white"
           x-text="handle"
@@ -69,18 +69,21 @@
 
     <template x-if="hasStats">
       <div>
-        <div class="k-card !px-0 mb-3 grid grid-cols-3 divide-x divide-white/10">
-          <div class="px-3 text-center">
-            <p class="k-stat text-[1.625rem] text-kinetic-electric" x-text="streakLabel"></p>
-            <p class="text-xs font-medium text-gray-400 mt-1.5">Série (jours)</p>
-          </div>
-          <div class="px-3 text-center">
-            <p class="k-stat text-[1.625rem] text-kinetic-neon" x-text="monthSessions"></p>
-            <p class="text-xs font-medium text-gray-400 mt-1.5">Séances</p>
-          </div>
-          <div class="px-3 text-center">
-            <p class="k-stat text-[1.625rem] text-kinetic-teal" x-text="monthTonnage"></p>
-            <p class="text-xs font-medium text-gray-400 mt-1.5">Tonnage</p>
+        <!-- « Très grand » : le tonnage passe dessous ; son trait de gauche sort de la carte. -->
+        <div class="k-card !px-0 mb-3 overflow-hidden">
+          <div class="-ml-px flex gap-y-3 divide-x divide-white/10 big:flex-wrap">
+            <div class="flex-1 px-1 text-center">
+              <p class="k-stat text-[1.625rem] text-kinetic-electric" x-text="streakLabel"></p>
+              <p class="text-xs font-medium text-gray-400 mt-1.5">Série (jours)</p>
+            </div>
+            <div class="flex-1 px-1 text-center">
+              <p class="k-stat text-[1.625rem] text-kinetic-neon" x-text="monthSessions"></p>
+              <p class="text-xs font-medium text-gray-400 mt-1.5">Séances</p>
+            </div>
+            <div class="flex-1 px-1 text-center big:basis-full">
+              <p class="k-stat text-[1.625rem] text-kinetic-teal" x-text="monthTonnage"></p>
+              <p class="text-xs font-medium text-gray-400 mt-1.5">Tonnage</p>
+            </div>
           </div>
         </div>
         <p class="k-caption mb-5 text-center" x-text="'Séances et tonnage ' + monthCaption"></p>
@@ -92,9 +95,9 @@
         <div class="k-list mb-5" x-show="records.length > 0">
           <template x-for="r in records" :key="r.exercise + r.date">
             <div class="k-row">
-              <span aria-hidden="true">🏆</span>
+              <span class="text-xl" aria-hidden="true" x-emoji="'🏆'"></span>
               <span class="flex-1 min-w-0">
-                <span class="text-base text-white line-clamp-2" x-text="r.exercise"></span>
+                <span class="block text-base text-white" x-text="r.exercise"></span>
                 <span class="block text-xs text-gray-500" x-text="recordDay(r)"></span>
               </span>
               <span
@@ -128,12 +131,9 @@
               <p class="text-sm text-gray-400 mt-1 tabular-nums" x-text="sessionLine(v)"></p>
               <ul class="mt-2 space-y-0.5">
                 <template x-for="ex in topExercises(v)" :key="ex.name">
-                  <li class="text-sm text-gray-300 flex justify-between gap-3">
+                  <li class="text-sm text-gray-300 flex flex-wrap justify-between gap-x-3">
                     <span class="min-w-0" x-text="ex.name"></span>
-                    <span
-                      class="text-gray-500 tabular-nums flex-shrink-0"
-                      x-text="exerciseLine(ex)"
-                    ></span>
+                    <span class="text-gray-500 tabular-nums" x-text="exerciseLine(ex)"></span>
                   </li>
                 </template>
               </ul>
@@ -146,7 +146,7 @@
                     :aria-label="b.label"
                     @click="react(v, b.emoji)"
                   >
-                    <span aria-hidden="true" x-text="b.emoji"></span>
+                    <span aria-hidden="true" x-emoji="b.emoji"></span>
                     <span class="tabular-nums" x-text="b.count"></span>
                   </button>
                 </template>
@@ -189,8 +189,8 @@
         x-text="'Retirer ' + handle + ' ?'"
       ></h2>
       <p class="mt-1.5 text-sm text-gray-400">
-        Vos partages et vos 💪 sur les séances de l’autre sont effacés. Pour redevenir amis, il
-        faudra une nouvelle invitation.
+        Vos partages et vos réactions sur les séances de l’autre sont effacés. Pour redevenir amis,
+        il faudra une nouvelle invitation.
       </p>
       <div class="mt-6 space-y-2">
         <button type="button" class="k-btn-danger" :disabled="removing" @click="confirmRemove()">

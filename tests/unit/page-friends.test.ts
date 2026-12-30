@@ -10,6 +10,7 @@ import { resolve } from 'node:path';
 import { STORAGE_KEYS } from '@kinetic/core';
 import { FriendsRemote } from '@kinetic/adapters-web';
 import { FakeFriendsServer } from '../support/fake-friends-server';
+import { PhotoAccount, SMALL_JPEG } from '../support/photo-account';
 import { pageHtml } from '../helpers/page-html';
 
 vi.mock('../../apps/web/src/lib/haptics', () => ({
@@ -20,6 +21,17 @@ vi.mock('../../apps/web/src/lib/haptics', () => ({
 const notify = vi.fn();
 vi.mock('../../apps/web/src/lib/notify', () => ({ notify: (...a: unknown[]) => notify(...a) }));
 vi.mock('../../apps/web/src/router', () => ({ navigate: vi.fn() }));
+/** Photo de profil de l'appareil (store « auth »), et client des amis hors des pages. */
+const mine = new PhotoAccount();
+vi.mock('alpinejs', () => ({ default: { store: () => mine } }));
+vi.mock('../../apps/web/src/deps', () => ({
+  getDeps: async () => ({ storage: { get: async () => mine.record } }),
+}));
+vi.mock('../../apps/web/src/lib/friends/client', async (orig) => ({
+  ...(await orig<object>()),
+  sessionAccountId: () => as,
+  friendsRemote: () => remoteFor(as),
+}));
 
 class MemoryStorage {
   map = new Map<string, string>();
@@ -37,6 +49,7 @@ class MemoryStorage {
 const { friendsPage } = await import('../../apps/web/src/pages/friends.page');
 const { friendPage, friendIdFromSearch } = await import('../../apps/web/src/pages/friend.page');
 const { friendsSharing } = await import('../../apps/web/src/components/friends-sharing');
+const { _resetPhotosForTesting } = await import('../../apps/web/src/lib/friends/photo');
 
 const ME = '11111111-1111-1111-1111-111111111111';
 const BOB = '22222222-2222-2222-2222-222222222222';
@@ -95,6 +108,8 @@ beforeEach(() => {
   ls = new MemoryStorage();
   vi.stubGlobal('localStorage', ls);
   as = ME;
+  mine.reset();
+  _resetPhotosForTesting();
   notify.mockClear();
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -612,7 +627,7 @@ describe('/amis : défi de la semaine', () => {
       .split('x-for="r in weekRows"')[1]!
       .split('</template>')[0]!;
     const names = [...html.matchAll(/="r\.(\w+)"/g)].map((m) => m[1]!);
-    expect(names).toContain('emoji');
+    expect(names).toContain('face');
     for (const name of names) expect(page.weekRows[0], name).toHaveProperty(name);
     expect(page.weekSubtitle).toBe('Le plus de séances depuis lundi · encore 3 jours');
   });
@@ -649,6 +664,106 @@ describe('/amis : défi de la semaine', () => {
     page.feed = [row(19)] as typeof page.feed;
     await page._fillWeek();
     expect(feed).toHaveBeenCalledTimes(1); // dimanche 15 atteint : semaine couverte
+  });
+});
+
+describe('photos de profil (migration 014)', () => {
+  const at = '2026-11-19T10:00:00.000Z';
+  const box = (checked: boolean) => ({ target: { checked } }) as unknown as Event;
+  beforeEach(async () => {
+    server.showsPhotos = true;
+    server.addProfile(ME, 'Léa', 'none');
+    server.addProfile(BOB, 'Bob', 'sessions');
+    server.addProfile(ZOE, 'Zoé', 'none');
+    server.befriend(ME, BOB);
+    server.befriend(ZOE, ME, 'pending', ZOE);
+    for (const id of [BOB, ZOE]) server.photos.set(id, { photo: SMALL_JPEG, at });
+    publishBob();
+    await mine.setPhoto({ src: SMALL_JPEG });
+  });
+
+  it('/amis : celle d’un ami à la place de son emoji, jamais celle d’une demande reçue', async () => {
+    const page = friendsPage(pageDeps());
+    expect(page.face(null)).toBe('');
+    await page.init();
+    expect(page.face(page.friends[0]!)).toBe('💪'); // le temps de la lire
+    await vi.waitFor(() => expect(page.face(page.friends[0]!)).toBe(SMALL_JPEG));
+    await page.loadFeed(true);
+    expect(page.face(page.feed[0]!)).toBe(SMALL_JPEG);
+    expect(page.incoming[0]!.photo_at).toBeNull();
+    expect(page.face(page.incoming[0]!)).toBe('💪');
+    // La mienne n'est pas montrée : je me vois comme mes amis me voient.
+    expect(page.face(page.me)).toBe('💪');
+    await vi.waitFor(() => expect(page.weekRows.map((r) => r.face)).toContain(SMALL_JPEG));
+  });
+
+  it('/amis › Réglage : montrée à la demande, puis cachée', async () => {
+    const page = friendsPage(pageDeps());
+    await page.init();
+    expect(page.canShowPhoto).toBe(true);
+    await page.sharePhoto(box(true));
+    expect(server.photos.get(ME)?.photo).toBe(SMALL_JPEG);
+    expect(page.face(page.me)).toBe(SMALL_JPEG);
+    expect(notify).toHaveBeenLastCalledWith('success', 'Tes amis voient ta photo.');
+    await page.sharePhoto(box(false));
+    expect(server.photos.get(ME)?.photo).toBeNull();
+    expect(page.face(page.me)).toBe('💪');
+  });
+
+  it('/amis ouverte la première (lien, page rechargée) : ma photo est lue, son réglage proposé', async () => {
+    Object.assign(mine, { photo: '', photoShared: false });
+    await friendsPage(pageDeps()).init();
+    expect(mine.photo).toBe(SMALL_JPEG);
+  });
+
+  it('serveur sans la migration 014 : ni photo ni réglage, le reste marche', async () => {
+    server.showsPhotos = false;
+    const page = friendsPage(pageDeps());
+    await page.init();
+    await page.loadPhotos();
+    expect([page.status, page.canShowPhoto]).toEqual(['ready', false]);
+    expect(page.face(page.friends[0]!)).toBe('💪');
+    expect(server.calls.filter((c) => /photo/.test(c.fn))).toEqual([]);
+  });
+
+  it('/ami : sa photo, sinon son emoji', async () => {
+    const page = friendPage({
+      remote: () => remoteFor(as),
+      now: () => NOW,
+      search: () => `?id=${BOB}`,
+      go: vi.fn(),
+    });
+    expect(page.face).toBe('');
+    await page.init();
+    await vi.waitFor(() => expect(page.face).toBe(SMALL_JPEG));
+    server.photos.set(BOB, { photo: null, at: NOW.toISOString() });
+    await page.load();
+    await vi.waitFor(() => expect(page.face).toBe('💪'));
+  });
+
+  it('nouveau profil d’ami : la photo, montrée avec le précédent, redevient privée', async () => {
+    await mine.setPhoto({ shared: true });
+    server.profiles.delete(ME);
+    const page = friendsPage(pageDeps());
+    await page.init();
+    page.handleInput = 'Léa';
+    await page.createProfile();
+    expect(page.status).toBe('ready');
+    expect(mine.photoShared).toBe(false);
+    await page.loadPhotos();
+    expect(server.photos.get(ME)?.photo ?? null).toBeNull();
+  });
+
+  it('Profil : même réglage ; quitter les amis le remet à « non »', async () => {
+    const c = friendsSharing({ remote: () => remoteFor(ME), republish: vi.fn() });
+    expect(c.canShowPhoto).toBe(false);
+    await c.init();
+    expect(c.canShowPhoto).toBe(true);
+    await c.sharePhoto(box(true));
+    expect(server.photos.get(ME)?.photo).toBe(SMALL_JPEG);
+    await c.leave();
+    expect([mine.photoShared, mine.photo]).toEqual([false, SMALL_JPEG]);
+    expect(server.photos.has(ME)).toBe(false);
   });
 });
 

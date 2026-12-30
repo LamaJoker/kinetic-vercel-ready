@@ -60,10 +60,10 @@ html[data-text-size$='l'] :is(h1, h2, h3, p, :is(#app-outlet, .k-copy) span).tru
   white-space: normal;
 }
 /* Rangées : là où le mot le plus long n'a plus sa place, ce qui suit le texte passe dessous. */
-html[data-text-size='xl'] :is(.k-row, .flex:has(> .flex-1.min-w-0)) {
+html[data-text-size$='l'] :is(.k-row, .flex:has(> .flex-1.min-w-0)) {
   flex-wrap: wrap;
 }
-html[data-text-size='xl']
+html[data-text-size$='l']
   :is(.k-row, .flex:has(> .flex-1.min-w-0))
   > :is(span, div).flex-1.min-w-0 {
   min-width: min-content;
@@ -79,9 +79,8 @@ html[data-text-size$='l'] .k-ring-box:not(.k-stage-accent) {
 html[data-text-size='xl'] :is(.grid-cols-3, .grid-cols-4) .k-stat:not(.text-base, .text-lg) {
   font-size: 1.4rem;
 }
-/* Commandes segmentées : en très grand, un libellé long passe sur deux lignes
-   au lieu d'être coupé. */
-html[data-text-size='xl'] .k-seg-item {
+/* Commandes segmentées : un libellé trop long passe sur deux lignes au lieu d'être coupé. */
+html[data-text-size$='l'] .k-seg-item {
   white-space: normal;
   overflow-wrap: anywhere;
 }

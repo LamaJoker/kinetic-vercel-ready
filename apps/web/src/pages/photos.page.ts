@@ -210,8 +210,8 @@ export function photosPage() {
     /** L'image des anciennes photos de Mensurations fait partie des données du compte. */
     get privacyNote(): string {
       return this.photos.some((p) => p.legacy)
-        ? 'Tes photos restent sur ton appareil. Seules les anciennes photos de Mensurations suivent ton compte, si tu en as un.'
-        : 'Tes photos restent sur ton appareil : aucune n’est envoyée à un serveur.';
+        ? 'Ces photos restent sur ton appareil. Seules les anciennes photos de Mensurations suivent ton compte, si tu en as un.'
+        : 'Ces photos restent sur ton appareil : aucune n’est envoyée à un serveur.';
     },
 
     /** Photos de la pose comparée, la plus récente en tête (menus Avant / Après). */

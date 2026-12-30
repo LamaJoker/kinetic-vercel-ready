@@ -4,6 +4,7 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import { clickDemoAndWaitForReload, isIgnorablePageError } from './support/demo';
+import { drawnEmoji } from './support/emoji';
 
 async function openYear(page: Page, extra = ''): Promise<string[]> {
   const errors: string[] = [];
@@ -91,6 +92,9 @@ for (const [screen, text] of [
       expect(cut.rack, `page ${i}`).toBeLessThanOrEqual(0);
       expect(cut.overlap, `page ${i}`).toBeLessThanOrEqual(1);
       expect(cut.spill, `page ${i}`).toBe(false);
+      // Sur le disque, un dessin de l'app : le même sur tous les téléphones.
+      const art = page.locator('.k-story-face > small');
+      if (await art.count()) await expect.poll(() => drawnEmoji(art), `page ${i}`).not.toBe('');
       // Un disque de plus par page (l'ouverture et la fin n'en posent pas).
       expect(cut.plates, `page ${i}`).toBe(Math.min(i - 1, total - 2));
     }

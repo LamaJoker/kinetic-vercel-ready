@@ -1,10 +1,11 @@
 # Amis — interface serveur
 
 > Statut : **référence** du système d'amis : interface SQL livrée par
-> `supabase/migrations/012_friends.sql` (à appliquer **après** 011) et intégration dans
+> `supabase/migrations/012_friends.sql` (à appliquer **après** 011), `013_friends_reactions.sql`
+> (réactions rapides) et `014_friends_photo.sql` (photos de profil, § 5 bis), et intégration dans
 > l'app (§ 7).
-> Tests : `pnpm test:sql` (`tests/sql/97_friends_attacks.sql`, `98_friends.sql`, `99_friends_concurrency.sh`, liste
-> blanche mise à jour dans `91_security_catalog.sql`). Sécurité : `security.md` (S12–S15).
+> Tests : `pnpm test:sql` (`tests/sql/97_friends_attacks.sql`, `98_friends.sql`, `98_friends_photos.sql`,
+> `99_friends_concurrency.sh`, liste blanche mise à jour dans `91_security_catalog.sql`). Sécurité : `security.md` (S12–S15).
 
 ## 1. Principes
 
@@ -15,7 +16,10 @@
 - **Seul un RÉSUMÉ publié par l'app** est stocké : `shared_stats` (≤ 8 Ko) et
   `shared_sessions` (≤ 4 Ko chacune, 30 au plus). Le schéma est **fermé** : toute clé hors
   liste blanche (à tous les niveaux) est refusée, ce qui interdit d'y glisser poids corporel,
-  mensurations, photos, nutrition ou notes. `user_storage` n'est jamais lu.
+  mensurations, photos de progrès, nutrition ou notes. `user_storage` n'est jamais lu.
+- **Photo de profil** (014) : une petite image, envoyée **seulement si la personne active
+  « Montrer à mes amis »**, vue par ses amis acceptés, effacée du serveur dès qu'elle la cache ou
+  la retire (§ 5 bis).
 - **Un non-ami ne lit rien** : aucune policy ne donne accès aux lignes d'autrui ; les lectures
   croisées passent par `friend_profile` / `friends_feed` / `react`, qui vérifient l'amitié
   **acceptée** et la visibilité.
@@ -35,6 +39,10 @@
 | `shared_stats`      | `user_id` (pk), `payload` (≤ 8 Ko), `updated_at`                                                                                                        | SELECT de **sa** ligne       |
 | `shared_sessions`   | `id` uuid (pk), `user_id`, `session_id` (unique par utilisateur, `^[A-Za-z0-9_.:-]{1,64}$`), `started_at` (tiré du payload), `payload` (≤ 4 Ko), dates  | SELECT de **ses** lignes     |
 | `session_reactions` | `session_ref` (→ `shared_sessions`, cascade), `user_id`, `emoji` ∈ `💪` `🔥` `👏` (013 ; `💪` seul avant), `created_at` ; pk (`session_ref`, `user_id`) | aucun                        |
+
+`social_photos` (014) : `user_id` (pk → `social_profiles`, cascade), `photo` (JPEG en `data:`, 60 000
+caractères au plus, `null` = retirée), `updated_at` (date du changement sur l'appareil) ; accès
+direct : aucun.
 
 Aucune écriture directe : tout passe par les RPC (RLS activée et forcée, aucun droit `anon`).
 
@@ -107,6 +115,7 @@ interface SocialProfile {
   handle: string;
   avatar_emoji: string;
   avatar_color: string;
+  photo_at?: string | null; // 014 : date de sa photo, null = pas de photo montrée ; absent = serveur sans 014
 }
 interface MyProfile extends SocialProfile {
   visibility: 'none' | 'stats' | 'sessions';
@@ -139,6 +148,8 @@ interface SharedSessionView {
 | `friends_feed(p_before timestamptz = null, p_before_id uuid = null, p_limit int = 20)`         | `{ items: (SocialProfile & SharedSessionView)[], next: { before, before_id } \| null }` — séances des amis en visibilité `sessions`, `started_at` desc. Page suivante : repasser `next`. `p_limit` 1–50.                                                                                                                                                                                                                                                                                      | `22023`                                                |
 | `react(p_session uuid, p_on boolean)`                                                          | `{ reactions: number, reacted_by_me: boolean }` — 💪 posé / retiré (idempotent). Seulement sur la séance **visible** d'un **ami** (pas la sienne).                                                                                                                                                                                                                                                                                                                                            | `22023`, `42501` (non visible : même réponse)          |
 | `react_with(p_session uuid, p_emoji text)` (013)                                               | `{ reactions, reacted_by_me, my_reaction, reaction_counts }` — pose, change (une réaction par personne et par séance) ou retire (`p_emoji` null) sa réaction 💪 🔥 👏. Mêmes règles d'accès que `react`. Les séances lues (`friends_feed`, `friend_profile`) portent aussi `reaction_counts` (`{ "💪": 2 }`) et `my_reaction` ; leur absence indique un serveur sans 013 : l'app garde le 💪 seul.                                                                                            | `22023` (emoji hors liste), `42501`                    |
+| `set_social_photo(p_photo text, p_at timestamptz)` (014)                                       | `{ photo_at }` — montre, change (`p_photo`) ou retire (`null`) SA photo. `p_at` : date du changement sur l'appareil ; plus ancienne que celle du serveur, sans effet ; dans le futur (téléphone déréglé), ramenée à maintenant. Les deux `null` : ligne effacée, quelle que soit la date. 30 / heure.                                                                                                                                                                                         | `22023`, `KF005`, `KF008`                              |
+| `friend_photos(p_users uuid[])` (014)                                                          | `{ "<uuid>": "data:image/jpeg;base64,…" }` — photos de soi et de ses amis acceptés, 1 à 20 comptes par appel ; un compte sans photo, ou qui n'est pas un ami, est absent.                                                                                                                                                                                                                                                                                                                     | `22023`                                                |
 
 ### Codes d'erreur (`error.code` de supabase-js)
 
@@ -178,15 +189,38 @@ startedAt) / 60 000)` borné à 1440.
   d'exercices.
 - Hors ligne : les RPC échouent ; ne rien mettre en file (la publication suivante remplace).
 
+## 5 bis. Photo de profil (10.20, migration 014)
+
+La photo est choisie et cadrée dans Profil ; elle reste sur l'appareil et dans les données du compte
+(`STORAGE_KEYS.AVATAR` : `{ src, at, shared }`, JPEG de 256 points, 40 000 caractères au plus, sans
+les informations de prise de vue). La montrer aux amis est un **second** choix, éteint au départ.
+
+- **Qui décide** : l'appareil. `shared` et `src` disent ce que les amis doivent voir ; `at` date le
+  dernier changement (toujours après le précédent, même si l'heure du téléphone a reculé). Le serveur
+  suit (`lib/friends/photo.ts`) : `alignPhoto` compare son `photo_at` au profil lu, et n'envoie que
+  s'il est différent **et** que ce changement ne lui a pas déjà été dit (`told`) : un appareil en
+  retard n'écrase donc jamais le choix fait sur un autre.
+- **Hors ligne** : `photo.pending` est noté, pose `FRIENDS_ACTIVE`, et l'envoi repart au retour du
+  réseau ou au démarrage suivant, sans rouvrir la page (`auto-publish.ts`).
+- **Retirer la photo** remet `shared` à faux : la prochaine n'est montrée que si on le redemande.
+  Même chose en quittant les amis ou en créant un nouveau profil d'ami (`forgetPhotoConsent`).
+- **« Supprimer toutes mes données »** efface d'abord ce que voient les amis (`eraseShared` :
+  visibilité `none`, puis photo effacée avec sa date) ; hors ligne, `erase` est noté et repris de la
+  même façon. Le pseudo et la liste d'amis restent, comme le compte.
+- **Celles des amis** : lues par lots de 20 (60 au plus par écran), seulement si `photo_at` a changé,
+  gardées en mémoire tant que l'app est ouverte, jamais écrites sur l'appareil. L'app n'affiche qu'un
+  JPEG en `data:` de 1024 points au plus de côté (lu dans son en-tête) ; sinon, l'emoji.
+- **Sans la migration 014** : `photo_at` absent, l'interrupteur n'apparaît pas, rien d'autre ne change.
+
 ## 6. Exploitation
 
-- Rejouer 011 **après** 012 retire les droits accordés par 012 et 013 (011 remet les droits de
-  tout `public` à zéro) : rejouer alors 012 puis 013. `test-sql.sh` rejoue 010 → 013 dans
-  l'ordre.
-- Les compteurs de rate limit (`rate_limits`, scopes `social_friend_request` et
-  `social_invite_code`) sont purgés par `purge_security_counters()` (011).
+- Rejouer 011 **après** 012 retire les droits accordés par 012, 013 et 014 (011 remet les droits de
+  tout `public` à zéro) ; rejouer 012 retire `photo_at` : rejouer alors 012, 013 puis 014.
+  `test-sql.sh` rejoue 010 → 014 dans l'ordre.
+- Les compteurs de rate limit (`rate_limits`, scopes `social_friend_request`, `social_invite_code`
+  et `social_photo`) sont purgés par `purge_security_counters()` (011).
 - Rien à purger périodiquement : le nombre de lignes par compte est borné (1 profil, 1 stats,
-  30 séances, 300 amis + 50 demandes envoyées, réactions bornées par les séances visibles).
+  1 photo, 30 séances, 300 amis + 50 demandes envoyées, réactions bornées par les séances visibles).
 
 ## 7. Intégration dans l'app
 
@@ -201,6 +235,8 @@ startedAt) / 60 000)` borné à 1440.
 | État local par compte                   | `apps/web/src/lib/friends/state.ts`                                              |
 | Publication (quoi, quand, reprise)      | `apps/web/src/lib/friends/publish.ts`, `auto-publish.ts`                         |
 | Textes de confidentialité, réglage      | `apps/web/src/lib/friends/actions.ts`                                            |
+| Photo de profil, la mienne et les leurs | `apps/web/src/lib/friends/photo.ts` (§ 5 bis)                                    |
+| Emojis dessinés (avatars, réactions)    | `apps/web/src/lib/emoji-directive.ts`, `lib/emoji/`                              |
 | Partage du lien                         | `apps/web/src/lib/share-out.ts` (aussi séances et profil)                        |
 | Fil : séances + records, carte accueil  | `apps/web/src/lib/friends/feed.ts`, `feed-card.ts` (v9.37.0)                     |
 | Pages                                   | `pages/friends.{html,page.ts}` (`/amis`), `pages/friend.{html,page.ts}` (`/ami`) |
@@ -229,7 +265,7 @@ routeur (test `page-friends.test.ts`).
    `friends_feed` avec 💪 (optimiste, annulé si le serveur refuse) et « Voir plus ».
    Depuis la v9.37.0, le fil mêle aussi les **records récents** des amis qui partagent leurs
    stats (`SharedStats.recentRecords`, lus par `friend_profile`, au plus 12 amis, en
-   parallèle, un échec ignoré) : « 🏆 Paul : record au squat 120 kg × 5 ». Tri par date
+   parallèle, un échec ignoré) : « Paul : record au squat 120 kg × 5 ». Tri par date
    (record daté à midi, la séance d'abord le même instant), sans doublon (séance par `id`,
    record par ami + exercice + date + série) ; tant que « Voir plus » reste possible, un
    record plus ancien que la dernière séance chargée attend (`mergeFeed`). Aucun RPC ni
@@ -251,15 +287,17 @@ routeur (test `page-friends.test.ts`).
    non-ami ou inconnu : « Ce profil n'est pas accessible » ; « Retirer de mes amis » avec
    confirmation.
 8. **Profil › Amis et partage** : réglage modifiable à tout moment (baisser efface du
-   serveur, monter republie tout), nouveau code (confirmation : l'ancien cesse de
-   marcher), « Quitter les amis » (`delete_social_profile`, tout est effacé).
+   serveur, monter republie tout), « Montrer ma photo de profil » (si on en a une), nouveau
+   code (confirmation : l'ancien cesse de marcher), « Quitter les amis »
+   (`delete_social_profile`, tout est effacé).
 
 ### Publication automatique
 
 - `main.ts` relaie `EVENT_SESSION_SAVED`, `EVENT_SESSION_DELETED` (nouveau, émis par
   Séances › Supprimer), `online` et le démarrage (6 s après le premier écran) vers
   `lib/friends/auto-publish.ts`, **seulement si** `FRIENDS_ACTIVE` contient un compte
-  (posé quand la visibilité ≠ « Rien »). Sans lui, rien n'est chargé ni appelé.
+  (posé quand la visibilité ≠ « Rien », ou qu'un effacement ou un changement de photo attend le
+  réseau). Sans lui, rien n'est chargé ni appelé.
 - Le module vérifie que la session active est ce compte (jamais en invité, ni pour un
   autre compte), regroupe les événements (1,5 s : un import en lot = une publication) et
   n'exécute qu'une publication à la fois.
@@ -275,32 +313,34 @@ routeur (test `page-friends.test.ts`).
 - Contenu : uniquement `buildSharedStats` / `buildSharedSession` (core, testés) : nom,
   modèle, date, durée, nombre de séries, tonnage, 5 exercices principaux avec leur
   meilleure série ; série de jours, séances et tonnage du mois, 5 records. Jamais : notes
-  de séries, RPE, calories, poids corporel, mensurations, photos, nutrition.
+  de séries, RPE, calories, poids corporel, mensurations, photos de progrès, nutrition.
 
 ### Limites connues
 
 - L'état local (visibilité connue) est par appareil : un réglage fait sur un autre appareil
   est relu à la prochaine visite de la page Amis ou du Profil (ou par `KF006`).
-- `database.types.ts` est complété à la main pour les 14 RPC (non régénéré).
+- `database.types.ts` est complété à la main pour les 16 RPC (non régénéré).
+- Un appareil resté hors ligne montre l'ancienne photo d'un ami jusqu'à la prochaine ouverture de
+  l'app avec du réseau.
 - E2E : deux builds. `dist` (sans Supabase) teste le mode invité
   (`tests/e2e/friends.spec.ts`). `dist-e2e-friends` (`pnpm build:e2e:friends`, lancé par
   `pnpm build:e2e`, `apps/web/.env.e2e-friends`) vise une adresse Supabase FACTICE que
   Playwright intercepte : `tests/e2e/friends-connected.spec.ts` rejoue les parcours connectés
-  (premier réglage, invitation, demande, fil et 💪, profil d'un ami, retrait, confidentialité,
+  (premier réglage, invitation, demande, fil et 💪, photos, profil d'un ami, retrait, confidentialité,
   invitation par lien, hors-ligne, Profil, publication au démarrage, clavier, axe clair/sombre)
   sur un faux serveur en mémoire (`tests/e2e/support/fake-supabase.ts`), avec la CSP de
   `vercel.json`. Pas de vraie connexion OAuth/lien magique : la session est posée sur
   l'appareil.
 
-## 8. Revue « attaquant » (tests `tests/sql/97_friends_attacks.sql`)
+## 8. Revue « attaquant » (tests `97_friends_attacks.sql` et `98_friends_photos.sql`)
 
 Avec un compte gratuit, la clé anon et son propre JWT, il est vérifié qu'on ne peut pas :
-lire le profil, les stats, les séances ou les réactions d'un non-ami (ni par RPC, ni en
-accès direct, ni pendant une demande en attente) ; distinguer un compte réel d'un uuid
+lire le profil, la photo de profil, les stats, les séances ou les réactions d'un non-ami (ni
+par RPC, ni en accès direct, ni pendant une demande en attente) ; distinguer un compte réel d'un uuid
 inventé (`friend_profile`, `respond_friend_request` : même code, même message) ; accepter
 sa propre demande à la place de la cible ou celle d'un tiers ; forger une amitié, une
 réaction ou une séance par écriture directe ; publier un champ sensible (notes, RPE, poids
-corporel, photo) ou un texte énorme ; garder un accès après un retrait d'ami ou un passage
+corporel, photo de progrès) ou un texte énorme ; garder un accès après un retrait d'ami ou un passage
 à « Rien ». Le HTML d'un nom de séance reste du texte (affiché en `x-text`, jamais
 `x-html`).
 

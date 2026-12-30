@@ -649,6 +649,7 @@ export const CONTENT_WEB_CHUNKS: Record<string, string> = {
   'apps/web/src/lib/training/import-names': 'data-import-names', // noms Strong et Hevy
   'apps/web/src/lib/exercise-drawings': 'data-exercise-drawings',
   'apps/web/src/lib/food/': 'data-food', // dessins des aliments et des repas (Nutrition)
+  'apps/web/src/lib/emoji/': 'data-emoji', // emojis dessinés (Amis, Bilan, Vitalité, récompenses)
 };
 
 /** Modules de lib/ importés au démarrage ET par un lot à la demande (voir manualChunks). */

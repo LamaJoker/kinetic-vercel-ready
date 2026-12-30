@@ -307,6 +307,34 @@ describe('FriendsRemote : appels', () => {
     });
   });
 
+  it('photo de profil (014) : montrée, retirée, celles des amis', async () => {
+    const jpeg = 'data:image/jpeg;base64,/9j/4AAQ';
+    const at = '2026-12-30T08:00:00.000Z';
+    const shown = remote(ok({ photo_at: at }));
+    expect(await shown.remote.setPhoto(jpeg, at)).toBe(at);
+    expect(shown.rpc).toHaveBeenCalledWith('set_social_photo', { p_photo: jpeg, p_at: at });
+    for (const reply of [{ photo_at: null }, {}, null])
+      expect(await remote(ok(reply)).remote.setPhoto(null, null)).toBeNull();
+    const some = remote(ok({ [OTHER]: jpeg, autre: jpeg, [ME]: 12 }));
+    // Seulement les comptes demandés, et seulement du texte.
+    expect(await some.remote.photos([OTHER, ME])).toEqual({ [OTHER]: jpeg });
+    expect(some.rpc).toHaveBeenCalledWith('friend_photos', { p_users: [OTHER, ME] });
+    expect(await remote(ok(null)).remote.photos([OTHER])).toEqual({});
+  });
+
+  it('photo_at : date, null sans photo ; absente, le serveur n’a pas la migration 014', async () => {
+    const list = (extra: object) =>
+      remote(
+        ok({ me: { user_id: ME, handle: 'Léa', ...extra }, friends: [] }),
+      ).remote.listFriends();
+    expect((await list({ photo_at: '2026-12-30T08:00:00Z' })).me!.photo_at).toBe(
+      '2026-12-30T08:00:00Z',
+    );
+    expect((await list({ photo_at: null })).me!.photo_at).toBeNull();
+    expect((await list({ photo_at: 12 })).me!.photo_at).toBeNull();
+    expect('photo_at' in (await list({})).me!).toBe(false);
+  });
+
   it('erreur serveur → FriendsError', async () => {
     const { remote: r } = remote({
       data: null,

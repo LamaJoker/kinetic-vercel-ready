@@ -82,6 +82,8 @@ test('choisie, cadrée du doigt, revue sur l’accueil après un redémarrage, p
   expect(photo.includes(secret)).toBe(true);
   await choose(page, photo);
   await expect(sheet(page)).toHaveAccessibleName('Cadre ta photo');
+  // Sans profil d'ami, personne à qui la montrer : l'interrupteur n'est pas proposé.
+  await expect(sheet(page).getByText('Montrer à mes amis')).toBeHidden();
   await drag(page, 0.6); // vers la droite : seule la moitié gauche, rouge, reste dans le rond
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -108,6 +110,7 @@ test('choisie, cadrée du doigt, revue sur l’accueil après un redémarrage, p
 
   await page.goto(`${BASE}/profile`);
   await avatar(page).click();
+  await expect(sheet(page).getByText('Montrer à mes amis')).toBeHidden();
   await sheet(page).getByRole('button', { name: 'Retirer la photo' }).click();
   await expect(avatar(page).locator('img')).toHaveCount(0);
   await expect(avatar(page).locator('.k-avatar-icon')).toBeVisible();

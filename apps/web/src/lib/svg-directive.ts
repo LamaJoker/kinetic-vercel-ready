@@ -167,7 +167,7 @@ export function renderSvgMarkup(markup: unknown): TargetElement | null {
   return rebuildSafeSvg(root as unknown as SourceNode, document as unknown as TargetDocument);
 }
 
-interface AlpineLike {
+export interface AlpineLike {
   directive(
     name: string,
     cb: (

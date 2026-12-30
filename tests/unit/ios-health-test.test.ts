@@ -14,6 +14,7 @@ import {
   nativePluginClasses,
   // @ts-expect-error -- module JavaScript (script Node) sans déclaration de types
 } from '../../scripts/ios-health-test.mjs';
+import { releaseBody } from '../../scripts/release-body.mjs';
 
 const ROOT = resolve(__dirname, '../..');
 const read = (p: string): string => readFileSync(resolve(ROOT, p), 'utf8');
@@ -128,12 +129,14 @@ describe('workflow apps.yml', () => {
     expect(ios.slice(0, ios.indexOf('- name: Build Apple Health test IPA'))).not.toContain(
       'inputs.health_test_ipa',
     );
-    // Release : l'essai est retiré avant la publication, et n'est plus annoncé.
+    // Release : l'essai est retiré avant la publication, et n'est plus annoncé. Le texte de la
+    // page est écrit par scripts/release-body.mjs.
     const release = yml.slice(yml.indexOf('\n  release:'));
     const rm = release.indexOf('rm -f out/kinetic-health-test.ipa');
     expect(rm).toBeGreaterThan(release.indexOf('download-artifact'));
     expect(rm).toBeLessThan(release.indexOf('action-gh-release'));
-    expect(release).not.toContain('**Essai Apple Santé');
-    expect(release).toContain('Raccourcis');
+    const page = releaseBody('1.2.3', ['Essai.']);
+    for (const text of [release, page]) expect(text).not.toContain('**Essai Apple Santé');
+    expect(page).toContain("**Apple Santé (iPhone) :** passe par l'app Raccourcis");
   });
 });

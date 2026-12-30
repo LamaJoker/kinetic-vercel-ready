@@ -12,6 +12,7 @@ import {
   type SharedRecord,
 } from '@kinetic/core';
 import type { FeedItem, FriendEntry, FriendsRemote, SocialProfile } from './client';
+import { friendPhotos } from './photo';
 
 /** Record d'un ami dans le fil (`rec` le distingue d'une séance, qui a `session`). */
 export interface FeedRecordItem extends SocialProfile {
@@ -114,10 +115,10 @@ export async function loadFriendRecords(
   return results.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
 }
 
-/** « record au squat 120 kg × 5 » (exercice en minuscule initiale). */
+/** « record au squat 120 kg × 5 » (exercice en minuscule initiale, série jamais coupée en deux). */
 export function recordText(r: SharedRecord): string {
   const name = r.exercise ? r.exercise.charAt(0).toLowerCase() + r.exercise.slice(1) : 'exercice';
-  const set = formatSharedRecord(r);
+  const set = formatSharedRecord(r).replace(/ /g, '\u00a0');
   return set ? `record au ${name} ${set}` : `record au ${name}`;
 }
 
@@ -126,24 +127,28 @@ export function recordText(r: SharedRecord): string {
 export interface FeedCardLine {
   key: string;
   href: string;
-  emoji: string;
+  /** Photo de l'ami s'il la montre, sinon son emoji (x-emoji). */
+  face: string;
   avatarStyle: string;
+  /** Emoji de l'événement, devant le titre : record ou séance. */
+  badge: string;
   title: string;
   sub: string;
 }
 
 /** Une ligne compacte : « 🏆 Paul : record au squat 120 kg × 5 » / « 💪 Bob : Push A ». */
-export function feedCardLine(e: FeedEntry, now: Date): FeedCardLine {
+export function feedCardLine(e: FeedEntry, now: Date, photo = ''): FeedCardLine {
   const base = {
     key: e.id,
     href: `/ami?id=${encodeURIComponent(e.user_id)}`,
-    emoji: e.avatar_emoji,
+    face: photo || e.avatar_emoji,
     avatarStyle: `background-color: ${safeAvatarColor(e.avatar_color)}`,
   };
   if (isRecordEntry(e)) {
     return {
       ...base,
-      title: `🏆 ${e.handle} : ${recordText(e.rec)}`,
+      badge: '🏆',
+      title: `${e.handle} : ${recordText(e.rec)}`,
       sub: friendDayLabel(e.at, now),
     };
   }
@@ -152,7 +157,8 @@ export function feedCardLine(e: FeedEntry, now: Date): FeedCardLine {
   return {
     ...base,
     key: `s|${e.id}`,
-    title: `💪 ${e.handle} : ${e.session.name}`,
+    badge: '💪',
+    title: `${e.handle} : ${e.session.name}`,
     sub: dur ? `${when} · ${dur}` : when,
   };
 }
@@ -160,7 +166,10 @@ export function feedCardLine(e: FeedEntry, now: Date): FeedCardLine {
 /** Ce que la carte de l'accueil sait de la situation (aucune erreur n'y est affichée). */
 export interface FeedCardInput {
   /** Client du compte connecté, null sans compte (invité, déconnecté). */
-  remote: Pick<FriendsRemote, 'listFriends' | 'feed' | 'friendProfile' | 'userId'> | null;
+  remote: Pick<
+    FriendsRemote,
+    'listFriends' | 'feed' | 'friendProfile' | 'photos' | 'userId'
+  > | null;
   online: boolean;
   now: Date;
 }
@@ -180,9 +189,10 @@ export async function feedCardLines(input: FeedCardInput, max = 3): Promise<Feed
       loadFriendRecords(remote, list.friends),
     ]);
     // Les `max` séances les plus récentes suffisent : toute séance non lue est plus ancienne.
-    return mergeFeed(page.items, records)
-      .slice(0, max)
-      .map((e) => feedCardLine(e, input.now));
+    const shown = mergeFeed(page.items, records).slice(0, max);
+    const people = list.friends.filter((f) => shown.some((e) => e.user_id === f.user_id));
+    const photos = await friendPhotos(remote, people);
+    return shown.map((e) => feedCardLine(e, input.now, photos[e.user_id]));
   } catch {
     return [];
   }

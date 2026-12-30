@@ -301,7 +301,10 @@ export const BUDGETS = {
   // (12,2 KiB) et les mots qui les choisissent, marques comprises (6,7 KiB). Ce lot n'est chargé
   // qu'avec les pages Nutrition. La base d'aliments livrée perd deux champs jamais lus (−1,9 Ko
   // gzip).
-  contentJsGzip: 52 * 1024,
+  // Puis relevé de 52 à 58 KiB (signalé à l'utilisateur avec la livraison) pour la v10.20.0
+  // (dépassement réel : 57,7 KiB) : 52 dessins à la place des derniers emojis (amis, récompenses
+  // de niveau, Bilan, tâches de Vitalité), lus à la première page qui en montre un.
+  contentJsGzip: 58 * 1024,
   // Tout le CSS. Relevé de 30 à 31 KiB (signalé à l'utilisateur avec la livraison) pour la
   // v10.4.0 (dépassement réel : 30,7 KiB) : barre et disques animés du bilan en histoire.
   // Ces règles sont dans le CSS de la page Bilan, chargé seulement quand on l'ouvre.

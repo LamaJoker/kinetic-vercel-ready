@@ -2,7 +2,8 @@
  * Amis : publication automatique, chargée à la demande par main.ts SEULEMENT si le partage
  * est actif sur l'appareil (drapeau FRIENDS_ACTIVE, lib/friends/state.ts).
  *
- * Événements : séance enregistrée / modifiée / supprimée, démarrage, retour du réseau.
+ * Événements : séance enregistrée / modifiée / supprimée, démarrage, retour du réseau (ce qui
+ * n'avait pas pu partir, photo de profil comprise).
  * Les demandes rapprochées (import de séances en lot) sont regroupées ; une seule
  * publication tourne à la fois ; hors-ligne, un nouvel essai est fait au retour du
  * réseau ou au prochain démarrage. Jamais en invité ni pour un autre compte.
@@ -11,8 +12,9 @@ import { STORAGE_KEYS, type StreakState } from '@kinetic/core';
 import { getDeps } from '../../deps';
 import { loadExercises, loadSessions, loadTemplates } from '../training/storage';
 import { friendsRemote, sessionAccountId } from './client';
+import { eraseShared, sendPhoto } from './photo';
 import { publishFriends, type FriendsData, type PublishRequest } from './publish';
-import { activeFriendsAccount } from './state';
+import { activeFriendsAccount, readFriendsState } from './state';
 
 export type FriendsEvent =
   | { kind: 'saved'; id: string }
@@ -50,6 +52,9 @@ export function flushFriendsPublish(): Promise<unknown> {
     const remote = friendsRemote();
     // Partage actif pour un autre compte (changement de compte) : rien.
     if (!remote || !userId || activeFriendsAccount() !== userId) return 'skipped';
+    const { erase, photo } = readFriendsState(userId);
+    if (erase) return eraseShared();
+    if (photo.pending) await sendPhoto();
     return publishFriends({ remote, userId, readData, now: () => new Date() }, req);
   });
   running = running.catch(() => undefined);

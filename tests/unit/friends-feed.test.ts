@@ -10,6 +10,7 @@ import { resolve } from 'node:path';
 import { FriendsRemote } from '@kinetic/adapters-web';
 import type { SharedRecord } from '@kinetic/core';
 import { FakeFriendsServer } from '../support/fake-friends-server';
+import { PhotoAccount, SMALL_JPEG } from '../support/photo-account';
 
 vi.mock('../../apps/web/src/lib/haptics', () => ({
   hapticTap: vi.fn(),
@@ -18,10 +19,14 @@ vi.mock('../../apps/web/src/lib/haptics', () => ({
 }));
 vi.mock('../../apps/web/src/lib/notify', () => ({ notify: vi.fn() }));
 vi.mock('../../apps/web/src/router', () => ({ navigate: vi.fn() }));
+/** Photo de profil de l'appareil (store « auth ») : la page Amis la lit en s'ouvrant. */
+const mine = new PhotoAccount();
+vi.mock('alpinejs', () => ({ default: { store: () => mine } }));
 
 const feed = await import('../../apps/web/src/lib/friends/feed');
 const { friendsFeedCard, _resetFeedCardCacheForTesting } =
   await import('../../apps/web/src/lib/friends/feed-card');
+const { _resetPhotosForTesting } = await import('../../apps/web/src/lib/friends/photo');
 const { friendsPage } = await import('../../apps/web/src/pages/friends.page');
 const { mergeFeed, recordItems, loadFriendRecords, recordText, feedCardLine, feedCardLines } = feed;
 type FeedItem = Parameters<typeof mergeFeed>[0][number];
@@ -120,8 +125,9 @@ describe('mergeFeed : fusion séances + records', () => {
     ).toEqual([]);
     const [r] = recordItems(bob, [squat]);
     expect(r).toMatchObject({ handle: 'Bob', at: '2026-11-20T12:00:00', rec: squat });
-    expect(recordText(squat)).toBe('record au squat 120 kg × 5');
-    expect(recordText(bench)).toBe('record au développé couché 90 kg × 6');
+    // La série reste entière sur sa ligne : espaces insécables.
+    expect(recordText(squat)).toBe('record au squat 120\u00a0kg\u00a0×\u00a05');
+    expect(recordText(bench)).toBe('record au développé couché 90\u00a0kg\u00a0×\u00a06');
     expect(recordText({ exercise: 'Planche', date: '2026-11-20', durationSec: 95 })).toMatch(
       /^record au planche /,
     );
@@ -193,15 +199,30 @@ describe('carte « Fil des amis » de l’accueil', () => {
   it('3 derniers éléments, record compris, lignes lisibles', async () => {
     const remote = remoteWith();
     const lines = await feedCardLines({ remote, online: true, now: NOW });
-    expect(lines.map((l) => l.title)).toEqual([
-      '🏆 Bob : record au squat 120 kg × 5',
-      '💪 Bob : Push A',
-      '💪 Bob : Jambes',
+    expect(lines.map((l) => [l.badge, l.title])).toEqual([
+      ['🏆', 'Bob : record au squat 120\u00a0kg\u00a0×\u00a05'],
+      ['💪', 'Bob : Push A'],
+      ['💪', 'Bob : Jambes'],
     ]);
-    expect(lines[0]).toMatchObject({ sub: "aujourd'hui", href: `/ami?id=${BOB}`, emoji: '🦊' });
+    expect(lines[0]).toMatchObject({ sub: "aujourd'hui", href: `/ami?id=${BOB}`, face: '🦊' });
     expect(lines[1]!.sub).toBe('hier · 1 h 02');
     expect(lines[0]!.avatarStyle).toBe('background-color: #f97316');
     expect((remote as { feed: ReturnType<typeof vi.fn> }).feed).toHaveBeenCalledWith(null, 3);
+  });
+
+  it('photo de l’ami s’il la montre ; illisible ou hors ligne, son emoji', async () => {
+    _resetPhotosForTesting();
+    const photos = vi.fn(async (): Promise<Record<string, string>> => ({ [BOB]: SMALL_JPEG }));
+    const shows = { ...friendBob, photo_at: '2026-11-19T08:00:00.000Z' };
+    const other = { ...friendBob, ...zoe, photo_at: '2026-11-19T08:00:00.000Z' };
+    const remote = () => remoteWith({ photos, listFriends: listFriends([shows, other]) });
+    photos.mockRejectedValueOnce(new Error('offline'));
+    const faces = async () =>
+      (await feedCardLines({ remote: remote(), online: true, now: NOW })).map((l) => l.face);
+    expect(await faces()).toEqual(['🦊', '🦊', '🦊']);
+    expect(await faces()).toEqual([SMALL_JPEG, SMALL_JPEG, SMALL_JPEG]);
+    // Seulement ceux qui sont dans la carte.
+    expect(photos).toHaveBeenCalledWith([BOB]);
   });
 
   it.each([
@@ -233,7 +254,7 @@ describe('carte « Fil des amis » de l’accueil', () => {
 
   it('feedCardLine : texte d’un ami tel quel (affiché en x-text)', () => {
     const evil = session('z', '2026-11-20T08:00:00', { ...bob, handle: '<img src=x>' }, '<b>');
-    expect(feedCardLine(evil, NOW).title).toBe('💪 <img src=x> : <b>');
+    expect(feedCardLine(evil, NOW).title).toBe('<img src=x> : <b>');
   });
 
   describe('composant (lecture gardée 60 s)', () => {
@@ -343,7 +364,9 @@ describe('page Amis : fil séances + records', () => {
     const kinds = page.entries.map((e) => ('rec' in e ? `R:${e.rec.exercise}` : `S:${e.id}`));
     expect(kinds).toEqual(['R:Squat', 'S:ref-s1', 'R:Développé couché']);
     const rec = page.entries[0]!;
-    expect('rec' in rec && page.recordLine(rec)).toBe('🏆 Bob : record au squat 120 kg × 5');
+    expect('rec' in rec && page.recordLine(rec)).toBe(
+      'Bob : record au squat 120\u00a0kg\u00a0×\u00a05',
+    );
     expect('rec' in rec && page.dayLabel(rec.at)).toBe("aujourd'hui");
     expect(page.feedEmpty).toBe(false);
     // Records relus à chaque rechargement (pas de doublon).

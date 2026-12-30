@@ -15,7 +15,8 @@
 --
 -- CONFIDENTIALITÉ : rien n'est montré par défaut. Retirer la photo efface l'image du
 -- serveur (seule la date du retrait reste, pour qu'un appareil en retard ne la remette
--- pas). Tout part avec le profil social (ON DELETE CASCADE), donc avec le compte.
+-- pas ; « Supprimer toutes mes données » efface aussi cette date). Tout part avec le
+-- profil social (ON DELETE CASCADE), donc avec le compte.
 -- COMPATIBLE : photo_at est une clé en plus, les anciennes applis l'ignorent. Une appli
 -- récente sur un serveur sans cette migration n'affiche simplement pas l'option.
 -- NON DESTRUCTIVE : aucun objet supprimé, aucune donnée existante modifiée.
@@ -38,7 +39,8 @@ $$;
 
 -- ─── 1. Table ───────────────────────────────────────────────────────────────
 -- photo null : photo retirée. updated_at : date donnée par l'appareil qui a changé la
--- photo ; un changement plus ancien n'écrase jamais un plus récent.
+-- photo, jamais dans le futur (téléphone déréglé) ; un changement plus ancien n'écrase
+-- jamais un plus récent.
 create table if not exists public.social_photos (
   user_id    uuid        primary key references public.social_profiles (user_id) on delete cascade,
   photo      text,
@@ -74,7 +76,9 @@ $$;
 -- ─── 3. RPC exposées aux clients connectés ─────────────────────────────────
 
 -- 3a. Montrer (p_photo), changer ou retirer (null) MA photo. p_at : date du changement
--- sur l'appareil. Plus ancien que ce que le serveur connaît : sans effet. 30 par heure.
+-- sur l'appareil. Plus ancien que ce que le serveur connaît : sans effet. Dans le futur :
+-- ramené à maintenant, pour ne jamais bloquer un retrait. Les deux null : tout effacer,
+-- quelle que soit la date. 30 par heure.
 create or replace function public.set_social_photo(p_photo text, p_at timestamptz)
 returns jsonb
 language plpgsql
@@ -85,19 +89,22 @@ as $$
 declare
   v_uid uuid := public.social_require_uid();
 begin
-  if p_at is null or p_at > pg_catalog.now() + interval '1 day'
-     or (p_photo is not null
-         and (char_length(p_photo) > 60000
-              or p_photo !~ '^data:image/jpeg;base64,/9j/[A-Za-z0-9+/]+={0,2}$')) then
+  if p_photo is not null
+     and (p_at is null or char_length(p_photo) > 60000
+          or p_photo !~ '^data:image/jpeg;base64,/9j/[A-Za-z0-9+/]+={0,2}$') then
     raise exception 'amis : photo invalide (JPEG de 45 Ko au plus)' using errcode = '22023';
   end if;
   perform public.social_require_profile(v_uid); -- verrou : appels sérialisés par compte
   perform public.social_check_rate('social_photo', v_uid, 30, 3600);
-  insert into public.social_photos (user_id, photo, updated_at)
-  values (v_uid, p_photo, p_at)
-  on conflict (user_id) do update
-    set photo = excluded.photo, updated_at = excluded.updated_at
-    where excluded.updated_at > public.social_photos.updated_at;
+  if p_at is null then
+    delete from public.social_photos where user_id = v_uid;
+  else
+    insert into public.social_photos (user_id, photo, updated_at)
+    values (v_uid, p_photo, least(p_at, pg_catalog.now()))
+    on conflict (user_id) do update
+      set photo = excluded.photo, updated_at = excluded.updated_at
+      where excluded.updated_at > public.social_photos.updated_at;
+  end if;
   return pg_catalog.jsonb_build_object('photo_at', (
     select h.updated_at from public.social_photos h where h.user_id = v_uid and h.photo is not null));
 end;

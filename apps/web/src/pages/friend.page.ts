@@ -24,6 +24,7 @@ import { friendsRemote } from '../lib/friends/client';
 import { hapticSuccess, hapticTap } from '../lib/haptics';
 import { notify } from '../lib/notify';
 import { plural } from '../lib/plural';
+import { friendPhotos } from '../lib/friends/photo';
 import { react as reactTo, reactionButtons, type ReactionButton } from '../lib/friends/reactions';
 
 export type FriendStatus = 'loading' | 'guest' | 'ready' | 'forbidden' | 'error';
@@ -56,6 +57,8 @@ export function friendPage(deps: FriendPageDeps = defaultDeps) {
     status: 'loading' as FriendStatus,
     errorText: '',
     friend: null as FriendProfile | null,
+    /** Photo de l'ami, s'il la montre. */
+    photo: '',
     busy: {} as Record<string, boolean>,
     showRemove: false,
     removing: false,
@@ -94,8 +97,12 @@ export function friendPage(deps: FriendPageDeps = defaultDeps) {
       if (!this._remote || !this._id) return;
       this.status = 'loading';
       try {
-        this.friend = await this._remote.friendProfile(this._id);
+        const friend = await this._remote.friendProfile(this._id);
+        this.friend = friend;
         this.status = 'ready';
+        void friendPhotos(this._remote, [friend]).then((photos) => {
+          this.photo = photos[friend.user_id] ?? '';
+        });
       } catch (err) {
         const kind = err instanceof FriendsError ? err.kind : 'unknown';
         this.status = kind === 'auth' ? 'guest' : kind === 'forbidden' ? 'forbidden' : 'error';
@@ -105,6 +112,11 @@ export function friendPage(deps: FriendPageDeps = defaultDeps) {
 
     get handle(): string {
       return this.friend?.handle ?? '';
+    },
+
+    /** Rond de l'ami : la photo qu'il montre, sinon son emoji (x-emoji). */
+    get face(): string {
+      return this.photo || (this.friend?.avatar_emoji ?? '');
     },
 
     get avatarStyle(): string {

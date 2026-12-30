@@ -109,9 +109,7 @@ from (values
   ('data:image/jpeg;base64,/9j/'),
   (''),
   ('data:image/jpeg;base64,/9j/' || repeat('A', 60000))) v (bad);
-select t.throws(format('select public.set_social_photo(%L, null)', :J1), '22023', 'date absente refusée');
-select t.throws(format('select public.set_social_photo(%L, now() + interval ''2 days'')', :J1), '22023',
-  'date dans le futur refusée (elle bloquerait les changements suivants)');
+select t.throws(format('select public.set_social_photo(%L, null)', :J1), '22023', 'photo sans date refusée');
 select t.throws('select public.friend_photos(null)', '22023', 'liste absente refusée');
 select t.throws('select public.friend_photos(''{}''::uuid[])', '22023', 'liste vide refusée');
 select t.throws('select public.friend_photos(array(select gen_random_uuid() from generate_series(1, 21)))', '22023',
@@ -132,6 +130,32 @@ select t.login(null);
 set role anon;
 select t.throws(format('select public.set_social_photo(%L, now())', :J1), '42501', 'anon : set_social_photo refusée');
 select t.throws(format('select public.friend_photos(array[%L]::uuid[])', :E), '42501', 'anon : friend_photos refusée');
+reset role;
+
+-- ── Horloge déréglée et effacement complet ─────────────────────────────────
+select t.login(:F);
+set role authenticated;
+select t.eq((public.set_social_photo(:J1, now() + interval '3 years') ->> 'photo_at')::timestamptz, now(),
+  'date dans le futur : ramenée à maintenant (elle ne bloque pas les changements suivants)');
+reset role;
+update public.social_photos set updated_at = now() - interval '1 minute' where user_id = :F;
+select t.login(:F);
+set role authenticated;
+select t.eq(public.set_social_photo(null, now()) -> 'photo_at', 'null'::jsonb,
+  'photo posée par un téléphone en avance : retirée depuis un autre');
+select public.set_social_photo(:J1, now() + interval '1 hour');
+reset role;
+update public.social_photos set photo = :J1, updated_at = now() + interval '1 hour' where user_id = :F;
+select t.login(:F);
+set role authenticated;
+select t.eq(public.set_social_photo(null, null) -> 'photo_at', 'null'::jsonb,
+  'effacer sans date : toujours suivi, même face à une date plus récente');
+reset role;
+select t.eq((select count(*) from public.social_photos where user_id = :F)::int, 0,
+  'effacer sans date : plus aucune trace, pas même la date');
+select t.login(:F);
+set role authenticated;
+select t.eq(public.set_social_photo(null, null) -> 'photo_at', 'null'::jsonb, 'déjà effacée : sans effet');
 reset role;
 
 -- ── Plafond : 30 changements par heure ─────────────────────────────────────

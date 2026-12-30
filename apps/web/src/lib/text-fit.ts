@@ -71,9 +71,14 @@ export function unreadable(scope = 'body'): string[] {
   };
 
   const range = document.createRange();
-  /** Un mot court cassé en deux lignes. Les longs peuvent l'être, avec un tiret (`hyphens`). */
+  /**
+   * Un mot court cassé en deux lignes. Les longs peuvent l'être, avec un tiret (`hyphens`), et
+   * une adresse web se coupe exprès où il faut (`break-all`).
+   */
   const brokenWord = (node: Node, el: Element): string | undefined => {
-    const longest = getComputedStyle(el).hyphens === 'auto' ? 11 : 14;
+    const { hyphens, wordBreak } = getComputedStyle(el);
+    if (wordBreak === 'break-all') return undefined;
+    const longest = hyphens === 'auto' ? 11 : 14;
     for (const word of node.nodeValue!.matchAll(/[\p{L}\p{N}]{2,}/gu)) {
       if (word[0].length > longest) continue;
       range.setStart(node, word.index);

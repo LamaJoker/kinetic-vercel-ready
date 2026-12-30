@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { STORAGE_KEYS, type ShareableSession } from '@kinetic/core';
 import { FriendsRemote } from '@kinetic/adapters-web';
 import { FakeFriendsServer } from '../support/fake-friends-server';
+import { PhotoAccount, SMALL_JPEG } from '../support/photo-account';
 
 class MemoryStorage {
   map = new Map<string, string>();
@@ -29,10 +30,13 @@ let account: string | null = ME;
 const sessions: ShareableSession[] = [];
 let streak: { count: number; best: number; lastActiveDate: string } | null = null;
 
+const mine = new PhotoAccount();
+vi.mock('alpinejs', () => ({ default: { store: () => mine } }));
 vi.mock('../../apps/web/src/deps', () => ({
   getDeps: async () => ({
     storage: {
-      get: async (k: string) => (k === STORAGE_KEYS.STREAK ? streak : null),
+      get: async (k: string) =>
+        k === STORAGE_KEYS.STREAK ? streak : k === STORAGE_KEYS.AVATAR ? mine.record : null,
     },
   }),
 }));
@@ -103,6 +107,9 @@ beforeEach(() => {
   server.stats.clear();
   server.calls = [];
   server.offline = false;
+  server.showsPhotos = false;
+  server.photos.clear();
+  mine.reset();
   auto._resetFriendsPublishForTesting();
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -123,6 +130,16 @@ describe('état local', () => {
     state.clearFriendsState(ME, ls);
     expect(state.activeFriendsAccount(ls)).toBe('');
     expect(state.readFriendsState(ME, ls).visibility).toBe('none');
+  });
+
+  it('une photo ou un effacement en attente : drapeau posé aussi, jusqu’à ce que ce soit fait', () => {
+    const quiet = state.readFriendsState(ME, ls);
+    for (const waiting of [{ photo: { told: null, pending: true } }, { erase: true }]) {
+      state.writeFriendsState(ME, { ...quiet, ...waiting }, ls);
+      expect(state.activeFriendsAccount(ls)).toBe(ME);
+      state.writeFriendsState(ME, quiet, ls);
+      expect(state.activeFriendsAccount(ls)).toBe('');
+    }
   });
 
   it('état illisible ou stockage absent : valeurs neutres', () => {
@@ -301,6 +318,39 @@ describe('auto-publish', () => {
     auto.onFriendsEvent({ kind: 'online' }, 10_000);
     await auto.flushFriendsPublish();
     expect(server.calls).toEqual([]);
+  });
+
+  it('photo changée hors ligne : envoyée au retour du réseau, avant les séances', async () => {
+    server.showsPhotos = true;
+    server.addProfile(ME, 'Moi', 'none');
+    actions.rememberProfile(ME, (await friendsRemote()!.listFriends()).me, ls);
+    await mine.setPhoto({ src: SMALL_JPEG, shared: true });
+    server.offline = true;
+    const photo = await import('../../apps/web/src/lib/friends/photo');
+    await photo.sendPhoto();
+    expect(state.activeFriendsAccount(ls)).toBe(ME); // seul drapeau lu par main.ts
+    server.offline = false;
+    server.calls = [];
+    auto.onFriendsEvent({ kind: 'online' }, 10_000);
+    await auto.flushFriendsPublish();
+    expect(server.photos.get(ME)?.photo).toBe(SMALL_JPEG);
+    // Rien d'autre à partager : rien d'autre n'est envoyé, et le drapeau retombe.
+    expect(server.calls.map((c) => c.fn)).toEqual(['set_social_photo']);
+    expect(state.activeFriendsAccount(ls)).toBe('');
+  });
+
+  it('« Supprimer toutes mes données » hors ligne : effacé au démarrage suivant, rien de republié', async () => {
+    server.addProfile(ME, 'Moi', 'sessions');
+    server.stats.set(ME, { streak: 3 });
+    sessions.push(session('a', '2026-11-19T10:00:00Z'));
+    const before = { ...state.readFriendsState(ME, ls), visibility: 'sessions' as const };
+    state.writeFriendsState(ME, { ...before, erase: true }, ls);
+    auto.onFriendsEvent({ kind: 'startup' }, 10_000);
+    await auto.flushFriendsPublish();
+    expect(server.profiles.get(ME)?.visibility).toBe('none');
+    expect([server.stats.size, server.sessions.length]).toEqual([0, 0]);
+    expect(server.calls.map((c) => c.fn)).not.toContain('publish_shared_stats');
+    expect(state.readFriendsState(ME, ls)).toMatchObject({ visibility: 'none', erase: false });
   });
 
   it('délai écoulé : publication lancée seule', async () => {

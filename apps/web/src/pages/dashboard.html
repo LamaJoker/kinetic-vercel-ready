@@ -201,7 +201,7 @@
         class="k-hero k-press mb-3 flex items-center gap-4 big:gap-2"
         :aria-label="recapTeaser.title"
       >
-        <span class="text-4xl leading-none" aria-hidden="true">🎉</span>
+        <span class="text-4xl leading-none" aria-hidden="true" x-emoji="'🎉'"></span>
         <span class="min-w-0 flex-1">
           <span class="block text-xs font-semibold uppercase tracking-wider text-gray-400"
             >Bilan</span
@@ -1058,13 +1058,13 @@
             class="w-9 h-9 flex-shrink-0 rounded-full flex items-center justify-center"
             :style="l.avatarStyle"
             aria-hidden="true"
-            x-text="l.emoji"
+            x-emoji="l.face"
           ></span>
           <span class="flex-1 min-w-0">
-            <span
-              class="block text-sm font-semibold text-white line-clamp-2"
-              x-text="l.title"
-            ></span>
+            <span class="flex items-start gap-1.5 text-sm font-semibold text-white">
+              <span aria-hidden="true" x-emoji="l.badge"></span>
+              <span class="line-clamp-2" x-text="l.title"></span>
+            </span>
             <span class="block text-xs text-gray-400" x-text="l.sub"></span>
           </span>
         </a>

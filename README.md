@@ -202,12 +202,12 @@ pnpm dev
 3. Appliquer les migrations :
 
 ```bash
-# Via Supabase CLI (applique 001 → 013 dans l'ordre)
+# Via Supabase CLI (applique 001 → 014 dans l'ordre)
 supabase link --project-ref <ref>
 supabase db push
 
 # Ou manuellement via SQL Editor : coller chaque fichier de
-# supabase/migrations/ dans l'ordre numérique (001 → 013).
+# supabase/migrations/ dans l'ordre numérique (001 → 014).
 ```
 
 ### Activer Google OAuth

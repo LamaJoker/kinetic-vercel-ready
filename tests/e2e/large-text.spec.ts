@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { unreadable } from '../../apps/web/src/lib/text-fit';
 import { clickDemoAndWaitForReload } from './support/demo';
+import { PHONES, setScale } from './support/phone-text';
 import { pickExercise } from './support/pick-exercise';
 import { settled } from './support/settled';
 import { sessionWritten } from './support/stored';
@@ -30,34 +31,9 @@ const PAGES = [
 test.skip(({ isMobile }) => !isMobile, 'texte du téléphone');
 test.describe.configure({ timeout: 180_000 });
 
-/** Largeur du téléphone (px), agrandissement de son texte, taille du texte attendue (px). */
-const PHONES = [
-  [320, 1, 16],
-  [390, 1, 16],
-  [320, 2, 20], // le plus serré : un seizième de l'écran
-  [360, 1.3, 20.8], // Android courant, texte un cran au-dessus
-  [411, 2, 25.7], // l'agrandissement le plus fort
-] as const;
-
 /** Taille du texte courant, en pixels. */
 const base = (page: Page) =>
   page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
-
-/**
- * Réglage changé pendant que l'app est ouverte (KineticTextSizePlugin.java). Avec les animations
- * réduites, la page suit d'un coup : la moindre transition retient l'ancienne taille.
- */
-const setScale = async (page: Page, scale: number): Promise<void> => {
-  const moving = await page.evaluate(async (value) => {
-    Object.assign(window, { KineticTextSize: { scale: () => value } });
-    window.dispatchEvent(new Event('kinetic:phone-text-size'));
-    const started = document.getAnimations().filter((a) => a instanceof CSSTransition).length;
-    // Ce qui se mesure soi-même (ResizeObserver) s'ajuste à l'image suivante.
-    for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
-    return started;
-  }, scale);
-  expect(moving, 'transitions lancées').toBe(0);
-};
 
 /** Téléphone de `width` px de large, texte agrandi `scale` fois, avec les données de la démo. */
 async function phone(page: Page, width: number, scale: number): Promise<void> {
@@ -128,9 +104,9 @@ const open = async (page: Page, path: string): Promise<void> => {
 test('Nutrition : chaque liste se lit en entier, images comprises', async ({ page }) => {
   await phone(page, 320, 1);
   const wrong: Record<string, string[]> = {};
-  /** Écran haut : toute la liste. « Grand » (× 1,1) : le plus serré, les lignes n'y passent pas. */
+  /** Écran haut : toute la liste. */
   const check = async (where: string, scope?: string): Promise<void> => {
-    for (const [width, scale] of [...PHONES, [344, 1], [360, 1], [360, 1.1]] as const) {
+    for (const [width, scale] of [...PHONES, [344, 1], [344, 1.1], [360, 1], [360, 1.1]] as const) {
       await page.setViewportSize({ width, height: 2400 });
       await setScale(page, scale);
       const found = await page.evaluate(unreadable, scope);

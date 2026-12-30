@@ -37,7 +37,8 @@ export function namesRead(page: Page): Promise<NamesRead> {
     for (const el of document.querySelectorAll('*')) {
       for (const { name, value } of el.attributes) {
         // « :key » d'une liste se lit dans chaque ligne, pas sur le gabarit qui la porte.
-        if (name === ':key' || !/^(:|x-(text|svg|show|if|for|model|bind))/.test(name)) continue;
+        if (name === ':key' || !/^(:|x-(text|svg|emoji|show|if|for|model|bind))/.test(name))
+          continue;
         const expression = value.replace(/'[^']*'/g, "''").replace(/^.*\bin\s/s, '');
         for (const [path] of expression.matchAll(
           /(?<![\w$.)\]])[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+/g,

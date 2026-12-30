@@ -6,6 +6,7 @@
  * interceptée par Playwright et servie ici, en mémoire. Les règles des RPC amis reprennent
  * celles de la migration 012 (docs/architecture/friends.md § 4) : un non-ami ne lit rien,
  * baisser la visibilité efface ce qui n'est plus partagé, retirer un ami efface les 💪.
+ * Migrations 013 (réactions) et 014 (photos) : à la demande du parcours.
  *
  * L'app elle-même est servie depuis le disque (même interception), avec l'en-tête CSP
  * de production (vercel.json) : une expression Alpine refusée par le build CSP ou un
@@ -230,6 +231,9 @@ export class FakeFriendsBackend {
   quickReactions = false;
   /** Ma réaction par séance (013) ; celles des autres comptent comme 💪. */
   myEmoji = new Map<string, string>();
+  /** Migration 014 appliquée (photo_at, set_social_photo, friend_photos). */
+  showsPhotos = false;
+  photos = new Map<string, { photo: string | null; at: string }>();
   /** Appels RPC reçus (nom + arguments), dans l'ordre. */
   calls: { fn: string; args: Record<string, unknown> }[] = [];
   /** Réseau coupé : toute requête Supabase échoue comme hors ligne. */
@@ -321,7 +325,18 @@ export class FakeFriendsBackend {
       handle: p.handle,
       avatar_emoji: p.avatar_emoji,
       avatar_color: p.avatar_color,
+      ...this.photoAt(id),
     };
+  }
+
+  /** Photo d'un compte telle que je la vois : la mienne, ou celle d'un ami accepté. */
+  private shownPhoto(id: string): { photo: string; at: string } | null {
+    const p = id === ME || this.areFriends(ME, id) ? this.photos.get(id) : undefined;
+    return p?.photo ? { photo: p.photo, at: p.at } : null;
+  }
+
+  private photoAt(id: string): { photo_at?: string | null } {
+    return this.showsPhotos ? { photo_at: this.shownPhoto(id)?.at ?? null } : {};
   }
 
   private view(s: FakeSession) {
@@ -370,7 +385,7 @@ export class FakeFriendsBackend {
         return {
           status: 200,
           body: {
-            me: me ? { ...me } : null,
+            me: me ? { ...me, ...this.photoAt(ME) } : null,
             friends: mine
               .filter((f) => f.status === 'accepted')
               .map((f) => ({
@@ -398,7 +413,33 @@ export class FakeFriendsBackend {
           invite_code: me?.invite_code ?? 'K7M2P9QX',
           visibility: me?.visibility ?? 'none',
         });
-        return { status: 200, body: { ...p } };
+        return { status: 200, body: { ...p, ...this.photoAt(ME) } };
+      }
+      case 'set_social_photo': {
+        if (!this.showsPhotos) return null;
+        if (!me) return needMe();
+        const [photo, at] = [args['p_photo'] as string | null, args['p_at'] as string | null];
+        if (
+          photo &&
+          (!at || photo.length > 60_000 || !/^data:image\/jpeg;base64,\/9j\//.test(photo))
+        )
+          return err('22023', 'photo');
+        if (!at) this.photos.delete(ME);
+        else {
+          const when = iso(new Date(Math.min(Date.parse(at), Date.now())));
+          if (when > (this.photos.get(ME)?.at ?? '')) this.photos.set(ME, { photo, at: when });
+        }
+        return { status: 200, body: this.photoAt(ME) };
+      }
+      case 'friend_photos': {
+        if (!this.showsPhotos) return null;
+        const ids = args['p_users'] as string[];
+        if (ids.length < 1 || ids.length > 20) return err('22023', 'users');
+        const shown = ids.flatMap((id) => {
+          const p = this.shownPhoto(id);
+          return p ? [[id, p.photo]] : [];
+        });
+        return { status: 200, body: Object.fromEntries(shown) };
       }
       case 'set_social_visibility': {
         if (!me) return needMe();
@@ -417,6 +458,7 @@ export class FakeFriendsBackend {
         for (const f of [...this.friendships])
           if (f.a === ME || f.b === ME) this.removeFriendship(f.a, f.b);
         this.setVisibility(ME, 'none');
+        this.photos.delete(ME);
         this.profiles.delete(ME);
         return { status: 200, body: { deleted: true } };
       }

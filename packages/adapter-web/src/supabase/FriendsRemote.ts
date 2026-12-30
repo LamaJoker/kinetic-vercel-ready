@@ -36,7 +36,9 @@ export type FriendsRpcName =
   | 'friend_profile'
   | 'friends_feed'
   | 'react'
-  | 'react_with';
+  | 'react_with'
+  | 'set_social_photo'
+  | 'friend_photos';
 
 /** Sous-ensemble du client Supabase utilisé (permet un faux client en test). */
 export type FriendsRpcClient = Pick<SupabaseClient<Database>, 'rpc'>;
@@ -135,6 +137,8 @@ export interface SocialProfile {
   handle: string;
   avatar_emoji: string;
   avatar_color: string;
+  /** Date de la photo montrée aux amis, null sans photo ; absente : serveur avant la migration 014. */
+  photo_at?: string | null;
 }
 export interface MyProfile extends SocialProfile {
   visibility: SocialVisibility;
@@ -205,6 +209,9 @@ const visibilityOf = (v: unknown): SocialVisibility =>
 const colorOf = (v: unknown): string =>
   typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : '#6366f1';
 
+const photoAtOf = (raw: unknown): string | null =>
+  isObj(raw) && typeof raw['photo_at'] === 'string' ? raw['photo_at'] : null;
+
 function profileOf(raw: unknown): SocialProfile {
   const o = isObj(raw) ? raw : {};
   return {
@@ -212,6 +219,7 @@ function profileOf(raw: unknown): SocialProfile {
     handle: str(o['handle'], '?'),
     avatar_emoji: str(o['avatar_emoji'], '💪') || '💪',
     avatar_color: colorOf(o['avatar_color']),
+    ...('photo_at' in o ? { photo_at: photoAtOf(o) } : {}),
   };
 }
 
@@ -476,6 +484,22 @@ export class FriendsRemote {
     const data = await this.call('react', { p_session: sessionRef, p_on: on });
     const o = isObj(data) ? data : {};
     return { reactions: nb(o['reactions']), reactedByMe: o['reacted_by_me'] === true };
+  }
+
+  /**
+   * Montre, change ou retire (null) ma photo — migration 014. `at` : date du changement ; plus
+   * ancien que ce que le serveur connaît, il est sans effet ; null : effacer quoi qu'il en soit.
+   * Rend la date de la photo montrée.
+   */
+  async setPhoto(photo: string | null, at: string | null): Promise<string | null> {
+    return photoAtOf(await this.call('set_social_photo', { p_photo: photo, p_at: at }));
+  }
+
+  /** Photos de ces comptes (20 au plus) : les miennes et celles de mes amis acceptés. */
+  async photos(ids: readonly string[]): Promise<Record<string, string>> {
+    const data = await this.call('friend_photos', { p_users: [...ids] });
+    const o = isObj(data) ? data : {};
+    return Object.fromEntries(ids.flatMap((id) => (str(o[id]) ? [[id, str(o[id])]] : [])));
   }
 
   /** Pose, change (une par séance) ou retire (null) ma réaction — migration 013. */

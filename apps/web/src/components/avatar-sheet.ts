@@ -2,15 +2,17 @@
  * Profil › photo de profil : la choisir ou la prendre, la cadrer dans le rond, la changer, la
  * retirer. Ouverte en touchant l'avatar (événement `avatar-open`). La photo cadrée est gardée avec
  * les autres données (STORAGE_KEYS.AVATAR) : sauvegardes, synchro du compte, « Effacer mes données ».
+ * Avec un profil d'ami, un interrupteur la montre aux amis (lib/friends/photo.ts) : éteint tant
+ * qu'on n'y touche pas.
  */
 import Alpine from 'alpinejs';
-import { STORAGE_KEYS } from '@kinetic/core';
-import { getDeps } from '../deps';
-import { asAvatarPhoto, type AvatarPhoto } from '../lib/avatar';
+import type { AvatarPhoto } from '../lib/avatar';
 import type { Crop } from '../lib/avatar-crop';
+import { canShowPhoto, sendPhoto, togglePhoto } from '../lib/friends/photo';
 import { hapticSuccess } from '../lib/haptics';
 import { notify } from '../lib/notify';
 import { notifyWriteFailed } from '../lib/write-errors';
+import type { authStore } from '../stores/auth';
 
 type Tools = typeof import('../lib/avatar-crop');
 
@@ -28,6 +30,7 @@ export function avatarSheet() {
     ];
   };
   const natural = () => ({ width: image!.naturalWidth, height: image!.naturalHeight });
+  const auth = () => Alpine.store('auth') as ReturnType<typeof authStore>;
 
   return {
     open: false,
@@ -39,9 +42,16 @@ export function avatarSheet() {
     crop: { x: 0.5, y: 0.5, zoom: 1 } as Crop,
     /** Place de la photo dans le cadre. */
     place: '',
+    /** La montrer aux amis est possible : profil d'ami, et serveur à jour. */
+    canShare: false,
+    /** Choix pris avec la photo qu'on cadre : enregistré avec elle. */
+    shared: false,
+    sharePhoto: togglePhoto,
 
     show(): void {
+      this._drop();
       this.error = '';
+      this.canShare = canShowPhoto();
       this.open = true;
     },
     close(): void {
@@ -127,37 +137,32 @@ export function avatarSheet() {
       if (image) URL.revokeObjectURL(image.src);
       image = null;
       this.picture = '';
+      this.shared = auth().photoShared;
       fingers.clear();
+    },
+    setShared(e: Event): void {
+      this.shared = (e.target as HTMLInputElement).checked;
     },
 
     // ── Enregistrer ──
     async save(): Promise<void> {
       if (!image || !tools) return;
-      if (await this._write({ src: tools.cropPicture(image, this.crop) })) {
+      const { shared } = this;
+      if (await this._write({ src: tools.cropPicture(image, this.crop), shared })) {
         hapticSuccess();
-        notify('success', 'Photo de profil enregistrée.');
-        this.close();
+        await this._done('Photo de profil enregistrée.');
       }
     },
     async remove(): Promise<void> {
-      if (await this._write({ src: '' })) {
-        notify('success', 'Photo de profil retirée.');
-        this.close();
-      }
+      // La prochaine photo ne sera montrée que si on le redemande.
+      if (await this._write({ src: '', shared: false }))
+        await this._done('Photo de profil retirée.');
     },
     async _write(change: Partial<AvatarPhoto>): Promise<boolean> {
       if (this.busy) return false;
       this.busy = true;
       try {
-        const { storage } = await getDeps();
-        const now = asAvatarPhoto(await storage.get<unknown>(STORAGE_KEYS.AVATAR));
-        await storage.set<AvatarPhoto>(STORAGE_KEYS.AVATAR, {
-          src: now?.src ?? '',
-          shared: now?.shared ?? false,
-          ...change,
-          at: new Date().toISOString(),
-        });
-        await (Alpine.store('auth') as { loadProfile(): Promise<void> }).loadProfile();
+        await auth().setPhoto(change);
         return true;
       } catch (err) {
         notifyWriteFailed('ta photo', err);
@@ -165,6 +170,13 @@ export function avatarSheet() {
       } finally {
         this.busy = false;
       }
+    },
+    /** Enregistré ici ; le dire au serveur des amis ne fait pas attendre. */
+    async _done(message: string): Promise<void> {
+      notify('success', message);
+      this.close();
+      const problem = await sendPhoto();
+      if (problem) notify('info', problem);
     },
 
     destroy(): void {

@@ -184,7 +184,7 @@
   font-size: calc(var(--d) * 0.14);
   line-height: 1.2;
 }
-.k-story-face :empty {
+.k-story-face > :empty {
   display: none;
 }
 .k-story-face b {

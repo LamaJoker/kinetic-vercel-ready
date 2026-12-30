@@ -27,7 +27,7 @@ import { fileURLToPath } from 'node:url';
 // ─── Formes calculées ───────────────────────────────────────────────────────
 
 const n1 = (n) => Math.round(n * 10) / 10;
-const at = (cx, cy, R, deg) => {
+export const at = (cx, cy, R, deg) => {
   const a = (deg * Math.PI) / 180;
   return [n1(cx + R * Math.cos(a)), n1(cy + R * Math.sin(a))];
 };
@@ -42,14 +42,14 @@ const wedges = (cx, cy, R, count) =>
     return `M${tip.join(' ')}L${a.join(' ')}A${R} ${R} 0 0 1 ${b.join(' ')}Z`;
   }).join('');
 /** Cercles d'un même rayon. */
-const dots = (r, ...points) => points.map(([x, y]) => `O${x} ${y} ${r}`).join('');
+export const dots = (r, ...points) => points.map(([x, y]) => `O${x} ${y} ${r}`).join('');
 /** Rayons du soleil. */
-const rays = (cx, cy, from, to, angles) =>
+export const rays = (cx, cy, from, to, angles) =>
   angles
     .map((deg) => `M${at(cx, cy, from, deg).join(' ')}L${at(cx, cy, to, deg).join(' ')}`)
     .join('');
 /** Rectangle aux angles arrondis. */
-const box = (x, y, w, h, r) =>
+export const box = (x, y, w, h, r) =>
   `M${x + r} ${y}h${n1(w - 2 * r)}a${r} ${r} 0 0 1 ${r} ${r}v${n1(h - 2 * r)}a${r} ${r} 0 0 1-${r} ${r}h-${n1(w - 2 * r)}a${r} ${r} 0 0 1-${r}-${r}v-${n1(h - 2 * r)}a${r} ${r} 0 0 1 ${r}-${r}z`;
 
 // Vaisselle commune à plusieurs dessins.

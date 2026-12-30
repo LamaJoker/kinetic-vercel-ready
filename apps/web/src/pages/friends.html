@@ -34,7 +34,15 @@
 
   <!-- Compte requis -->
   <section x-show="status === 'guest'" class="k-card text-center" data-testid="friends-guest">
-    <p class="text-5xl" aria-hidden="true">🤝</p>
+    <div class="flex justify-center gap-2" aria-hidden="true">
+      <template x-for="p in example.duo" :key="p.avatar_emoji">
+        <span
+          class="w-14 h-14 rounded-full flex items-center justify-center text-3xl"
+          :style="avatarStyle(p)"
+          x-emoji="p.avatar_emoji"
+        ></span>
+      </template>
+    </div>
     <h2 class="mt-3 text-xl font-bold text-white">Un compte est nécessaire</h2>
     <p class="mt-2 text-sm text-gray-400 leading-relaxed" x-text="t.guest"></p>
     <p class="mt-3 text-sm text-kinetic-neon" x-show="hadInvite">
@@ -62,7 +70,7 @@
           class="w-14 h-14 flex-shrink-0 rounded-full flex items-center justify-center text-2xl ring-1 ring-white/10"
           :style="setupAvatarStyle"
           aria-hidden="true"
-          x-text="emojiInput"
+          x-emoji="emojiInput"
         ></span>
         <label class="flex-1 min-w-0">
           <span class="k-label">Pseudo (visible par tes amis)</span>
@@ -86,14 +94,18 @@
           <button
             type="button"
             role="radio"
-            class="w-10 h-10 rounded-full text-xl bg-kinetic-elevated active:scale-95 transition"
+            class="flex h-10 w-10 items-center justify-center rounded-full bg-kinetic-elevated text-xl transition active:scale-95"
             :class="emojiInput === e ? 'ring-2 ring-kinetic-neon' : ''"
             :aria-checked="emojiInput === e ? 'true' : 'false'"
+            :aria-label="e"
             @click="pickEmoji(e)"
-            x-text="e"
+            x-emoji="e"
           ></button>
         </template>
       </div>
+      <p class="mt-2 text-xs text-gray-500" x-show="$store.auth.photo">
+        Ta photo de profil reste privée tant que tu ne choisis pas de la montrer.
+      </p>
       <p class="k-label mt-4">Couleur</p>
       <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="Couleur de l’avatar">
         <template x-for="c in colors" :key="c">
@@ -189,7 +201,7 @@
         class="w-12 h-12 flex-shrink-0 rounded-full flex items-center justify-center text-2xl"
         :style="avatarStyle(me)"
         aria-hidden="true"
-        x-text="me ? me.avatar_emoji : ''"
+        x-emoji="face(me)"
       ></span>
       <span class="min-w-0" style="flex: 1 1 5.5rem">
         <span class="block text-base font-semibold text-white" x-text="me ? me.handle : ''"></span>
@@ -202,36 +214,38 @@
     </p>
     <div class="mb-5" aria-hidden="true" x-show="!sharesNothing"></div>
 
-    <!-- Demandes reçues -->
+    <!-- Demandes reçues (petit écran ou nom long : les boutons passent dessous) -->
     <template x-if="incoming.length > 0">
       <div>
         <h2 class="k-section mb-2.5">Demandes reçues</h2>
         <div class="k-list mb-5">
           <template x-for="r in incoming" :key="r.user_id">
-            <div class="k-row">
+            <div class="k-row flex-wrap">
               <span
                 class="w-10 h-10 flex-shrink-0 rounded-full flex items-center justify-center text-xl"
                 :style="avatarStyle(r)"
                 aria-hidden="true"
-                x-text="r.avatar_emoji"
+                x-emoji="face(r)"
               ></span>
-              <span class="flex-1 min-w-0 text-base text-white" x-text="r.handle"></span>
-              <button
-                type="button"
-                class="k-pill-accent"
-                :disabled="isBusy(r.user_id)"
-                @click="accept(r)"
-              >
-                Accepter
-              </button>
-              <button
-                type="button"
-                class="k-pill"
-                :disabled="isBusy(r.user_id)"
-                @click="decline(r)"
-              >
-                Refuser
-              </button>
+              <span class="flex-auto text-base text-white" x-text="r.handle"></span>
+              <span class="ml-auto flex flex-wrap justify-end gap-2">
+                <button
+                  type="button"
+                  class="k-pill-accent"
+                  :disabled="isBusy(r.user_id)"
+                  @click="accept(r)"
+                >
+                  Accepter
+                </button>
+                <button
+                  type="button"
+                  class="k-pill"
+                  :disabled="isBusy(r.user_id)"
+                  @click="decline(r)"
+                >
+                  Refuser
+                </button>
+              </span>
             </div>
           </template>
         </div>
@@ -247,16 +261,16 @@
           <template x-for="r in weekRows" :key="r.key">
             <li class="k-row" :aria-label="r.aria">
               <span
-                class="w-7 flex-shrink-0 text-center text-base font-bold"
+                class="flex w-7 flex-shrink-0 justify-center text-base font-bold"
                 :class="r.rankClass"
                 aria-hidden="true"
-                x-text="r.rank"
+                x-emoji="r.rank"
               ></span>
               <span
                 class="w-9 h-9 flex-shrink-0 rounded-full flex items-center justify-center text-lg"
                 :style="r.style"
                 aria-hidden="true"
-                x-text="r.emoji"
+                x-emoji="r.face"
               ></span>
               <span class="flex-1 min-w-0" aria-hidden="true">
                 <span class="block text-base" :class="r.nameClass" x-text="r.name"></span>
@@ -282,7 +296,7 @@
             class="w-10 h-10 flex-shrink-0 rounded-full flex items-center justify-center text-xl"
             :style="avatarStyle(f)"
             aria-hidden="true"
-            x-text="f.avatar_emoji"
+            x-emoji="face(f)"
           ></span>
           <span class="flex-1 min-w-0">
             <span class="block text-base text-white" x-text="f.handle"></span>
@@ -312,7 +326,7 @@
                 class="w-10 h-10 flex-shrink-0 rounded-full flex items-center justify-center text-xl"
                 :style="avatarStyle(r)"
                 aria-hidden="true"
-                x-text="r.avatar_emoji"
+                x-emoji="face(r)"
               ></span>
               <span class="flex-1 min-w-0">
                 <span class="block text-base text-white" x-text="r.handle"></span>
@@ -347,13 +361,13 @@
                 class="w-9 h-9 flex-shrink-0 rounded-full flex items-center justify-center text-lg"
                 :style="avatarStyle(item)"
                 aria-hidden="true"
-                x-text="item.avatar_emoji"
+                x-emoji="face(item)"
               ></span>
               <span class="flex-1 min-w-0">
-                <span
-                  class="block text-sm font-semibold text-white"
-                  x-text="recordLine(item)"
-                ></span>
+                <span class="flex items-start gap-1.5 text-sm font-semibold text-white">
+                  <span aria-hidden="true" x-emoji="'🏆'"></span>
+                  <span x-text="recordLine(item)"></span>
+                </span>
                 <span class="block text-xs text-gray-500" x-text="dayLabel(item.at)"></span>
               </span>
             </a>
@@ -365,7 +379,7 @@
                   class="w-9 h-9 flex-shrink-0 rounded-full flex items-center justify-center text-lg"
                   :style="avatarStyle(item)"
                   aria-hidden="true"
-                  x-text="item.avatar_emoji"
+                  x-emoji="face(item)"
                 ></span>
                 <a :href="friendHref(item.user_id)" class="flex-1 min-w-0">
                   <span class="block text-sm font-semibold text-white" x-text="item.handle"></span>
@@ -384,12 +398,9 @@
               <p class="text-sm text-gray-400 mt-1 tabular-nums" x-text="sessionLine(item)"></p>
               <ul class="mt-2 space-y-0.5">
                 <template x-for="ex in topExercises(item)" :key="ex.name">
-                  <li class="text-sm text-gray-300 flex justify-between gap-3">
+                  <li class="text-sm text-gray-300 flex flex-wrap justify-between gap-x-3">
                     <span class="min-w-0" x-text="ex.name"></span>
-                    <span
-                      class="text-gray-500 tabular-nums flex-shrink-0"
-                      x-text="exerciseLine(ex)"
-                    ></span>
+                    <span class="text-gray-500 tabular-nums" x-text="exerciseLine(ex)"></span>
                   </li>
                 </template>
               </ul>
@@ -402,7 +413,7 @@
                     :aria-label="b.label"
                     @click="react(item, b.emoji)"
                   >
-                    <span aria-hidden="true" x-text="b.emoji"></span>
+                    <span aria-hidden="true" x-emoji="b.emoji"></span>
                     <span class="tabular-nums" x-text="b.count"></span>
                   </button>
                 </template>
@@ -437,13 +448,13 @@
           <template x-for="r in example.week" :key="r.name">
             <div class="k-row">
               <span
-                class="w-7 flex-shrink-0 text-center text-base font-bold"
-                x-text="r.rank"
+                class="flex w-7 flex-shrink-0 justify-center text-base font-bold"
+                x-emoji="r.rank"
               ></span>
               <span
                 class="w-9 h-9 flex-shrink-0 rounded-full flex items-center justify-center text-lg"
                 :style="avatarStyle(r)"
-                x-text="r.avatar_emoji"
+                x-emoji="r.avatar_emoji"
               ></span>
               <span class="flex-1 min-w-0">
                 <span class="block text-base text-white" x-text="r.name"></span>
@@ -457,10 +468,13 @@
             <span
               class="w-9 h-9 flex-shrink-0 rounded-full flex items-center justify-center text-lg"
               :style="avatarStyle(f)"
-              x-text="f.avatar_emoji"
+              x-emoji="f.avatar_emoji"
             ></span>
             <span class="flex-1 min-w-0">
-              <span class="block text-sm font-semibold text-white" x-text="f.title"></span>
+              <span class="flex items-start gap-1.5 text-sm font-semibold text-white">
+                <span x-emoji="f.badge"></span>
+                <span x-text="f.title"></span>
+              </span>
               <span class="block text-xs text-gray-500" x-text="f.when"></span>
             </span>
           </div>
@@ -574,6 +588,24 @@
             </span>
           </button>
         </template>
+      </div>
+      <div class="k-list mt-3" x-show="canShowPhoto && $store.auth.photo">
+        <label class="k-row cursor-pointer">
+          <span class="flex-1 min-w-0">
+            <span class="block text-base text-white">Montrer ma photo de profil</span>
+            <span class="block text-xs text-gray-500"
+              >À la place de ton emoji, à tes amis seulement</span
+            >
+          </span>
+          <input
+            name="showPhoto"
+            type="checkbox"
+            class="peer sr-only"
+            :checked="$store.auth.photoShared"
+            @change="sharePhoto($event)"
+          />
+          <span aria-hidden="true" class="k-switch"></span>
+        </label>
       </div>
       <p class="text-xs text-gray-500 mt-3" x-text="neverShared"></p>
       <button type="button" class="k-btn-2 mt-5" @click="closePrivacy()">Fermer</button>

@@ -12,15 +12,29 @@
  * clavier (focus des feuilles, Échap), accessibilité (axe) en sombre et en clair.
  * v9.37.0 : le fil mêle séances et records récents des amis (friend_profile, sans nouveau
  * RPC) ; carte « Fil des amis » sur l'accueil, masquée sans ami ou hors ligne.
+ * v10.20.0 : avatars et réactions dessinés par l'app ; photos de profil (migration 014), la
+ * mienne montrée seulement si je le demande.
  */
+import { unreadable } from '../../apps/web/src/lib/text-fit';
 import { isIgnorablePageError } from './support/demo';
+import { drawnEmoji, writtenEmojis } from './support/emoji';
 import { namesRead } from './support/names';
+import { PHONES, setScale } from './support/phone-text';
+import { twoColors } from './support/pictures';
 import { missingRoom, textSpill } from './support/room';
+import { settled } from './support/settled';
 import { cutByVisit, reload, visit } from './support/visit';
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { existsSync } from 'node:fs';
-import { APP_ORIGIN, DIST_DIR, FakeFriendsBackend, ME, fakeSession } from './support/fake-supabase';
+import {
+  APP_ORIGIN,
+  DIST_DIR,
+  FakeFriendsBackend,
+  FakeSyncStore,
+  ME,
+  fakeSession,
+} from './support/fake-supabase';
 
 const BOB = '22222222-2222-4222-8222-222222222222';
 const CHLOE = '33333333-3333-4333-8333-333333333333';
@@ -155,6 +169,11 @@ const toast = (page: Page, text: string) =>
 
 const count = (be: FakeFriendsBackend, fn: string) => be.calls.filter((c) => c.fn === fn).length;
 
+/** Rond d'une personne dans une ligne : son emoji dessiné, ou sa photo. */
+const face = (row: Locator) => row.locator('span.rounded-full').first();
+const photoIn = (row: Locator) => face(row).locator('img');
+const friendRow = (page: Page, id: string) => page.locator(`a.k-row[href="/ami?id=${id}"]`);
+
 test.describe('Amis (connecté)', () => {
   test('premier réglage : pseudo, « Rien » par défaut, puis inviter et envoyer un code', async ({
     page,
@@ -277,9 +296,14 @@ test.describe('Amis (connecté)', () => {
     await expect(week.getByRole('listitem')).toHaveCount(2);
     await expect(week.getByRole('listitem', { name: /^\d+(er|e) : Bob, / })).toBeVisible();
     await expect(week.getByRole('listitem', { name: /\(toi\), / })).toBeVisible();
-    // L'emoji de chacun, dans son rond de couleur.
-    for (const emoji of ['🦊', '🔥'])
-      await expect(week.getByText(emoji, { exact: true })).toBeVisible();
+    // L'emoji de chacun, dessiné par l'app dans son rond de couleur.
+    for (const [name, emoji] of [
+      ['Bob', '🦊'],
+      ['\\(toi\\)', '🔥'],
+    ] as const) {
+      const row = week.getByRole('listitem', { name: new RegExp(`${name}, `) });
+      await expect.poll(() => drawnEmoji(face(row)), name).toBe(emoji);
+    }
 
     const incoming = page.getByRole('heading', { name: 'Demandes reçues' }).locator('..');
     await incoming.getByRole('button', { name: 'Accepter' }).click();
@@ -298,7 +322,8 @@ test.describe('Amis (connecté)', () => {
     await react.click();
     const undo = card.getByRole('button', { name: 'Retirer mon 💪' });
     await expect(undo).toHaveAttribute('aria-pressed', 'true');
-    await expect(undo).toHaveText('💪 1');
+    await expect(undo).toHaveText('1');
+    expect(await drawnEmoji(undo)).toBe('💪');
     await expect.poll(() => be.reactions.get(be.sessions[0]!.id)?.has(ME)).toBe(true);
 
     // Profil de Bob : stats, records, séances. Le fil de /amis lit déjà friend_profile pour
@@ -312,7 +337,7 @@ test.describe('Amis (connecté)', () => {
     await expect(ready).toContainText('12,5 t');
     await expect(ready).toContainText('Squat');
     await expect(ready).toContainText('120 kg × 5');
-    await expect(ready.getByRole('button', { name: 'Retirer mon 💪' })).toHaveText('💪 1');
+    await expect(ready.getByRole('button', { name: 'Retirer mon 💪' })).toHaveText('1');
     expect(count(be, 'friend_profile')).toBe(profileCalls + 1);
 
     // Retirer : confirmation (Échap annule, focus rendu), puis retrait effectif.
@@ -354,13 +379,14 @@ test.describe('Amis (connecté)', () => {
     await card.getByRole('button', { name: 'Envoyer un 🔥' }).click();
     const fire = card.getByRole('button', { name: 'Retirer mon 🔥' });
     await expect(fire).toHaveAttribute('aria-pressed', 'true');
-    await expect(fire).toHaveText('🔥 1');
+    await expect(fire).toHaveText('1');
+    expect(await drawnEmoji(fire)).toBe('🔥');
     await expect.poll(() => be.myEmoji.get(be.sessions[0]!.id)).toBe('🔥');
 
     // Une seule réaction par personne : 👏 remplace 🔥.
     await card.getByRole('button', { name: 'Envoyer un 👏' }).click();
-    await expect(card.getByRole('button', { name: 'Retirer mon 👏' })).toHaveText('👏 1');
-    await expect(card.getByRole('button', { name: 'Envoyer un 🔥' })).toHaveText('🔥 0');
+    await expect(card.getByRole('button', { name: 'Retirer mon 👏' })).toHaveText('1');
+    await expect(card.getByRole('button', { name: 'Envoyer un 🔥' })).toHaveText('0');
     await expect.poll(() => be.myEmoji.get(be.sessions[0]!.id)).toBe('👏');
 
     // Toucher la sienne la retire.
@@ -384,7 +410,7 @@ test.describe('Amis (connecté)', () => {
     await expect(page.getByTestId('friends-feed').getByText('Push A')).toHaveCount(0);
     // Ses stats restent partagées (v9.37.0) : son record reste dans le fil, seul.
     await expect(page.locator('[data-feed-record]')).toHaveText([
-      /🏆 Bob\s: record au squat 120\skg\s×\s5\s*aujourd'hui/,
+      /Bob\s: record au squat 120\skg\s×\s5\s*aujourd'hui/,
     ]);
     await expect(page.getByText('Rien pour l’instant', { exact: true })).toBeHidden();
     await expect(
@@ -529,9 +555,10 @@ test.describe('Amis (connecté)', () => {
     await expect(page.getByRole('heading', { name: 'Fil de tes amis' })).toBeVisible();
     const items = feed.locator('[data-feed-record], article');
     await expect(items).toHaveCount(3);
-    await expect(items.nth(0)).toContainText('🏆 Bob : record au squat 120 kg × 5');
+    await expect(items.nth(0)).toContainText('Bob : record au squat 120 kg × 5');
+    expect(await drawnEmoji(items.nth(0).locator('[x-emoji="\'🏆\'"]'))).toBe('🏆');
     await expect(items.nth(1)).toContainText('Push A');
-    await expect(items.nth(2)).toContainText('🏆 Bob : record au développé couché 95 kg × 3');
+    await expect(items.nth(2)).toContainText('Bob : record au développé couché 95 kg × 3');
     // Le record mène à la fiche de l'ami ; les 💪 restent sur les séances seulement.
     await expect(items.nth(0)).toHaveAttribute('href', `/ami?id=${BOB}`);
     await expect(items.nth(0).getByRole('button')).toHaveCount(0);
@@ -553,8 +580,12 @@ test.describe('Amis (connecté)', () => {
     await expect(card.getByRole('heading', { name: 'Fil des amis' })).toBeVisible();
     const lines = card.locator('a[href^="/ami?id="]');
     await expect(lines).toHaveCount(2);
-    await expect(lines.nth(0)).toContainText('🏆 Bob : record au squat 120 kg × 5');
-    await expect(lines.nth(1)).toContainText('💪 Bob : Push A');
+    await expect(lines.nth(0)).toContainText('Bob : record au squat 120 kg × 5');
+    await expect(lines.nth(1)).toContainText('Bob : Push A');
+    for (const [i, badge] of ['🏆', '💪'].entries()) {
+      await expect.poll(() => drawnEmoji(face(lines.nth(i)))).toBe('🦊');
+      expect(await drawnEmoji(lines.nth(i).locator('[x-emoji="l.badge"]'))).toBe(badge);
+    }
     await expect(lines.nth(1)).toContainText('hier · 1 h 02');
     await card.getByRole('link', { name: 'Tout voir' }).click();
     await expect(page).toHaveURL(`${APP_ORIGIN}/amis`);
@@ -616,6 +647,98 @@ test.describe('Amis (connecté)', () => {
     });
   }
 
+  test('pages, carte de l’accueil et feuilles : tout se lit, jusqu’au plus grand texte', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, 'texte du téléphone');
+    test.setTimeout(120_000);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 320, height: 740 });
+    // Des noms et des chiffres longs : le pseudo le plus long permis, un tonnage à trois chiffres.
+    const be = seed();
+    be.setVisibility(ME, 'sessions');
+    be.addUser({
+      user_id: DAN,
+      handle: 'Maximilien Dupont-Moreau',
+      avatar_emoji: '🐺',
+      avatar_color: '#a855f7',
+      invite_code: 'WMQXMWQ8',
+      visibility: 'sessions',
+    });
+    be.befriend(DAN);
+    be.stats.set(DAN, {
+      streak: 128,
+      sessionsThisMonth: 26,
+      tonnageThisMonth: 128_400,
+      month: today().slice(0, 7),
+      recentRecords: [
+        {
+          exercise: 'Soulevé de terre roumain haltères',
+          date: today().slice(0, 10),
+          weightKg: 142.5,
+          reps: 12,
+        },
+      ],
+      updatedAt: today(),
+    });
+    be.publishSession(DAN, 's2', {
+      name: 'Haut du corps, force et volume',
+      templateName: 'Haut du corps',
+      startedAt: daysAgo(1),
+      durationMin: 125,
+      setCount: 28,
+      tonnageKg: 12_840,
+      topExercises: [
+        { name: 'Presse à cuisses', sets: 4, best: { weightKg: 142.5, reps: 12 } },
+        { name: 'Développé incliné haltères', sets: 5, best: { weightKg: 47.5, reps: 10 } },
+        { name: 'Gainage', sets: 3, best: { durationSec: 90 } },
+      ],
+    });
+    const errors = await openApp(page, be, '/amis');
+
+    const wrong: Record<string, string[]> = {};
+    /** Écran haut pour une feuille : elle se lit d'un coup, sans défiler. */
+    const check = async (where: string, scope?: string): Promise<void> => {
+      for (const [width, scale] of PHONES) {
+        await page.setViewportSize({ width, height: scope ? 2400 : 740 });
+        await setScale(page, scale);
+        const found = await page.evaluate(unreadable, scope);
+        if (found.length > 0) wrong[`${where} (${width} px × ${scale})`] = found;
+      }
+    };
+    await expect(page.getByTestId('friends-feed').getByText('Presse à cuisses')).toBeVisible();
+    await settled(page);
+    await check('Amis');
+    for (const [name, title] of [
+      ['Réglage', 'Ce que tes amis voient'],
+      ['Inviter', 'Inviter un ami'],
+    ] as const) {
+      await page.getByRole('button', { name, exact: true }).click();
+      const sheet = page.getByRole('dialog', { name: title });
+      await expect(sheet).toBeVisible();
+      await check(name, '.k-sheet');
+      await page.keyboard.press('Escape');
+      await expect(sheet).toBeHidden();
+    }
+    for (const [who, path, text] of [
+      ['Bob', `/ami?id=${BOB}`, 'Push A'],
+      ['Maximilien', `/ami?id=${DAN}`, 'Presse à cuisses'],
+      ['accueil', '/', 'Fil des amis'],
+      ['Profil', '/profile', 'Alice · je partage : Mes stats et mes séances'],
+      ['Profil, réglages', '/profile?vue=reglages', 'Taille du texte'],
+      ['Profil, données', '/profile?vue=donnees', 'alice@example.test'],
+    ] as const) {
+      await visit(page, APP_ORIGIN + path);
+      const shown = page.locator('#app-outlet').getByText(text).filter({ visible: true });
+      await expect(shown.first()).toBeVisible();
+      await settled(page);
+      await check(who);
+    }
+    expect(wrong).toEqual({});
+    expect(errors).toEqual([]);
+  });
+
   test('chaque nom lu par les pages d’un compte connecté existe', async ({ page }, info) => {
     test.skip(info.project.name !== 'mobile-chrome', 'mêmes gabarits');
     const be = seed();
@@ -626,12 +749,163 @@ test.describe('Amis (connecté)', () => {
     await expect(page.locator('[data-feed-record]').first()).toBeVisible();
     await expect(page.getByTestId('friends-week')).toBeVisible();
     expect((await namesRead(page)).missing, '/amis').toEqual([]);
+    expect(await writtenEmojis(page), '/amis').toEqual([]);
     await visit(page, `${APP_ORIGIN}/ami?id=${BOB}`);
     await expect(page.getByTestId('friend-ready')).toBeVisible();
     expect((await namesRead(page)).missing, '/ami').toEqual([]);
+    expect(await writtenEmojis(page), '/ami').toEqual([]);
     await visit(page, `${APP_ORIGIN}/`);
     await expect(page.locator('[data-friends-card]')).toBeVisible({ timeout: 15_000 });
     expect((await namesRead(page)).missing, 'accueil').toEqual([]);
+    expect(await writtenEmojis(page), 'accueil').toEqual([]);
+  });
+
+  test('ma photo de profil : montrée si je le demande, puis cachée, changée, retirée', async ({
+    page,
+  }) => {
+    const be = seed();
+    be.showsPhotos = true;
+    const errors = await openApp(page, be, '/profile');
+    await expect(page.getByTestId('profile-friends')).toContainText('Alice · je partage : Rien');
+
+    const sheet = page.locator('[data-avatar-sheet] [role=dialog]');
+    const share = sheet.getByRole('checkbox', { name: /^Montrer à mes amis/ });
+    const open = () => page.getByRole('button', { name: 'Photo de profil', exact: true }).click();
+    const choose = async () => {
+      const buffer = await twoColors(page);
+      const file = { name: 'moi.jpg', mimeType: 'image/jpeg', buffer };
+      await page.locator('input[name=avatarFile]').setInputFiles(file);
+      await expect(sheet).toHaveAccessibleName('Cadre ta photo');
+    };
+    const save = async () => {
+      await sheet.getByRole('button', { name: 'Enregistrer' }).click();
+      await expect(sheet).toBeHidden();
+    };
+    const sent = () => be.photos.get(ME)?.photo ?? null;
+
+    // Sans y toucher, l'interrupteur est éteint : rien ne part.
+    await open();
+    await choose();
+    await expect(share).not.toBeChecked();
+    await save();
+    await visit(page, `${APP_ORIGIN}/amis`);
+    const setting = page.getByRole('button', { name: 'Réglage' });
+    const mine = page.getByTestId('friends-ready').locator('.k-card').filter({ has: setting });
+    await expect.poll(() => drawnEmoji(face(mine))).toBe('🔥');
+    expect(count(be, 'set_social_photo')).toBe(0);
+
+    // « Réglage » : montrée, elle prend la place de mon emoji.
+    await setting.click();
+    const settings = page.getByRole('dialog', { name: 'Ce que tes amis voient' });
+    const show = settings.getByRole('checkbox', { name: /^Montrer ma photo de profil/ });
+    await expect(show).not.toBeChecked();
+    await settings.getByText('Montrer ma photo de profil').click();
+    await expect(toast(page, 'Tes amis voient ta photo.')).toBeVisible();
+    expect(sent()).toMatch(/^data:image\/jpeg;base64,\/9j\//);
+    await expect(photoIn(mine)).toHaveAttribute('src', sent()!);
+    await expectNoSeriousA11y(page, 'réglage');
+    const first = sent();
+
+    // Cachée : effacée du serveur, mon emoji revient.
+    await settings.getByText('Montrer ma photo de profil').click();
+    await expect(toast(page, 'Tes amis ne voient pas ta photo.')).toBeVisible();
+    expect(sent()).toBeNull();
+    await expect.poll(() => drawnEmoji(face(mine))).toBe('🔥');
+
+    // Une autre photo, montrée dès son cadrage ; puis retirée, chez mes amis aussi.
+    await visit(page, `${APP_ORIGIN}/profile`);
+    await expect(page.getByTestId('profile-friends')).toContainText('Alice · je partage : Rien');
+    await open();
+    await choose();
+    await sheet.getByRole('slider', { name: 'Zoom' }).fill('2');
+    await sheet.getByText('Montrer à mes amis').click();
+    await expect(share).toBeChecked();
+    await save();
+    await expect.poll(sent).toMatch(/^data:image\/jpeg;base64,/);
+    expect(sent()).not.toBe(first);
+    await open();
+    await expect(share).toBeChecked();
+    await sheet.getByRole('button', { name: 'Retirer la photo' }).click();
+    await expect.poll(sent).toBeNull();
+    // La prochaine ne sera montrée que si on le redemande.
+    await open();
+    await choose();
+    await expect(share).not.toBeChecked();
+    expect(errors).toEqual([]);
+  });
+
+  test('photo d’un ami : à la place de son emoji partout, puis son emoji s’il la retire', async ({
+    page,
+  }) => {
+    const be = seed();
+    be.showsPhotos = true;
+    be.befriend(DAN);
+    await openApp(page, be, '/amis');
+    await expect.poll(() => drawnEmoji(face(friendRow(page, BOB)))).toBe('🦊');
+    const photo = `data:image/jpeg;base64,${(await twoColors(page)).toString('base64')}`;
+    be.photos.set(BOB, { photo, at: today() });
+
+    const errors: string[] = [];
+    page.on('console', (m) => {
+      if (m.type() === 'error' && /Content Security Policy|Alpine/i.test(m.text()))
+        errors.push(m.text());
+    });
+    await reload(page);
+    const feed = page.getByTestId('friends-feed');
+    const week = page.getByTestId('friends-week').getByRole('listitem', { name: / : Bob, / });
+    const card = feed.locator('article').filter({ hasText: 'Push A' });
+    for (const row of [friendRow(page, BOB), week, card, feed.locator('[data-feed-record]')])
+      await expect(photoIn(row)).toHaveAttribute('src', photo);
+    // Rien d'un ami qui n'en montre pas.
+    await expect.poll(() => drawnEmoji(face(friendRow(page, DAN)))).toBe('🐺');
+    // Dans le rond, sans le déborder ni changer la hauteur des lignes.
+    const [circle, image] = [
+      await face(friendRow(page, BOB)).boundingBox(),
+      await photoIn(friendRow(page, BOB)).boundingBox(),
+    ];
+    expect(image).toEqual(circle);
+
+    await friendRow(page, BOB).click();
+    const ready = page.getByTestId('friend-ready');
+    await expect(photoIn(ready)).toHaveAttribute('src', photo);
+    // Déjà lue : pas redemandée tant que l'app reste ouverte.
+    expect(count(be, 'friend_photos')).toBe(1);
+
+    await visit(page, `${APP_ORIGIN}/`);
+    const lines = page.locator('[data-friends-card] a[href^="/ami?id="]');
+    await expect(photoIn(lines.first())).toHaveAttribute('src', photo, { timeout: 15_000 });
+
+    be.photos.set(BOB, { photo: null, at: today() });
+    await visit(page, `${APP_ORIGIN}/amis`);
+    await expect.poll(() => drawnEmoji(face(friendRow(page, BOB)))).toBe('🦊');
+    expect(errors).toEqual([]);
+  });
+
+  test('« Supprimer toutes mes données » : ce que voient mes amis part aussi, le compte reste', async ({
+    page,
+  }) => {
+    const be = seed();
+    be.showsPhotos = true;
+    be.sync = new FakeSyncStore();
+    be.setVisibility(ME, 'sessions');
+    const photo = `data:image/jpeg;base64,${'/9j/4AAQSkZJRgABAQAAAQABAAD/2Q=='}`;
+    be.photos.set(ME, { photo, at: daysAgo(1) });
+    be.stats.set(ME, { streak: 3 });
+    be.publishSession(ME, 'm1', { name: 'Jambes', startedAt: daysAgo(2) });
+    await openApp(page, be, '/profile?vue=donnees');
+    await page.getByRole('button', { name: /^Supprimer toutes mes données/ }).click();
+    const dialog = page.getByRole('alertdialog', { name: 'Supprimer toutes tes données ?' });
+    await expect(dialog).toContainText('de ce que voient tes amis');
+    await dialog.getByRole('button', { name: 'Supprimer', exact: true }).click();
+    await expect(dialog.getByText('Données cloud supprimées.')).toBeVisible();
+    expect(be.photos.has(ME)).toBe(false);
+    expect(be.stats.has(ME)).toBe(false);
+    expect(be.sessions.some((s) => s.user_id === ME)).toBe(false);
+    // Les autres ne sont pas touchés, ni la liste d'amis.
+    expect(be.sessions.some((s) => s.user_id === BOB)).toBe(true);
+    expect(be.areFriends(ME, BOB)).toBe(true);
+    const order = be.calls.map((c) => c.fn);
+    expect(order.lastIndexOf('set_social_photo')).toBeLessThan(order.indexOf('sync_delete_all'));
   });
 
   for (const theme of ['dark', 'light'] as const) {
