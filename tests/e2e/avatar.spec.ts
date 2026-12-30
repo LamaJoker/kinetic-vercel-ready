@@ -61,12 +61,20 @@ function near(color: number[], expected: number[]): void {
   color.forEach((v, i) => expect(Math.abs(v - expected[i]!), String(color)).toBeLessThan(24));
 }
 
+/**
+ * Milieu et largeur du cadre, une fois la feuille en place. Elle monte en 380 ms : mesuré avant,
+ * le cadre est jusqu'à 300 px trop bas, et le doigt tombait sur le curseur de zoom.
+ */
+async function frameCentre(page: Page): Promise<{ x: number; y: number; width: number }> {
+  await frame(page).hover(); // attend que le cadre ne bouge plus et prenne les appuis
+  const { x, y, width, height } = (await frame(page).boundingBox())!;
+  return { x: x + width / 2, y: y + height / 2, width };
+}
+
 async function drag(page: Page, dx: number): Promise<void> {
-  const box = (await frame(page).boundingBox())!;
-  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
-  await page.mouse.move(x, y);
+  const { x, y, width } = await frameCentre(page);
   await page.mouse.down();
-  await page.mouse.move(x + dx * box.width, y, { steps: 5 });
+  await page.mouse.move(x + dx * width, y, { steps: 5 });
   await page.mouse.up();
 }
 
@@ -174,8 +182,7 @@ test('deux doigts qui s’écartent zooment, sans fermer la feuille ni zoomer la
   test.skip(browserName !== 'chromium' || !isMobile, 'Doigts simulés par Chrome seulement.');
   await openProfile(page);
   await choose(page, await twoColors(page));
-  const box = (await frame(page).boundingBox())!;
-  const [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2];
+  const { x: cx, y: cy } = await frameCentre(page);
   const cdp = await page.context().newCDPSession(page);
   const touch = (type: string, gap: number | null, down = 0) =>
     cdp.send('Input.dispatchTouchEvent', {
