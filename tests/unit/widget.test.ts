@@ -74,6 +74,27 @@ describe('mise en page du widget Android', () => {
     }
   });
 
+  it('ses couleurs sont celles de l’app en sombre', () => {
+    const css = readFileSync(resolve(__dirname, '../../apps/web/src/styles.css'), 'utf8');
+    // Le mode sombre est écrit en premier, avant les accents au choix et le mode clair.
+    const inApp = (name: string): string => {
+      const rgb = new RegExp(`${name}: (\\d+) (\\d+) (\\d+);`).exec(css)!.slice(1, 4);
+      return `#${rgb.map((n) => Number(n).toString(16).padStart(2, '0')).join('')}`.toUpperCase();
+    };
+    const shown = Object.fromEntries(
+      [...texts.matchAll(/<color name="(\w+)">([^<]+)</g)].map((m) => [m[1], m[2]]),
+    );
+    expect(shown).toEqual({
+      widget_background: inApp('--surface'),
+      widget_track: inApp('--raised'),
+      widget_accent: inApp('--kinetic-neon'),
+      widget_text: inApp('--tx-rgb'),
+      widget_text_secondary: inApp('--tx2-rgb'),
+      widget_success: inApp('--k-success'),
+      widget_danger: inApp('--k-danger'),
+    });
+  });
+
   it('tout ce que l’app y écrit ou y cache existe dans les deux tailles', () => {
     // Un repère absent d'une mise en page serait ignoré par Android, sans erreur.
     const provider = readFileSync(

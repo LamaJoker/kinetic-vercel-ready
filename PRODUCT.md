@@ -355,12 +355,13 @@ create policy "own sets" on workout_sets
 
 ### Direction design
 
-- **Langage visuel** — inspiré d'iOS : fond noir pur, cartes en aplat gris sans bordure
-  (`#1C1C1E`), listes groupées à filets fins, barre d'onglets translucide. Mode clair
-  équivalent (`#F2F2F7` / blanc). Tokens dans `apps/web/src/styles.css`.
-- **Couleur** — un seul accent (jaune système `#FFD60A`) réservé à l'action principale et
-  à la donnée clé ; rouge `#FF453A`, bleu `#0A84FF`, vert `#30D158` pour les données.
-  Aucun halo ni dégradé décoratif.
+- **Langage visuel** — inspiré d'iOS, « nuit profonde et corail » : fond bleu nuit (`#0B0E1A`),
+  cartes ardoise (`#151A2C`) au liseré discret, listes groupées à filets fins, barre d'onglets
+  translucide. Mode clair équivalent (`#F4F3FA` / blanc). Tokens dans `apps/web/src/styles.css`.
+- **Couleur** — un accent corail (`#FF7A66`), réservé à l'action principale et à la donnée clé ;
+  quatre autres se débloquent avec les niveaux. Violet pour l'info et l'XP, turquoise pour ce qui va
+  bien, ambre pour l'attention, rouge rosé pour les erreurs : une couleur, un sens. Le logo et le
+  widget Android suivent la même palette. Une seule lueur, en haut de page.
 - **Typographie** — San Francisco sur Apple, Inter ailleurs. Échelle iOS : grand titre 34,
   titres 28/22/20, corps 17, notes 13 ; titres en gras 700, jamais plus.
 - **Densité** — gros boutons (48 px tactile mini), une action principale par écran.

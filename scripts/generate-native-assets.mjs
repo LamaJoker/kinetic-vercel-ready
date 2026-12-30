@@ -8,7 +8,8 @@
  *  - Android : mipmap-<densité>/ic_launcher[_<variante>][_round].png (repli),
  *    icônes adaptatives vectorielles (drawable/ic_launcher_foreground[_<variante>].xml,
  *    mipmap-anydpi-v26/ic_launcher[_<variante>][_round].xml, couleurs de fond dans
- *    values/ic_launcher_background.xml) et écrans de démarrage ;
+ *    values/ic_launcher_background.xml), logo du widget (drawable/widget_logo.xml) et écrans
+ *    de démarrage ;
  *  - iOS : Assets.xcassets/AppIcon.appiconset (principale) et AppIcon-Nuit /
  *    AppIcon-Minimal (icônes alternatives, déclarées par le réglage
  *    ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES du projet Xcode), écran de démarrage.
@@ -51,8 +52,8 @@ const argb = (hex, opacity = 1) =>
 
 const circlePath = (r) => `M54,54m-${r},0a${r},${r} 0,1 1,${r * 2} 0a${r},${r} 0,1 1,-${r * 2} 0`;
 
-/** Premier plan vectoriel de l'icône adaptative, tenu dans la zone sûre (66 dp). */
-function adaptiveForeground(v) {
+/** Le disque en tracés Android, au centre d'un carré de 108 unités. */
+const vectorPaths = (v) => {
   const disc = v.plate.stroke
     ? `    <path
         android:pathData="${circlePath(25.2)}"
@@ -61,24 +62,43 @@ function adaptiveForeground(v) {
     : `    <path
         android:fillColor="${argb(v.plate.fill)}"
         android:pathData="${circlePath(27)}" />`;
-  return `<?xml version="1.0" encoding="utf-8"?>
-<!-- Généré par scripts/generate-native-assets.mjs (variante « ${v.id} »). -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-${disc}
+  return `${disc}
     <path
         android:pathData="${circlePath(19)}"
         android:strokeColor="${argb(v.ring.color, v.ring.opacity)}"
         android:strokeWidth="3.4" />
     <path
         android:fillColor="${argb(v.hub)}"
-        android:pathData="${circlePath(7.2)}" />
+        android:pathData="${circlePath(7.2)}" />`;
+};
+
+/** Premier plan vectoriel de l'icône adaptative, tenu dans la zone sûre (66 dp). */
+const adaptiveForeground = (v) => `<?xml version="1.0" encoding="utf-8"?>
+<!-- Généré par scripts/generate-native-assets.mjs (variante « ${v.id} »). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+${vectorPaths(v)}
 </vector>
 `;
-}
+
+/** Logo du widget « Série et routine » : le même disque, sans la marge de l'icône adaptative. */
+const widgetLogo = () => `<?xml version="1.0" encoding="utf-8"?>
+<!-- Généré par scripts/generate-native-assets.mjs. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="16dp"
+    android:height="16dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <group
+        android:translateX="-22"
+        android:translateY="-22">
+${vectorPaths(LOGO).replace(/^/gm, '    ')}
+    </group>
+</vector>
+`;
 
 const adaptiveIcon = (v) => `<?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
@@ -128,6 +148,7 @@ const SPLASHES = {
 // Fichiers texte (sans navigateur).
 write(resolve(PUBLIC, 'favicon.svg'), favicon());
 write(resolve(RES, 'values/ic_launcher_background.xml'), backgroundColors());
+write(resolve(RES, 'drawable/widget_logo.xml'), widgetLogo());
 for (const v of VARIANTS) {
   write(resolve(RES, `drawable/ic_launcher_foreground${v.suffix}.xml`), adaptiveForeground(v));
   write(resolve(RES, `mipmap-anydpi-v26/ic_launcher${v.suffix}.xml`), adaptiveIcon(v));

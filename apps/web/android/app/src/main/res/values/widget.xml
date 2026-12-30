@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="widget_background">#1C1C1E</color>
-    <color name="widget_track">#3A3A3C</color>
-    <color name="widget_accent">#FFD60A</color>
-    <color name="widget_text">#FFFFFF</color>
-    <color name="widget_text_secondary">#AEAEB2</color>
-    <color name="widget_success">#30D158</color>
-    <color name="widget_danger">#FF6961</color>
+    <!-- Celles de l'app, en sombre (apps/web/src/styles.css) : un essai compare les deux. -->
+    <color name="widget_background">#151A2C</color>
+    <color name="widget_track">#2B3250</color>
+    <color name="widget_accent">#FF7A66</color>
+    <color name="widget_text">#F6F4FA</color>
+    <color name="widget_text_secondary">#A3A9C2</color>
+    <color name="widget_success">#5EE0C8</color>
+    <color name="widget_danger">#FF6B81</color>
 
     <dimen name="widget_radius">22dp</dimen>
 

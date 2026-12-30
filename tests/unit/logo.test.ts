@@ -1,10 +1,10 @@
 /**
- * Un seul logo, à la même couleur partout (10.21) : l'icône du site et celle du Play Store étaient
- * restées jaunes, alors que les téléphones et l'app sont corail. Les images sortent de
+ * Un seul logo, à la même couleur partout (10.21) : l'icône du site, celle du Play Store et le widget
+ * Android étaient restés jaunes, alors que l'app et son icône sont corail. Les images sortent de
  * scripts/logo.mjs par `pnpm assets` ; ici, on lit les vrais fichiers, point par point.
  */
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { inflateSync } from 'node:zlib';
 import { CORAL, favicon, NIGHT, VARIANTS } from '../../scripts/logo.mjs';
@@ -93,6 +93,17 @@ describe('un seul logo', () => {
     }
   });
 
+  it('widget Android : les mêmes tracés que l’icône', () => {
+    const paths = (file: string) =>
+      [...read(`${RES}/drawable/${file}`).matchAll(/<path[^>]*>/g)].map((m) =>
+        m[0].replace(/\s+/g, ' '),
+      );
+    expect(paths('widget_logo.xml')).toHaveLength(3);
+    expect(paths('widget_logo.xml')).toEqual(paths('ic_launcher_foreground.xml'));
+    for (const layout of ['widget_kinetic.xml', 'widget_kinetic_wide.xml'])
+      expect(read(`${RES}/layout/${layout}`), layout).toContain('@drawable/widget_logo');
+  });
+
   it('choix de l’icône dans Profil › Apparence : les dessins montrés sont les vrais', () => {
     const page = read('apps/web/src/pages/profile.html');
     const shown = page.slice(page.indexOf('x-data="appIconPicker"'));
@@ -111,7 +122,14 @@ describe('un seul logo', () => {
   });
 
   it('l’ancien jaune n’est plus écrit nulle part', () => {
-    for (const file of ['scripts/generate-store-assets.mjs', 'scripts/generate-native-assets.mjs'])
-      expect(read(file), file).not.toMatch(/#F2C230/i);
+    const android = ['values', 'drawable'].flatMap((dir) =>
+      readdirSync(resolve(ROOT, RES, dir))
+        .filter((file) => file.endsWith('.xml'))
+        .map((file) => `${RES}/${dir}/${file}`),
+    );
+    expect(android.length).toBeGreaterThan(10);
+    const scripts = ['generate-store-assets.mjs', 'generate-native-assets.mjs'];
+    for (const file of [...scripts.map((name) => `scripts/${name}`), ...android])
+      expect(read(file), file).not.toMatch(/#(FF)?(F2C230|FFD60A)/i);
   });
 });
