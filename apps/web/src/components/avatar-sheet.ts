@@ -148,21 +148,24 @@ export function avatarSheet() {
     async save(): Promise<void> {
       if (!image || !tools) return;
       const { shared } = this;
-      if (await this._write({ src: tools.cropPicture(image, this.crop), shared })) {
+      const { cropPicture } = tools;
+      const picture = image;
+      if (await this._write(() => ({ src: cropPicture(picture, this.crop), shared }))) {
         hapticSuccess();
         await this._done('Photo de profil enregistrée.');
       }
     },
     async remove(): Promise<void> {
       // La prochaine photo ne sera montrée que si on le redemande.
-      if (await this._write({ src: '', shared: false }))
+      if (await this._write(() => ({ src: '', shared: false })))
         await this._done('Photo de profil retirée.');
     },
-    async _write(change: Partial<AvatarPhoto>): Promise<boolean> {
+    /** Photo impossible à préparer ou à écrire : c'est dit, et le cadrage reste ouvert. */
+    async _write(change: () => Partial<AvatarPhoto>): Promise<boolean> {
       if (this.busy) return false;
       this.busy = true;
       try {
-        await auth().setPhoto(change);
+        await auth().setPhoto(change());
         return true;
       } catch (err) {
         notifyWriteFailed('ta photo', err);

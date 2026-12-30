@@ -3,6 +3,7 @@
  * Le cadre est décrit en parts de l'image (centre de 0 à 1, zoom ≥ 1) : il ne dépend pas de la
  * taille à l'écran. Chargé avec la première photo choisie (components/avatar-sheet.ts).
  */
+import { isAvatarImage } from './avatar';
 import { compressImageFile } from './photos';
 
 export interface Size {
@@ -76,7 +77,10 @@ export async function openPicture(file: Blob): Promise<HTMLImageElement> {
   return image;
 }
 
-/** Partie gardée, en JPEG assez léger. Redessinée : ni lieu ni date de prise de vue n'y restent. */
+/**
+ * Partie gardée, en JPEG assez léger. Redessinée : ni lieu ni date de prise de vue n'y restent.
+ * Lève une erreur si le navigateur ne peut pas la préparer : mémoire refusée, ou PNG faute de JPEG.
+ */
 export function cropPicture(image: HTMLImageElement, crop: Crop): string {
   const natural = { width: image.naturalWidth, height: image.naturalHeight };
   const { x, y, zoom } = clampCrop(crop, natural);
@@ -102,5 +106,6 @@ export function cropPicture(image: HTMLImageElement, crop: Crop): string {
     if (src.length <= MAX_CHARS) break;
   }
   canvas.width = canvas.height = 0; // mémoire rendue tout de suite (iOS)
+  if (!isAvatarImage(src)) throw new Error('JPEG impossible ici');
   return src;
 }

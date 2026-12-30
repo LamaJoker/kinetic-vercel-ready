@@ -106,7 +106,7 @@ describe('image gardée', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   /** Canevas dont la taille du JPEG dépend de la qualité demandée. */
-  function fakeCanvas(charsAt: (quality: number) => number) {
+  function fakeCanvas(charsAt: (quality: number) => number, made = 'image/jpeg') {
     const drawn: unknown[][] = [];
     const asked: { type: string; quality: number; size: number[] }[] = [];
     const canvas = {
@@ -115,7 +115,7 @@ describe('image gardée', () => {
       getContext: () => ({ drawImage: (...a: unknown[]) => drawn.push(a) }),
       toDataURL: (type: string, quality: number) => {
         asked.push({ type, quality, size: [canvas.width, canvas.height] });
-        return 'x'.repeat(charsAt(quality));
+        return `data:${made};base64,`.padEnd(charsAt(quality), 'A');
       },
     };
     vi.stubGlobal('document', { createElement: () => canvas });
@@ -135,5 +135,11 @@ describe('image gardée', () => {
     const { asked } = fakeCanvas((quality) => Math.round(quality * 60_000));
     expect(cropPicture(image, CENTER).length).toBeLessThanOrEqual(40_000);
     expect(asked.map((a) => a.quality)).toEqual([0.86, 0.74, 0.6]);
+  });
+
+  it('navigateur sans JPEG, qui rend un PNG : refusée, jamais gardée comme si elle était bonne', () => {
+    const { canvas } = fakeCanvas(() => 9_000, 'image/png');
+    expect(() => cropPicture(image, CENTER)).toThrow('JPEG impossible');
+    expect([canvas.width, canvas.height]).toEqual([0, 0]);
   });
 });

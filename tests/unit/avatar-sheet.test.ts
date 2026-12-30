@@ -180,6 +180,20 @@ describe('enregistrer, changer, retirer', () => {
     expect([sheet.open, sheet.busy, sheet.picture]).toEqual([true, false, 'blob:photo']);
   });
 
+  it('photo impossible à préparer (mémoire, navigateur sans JPEG) : c’est dit, le cadrage reste', async () => {
+    await pick(chosen());
+    cropPicture.mockImplementationOnce(() => {
+      throw new Error('JPEG impossible ici');
+    });
+    await sheet.save();
+    expect(failed).toHaveBeenCalledWith('ta photo', expect.any(Error));
+    expect(said).not.toHaveBeenCalled(); // jamais « enregistrée »
+    expect(auth.setPhoto).not.toHaveBeenCalled();
+    expect([sheet.open, sheet.busy, sheet.picture]).toEqual([true, false, 'blob:photo']);
+    await sheet.save(); // elle peut être retentée
+    expect(sheet.open).toBe(false);
+  });
+
   it('hors ligne : enregistrée, et on sait que les amis la verront plus tard', async () => {
     sendPhoto.mockResolvedValueOnce('Tes amis verront le changement dès que tu auras du réseau.');
     await pick(chosen());
