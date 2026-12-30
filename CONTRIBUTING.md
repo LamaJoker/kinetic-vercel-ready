@@ -20,7 +20,7 @@ Merci de ton intérêt pour Kinetic ! Ce guide explique comment proposer une con
 git clone https://github.com/LamaJoker/kinetic-vercel-ready.git
 cd kinetic-vercel-ready
 pnpm install
-cp .env.example .env  # remplis Supabase URL + ANON_KEY (ou laisse vide pour mode guest)
+cp .env.example apps/web/.env.local  # URL et clé anonyme Supabase, ou rien : l'app marche sans compte
 pnpm --filter @kinetic/core build
 pnpm --filter @kinetic/adapters-web build
 pnpm dev
@@ -71,7 +71,7 @@ Le pre-push hook lance `pnpm typecheck && pnpm test`. Tu peux le bypasser avec `
 ```bash
 pnpm test              # vitest unit
 pnpm test:watch        # vitest watch
-pnpm coverage          # coverage avec seuils enforced (60% lines/funcs/stmts, 55% branches)
+pnpm coverage          # couverture, avec les seuils de vitest.config.ts (83 % des lignes, 97 % dans packages/core)
 pnpm e2e               # Playwright sur build prod
 pnpm e2e:a11y          # smoke a11y (axe-core)
 ```

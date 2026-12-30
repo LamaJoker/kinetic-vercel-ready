@@ -1,6 +1,6 @@
 # Kinetic — Guide de déploiement
 
-PWA gamifiée de productivité personnelle. Stack : Alpine.js + Vite + pnpm monorepo, déployée sur Vercel, base de données et auth sur Supabase (optionnel).
+Carnet d'entraînement, de nutrition et de récupération : un site (Vercel) et des applications Android et iPhone (Capacitor), à partir du même code. Alpine.js, Vite, monorepo pnpm ; base de données et comptes sur Supabase (optionnel).
 
 ## Architecture
 
@@ -21,7 +21,7 @@ kinetic/
 │   ├── core/                        # Domaine pur + ports + use-cases (0 dep externe)
 │   └── adapter-web/                 # Impls : IdbStorage, Supabase, …
 ├── supabase/migrations/             # 001 → 013 (à appliquer dans l'ordre)
-├── supabase/functions/              # Edge Functions (ai-coach, send-push, report-error)
+├── supabase/functions/              # Edge Functions (delete-account, report-error ; ai-coach et send-push ne servent plus)
 ├── tests/{domain,usecases,unit,integration,e2e}/
 ├── vercel.json                      # Config déploiement
 └── package.json                     # Scripts racine (monorepo)
@@ -31,7 +31,7 @@ Le cœur (`packages/core`) est 100 % pur, sans dépendance, et couvert par la su
 
 ## Variables d'environnement
 
-Copier `env.example` → `.env.local` (local) et configurer dans Vercel (production) :
+Copier `.env.example` → `apps/web/.env.local` (local) et configurer dans Vercel (production) :
 
 ```
 VITE_SUPABASE_URL=https://xxxxx.supabase.co

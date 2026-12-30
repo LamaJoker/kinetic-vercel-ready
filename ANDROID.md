@@ -77,7 +77,10 @@ The version shown in the store comes from `apps/web/package.json` (`version`):
 `10.15.3` becomes `versionName 10.15.3` / `versionCode 101503`. Bump it before every
 upload — Play refuses a `versionCode` it has already seen. Each new version also needs its
 entry at the top of `RELEASE_NOTES` (`packages/core/src/domain/release-notes.domain.ts`):
-the app shows it once after the update, and a test fails without it.
+the app shows it once after the update, and a test fails without it. The descriptions follow
+too: version badge and « Nouveau dans la … » in `README.md` (each repository has its own), header
+and section in `ROADMAP.md`. `tests/unit/repo-descriptions.test.ts` checks them, and nothing is
+released while it fails.
 
 ### Signed APKs from GitHub Actions
 

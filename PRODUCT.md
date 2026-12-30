@@ -1,9 +1,8 @@
 # Kinetic — Blueprint produit & technique
 
-> Document de vision produit + architecture pour faire évoluer Kinetic
-> d'une to-do list sportive vers une app complète de suivi d'entraînement.
-> Exploitable directement : les modules `progression`, `analytics`,
-> `rest-timer` et `export` livrés dans cette branche sont déjà câblés.
+> Ce que fait Kinetic, pourquoi, et comment c'est construit. Écrit en mai 2026 pour passer d'une
+> to-do list sportive à une app complète de suivi d'entraînement ; l'état de chaque fonction
+> (tableaux de la partie 2) est tenu à jour à chaque version.
 
 ---
 

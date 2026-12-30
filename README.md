@@ -4,16 +4,41 @@
 
 [![CI](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml/badge.svg)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/codeql.yml/badge.svg)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/codeql.yml)
-[![Tests](https://img.shields.io/badge/tests-6476%20passing-brightgreen)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/tests-6495%20passing-brightgreen)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml)
 [![Coverage](https://img.shields.io/badge/coverage-92%25%20lines-brightgreen)](#-tests)
 [![Version](https://img.shields.io/badge/version-10.19.0-ff7a59)](https://github.com/LamaJoker/kinetic-vercel-ready/releases/latest)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.5-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![License](https://img.shields.io/badge/license-MIT-blue)](#-licence)
 
 Application mobile en français pour **Android et iPhone** (Capacitor), aussi utilisable dans le
 navigateur : séances et progression de charge, nutrition, poids et mensurations, récupération
 avec les données de la montre, et un coach qui croise le tout sans jamais poser de diagnostic.
 Construite avec Alpine.js, TypeScript, Vite et Supabase ; tout fonctionne hors ligne.
+
+## 🆕 Nouveau dans la 10.19
+
+**La Nutrition en images** : chaque aliment et chaque repas a son dessin, pour le repérer d'un coup
+d'œil dans la recherche, le journal, les recettes et l'historique. Un aliment que tu crées ou que tu
+scannes en a un aussi, choisi d'après son nom.
+
+Corrigé aussi : dans le « Défi de la semaine » entre amis, chacun retrouve son emoji.
+
+<table>
+  <tr>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Journal&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Recherche&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;En&nbsp;une&nbsp;phrase&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Historique&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/roadmap/10.19-journal.jpg" width="183" alt="Journal du jour : un dessin devant chaque aliment et chaque repas"></td>
+    <td align="center"><img src="docs/screenshots/roadmap/10.19-recherche.jpg" width="183" alt="Recherche d'un aliment : chaque résultat a son dessin"></td>
+    <td align="center"><img src="docs/screenshots/roadmap/10.19-phrase.jpg" width="183" alt="Un repas écrit en une phrase : trois aliments reconnus, trois dessins"></td>
+    <td align="center"><img src="docs/screenshots/roadmap/10.19-historique.jpg" width="183" alt="Historique : une journée passée, un dessin par aliment"></td>
+  </tr>
+</table>
+
+Les versions précédentes, en images : [`ROADMAP.md`](ROADMAP.md#en-images).
 
 ## Installer l'application
 
@@ -30,7 +55,7 @@ Les données arrivent dans Récupération, Séances, Pesées et la routine ; une
 
 ## 👀 Aperçu
 
-_Captures de la 10.15 en mode démo (données fictives, thème sombre)._
+_Captures de la 10.19 en mode démo (données fictives, thème sombre)._
 
 <table>
   <tr>
@@ -64,23 +89,27 @@ _Captures de la 10.15 en mode démo (données fictives, thème sombre)._
 
 ## ✨ Fonctionnalités
 
-- **Séances** : modèles, séance libre ou générée, échauffement ciblé, minuteur de repos, mode salle ;
-  chaque exercice montré par un mannequin 3D animé, à tourner du doigt, muscles travaillés en couleur ;
-  montée en charge expliquée (« Pourquoi ce poids »), « Préc. » et « Dernière fois » tirés de la
-  dernière séance du **même modèle**, records (un record égalé n'est pas un PR), plateaux détectés.
+- **Séances** : modèles, séance libre ou générée par paires (un exercice en étirement, un en
+  contraction), programmes connus suivis avec leurs charges, échauffement ciblé, minuteur de repos,
+  mode salle ; les 244 exercices montrés par un mannequin 3D animé, à tourner du doigt, muscles
+  travaillés en couleur ; montée en charge expliquée (« Pourquoi ce poids »), « Préc. » et « Dernière
+  fois » tirés de la dernière séance du **même modèle**, records (un record égalé n'est pas un PR),
+  plateaux détectés.
 - **Coach transversal** (v9.36) : croise charges, sommeil, FC au repos, VFC, ressenti et contexte
   (nutrition, poids). Il ne propose d'adapter la séance (charges gardées, RPE −1, une série de moins,
   −10 %) que si plusieurs signaux convergent, ou si tu as déclaré une forme basse. « Pourquoi ? »
   distingue **mesure**, **déclaration** et **interprétation**, avec la source et la fiabilité ; jamais
   de diagnostic.
-- **Nutrition** : onglet dédié, anneaux calories et macros, journal par repas, scanner de code-barres
+- **Nutrition** : onglet dédié, anneaux calories et macros, journal par repas avec une image par
+  aliment, repas écrit en une phrase, aliments et plats courants en français, scanner de code-barres
   (Open Food Facts), historique.
 - **Corps** : poids et tendance, mensurations (où passer le mètre, montré en 3D), photos de
   progression.
-- **Récupération** : routine du jour, mobilité guidée, forme sur 30 jours (« Estimation Kinetic »),
-  valeurs de la montre avec leur référence sur 4 semaines.
-- **Amis** : invitation par code ou QR, fil des séances et des records de tes amis, 💪 ; rien n'est
-  partagé par défaut.
+- **Récupération** : routine du jour, mobilité guidée et montrée en 3D, forme sur 30 jours
+  (« Estimation Kinetic »), valeurs de la montre avec leur référence sur 4 semaines.
+- **Amis** : invitation par code ou QR, fil des séances et des records de tes amis, 💪 ; séance ou
+  profil envoyés par un lien ; rien n'est partagé par défaut.
+- **Lisible partout** : thème sombre ou clair, texte agrandi du téléphone suivi sur toutes les pages.
 - **Hors ligne et synchronisation** entre appareils (optionnelle, avec un compte).
 
 **Essayer sans compte :** ouvre l'app, puis en haut de l'écran de démarrage choisis **Voir la démo** (proposée tant que l'app est vide). Kinetic se remplit avec 8 semaines d'entraînement fictives (Push/Pull/Legs, pesées, mensurations). Tout s'efface depuis le profil, et rien n'en reste.
@@ -96,25 +125,29 @@ Les captures du README sont dans [`docs/screenshots/`](docs/screenshots/) (mode 
 ```
 kinetic/
 ├── apps/
-│   └── web/                    # Application principale (Alpine.js + Vite)
-│       ├── public/             # Assets statiques + SW + manifest
+│   └── web/                    # Application (Alpine.js + Vite)
+│       ├── android/, ios/      # Projets Capacitor : APK et IPA
+│       ├── public/             # Fichiers statiques, service worker, manifest
 │       └── src/
-│           ├── lib/            # Utilitaires (analytics, performance, security, sync)
+│           ├── components/     # Morceaux de pages et leur logique
+│           ├── lib/            # Partage, santé, sauvegardes, dessins, taille du texte…
 │           ├── pages/          # Fragments HTML Alpine.js
-│           ├── stores/         # Stores Alpine (xp, auth, offline)
+│           ├── stores/         # Stores Alpine (auth, synchro, nutrition, vitalité, xp…)
 │           ├── deps.ts         # Injection de dépendances
 │           └── main.ts         # Point d'entrée
 ├── packages/
 │   ├── core/                   # Domaine métier pur (logique + ports)
 │   └── adapter-web/            # Implémentations (IDB, Supabase, outbox de synchro)
 ├── supabase/
+│   ├── functions/              # Edge Functions (suppression de compte, rapports d'erreur)
 │   └── migrations/             # SQL migrations versionnées
 ├── tests/
-│   ├── unit/                   # Vitest — moteurs XP, streak, CRDT, sécurité
-│   ├── integration/            # Vitest — HybridStorage
-│   └── e2e/                    # Playwright — scénarios critiques
-└── scripts/
-    └── generate-icons.mjs      # Génération icônes PWA
+│   ├── unit/, domain/          # Vitest — règles métier, interface, garde-fous
+│   ├── integration/            # Vitest — stockage, synchro, reprise d'une séance
+│   ├── sql/                    # Postgres — migrations, droits, quotas
+│   ├── e2e/                    # Playwright — parcours sur trois navigateurs
+│   └── android/, ios/          # Émulateur Android, simulateur iPhone
+└── scripts/                    # Contrôle du poids, dessins générés, publication
 ```
 
 ### Stack technique
@@ -122,7 +155,7 @@ kinetic/
 | Couche  | Choix                               | Raison                                              |
 | ------- | ----------------------------------- | --------------------------------------------------- |
 | UI      | Alpine.js 3 (build CSP) + Tailwind  | Léger, réactif, CSP stricte sans `unsafe-eval`      |
-| Build   | Vite 6 + TypeScript 5.5             | ESM natif, lots chargés à la demande                |
+| Build   | Vite + TypeScript strict            | ESM natif, lots chargés à la demande                |
 | Mobile  | Capacitor 8 (Android, iPhone)       | Une seule base de code, APK et IPA à chaque version |
 | Storage | IndexedDB (idb-keyval) + Supabase   | Offline-first + sync cloud                          |
 | Auth    | Supabase Auth (Google + Magic Link) | Clé en main, sécurisé                               |
@@ -158,13 +191,6 @@ pnpm dev
 
 > **Mode sans backend** : sans variables Supabase, l'app fonctionne entièrement en mode "invité" avec stockage IDB local.
 
-### Générer les icônes PWA
-
-```bash
-pnpm icons
-# Produit apps/web/public/icons/*.png
-```
-
 ---
 
 ## 🗄️ Base de données
@@ -176,12 +202,12 @@ pnpm icons
 3. Appliquer les migrations :
 
 ```bash
-# Via Supabase CLI (applique 001 → 009 dans l'ordre)
+# Via Supabase CLI (applique 001 → 013 dans l'ordre)
 supabase link --project-ref <ref>
 supabase db push
 
 # Ou manuellement via SQL Editor : coller chaque fichier de
-# supabase/migrations/ dans l'ordre numérique (001 → 009).
+# supabase/migrations/ dans l'ordre numérique (001 → 013).
 ```
 
 ### Activer Google OAuth
@@ -212,11 +238,14 @@ pnpm e2e:ui
 
 # E2E en mode headed (voir le navigateur)
 pnpm e2e:headed
+
+# Migrations et droits de la base (Postgres 16 installé)
+pnpm test:sql
 ```
 
 ### Couverture réelle (CI bloquant)
 
-`6476 tests` répartis sur `452 fichiers` (décembre 2026, v10.19.0) — couverture mesurée sur `packages/*/src` et `apps/web/src` (hors pages et adapters couverts en E2E) :
+`6495 tests` répartis sur `453 fichiers` (décembre 2026, v10.19.0) — couverture mesurée sur `packages/*/src` et `apps/web/src` (hors pages et adapters couverts en E2E) :
 
 | Métrique   | Seuil CI | Réel   |
 | ---------- | -------- | ------ |
@@ -225,7 +254,7 @@ pnpm e2e:headed
 | Functions  | 88%      | 92.77% |
 | Branches   | 87%      | 93.07% |
 
-Seuils plus stricts sur le domaine pur (`packages/core/src`) : 97 % des lignes et des fonctions. 504
+Seuils plus stricts sur le domaine pur (`packages/core/src`) : 97 % des lignes et des fonctions. 509
 scénarios Playwright, joués sur trois navigateurs, et à chaque version des tests sur émulateur Android
 et simulateur iPhone.
 
@@ -274,15 +303,19 @@ Se référer à `.env.example` (unique source de vérité — copier vers `apps/
 
 ## ✅ CI/CD
 
-Le pipeline GitHub Actions (`/.github/workflows/ci.yml`) exécute sur chaque push :
+GitHub Actions (`.github/workflows/ci.yml`), à chaque envoi sur `main` et à chaque pull request :
 
 1. **Lint** — ESLint (dont interdiction des magic-strings `kinetic:`) + Prettier
-2. **TypeScript** — `tsc --build` strict
-3. **Audit dépendances** — `pnpm audit --prod` (informatif)
-4. **Tests unitaires** — Vitest avec coverage (scope : `packages/*` + `apps/web/src/*`)
-5. **Tests E2E** — Playwright sur Chrome mobile **et Safari/WebKit (iOS)**
-6. **Build prod** — Vite build complet
-7. **Lighthouse** _(PR et `main`)_ — Notes minimales : 85 en performance et référencement, 90 en accessibilité et bonnes pratiques (`.lighthouserc.json`)
+2. **TypeScript** — `tsc --build` strict, tests compris
+3. **Tests unitaires** — Vitest avec coverage (scope : `packages/*` + `apps/web/src/*`)
+4. **Tests SQL** — migrations, droits et quotas sur Postgres 16
+5. **Tests E2E** — Playwright sur Chrome mobile, **Safari/WebKit (iOS)** et Chrome de bureau
+6. **Build prod** — Vite build complet, poids des fichiers limité (`scripts/check-bundle-size.mjs`)
+7. **Lighthouse** — Notes minimales : 85 en performance et référencement, 90 en accessibilité et bonnes pratiques (`.lighthouserc.json`)
+
+À côté : dépendances contrôlées chaque jour (`security.yml`, une faille critique bloque), CodeQL,
+essais sur émulateur Android et simulateur iPhone. `apps.yml` fabrique l'APK signé et l'IPA, et ne
+publie la version que si la CI du même commit est verte.
 
 ---
 
@@ -293,7 +326,7 @@ Le pipeline GitHub Actions (`/.github/workflows/ci.yml`) exécute sur chaque pus
 - **Quota** 20 000 clés / 50 MB par utilisateur (migration 009)
 - **Données santé** : la clé Garmin reste sur l'appareil ; l'offre Pro et le coach IA ont été retirés du client (tout est gratuit), leurs fonctions serveur ne sont plus appelées
 - **Rate limiting** client-side (magic link : 3 / 5min) + quotas SQL atomiques pour les Edge Functions (`consume_ai_quota`, `consume_rate_limit`)
-- **Sanitization** HTML-entity-encoding (whitelist) sur toutes les entrées utilisateur
+- **Saisies** nettoyées et bornées, toujours affichées comme du texte (`x-text`), jamais comme du HTML
 - **HTTPS** forcé via HSTS (max-age: 2 ans)
 
 ---
