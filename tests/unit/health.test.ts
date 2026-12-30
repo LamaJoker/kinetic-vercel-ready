@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 const health = vi.hoisted(() => ({
   isAvailable: vi.fn(),
@@ -283,7 +285,7 @@ describe('iPhone (Apple Santé)', () => {
     warn.mockRestore();
   });
 
-  it('enregistre la masse grasse en fraction, comme HealthKit l’attend', async () => {
+  it('enregistre la masse grasse en pourcentage : le plugin en fait la fraction d’HealthKit', async () => {
     health.requestAuthorization.mockResolvedValueOnce(granted);
     await enableHealth();
     await writeBodyweight(80.4, 15.2);
@@ -291,8 +293,18 @@ describe('iPhone (Apple Santé)', () => {
       expect.objectContaining({ dataType: 'weight', value: 80.4, unit: 'kilogram' }),
     );
     expect(health.saveSample).toHaveBeenCalledWith(
-      expect.objectContaining({ dataType: 'bodyFat', value: 0.152, unit: 'percent' }),
+      expect.objectContaining({ dataType: 'bodyFat', value: 15.2, unit: 'percent' }),
     );
+    // Avant la 8.14, l'app divisait elle-même : 15,2 % deviendraient 0,152 % divisés deux fois.
+    const swift = readFileSync(
+      resolve(
+        __dirname,
+        '../../node_modules/@capgo/capacitor-health/ios/Sources/HealthPlugin/Health.swift',
+      ),
+      'utf8',
+    );
+    expect(swift).toMatch(/usesPluginPercentScale \? pluginValue \/ 100(\.0)? : pluginValue/);
+    expect(swift).toMatch(/let healthKitValue = try dataType\.healthKitValue\(fromPlugin: value\)/);
   });
 
   it('lit les pas et la nuit (phases de plusieurs sources réunies)', async () => {

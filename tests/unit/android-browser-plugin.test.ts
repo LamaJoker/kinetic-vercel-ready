@@ -1,9 +1,9 @@
 /**
  * « Continuer avec Google » sur Android : l'écran intermédiaire de @capacitor/browser doit
- * trouver, dès sa création, qui lui dit quoi ouvrir. Dans l'ordre du plugin (8.0.3, et encore
+ * trouver, dès sa création, qui lui dit quoi ouvrir. Dans l'ordre du plugin (8.0.6, et encore
  * 9.0.3), l'écran est lancé d'abord : sur un téléphone occupé à cet instant, il reste vide,
  * transparent, par-dessus l'app, et `Browser.open` ne répond jamais (vu dans l'émulateur
- * Android 11). Corrigé par patches/@capacitor__browser@8.0.3.patch.
+ * Android 11). Corrigé par patches/@capacitor__browser@8.0.6.patch.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';

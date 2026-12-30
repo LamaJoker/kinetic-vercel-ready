@@ -152,8 +152,8 @@ export async function writeBodyweight(
     if (bodyFatPct != null && bodyFatPct > 0) {
       await health.saveSample({
         dataType: 'bodyFat',
-        // HealthKit attend une fraction (0,152 pour 15,2 %), Health Connect un pourcentage.
-        value: platform === 'ios' ? bodyFatPct / 100 : bodyFatPct,
+        // En pourcentage partout : sur iPhone, le plugin en fait la fraction qu'attend HealthKit.
+        value: bodyFatPct,
         unit: 'percent',
         startDate: at,
         endDate: at,

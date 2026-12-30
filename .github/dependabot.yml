@@ -20,6 +20,10 @@ updates:
     ignore:
       - dependency-name: '*'
         update-types: ['version-update:semver-major']
+      # 8.3 : « Repos terminé » resterait affiché, et les réglages s'ouvriraient en pleine séance
+      # (raisons et marche à suivre : tests/unit/android-notifications-plugin.test.ts).
+      - dependency-name: '@capacitor/local-notifications'
+        versions: ['>=8.3.0']
 
   - package-ecosystem: github-actions
     directory: /
