@@ -21,6 +21,10 @@ Le plan survit aux rechargements de la page. Sans plan, rien ne se passe.
 Ce module n'est que dans les apps d'essai : les deux workflows construisent l'app avec
 `VITE_AUTOTEST=true` ; les apps publiées (`apps.yml`) et le site ne le contiennent pas.
 
+Étape « photo » : l'app choisit une photo de profil (dessinée sur place), la montre cadrée, la garde,
+la relit dans l'avatar et la retire ; `photo` dit « gardée » ou ce qui a manqué. C'est la vue web du
+téléphone qui lit l'image et fabrique le JPEG.
+
 Dernière étape, « fiche » : l'app ouvre un exercice depuis la recherche et dit si son
 mannequin 3D est dessiné (`mannequin`) ; c'est la vue web du téléphone qui le dessine.
 
@@ -48,7 +52,7 @@ iPhone, 2 sur Android) et termine par la ligne `PROBLÈMES: [...]`, reprise dans
 - message de secours « stockage ne répond pas » affiché ;
 - parcours incomplet (plus de 7 min) ou abandonné (rechargements répétés) ;
 - application arrêtée pendant ou à la fin du parcours ;
-- mannequin 3D d'une fiche d'exercice non dessiné ;
+- photo de profil non gardée, ou mannequin 3D d'une fiche d'exercice non dessiné ;
 - texte coupé, caché, collé à un autre ou sorti de son cadre, en taille normale comme agrandie ;
   taille du texte du téléphone non suivie (`packages/core/src/domain/text-size.domain.ts`) ;
 - iPhone seulement : scanner de codes-barres (plugin natif `KineticBarcode`) non enregistré

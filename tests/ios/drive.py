@@ -27,6 +27,8 @@ ROUTES = [
     # Fiche d'un mouvement, montré en 3D (jugé sur la capture).
     "/mobilite?exo=st-couch",
 ]
+# Pages, puis la photo de profil et la fiche d'un exercice (lib/autotest.ts).
+STEPS = len(ROUTES) + 2
 # Texte de l'iPhone (Réglages › Accessibilité) : « Accessibilité, grand », presque le double.
 LARGE_TEXT = "accessibility-large"
 problems = []
@@ -118,11 +120,14 @@ def run_once(it, large=False):
             if diag.get("reloads"):
                 print(f"  rechargements pendant le parcours : {diag['reloads']} (auto il y a {diag.get('rechargementAuto')} ms)", flush=True)
             if step["route"] == "fin":
-                # Fiche d'exercice en 3D : dessinée par la vue web de l'iPhone.
+                # Photo de profil et fiche d'exercice en 3D : préparées par la vue web de l'iPhone.
+                print(f"photo de profil : {diag.get('photo')}", flush=True)
                 print(f"mannequin 3D : {diag.get('mannequin')}", flush=True)
                 # Une page écartée par l'app (parsePlan) décale la dernière étape.
-                if seen != len(ROUTES) + 2:
-                    problems.append(f"{len(ROUTES) + 2 - seen} page(s) du parcours jamais ouverte(s)")
+                if seen != STEPS + 1:
+                    problems.append(f"{STEPS + 1 - seen} page(s) du parcours jamais ouverte(s)")
+                if not str(diag.get("photo")).startswith("gardée"):
+                    problems.append(f"photo de profil : {diag.get('photo')}")
                 if not str(diag.get("mannequin")).startswith("dessiné"):
                     problems.append(f"mannequin 3D non dessiné : {diag.get('mannequin')}")
                 break
@@ -133,7 +138,7 @@ def run_once(it, large=False):
                 json.dump({"step": seen}, fh)
         time.sleep(0.3)
     else:
-        problems.append(f"parcours incomplet : dernière étape {seen}/{len(ROUTES) + 1}")
+        problems.append(f"parcours incomplet : dernière étape {seen}/{STEPS}")
 
     if not scanner_seen:
         problems.append("scanner de codes-barres : aucun diagnostic reçu (plugin KineticBarcode)")

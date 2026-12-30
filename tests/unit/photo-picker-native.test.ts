@@ -1,6 +1,6 @@
 /**
- * Photos de progrès dans l'appli native : le WebView ouvre l'appareil photo
- * (`capture`) ou la galerie (`multiple`) depuis les deux champs fichier de la page.
+ * Photos de progrès et photo de profil dans l'appli native : le WebView ouvre l'appareil photo
+ * (`capture`) ou la galerie depuis les deux champs fichier de la page, ou de la feuille.
  * Garde-fous sur la configuration versionnée (aucun plugin : WebView seul).
  */
 import { readFileSync } from 'node:fs';
@@ -25,6 +25,19 @@ describe('page Photos : deux façons d’ajouter', () => {
     expect(gallery).not.toMatch(/capture/);
     expect(html).toContain('Prendre une photo');
     expect(html).toContain('Depuis la galerie');
+  });
+});
+
+describe('photo de profil : deux façons de la choisir', () => {
+  const inputs = read('src/pages/profile.html').match(/<input\s[^>]*type="file"[^>]*>/g) ?? [];
+  const named = (name: string) => inputs.find((i) => i.includes(`name="${name}"`)) ?? '';
+
+  it('« Choisir une photo » (galerie) et « Prendre une photo » (appareil avant), une seule image', () => {
+    for (const name of ['avatarFile', 'avatarCamera'])
+      expect(named(name), name).toMatch(/accept="image\/\*"/);
+    expect(named('avatarFile')).not.toMatch(/capture/);
+    expect(named('avatarCamera')).toMatch(/capture="user"/);
+    expect(inputs.join()).not.toMatch(/\smultiple/);
   });
 });
 
@@ -53,7 +66,11 @@ describe('iOS : textes de permission en français', () => {
     new RegExp(`<key>${key}</key>\\s*<string>([^<]+)</string>`).exec(plist)?.[1] ?? '';
 
   it('appareil photo et photothèque', () => {
-    expect(value('NSCameraUsageDescription')).toMatch(/appareil photo.*photos de progression/);
-    expect(value('NSPhotoLibraryUsageDescription')).toMatch(/photos de progression/);
+    expect(value('NSCameraUsageDescription')).toMatch(
+      /appareil photo.*photo de profil.*photos de progression.*code-barres/,
+    );
+    expect(value('NSPhotoLibraryUsageDescription')).toMatch(
+      /photo de profil.*photos de progression/,
+    );
   });
 });

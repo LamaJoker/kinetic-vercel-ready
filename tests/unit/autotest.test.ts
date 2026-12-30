@@ -64,6 +64,19 @@ describe('parsePlan', () => {
     expect(parsePlan('{"routes":["/x?a=1","/x?exo=","/x?exo=a&b=1"]}')!.routes).toEqual([]);
   });
 
+  it.each(['ios', 'android'])(
+    '%s : photo de profil et fiche 3D attendues après les pages',
+    (os) => {
+      const script = readFileSync(resolve(__dirname, `../${os}/drive.py`), 'utf8');
+      const app = readFileSync(resolve(__dirname, '../../apps/web/src/lib/autotest.ts'), 'utf8');
+      expect(app).toContain("const steps = [...routes, 'photo', 'fiche'];");
+      expect(script).toContain('STEPS = len(ROUTES) + 2');
+      expect(script).toMatch(/if seen != STEPS \+ 1:/);
+      expect(script).toMatch(/if not str\(diag\.get\("photo"\)\)\.startswith\("gardée"\):/);
+      expect(app).toContain("kept ? 'gardée' : 'inattendue'");
+    },
+  );
+
   it('refuse un contenu illisible', () => {
     expect(parsePlan('pas du json')).toBeNull();
     expect(parsePlan('null')).toBeNull();

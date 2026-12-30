@@ -18,7 +18,9 @@ import { unreadable } from './text-fit';
  *   3. le plan est réécrit avant chaque étape (`next` : étape à refaire) : un
  *      rechargement de la page (stockage bloqué, sync.md § 4.11) reprend le parcours à
  *      cette étape et le compte (`reloads`) ; le plan n'est supprimé qu'à la fin ;
- *   4. dernière étape, « fiche » : un exercice ouvert depuis la recherche. Son mannequin 3D
+ *   4. étape « photo » : une photo de profil choisie et cadrée, puis gardée, revue et retirée
+ *      (`photo` : gardée, ou ce qui a manqué) : c'est la vue web du téléphone qui la prépare ;
+ *   5. dernière étape, « fiche » : un exercice ouvert depuis la recherche. Son mannequin 3D
  *      dépend de la vue web du téléphone (`mannequin` : dessiné, ou ce qui a manqué).
  * À chaque étape, `base` (taille du texte courant, en px : suit-elle le téléphone ?) et
  * `illisible` (textes coupés, cachés ou collés : lib/text-fit.ts).
@@ -228,11 +230,11 @@ export async function pageSettled(): Promise<void> {
   }
 }
 
-/** Taille du texte courant, et textes qu'on ne lit pas en entier. */
-function readability(): { base: number; illisible: string[] } {
+/** Taille du texte courant, et textes qu'on ne lit pas en entier (dans la page, ou une feuille). */
+function readability(scope?: string): { base: number; illisible: string[] } {
   const base = parseFloat(getComputedStyle(document.documentElement).fontSize);
   try {
-    return { base, illisible: unreadable() };
+    return { base, illisible: unreadable(scope) };
   } catch (err) {
     return { base, illisible: [`mesure impossible : ${String(err).slice(0, 160)}`] };
   }
@@ -268,6 +270,50 @@ export async function openGuide(openRoute: (route: string) => void): Promise<str
     await pause(200);
   }
   return canvas.offsetParent ? 'cadre vide' : 'schéma à la place (3D refusée)';
+}
+
+const PHOTO_SHEET = '[data-avatar-sheet] .k-sheet';
+const AVATAR = '#app-outlet button[aria-label="Photo de profil"]';
+
+/** Choisit pour photo de profil une image dessinée ici, comme une photo de la galerie : elle se cadre. */
+export async function choosePhoto(openRoute: (route: string) => void): Promise<void> {
+  openRoute('/profile');
+  (await shown(AVATAR)).click();
+  await shown(`${PHOTO_SHEET} h3`);
+  const canvas = document.createElement('canvas');
+  [canvas.width, canvas.height] = [1600, 1200];
+  const ctx = canvas.getContext('2d')!;
+  for (const [color, radius] of [
+    ['#5b6ee1', 1000],
+    ['#ffd9a0', 420],
+    ['#ff6f61', 200],
+  ] as const) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(800, 600, radius, 0, 2 * Math.PI);
+    ctx.fill();
+  }
+  const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg'));
+  const chosen = new DataTransfer();
+  chosen.items.add(new File([blob!], 'essai.jpg', { type: 'image/jpeg' }));
+  const input = document.querySelector<HTMLInputElement>('[name=avatarFile]')!;
+  input.files = chosen.files;
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+  await shown('[data-testid=avatar-frame] img');
+}
+
+/** Garde la photo cadrée, la relit dans l'avatar, puis la retire. */
+export async function keepPhoto(): Promise<string> {
+  (await shown(`${PHOTO_SHEET} button`, 'Enregistrer')).click();
+  const image = await shown<HTMLImageElement>(`${AVATAR} img`);
+  await image.decode();
+  const { naturalWidth, src } = image;
+  (await shown(AVATAR)).click();
+  (await shown(`${PHOTO_SHEET} button`, 'Retirer la photo')).click();
+  for (let i = 0; i < 50 && document.querySelector(`${AVATAR} img`); i++) await pause(100);
+  if (document.querySelector(`${AVATAR} img`)) return 'toujours là une fois retirée';
+  const kept = naturalWidth === 256 && src.startsWith('data:image/jpeg');
+  return `${kept ? 'gardée' : 'inattendue'} : ${naturalWidth} points, ${src.slice(5, 15)}, ${src.length} caractères`;
 }
 
 export async function runAutotest(openRoute: (route: string) => void): Promise<void> {
@@ -355,13 +401,15 @@ export async function runAutotest(openRoute: (route: string) => void): Promise<v
   // iPhone : le plugin natif du scanner de codes-barres (KineticBarcodePlugin.swift) est-il
   // enregistré ? Dans le simulateur (sans caméra) : « enregistré (caméra absente) ».
   let scanner: string | null = null;
+  let photo: string | undefined;
   let mannequin: string | undefined;
   const writeStep = async (step: number, route: string) => {
     const diag = {
       ...snapshot(),
-      ...readability(),
+      ...readability(route === 'photo' ? PHOTO_SHEET : undefined),
       storage: await storageProbe(),
       ...(scanner === null ? {} : { scanner }),
+      photo,
       mannequin,
     };
     await Filesystem.writeFile({
@@ -447,15 +495,17 @@ export async function runAutotest(openRoute: (route: string) => void): Promise<v
 
   const resume = resumeStep(plan);
   const routes = plan.routes ?? [];
+  const steps = [...routes, 'photo', 'fiche'];
   if (!resume) {
     // Rechargements répétés : parcours abandonné (plan supprimé), dernier état noté.
     await Filesystem.deleteFile({ path: PLAN_FILE, directory });
-    await writeStep(routes.length + 2, 'abandon (rechargements répétés)');
+    await writeStep(steps.length + 1, 'abandon (rechargements répétés)');
     return;
   }
   reloads = resume.reloads;
-  for (let i = resume.start; i <= routes.length; i++) {
-    const route = routes[i] ?? 'fiche';
+  const failed = (err: unknown) => `échec : ${describe(err)}`;
+  for (let i = resume.start; i < steps.length; i++) {
+    const route = steps[i]!;
     // État réécrit AVANT l'étape : un rechargement pendant celle-ci la refait.
     await Filesystem.writeFile({
       path: PLAN_FILE,
@@ -463,11 +513,13 @@ export async function runAutotest(openRoute: (route: string) => void): Promise<v
       ...where,
     });
     if (routes[i]) openRoute(route);
-    else mannequin = await openGuide(openRoute).catch((err) => `échec : ${describe(err)}`);
+    else if (route === 'fiche') mannequin = await openGuide(openRoute).catch(failed);
+    else photo = (await choosePhoto(openRoute).catch(failed)) ?? undefined;
     await pageSettled();
     await writeStep(i + 1, route);
     await waitForAck(i + 1, plan.stepMs ?? 3500);
+    if (route === 'photo') photo ??= await keepPhoto().catch(failed);
   }
   await Filesystem.deleteFile({ path: PLAN_FILE, directory });
-  await writeStep(routes.length + 2, 'fin');
+  await writeStep(steps.length + 1, 'fin');
 }

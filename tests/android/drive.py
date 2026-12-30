@@ -44,6 +44,8 @@ ROUTES = [
     # Fiche d'un mouvement, montré en 3D (jugé sur la capture).
     "/mobilite?exo=st-couch",
 ]
+# Pages, puis la photo de profil et la fiche d'un exercice (lib/autotest.ts).
+STEPS = len(ROUTES) + 2
 BUFFERS = ["-b", "main", "-b", "system", "-b", "crash"]
 # Texte du téléphone au plus grand : Android 14 et suivants, puis les versions d'avant.
 LARGE_TEXT = 2.0
@@ -317,11 +319,14 @@ def run_once(it, scale=1.0):
                 problems.append(f"{step['route']} : texte de {diag.get('base')} px au lieu de "
                                 f"{expected:g} px (téléphone ×{scale:g})")
             if step["route"] == "fin":
-                # Fiche d'exercice en 3D : dessinée par la WebView de cette version d'Android.
+                # Photo de profil et fiche d'exercice en 3D : préparées par la WebView de cet Android.
+                print(f"photo de profil : {diag.get('photo')}", flush=True)
                 print(f"mannequin 3D : {diag.get('mannequin')}", flush=True)
                 # Une page écartée par l'app (parsePlan) décale la dernière étape.
-                if seen != len(ROUTES) + 2:
-                    problems.append(f"{len(ROUTES) + 2 - seen} page(s) du parcours jamais ouverte(s)")
+                if seen != STEPS + 1:
+                    problems.append(f"{STEPS + 1 - seen} page(s) du parcours jamais ouverte(s)")
+                if not str(diag.get("photo")).startswith("gardée"):
+                    problems.append(f"photo de profil au parcours {it + 1} : {diag.get('photo')}")
                 if not str(diag.get("mannequin")).startswith("dessiné"):
                     problems.append(f"mannequin 3D non dessiné au parcours {it + 1} : "
                                     f"{diag.get('mannequin')}")
@@ -336,7 +341,7 @@ def run_once(it, scale=1.0):
         if _lost[0] or not app_running():
             if _lost[0]:
                 problems.append(f"émulateur de GitHub perdu au parcours {it + 1} (après l'étape "
-                                f"{seen}/{len(ROUTES) + 1}) : infrastructure, pas un arrêt de l'app")
+                                f"{seen}/{STEPS}) : infrastructure, pas un arrêt de l'app")
                 break
             cause = system_kill_cause()
             if cause:
@@ -344,11 +349,11 @@ def run_once(it, scale=1.0):
                 print(f"  app arrêtée par le système : {cause}", flush=True)
                 return "system-kill"
             problems.append(f"l'application s'est arrêtée pendant le parcours {it + 1} "
-                            f"(dernière étape {seen}/{len(ROUTES) + 1})")
+                            f"(dernière étape {seen}/{STEPS})")
             break
         time.sleep(0.3)
     else:
-        problems.append(f"parcours incomplet : dernière étape {seen}/{len(ROUTES) + 1}")
+        problems.append(f"parcours incomplet : dernière étape {seen}/{STEPS}")
 
     if not _lost[0] and not app_running() and not any(
         "s'est arrêtée" in p for p in problems
