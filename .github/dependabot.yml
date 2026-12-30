@@ -16,7 +16,7 @@ updates:
       typescript:
         patterns: ['typescript', '@typescript-eslint/*']
       frontend:
-        patterns: ['alpinejs', '@alpinejs/*', 'tailwindcss']
+        patterns: ['@alpinejs/*', 'tailwindcss']
     ignore:
       - dependency-name: '*'
         update-types: ['version-update:semver-major']
@@ -24,6 +24,11 @@ updates:
       # (raisons et marche à suivre : tests/unit/android-notifications-plugin.test.ts).
       - dependency-name: '@capacitor/local-notifications'
         versions: ['>=8.3.0']
+      # Alpine 3.17 mesuré le 30/12/2026 sur les pages de Kinetic : pas plus rapide, 3 Kio de
+      # plus à télécharger, aucun défaut corrigé qui touche l'app. Gardé en 3.15 (les correctifs
+      # 3.15.x restent proposés) ; à remesurer s'il apporte autre chose.
+      - dependency-name: '@alpinejs/csp'
+        update-types: ['version-update:semver-minor']
 
   - package-ecosystem: github-actions
     directory: /

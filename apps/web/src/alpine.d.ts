@@ -1,8 +1,8 @@
 /**
  * apps/web/src/alpine.d.ts
  *
- * Shim de types pour alpinejs — pas de @types/alpinejs disponible.
- * Couvre uniquement les APIs utilisées dans ce projet.
+ * Types d'Alpine : uniquement ce dont Kinetic se sert. Le code importe 'alpinejs', remplacé
+ * partout par la version compatible avec la CSP, @alpinejs/csp (vite.config.ts, vitest.config.ts).
  */
 
 declare module 'alpinejs' {

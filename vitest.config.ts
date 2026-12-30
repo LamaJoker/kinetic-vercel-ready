@@ -11,6 +11,11 @@ export default defineConfig({
       },
       { find: /^@test-helpers\/(.*)$/, replacement: resolve(__dirname, 'tests/helpers') + '/$1' },
       { find: '@test-helpers', replacement: resolve(__dirname, 'tests/helpers') },
+      // Le même Alpine que l'app (vite.config.ts)
+      {
+        find: /^alpinejs$/,
+        replacement: resolve(__dirname, 'node_modules/@alpinejs/csp/dist/module.esm.js'),
+      },
       // idb-keyval is a browser-only package — replace with in-memory stub for Node tests.
       // The real IdbStorage adapter is excluded from coverage and tested via E2E.
       // Mêmes coquilles vides qu'au build (vite.config.ts) pour les sous-modules

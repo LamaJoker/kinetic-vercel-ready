@@ -142,9 +142,6 @@ importers:
       '@supabase/supabase-js':
         specifier: ^2.121.0
         version: 2.121.0
-      alpinejs:
-        specifier: ^3.15.12
-        version: 3.15.12
       idb-keyval:
         specifier: ^6.3.0
         version: 6.3.0
@@ -158,9 +155,6 @@ importers:
       '@capacitor/ios':
         specifier: 8.7.2
         version: 8.7.2(@capacitor/core@8.7.2)
-      '@types/alpinejs':
-        specifier: ^3.13.10
-        version: 3.13.11
       '@types/node':
         specifier: ^20.19.41
         version: 20.19.41
@@ -912,9 +906,6 @@ packages:
       '@opentelemetry/api':
         optional: true
 
-  '@types/alpinejs@3.13.11':
-    resolution: {integrity: sha512-3KhGkDixCPiLdL3Z/ok1GxHwLxEWqQOKJccgaQL01wc0EVM2tCTaqlC3NIedmxAXkVzt/V6VTM8qPgnOHKJ1MA==}
-
   '@types/estree@1.0.8':
     resolution: {integrity: sha512-dWHzHa2WqEXI/O1E9OjrocMTKJl2mSrEolh1Iomrv6U+JuNwaHXsXx9bLu5gG7BUWFIN0skIQJQ/L1rIex4X6w==}
 
@@ -1057,9 +1048,6 @@ packages:
 
   ajv@6.15.0:
     resolution: {integrity: sha512-fgFx7Hfoq60ytK2c7DhnF8jIvzYgOMxfugjLOSMHjLIPgenqa7S7oaagATUq99mV6IYvN2tRmC0wnTYX6iPbMw==}
-
-  alpinejs@3.15.12:
-    resolution: {integrity: sha512-nJvPAQVNPdZZ0NrExJ/kzQco3ijR8LwvCOadQecllESiqT4NyZ/57sN9V2XyvhlBGAbmlKYgeWZvYdKq99ij/Q==}
 
   ansi-escapes@7.3.0:
     resolution: {integrity: sha512-BvU8nYgGQBxcmMuEeUEmNTvrMVjJNSH7RgW24vXexN4Ven6qCvy4TntnvlnwnMLTVlcRQQdbRY8NKnaIoeWDNg==}
@@ -3391,8 +3379,6 @@ snapshots:
       '@supabase/realtime-js': 2.121.0
       '@supabase/storage-js': 2.121.0
 
-  '@types/alpinejs@3.13.11': {}
-
   '@types/estree@1.0.8': {}
 
   '@types/fs-extra@8.1.5':
@@ -3589,10 +3575,6 @@ snapshots:
       fast-json-stable-stringify: 2.1.0
       json-schema-traverse: 0.4.1
       uri-js: 4.4.1
-
-  alpinejs@3.15.12:
-    dependencies:
-      '@vue/reactivity': 3.1.5
 
   ansi-escapes@7.3.0:
     dependencies:

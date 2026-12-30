@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import viteConfig, {
+  productionReactivity,
   skipDeprecatedAlpineGlobals,
   stylesheetFirst,
 } from '../../apps/web/vite.config';
@@ -111,5 +112,31 @@ describe('Alpine : global `fence` ignoré (alerte FencedFrame)', () => {
       'utf8',
     );
     expect(skipDeprecatedAlpineGlobals(alpine)).not.toBeNull();
+  });
+});
+
+describe('Alpine : moteur de Vue remis en version de production', () => {
+  it('écarte les branches de mise au point, sans toucher aux vraies comparaisons', () => {
+    expect(productionReactivity('if (true) {\n  warn();\n}')).toBe('if (false) {\n  warn();\n}');
+    expect(productionReactivity('const old = true ? copy(x) : void 0;')).toBe(
+      'const old = false ? copy(x) : void 0;',
+    );
+    expect(productionReactivity('Symbol(true ? "iterate" : "")')).toBe(
+      'Symbol(false ? "iterate" : "")',
+    );
+    for (const kept of ['c = c === true ? c = "" : c || "";', 'if (truely) go();'])
+      expect(productionReactivity(kept)).toBe(kept);
+  });
+
+  it('dans la version installée : tout est chez Vue, rien n’est changé chez Alpine', () => {
+    const alpine = readFileSync(
+      resolve(__dirname, '../../node_modules/@alpinejs/csp/dist/module.esm.js'),
+      'utf8',
+    );
+    const files = alpine.split(/^(?=\/\/ (?:packages|node_modules)\/)/m);
+    const changed = files.filter((f) => productionReactivity(f) !== f).map((f) => f.split('\n')[0]);
+    expect(changed.length).toBeGreaterThan(0);
+    for (const file of changed) expect(file).toMatch(/^\/\/ node_modules\/@vue\//);
+    expect(files.some((f) => f.startsWith('// packages/alpinejs/'))).toBe(true);
   });
 });

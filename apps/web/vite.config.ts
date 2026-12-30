@@ -476,6 +476,18 @@ export function skipDeprecatedAlpineGlobals(code: string): string | null {
   return code.replace(ALPINE_SKIPPED_GLOBALS, `${ALPINE_SKIPPED_GLOBALS} || key === "fence"`);
 }
 
+/**
+ * Le fichier d'Alpine contient le moteur de Vue (@vue/reactivity) dans sa version de mise au
+ * point : tests `if (true)` et `true ? … : …` écrits à la place de « hors production »
+ * (avertissements, suivi des abonnés pour les outils de développement, copie entière d'une
+ * liste avant chaque effacement). Remis en version de production, comme dans Vue.
+ */
+export function productionReactivity(code: string): string {
+  return code
+    .replace(/\bif \(true\)/g, 'if (false)')
+    .replace(/((?<!=)= |\(|^\s+)true \? /gm, '$1false ? ');
+}
+
 function alpineSkipFenceGlobal(): Plugin {
   return {
     name: 'kinetic-alpine-skip-fence',
@@ -489,7 +501,7 @@ function alpineSkipFenceGlobal(): Plugin {
             'déjà, puis adapter skipDeprecatedAlpineGlobals (vite.config.ts).',
         );
       }
-      return { code: out, map: null };
+      return { code: productionReactivity(out), map: null };
     },
   };
 }
@@ -862,8 +874,7 @@ export default defineConfig({
 
   resolve: {
     alias: {
-      // Use the CSP-safe Alpine build at runtime (removes 'unsafe-eval' from CSP).
-      // TypeScript still resolves types from 'alpinejs' (kept in devDependencies).
+      // Version d'Alpine compatible avec la CSP (sans 'unsafe-eval') ; types : src/alpine.d.ts.
       alpinejs: '@alpinejs/csp',
       '@kinetic/core': resolve(__dirname, '../../packages/core/src/index.ts'),
       '@kinetic/adapters-web': resolve(__dirname, '../../packages/adapter-web/src/index.ts'),
