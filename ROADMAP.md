@@ -301,7 +301,7 @@ Des pistes, sans date promise. Dans chaque partie, le plus utile d'abord.
 
 ### Technique
 
-- **Place** : les limites de poids restent proches (code 533,9 Kio sur 538 depuis la 10.20, contenu
+- **Place** : les limites de poids restent proches (code 534,1 Kio sur 538 depuis la 10.20, contenu
   57,7 sur 58, feuille de style au plus juste) ; voir
   [`docs/architecture/code-quality.md`](docs/architecture/code-quality.md).
 - **Outils** : passer Vite, Vitest et TypeScript à leurs versions majeures suivantes ; trier les

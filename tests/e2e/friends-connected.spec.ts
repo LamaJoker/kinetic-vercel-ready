@@ -760,29 +760,36 @@ test.describe('Amis (connecté)', () => {
     expect(await writtenEmojis(page), 'accueil').toEqual([]);
   });
 
-  test('ma photo de profil : montrée si je le demande, puis cachée, changée, retirée', async ({
-    page,
-  }) => {
-    const be = seed();
+  /** Profil › ma photo : la feuille, et ce que le serveur des amis a reçu. */
+  async function myPhoto(page: Page, be: FakeFriendsBackend) {
     be.showsPhotos = true;
     const errors = await openApp(page, be, '/profile');
     await expect(page.getByTestId('profile-friends')).toContainText('Alice · je partage : Rien');
-
     const sheet = page.locator('[data-avatar-sheet] [role=dialog]');
-    const share = sheet.getByRole('checkbox', { name: /^Montrer à mes amis/ });
-    const open = () => page.getByRole('button', { name: 'Photo de profil', exact: true }).click();
-    const choose = async () => {
-      const buffer = await twoColors(page);
-      const file = { name: 'moi.jpg', mimeType: 'image/jpeg', buffer };
-      await page.locator('input[name=avatarFile]').setInputFiles(file);
-      await expect(sheet).toHaveAccessibleName('Cadre ta photo');
+    return {
+      errors,
+      sheet,
+      share: sheet.getByRole('checkbox', { name: /^Montrer à mes amis/ }),
+      sent: () => be.photos.get(ME)?.photo ?? null,
+      open: () => page.getByRole('button', { name: 'Photo de profil', exact: true }).click(),
+      choose: async () => {
+        const buffer = await twoColors(page);
+        const file = { name: 'moi.jpg', mimeType: 'image/jpeg', buffer };
+        await page.locator('input[name=avatarFile]').setInputFiles(file);
+        await expect(sheet).toHaveAccessibleName('Cadre ta photo');
+      },
+      save: async () => {
+        await sheet.getByRole('button', { name: 'Enregistrer' }).click();
+        await expect(sheet).toBeHidden();
+      },
     };
-    const save = async () => {
-      await sheet.getByRole('button', { name: 'Enregistrer' }).click();
-      await expect(sheet).toBeHidden();
-    };
-    const sent = () => be.photos.get(ME)?.photo ?? null;
+  }
 
+  test('ma photo de profil : gardée pour moi, montrée depuis « Réglage », puis cachée', async ({
+    page,
+  }) => {
+    const be = seed();
+    const { errors, share, sent, open, choose, save } = await myPhoto(page, be);
     // Sans y toucher, l'interrupteur est éteint : rien ne part.
     await open();
     await choose();
@@ -804,30 +811,41 @@ test.describe('Amis (connecté)', () => {
     expect(sent()).toMatch(/^data:image\/jpeg;base64,\/9j\//);
     await expect(photoIn(mine)).toHaveAttribute('src', sent()!);
     await expectNoSeriousA11y(page, 'réglage');
-    const first = sent();
 
     // Cachée : effacée du serveur, mon emoji revient.
     await settings.getByText('Montrer ma photo de profil').click();
     await expect(toast(page, 'Tes amis ne voient pas ta photo.')).toBeVisible();
     expect(sent()).toBeNull();
     await expect.poll(() => drawnEmoji(face(mine))).toBe('🔥');
+    expect(errors).toEqual([]);
+  });
 
-    // Une autre photo, montrée dès son cadrage ; puis retirée, chez mes amis aussi.
-    await visit(page, `${APP_ORIGIN}/profile`);
-    await expect(page.getByTestId('profile-friends')).toContainText('Alice · je partage : Rien');
+  test('ma photo de profil : montrée dès son cadrage, changée, puis retirée', async ({ page }) => {
+    const be = seed();
+    be.photos.set(ME, { photo: null, at: daysAgo(1) }); // montrée puis cachée, hier
+    const { errors, sheet, share, sent, open, choose, save } = await myPhoto(page, be);
     await open();
     await choose();
-    await sheet.getByRole('slider', { name: 'Zoom' }).fill('2');
     await sheet.getByText('Montrer à mes amis').click();
     await expect(share).toBeChecked();
     await save();
     await expect.poll(sent).toMatch(/^data:image\/jpeg;base64,/);
-    expect(sent()).not.toBe(first);
+    const first = sent();
+
+    // Une autre, cadrée de plus près : toujours montrée, sans le redemander.
+    await open();
+    await choose();
+    await expect(share).toBeChecked();
+    await sheet.getByRole('slider', { name: 'Zoom' }).fill('2');
+    await save();
+    await expect.poll(sent).not.toBe(first);
+    expect(sent()).toMatch(/^data:image\/jpeg;base64,/);
+
+    // Retirée : chez mes amis aussi. La prochaine ne sera montrée que si on le redemande.
     await open();
     await expect(share).toBeChecked();
     await sheet.getByRole('button', { name: 'Retirer la photo' }).click();
     await expect.poll(sent).toBeNull();
-    // La prochaine ne sera montrée que si on le redemande.
     await open();
     await choose();
     await expect(share).not.toBeChecked();
