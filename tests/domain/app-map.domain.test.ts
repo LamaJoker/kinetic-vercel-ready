@@ -52,6 +52,31 @@ describe('plan de l’app', () => {
     expect(searchAppMap('zzz')).toEqual([]);
   });
 
+  it.each([
+    ['photo', 'profile'],
+    ['photo de profil', 'profile'],
+    ['avatar', 'profile'],
+    ['rappels', 'profile'],
+    ['notification', 'profile'],
+    ['importer', 'profile'],
+    ['Strong', 'profile'],
+    ['Hevy', 'profile'],
+    ['Apple Santé', 'profile'],
+    ['Health Connect', 'profile'],
+    ['synchronisation', 'profile'],
+    ['restaurer', 'profile'],
+    ['effacer', 'profile'],
+    ['recettes', 'nutrition'],
+    ['favoris', 'nutrition'],
+    ['scanner', 'nutrition'],
+    ['échauffement', 'seances'],
+    ['repos', 'seances'],
+    ['coller un lien', 'seances'],
+    ['coach', 'checkin'],
+  ])('« %s » : un mot de tous les jours mène au bon endroit', (word, id) => {
+    expect(titles(word)).toContain(id);
+  });
+
   it('la recherche ne modifie pas le plan', () => {
     const before = JSON.stringify(APP_MAP);
     searchAppMap('poids').forEach((s) => (s.features as unknown[]).splice(0));
