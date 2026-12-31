@@ -515,14 +515,16 @@ h5,
   .k-tab span {
     letter-spacing: -0.02em;
   }
-  /* Nutrition : anneaux du jour plus petits pour que « 1380 kcal » tienne à côté. */
-  .k-ring-box[data-nutrition-rings] {
-    width: 6rem;
-    height: 6rem;
-  }
   .k-hero:has([data-nutrition-rings]) .k-stat {
     font-size: 2.25rem;
   }
+}
+/* Nutrition : les anneaux du jour prennent la place laissée par « 1 380 kcal », pour rester à
+   côté sur un petit écran (Android courant : 360 px) ; au-dessus seulement en grand texte. */
+.k-ring-box[data-nutrition-rings] {
+  flex: 99 0 5.5rem;
+  max-width: 8.25rem;
+  aspect-ratio: 1;
 }
 .k-tab[aria-current='page'] {
   color: rgb(var(--kinetic-neon));

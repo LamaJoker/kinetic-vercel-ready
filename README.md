@@ -29,6 +29,9 @@ toi, le même sur l'accueil et en Nutrition.
 
 **La même écriture partout** : « 1er janvier », « 2 450 kcal », et les XP annoncés avec leur bonus.
 
+**Nutrition sur petit écran** : les anneaux restent à côté des calories, et la carte ne bouge plus pendant
+que le chiffre défile.
+
 <table>
   <tr>
     <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Série&nbsp;en&nbsp;cours&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
@@ -264,7 +267,7 @@ pnpm test:sql
 Depuis la 10.21, Vitest 5 compte plus finement : mêmes tests, même code, chiffres plus bas (la 10.20
 affichait 91,63 % des lignes) ; voir [`docs/architecture/code-quality.md`](docs/architecture/code-quality.md).
 
-Seuils plus stricts sur le domaine pur (`packages/core/src`) : 98 % des lignes et des fonctions. 531
+Seuils plus stricts sur le domaine pur (`packages/core/src`) : 98 % des lignes et des fonctions. 532
 scénarios Playwright, joués sur trois navigateurs, et à chaque version des tests sur émulateur Android
 et simulateur iPhone.
 

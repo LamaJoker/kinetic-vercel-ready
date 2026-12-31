@@ -312,6 +312,45 @@ for (const width of [320, 360, 390]) {
   });
 }
 
+test('Nutrition : les anneaux du jour restent à côté des calories, de 320 à 412 px', async ({
+  page,
+}) => {
+  await page.goto(BASE);
+  await clickDemoAndWaitForReload(page);
+  await page.goto(`${BASE}/nutrition`);
+  await ready(page);
+  const rings = page.locator('[data-nutrition-rings]');
+  const kcal = page.locator('.k-hero .k-stat:visible').first();
+  await expect(kcal).toHaveText(/^\s*\d\s\d{3}\s*kcal\s*$/); // le cas le plus large
+  for (const width of [320, 344, 360, 375, 384, 390, 412]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect
+      .poll(
+        async () => {
+          const [r, k] = [await rings.boundingBox(), await kcal.boundingBox()];
+          return {
+            beside: r!.x + r!.width <= k!.x,
+            round: Math.abs(r!.width - r!.height) < 1,
+            readable: r!.width >= 88 && r!.width <= 132.5,
+          };
+        },
+        { message: `${width} px` },
+      )
+      .toEqual({ beside: true, round: true, readable: true });
+  }
+  // Le chiffre défile de 0 à sa valeur à l'ouverture : les anneaux ne changent pas de taille.
+  await page.setViewportSize({ width: 360, height: 800 });
+  const size = () => rings.evaluate((el) => Math.round(el.getBoundingClientRect().width));
+  await expect.poll(size).toBeLessThan(110);
+  const full = await size();
+  await kcal
+    .locator('span')
+    .first()
+    .evaluate((el) => (el.textContent = '0'));
+  await expect(kcal).toHaveText(/^\s*0\s*kcal\s*$/);
+  expect(await size()).toBe(full);
+});
+
 /** Textes posés l'un sur l'autre, ou qui sortent de leur ligne ou de leur bouton. */
 const collisions = (page: Page) =>
   page.locator('#app-outlet').evaluate((root) => {
