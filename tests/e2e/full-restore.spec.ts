@@ -98,6 +98,12 @@ test.describe('Sauvegarde complète : export puis restauration sur un appareil n
     await waitForApp(page);
     const photo = `data:image/jpeg;base64,${(await twoColors(page)).toString('base64')}`;
     await stored(page, 'kinetic:avatar', { src: photo, at: DEMO_NOW.toISOString(), shared: false });
+    // Succès calculés au premier temps mort après l'ouverture : relevés avant, il en manquerait.
+    await expect
+      .poll(async () => (await stored<string[]>(page, 'kinetic:achievements:unlocked')) ?? [], {
+        timeout: 15_000,
+      })
+      .toContain('sessions:1');
     const before = await dumpKv(page);
     const sessionsBefore = sessionCount(before);
     expect(sessionsBefore).toBeGreaterThan(0);

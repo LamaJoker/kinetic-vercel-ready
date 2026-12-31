@@ -77,7 +77,8 @@ test.describe('Démarrage', () => {
     // Un script module retenu bloque DOMContentLoaded : on n'attend que la réponse.
     await page.goto(`${BASE}/`, { waitUntil: 'commit' });
     const slow = page.locator('.k-boot-slow');
-    await expect(slow).toBeHidden();
+    // Feuille de style arrivée et message en attente : avant elle, il passe déjà pour visible.
+    await expect(slow).toHaveCSS('visibility', 'hidden');
     await expect(slow).toBeVisible({ timeout: 12_000 });
     await expect(slow).toContainText('Kinetic se charge encore');
     await expect(slow.getByRole('link', { name: 'Recharger' })).toBeVisible();
