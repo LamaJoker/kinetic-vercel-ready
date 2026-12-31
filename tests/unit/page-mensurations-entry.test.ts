@@ -106,6 +106,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -282,14 +283,18 @@ describe('toucher une tuile', () => {
 
 describe('textes', () => {
   it('fusion : « le 2 déc. Les compléter ? » (un seul point)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 10, 12)); // l'année n'est écrite que si elle est passée
     const s = await loaded([{ id: 'a', date: '2026-12-02', waist: 84 }]);
     s.fDate = '2026-12-02';
-    expect(s.mergeMessage).toContain(`le ${s.formatDate('2026-12-02')} Les compléter ?`);
-    expect(s.mergeMessage).not.toContain('..');
+    expect(s.mergeMessage).toContain('le 2 déc. Les compléter ?');
     // Mois sans abréviation (« 7 mai ») : le point reste.
     s.entries = [{ id: 'b', date: '2026-05-07', waist: 84 }];
     s.fDate = '2026-05-07';
-    expect(s.mergeMessage).toContain(`le ${s.formatDate('2026-05-07')}. Les compléter ?`);
+    expect(s.mergeMessage).toContain('le 7 mai. Les compléter ?');
+    vi.setSystemTime(new Date(2027, 0, 2, 12));
+    s.fDate = '2026-05-07';
+    expect(s.mergeMessage).toContain('le 7 mai 2026. Les compléter ?');
   });
 
   it('période de 90 j, données sur 56 j : « depuis le … », pas « sur 90 jours »', async () => {

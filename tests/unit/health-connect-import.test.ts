@@ -470,6 +470,14 @@ describe('dayRanges : tranches de 24 h qui commencent à minuit local', () => {
 });
 
 describe('déclenchement automatique', () => {
+  // L'import automatique lit l'heure lui-même : la fixer, sinon la pesée du 7 déc. sort un jour
+  // de sa fenêtre (30 jours) et l'essai échoue sans que l'app ait changé.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => vi.useRealTimers());
+
   it('garde : Android + Health Connect activé, au plus toutes les 2 h, date future non bloquante', () => {
     expect(deviceHealthDue(NOW)).toBe(true);
     const state = (at: Date) =>

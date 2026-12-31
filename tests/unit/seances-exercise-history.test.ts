@@ -81,6 +81,7 @@ beforeEach(() => {
   vi.stubGlobal('window', { dispatchEvent: vi.fn() });
 });
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -317,6 +318,8 @@ describe('séance : feuille Historique par séance d’origine', () => {
   }
 
   it('chaque ligne affiche la séance ; par défaut, le type de la séance en cours', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 10, 20, 18, 0)); // « 8 nov. » : l'année est la même
     const p = legs('lb');
     p.openHistory('sq');
     expect(p.exSessionFacets().map((f) => f.text)).toEqual(['Toutes', 'Legs B · 2', 'Legs A · 2']);

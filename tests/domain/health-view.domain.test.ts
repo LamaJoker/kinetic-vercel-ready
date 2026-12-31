@@ -93,14 +93,14 @@ describe('vitalBars', () => {
 
 describe('hasHealthDays', () => {
   it('vrai seulement avec au moins une valeur affichable', () => {
-    expect(hasHealthDays(null)).toBe(false);
-    expect(hasHealthDays({})).toBe(false);
-    expect(hasHealthDays({ [day(0)]: { at: 'x' } })).toBe(false);
-    expect(hasHealthDays({ [day(0)]: { steps: -5 } })).toBe(false);
-    expect(hasHealthDays({ [day(0)]: { steps: 4200, at: 'x' } })).toBe(true);
+    expect(hasHealthDays(null, NOW)).toBe(false);
+    expect(hasHealthDays({}, NOW)).toBe(false);
+    expect(hasHealthDays({ [day(0)]: { at: 'x' } }, NOW)).toBe(false);
+    expect(hasHealthDays({ [day(0)]: { steps: -5 } }, NOW)).toBe(false);
+    expect(hasHealthDays({ [day(0)]: { steps: 4200, at: 'x' } }, NOW)).toBe(true);
     // Historique gardé : 63 jours depuis le coach transversal (35 avant) — 40 jours : gardé.
-    expect(hasHealthDays({ [day(-40)]: { rhr: 58 } })).toBe(true);
-    expect(hasHealthDays({ [day(-70)]: { rhr: 58 } })).toBe(false);
+    expect(hasHealthDays({ [day(-40)]: { rhr: 58 } }, NOW)).toBe(true);
+    expect(hasHealthDays({ [day(-70)]: { rhr: 58 } }, NOW)).toBe(false);
   });
 });
 
