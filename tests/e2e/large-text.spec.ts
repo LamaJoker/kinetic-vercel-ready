@@ -329,9 +329,10 @@ for (const scale of [1, 2]) {
 test.describe('320 px, texte au plus grand', () => {
   test('visite guidée, nouveautés et bilan en histoire', async ({ page }) => {
     await phone(page, 320, 2);
-    // « Revoir la visite » (Tout Kinetic).
-    await page.evaluate(() => localStorage.setItem('kinetic:first-run-tour', 'replay'));
-    await page.goto(`${BASE}/`);
+    // Relancée par son bouton, dans Tout Kinetic : demandée par le stockage pendant que l'accueil
+    // s'ouvrait encore, il la prenait pour lui, et la page suivante ne la montrait plus.
+    await open(page, '/explorer');
+    await button(page, 'Revoir la visite guidée').click();
     const bubble = page.locator('.k-tour-bubble');
     for (let last = false; !last;) {
       await expect(bubble).toBeVisible();

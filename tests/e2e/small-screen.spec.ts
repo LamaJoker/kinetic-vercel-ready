@@ -340,7 +340,8 @@ test('Nutrition : les anneaux du jour restent à côté des calories, de 320 à 
   }
   // Le chiffre défile de 0 à sa valeur à l'ouverture : les anneaux ne changent pas de taille.
   await page.setViewportSize({ width: 360, height: 800 });
-  const size = () => rings.evaluate((el) => Math.round(el.getBoundingClientRect().width));
+  // Taille dans la page, sans l'effet d'entrée de la carte (un léger zoom), parfois encore en cours.
+  const size = () => rings.evaluate((el) => (el as HTMLElement).offsetWidth);
   await expect.poll(size).toBeLessThan(110);
   const full = await size();
   await kcal
