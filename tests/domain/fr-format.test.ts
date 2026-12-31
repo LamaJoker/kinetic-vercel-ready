@@ -1,5 +1,7 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { frDate, frNumber } from '@kinetic/core';
+import { frDate, frNumber, frShortDate } from '@kinetic/core';
 
 const TZ = process.env.TZ;
 afterEach(() => {
@@ -8,7 +10,7 @@ afterEach(() => {
   else process.env.TZ = TZ;
 });
 
-describe('frNumber / frDate : même texte que les méthodes natives', () => {
+describe('frNumber / frDate : même texte que les méthodes natives, « 1er » compris', () => {
   it('nombres', () => {
     for (const n of [0, -0.5, 1.25, 12400.6, 1e6, NaN, Infinity])
       for (const o of [
@@ -21,13 +23,48 @@ describe('frNumber / frDate : même texte que les méthodes natives', () => {
   });
 
   it('dates, y compris invalides', () => {
-    for (const d of [new Date(2026, 0, 1, 0, 30), new Date(2025, 6, 14, 23, 59), new Date(NaN)])
+    for (const d of [new Date(2026, 0, 11, 0, 30), new Date(2025, 6, 21, 23, 59), new Date(NaN)])
       for (const o of [
         undefined,
         { day: 'numeric', month: 'short' },
         { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' },
       ] as const)
         expect(frDate(d, o)).toBe(d.toLocaleDateString('fr-FR', o));
+  });
+
+  it('premier du mois : « 1er », seul ou avec le jour de la semaine et l’année', () => {
+    const d = new Date(2027, 0, 1, 12);
+    const day = 'numeric';
+    expect(frDate(d, { weekday: 'long', day, month: 'long' })).toBe('vendredi 1er janvier');
+    expect(frDate(d, { weekday: 'short', day, month: 'short' })).toBe('ven. 1er janv.');
+    expect(frDate(d, { day, month: 'long', year: 'numeric' })).toBe('1er janvier 2027');
+    expect(frDate(d, { weekday: 'short', day })).toBe('ven. 1er');
+    expect(frDate(d, { day })).toBe('1er');
+    // Rien d'autre ne change : ni le mois seul, ni la date en chiffres, ni les 11, 21 et 31.
+    expect(frDate(d, { month: 'long', year: 'numeric' })).toBe('janvier 2027');
+    expect(frDate(d)).toBe('01/01/2027');
+    for (const n of [11, 21, 31]) expect(frShortDate(new Date(2027, 0, n, 12))).toBe(`${n} janv.`);
+  });
+
+  it('date courte : l’année seulement si elle diffère de celle d’aujourd’hui', () => {
+    const now = new Date(2027, 0, 2, 12);
+    expect(frShortDate(new Date(2027, 0, 1, 12), now)).toBe('1er janv.');
+    expect(frShortDate(new Date(2026, 11, 1, 12), now)).toBe('1er déc. 2026');
+    expect(frShortDate(new Date(2026, 11, 1, 12))).toBe('1er déc.');
+    expect(frShortDate(new Date(NaN), now)).toBe('Invalid Date');
+  });
+
+  it('toute l’app passe par frDate : ni appel direct, ni liste de mois recopiée', () => {
+    const root = resolve(__dirname, '../..');
+    const found: string[] = [];
+    for (const dir of ['apps/web/src', 'packages/core/src', 'packages/adapter-web/src'])
+      for (const f of readdirSync(join(root, dir), { recursive: true, encoding: 'utf8' })) {
+        if (!f.endsWith('.ts') || f.endsWith('fr-format.domain.ts')) continue;
+        const code = readFileSync(join(root, dir, f), 'utf8');
+        if (/toLocaleDateString\(|Intl\.DateTimeFormat\(|'f[ée]vr?(\.|ier)'/.test(code))
+          found.push(f);
+      }
+    expect(found).toEqual([]);
   });
 
   it('changement de fuseau app ouverte : la date suit', () => {

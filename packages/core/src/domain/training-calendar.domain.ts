@@ -7,6 +7,7 @@
  * heatmap et les objectifs hebdo. Seules les séries de travail comptent dans le
  * tonnage (les échauffements en sont exclus partout).
  */
+import { frDate } from './fr-format.domain.js';
 import { classifyPattern } from './muscle-balance.domain.js';
 import { workSetsOf, sidesOf } from './workout-sets.domain.js';
 
@@ -81,24 +82,9 @@ export interface MonthCalendar {
   summary: MonthSummary;
 }
 
-const MONTHS_FR = [
-  'janvier',
-  'février',
-  'mars',
-  'avril',
-  'mai',
-  'juin',
-  'juillet',
-  'août',
-  'septembre',
-  'octobre',
-  'novembre',
-  'décembre',
-] as const;
-
-/** « novembre 2026 » (sans dépendre des données de langue du moteur JS). */
+/** « novembre 2026 » ; mois de 0 à 11. */
 export function monthLabel(year: number, month: number): string {
-  return `${MONTHS_FR[((month % 12) + 12) % 12]} ${year}`;
+  return frDate(new Date(year, month, 1, 12), { month: 'long', year: 'numeric' });
 }
 
 /** Date locale « AAAA-MM-JJ ». */

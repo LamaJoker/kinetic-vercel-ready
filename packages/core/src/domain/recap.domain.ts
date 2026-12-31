@@ -10,6 +10,7 @@
  *
  * Pur — aucune dépendance d'E/S.
  */
+import { frDate } from './fr-format.domain.js';
 import { isWarmupSet, sidesOf } from './workout-sets.domain.js';
 import { e1rm } from './progression.domain.js';
 import { formLevel, formScore, type CheckIn, type FormLevel } from './wellness.domain.js';
@@ -130,20 +131,6 @@ export interface RecapSummary {
 
 const pad = (n: number): string => String(n).padStart(2, '0');
 
-const MONTHS = [
-  'janvier',
-  'février',
-  'mars',
-  'avril',
-  'mai',
-  'juin',
-  'juillet',
-  'août',
-  'septembre',
-  'octobre',
-  'novembre',
-  'décembre',
-];
 const WEEKDAYS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
 
 export function currentRecapPeriod(kind: RecapKind, now: Date): RecapPeriod {
@@ -194,7 +181,7 @@ export function recapRange(p: RecapPeriod): { start: string; end: string } {
 
 /** « novembre » (mois) ; « 2026 » (année). */
 export function recapMonthName(p: RecapPeriod): string {
-  return p.kind === 'year' ? p.key : MONTHS[Number(p.key.slice(5)) - 1]!;
+  return p.kind === 'year' ? p.key : frDate(new Date(`${p.key}-01T12:00`), { month: 'long' });
 }
 
 /** « Novembre 2026 », « 2026 ». */

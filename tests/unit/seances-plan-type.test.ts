@@ -104,7 +104,7 @@ describe('plan de charge : historique du modèle en cours', () => {
     expect([p.draft.weightKg, p.draft.reps]).toEqual([70, 13]);
     expect(p.planLabel('sq')).toBe('70 kg × 13');
     expect(p.planTarget('sq')).toBe('Cible : 70 kg × 13 @ RPE 7,5');
-    expect(p.planRef('sq')).toBe('Dernière fois : 70 × 12 · 70 × 12 (Legs B, 1 déc.)');
+    expect(p.planRef('sq')).toBe('Dernière fois : 70 × 12 · 70 × 12 (Legs B, 1er déc.)');
     expect(p.coachAdvice('sq')?.weightKg).toBe(70);
     // (« Décharge et périodisation : mêmes séances que le plan » retiré au lot 2 du coach
     // transversal : bandeau deload et note de périodisation remplacés par la carte
@@ -132,7 +132,7 @@ describe('plan de charge : historique du modèle en cours', () => {
   it('modèle renommé : « Dernière fois » donne le nom actuel du modèle', () => {
     const renamed = { ...LEGS_B, name: 'Jambes B' };
     const p = page(history, [LEGS_A, renamed]);
-    expect(p.planRef('sq')).toBe('Dernière fois : 70 × 12 · 70 × 12 (Jambes B, 1 déc.)');
+    expect(p.planRef('sq')).toBe('Dernière fois : 70 × 12 · 70 × 12 (Jambes B, 1er déc.)');
   });
 });
 
@@ -147,7 +147,7 @@ describe('aperçu de la prochaine séance (v9.75.0)', () => {
     const [row] = p.previewRows();
     expect(row?.name).toBe('Squat');
     expect(row?.target).toBe('70 kg × 13');
-    expect(row?.detail).toBe('Dernière fois : 70 × 12 · 70 × 12 (Legs B, 1 déc.)');
+    expect(row?.detail).toBe('Dernière fois : 70 × 12 · 70 × 12 (Legs B, 1er déc.)');
     expect(p.previewOutlook()).toMatch(/allégée/);
     expect(p.currentSession).toBeNull();
   });

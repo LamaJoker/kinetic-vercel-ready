@@ -4,6 +4,7 @@
  * Retirer l'ami (avec confirmation) efface le partage dans les deux sens.
  */
 import {
+  frDate,
   formatSessionMinutes,
   formatSharedRecord,
   formatSharedSet,
@@ -154,7 +155,7 @@ export function friendPage(deps: FriendPageDeps = defaultDeps) {
       const current = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
       if (!month || month === current) return 'ce mois-ci';
       const [y, m] = month.split('-').map(Number);
-      const name = new Date(y!, (m ?? 1) - 1, 1).toLocaleDateString('fr-FR', { month: 'long' });
+      const name = frDate(new Date(y!, (m ?? 1) - 1, 1), { month: 'long' });
       return `en ${name}`;
     },
 
@@ -169,11 +170,7 @@ export function friendPage(deps: FriendPageDeps = defaultDeps) {
     get sinceLabel(): string {
       const t = Date.parse(this.friend?.since ?? '');
       if (!Number.isFinite(t)) return '';
-      const d = new Date(t).toLocaleDateString('fr-FR', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-      });
+      const d = frDate(new Date(t), { day: 'numeric', month: 'long', year: 'numeric' });
       return `Amis depuis le ${d}`;
     },
 

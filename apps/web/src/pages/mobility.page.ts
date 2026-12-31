@@ -25,6 +25,7 @@
  * séance » reprend le mécanisme de l'accueil (PROGRAM_AUTO_TEMPLATE).
  */
 import {
+  frShortDate,
   frDate,
   STORAGE_KEYS,
   MOBILITY_AFTER_SESSION_HINT,
@@ -288,7 +289,7 @@ export function relativeDay(iso: string, now: Date): string {
   if (days <= 0) return 'Aujourd’hui';
   if (days === 1) return 'Hier';
   if (days < 7) return `Il y a ${days} jours`;
-  return frDate(d, { day: 'numeric', month: 'short' });
+  return frShortDate(d);
 }
 
 /** « Vélo ou rameur ou marche » : majuscule au premier élément seulement. */
@@ -322,7 +323,7 @@ const dec = (n: number): string => String(n).replace('.', ',');
 /** « 12 nov. » depuis AAAA-MM-JJ. */
 function shortDate(day: string): string {
   const [y, m, d] = day.split('-').map(Number);
-  return frDate(new Date(y!, m! - 1, d!), { day: 'numeric', month: 'short' });
+  return frShortDate(new Date(y!, m! - 1, d!));
 }
 
 /** Valeur lisible d'une mesure : « 8,5 cm », ou le libellé de la note choisie. */

@@ -9,6 +9,7 @@
  * l'événement BODY_CHANGED_EVENT (émis par les deux pages).
  */
 import {
+  frShortDate,
   STORAGE_KEYS,
   NAVY_MARGIN_PCT,
   bodyFatCategory,
@@ -39,11 +40,7 @@ interface WeightEntry {
 
 const fr1 = (v: number): string =>
   v.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const shortDate = (iso: string): string =>
-  new Date(iso.slice(0, 10) + 'T12:00:00').toLocaleDateString('fr-FR', {
-    day: 'numeric',
-    month: 'short',
-  });
+const shortDate = (iso: string): string => frShortDate(new Date(iso.slice(0, 10) + 'T12:00:00'));
 
 /** Géométrie de la courbe (viewBox 320 × 128). */
 function geometry(points: readonly BodyFatPoint[]) {

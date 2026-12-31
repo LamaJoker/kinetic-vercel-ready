@@ -5,6 +5,7 @@
  */
 import Alpine from 'alpinejs';
 import {
+  frShortDate,
   STORAGE_KEYS,
   EMPTY_SYNC_STATUS,
   isCloudBackedUp,
@@ -22,7 +23,6 @@ import {
 import { daysSinceBackup, lastBackupAt } from '../lib/reminders';
 
 const TIME_FMT: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' };
-const DAY_FMT: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' };
 
 /** « aujourd'hui 14:32 » / « 3 nov. 14:32 » (français). */
 export function formatSyncTime(iso: string | null, now: Date = new Date()): string {
@@ -32,7 +32,7 @@ export function formatSyncTime(iso: string | null, now: Date = new Date()): stri
   const time = d.toLocaleTimeString('fr-FR', TIME_FMT);
   return d.toDateString() === now.toDateString()
     ? `aujourd’hui ${time}`
-    : `${d.toLocaleDateString('fr-FR', DAY_FMT)} ${time}`;
+    : `${frShortDate(d)} ${time}`;
 }
 
 export function syncStore() {

@@ -7,6 +7,7 @@
  * message que si l'utilisateur le coche, et c'est lui qui choisit où l'envoyer.
  * Pur, zéro I/O.
  */
+import { frShortDate } from './fr-format.domain.js';
 
 export type FeedbackKind = 'idea' | 'bug' | 'other';
 
@@ -82,9 +83,7 @@ export function usageSummary(stats: UsageStats | null): string {
   const total = Object.values(stats.screens).reduce((a, b) => a + b, 0);
   if (total === 0) return 'Aucun écran compté pour l’instant.';
   const d = new Date(stats.since);
-  const when = Number.isNaN(d.getTime())
-    ? ''
-    : ` depuis le ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`;
+  const when = Number.isNaN(d.getTime()) ? '' : ` depuis le ${frShortDate(d)}`;
   return `${total} ouverture${total > 1 ? 's' : ''} d’écran${when}`;
 }
 

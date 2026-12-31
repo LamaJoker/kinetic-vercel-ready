@@ -1,5 +1,6 @@
 ﻿import { plural } from '../lib/plural';
 import {
+  frDate,
   STORAGE_KEYS,
   isAutomaticKey,
   encodeProfile,
@@ -256,7 +257,7 @@ interface BackupFile {
 }
 
 const shortDate = (at: Date): string =>
-  at.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+  frDate(at, { day: 'numeric', month: 'short', year: 'numeric' });
 
 /**
  * Sous-titre « Dernière sauvegarde automatique : … » (app native), précédé de l'échec
@@ -1065,11 +1066,7 @@ export function profile() {
       const at = this.restorePreview?.exportedAt;
       const ms = at ? Date.parse(at) : NaN;
       return Number.isFinite(ms)
-        ? new Date(ms).toLocaleDateString('fr-FR', {
-            day: 'numeric',
-            month: 'long',
-            year: 'numeric',
-          })
+        ? frDate(new Date(ms), { day: 'numeric', month: 'long', year: 'numeric' })
         : 'date inconnue';
     },
 
@@ -1109,7 +1106,7 @@ export function profile() {
     async _refreshRestoreUndo(): Promise<void> {
       const undo = await lastRestoreUndo((await getDeps()).storage);
       this.restoreUndoLabel = undo
-        ? new Date(undo.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
+        ? frDate(new Date(undo.at), { day: 'numeric', month: 'long' })
         : '';
     },
 
@@ -1287,7 +1284,7 @@ export function profile() {
         this.recoveryItems = items.map((it) => ({
           id: it.id,
           title: recoveryTitle(it.key),
-          detail: `${recoveryReason(it.reason)} · ${new Date(it.at).toLocaleDateString('fr-FR')}`,
+          detail: `${recoveryReason(it.reason)} · ${frDate(new Date(it.at))}`,
         }));
       } catch (err) {
         console.warn('[profile] état de synchro :', err);

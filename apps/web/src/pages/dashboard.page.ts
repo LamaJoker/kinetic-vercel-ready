@@ -317,11 +317,7 @@ export function dashboard() {
     async init(): Promise<void> {
       const hour = new Date().getHours();
       this.greeting = hour < 12 ? 'Bonjour' : hour < 18 ? 'Bon après-midi' : 'Bonsoir';
-      this.todayLabel = new Date().toLocaleDateString('fr-FR', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-      });
+      this.todayLabel = spokenDay(new Date());
       // Profil › « Personnaliser l'accueil » : /?personnaliser=1 ouvre la feuille (paramètre retiré).
       if (new URLSearchParams(window.location.search).get('personnaliser') === '1') {
         try {

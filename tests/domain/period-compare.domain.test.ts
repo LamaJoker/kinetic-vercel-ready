@@ -65,7 +65,7 @@ describe('plages et libellés', () => {
   });
 
   it('formate les plages en français', () => {
-    expect(formatRange({ start: '2026-11-01', end: '2026-11-21' })).toBe('1–21 nov. 2026');
+    expect(formatRange({ start: '2026-11-01', end: '2026-11-21' })).toBe('1er–21 nov. 2026');
     expect(formatRange({ start: '2026-10-28', end: '2026-11-03' })).toBe('28 oct. – 3 nov. 2026');
     expect(formatRange({ start: '2025-12-02', end: '2026-01-05' })).toBe(
       '2 déc. 2025 – 5 janv. 2026',

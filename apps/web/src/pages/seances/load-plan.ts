@@ -344,7 +344,7 @@ export function loadPlanSlice(): LoadPlanSlice {
       return details;
     },
 
-    /** « Dernière fois : 26 × 17 · 26 × 17 (Pull B, 1 déc.) » (vide sans historique). */
+    /** « Dernière fois : 26 × 17 · 26 × 17 (Pull B, 1er déc.) » (vide sans historique). */
     planRef(exerciseId: string): string {
       const ref = this._planFor(exerciseId)?.referenceLabel;
       return ref ? `Dernière fois : ${ref}` : '';

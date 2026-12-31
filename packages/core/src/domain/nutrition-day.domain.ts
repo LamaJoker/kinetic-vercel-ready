@@ -14,6 +14,7 @@
  * Pur — aucune I/O. Dates : jours LOCAUX « AAAA-MM-JJ », la date du jour est passée par
  * l'appelant (jamais calculée en UTC ici).
  */
+import { frDate } from './fr-format.domain.js';
 import { daySpan, isIsoDay, shiftDay } from './nutrition-history.domain.js';
 
 /** Jours accessibles dans le passé (environ un an). */
@@ -65,7 +66,7 @@ export function isPlannedDay(day: string, today: string): boolean {
 /** « lun. 30 nov. » (avec l'année si ce n'est pas celle de `today`). */
 export function nutritionShortDate(day: string, today: string): string {
   const [y, m, d] = day.split('-').map(Number) as [number, number, number];
-  return new Date(y, m - 1, d).toLocaleDateString('fr-FR', {
+  return frDate(new Date(y, m - 1, d), {
     weekday: 'short',
     day: 'numeric',
     month: 'short',

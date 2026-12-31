@@ -16,6 +16,7 @@
  * Pur — aucune dépendance d'E/S.
  */
 import { localIsoDay as dayOf } from './dated-log.domain.js';
+import { frDate, frShortDate } from './fr-format.domain.js';
 import { isWarmupSet, sidesOf } from './workout-sets.domain.js';
 
 export type ChallengeMetric =
@@ -168,50 +169,17 @@ export function periodRange(period: ChallengePeriod, key: string): { start: stri
   return { start: `${key}-01`, end: `${key}-${pad(last)}` };
 }
 
-const MONTHS = [
-  'janvier',
-  'février',
-  'mars',
-  'avril',
-  'mai',
-  'juin',
-  'juillet',
-  'août',
-  'septembre',
-  'octobre',
-  'novembre',
-  'décembre',
-];
-const MONTHS_SHORT = [
-  'janv.',
-  'févr.',
-  'mars',
-  'avr.',
-  'mai',
-  'juin',
-  'juil.',
-  'août',
-  'sept.',
-  'oct.',
-  'nov.',
-  'déc.',
-];
-
 /**
  * « cette semaine », « ce mois-ci » ; sinon « semaine du 16 nov. », « en octobre ».
  * `now` null : toujours la forme datée (« en novembre 2026 »), pour l'historique.
  */
 export function periodPhrase(period: ChallengePeriod, key: string, now: Date | null): string {
   const current = !!now && periodKeyOf(period, now) === key;
-  if (period === 'week') {
-    if (current) return 'cette semaine';
-    const d = parseDayKey(key);
-    return `semaine du ${d.getDate()} ${MONTHS_SHORT[d.getMonth()]}`;
-  }
+  const d = parseDayKey(key);
+  if (period === 'week') return current ? 'cette semaine' : `semaine du ${frShortDate(d)}`;
   if (current) return 'ce mois-ci';
-  const [y, m] = key.split('-').map(Number);
-  const month = MONTHS[(m ?? 1) - 1]!;
-  return now && y === now.getFullYear() ? `en ${month}` : `en ${month} ${y}`;
+  const year = d.getFullYear() === now?.getFullYear() ? undefined : ('numeric' as const);
+  return `en ${frDate(d, { month: 'long', ...(year && { year }) })}`;
 }
 
 // ─── Mesure ──────────────────────────────────────────────────────────────────

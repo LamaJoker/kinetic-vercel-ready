@@ -366,7 +366,7 @@ describe('/ami', () => {
     await page.init();
     expect(page.status).toBe('ready');
     expect(page.handle).toBe('Bob');
-    expect(page.sinceLabel).toMatch(/^Amis depuis le 1 novembre 2026$/);
+    expect(page.sinceLabel).toMatch(/^Amis depuis le 1er novembre 2026$/);
     expect([page.streakLabel, page.monthSessions, page.monthTonnage]).toEqual(['6', '9', '41,5 t']);
     expect(page.monthCaption).toBe('ce mois-ci');
     expect(page.recordLine(page.records[0]!)).toBe('125 kg × 3');

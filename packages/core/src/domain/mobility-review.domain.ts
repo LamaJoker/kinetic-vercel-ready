@@ -13,6 +13,7 @@
  * Pur — aucune dépendance, aucun I/O. Rangé avec mobility.domain (lot « core-mobility »).
  */
 
+import { frDate } from './fr-format.domain.js';
 import {
   MOBILITY_AFTER_SESSION_HINT,
   MOBILITY_DRILLS,
@@ -180,24 +181,8 @@ export function mobilityReviewStatus(
   return { status: review.verdict, review };
 }
 
-function frenchDate(iso: string): string {
-  const [y, m, d] = iso.split('-').map(Number);
-  const months = [
-    'janv.',
-    'févr.',
-    'mars',
-    'avr.',
-    'mai',
-    'juin',
-    'juil.',
-    'août',
-    'sept.',
-    'oct.',
-    'nov.',
-    'déc.',
-  ];
-  return `${d} ${months[(m ?? 1) - 1]} ${y}`;
-}
+const frenchDate = (day: string): string =>
+  frDate(new Date(`${day}T12:00`), { day: 'numeric', month: 'short', year: 'numeric' });
 
 /**
  * Ligne affichée sous un élément. Seule une relecture « valide » ET à jour cite la personne ;

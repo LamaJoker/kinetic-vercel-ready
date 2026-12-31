@@ -23,6 +23,7 @@ vi.mock('alpinejs', () => ({ default: { store: vi.fn(() => vitalite), data: vi.f
 const { getDeps } = await import('../../apps/web/src/deps.js');
 const { formCheckin, waterTracker, formHistory, formatHours, checkInSummary, formChartCoords } =
   await import('../../apps/web/src/components/wellness.js');
+const { setRoutineTask } = await import('../../apps/web/src/lib/routine-task.js');
 const { muscleMap, recoveryLegend } = await import('../../apps/web/src/components/muscle-map.js');
 
 let storage: InMemoryStorage;
@@ -386,6 +387,43 @@ describe('eau', () => {
         goalMl: null,
       }),
     );
+  });
+});
+
+describe('objectif d’eau changé dans la feuille', () => {
+  const done = () => vitalite.tasks.find((t) => t.id === 'hydration')!.done;
+
+  it('baissé sous ce qui est bu : la tâche se coche ; remonté au-dessus : elle se décoche', async () => {
+    await storage.set(STORAGE_KEYS.WELLNESS_WATER_PREFS, { goalMl: 2500, glassMl: 500 });
+    const w = waterTracker();
+    await w.init();
+    for (let i = 0; i < 4; i++) await w.add();
+    expect(w.reached).toBe(false);
+
+    w.openSettings();
+    w.bumpGoal(-250);
+    w.bumpGoal(-250);
+    expect(vitalite.complete).not.toHaveBeenCalled(); // réglage en cours : rien ne bouge
+    w.closeSettings();
+    await vi.waitFor(() => expect(done()).toBe(true));
+
+    w.openSettings();
+    w.bumpGoal(1000);
+    w.closeSettings();
+    await vi.waitFor(() => expect(done()).toBe(false));
+  });
+
+  it('état inchangé, ou Échap sans feuille ouverte : une coche à la main reste', async () => {
+    const w = waterTracker();
+    await w.init();
+    vitalite.tasks = vitalite.tasks.map((t) => ({ ...t, done: true }));
+    w.openSettings();
+    w.bumpGoal(250);
+    w.closeSettings();
+    w.closeSettings();
+    await setRoutineTask('aucune', true); // fin des coches en cours
+    expect(done()).toBe(true);
+    expect(vitalite.undo).not.toHaveBeenCalled();
   });
 });
 

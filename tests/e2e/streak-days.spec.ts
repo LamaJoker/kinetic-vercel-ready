@@ -29,6 +29,22 @@ test.afterEach(() => expect(errors).toEqual([]));
 const streak = (page: Page) => page.locator('[data-home-streak]');
 const hint = (page: Page) => page.getByText('Une séance, un peu de mobilité ou une tâche suffit');
 
+/** Développé couché, 8 × 70 kg, à chacune de ces dates : l'export d'une autre app. */
+async function importStrong(page: Page, dates: string[]): Promise<void> {
+  await page.goto('/progression');
+  const rows = dates.map(
+    (d) => `"${d} 10:30:00","Push","Bench Press (Barbell)",1,70,8,,,"","",1h,8`,
+  );
+  const head =
+    'Date,Workout Name,Exercise Name,Set Order,Weight,Reps,Distance,Seconds,Notes,Workout Notes,Workout Duration,RPE';
+  await page.getByLabel('Importer mon historique').setInputFiles({
+    name: 'strong.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from([head, ...rows].join('\n')),
+  });
+  await expect(page.getByText(`${dates.length} séances importées`)).toBeVisible();
+}
+
 /** Aucune tâche cochée : la série ne peut venir que des séances. */
 async function expectNoTaskDone(page: Page): Promise<void> {
   await page.goto('/vitalite');
@@ -62,22 +78,22 @@ test('séance du jour : la série démarre sans aucune tâche cochée', async ({
 test('séances reprises de Strong : la série compte ces jours, jusqu’au jour de l’an', async ({
   page,
 }) => {
-  await page.goto('/progression');
-  const day = (date: string) =>
-    `"${date} 10:30:00","Push","Bench Press (Barbell)",1,70,8,,,"","",1h,8`;
-  await page.getByLabel('Importer mon historique').setInputFiles({
-    name: 'strong.csv',
-    mimeType: 'text/csv',
-    buffer: Buffer.from(
-      [
-        'Date,Workout Name,Exercise Name,Set Order,Weight,Reps,Distance,Seconds,Notes,Workout Notes,Workout Duration,RPE',
-        ...['2026-12-20', '2026-12-30', '2026-12-31', '2027-01-01'].map(day),
-      ].join('\n'),
-    ),
-  });
-  await expect(page.getByText('4 séances importées')).toBeVisible();
+  await importStrong(page, ['2026-12-20', '2026-12-30', '2026-12-31', '2027-01-01']);
   await page.goto('/');
   await expect(streak(page)).toContainText(/Série en cours ·\s*3\s*jours\s*Record\s*3/);
   await expect(hint(page)).toBeHidden();
   await expectNoTaskDone(page);
+});
+
+test('1er janvier : la date s’écrit « 1er », et le bilan reste 2026 tant que 2027 est vide', async ({
+  page,
+}) => {
+  await importStrong(page, ['2026-12-01', '2026-12-31']);
+  await page.goto('/');
+  await expect(page.getByText('vendredi 1er janvier', { exact: true })).toBeVisible();
+
+  await page.goto('/progression');
+  await page.getByRole('link', { name: /^Bilan 2026/ }).click();
+  await expect(page).toHaveURL(/\/bilan\?periode=2026$/);
+  await expect(page.getByText(/2\sjours d'entraînement/)).toBeVisible();
 });

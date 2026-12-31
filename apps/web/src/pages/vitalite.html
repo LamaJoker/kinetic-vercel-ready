@@ -57,7 +57,7 @@
           <span
             class="inline-flex items-center mt-2.5 h-6 px-2.5 rounded-full bg-kinetic-neon/15 text-xs font-semibold text-kinetic-neon"
           >
-            +20% XP
+            +20 % XP
           </span>
         </template>
       </div>
@@ -87,7 +87,7 @@
     <button
       x-show="$store.vitalite.hiddenIds.length > 0"
       @click="$store.vitalite.showHidden = !$store.vitalite.showHidden"
-      :aria-label="'Voir les ' + $store.vitalite.hiddenIds.length + ' tâches masquées'"
+      :aria-label="'Voir ' + $plural($store.vitalite.hiddenIds.length, 'tâche masquée', 'tâches masquées')"
       :aria-expanded="$store.vitalite.showHidden ? 'true' : 'false'"
       aria-controls="vit-hidden"
       class="k-btn-2 k-press w-auto h-12 px-4 rounded-2xl tabular-nums"
@@ -475,8 +475,8 @@
               ></div>
             </div>
             <span
-              class="w-10 text-right text-sm font-semibold tabular-nums text-white"
-              x-text="$num.min(100, $num.round(day.doneIds.length / $num.max(1,$store.vitalite.totalCount) * 100)) + '%'"
+              class="w-12 text-right text-sm font-semibold tabular-nums text-white"
+              x-text="$num.min(100, $num.round(day.doneIds.length / $num.max(1,$store.vitalite.totalCount) * 100)) + ' %'"
             ></span>
             <svg
               class="k-chevron transition-transform duration-200"

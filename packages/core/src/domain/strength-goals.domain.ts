@@ -8,6 +8,7 @@
  * semaines, séries de travail en répétitions seulement. Robuste : une séance
  * ratée ou un record isolé ne fait pas basculer l'estimation.
  */
+import { frDate } from './fr-format.domain.js';
 import { e1rm } from './progression.domain.js';
 import { isTimedSet, workSetsOf, type LoadedSet, type TimedFields } from './workout-sets.domain.js';
 
@@ -199,7 +200,7 @@ const day = (ms: number, now: number): string => {
   const d = new Date(ms);
   const opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long' };
   if (d.getFullYear() !== new Date(now).getFullYear()) opts.year = 'numeric';
-  return d.toLocaleDateString('fr-FR', opts);
+  return frDate(d, opts);
 };
 
 /** Phrase d'estimation : « Vers le 14 mars », « Au rythme actuel, pas atteignable — tendance plate »… */

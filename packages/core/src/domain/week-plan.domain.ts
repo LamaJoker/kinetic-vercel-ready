@@ -71,7 +71,7 @@ export interface PlanDay {
 export interface WeekPlan {
   items: PlanItem[];
   days: PlanDay[];
-  /** Messages clairs : « Tirage B passe à jeudi ». */
+  /** Messages clairs : « Tirage B passe à jeudi », « … à aujourd'hui ». */
   messages: string[];
   /** Séance prévue aujourd'hui et pas encore faite. */
   today: PlanItem | null;
@@ -181,13 +181,13 @@ function planMessages(
   items: readonly PlanItem[],
   unplaced: readonly PlanItem[],
   restOk: (d: number, it: PlanItem) => boolean,
+  today: number,
 ): string[] {
   const messages: string[] = [];
   for (const it of items) {
     if (it.status === 'moved' && it.day !== null) {
-      messages.push(
-        `${it.name} passe à ${PLAN_DAY_NAMES[it.day]}${it.manual ? ' (ton choix)' : ''}`,
-      );
+      const day = it.day === today ? "aujourd'hui" : PLAN_DAY_NAMES[it.day];
+      messages.push(`${it.name} passe à ${day}${it.manual ? ' (ton choix)' : ''}`);
     }
     if (it.manual && it.day !== null && !restOk(it.day, it)) {
       messages.push(
@@ -297,7 +297,7 @@ export function planWeek(
     }
   }
 
-  messages.push(...planMessages(items, unplaced, restOk));
+  messages.push(...planMessages(items, unplaced, restOk, today));
 
   const days: PlanDay[] = SHORT.map((short, day) => ({
     day,

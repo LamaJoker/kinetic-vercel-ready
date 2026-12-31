@@ -66,7 +66,7 @@ describe('planNextLoad : régression utilisateur (26 kg × 17 → 10 kg × 12)',
     expect(plan.details.join(' ')).toContain(
       'Ton modèle visait 10 kg, mais tu as fait 26 kg × 17 la dernière fois : on part de ton historique.',
     );
-    expect(plan.referenceLabel).toBe('26 × 17 · 26 × 17 · 26 × 17 (Pull B, 1 déc.)');
+    expect(plan.referenceLabel).toBe('26 × 17 · 26 × 17 · 26 × 17 (Pull B, 1er déc.)');
     expect(plan.referenceWeightKg).toBe(26);
   });
 
@@ -122,7 +122,7 @@ describe('planNextLoad : back-off et échauffements', () => {
   it('série légère de fin (≤ 85 %) ignorée : référence 26 kg ; série 3 jamais à 10 kg', () => {
     const plan = planNextLoad(ctx([session([s(26, 17), s(26, 17), s(10, 12)])]));
     expect(plan.referenceWeightKg).toBe(26);
-    expect(plan.referenceLabel).toBe('26 × 17 · 26 × 17 (Pull B, 1 déc.)');
+    expect(plan.referenceLabel).toBe('26 × 17 · 26 × 17 (Pull B, 1er déc.)');
     const third = planForSetIndex(plan, [s(30, 12), s(30, 12)], 2);
     expect(third.weightKg).not.toBe(10);
     expect(third.weightKg).toBe(plan.weightKg);
@@ -509,7 +509,7 @@ describe('planNextLoad : historique du même type de séance (jamais léger cont
     const plan = planNextLoad(legsBctx([legsB(70, 12, 1), legsA(3)]));
     expect(plan).toMatchObject({ action: 'add_reps', weightKg: 70, reps: 13 });
     expect(plan.referenceWeightKg).toBe(70);
-    expect(plan.referenceLabel).toBe('70 × 12 · 70 × 12 (Legs B, 1 déc.)');
+    expect(plan.referenceLabel).toBe('70 × 12 · 70 × 12 (Legs B, 1er déc.)');
   });
 
   it('première fois dans ce type : repli sur l’historique toutes séances', () => {

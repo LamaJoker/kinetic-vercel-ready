@@ -9,6 +9,7 @@
  * toutes les entrées d'un exercice dans une séance réunies (superset, exercice
  * ajouté deux fois). Exercices chronométrés : durée / distance au lieu de reps × kg.
  */
+import { frShortDate } from './fr-format.domain.js';
 import { e1rm } from './progression.domain.js';
 import { formatSetsShort, isTimedSet, workSetsOf, sidesOf } from './workout-sets.domain.js';
 
@@ -341,21 +342,6 @@ export function exerciseHistory<S extends HistorySet>(
   return { timed, count: done.length, best, heaviest, bestVolume, recent, workUnit, week };
 }
 
-const MONTHS = [
-  'janv.',
-  'févr.',
-  'mars',
-  'avr.',
-  'mai',
-  'juin',
-  'juil.',
-  'août',
-  'sept.',
-  'oct.',
-  'nov.',
-  'déc.',
-];
-
 /**
  * Date courte d'une séance, relative à `now` (heure locale) : « Aujourd'hui »,
  * « Hier », « Il y a 3 j » (moins d'une semaine), sinon « 12 nov. » (« 12 nov. 2025 »
@@ -369,6 +355,5 @@ export function historyDateLabel(iso: string, now: Date = new Date()): string {
   if (days === 0) return 'Aujourd’hui';
   if (days === 1) return 'Hier';
   if (days > 1 && days < 7) return `Il y a ${days} j`;
-  const base = `${d.getDate()} ${MONTHS[d.getMonth()]}`;
-  return d.getFullYear() === now.getFullYear() ? base : `${base} ${d.getFullYear()}`;
+  return frShortDate(d, now);
 }

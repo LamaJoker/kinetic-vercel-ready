@@ -4,7 +4,7 @@ import { onNewDay } from '../lib/new-day';
 import { bringIntoView } from '../lib/scroll-guard';
 import { loc } from '../lib/num';
 import {
-  frDate,
+  frShortDate,
   BODYWEIGHT_MIN_KG,
   MIN_LOG_DATE,
   STORAGE_KEYS,
@@ -640,11 +640,7 @@ export function bodyweight() {
     formatDate(iso: string): string {
       try {
         const d = localDayDate(iso.slice(0, 10)) ?? new Date(iso);
-        return frDate(d, {
-          day: 'numeric',
-          month: 'short',
-          ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' as const } : {}),
-        });
+        return frShortDate(d, new Date());
       } catch {
         return iso;
       }

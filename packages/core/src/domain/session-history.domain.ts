@@ -15,7 +15,7 @@
  * Les listes rendues vont de la plus récente à la plus ancienne (`startedAt`).
  */
 
-import { frDate } from './fr-format.domain.js';
+import { frDate, frShortDate } from './fr-format.domain.js';
 import { sessionTypeName } from './session-names.domain.js';
 
 export interface HistorySessionLike {
@@ -52,21 +52,6 @@ export const HISTORY_ALL = 'all';
 /** Type des séances libres (sans modèle). */
 export const HISTORY_FREE = 'libre';
 const FREE_LABEL = 'Libre';
-
-const MONTHS_FR = [
-  'Janvier',
-  'Février',
-  'Mars',
-  'Avril',
-  'Mai',
-  'Juin',
-  'Juillet',
-  'Août',
-  'Septembre',
-  'Octobre',
-  'Novembre',
-  'Décembre',
-];
 
 /** « (reprise) (reprise) » : une reprise reprise, avant la 10.15.3. */
 const SUFFIX = /(?:\s*\((?:reprise|copie)\))+\s*$/i;
@@ -190,8 +175,8 @@ export function groupByMonth<S extends HistorySessionLike>(
       last.count++;
       continue;
     }
-    const [y, m] = key.split('-');
-    const label = key ? `${MONTHS_FR[Number(m) - 1]} ${y}` : 'Date inconnue';
+    const month = key && frDate(new Date(`${key}-01T12:00`), { month: 'long', year: 'numeric' });
+    const label = month ? month[0]!.toUpperCase() + month.slice(1) : 'Date inconnue';
     groups.push({ key: key || 'unknown', label, count: 1, lastAt: s.startedAt, sessions: [s] });
   }
   return groups;
@@ -375,12 +360,6 @@ export function sessionRefLabel(
   lightened = false,
 ): string {
   const d = new Date(startedAt);
-  const date = Number.isNaN(d.getTime())
-    ? ''
-    : frDate(d, {
-        day: 'numeric',
-        month: 'short',
-        ...(d.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }),
-      });
+  const date = Number.isNaN(d.getTime()) ? '' : frShortDate(d, now);
   return [type.label, date, lightened ? 'allégée' : ''].filter(Boolean).join(' · ');
 }

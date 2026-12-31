@@ -12,6 +12,12 @@ describe('$num', () => {
     expect(num.pct(1, 0)).toBe(0);
   });
 
+  it('milliers séparés, comme partout ailleurs dans l’app', () => {
+    expect(num.fr(2350).replace(/\s/g, ' ')).toBe('2 350');
+    expect(num.fr(950)).toBe('950');
+    expect(num.fr(0)).toBe('0');
+  });
+
   it('un nombre géant rétrécit avec sa longueur : la virgule et « : » comptent pour un demi-chiffre', () => {
     expect(num.fit(105)).toBe('--n:3');
     expect(num.fit(102.5)).toBe('--n:4.5');

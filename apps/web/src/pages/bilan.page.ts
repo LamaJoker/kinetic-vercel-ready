@@ -10,6 +10,7 @@
  * cartes au défilement (IntersectionObserver ; rien sous mouvement réduit).
  */
 import {
+  frShortDate,
   STORAGE_KEYS,
   buildRecap,
   currentRecapPeriod,
@@ -45,24 +46,9 @@ const fmt = (n: number, digits = 0): string =>
   n.toLocaleString('fr-FR', { maximumFractionDigits: digits }).replace(/[\u202f\u00a0]/g, ' ');
 const plural = (n: number, one: string, many: string): string => (n > 1 ? many : one);
 
-const MONTHS_SHORT = [
-  'janv.',
-  'févr.',
-  'mars',
-  'avr.',
-  'mai',
-  'juin',
-  'juil.',
-  'août',
-  'sept.',
-  'oct.',
-  'nov.',
-  'déc.',
-];
 /** « 12 nov. » */
 export function shortDay(day: string): string {
-  const [, m, d] = day.split('-').map(Number);
-  return `${d} ${MONTHS_SHORT[(m ?? 1) - 1]}`;
+  return frShortDate(new Date(`${day}T12:00`));
 }
 
 export interface RecapChartGeometry {

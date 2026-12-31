@@ -77,7 +77,7 @@ describe('loadProgramWeek', () => {
     expect(view.done).toEqual([{ day: 0, name: 'Upper A' }]);
     expect(view.plan.items[0]!.status).toBe('done');
     expect(view.plan.today?.name).toBe('Bas du corps A');
-    expect(view.plan.messages).toContain('Bas du corps A passe à mercredi');
+    expect(view.plan.messages).toContain("Bas du corps A passe à aujourd'hui");
   });
 
   it('programme publié suivi avant la 10.14 : séance faite et modèle, sous leur nom anglais', async () => {

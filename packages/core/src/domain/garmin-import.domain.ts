@@ -17,6 +17,7 @@
  */
 
 import { bodyFatPctIssue, bodyweightIssue } from './body-composition.domain.js';
+import { frDate } from './fr-format.domain.js';
 import {
   HEALTH_LIMITS,
   healthDayOk,
@@ -134,10 +135,7 @@ export function garminExpiryNotice(expires: unknown, now: Date): GarminExpiryNot
   );
   if (days > 7) return null;
   const [y, m, d] = expires.split('-').map(Number) as [number, number, number];
-  const date = new Date(y, m - 1, d).toLocaleDateString('fr-FR', {
-    day: 'numeric',
-    month: 'long',
-  });
+  const date = frDate(new Date(y, m - 1, d), { day: 'numeric', month: 'long' });
   if (days < 0)
     return { days, expired: true, text: `Ta clé Garmin a expiré le ${date} : ${RENEW}` };
   const when =

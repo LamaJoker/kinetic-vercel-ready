@@ -47,6 +47,7 @@ let storage: InMemoryStorage;
 let notifier: SpyNotifier;
 let routine: ReturnType<typeof vitaliteStore>;
 let nutrition: ReturnType<typeof nutritionStore>;
+let level: number;
 const task = (id = PROTEIN) => routine.tasks.find((t) => t.id === id);
 const xp = async () => (await storage.get<{ xp: number }>(STORAGE_KEYS.XP))?.xp ?? 0;
 /** Attend la fin des coches en cours (elles passent l'une après l'autre). */
@@ -69,7 +70,14 @@ beforeEach(async () => {
   } as never);
   routine = vitaliteStore();
   nutrition = nutritionStore();
-  const stores: Record<string, unknown> = { vitalite: routine, nutrition };
+  level = 1;
+  const xpStore = {
+    get currentLevel() {
+      return level;
+    },
+    reload: async () => undefined,
+  };
+  const stores: Record<string, unknown> = { vitalite: routine, nutrition, xp: xpStore };
   vi.stubGlobal('window', {
     dispatchEvent: vi.fn(),
     addEventListener: vi.fn(),
@@ -106,6 +114,20 @@ describe('protéines : la tâche suit le journal du jour', () => {
     await settled();
     expect(task()!.done).toBe(false);
     expect(await xp()).toBe(0); // points rendus : retirer puis remettre ne rapporte rien
+  });
+
+  it('niveau 5 (+20 %) : les points annoncés sont ceux qui sont donnés, puis repris', async () => {
+    level = 5;
+    await nutrition.addMealItem('Midi', pure, 160);
+    await settled();
+    expect(await xp()).toBe(60);
+    await nutrition.removeMealItem('Midi', 0);
+    await settled();
+    expect(await xp()).toBe(0);
+    expect(notifier.calls.map((n) => n.message)).toEqual([
+      '+60 XP — Atteindre ton objectif de protéines ✓',
+      'Tâche « Atteindre ton objectif de protéines » annulée : 60 XP retirés',
+    ]);
   });
 
   it('« Annuler » juste après l’ajout : la coche en cours finit, puis s’annule', async () => {

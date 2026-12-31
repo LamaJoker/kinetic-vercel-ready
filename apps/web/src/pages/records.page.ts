@@ -6,7 +6,7 @@
 import { loc } from '../lib/num';
 import { readDevice, writeDevice } from '../lib/device-store';
 import {
-  frDate,
+  frShortDate,
   STORAGE_KEYS,
   detectPRs,
   wilks2020,
@@ -117,7 +117,7 @@ function formatDateLabel(iso: string, now: number): string {
   if (days === 1) return 'hier';
   if (days < 7) return `il y a ${days} j`;
   try {
-    return frDate(new Date(t), { day: '2-digit', month: 'short' });
+    return frShortDate(new Date(t));
   } catch {
     return iso.slice(0, 10);
   }

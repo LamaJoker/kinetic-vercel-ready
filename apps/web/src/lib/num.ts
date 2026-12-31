@@ -6,6 +6,8 @@
  * avec « Accessing global variables is prohibited ». Ces fonctions sont nos
  * propres fonctions, donc autorisées.
  */
+import { frNumber } from '@kinetic/core';
+
 /**
  * Séparateur décimal français : « 77.6 kg » devient « 77,6 kg ».
  * S'applique à un texte déjà formaté (toFixed, concaténation).
@@ -17,6 +19,8 @@ export function loc(value: string | number | null | undefined): string {
 
 export const num = {
   loc,
+  /** « 2 350 » : milliers séparés. */
+  fr: (n: number) => frNumber(n),
   round(n: number, digits = 0): number {
     const f = 10 ** digits;
     return Number.isFinite(n) ? Math.round(n * f) / f : 0;

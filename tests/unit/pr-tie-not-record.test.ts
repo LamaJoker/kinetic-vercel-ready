@@ -138,7 +138,7 @@ describe('Séances : badge PR des séries', () => {
     p.progressExerciseId = 'leg';
     const svg = p.progressSvg();
     expect(svg.match(/fill-kinetic-gold/g)).toHaveLength(1);
-    expect(svg).toMatch(/fill-kinetic-gold[^>]*><title>[^<]*1 nov/);
+    expect(svg).toMatch(/fill-kinetic-gold[^>]*><title>[^<]*1er nov/);
   });
 });
 
@@ -152,6 +152,6 @@ describe('Progression › Force : le record reste à la première fois', () => {
     ];
     p.selectedExerciseId = 'leg';
     const svg = p.forceSvg();
-    expect(svg).toMatch(/<title>Record 1 nov/);
+    expect(svg).toMatch(/<title>Record 1er nov/);
   });
 });

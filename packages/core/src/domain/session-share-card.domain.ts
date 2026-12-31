@@ -9,6 +9,7 @@
  * série mais n'a ni tonnage ni record de charge.
  */
 import { localIsoDay } from './dated-log.domain.js';
+import { frDate } from './fr-format.domain.js';
 import { sidesOf } from './workout-sets.domain.js';
 
 export type ShareCardFormat = 'post' | 'story';
@@ -152,7 +153,7 @@ export function shareCardTitle(name: string): string {
 export function shareDateLabel(iso: string): string {
   const d = new Date(iso);
   if (!Number.isFinite(d.getTime())) return '';
-  const s = d.toLocaleDateString('fr-FR', {
+  const s = frDate(d, {
     weekday: 'long',
     day: 'numeric',
     month: 'long',

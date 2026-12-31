@@ -10,6 +10,7 @@
  * Pur — aucune dépendance d'E/S.
  */
 import { localIsoDay as dayKey } from './dated-log.domain.js';
+import { frDate, frShortDate } from './fr-format.domain.js';
 import { isWarmupSet, type SetKind, sidesOf } from './workout-sets.domain.js';
 import { e1rm } from './progression.domain.js';
 
@@ -165,31 +166,15 @@ export function normalizeRange(start: string, end: string): DayRange | null {
   return start <= end ? { start, end } : { start: end, end: start };
 }
 
-const MONTHS = [
-  'janv.',
-  'févr.',
-  'mars',
-  'avr.',
-  'mai',
-  'juin',
-  'juil.',
-  'août',
-  'sept.',
-  'oct.',
-  'nov.',
-  'déc.',
-];
-
-/** « 1–21 nov. 2026 », « 28 oct. – 3 nov. 2026 », « 2 déc. 2025 – 5 janv. 2026 ». */
+/** « 1er–21 nov. 2026 », « 28 oct. – 3 nov. 2026 », « 2 déc. 2025 – 5 janv. 2026 ». */
 export function formatRange(r: DayRange): string {
-  const [ys, ms, ds] = r.start.split('-').map(Number);
-  const [ye, me, de] = r.end.split('-').map(Number);
-  const mS = MONTHS[ms! - 1]!;
-  const mE = MONTHS[me! - 1]!;
-  if (r.start === r.end) return `${ds} ${mS} ${ys}`;
-  if (ys === ye && ms === me) return `${ds}–${de} ${mE} ${ye}`;
-  if (ys === ye) return `${ds} ${mS} – ${de} ${mE} ${ye}`;
-  return `${ds} ${mS} ${ys} – ${de} ${mE} ${ye}`;
+  const start = new Date(`${r.start}T12:00`);
+  const end = new Date(`${r.end}T12:00`);
+  const until = frDate(end, { day: 'numeric', month: 'short', year: 'numeric' });
+  if (r.start === r.end) return until;
+  if (r.start.slice(0, 7) === r.end.slice(0, 7))
+    return `${frDate(start, { day: 'numeric' })}–${until}`;
+  return `${frShortDate(start, end)} – ${until}`;
 }
 
 // ─── Agrégation ──────────────────────────────────────────────────────────────

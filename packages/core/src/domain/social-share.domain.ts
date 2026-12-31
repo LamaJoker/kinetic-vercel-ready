@@ -12,6 +12,7 @@
  * Pur — aucune dépendance d'E/S.
  */
 import { localIsoDay as localDay } from './dated-log.domain.js';
+import { frShortDate } from './fr-format.domain.js';
 import { isWarmupSet, sidesOf } from './workout-sets.domain.js';
 import { e1rm } from './progression.domain.js';
 import { frenchSessionName } from './session-names.domain.js';
@@ -510,22 +511,7 @@ export function friendDayLabel(iso: string, now: Date): string {
   if (days <= 0) return "aujourd'hui";
   if (days === 1) return 'hier';
   if (days < 7) return `il y a ${days} j`;
-  const months = [
-    'janv.',
-    'févr.',
-    'mars',
-    'avr.',
-    'mai',
-    'juin',
-    'juil.',
-    'août',
-    'sept.',
-    'oct.',
-    'nov.',
-    'déc.',
-  ];
-  const sameYear = d.getFullYear() === now.getFullYear();
-  return `${d.getDate()} ${months[d.getMonth()]}${sameYear ? '' : ` ${d.getFullYear()}`}`;
+  return frShortDate(d, now);
 }
 
 const frNum = (n: number, digits = 1): string => {

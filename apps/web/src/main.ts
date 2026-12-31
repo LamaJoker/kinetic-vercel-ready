@@ -3,7 +3,7 @@
  * FIX: auth-ready dispatché même en guest mode
  */
 import Alpine from 'alpinejs';
-import { STORAGE_KEYS, resetDailyTasks, localIsoDay } from '@kinetic/core';
+import { frDate, STORAGE_KEYS, resetDailyTasks, localIsoDay } from '@kinetic/core';
 import { readDevice, writeDevice } from './lib/device-store';
 
 // ─── Filets globaux : aucun crash silencieux ────────────────────────────────
@@ -128,7 +128,7 @@ registerChipScrollDirective(Alpine as never);
 // $num.round(x) (nos propres fonctions, pas l'objet Math) et $today.
 (Alpine as unknown as { magic(name: string, cb: () => unknown): void }).magic('num', () => num);
 (Alpine as unknown as { magic(name: string, cb: () => unknown): void }).magic('today', () =>
-  new Date().toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }),
+  frDate(new Date(), { weekday: 'short', day: 'numeric', month: 'short' }),
 );
 
 Alpine.store('notifications', notificationsStore());

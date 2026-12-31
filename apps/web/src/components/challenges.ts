@@ -8,6 +8,7 @@
  * lib/challenges.ts ; logique : @kinetic/core challenges.domain.
  */
 import {
+  frShortDate,
   CUSTOM_CHALLENGE_XP,
   challengeTitle,
   closestChallenge,
@@ -104,7 +105,7 @@ export function challengesPanel() {
       return challengeTone(p);
     },
     pct(p: ChallengeProgress): string {
-      return `${Math.round(p.ratio * 100)}%`;
+      return `${Math.round(p.ratio * 100)} %`;
     },
     statusClass(p: ChallengeProgress): string {
       if (p.state === 'done') return 'text-kinetic-teal';
@@ -209,9 +210,7 @@ export function challengesPanel() {
     },
     medalDate(c: CompletedChallenge): string {
       const d = new Date(c.completedAt);
-      return Number.isFinite(d.getTime())
-        ? `Réussi le ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`
-        : 'Réussi';
+      return Number.isFinite(d.getTime()) ? `Réussi le ${frShortDate(d)}` : 'Réussi';
     },
   };
 }

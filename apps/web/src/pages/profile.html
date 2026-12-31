@@ -124,7 +124,7 @@
           <span class="font-normal text-gray-400" x-text="'· ' + $store.xp.title"></span>
         </h2>
         <p class="k-stat text-[1.625rem] flex-shrink-0">
-          <span x-text="$store.xp.xp"></span><span class="k-unit">XP</span>
+          <span x-text="$num.fr($store.xp.xp)"></span><span class="k-unit">XP</span>
         </p>
       </div>
       <div class="mt-3 h-2 bg-kinetic-raised rounded-full overflow-hidden">
@@ -136,7 +136,7 @@
       <p
         class="text-xs text-gray-400 mt-2.5 tabular-nums"
         x-show="!$store.xp.isMaxLevel"
-        x-text="'Encore ' + $store.xp.remaining + ' XP pour le niveau ' + ($store.xp.currentLevel + 1)"
+        x-text="'Encore ' + $num.fr($store.xp.remaining) + ' XP pour le niveau ' + ($store.xp.currentLevel + 1)"
       ></p>
       <p class="text-xs text-kinetic-neon font-semibold mt-2.5" x-show="$store.xp.isMaxLevel">
         Niveau maximum atteint

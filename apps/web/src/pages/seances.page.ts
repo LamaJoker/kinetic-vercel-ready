@@ -1,7 +1,7 @@
 import { plural } from '../lib/plural';
 import {
   chosenName,
-  frDate,
+  frShortDate,
   frenchSessionName,
   frNumber,
   STORAGE_KEYS,
@@ -972,7 +972,7 @@ export function seances() {
 
     formatDate(iso: string): string {
       try {
-        return frDate(new Date(iso), { day: '2-digit', month: 'short' });
+        return frShortDate(new Date(iso));
       } catch {
         return iso;
       }

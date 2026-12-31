@@ -79,6 +79,35 @@ describe('page progression', () => {
     }
   });
 
+  it('bilan de l’année : celle de la dernière séance, pas une année encore vide', () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2027, 0, 1, 9) });
+    try {
+      const page = progression() as unknown as {
+        sessions: Array<{ startedAt: string }>;
+        recapYearTitle: string;
+        recapYearHref: string;
+      };
+      const at = (y: number, m: number, d: number) => ({
+        startedAt: new Date(y, m, d, 12).toISOString(),
+      });
+      // 1er janvier au matin, pas encore entraîné : « Bilan 2027 » s'ouvrait sur une page vide.
+      page.sessions = [at(2026, 11, 30), at(2025, 4, 2)];
+      expect(page.recapYearTitle).toBe('Bilan 2026');
+      expect(page.recapYearHref).toBe('/bilan?periode=2026');
+      page.sessions = [at(2026, 11, 30), at(2027, 0, 1)];
+      vi.setSystemTime(new Date(2027, 0, 1, 20));
+      expect(page.recapYearTitle).toBe('Bilan 2027');
+      expect(page.recapYearHref).toBe('/bilan?periode=2027');
+      // Longue pause : la dernière année notée ; date à venir (horloge déréglée) : ignorée.
+      page.sessions = [at(2024, 5, 3), at(2028, 0, 1)];
+      expect(page.recapYearTitle).toBe('Bilan 2024');
+      page.sessions = [];
+      expect(page.recapYearTitle).toBe('Bilan 2027');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('onglet Muscles : libellés français pour toutes les clés (Trapèzes, Lombaires…)', () => {
     const page = progression() as unknown as { muscleLabel(m: string): string };
     expect(page.muscleLabel('traps')).toBe('Trapèzes');

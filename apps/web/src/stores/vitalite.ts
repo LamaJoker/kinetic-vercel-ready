@@ -1,4 +1,5 @@
 ﻿import {
+  frDate,
   DEFAULT_WATER_GOAL_ML,
   STORAGE_KEYS,
   applyRoutineTaskEdit,
@@ -162,11 +163,7 @@ function dateIso(offset: number): string {
 
 function dateLabel(iso: string): string {
   try {
-    return new Date(`${iso}T12:00`).toLocaleDateString('fr-FR', {
-      weekday: 'short',
-      day: 'numeric',
-      month: 'short',
-    });
+    return frDate(new Date(`${iso}T12:00`), { weekday: 'short', day: 'numeric', month: 'short' });
   } catch {
     return iso;
   }
@@ -375,9 +372,10 @@ export function vitaliteStore() {
       try {
         const deps = await getDeps();
         const today = localIsoDay();
+        const bonusXp = this._bonusXp(task);
         const result = await completeTask_usecase(
           { storage: deps.storage, clock: deps.clock, notifier: deps.notifier },
-          { task, idempotencyKey: `vitalite:${taskId}:${today}` },
+          { task, idempotencyKey: `vitalite:${taskId}:${today}`, bonusXp },
         );
 
         if (!result.ok) {
@@ -428,8 +426,7 @@ export function vitaliteStore() {
         // Le bonus +20 % peut, à lui seul, faire passer un niveau : il est
         // célébré comme les autres (une seule carte, le plus haut niveau).
         let bonusResult: Awaited<ReturnType<typeof awardXp>> | null = null;
-        if (this._hasXpBonus()) {
-          const bonusXp = Math.round(task.xp * 0.2);
+        if (bonusXp > 0) {
           try {
             bonusResult = await awardXp(
               { storage: deps.storage, notifier: deps.notifier },
@@ -474,7 +471,7 @@ export function vitaliteStore() {
       try {
         const deps = await getDeps();
         const today = localIsoDay();
-        const bonusXp = this._hasXpBonus() ? Math.round(task.xp * 0.2) : 0;
+        const bonusXp = this._bonusXp(task);
         const undoInput = {
           task,
           idempotencyKey: `vitalite:${taskId}:${today}`,
@@ -1048,6 +1045,11 @@ export function vitaliteStore() {
       } catch {
         return false;
       }
+    },
+
+    /** Bonus du niveau 5 (+20 %), versé et repris avec la tâche. */
+    _bonusXp(task: { xp: number }): number {
+      return this._hasXpBonus() ? Math.round(task.xp * 0.2) : 0;
     },
 
     _rewardsHistoryDays(): number {

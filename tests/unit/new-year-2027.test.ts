@@ -52,7 +52,7 @@ describe.each(ZONES)('passage à 2027 (%s)', (tz) => {
     ];
     page.recap = buildRecap({ sessions: [], milestones }, period, at('2027-01-02'));
     expect(page.milestoneRows.map((m) => `${m.title} : ${m.day}`)).toEqual([
-      'Juste après minuit : 1 déc.',
+      'Juste après minuit : 1er déc.',
       'Le jour seul : 15 déc.',
       'Réveillon : 31 déc.',
     ]);

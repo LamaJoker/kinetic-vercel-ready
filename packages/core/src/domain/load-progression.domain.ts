@@ -22,6 +22,7 @@
  * Pur, zéro I/O.
  */
 import { kindRange, reserveHint, type ExerciseKind } from './effort-guide.domain.js';
+import { frShortDate } from './fr-format.domain.js';
 import { estimatedE1rmFromRpe, loadForReps } from './rpe-chart.domain.js';
 import { loadSetsOf } from './exercise-measure.domain.js';
 import { isIntensitySet } from './workout-sets.domain.js';
@@ -95,7 +96,7 @@ export interface LoadPlan {
   reason: string;
   /** Puces : référence, calcul, poids visé ignoré… */
   details: string[];
-  /** « 26 × 17 · 26 × 17 · 26 × 16 (Pull B, 1 déc.) » ; vide sans historique. */
+  /** « 26 × 17 · 26 × 17 · 26 × 16 (Pull B, 1er déc.) » ; vide sans historique. */
   referenceLabel: string;
   /** Charge de la série de tête de la référence (null sans historique). */
   referenceWeightKg: number | null;
@@ -220,20 +221,6 @@ function isPause(days: number | null, usual: number | null): days is number {
     (usual === null || days >= usual + COMEBACK_EXTRA_DAYS)
   );
 }
-const MONTHS = [
-  'janv.',
-  'févr.',
-  'mars',
-  'avr.',
-  'mai',
-  'juin',
-  'juil.',
-  'août',
-  'sept.',
-  'oct.',
-  'nov.',
-  'déc.',
-];
 
 const kg = (v: number): string => String(Math.round(v * 100) / 100).replace('.', ',');
 const rpeOf = (s: ProgressionSet): number =>
@@ -348,7 +335,7 @@ function label(ref: Ref): string {
     s.weightKg > 0 ? `${kg(s.weightKg)} × ${s.reps}` : `${s.reps} reps`,
   );
   const d = new Date(ref.session.startedAt);
-  const when = Number.isNaN(d.getTime()) ? '' : `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  const when = Number.isNaN(d.getTime()) ? '' : frShortDate(d);
   const meta = [ref.session.name?.trim(), when].filter(Boolean).join(', ');
   return `${sets.join(' · ')}${meta ? ` (${meta})` : ''}`;
 }

@@ -10,6 +10,8 @@
  *
  * Pur, aucune I/O, aucun appel au chargement du module.
  */
+import { localDayDate } from './dated-log.domain.js';
+import { frShortDate } from './fr-format.domain.js';
 
 export type CoachNature = 'mesure' | 'declaration' | 'interpretation';
 export type CoachFiabilite = 'haute' | 'moyenne' | 'basse' | 'non_evaluable';
@@ -116,26 +118,10 @@ export function fmtMinutes(min: number): string {
   return r === 0 ? `${h} h` : `${h} h ${String(r).padStart(2, '0')}`;
 }
 
-const MONTHS = [
-  'janv.',
-  'févr.',
-  'mars',
-  'avr.',
-  'mai',
-  'juin',
-  'juil.',
-  'août',
-  'sept.',
-  'oct.',
-  'nov.',
-  'déc.',
-];
-
 /** « 3 nov. » depuis « 2026-11-03 ». */
 export function fmtDay(day: string): string {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
-  if (!m) return day;
-  return `${Number(m[3])} ${MONTHS[Number(m[2]) - 1] ?? ''}`.trim();
+  const d = localDayDate(day);
+  return d ? frShortDate(d) : day;
 }
 
 /** Nom d'exercice affichable (court, sans retour à la ligne). */

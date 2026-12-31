@@ -5,6 +5,7 @@
  * force, notes) puis mise en page A4 sur plusieurs pages via pdf-writer.
  * Pur, zéro I/O : l'application lit le stockage et partage le fichier.
  */
+import { frDate, frShortDate } from './fr-format.domain.js';
 import { e1rm } from './progression.domain.js';
 import {
   isTimedSet,
@@ -196,7 +197,7 @@ export function earliestReportData(input: Omit<ProgressReportInput, 'period'>): 
 }
 
 const fullDate = (t: number): string =>
-  new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  frDate(new Date(t), { day: 'numeric', month: 'long', year: 'numeric' });
 
 /** « 6 mois · du 22 mai 2026 au 22 novembre 2026 ». */
 export function reportPeriodLabel(key: ReportPeriodKey, start: number, end: number): string {
@@ -426,8 +427,7 @@ export function fmtFr(n: number, digits = 1): string {
 /** « +2,5 », « –1,2 » (tiret demi-cadratin : le signe moins n'existe pas en WinAnsi). */
 const signed = (n: number, digits = 1): string =>
   `${n > 0 ? '+' : n < 0 ? '–' : ''}${fmtFr(Math.abs(n), digits)}`;
-const shortDate = (t: number): string =>
-  new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+const shortDate = (t: number): string => frShortDate(new Date(t));
 const hours = (min: number): string => {
   const h = Math.floor(min / 60);
   const m = Math.round(min % 60);

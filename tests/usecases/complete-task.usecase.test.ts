@@ -266,6 +266,14 @@ describe('completeTask_usecase', () => {
       expect(deps.notifier.last?.message).toBe('+50 XP — Big task ✓');
       expect(deps.notifier.last?.message).not.toContain('Niveau');
     });
+
+    it('bonus versé à part par l’app : le message annonce le total, l’XP écrite reste la sienne', async () => {
+      const task = createTask({ id: 't', title: 'Big task', xp: 50, createdAt: '2026-04-20' });
+      const input = { task, idempotencyKey: 't:2026-04-20', bonusXp: 10 };
+      expect(await completeTask_usecase(deps, input)).toMatchObject({ ok: true, xpAwarded: 50 });
+      expect(deps.notifier.last?.message).toBe('+60 XP — Big task ✓');
+      expect(await deps.storage.get('kinetic:xp')).toEqual({ xp: 50 });
+    });
   });
 
   // ── Streak ─────────────────────────────────────────────────────────────────

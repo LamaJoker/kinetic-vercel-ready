@@ -19,6 +19,7 @@
  */
 import Alpine from 'alpinejs';
 import {
+  frShortDate,
   FORM_LEVEL_LABELS,
   FORM_LOW_THRESHOLD,
   SLEEP_LABELS,
@@ -505,11 +506,16 @@ export function waterTracker() {
 
     // ─── Réglages (feuille) ──────────────────────────────────
 
+    _wasReached: false,
     openSettings(): void {
+      this._wasReached = this.reached;
       this.showSettings = true;
     },
+    /** Objectif baissé sous ce qui est bu (ou monté au-dessus) : la tâche suit la carte. */
     closeSettings(): void {
+      if (!this.showSettings) return; // Échap, feuille déjà fermée
       this.showSettings = false;
+      if (this.reached !== this._wasReached) void setRoutineTask(WATER_TASK, this.reached);
     },
     get goalAuto(): boolean {
       return this.prefs.goalMl === undefined || this.prefs.goalMl === null;
@@ -573,7 +579,7 @@ const PLOT_R = 290;
 
 function dayLabel(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y!, m! - 1, d!).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  return frShortDate(new Date(y!, m! - 1, d!));
 }
 
 /** Coordonnées des points d'une courbe 30 jours (null : pas de check-in). */

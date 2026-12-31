@@ -14,6 +14,7 @@ import { readDevice, writeDevice } from '../lib/device-store';
 import { createDerivedCache } from '../lib/derived-cache';
 import { rawOf } from '../lib/reactive-raw';
 import {
+  frShortDate,
   sidesOf,
   frDate,
   frNumber,
@@ -78,7 +79,6 @@ import {
   shiftRecapPeriod,
   isoLocalDay,
   muscleOptionLabel,
-  recapLabel,
   recapOf,
   applyReviewAction,
   localIsoDay,
@@ -448,7 +448,7 @@ export function progression() {
 
     formatDate(iso: string): string {
       try {
-        return frDate(new Date(iso), { day: 'numeric', month: 'short' });
+        return frShortDate(new Date(iso));
       } catch {
         return iso;
       }
@@ -843,7 +843,7 @@ export function progression() {
       return this.forceLegend().length ? pts.filter((p) => p.typeKey === key) : pts;
     },
 
-    /** Évolution depuis la première séance : « +8 % depuis le 03 mars » (« · Legs B »). */
+    /** Évolution depuis la première séance : « +8 % depuis le 3 mars » (« · Legs B »). */
     forceDeltaLabel(): string {
       const pts = this._trendPoints();
       if (pts.length < 2) return '';
@@ -1025,7 +1025,16 @@ export function progression() {
       const before = this.sessions.some((s) => isoLocalDay(s.startedAt) <= end);
       return this.sessions.length && !before ? shiftRecapPeriod(last, 1) : last;
     },
-    /** Entrée permanente du bilan : le mois écoulé et l'année en cours. */
+    /** Année du bilan : celle de la dernière séance (le 1er janvier, la nouvelle est vide). */
+    _recapYear(): string {
+      const today = localIsoDay();
+      const last = rawOf(this.sessions).reduce((max, s) => {
+        const day = isoLocalDay(s.startedAt);
+        return day > max && day <= today ? day : max;
+      }, '');
+      return (last || today).slice(0, 4);
+    },
+    /** Entrée permanente du bilan : le mois écoulé et l'année. */
     get recapMonthTitle(): string {
       return `Bilan ${recapOf(this._recapMonth())}`;
     },
@@ -1033,10 +1042,10 @@ export function progression() {
       return `/bilan?periode=${this._recapMonth().key}`;
     },
     get recapYearTitle(): string {
-      return `Bilan ${recapLabel({ kind: 'year', key: String(new Date().getFullYear()) })}`;
+      return `Bilan ${this._recapYear()}`;
     },
     get recapYearHref(): string {
-      return `/bilan?periode=${new Date().getFullYear()}`;
+      return `/bilan?periode=${this._recapYear()}`;
     },
 
     /** Style de l'anneau de régularité : `--p` borné à 0–100 (build CSP). */

@@ -208,7 +208,7 @@ test('programme publié suivi : sa semaine se lit en français, en entier même 
   // Un mercredi, rien de fait : les séances du début de semaine ont glissé.
   for (const [id, names, message] of [
     ['gzclp', ['Squat', 'Militaire', 'Couché'], 'Développé militaire lourd passe à vendredi'],
-    ['madcow-5x5', ['Lourd', 'Léger', 'Record'], 'Jour lourd passe à mercredi'],
+    ['madcow-5x5', ['Lourd', 'Léger', 'Record'], "Jour lourd passe à aujourd'hui"],
     ['531-bbb', ['Militaire', 'Terre', 'Couché', 'Squat'], 'Soulevé de terre passe à jeudi'],
   ] as const) {
     await stored(page, 'kinetic:active-program', { id, weekIndex: 0 });

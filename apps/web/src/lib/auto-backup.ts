@@ -20,6 +20,7 @@ import { Capacitor } from '@capacitor/core';
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import {
+  frDate,
   STORAGE_KEYS,
   backupFileDate,
   backupFileName,
@@ -224,9 +225,5 @@ export function backupFileLabel(name: string): string {
   const iso = backupFileDate(name);
   if (!iso) return name;
   const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
-  return new Date(y, m - 1, d).toLocaleDateString('fr-FR', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
+  return frDate(new Date(y, m - 1, d), { day: 'numeric', month: 'long', year: 'numeric' });
 }

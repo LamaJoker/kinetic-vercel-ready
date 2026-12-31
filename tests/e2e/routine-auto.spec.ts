@@ -55,7 +55,8 @@ test('protéines : la tâche suit le journal du jour', async ({ page }) => {
   await sheet.getByRole('spinbutton', { name: /Quantité/ }).fill('400');
   await sheet.getByRole('button', { name: 'Ajouter au journal' }).click();
   await expect(sheet).toBeHidden();
-  await expect(page.getByText(`+50 XP — ${PROTEIN} ✓`)).toBeVisible();
+  // Démo au niveau 5 : 50 points et le bonus de 20 %, annoncés ensemble.
+  await expect(page.getByText(`+60 XP — ${PROTEIN} ✓`)).toBeVisible();
 
   await tab(page, /^Récup/);
   await expect(ticked(page, PROTEIN)).toBeVisible();
@@ -68,7 +69,7 @@ test('protéines : la tâche suit le journal du jour', async ({ page }) => {
     .getByRole('region', { name: 'Dîner' })
     .getByRole('button', { name: 'Retirer Blanc de poulet' })
     .click();
-  await expect(page.getByText(`Tâche « ${PROTEIN} » annulée`)).toBeVisible();
+  await expect(page.getByText(`Tâche « ${PROTEIN} » annulée : 60 XP retirés`)).toBeVisible();
   await page.getByRole('button', { name: 'Annuler', exact: true }).click();
   await tab(page, /^Récup/);
   await expect(ticked(page, PROTEIN)).toBeVisible();
@@ -78,8 +79,11 @@ test('eau : un seul objectif, sur l’accueil, en Nutrition et dans la routine',
   await tab(page, /^Récup/);
   await expect(task(page, "Boire 2,75 L d'eau")).toBeVisible(); // d'après le poids de la démo
 
+  const settings = page.getByRole('button', {
+    name: "Régler l'objectif d'eau et la taille du verre",
+  });
   await tab(page, /^Accueil/);
-  await page.getByRole('button', { name: "Régler l'objectif d'eau et la taille du verre" }).click();
+  await settings.click();
   const sheet = page.getByRole('dialog', { name: 'Eau' });
   await expect(sheet.getByText("L'objectif atteint coche « Boire 2,75 L d'eau »")).toBeVisible();
   await sheet.getByRole('button', { name: 'Objectif : 250 ml de plus' }).click();
@@ -95,4 +99,16 @@ test('eau : un seul objectif, sur l’accueil, en Nutrition et dans la routine',
   await page.reload();
   await expect(task(page, "Boire 3 L d'eau")).toBeVisible();
   await expect(task(page, "Boire 2,75 L d'eau")).toHaveCount(0);
+  await expect(ticked(page, "Boire 3 L d'eau")).toBeHidden();
+
+  // Baissé jusqu'aux trois verres déjà bus : la tâche se coche en refermant la feuille.
+  await tab(page, /^Accueil/);
+  await settings.click();
+  const less = sheet.getByRole('button', { name: 'Objectif : 250 ml de moins' });
+  for (let ml = 3000; ml > 750; ml -= 250) await less.click();
+  await expect(sheet.getByText("L'objectif atteint coche « Boire 750 ml d'eau »")).toBeVisible();
+  await sheet.getByRole('button', { name: 'OK', exact: true }).click();
+  await expect(page.getByText("XP — Boire 750 ml d'eau ✓")).toBeVisible();
+  await tab(page, /^Récup/);
+  await expect(ticked(page, "Boire 750 ml d'eau")).toBeVisible();
 });

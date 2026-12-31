@@ -494,7 +494,7 @@ describe('minuit, page ouverte', () => {
     vi.setSystemTime(new Date(2026, 11, 3, 0, 1));
     listeners.get(STORAGE_KEYS.EVENT_NEW_DAY)!();
     expect(p.shownDay).toBe(YESTERDAY);
-    expect(p.dayTitle).toBe('mar. 1 déc.');
+    expect(p.dayTitle).toBe('mar. 1er déc.');
     expect(names(store.dayLog)).toEqual(['Soir']);
     // Même jour : rien ne change.
     listeners.get(STORAGE_KEYS.EVENT_NEW_DAY)!();

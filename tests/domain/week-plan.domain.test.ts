@@ -137,7 +137,7 @@ describe('séance ratée', () => {
       'Haut du corps B@3:planned',
       'Bas du corps B@4:planned',
     ]);
-    expect(plan.messages).toContain('Haut du corps A passe à mardi');
+    expect(plan.messages).toContain("Haut du corps A passe à aujourd'hui");
     expect(plan.messages).toContain('Bas du corps A passe à mercredi');
     expect(plan.today?.name).toBe('Haut du corps A');
   });
@@ -157,7 +157,7 @@ describe('séance ratée', () => {
       name,
     }));
     const plan = planWeek(PPL, done, 5);
-    expect(plan.messages[0]).toBe('Tirage B passe à samedi');
+    expect(plan.messages[0]).toBe("Tirage B passe à aujourd'hui");
     expect(layout(plan).slice(4)).toEqual(['Tirage B@5:moved', 'Jambes B@6:moved']);
   });
 
@@ -205,7 +205,7 @@ describe('fin de semaine', () => {
   it('séance sautée par l’utilisateur : plus de message', () => {
     const plan = planWeek(FB, [], 5, { skipped: ['d3', 'd5'] });
     expect(plan.items.map((i) => i.status)).toEqual(['moved', 'skipped', 'skipped']);
-    expect(plan.messages).toEqual(['Tout le corps A passe à samedi']);
+    expect(plan.messages).toEqual(["Tout le corps A passe à aujourd'hui"]);
   });
 });
 
@@ -312,7 +312,7 @@ describe('programme du catalogue à semaines numérotées', () => {
       // Squat vendredi possible (soulevé de terre mercredi = 1 jour de repos jeudi).
       'Squat@4:planned',
     ]);
-    expect(plan.messages).toEqual(['Soulevé de terre passe à mercredi']);
+    expect(plan.messages).toEqual(["Soulevé de terre passe à aujourd'hui"]);
   });
 
   /** Noms affichés jusqu'à la 10.13 : dans l'historique et les modèles de ceux qui les ont suivis. */

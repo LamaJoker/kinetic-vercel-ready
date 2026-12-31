@@ -56,7 +56,7 @@ describe('reprise au premier lancement', () => {
     fs.files.set('kinetic-sauvegarde-2026-12-01.json', GOOD);
     const found = await findRestorable(storage);
     expect(found?.text).toBe(
-      'Sauvegarde du 1 décembre 2026 trouvée sur ce téléphone, avec 1 séance.',
+      'Sauvegarde du 1er décembre 2026 trouvée sur ce téléphone, avec 1 séance.',
     );
     expect(found?.bundle.sessions[0]?.name).toBe('Push repris');
   });

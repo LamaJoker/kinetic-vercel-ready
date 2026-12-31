@@ -23,6 +23,8 @@ export interface CompleteTaskDeps {
 export interface CompleteTaskInput {
   task: Task;
   idempotencyKey: string;
+  /** Bonus versé à part par l'appelant, annoncé ici : « +60 XP », ce que l'annulation retire. */
+  bonusXp?: number;
 }
 
 export type CompleteTaskResult =
@@ -114,7 +116,7 @@ export async function completeTask_usecase(
   // la notification ne le répète pas.
   notifier.notify({
     kind: 'success',
-    message: `+${task.xp} XP — ${task.title} ✓`,
+    message: `+${task.xp + (input.bonusXp ?? 0)} XP — ${task.title} ✓`,
   });
 
   return { ok: true, xpAwarded: task.xp, leveledUp, newLevel };

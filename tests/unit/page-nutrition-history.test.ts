@@ -330,14 +330,14 @@ describe('graphique calories × poids', () => {
   });
 
   it('légende du poids seulement avec des pesées ; un seul point final dans le texte alternatif', async () => {
-    vi.setSystemTime(new Date(2026, 11, 1, 10, 0)); // « 1 déc. » finit par un point
+    vi.setSystemTime(new Date(2026, 11, 1, 10, 0)); // « 1er déc. » finit par un point
     logDay('2026-11-30', 2400);
     const s = await loaded();
     expect(s.hasWeightLine).toBe(false);
     expect(s.chartNote).toBe(
       'Aucune pesée sur la période : seules les calories (barres) sont affichées.',
     );
-    expect(s.chartAlt).toMatch(/au 1 déc\. \d/);
+    expect(s.chartAlt).toMatch(/au 1er déc\. \d/);
     expect(s.chartAlt).not.toContain('..');
     stored.set(STORAGE_KEYS.BODYWEIGHT_ENTRIES, [{ date: '2026-11-20', weight: 80 }]);
     expect((await loaded()).hasWeightLine).toBe(true);

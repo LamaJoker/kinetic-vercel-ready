@@ -5,7 +5,7 @@
  *
  * Chargé à la demande, DOM construit ici en textContent (compatible CSP).
  */
-import type { StoragePort } from '@kinetic/core';
+import { frDate, type StoragePort } from '@kinetic/core';
 import { listNativeBackups, readBackupFile } from './auto-backup';
 import { button, el } from './code-sheet';
 import { previewRestore, restoreBackup } from './backup';
@@ -30,7 +30,7 @@ export async function findRestorable(storage: StoragePort): Promise<Found | null
       if (tooNew || sessions === 0) continue;
       const ms = Date.parse(exportedAt ?? '');
       const day = Number.isFinite(ms)
-        ? ` du ${new Date(ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}`
+        ? ` du ${frDate(new Date(ms), { day: 'numeric', month: 'long', year: 'numeric' })}`
         : '';
       const count = `${sessions} séance${sessions > 1 ? 's' : ''}`;
       return { bundle, text: `Sauvegarde${day} trouvée sur ce téléphone, avec ${count}.` };

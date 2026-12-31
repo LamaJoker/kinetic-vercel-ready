@@ -1,4 +1,5 @@
 import {
+  frDate,
   PHOTO_POSES,
   STORAGE_KEYS,
   bodyweightIssue,
@@ -302,11 +303,7 @@ export function photosPage() {
 
     photoDateLabel(p: PhotoEntry): string {
       try {
-        return new Date(p.takenAt).toLocaleDateString('fr-FR', {
-          day: '2-digit',
-          month: 'short',
-          year: 'numeric',
-        });
+        return frDate(new Date(p.takenAt), { day: 'numeric', month: 'short', year: 'numeric' });
       } catch {
         return p.takenAt;
       }

@@ -115,7 +115,7 @@ describe('Statut et ligne affichée', () => {
   it('validé et à jour : cite la personne, sa profession et la date', () => {
     expect(mobilityReviewStatus('mouvement', drill.id, [review()]).status).toBe('valide');
     expect(mobilityReviewLine('mouvement', drill.id, [review()])).toBe(
-      'Relu par Camille Martin, kinésithérapeute, le 1 déc. 2026.',
+      'Relu par Camille Martin, kinésithérapeute, le 1er déc. 2026.',
     );
   });
 

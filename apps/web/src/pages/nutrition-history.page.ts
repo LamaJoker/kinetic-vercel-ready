@@ -7,6 +7,7 @@
  * de la bibliothèque Nutrition, cf. LAZY_CORE_COMPANIONS dans vite.config.ts).
  */
 import {
+  frShortDate,
   frDate,
   STORAGE_KEYS,
   NUTRITION_PERIODS,
@@ -112,7 +113,7 @@ export function dayLabel(iso: string): string {
 /** « 3 mars » */
 export function shortDate(iso: string): string {
   const d = localDayDate(iso);
-  return d ? frDate(d, { day: 'numeric', month: 'short' }) : iso;
+  return d ? frShortDate(d) : iso;
 }
 
 const STATUS_CLASS = {
@@ -272,7 +273,7 @@ export function kcalTickLabel(v: number): string {
   return v === 0 ? '0' : `${loc(String(v / 1000))}k`;
 }
 
-/** Une phrase terminée par un seul point (« … au 1 déc. » ne prend pas « .. »). */
+/** Une phrase terminée par un seul point (« … au 3 déc. » ne prend pas « .. »). */
 function sentence(text: string): string {
   return text.endsWith('.') ? text : `${text}.`;
 }

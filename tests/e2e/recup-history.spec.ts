@@ -108,7 +108,7 @@ test.describe('Récupération : routine modifiable et historiques', () => {
     await sheet.getByRole('button', { name: 'Retirer de ma routine' }).click();
     await expect(sheet).toBeHidden();
     await expect(list.getByText('Écrans éteints à 22 h')).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Voir les 1 tâches masquées' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Voir 1 tâche masquée' })).toBeVisible();
     await page.getByRole('button', { name: 'OK', exact: true }).click();
 
     // Historique : régularité de chaque tâche.

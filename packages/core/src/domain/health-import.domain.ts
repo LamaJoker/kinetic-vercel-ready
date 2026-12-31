@@ -20,6 +20,7 @@
  */
 
 import { bodyFatPctIssue, bodyweightIssue } from './body-composition.domain.js';
+import { frDate, frShortDate } from './fr-format.domain.js';
 
 // ─── Format ──────────────────────────────────────────────────────────────────
 
@@ -1423,10 +1424,7 @@ export function hasHealthDays(days: unknown, now: Date = new Date()): boolean {
 function dayLabel(day: string, today: string): string {
   if (day === today) return 'Aujourd’hui';
   if (day === addDays(today, -1)) return 'Hier';
-  return new Date(readDate(day)!.ms).toLocaleDateString('fr-FR', {
-    weekday: 'short',
-    day: 'numeric',
-  });
+  return frDate(new Date(readDate(day)!.ms), { weekday: 'short', day: 'numeric' });
 }
 
 export interface ActivityDay {
@@ -1528,10 +1526,6 @@ export function lastImportLabel(iso: string | null, now: Date): string {
   const day = dayOf(at);
   const today = dayOf(now);
   const when =
-    day === today
-      ? 'aujourd’hui'
-      : day === addDays(today, -1)
-        ? 'hier'
-        : `le ${at.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`;
+    day === today ? 'aujourd’hui' : day === addDays(today, -1) ? 'hier' : `le ${frShortDate(at)}`;
   return `Dernier import : ${when} à ${at.getHours()} h ${String(at.getMinutes()).padStart(2, '0')}`;
 }
