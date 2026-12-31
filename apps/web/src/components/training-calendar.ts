@@ -9,6 +9,7 @@
  */
 import {
   frDate,
+  frNumber,
   SESSION_KIND_LABELS,
   SESSION_KIND_ORDER,
   buildMonthCalendar,
@@ -80,7 +81,7 @@ export function daySessionView(
   const meta = [
     s.durationMin ? `${s.durationMin} min` : '',
     formatTonnage(sessionTonnageKg(s)),
-    s.caloriesKcal ? `~${s.caloriesKcal} kcal` : '',
+    s.caloriesKcal ? `~${frNumber(s.caloriesKcal)} kcal` : '',
   ]
     .filter(Boolean)
     .join(' · ');

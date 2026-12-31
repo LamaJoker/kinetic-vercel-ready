@@ -453,6 +453,8 @@ describe('contexte (jamais compté)', () => {
     expect(ids(c)).toEqual(['deficit_marque']);
     expect(c[0]).toMatchObject({ famille: 'contexte', poids: 0, nature: 'declaration' });
     expect(c[0]!.texte).toContain('650 kcal');
+    // « Pourquoi ? » : milliers séparés, comme en Nutrition.
+    for (const { valeur } of c[0]!.donnees) expect(valeur).toMatch(/^\d\u202f\d{3} kcal$/);
   });
 
   it('protéines basses (≥ 5 jours notés sur 7) et perte de poids rapide (> 1 %/sem)', () => {

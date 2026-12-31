@@ -162,7 +162,7 @@
         <p class="text-sm font-medium text-gray-400">Restant</p>
         <p class="k-stat text-[2.75rem] text-kinetic-neon mt-1 whitespace-nowrap">
           <span
-            x-text="$store.nutrition.remaining ? $store.nutrition.remaining.kcal : 0"
+            x-text="$num.fr($store.nutrition.remaining ? $store.nutrition.remaining.kcal : 0)"
             x-count
           ></span
           ><span class="k-unit">kcal</span>
@@ -172,14 +172,14 @@
             <dt class="text-gray-400" x-text="consumedLabel">Consommé</dt>
             <dd
               class="font-semibold text-white tabular-nums"
-              x-text="$store.nutrition.consumed.kcal"
+              x-text="$num.fr($store.nutrition.consumed.kcal)"
             ></dd>
           </div>
           <div class="flex items-baseline justify-between gap-2">
             <dt class="text-gray-400">Objectif</dt>
             <dd
               class="font-semibold text-white tabular-nums whitespace-nowrap"
-              x-text="($store.nutrition.plan ? $store.nutrition.plan.macros.kcal : 0) + ' kcal'"
+              x-text="$num.fr($store.nutrition.plan ? $store.nutrition.plan.macros.kcal : 0) + ' kcal'"
             ></dd>
           </div>
         </dl>
@@ -305,7 +305,7 @@
             <span
               class="text-xs text-gray-500 tabular-nums"
               x-show="meal.kcal > 0"
-              x-text="meal.kcal + ' kcal'"
+              x-text="$num.fr(meal.kcal) + ' kcal'"
             ></span>
             <span
               class="ml-auto inline-flex items-center gap-1.5"
@@ -352,7 +352,7 @@
                     <p class="line-clamp-4 text-base text-white" x-text="item.food.name"></p>
                     <span
                       class="flex-shrink-0 text-sm font-semibold tabular-nums text-white"
-                      x-text="$num.round(item.food.kcalPer100 * item.grams / 100) + ' kcal'"
+                      x-text="$num.fr($num.round(item.food.kcalPer100 * item.grams / 100)) + ' kcal'"
                     ></span>
                   </div>
                   <p class="text-xs text-gray-500 tabular-nums" x-text="$num.loc(item.detail)"></p>
@@ -564,7 +564,7 @@
             <p class="mt-1 flex items-baseline gap-1">
               <span
                 class="k-stat text-[1.625rem]"
-                x-text="$store.nutrition.plan ? $store.nutrition.plan.bmrKcal : 0"
+                x-text="$num.fr($store.nutrition.plan ? $store.nutrition.plan.bmrKcal : 0)"
                 x-count
               ></span>
               <span class="k-unit">kcal</span>
@@ -575,7 +575,7 @@
             <p class="mt-1 flex items-baseline gap-1">
               <span
                 class="k-stat text-[1.625rem]"
-                x-text="$store.nutrition.plan ? $store.nutrition.plan.tdeeKcal : 0"
+                x-text="$num.fr($store.nutrition.plan ? $store.nutrition.plan.tdeeKcal : 0)"
                 x-count
               ></span>
               <span class="k-unit">kcal</span>
@@ -659,7 +659,7 @@
                   <p class="text-base font-semibold text-white" x-text="meal.mealName"></p>
                   <span
                     class="text-sm font-semibold text-white tabular-nums flex-shrink-0"
-                    x-text="meal.kcal + ' kcal'"
+                    x-text="$num.fr(meal.kcal) + ' kcal'"
                   ></span>
                 </div>
                 <div
@@ -1482,7 +1482,7 @@
             <div>
               <p
                 class="font-display text-xl font-bold text-white tabular-nums leading-tight"
-                x-text="$num.round(preview.kcal)"
+                x-text="$num.fr($num.round(preview.kcal))"
               ></p>
               <p class="text-[0.6875rem] text-gray-500">kcal</p>
             </div>
@@ -1870,7 +1870,7 @@
                   <span class="text-base text-white" x-text="m.mealName"></span>
                   <span
                     class="text-xs text-gray-400 tabular-nums"
-                    x-text="$num.loc(m.kcal + ' kcal · P ' + m.proteinG.toFixed(0) + ' g')"
+                    x-text="$num.fr(m.kcal) + ' kcal · P ' + m.proteinG.toFixed(0) + ' g'"
                   ></span>
                 </span>
                 <span class="line-clamp-2 text-xs text-gray-500" x-text="m.preview"></span>

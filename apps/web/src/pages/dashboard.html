@@ -913,7 +913,7 @@
             <span
               class="text-sm font-semibold tabular-nums"
               :class="$store.goals.tonnageOk ? 'text-kinetic-teal' : 'text-white'"
-              x-text="$num.loc($store.goals.doneTonnageKg + ' / ' + $store.goals.targetTonnageKg + ' kg')"
+              x-text="$num.fr($store.goals.doneTonnageKg) + ' / ' + $num.fr($store.goals.targetTonnageKg) + ' kg'"
             ></span>
           </div>
           <div class="h-2 bg-white/10 rounded-full overflow-hidden">

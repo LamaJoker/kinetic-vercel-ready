@@ -516,8 +516,7 @@ export function maintenanceTargetSentence(
 ): string {
   if (!targetKcal || !(targetKcal > 0)) return '';
   const diff = roundTo50(targetKcal - maintenanceKcal);
-  const t = formatKcal(targetKcal);
-  if (Math.abs(diff) < 100)
-    return `Ton objectif actuel (${t} kcal) est proche de cette maintenance.`;
-  return `Ton objectif actuel (${t} kcal) est d'environ ${formatKcal(Math.abs(diff))} kcal ${diff > 0 ? 'au-dessus' : 'en dessous'} de cette maintenance.`;
+  const target = `Ton objectif actuel (${formatKcal(targetKcal)} kcal) est`;
+  if (Math.abs(diff) < 100) return `${target} proche de cette maintenance.`;
+  return `${target} d'environ ${formatKcal(Math.abs(diff))} kcal ${diff > 0 ? 'au-dessus' : 'en dessous'} de cette maintenance.`;
 }

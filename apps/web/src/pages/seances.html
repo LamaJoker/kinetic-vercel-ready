@@ -158,7 +158,7 @@
               <span>Durée</span>
               <span
                 x-show="estimateCurrentCalories() !== null"
-                x-text="' · ~' + estimateCurrentCalories() + ' kcal'"
+                x-text="' · ~' + $num.fr(estimateCurrentCalories()) + ' kcal'"
               ></span>
             </p>
           </div>

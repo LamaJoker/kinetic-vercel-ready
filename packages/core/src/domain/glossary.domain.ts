@@ -71,7 +71,7 @@ export const GLOSSARY: readonly GlossaryTerm[] = [
     category: 'volume',
     short: 'Le poids total soulevé sur une séance : somme de (poids × reps) de toutes les séries.',
     long: "Le tonnage (ou volume-charge) est la quantité totale de poids déplacé. On l'obtient en additionnant poids × répétitions pour chaque série. C'est un bon indicateur du volume d'entraînement et de la charge globale imposée au corps.",
-    formula: 'Tonnage = Σ (poids × reps). Ex : 3 séries de 100 kg × 5 = 1500 kg.',
+    formula: 'Tonnage = Σ (poids × reps). Ex : 3 séries de 100 kg × 5 = 1 500 kg.',
   },
   {
     id: 'volume',

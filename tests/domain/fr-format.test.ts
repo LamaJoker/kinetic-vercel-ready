@@ -10,6 +10,14 @@ afterEach(() => {
   else process.env.TZ = TZ;
 });
 
+/** Fichiers source qui finissent par `ext`, avec leur texte. */
+function* sources(dirs: string[], ext: string): Generator<[string, string]> {
+  const root = resolve(__dirname, '../..');
+  for (const dir of dirs)
+    for (const f of readdirSync(join(root, dir), { recursive: true, encoding: 'utf8' }))
+      if (f.endsWith(ext)) yield [f, readFileSync(join(root, dir, f), 'utf8')];
+}
+
 describe('frNumber / frDate : même texte que les méthodes natives, « 1er » compris', () => {
   it('nombres', () => {
     for (const n of [0, -0.5, 1.25, 12400.6, 1e6, NaN, Infinity])
@@ -55,16 +63,31 @@ describe('frNumber / frDate : même texte que les méthodes natives, « 1er » c
   });
 
   it('toute l’app passe par frDate : ni appel direct, ni liste de mois recopiée', () => {
-    const root = resolve(__dirname, '../..');
     const found: string[] = [];
-    for (const dir of ['apps/web/src', 'packages/core/src', 'packages/adapter-web/src'])
-      for (const f of readdirSync(join(root, dir), { recursive: true, encoding: 'utf8' })) {
-        if (!f.endsWith('.ts') || f.endsWith('fr-format.domain.ts')) continue;
-        const code = readFileSync(join(root, dir, f), 'utf8');
-        if (/toLocaleDateString\(|Intl\.DateTimeFormat\(|'f[ée]vr?(\.|ier)'/.test(code))
-          found.push(f);
-      }
+    const dirs = ['apps/web/src', 'packages/core/src', 'packages/adapter-web/src'];
+    for (const [f, code] of sources(dirs, '.ts'))
+      if (
+        !f.endsWith('fr-format.domain.ts') &&
+        /toLocaleDateString\(|Intl\.DateTimeFormat\(|'f[ée]vr?(\.|ier)'/.test(code)
+      )
+        found.push(f);
     expect(found).toEqual([]);
+  });
+
+  it('toute l’app écrit les calories avec leurs milliers : « 1 046 kcal », jamais « 1046 kcal »', () => {
+    const texts: string[] = [];
+    // « ${…} kcal » : la valeur passe par un des formateurs ci-dessous.
+    for (const [f, code] of sources(['apps/web/src', 'packages/core/src'], '.ts'))
+      for (const [, value = ''] of code.matchAll(/\$\{([^{}]*)\}(?: |\\u00a0)kcal/g))
+        texts.push(/^(frNumber|formatKcal|int|fmt)\(/.test(value) ? 'ok' : `${f} : ${value}`);
+    // Gabarits : `$num.fr(…)`, ou un texte déjà écrit par la page (« kcalText »).
+    for (const [f, html] of sources(['apps/web/src'], '.html'))
+      for (const [, value = ''] of html.matchAll(
+        /(?:x-text|:aria-label|:title)="([^"]*kcal[^"]*)"/gi,
+      ))
+        texts.push(/\$num\.fr\(|kcalText|^sessionKcal\(/i.test(value) ? 'ok' : `${f} : ${value}`);
+    expect(texts.length).toBeGreaterThan(40);
+    expect(texts.filter((t) => t !== 'ok')).toEqual([]);
   });
 
   it('changement de fuseau app ouverte : la date suit', () => {

@@ -1458,7 +1458,7 @@ export function seances() {
 
         notify(
           'success',
-          `Séance sauvegardée — ${durationMin} min${caloriesKcal ? ` · ~${caloriesKcal} kcal` : ''}`,
+          `Séance sauvegardée — ${durationMin} min${caloriesKcal ? ` · ~${frNumber(caloriesKcal)} kcal` : ''}`,
         );
         window.dispatchEvent(
           new CustomEvent(STORAGE_KEYS.EVENT_SESSION_SAVED, {

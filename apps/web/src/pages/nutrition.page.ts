@@ -302,8 +302,8 @@ export function ingredientAddHint(f: LocalFood): string {
  */
 export function foodResultHint(f: LocalFood): string {
   const s = localToFood(f).servings?.[0];
-  if (!s) return `${Math.round(f.kcal)} kcal / 100 g`;
-  return `${servingText(1, s)} · ${Math.round((f.kcal * s.g) / 100)} kcal`;
+  if (!s) return `${int(f.kcal)} kcal / 100 g`;
+  return `${servingText(1, s)} · ${int((f.kcal * s.g) / 100)} kcal`;
 }
 
 /** Bouton −/+ d'une quantité en portions : « Retirer ½ tranche ». */
@@ -776,7 +776,7 @@ export function nutrition() {
         return {
           id: r.id,
           name: r.name,
-          summary: `1 portion · ${s.grams} g · ${s.kcal} kcal · P ${Math.round(s.proteinG)} g`,
+          summary: `1 portion · ${int(s.grams)} g · ${int(s.kcal)} kcal · P ${Math.round(s.proteinG)} g`,
           detail: `${r.servings} portion${r.servings > 1 ? 's' : ''} · ${r.ingredients.length} ingrédient${r.ingredients.length > 1 ? 's' : ''}`,
         };
       });
@@ -916,7 +916,7 @@ export function nutrition() {
         return 'Ajoute des ingrédients pour calculer les macros.';
       const t = recipeTotals(d);
       const s = recipePerServing(d);
-      return `Total ${t.grams} g · ${t.kcal} kcal — par portion : ${s.grams} g · ${s.kcal} kcal · P ${Math.round(s.proteinG)} · G ${Math.round(s.carbsG)} · L ${Math.round(s.fatG)} g`;
+      return `Total ${int(t.grams)} g · ${int(t.kcal)} kcal — par portion : ${int(s.grams)} g · ${int(s.kcal)} kcal · P ${Math.round(s.proteinG)} · G ${Math.round(s.carbsG)} · L ${Math.round(s.fatG)} g`;
     },
 
     get recipeIngredientViews() {
@@ -1791,7 +1791,7 @@ export function nutrition() {
     get mealLinesLabel(): string {
       const n = this.mealReady.length;
       const kcal = this.mealReady.reduce((sum, l) => sum + this._rowKcal(l), 0);
-      return `Ajouter ${n} aliment${n > 1 ? 's' : ''} · ${Math.round(kcal)} kcal`;
+      return `Ajouter ${n} aliment${n > 1 ? 's' : ''} · ${int(kcal)} kcal`;
     },
     _rowKcal(l: MealRow): number {
       return ((l.choices[l.pick]?.kcal ?? 0) * amount(l.grams)) / 100;
@@ -1800,9 +1800,7 @@ export function nutrition() {
       return l.choices[l.pick]?.name ?? l.text;
     },
     mealRowHint(l: MealRow): string {
-      return l.choices.length
-        ? `${Math.round(this._rowKcal(l))} kcal`
-        : 'Non trouvé : à ajouter à part';
+      return l.choices.length ? `${int(this._rowKcal(l))} kcal` : 'Non trouvé : à ajouter à part';
     },
     mealRowPicked(i: number, value: string): void {
       const l = this.mealLines[i];
@@ -1950,7 +1948,7 @@ export function nutrition() {
     foodMacros(f: LocalFood | null): string {
       if (!f) return '';
       const n = (v: number): string => String(Math.round(v * 10) / 10).replace('.', ',');
-      return `${Math.round(f.kcal)} kcal · P ${n(f.protein)} · G ${n(f.carbs)} · L ${n(f.fat)} g / 100 g`;
+      return `${int(f.kcal)} kcal · P ${n(f.protein)} · G ${n(f.carbs)} · L ${n(f.fat)} g / 100 g`;
     },
 
     /** Sous un résultat : « 1 part · 168 kcal » (ou pour 100 g). */

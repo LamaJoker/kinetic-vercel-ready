@@ -13,6 +13,7 @@
  */
 
 import { localIsoDay } from './dated-log.domain.js';
+import { frNumber } from './fr-format.domain.js';
 import {
   matchServing,
   sanitizeServings,
@@ -214,7 +215,7 @@ export function withCatalogServings(
 /** « 120 g · 245 kcal · P 30 g » (« 2 tranches · 70 g · 173 kcal · P 9 g » avec une portion). */
 export function portionSummary(p: FoodPortion): string {
   const m = portionMacros(p);
-  return `${portionQuantity(p)} · ${Math.round(m.kcal)} kcal · P ${Math.round(m.proteinG)} g`;
+  return `${portionQuantity(p)} · ${frNumber(Math.round(m.kcal))} kcal · P ${Math.round(m.proteinG)} g`;
 }
 
 /** Ligne du journal : « 2 tranches · 70 g · P 9 · G 29 · L 2 g ». */

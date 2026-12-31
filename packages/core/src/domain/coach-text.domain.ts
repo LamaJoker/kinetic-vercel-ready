@@ -11,7 +11,7 @@
  * Pur, aucune I/O, aucun appel au chargement du module.
  */
 import { localDayDate } from './dated-log.domain.js';
-import { frShortDate } from './fr-format.domain.js';
+import { frNumber, frShortDate } from './fr-format.domain.js';
 
 export type CoachNature = 'mesure' | 'declaration' | 'interpretation';
 export type CoachFiabilite = 'haute' | 'moyenne' | 'basse' | 'non_evaluable';
@@ -96,10 +96,10 @@ export function forbiddenIn(text: string): string[] {
 
 // ─── Formatage ───────────────────────────────────────────────────────────────
 
-/** « 6,2 » ; entier si `digits` = 0. */
+/** « 6,2 », « 2 450 » ; entier si `digits` = 0. */
 export function fmt(n: number, digits = 0): string {
   const f = 10 ** digits;
-  return String(Math.round(n * f) / f).replace('.', ',');
+  return frNumber(Math.round(n * f) / f + 0, { maximumFractionDigits: digits });
 }
 
 /** « +4 », « −6 » (signe typographique), « 0 ». */

@@ -20,7 +20,7 @@
  */
 
 import { bodyFatPctIssue, bodyweightIssue } from './body-composition.domain.js';
-import { frDate, frShortDate } from './fr-format.domain.js';
+import { frDate, frNumber, frShortDate } from './fr-format.domain.js';
 
 // ─── Format ──────────────────────────────────────────────────────────────────
 
@@ -1498,7 +1498,7 @@ export function activityRows(list: unknown, now: Date): Array<{ id: string; text
         : 'autre';
       const kcal =
         typeof a.kcal === 'number' && inRange(a.kcal, HEALTH_LIMITS.workoutKcal) && a.kcal > 0
-          ? ` · ${Math.round(a.kcal)}\u00a0kcal`
+          ? ` · ${frNumber(Math.round(a.kcal))}\u00a0kcal`
           : '';
       const km =
         typeof a.km === 'number' && a.km > 0 && a.km <= 1000

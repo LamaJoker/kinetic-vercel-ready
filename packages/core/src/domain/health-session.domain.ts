@@ -6,6 +6,7 @@
  * Séances n'a pas à charger tout l'import Santé pour afficher une ligne. Les bornes sont
  * les mêmes que HEALTH_LIMITS.sessionKcal / sessionHr (health-import.domain, test d'égalité).
  */
+import { frNumber } from './fr-format.domain.js';
 
 /** Énergie active et FC moyenne acceptées pour une séance. */
 export const HEALTH_SESSION_LIMITS = {
@@ -44,7 +45,7 @@ export function healthSessionMetric(raw: unknown, startedAt?: string): WatchMetr
 export function watchMetricLabel(m: WatchMetric | null): string {
   if (!m) return '';
   const parts = [
-    m.kcal !== null ? `${m.kcal} kcal` : '',
+    m.kcal !== null ? `${frNumber(m.kcal)} kcal` : '',
     m.hrAvg !== null ? `FC moy. ${m.hrAvg}` : '',
   ];
   return `Montre : ${parts.filter((p) => p !== '').join(' · ')}`;
@@ -55,6 +56,6 @@ export function sessionKcalLabel(
   estimate: number | null | undefined,
   m: WatchMetric | null,
 ): string {
-  if (m && m.kcal !== null) return `${m.kcal} kcal`;
-  return estimate ? `~${estimate} kcal` : '';
+  if (m && m.kcal !== null) return `${frNumber(m.kcal)} kcal`;
+  return estimate ? `~${frNumber(estimate)} kcal` : '';
 }
