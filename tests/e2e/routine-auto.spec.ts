@@ -9,6 +9,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { clickDemoAndWaitForReload, isIgnorablePageError } from './support/demo';
 
+// Longs parcours (démo, rechargements, une dizaine d'appuis) : 11 s sur Safari seul, trois fois plus
+// quand la machine est chargée.
+test.describe.configure({ timeout: 90_000 });
+
 const errors: string[] = [];
 test.beforeEach(async ({ page }) => {
   errors.length = 0;

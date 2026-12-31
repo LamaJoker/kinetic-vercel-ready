@@ -15,6 +15,7 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { dayText } from './support/dates';
 import { clickDemoAndWaitForReload, isIgnorablePageError } from './support/demo';
 
 const BASE = 'http://localhost:3000';
@@ -175,15 +176,7 @@ test.describe('Nutrition : noter un autre jour', () => {
   test('sélecteur de date, bornes, copie du repas de la veille', async ({ page }) => {
     const errors = await openDemoNutrition(page);
     const fiveAgo = await localDay(page, -5);
-    const expected = await page.evaluate((s) => {
-      const [y, m, d] = s.split('-').map(Number) as [number, number, number];
-      return new Date(y, m - 1, d).toLocaleDateString('fr-FR', {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-        ...(y !== new Date().getFullYear() ? { year: 'numeric' as const } : {}),
-      });
-    }, fiveAgo);
+    const expected = dayText(fiveAgo, await localDay(page, 0), { weekday: 'short' });
     const input = page.getByLabel('Choisir le jour du journal');
     await expect(input).toHaveAttribute('min', await localDay(page, -365));
     await expect(input).toHaveAttribute('max', await localDay(page, 14));

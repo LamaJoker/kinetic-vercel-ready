@@ -10,6 +10,7 @@
  * Les dates sont calculées DANS la page (date locale du navigateur), jamais en UTC.
  */
 import { test, expect, type Page } from '@playwright/test';
+import { dayText } from './support/dates';
 import { pickExercise } from './support/pick-exercise';
 
 const BASE = 'http://localhost:3000';
@@ -44,18 +45,6 @@ async function localDay(page: Page, offset: number): Promise<string> {
     const p = (n: number) => String(n).padStart(2, '0');
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
   }, offset);
-}
-
-/** Jour affiché par la page poids (« 27 nov. », année seulement si ce n'est pas l'année en cours). */
-async function bwLabel(page: Page, iso: string): Promise<string> {
-  return page.evaluate((s) => {
-    const [y, m, d] = s.split('-').map(Number) as [number, number, number];
-    return new Date(y, m - 1, d).toLocaleDateString('fr-FR', {
-      day: 'numeric',
-      month: 'short',
-      ...(y !== new Date().getFullYear() ? { year: 'numeric' as const } : {}),
-    });
-  }, iso);
 }
 
 test.describe('Pesées datées', () => {
@@ -106,7 +95,7 @@ test.describe('Pesées datées', () => {
       [monthAgo, '82,0 kg'],
     ] as const) {
       // Libellé exact (« 2 déc. » ne doit pas trouver « 12 déc. »).
-      const label = page.getByText(await bwLabel(page, iso), { exact: true });
+      const label = page.getByText(dayText(iso, today), { exact: true });
       const row = page.locator('li.k-row').filter({ has: label });
       await expect(row).toContainText(kg);
     }
