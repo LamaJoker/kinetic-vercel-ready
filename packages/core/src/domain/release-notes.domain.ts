@@ -28,7 +28,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "« Série en cours » avance aussi quand tu t'entraînes : une séance ou une routine de mobilité fait compter ta journée, comme une tâche cochée. Tes jours passés sont recomptés, et ton record ne baisse jamais.",
       "Récup : « Atteindre ton objectif de protéines » se coche toute seule quand tes repas du jour y arrivent, et se décoche si tu retires l'aliment. Ce que tu coches toi-même ne bouge pas.",
       "La tâche de l'eau affiche ton objectif à toi, le même sur l'accueil et en Nutrition. À partir du niveau 5, le message d'une tâche annonce tes XP avec le bonus.",
-      "Nouvel an : Progression garde le bilan de ton année jusqu'à ta première séance de 2027, et les dates s'écrivent « 1er janvier », plus « 1 janvier ».",
+      "Nouvel an : Progression garde le bilan de ton année jusqu'à ta première séance de 2027, et les dates s'écrivent enfin « 1er janvier ».",
     ],
   },
   {
