@@ -208,10 +208,11 @@ The app ships a "streak + daily routine" widget
 (`app/src/main/java/com/lamajoker/kinetic/KineticWidgetProvider.java`, layouts in
 `res/layout/widget_kinetic*.xml`). The web app pushes its state through the
 `KineticWidget` Capacitor plugin (`KineticWidgetPlugin.java` ↔ `src/lib/widget.ts`)
-every time a routine task changes; the widget re-reads it every 30 minutes so the
-day rolls over even if the app stays closed. Tapping it opens the routine
-(`com.lamajoker.kinetic://open/vitalite`). Its colours (`res/values/widget.xml`) are those of the app
-in dark mode, and its logo comes from `pnpm assets`; tests compare them.
+every time a routine task or the streak changes (a finished workout counts too); the
+widget re-reads it every 30 minutes so the day rolls over even if the app stays closed.
+Tapping it opens the routine (`com.lamajoker.kinetic://open/vitalite`). Its colours
+(`res/values/widget.xml`) are those of the app in dark mode, and its logo comes from
+`pnpm assets`; tests compare them.
 
 Users add it from Profile → "Ajouter le widget", or by long-pressing the home screen.
 

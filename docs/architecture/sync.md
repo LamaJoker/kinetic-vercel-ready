@@ -610,6 +610,10 @@ associativité du contenu des ensembles ; aucune perte d'identifiant hors suppre
 aucun élément supprimé ressuscité ; `push: false ⇒ résultat = serveur` sur toutes les clés du
 registre ; une séance locale est toujours conservée (résultat, copie ou ancêtre identique).
 
+Série de jours : une fois les historiques reçus, elle est aussi recomptée sur l'appareil (séances,
+mobilité, tâches cochées : `apps/web/src/lib/streak.ts`), sans jamais baisser ni la série ni le
+record fusionnés.
+
 #### Registre (`SYNC_MERGE_RULES`, première règle qui correspond ; clé non listée → `lww`)
 
 | Clé ou motif                                                                                                                                                                                                                                                                  | Forme                                                              | Stratégie                                                           | Justification                                                                                                                                                                                                                    |

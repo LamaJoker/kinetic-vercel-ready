@@ -22,6 +22,16 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '10.23.0',
+    date: '2026-12-31',
+    items: [
+      "« Série en cours » avance aussi quand tu t'entraînes : une séance ou une routine de mobilité fait compter ta journée, comme une tâche cochée. Tes jours passés sont recomptés, et ton record ne baisse jamais.",
+      "Récup : « Atteindre ton objectif de protéines » se coche toute seule quand tes repas du jour y arrivent, et se décoche si tu retires l'aliment. Ce que tu coches toi-même ne bouge pas.",
+      "La tâche de l'eau affiche ton objectif à toi, le même sur l'accueil et en Nutrition. À partir du niveau 5, le message d'une tâche annonce tes XP avec le bonus.",
+      "Nouvel an : Progression garde le bilan de ton année jusqu'à ta première séance de 2027, et les dates s'écrivent « 1er janvier », plus « 1 janvier ».",
+    ],
+  },
+  {
     version: '10.22.0',
     date: '2026-12-30',
     items: [
@@ -50,17 +60,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       'Les derniers emojis deviennent des dessins, les mêmes sur tous les téléphones : avatars et réactions des amis, médailles, Bilan, récompenses de niveau, tâches de Récup.',
       'Amis sur petit écran ou en grand texte : noms, chiffres et boutons se lisent en entier.',
       '« Supprimer toutes mes données » efface aussi ce que voient tes amis : stats, séances et photo.',
-    ],
-  },
-  {
-    version: '10.19.0',
-    date: '2026-12-30',
-    items: [
-      "Nutrition : chaque aliment et chaque repas a son image, pour le repérer d'un coup d'œil dans la recherche, les récents, les favoris, les recettes, le journal et l'historique.",
-      "Un aliment que tu crées ou que tu scannes en a une aussi, choisie d'après son nom. Si Kinetic ne reconnaît pas ce nom, il montre une assiette.",
-      'Recherche, journal et recettes : la quantité passe sous le nom, qui a plus de place.',
-      '« Autre jour… » montre tout ce que contient le repas avant de le copier.',
-      'Amis : dans le « Défi de la semaine », chacun retrouve son emoji.',
     ],
   },
 ];

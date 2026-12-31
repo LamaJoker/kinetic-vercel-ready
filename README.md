@@ -4,9 +4,9 @@
 
 [![CI](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml/badge.svg)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/codeql.yml/badge.svg)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/codeql.yml)
-[![Tests](https://img.shields.io/badge/tests-6683%20passing-brightgreen)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/tests-6737%20passing-brightgreen)](https://github.com/LamaJoker/kinetic-vercel-ready/actions/workflows/ci.yml)
 [![Coverage](https://img.shields.io/badge/coverage-88%25%20lines-brightgreen)](#-tests)
-[![Version](https://img.shields.io/badge/version-10.22.0-ff7a59)](https://github.com/LamaJoker/kinetic-vercel-ready/releases/latest)
+[![Version](https://img.shields.io/badge/version-10.23.0-ff7a59)](https://github.com/LamaJoker/kinetic-vercel-ready/releases/latest)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![License](https://img.shields.io/badge/license-MIT-blue)](#-licence)
 
@@ -15,33 +15,32 @@ navigateur : séances et progression de charge, nutrition, poids et mensurations
 avec les données de la montre, et un coach qui croise le tout sans jamais poser de diagnostic.
 Construite avec Alpine.js, TypeScript, Vite et Supabase ; tout fonctionne hors ligne.
 
-## 🆕 Nouveau dans la 10.22
+## 🆕 Nouveau dans la 10.23
 
-**En français partout** : séances, programmes, coach, records, succès, raccourcis et glossaire. « Push »,
-« Pull », « Legs » deviennent « Poussée », « Tirage », « Jambes ». Restent les noms d'exercices qu'on entend
-en salle (curl, dips, hip thrust…) et les sigles expliqués au glossaire (RPE, 1RM…).
+**S'entraîner fait avancer « Série en cours »** : une journée compte dès qu'il y a une séance, une routine
+de mobilité ou une tâche cochée ; avant, seules les tâches comptaient. Tes jours passés sont recomptés
+d'après ton historique, et ton record ne baisse jamais.
 
-**Tes séances enregistrées ne changent pas** : elles gardent leur nom et restent reliées à leur modèle
-(courbes, « Dernière fois », filtres, coach). Un nom que tu as choisi reste le tien, même en anglais.
+**La routine suit ton journal** : « Atteindre ton objectif de protéines » se coche toute seule quand les
+repas du jour y arrivent, et se décoche si l'aliment est retiré. La tâche de l'eau affiche ton objectif à
+toi, le même sur l'accueil et en Nutrition.
 
-**Un glossaire qui se lit d'un coup d'œil** : chaque définition est en entier dans la liste ; toutes
-finissaient par « … ».
+**Le nouvel an sans page vide** : Progression garde le bilan de l'année écoulée jusqu'à ta première séance.
 
-**Des charges toujours entières** : en séance et dans les calculateurs, « 101,25 » ne finit plus par « … »
-sur un petit écran, et « Dernière fois » montre toutes ses séries.
+**La même écriture partout** : « 1er janvier », « 2 450 kcal », et les XP annoncés avec leur bonus.
 
 <table>
   <tr>
-    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Accueil&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
-    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Générer&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
-    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Programmes&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
-    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Glossaire&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Série&nbsp;en&nbsp;cours&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Protéines&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Routine&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
+    <th>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Nouvel&nbsp;an&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/roadmap/10.22-accueil.jpg" width="183" alt="Accueil : le programme « Poussée / Tirage / Jambes » et sa semaine, « Tirage B passe à vendredi »"></td>
-    <td align="center"><img src="docs/screenshots/roadmap/10.22-generer.jpg" width="183" alt="Générer une séance : Poussée, Tirage, Jambes, Haut, Bas, Tout le corps"></td>
-    <td align="center"><img src="docs/screenshots/roadmap/10.22-programmes.jpg" width="183" alt="Programmes : Poussée / Tirage / Jambes, Haut / Bas, Tout le corps, Un muscle par jour"></td>
-    <td align="center"><img src="docs/screenshots/roadmap/10.22-glossaire.jpg" width="183" alt="Glossaire : chaque terme avec sa définition en entier, « Semaine allégée », « Max d’entraînement »"></td>
+    <td align="center"><img src="docs/screenshots/roadmap/10.23-serie.jpg" width="183" alt="Accueil après une séance : « Série en cours · 5 jours », « Dernière séance · Tirage B, aujourd’hui »"></td>
+    <td align="center"><img src="docs/screenshots/roadmap/10.23-proteines.jpg" width="183" alt="Nutrition : l’aliment qui atteint l’objectif, « +60 XP — Atteindre ton objectif de protéines »"></td>
+    <td align="center"><img src="docs/screenshots/roadmap/10.23-routine.jpg" width="183" alt="Récupération : « Atteindre ton objectif de protéines » cochée, « Boire 2,75 L d’eau »"></td>
+    <td align="center"><img src="docs/screenshots/roadmap/10.23-nouvel-an.jpg" width="183" alt="Accueil le 1er janvier : « Vendredi 1er janvier », « Ton année 2026 en mouvement »"></td>
   </tr>
 </table>
 
@@ -62,7 +61,7 @@ Les données arrivent dans Récupération, Séances, Pesées et la routine ; une
 
 ## 👀 Aperçu
 
-_Captures de la 10.22 en mode démo (données fictives, thème sombre)._
+_Captures de la 10.23 en mode démo (données fictives, thème sombre)._
 
 <table>
   <tr>
@@ -112,8 +111,9 @@ _Captures de la 10.22 en mode démo (données fictives, thème sombre)._
   (Open Food Facts), historique.
 - **Corps** : poids et tendance, mensurations (où passer le mètre, montré en 3D), photos de
   progression.
-- **Récupération** : routine du jour, mobilité guidée et montrée en 3D, forme sur 30 jours
-  (« Estimation Kinetic »), valeurs de la montre avec leur référence sur 4 semaines.
+- **Récupération** : routine du jour (eau, sommeil, pas et protéines se cochent d'après tes saisies et ta
+  montre), série de jours, mobilité guidée et montrée en 3D, forme sur 30 jours (« Estimation
+  Kinetic »), valeurs de la montre avec leur référence sur 4 semaines.
 - **Amis** : invitation par code ou QR, fil des séances et des records de tes amis, 💪 ; séance ou
   profil envoyés par un lien ; rien n'est partagé par défaut.
 - **Lisible partout** : thème sombre ou clair, texte agrandi du téléphone suivi sur toutes les pages.
@@ -252,19 +252,19 @@ pnpm test:sql
 
 ### Couverture réelle (CI bloquant)
 
-`6683 tests` répartis sur `464 fichiers` (décembre 2026, v10.22.0) — couverture mesurée sur `packages/*/src` et `apps/web/src` (hors pages et adapters couverts en E2E) :
+`6737 tests` répartis sur `466 fichiers` (décembre 2026, v10.23.0) — couverture mesurée sur `packages/*/src` et `apps/web/src` (hors pages et adapters couverts en E2E) :
 
 | Métrique   | Seuil CI | Réel   |
 | ---------- | -------- | ------ |
-| Lines      | 86%      | 88.18% |
-| Statements | 85%      | 87.33% |
-| Functions  | 88%      | 88.90% |
-| Branches   | 84%      | 85.21% |
+| Lines      | 86%      | 88.22% |
+| Statements | 85%      | 87.37% |
+| Functions  | 88%      | 88.95% |
+| Branches   | 84%      | 85.33% |
 
 Depuis la 10.21, Vitest 5 compte plus finement : mêmes tests, même code, chiffres plus bas (la 10.20
 affichait 91,63 % des lignes) ; voir [`docs/architecture/code-quality.md`](docs/architecture/code-quality.md).
 
-Seuils plus stricts sur le domaine pur (`packages/core/src`) : 98 % des lignes et des fonctions. 526
+Seuils plus stricts sur le domaine pur (`packages/core/src`) : 98 % des lignes et des fonctions. 531
 scénarios Playwright, joués sur trois navigateurs, et à chaque version des tests sur émulateur Android
 et simulateur iPhone.
 
@@ -359,7 +359,7 @@ Fonctionnalités offline :
 
 ## 🗺️ Roadmap
 
-Version actuelle : **10.22.0**. Détail et nouveautés en images dans [`ROADMAP.md`](ROADMAP.md).
+Version actuelle : **10.23.0**. Détail et nouveautés en images dans [`ROADMAP.md`](ROADMAP.md).
 
 - ✅ Entraînement : montée en charge expliquée (v9.29), historique par séance d'origine (v9.30), muscles principal et secondaires (v9.31), retours bêta (v9.35.1–9.35.2)
 - ✅ Récupération : mobilité guidée, gestes montrés en 3D (v9.28, v10.9)
@@ -377,6 +377,7 @@ Version actuelle : **10.22.0**. Détail et nouveautés en images dans [`ROADMAP.
 - ✅ Photo de profil, montrée aux amis seulement si on le demande ; derniers emojis dessinés par l'app (v10.20)
 - ✅ Un seul logo, corail partout, widget Android compris ; moteur des apps, compte et outils à jour (v10.21)
 - ✅ Kinetic en français partout, sans toucher aux séances déjà enregistrées ni aux noms choisis (v10.22)
+- ✅ Série de jours nourrie aussi par les séances et la mobilité, tâche « protéines » cochée toute seule, objectif d'eau personnel (v10.23)
 - 📋 À venir : relecture de la mobilité par un kinésithérapeute ; liste complète dans [`ROADMAP.md`](ROADMAP.md#à-venir)
 
 ---
