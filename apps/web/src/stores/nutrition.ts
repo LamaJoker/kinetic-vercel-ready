@@ -22,6 +22,7 @@ import { fetchFoodByBarcode, normalizeBarcode } from '../lib/openfoodfacts';
 import { MACRO_COLORS } from '../lib/palette';
 import { reportWriteFailure } from '../lib/write-errors';
 import { notify } from '../lib/notify';
+import { setRoutineTask } from '../lib/routine-task';
 
 // FIX: défini ici au lieu d'être importé depuis @kinetic/core
 export interface FoodEntry {
@@ -87,6 +88,14 @@ export function buildMacroBars(
   });
 }
 
+/** Protéines d'un journal, arrondies comme à l'écran (« 164 / 164 g »). */
+function proteinOf(log: LoggedMeal[]): number {
+  let g = 0;
+  for (const meal of log)
+    for (const item of meal.items) g += (item.food.proteinPer100 * item.grams) / 100;
+  return Math.round(+g.toFixed(1));
+}
+
 const KEY_PLAN = STORAGE_KEYS.NUTRITION_PLAN;
 const KEY_LOG = (date: string) => STORAGE_KEYS.NUTRITION_LOG(date);
 const KEY_UNLOGGABLE = STORAGE_KEYS.NUTRITION_UNLOGGABLE;
@@ -110,6 +119,8 @@ export function nutritionStore() {
     _pendingMealNames: [] as string[],
     /** Jours « impossibles à noter » (`kinetic:nutrition:unloggable`), tels que stockés. */
     unloggable: {} as UnloggableMarks,
+    /** Jour dont le journal atteignait l'objectif de protéines au dernier calcul ('' : aucun). */
+    _proteinDay: '',
 
     /** Le jour affiché est marqué « impossible à noter » : hors moyennes. */
     get dayUnloggable(): boolean {
@@ -184,6 +195,7 @@ export function nutritionStore() {
         this.plan = stored;
         this.todayLog = log ?? [];
         this.unloggable = readMarks(marks);
+        this._followProtein(false);
       } catch (err) {
         console.error('[nutrition] init failed:', err);
       } finally {
@@ -200,7 +212,9 @@ export function nutritionStore() {
         const log = (await (await getDeps()).storage.get<LoggedMeal[]>(KEY_LOG(date))) ?? [];
         if (this.day !== date) return;
         this._dayLog = log;
-        if (date === localIsoDay()) this.todayLog = log;
+        if (date !== localIsoDay()) return;
+        this.todayLog = log;
+        this._followProtein(false);
       } catch (err) {
         console.error('[nutrition] showDay failed:', err);
       }
@@ -229,7 +243,24 @@ export function nutritionStore() {
     /** Journal écrit pour `date` : mis à jour à l'écran s'il est affiché et/ou d'aujourd'hui. */
     _put(date: string, log: LoggedMeal[]): void {
       if (date === this.day) this._dayLog = log;
-      if (date === localIsoDay()) this.todayLog = log;
+      if (date !== localIsoDay()) return;
+      this.todayLog = log;
+      this._followProtein();
+    },
+
+    /**
+     * « Atteindre ton objectif de protéines » (routine) suit le journal d'aujourd'hui : cochée
+     * quand il atteint l'objectif, décochée quand il repasse dessous. Seul ce passage agit : une
+     * tâche cochée ou décochée à la main n'est pas contredite au repas suivant. `act` faux :
+     * journal seulement lu (repas prévus la veille, autre appareil), rien n'est coché.
+     */
+    _followProtein(act = true): void {
+      const today = localIsoDay();
+      const goal = Math.round(this.plan?.macros?.proteinG ?? 0);
+      const met = goal > 0 && proteinOf(this.todayLog) >= goal;
+      const was = this._proteinDay === today;
+      this._proteinDay = met ? today : '';
+      if (act && met !== was) void setRoutineTask('protein-target', met);
     },
 
     /** `opening` : lecture du magasin en cours, faite en même temps que celles du calcul. */
@@ -254,6 +285,7 @@ export function nutritionStore() {
         // Rien n'a changé (cas courant) : rien à réécrire, ni à synchroniser, à chaque visite.
         if (JSON.stringify(plan) === JSON.stringify(this.plan)) return;
         this.plan = plan;
+        this._followProtein();
         await deps.storage.set(KEY_PLAN, plan);
       } catch (err) {
         console.error('[nutrition] recalculate failed:', err);

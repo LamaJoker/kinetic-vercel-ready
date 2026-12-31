@@ -7,7 +7,7 @@
  *    ton énergie et tes courbatures » dans la routine.
  *  - `waterTracker` (accueil) : jauge d'eau, « + 1 verre » avec vibration,
  *    annuler le dernier, objectif réglable (ou d'après le poids), 7 jours ;
- *    coche « Boire 2 L d'eau » à l'objectif.
+ *    coche « Boire … d'eau » (l'objectif de la personne) quand il est atteint.
  *  - `formHistory`  (Récupération) : courbe des 30 derniers jours.
  *  - `healthVitalsHost` (Récupération) : charge les cartes Apple Santé
  *    (components/health-vitals.ts) seulement s'il y a des données Santé.
@@ -40,6 +40,7 @@ import {
   waterGoal,
   waterGoalFromWeight,
   waterHistory,
+  waterTaskTitle,
   waterTotal,
   type CheckIn,
   type CheckInLog,
@@ -50,7 +51,6 @@ import {
   type WaterDay,
   type WaterLog,
   type WaterPrefs,
-  currentBodyweightKg,
 } from '@kinetic/core';
 import { getDeps } from '../deps';
 import { hapticLight, hapticSuccess } from '../lib/haptics';
@@ -58,33 +58,12 @@ import type { ScrubData } from '../lib/chart-scrub';
 import { spokenDay } from '../lib/new-day';
 import { notify } from '../lib/notify';
 import { loadLazyComponent } from '../lib/lazy-component';
+import { setRoutineTask } from '../lib/routine-task';
+import { readWaterGoal } from '../lib/water-goal';
 
 const SLEEP_TASK = 'sleep-routine';
 const JOURNAL_TASK = 'journaling';
 const WATER_TASK = 'hydration';
-
-/** Coche une tâche de la routine si elle est affichée et pas encore faite. */
-async function completeRoutineTask(id: string): Promise<boolean> {
-  const store = Alpine.store('vitalite') as
-    | {
-        tasks?: Array<{ id: string; done: boolean }>;
-        complete?: (id: string, byUser?: boolean) => Promise<void>;
-      }
-    | undefined;
-  const task = store?.tasks?.find((t) => t.id === id);
-  if (!task || task.done || !store?.complete) return false;
-  await store.complete(id, false);
-  return true;
-}
-
-/** Décoche une tâche cochée automatiquement quand sa condition n'est plus remplie. */
-async function undoRoutineTask(id: string): Promise<void> {
-  const store = Alpine.store('vitalite') as
-    | { tasks?: Array<{ id: string; done: boolean }>; undo?: (id: string) => Promise<void> }
-    | undefined;
-  const task = store?.tasks?.find((t) => t.id === id);
-  if (task?.done && store?.undo) await store.undo(id);
-}
 
 /** Couleur de l'anneau et du texte selon le palier. */
 const LEVEL_TEXT: Readonly<Record<FormLevel, string>> = {
@@ -360,9 +339,9 @@ export function formCheckin() {
           this.editing = false;
         }
         window.dispatchEvent(new CustomEvent(STORAGE_KEYS.EVENT_CHECKIN_SAVED, { detail: c }));
-        await completeRoutineTask(JOURNAL_TASK);
-        if (sleepGoalReached(c)) await completeRoutineTask(SLEEP_TASK);
-        else if (prev && sleepGoalReached(prev)) await undoRoutineTask(SLEEP_TASK);
+        await setRoutineTask(JOURNAL_TASK, true);
+        if (sleepGoalReached(c)) await setRoutineTask(SLEEP_TASK, true);
+        else if (prev && sleepGoalReached(prev)) await setRoutineTask(SLEEP_TASK, false);
       } catch (err) {
         console.error('[forme] enregistrement impossible :', err);
         notify('error', 'Impossible d’enregistrer ta forme. Réessaie.');
@@ -397,17 +376,14 @@ export function waterTracker() {
       setTimeout(() => (this.ready = true), 2000); // lecture sans fin : pas de carte vide
       try {
         const deps = await getDeps();
-        const [log, prefs, profile, entries] = await Promise.all([
+        const [log, water] = await Promise.all([
           deps.storage.get<WaterLog>(STORAGE_KEYS.WELLNESS_WATER),
-          deps.storage.get<WaterPrefs>(STORAGE_KEYS.WELLNESS_WATER_PREFS),
-          deps.storage.get<{ weightKg?: number }>(STORAGE_KEYS.USER_PROFILE),
-          deps.storage.get<Array<{ weight?: number }>>(STORAGE_KEYS.BODYWEIGHT_ENTRIES),
+          readWaterGoal(deps.storage),
         ]);
         this.log = log && typeof log === 'object' ? log : {};
-        this.prefs = prefs && typeof prefs === 'object' ? prefs : {};
-        // Poids actuel = pesée la plus récente par date (pas la dernière saisie).
-        const w = currentBodyweightKg(entries) ?? Number(profile?.weightKg);
-        this.weightKg = Number.isFinite(w) && w > 0 ? w : null;
+        this.prefs = water.prefs;
+        this.weightKg = water.weightKg;
+        this._shareGoal();
       } catch (err) {
         console.warn('[eau] lecture impossible :', err);
       }
@@ -416,6 +392,12 @@ export function waterTracker() {
 
     get goal(): number {
       return waterGoal(this.prefs, this.weightKg);
+    },
+    /** La tâche de la routine et la page Nutrition reprennent l'objectif affiché ici. */
+    _shareGoal(): void {
+      const routine = Alpine.store('vitalite') as
+        { setWaterGoal?: (ml: number) => void } | undefined;
+      routine?.setWaterGoal?.(this.goal);
     },
     get glass(): number {
       return glassSize(this.prefs);
@@ -495,7 +477,7 @@ export function waterTracker() {
       }
       if (!wasReached && this.reached) {
         hapticSuccess();
-        const checked = await completeRoutineTask(WATER_TASK);
+        const checked = await setRoutineTask(WATER_TASK, true);
         notify(
           'success',
           checked
@@ -515,7 +497,7 @@ export function waterTracker() {
         await this._changeLog((log) => undoWater(log, this.date));
         hapticLight();
         // Le verre annulé repasse sous l'objectif : la tâche cochée par l'eau se décoche.
-        if (wasReached && !this.reached) await undoRoutineTask(WATER_TASK);
+        if (wasReached && !this.reached) await setRoutineTask(WATER_TASK, false);
       } catch (err) {
         console.error('[eau] annulation impossible :', err);
       }
@@ -539,6 +521,9 @@ export function waterTracker() {
     get settingsGoalLabel(): string {
       return formatWater(this.goal);
     },
+    get routineNote(): string {
+      return `L'objectif atteint coche « ${waterTaskTitle(this.goal)} » dans ta routine de récupération.`;
+    },
     glassPressed(ml: number): string {
       return this.glass === ml ? 'true' : 'false';
     },
@@ -548,6 +533,7 @@ export function waterTracker() {
     /** Change un seul réglage : l'autre est relu, il peut ne pas être encore en mémoire. */
     async _savePrefs(change: WaterPrefs): Promise<void> {
       this.prefs = { ...this.prefs, ...change };
+      this._shareGoal();
       try {
         await this._inTurn(async () => {
           const { storage } = await getDeps();

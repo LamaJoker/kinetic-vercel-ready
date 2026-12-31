@@ -16,6 +16,7 @@ const vitalite = {
   undo: vi.fn(async (id: string) => {
     vitalite.tasks = vitalite.tasks.map((t) => (t.id === id ? { ...t, done: false } : t));
   }),
+  setWaterGoal: vi.fn(),
 };
 vi.mock('alpinejs', () => ({ default: { store: vi.fn(() => vitalite), data: vi.fn() } }));
 
@@ -38,11 +39,13 @@ beforeEach(() => {
   vitalite.healthSleep = null;
   vitalite.complete.mockClear();
   vitalite.undo.mockClear();
+  vitalite.setWaterGoal.mockClear();
   events.length = 0;
   vi.stubGlobal('window', {
     dispatchEvent: (e: Event) => events.push(e),
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
+    Alpine: { store: () => vitalite, raw: <T>(v: T) => v },
   });
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -365,7 +368,12 @@ describe('eau', () => {
     const w = waterTracker();
     await w.init();
     expect(w.goalAuto).toBe(true);
+    // La tâche de la routine nomme l'objectif affiché ici, dès la lecture puis à chaque réglage.
+    expect(vitalite.setWaterGoal).toHaveBeenLastCalledWith(2000);
+    expect(w.routineNote).toContain("« Boire 2\u00a0L d'eau »");
     w.bumpGoal(500);
+    expect(vitalite.setWaterGoal).toHaveBeenLastCalledWith(2500);
+    expect(w.routineNote).toContain("« Boire 2,5\u00a0L d'eau »");
     expect(w.goal).toBe(2500);
     expect(w.goalAuto).toBe(false);
     w.setGlass(330);

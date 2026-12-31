@@ -123,6 +123,7 @@ export * from './domain/template-progress.domain.js';
 export * from './domain/strength-tools.domain.js';
 export * from './domain/period-compare.domain.js';
 export * from './domain/wellness.domain.js';
+export * from './domain/water-goal.domain.js';
 export * from './domain/muscle-fatigue.domain.js';
 export * from './domain/nutrition-library.domain.js';
 export * from './domain/meal-text.domain.js';

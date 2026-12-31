@@ -19,6 +19,7 @@ import {
   waterGoal,
   waterGoalFromWeight,
   waterHistory,
+  waterTaskTitle,
   waterTotal,
   type CheckIn,
 } from '@kinetic/core';
@@ -196,5 +197,11 @@ describe('hydratation', () => {
     expect(formatWater(750)).toBe('750 ml');
     expect(formatWater(1250)).toBe('1,25 L');
     expect(formatWater(2000)).toBe('2 L');
+  });
+
+  it('tâche de la routine : l’objectif en toutes lettres, chiffre et unité inséparables', () => {
+    expect(waterTaskTitle(2750)).toBe("Boire 2,75\u00a0L d'eau");
+    expect(waterTaskTitle(2000)).toBe("Boire 2\u00a0L d'eau");
+    expect(waterTaskTitle(750)).toBe("Boire 750\u00a0ml d'eau");
   });
 });

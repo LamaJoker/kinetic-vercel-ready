@@ -581,13 +581,11 @@
               <span class="k-unit">kcal</span>
             </p>
           </div>
-          <div>
+          <!-- Le même objectif que la jauge de l'accueil et la tâche de la routine -->
+          <div x-init="$store.vitalite.readWater()">
             <p class="text-xs font-medium text-gray-400">Eau par jour</p>
             <p class="mt-1 flex items-baseline gap-1">
-              <span
-                class="k-stat text-[1.625rem]"
-                x-text="$num.loc((($store.nutrition.plan ? $store.nutrition.plan.macros.waterMl : 0) / 1000).toFixed(1))"
-              ></span>
+              <span class="k-stat text-[1.625rem]" x-text="$store.vitalite.waterLitres"></span>
               <span class="k-unit">L</span>
             </p>
           </div>

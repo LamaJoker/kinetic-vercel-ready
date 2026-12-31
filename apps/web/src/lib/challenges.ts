@@ -18,7 +18,6 @@ import {
   pruneAccepted,
   recordCompleted,
   suggestedChallenges,
-  waterGoal,
   type ChallengeContext,
   type ChallengeDef,
   type ChallengeProgress,
@@ -26,8 +25,6 @@ import {
   type CompletedChallenge,
   type CustomChallengeInput,
   type StoragePort,
-  type WaterPrefs,
-  currentBodyweightKg,
 } from '@kinetic/core';
 import { getDeps } from '../deps';
 import { loadExercises, loadSessions } from './training/storage';
@@ -36,6 +33,7 @@ import { announceLevelUp, celebrate, challengeCelebration, highestLevelUp } from
 import { CHALLENGE_ART } from './medals/challenge-art';
 import { drawing } from './medals/drawing';
 import { notify as toast, type NotifyKind } from './notify';
+import { readWaterGoal } from './water-goal';
 
 export interface ChallengeSnapshot {
   progress: ChallengeProgress[];
@@ -49,17 +47,14 @@ async function readContext(
   storage: StoragePort,
   now: Date,
 ): Promise<{ ctx: ChallengeContext; store: ChallengeStore; exercises: Exercise[] }> {
-  const [sessions, exercises, raw, checkins, water, prefs, profile, entries] = await Promise.all([
+  const [sessions, exercises, raw, checkins, water, goal] = await Promise.all([
     loadSessions(storage),
     loadExercises(storage),
     storage.get(STORAGE_KEYS.CHALLENGES),
     storage.get<Record<string, unknown>>(STORAGE_KEYS.WELLNESS_CHECKINS),
     storage.get<Record<string, number[]>>(STORAGE_KEYS.WELLNESS_WATER),
-    storage.get<WaterPrefs>(STORAGE_KEYS.WELLNESS_WATER_PREFS),
-    storage.get<{ weightKg?: number }>(STORAGE_KEYS.USER_PROFILE),
-    storage.get<Array<{ weight?: number }>>(STORAGE_KEYS.BODYWEIGHT_ENTRIES),
+    readWaterGoal(storage),
   ]);
-  const w = currentBodyweightKg(entries) ?? Number(profile?.weightKg);
   const names = new Map(exercises.map((e) => [e.id, e.name]));
   return {
     ctx: {
@@ -70,7 +65,7 @@ async function readContext(
       },
       now,
       nameOf: (id) => names.get(id) ?? id,
-      waterGoalMl: waterGoal(prefs && typeof prefs === 'object' ? prefs : {}, w > 0 ? w : null),
+      waterGoalMl: goal.ml,
     },
     store: normalizeChallengeStore(raw),
     exercises,

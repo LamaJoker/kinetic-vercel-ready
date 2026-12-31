@@ -39,6 +39,7 @@ export function storesTouchedBy(keys: unknown): Set<StoreName> {
       k === STORAGE_KEYS.VITALITE_HIDDEN_TASKS ||
       k === STORAGE_KEYS.VITALITE_TASK_EDITS ||
       k === STORAGE_KEYS.VITALITE_INTERVAL_LAST_DONE ||
+      k === STORAGE_KEYS.WELLNESS_WATER_PREFS || // « Boire 2,75 L d'eau »
       k.startsWith(VITALITE_DONE_PREFIX)
     )
       out.add('vitalite');

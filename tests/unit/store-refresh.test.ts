@@ -23,6 +23,8 @@ describe('storesTouchedBy', () => {
       'rewards',
       'vitalite',
     ]);
+    // « Boire 2,75 L d'eau » : objectif réglé sur la tablette, tâche renommée ici.
+    expect(names([STORAGE_KEYS.WELLNESS_WATER_PREFS])).toEqual(['vitalite']);
     expect(names([STORAGE_KEYS.TRAINING_TEMPLATES])).toEqual([]);
     // Prénom et photo de l'avatar : posés sur le téléphone, ils changent sur la tablette.
     expect(names([STORAGE_KEYS.PROFILE])).toEqual(['auth']);

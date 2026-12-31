@@ -72,9 +72,6 @@ const recup = vi.hoisted(() => ({
     if (t) t.done = true;
   }),
 }));
-vi.mock('alpinejs', () => ({
-  default: { store: (name: string) => (name === 'vitalite' ? recup : undefined) },
-}));
 const training = vi.hoisted(() => ({
   templates: [] as Array<Record<string, unknown>>,
   sessions: [] as Array<Record<string, unknown>>,
@@ -112,6 +109,7 @@ function stubWindow(search: string) {
     dispatchEvent: vi.fn(),
     confirm,
     history: { state: { kIdx: 2 }, replaceState, back },
+    Alpine: { store: (name: string) => (name === 'vitalite' ? recup : undefined) },
   });
   vi.stubGlobal('document', {
     visibilityState: 'visible',

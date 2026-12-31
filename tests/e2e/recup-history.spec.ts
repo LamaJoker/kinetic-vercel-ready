@@ -60,15 +60,15 @@ test.describe('Récupération : routine modifiable et historiques', () => {
 
     // Tâche non automatique : titre et XP modifiés.
     await page
-      .getByRole('button', { name: 'Modifier « Atteindre ton objectif de protéines »' })
+      .getByRole('button', { name: "Modifier « Pas d'écran 30 min avant de dormir »" })
       .first()
       .click();
     const sheet = page.getByRole('dialog', { name: 'Modifier la tâche' });
     await expect(sheet).toBeVisible();
     const title = sheet.getByLabel('Titre');
-    await expect(title).toHaveValue('Atteindre ton objectif de protéines');
+    await expect(title).toHaveValue("Pas d'écran 30 min avant de dormir");
     await expect(title).toHaveJSProperty('readOnly', false);
-    await title.fill('Manger 140 g de protéines');
+    await title.fill('Écrans éteints à 22 h');
     await sheet.getByLabel('XP').fill('70');
     const axe = await new AxeBuilder({ page })
       .include('[aria-labelledby="vit-edit-title"]')
@@ -80,29 +80,34 @@ test.describe('Récupération : routine modifiable et historiques', () => {
     await expect(sheet).toBeHidden();
     await page.getByRole('button', { name: 'OK', exact: true }).click();
     const list = page.locator('.k-list.k-stagger');
-    await expect(list.getByText('Manger 140 g de protéines')).toBeVisible();
-    await expect(list.getByText('+70 XP · Priorité haute')).toBeVisible();
+    await expect(list.getByText('Écrans éteints à 22 h')).toBeVisible();
+    await expect(list.getByText('+70 XP · Priorité faible')).toBeVisible();
 
     await page.reload();
     await waitForApp(page);
-    await expect(list.getByText('Manger 140 g de protéines')).toBeVisible();
+    await expect(list.getByText('Écrans éteints à 22 h')).toBeVisible();
 
-    // Tâche cochée automatiquement : titre en lecture seule, explication.
+    // Tâches cochées automatiquement : titre en lecture seule, explication.
     await page.getByRole('button', { name: 'Modifier', exact: true }).click();
-    await page.getByRole('button', { name: 'Modifier « Marcher 8 000 pas »' }).first().click();
-    await expect(sheet.getByLabel('Titre')).toHaveJSProperty('readOnly', true);
-    await expect(sheet.getByLabel('Titre')).toHaveAccessibleDescription(/8 000 pas/);
-    await sheet.getByRole('button', { name: 'Annuler' }).click();
-    await expect(sheet).toBeHidden();
+    for (const [name, why] of [
+      ['Marcher 8 000 pas', /8 000 pas/],
+      ['Atteindre ton objectif de protéines', /journal du jour atteint ton objectif/],
+    ] as const) {
+      await page
+        .getByRole('button', { name: `Modifier « ${name} »` })
+        .first()
+        .click();
+      await expect(sheet.getByLabel('Titre')).toHaveJSProperty('readOnly', true);
+      await expect(sheet.getByLabel('Titre')).toHaveAccessibleDescription(why);
+      await sheet.getByRole('button', { name: 'Annuler' }).click();
+      await expect(sheet).toBeHidden();
+    }
 
     // Retirer de la routine : masquée, restaurable.
-    await page
-      .getByRole('button', { name: "Modifier « Pas d'écran 30 min avant de dormir »" })
-      .first()
-      .click();
+    await page.getByRole('button', { name: 'Modifier « Écrans éteints à 22 h »' }).first().click();
     await sheet.getByRole('button', { name: 'Retirer de ma routine' }).click();
     await expect(sheet).toBeHidden();
-    await expect(list.getByText("Pas d'écran 30 min avant de dormir")).toHaveCount(0);
+    await expect(list.getByText('Écrans éteints à 22 h')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Voir les 1 tâches masquées' })).toBeVisible();
     await page.getByRole('button', { name: 'OK', exact: true }).click();
 

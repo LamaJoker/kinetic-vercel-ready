@@ -11,7 +11,6 @@ vi.mock('../../apps/web/src/lib/haptics.js', () => ({
   hapticLight: vi.fn(),
   hapticSuccess: vi.fn(),
 }));
-vi.mock('alpinejs', () => ({ default: { store: vi.fn(() => undefined) } }));
 
 import { runShortcutAction } from '../../apps/web/src/lib/shortcut-actions.js';
 

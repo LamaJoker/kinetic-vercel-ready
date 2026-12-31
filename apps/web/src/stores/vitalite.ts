@@ -1,4 +1,5 @@
 ﻿import {
+  DEFAULT_WATER_GOAL_ML,
   STORAGE_KEYS,
   applyRoutineTaskEdit,
   awardXp,
@@ -10,7 +11,9 @@
   sanitizeRoutineTaskEdits,
   syncDailyLog,
   undoTask_usecase,
+  frNumber,
   localIsoDay,
+  waterTaskTitle,
 } from '@kinetic/core';
 import type { RoutineRegularity, RoutineTaskEdit, Task } from '@kinetic/core';
 import { getDeps } from '../deps';
@@ -23,10 +26,12 @@ import { deviceHealthDue, garminKeySet } from '../lib/device-health-gate';
 import { hapticSuccess } from '../lib/haptics';
 import { announceLevelUp, celebrate, highestLevelUp, routineCelebration } from '../lib/celebration';
 import { notify } from '../lib/notify';
+import { readWaterGoal } from '../lib/water-goal';
 
 const PRIORITY_LABEL = { high: 'haute', med: 'moyenne', low: 'faible' } as const;
 const STEPS_TASK = 'evening-walk';
 const SLEEP_TASK = 'sleep-routine';
+const WATER_TASK = 'hydration';
 
 function formatSleep(minutes: number): string {
   const h = Math.floor(minutes / 60);
@@ -65,7 +70,13 @@ const DEFAULT_TASKS_SPEC: DefaultTaskSpec[] = [
     xp: 40,
     priority: 'med' as const,
   },
-  { id: 'hydration', title: "Boire 2 L d'eau", icon: '', xp: 40, priority: 'med' as const },
+  {
+    id: WATER_TASK,
+    title: waterTaskTitle(DEFAULT_WATER_GOAL_ML), // montrée avec l'objectif de la personne (_spec)
+    icon: '',
+    xp: 40,
+    priority: 'med' as const,
+  },
   { id: 'evening-walk', title: 'Marcher 8 000 pas', icon: '', xp: 40, priority: 'med' as const },
   {
     id: 'journaling',
@@ -99,6 +110,8 @@ export interface CustomTaskSpec {
  */
 export const AUTO_TASK_HINTS: Readonly<Record<string, string>> = {
   'sleep-routine': 'Cochée toute seule quand ta nuit atteint 7 h (montre ou forme du jour).',
+  'protein-target':
+    'Cochée toute seule quand ton journal du jour atteint ton objectif de protéines.',
   'evening-walk': 'Cochée toute seule à 8 000 pas (Santé, Health Connect ou Garmin).',
   hydration: 'Cochée toute seule quand ton objectif d’eau du jour est atteint.',
   journaling: 'Cochée toute seule quand tu notes ta forme du jour.',
@@ -124,12 +137,12 @@ const KEY_HIDDEN_TASKS = STORAGE_KEYS.VITALITE_HIDDEN_TASKS;
 const KEY_INTERVAL_LAST_DONE = STORAGE_KEYS.VITALITE_INTERVAL_LAST_DONE;
 const KEY_TASK_EDITS = STORAGE_KEYS.VITALITE_TASK_EDITS;
 
-/** Tâche par défaut avec sa modification éventuelle (titre fixe si cochée automatiquement). */
-function editedSpec(
-  spec: DefaultTaskSpec,
-  edits: Record<string, RoutineTaskEdit>,
-): DefaultTaskSpec {
-  return applyRoutineTaskEdit(spec, edits[spec.id], spec.id in AUTO_TASK_HINTS);
+/**
+ * Cochée automatiquement, sauf renommée : « protéines » l'est depuis la 10.23 seulement, et le
+ * titre choisi avant peut vouloir dire autre chose. Il est gardé, elle se coche à la main.
+ */
+function isAuto(id: string, edits: Record<string, RoutineTaskEdit>): boolean {
+  return id in AUTO_TASK_HINTS && !edits[id]?.title;
 }
 
 function daysBetween(isoA: string, isoB: string): number {
@@ -159,13 +172,9 @@ function dateLabel(iso: string): string {
   }
 }
 
-function buildTasks(
-  customSpecs: CustomTaskSpec[],
-  edits: Record<string, RoutineTaskEdit> = {},
-): Task[] {
+function buildTasks(specs: ReadonlyArray<DefaultTaskSpec | CustomTaskSpec>): Task[] {
   const today = localIsoDay();
-  const defaults = DEFAULT_TASKS_SPEC.map((spec) => editedSpec(spec, edits));
-  return [...defaults, ...customSpecs].map((spec) =>
+  return specs.map((spec) =>
     createTask({
       id: spec.id,
       title: spec.title,
@@ -204,6 +213,8 @@ export function vitaliteStore() {
     loading: true,
     healthSteps: null as number | null,
     healthSleep: null as number | null,
+    /** Objectif d'eau de la personne (ml), nommé par la tâche et par la page Nutrition. */
+    waterMl: DEFAULT_WATER_GOAL_ML,
     _intervalLastDone: {} as Record<string, string>,
     completingId: null as string | null,
     _pendingIds: [] as string[],
@@ -287,14 +298,16 @@ export function vitaliteStore() {
       try {
         const deps = await getDeps();
         const today = localIsoDay();
-        // Quatre lectures en parallèle (l'anneau « Récupération » de l'accueil en dépend).
-        const [specs, doneIdsRaw, hiddenIds, intervalLastDone, edits] = await Promise.all([
+        // Lectures en parallèle (l'anneau « Récupération » de l'accueil en dépend).
+        const [specs, doneIdsRaw, hiddenIds, intervalLastDone, edits, water] = await Promise.all([
           withTimeout(storedSpecs(deps.storage)),
           withTimeout(deps.storage.get<string[]>(STORAGE_KEYS.VITALITE_DONE(today))),
           withTimeout(deps.storage.get<string[]>(KEY_HIDDEN_TASKS)),
           withTimeout(deps.storage.get<Record<string, string>>(KEY_INTERVAL_LAST_DONE)),
           withTimeout(deps.storage.get<unknown>(KEY_TASK_EDITS)),
+          withTimeout(readWaterGoal(deps.storage)),
         ]);
+        if (water) this.waterMl = water.ml;
         this.taskEdits = sanitizeRoutineTaskEdits(edits);
         this.customSpecs = specs ?? [];
         const doneIds = doneIdsRaw ?? [];
@@ -302,16 +315,51 @@ export function vitaliteStore() {
         this._intervalLastDone = intervalLastDone ?? {};
         this._recomputeHiddenSpecsList();
         this.tasks = this._visibleTasks(doneIds);
-        // Nouveau jour ou synchro : l'historique déjà lu n'est plus à jour.
-        if (this.showHistory) void this.loadHistory();
-        else this.historyDays = [];
+        this._staleHistory(); // nouveau jour ou synchro
       } catch (err) {
         console.error('[vitalite] init failed:', err);
-        this.tasks = buildTasks([]);
+        this.tasks = buildTasks(DEFAULT_TASKS_SPEC);
       } finally {
         this.loading = false;
         this._syncNative();
         if (withHealth) void this.syncHealth();
+      }
+    },
+
+    /** Historique déjà lu, plus à jour : relu s'il est montré, sinon à la prochaine ouverture. */
+    _staleHistory(): void {
+      if (this.showHistory) void this.loadHistory();
+      else this.historyDays = [];
+    },
+
+    /** Tâche par défaut telle que montrée : objectif d'eau de la personne, puis ses modifications
+     *  (titre fixe si cochée automatiquement). */
+    _spec(spec: DefaultTaskSpec): DefaultTaskSpec {
+      const base = spec.id === WATER_TASK ? { ...spec, title: waterTaskTitle(this.waterMl) } : spec;
+      return applyRoutineTaskEdit(base, this.taskEdits[spec.id], isAuto(spec.id, this.taskEdits));
+    },
+
+    /** « Eau par jour » de la page Nutrition : « 2,75 ». */
+    get waterLitres(): string {
+      return frNumber(this.waterMl / 1000);
+    },
+
+    /** Objectif d'eau changé (réglage, pesée) : la tâche est renommée partout où elle est citée. */
+    setWaterGoal(ml: number): void {
+      if (ml === this.waterMl) return;
+      this.waterMl = ml;
+      const spec = DEFAULT_TASKS_SPEC.find((s) => s.id === WATER_TASK)!;
+      this._replaceTask(WATER_TASK, this._spec(spec));
+      this._recomputeHiddenSpecsList();
+      this._staleHistory();
+    },
+
+    /** Page affichée : l'objectif a pu changer depuis l'ouverture de l'app (pesée, réglage). */
+    async readWater(): Promise<void> {
+      try {
+        this.setWaterGoal((await readWaterGoal((await getDeps()).storage)).ml);
+      } catch (err) {
+        console.warn('[vitalite] objectif d’eau illisible :', err);
       }
     },
 
@@ -559,7 +607,7 @@ export function vitaliteStore() {
      *  intervalle pas encore dues ; cochées d'après les ids faits aujourd'hui. */
     _visibleTasks(doneIds: readonly string[]): Task[] {
       const today = localIsoDay();
-      return buildTasks(this.customSpecs, this.taskEdits)
+      return buildTasks([...DEFAULT_TASKS_SPEC.map((s) => this._spec(s)), ...this.customSpecs])
         .filter((task) => {
           if (this.hiddenIds.includes(task.id)) return false;
           const spec = DEFAULT_TASKS_SPEC.find((s) => s.id === task.id);
@@ -609,7 +657,8 @@ export function vitaliteStore() {
 
     /** Tâche cochée automatiquement : titre fixe (voir AUTO_TASK_HINTS). */
     get editAutoHint(): string {
-      return this.editTaskId ? (AUTO_TASK_HINTS[this.editTaskId] ?? '') : '';
+      const id = this.editTaskId ?? '';
+      return isAuto(id, this.taskEdits) ? AUTO_TASK_HINTS[id]! : '';
     },
 
     get editIsCustom(): boolean {
@@ -638,7 +687,7 @@ export function vitaliteStore() {
       const id = this.editTaskId;
       if (!id) return;
       this.editError = '';
-      const locked = id in AUTO_TASK_HINTS;
+      const locked = isAuto(id, this.taskEdits);
       // Texte brut (affiché par x-text), comme à l'ajout.
       const title = locked ? '' : cleanUserText(this.editTitle, 60);
       if (!locked && !title) {
@@ -665,8 +714,7 @@ export function vitaliteStore() {
           const updated = { ...(await storedEdits(deps.storage)), [id]: edit };
           await deps.storage.set(KEY_TASK_EDITS, updated);
           this.taskEdits = updated;
-          const fields = editedSpec(base, updated);
-          this._replaceTask(id, fields);
+          this._replaceTask(id, this._spec(base));
         }
         this._syncNative();
         this.editTaskId = null;
@@ -690,7 +738,7 @@ export function vitaliteStore() {
         };
         await deps.storage.set(KEY_TASK_EDITS, updated);
         this.taskEdits = updated;
-        this._replaceTask(id, editedSpec(base, updated));
+        this._replaceTask(id, this._spec(base));
         this.editTaskId = null;
         notify('info', 'Tâche d’origine rétablie');
       } catch (err) {
@@ -815,7 +863,7 @@ export function vitaliteStore() {
      */
     _recomputeHiddenSpecsList(): void {
       this.hiddenSpecsList = DEFAULT_TASKS_SPEC.filter((spec) => this.hiddenIds.includes(spec.id))
-        .map((spec) => editedSpec(spec, this.taskEdits))
+        .map((spec) => this._spec(spec))
         .map((spec) => ({
           id: spec.id,
           title: spec.title,
@@ -829,7 +877,7 @@ export function vitaliteStore() {
       this.historyLoading = true;
       try {
         const deps = await getDeps();
-        const defaults = DEFAULT_TASKS_SPEC.map((spec) => editedSpec(spec, this.taskEdits));
+        const defaults = DEFAULT_TASKS_SPEC.map((spec) => this._spec(spec));
         const taskMap = new Map(
           [...defaults, ...this.customSpecs].map((entry) => [
             entry.id,

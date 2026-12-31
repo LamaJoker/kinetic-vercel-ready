@@ -111,7 +111,6 @@ import {
   type TimerPhase,
   localIsoDay,
 } from '@kinetic/core';
-import Alpine from 'alpinejs';
 import { getDeps } from '../deps';
 import { readDeviceJson, writeDevice } from '../lib/device-store';
 import { currentHistoryIdx } from '../lib/nav-motion';
@@ -127,6 +126,7 @@ import { notify } from '../lib/notify';
 import { notifyWriteFailed } from '../lib/write-errors';
 import { lineChart } from '../lib/line-chart';
 import { plain } from '../lib/plain';
+import { setRoutineTask } from '../lib/routine-task';
 import { syncStreak } from '../lib/streak';
 import type { Shown } from '../components/figure-box';
 
@@ -228,21 +228,6 @@ const RECUP_TASK = 'morning-stretch';
 const RECUP_TASK_MIN = 8;
 /** Séance ouverte par « Commencer la séance » (même mécanisme que l'accueil). */
 const SEANCE_IN_PROGRESS = 'en-cours';
-
-async function completeRecupTask(): Promise<void> {
-  try {
-    const store = Alpine.store('vitalite') as
-      | {
-          tasks?: Array<{ id: string; done: boolean }>;
-          complete?: (id: string, byUser?: boolean) => Promise<void>;
-        }
-      | undefined;
-    const task = store?.tasks?.find((t) => t.id === RECUP_TASK);
-    if (task && !task.done && store?.complete) await store.complete(RECUP_TASK, false);
-  } catch {
-    /* routine indisponible : la tâche reste à cocher à la main */
-  }
-}
 
 const isGoal = (v: unknown): v is MobilityGoal => GOALS.includes(v as MobilityGoal);
 const minutes = (sec: number): string => `${Math.max(1, Math.round(sec / 60))} min`;
@@ -2172,7 +2157,7 @@ export function mobilityPage() {
         this.saved = true;
         // « Mobilité 10 minutes » (Récup) cochée dès 8 min de routines dans la journée.
         if (mobilityDaySec(this.log, new Date(now)) >= RECUP_TASK_MIN * 60)
-          await completeRecupTask();
+          await setRoutineTask(RECUP_TASK, true);
         // Même plus courte, la routine compte pour la série de jours.
         void syncStreak(deps.storage).catch(() => undefined);
       } catch (err) {

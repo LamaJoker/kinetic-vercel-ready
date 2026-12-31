@@ -539,7 +539,7 @@
   <p x-show="$store.vitalite.editing" class="k-caption mb-2 px-1">
     Touche une tâche pour la modifier ou la retirer de ta routine.
   </p>
-  <div class="k-list k-stagger" x-data>
+  <div class="k-list k-stagger" x-data x-init="$store.vitalite.readWater()">
     <template x-for="task in $store.vitalite.tasks" :key="task.id">
       <!-- Glisser à droite = cocher (turquoise) ; à gauche = masquer / supprimer (corail) -->
       <div

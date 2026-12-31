@@ -10,12 +10,12 @@
  *   Paliers : 70 et plus « En forme », 45–69 « Correcte », moins de 45
  *   « Forme basse » (la séance propose alors de s'alléger).
  *
- * HYDRATATION : verres ajoutés au fil de la journée (ml), objectif réglable ou
- *   calculé depuis le poids (35 ml/kg, arrondi à 250 ml, entre 1,5 et 4 L ; 2 L
- *   sans poids connu).
+ * HYDRATATION : verres ajoutés au fil de la journée (ml). L'objectif, réglable ou
+ *   calculé depuis le poids, est dans water-goal.domain (chargé au démarrage).
  */
 
 import { localIsoDay as localDay } from './dated-log.domain.js';
+import { DEFAULT_WATER_GOAL_ML, type WaterPrefs } from './water-goal.domain.js';
 
 export type SleepQuality = 'bad' | 'ok' | 'good';
 export type Soreness = 'none' | 'light' | 'heavy';
@@ -227,31 +227,10 @@ export function deloadSetCount(sets: number): number {
 
 // ─── Hydratation ─────────────────────────────────────────────────────────────
 
-export const DEFAULT_WATER_GOAL_ML = 2000;
 export const DEFAULT_GLASS_ML = 250;
 
 /** Verres bus par jour (ml de chaque ajout, dans l'ordre). */
 export type WaterLog = Record<string, number[]>;
-
-export interface WaterPrefs {
-  /** Objectif choisi (ml) ; absent ou null : calculé depuis le poids. */
-  goalMl?: number | null;
-  /** Taille d'un verre (ml). */
-  glassMl?: number;
-}
-
-/** Objectif conseillé : 35 ml/kg, arrondi à 250 ml, entre 1,5 et 4 L (2 L sans poids). */
-export function waterGoalFromWeight(weightKg: number | null | undefined): number {
-  const w = Number(weightKg);
-  if (!Number.isFinite(w) || w < 30 || w > 300) return DEFAULT_WATER_GOAL_ML;
-  return clamp(Math.round((w * 35) / 250) * 250, 1500, 4000);
-}
-
-export function waterGoal(prefs: WaterPrefs | null | undefined, weightKg?: number | null): number {
-  const g = Number(prefs?.goalMl);
-  if (Number.isFinite(g) && g >= 500 && g <= 6000) return Math.round(g);
-  return waterGoalFromWeight(weightKg);
-}
 
 export function glassSize(prefs: WaterPrefs | null | undefined): number {
   const g = Number(prefs?.glassMl);
@@ -290,12 +269,6 @@ export function undoWater(log: WaterLog | null | undefined, date: string): Water
   if (drinks.length <= 1) delete next[date];
   else next[date] = drinks.slice(0, -1);
   return next;
-}
-
-/** « 1,25 L » ; « 750 ml ». */
-export function formatWater(ml: number): string {
-  if (ml < 1000) return `${Math.round(ml)} ml`;
-  return `${(Math.round(ml / 10) / 100).toLocaleString('fr-FR')} L`;
 }
 
 export interface WaterDay {

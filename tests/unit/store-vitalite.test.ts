@@ -1038,28 +1038,26 @@ describe('vitaliteStore : modifier une tâche (fiche « Modifier la tâche »)',
   it('tâche par défaut : titre, icône, XP et priorité modifiés, gardés au rechargement', async () => {
     const store = vitaliteStore();
     await store.init(false);
-    store.openEdit('protein-target');
-    store.editTitle = '  Manger 140 g de protéines ';
-    store.editIcon = '🥩';
+    store.openEdit('screen-off');
+    store.editTitle = '  Écrans éteints à 22 h ';
+    store.editIcon = '🌙';
     store.editXp = 70;
     store.editPriority = 'med';
     await store.saveEdit();
     expect(store.editTaskId).toBeNull();
-    const task = store.tasks.find((t) => t.id === 'protein-target')!;
+    const task = store.tasks.find((t) => t.id === 'screen-off')!;
     expect(task).toMatchObject({
-      title: 'Manger 140 g de protéines',
-      icon: '🥩',
+      title: 'Écrans éteints à 22 h',
+      icon: '🌙',
       xp: 70,
       priority: 'med',
     });
     const saved = (await storage.get<Record<string, unknown>>('kinetic:vitalite:task-edits'))!;
-    expect(saved['protein-target']).toMatchObject({ title: 'Manger 140 g de protéines', xp: 70 });
+    expect(saved['screen-off']).toMatchObject({ title: 'Écrans éteints à 22 h', xp: 70 });
 
     const again = vitaliteStore();
     await again.init(false);
-    expect(again.tasks.find((t) => t.id === 'protein-target')!.title).toBe(
-      'Manger 140 g de protéines',
-    );
+    expect(again.tasks.find((t) => t.id === 'screen-off')!.title).toBe('Écrans éteints à 22 h');
   });
 
   it('tâche cochée automatiquement : titre fixe, explication affichée, XP modifiable', async () => {
@@ -1102,20 +1100,20 @@ describe('vitaliteStore : modifier une tâche (fiche « Modifier la tâche »)',
   it('« Revenir à la tâche d’origine » : surcouche vide datée, tâche d’origine', async () => {
     const store = vitaliteStore();
     await store.init(false);
-    store.openEdit('protein-target');
-    store.editTitle = 'Protéines';
+    store.openEdit('screen-off');
+    store.editTitle = 'Écrans éteints';
     await store.saveEdit();
-    store.openEdit('protein-target');
+    store.openEdit('screen-off');
     expect(store.editCanReset).toBe(true);
     await store.resetEdit();
-    expect(store.tasks.find((t) => t.id === 'protein-target')!.title).toBe(
-      'Atteindre ton objectif de protéines',
+    expect(store.tasks.find((t) => t.id === 'screen-off')!.title).toBe(
+      "Pas d'écran 30 min avant de dormir",
     );
     const saved = (await storage.get<Record<string, Record<string, unknown>>>(
       'kinetic:vitalite:task-edits',
     ))!;
-    expect(Object.keys(saved['protein-target']!)).toEqual(['at']);
-    store.openEdit('protein-target');
+    expect(Object.keys(saved['screen-off']!)).toEqual(['at']);
+    store.openEdit('screen-off');
     expect(store.editCanReset).toBe(false);
   });
 

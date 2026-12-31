@@ -3,18 +3,14 @@
  * demande par lib/mobile.ts quand un lien com.lamajoker.kinetic://open/<action>
  * arrive. Liens et textes : lib/deep-link.ts.
  */
-import Alpine from 'alpinejs';
 import {
   STORAGE_KEYS,
   addWater,
   formatWater,
   glassSize,
   localDay,
-  waterGoal,
   waterTotal,
   type WaterLog,
-  type WaterPrefs,
-  currentBodyweightKg,
 } from '@kinetic/core';
 import { getDeps } from '../deps';
 import type { ShortcutAction } from './deep-link';
@@ -24,6 +20,8 @@ import { loadActiveSession } from './training/active-session';
 import { todaySession } from './today-session';
 import { notify } from './notify';
 import { glideTo } from './scroll-guard';
+import { setRoutineTask } from './routine-task';
+import { readWaterGoal } from './water-goal';
 
 type OpenRoute = (route: string) => void;
 
@@ -76,34 +74,15 @@ async function startToday(open: OpenRoute): Promise<void> {
   open('/seances');
 }
 
-/** Objectif d'eau atteint : coche « Boire 2 L d'eau » dans la routine (comme la jauge). */
-async function completeHydrationTask(): Promise<void> {
-  try {
-    const store = Alpine.store('vitalite') as
-      | {
-          tasks?: Array<{ id: string; done: boolean }>;
-          complete?: (id: string, byUser?: boolean) => Promise<void>;
-        }
-      | undefined;
-    const task = store?.tasks?.find((t) => t.id === 'hydration');
-    if (task && !task.done && store?.complete) await store.complete('hydration', false);
-  } catch {
-    /* routine indisponible */
-  }
-}
-
 async function addGlass(open: OpenRoute): Promise<void> {
   const deps = await getDeps();
   const date = localDay(new Date());
-  const [log, prefs, profile, entries] = await Promise.all([
+  const [log, water] = await Promise.all([
     deps.storage.get<WaterLog>(STORAGE_KEYS.WELLNESS_WATER),
-    deps.storage.get<WaterPrefs>(STORAGE_KEYS.WELLNESS_WATER_PREFS),
-    deps.storage.get<{ weightKg?: number }>(STORAGE_KEYS.USER_PROFILE),
-    deps.storage.get<Array<{ weight?: number }>>(STORAGE_KEYS.BODYWEIGHT_ENTRIES),
+    readWaterGoal(deps.storage),
   ]);
-  const weight = currentBodyweightKg(entries) ?? Number(profile?.weightKg);
-  const goal = waterGoal(prefs, Number.isFinite(weight) && weight > 0 ? weight : null);
-  const glass = glassSize(prefs);
+  const goal = water.ml;
+  const glass = glassSize(water.prefs);
   const before = waterTotal(log, date);
   const next = addWater(log && typeof log === 'object' ? log : {}, date, glass);
   try {
@@ -116,7 +95,8 @@ async function addGlass(open: OpenRoute): Promise<void> {
   const reached = before < goal && total >= goal;
   if (reached) {
     hapticSuccess();
-    await completeHydrationTask();
+    // Tâche « Boire … d'eau » cochée, comme avec la jauge de l'accueil.
+    await setRoutineTask('hydration', true);
   } else hapticLight();
   // L'accueil relit l'eau à l'affichage : la jauge montre le nouveau verre.
   open('/');
